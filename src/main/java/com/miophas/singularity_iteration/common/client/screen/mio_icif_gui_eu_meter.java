@@ -4,7 +4,6 @@ import com.miophas.singularity_iteration.common.menu.tool.mio_icif_meter_menu;
 import com.miophas.singularity_iteration.common.menu.tool.mio_icif_meter_menu.MeterMode;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -105,8 +104,8 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
         var net = menu.clientNetwork();
         String target = net == null ? "" : Component.translatable(net.conductor() ? "item.mio_icif.item_tool_meter.gui.target_network"
             : "item.mio_icif.item_tool_meter.gui.target_node").getString();
-        DspUi.small(g, font, target, imageWidth - 8 - DspUi.smallWidth(font, target), 6, SiGuiTheme.TEXT);
-        drawFitted(g, font, title, 8, 5, imageWidth - 16 - DspUi.smallWidth(font, target) - 6, SiGuiTheme.TEXT, false);
+        DspUi.small(g, font, target, imageWidth - 8 - DspUi.smallWidth(font, target), 6, SiGuiTheme.INK);
+        drawFitted(g, font, title, 8, 5, imageWidth - 16 - DspUi.smallWidth(font, target) - 6, SiGuiTheme.INK, false);
         // scope legend
         DspUi.small(g, font, "EU/t", SX + 3, SY + 2, DspUi.CYAN);
         DspUi.small(g, font, "V", SX + 22, SY + 2, DspUi.ORANGE);
@@ -132,14 +131,14 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
         for (int i = 0; i < modes.length; i++) {
             String label = Component.translatable("item.mio_icif.item_tool_meter.gui.mode_short." + keys[i]).getString();
             int bx = 7 + i * (MODE_W + 3);
-            DspUi.small(g, font, label, bx + (MODE_W - DspUi.smallWidth(font, label)) / 2, MODE_Y + 3, modes[i] == mode ? DspUi.CYAN : SiGuiTheme.TEXT_SCREEN);
+            DspUi.small(g, font, label, bx + (MODE_W - DspUi.smallWidth(font, label)) / 2, MODE_Y + 3, modes[i] == mode ? DspUi.CYAN : SiGuiTheme.INK);
         }
         String unit = menu.isVoltageMode() ? "" : "EU/t";
         String avg = (menu.isVoltageMode() ? "Tier " : "") + formatSI(menu.getResultAvg()) + unit;
-        DspUi.small(g, font, font.plainSubstrByWidth("\u2248" + avg, 54), 128, 104, SiGuiTheme.TEXT);
-        DspUi.small(g, font, font.plainSubstrByWidth("\u2191" + formatSI(menu.getResultMax()) + " \u2193" + formatSI(menu.getResultMin()), 54), 128, 110, SiGuiTheme.TEXT_SCREEN_DIM);
+        DspUi.small(g, font, font.plainSubstrByWidth("\u2248" + avg, 54), 128, 104, SiGuiTheme.INK);
+        DspUi.small(g, font, font.plainSubstrByWidth("\u2191" + formatSI(menu.getResultMax()) + " \u2193" + formatSI(menu.getResultMin()), 54), 128, 110, SiGuiTheme.DIM);
         String reset = Component.translatable("item.mio_icif.item_tool_meter.gui.reset").getString();
-        DspUi.small(g, font, reset, RESET_X + (RESET_W - DspUi.smallWidth(font, reset)) / 2, RESET_Y + 3, SiGuiTheme.TEXT_SCREEN);
+        DspUi.small(g, font, reset, RESET_X + (RESET_W - DspUi.smallWidth(font, reset)) / 2, RESET_Y + 3, SiGuiTheme.INK);
         String cycle = Component.translatable("item.mio_icif.item_tool_meter.gui.cycle", menu.getResultCount() / 20).getString();
         DspUi.small(g, font, font.plainSubstrByWidth(cycle, 70), SX + 32, SY + 2, DspUi.TEXT_DIM);
         // network inventory

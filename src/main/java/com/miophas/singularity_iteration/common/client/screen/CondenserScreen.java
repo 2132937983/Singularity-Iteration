@@ -73,12 +73,12 @@ public class CondenserScreen extends MimicScreen<CondenserMenu> {
         MachineArt.cable(g, x + CondenserMenu.BATTERY_X + 18, y + 66, x + BODY_X + 10, y + 66, x + BODY_X + 10, y + BODY_Y + BODY_H);
 
         line(g, x, y, 0, Component.translatable(K + "condenser_in", f("%,d", menu.steamAmount.get()), f("%,d", STEAM_CAPACITY),
-            100 + 100 * vents), WindRoseView.INK);
+            100 + 100 * vents), SiGuiTheme.INK);
         line(g, x, y, 1, Component.translatable(K + "condenser_out", f("%,d", menu.distilledAmount.get()), f("%,d", DISTILLED_CAPACITY), vents, 2 * vents),
-            WindRoseView.DIM);
+            SiGuiTheme.DIM);
         // 0.1.11.145: the condensing rate is the main readout; the state beside it
         ReadoutPanel.headline(Component.literal(f("%,d mB/t", on ? 100 + 100 * vents : 0)),
-            Component.translatable(K + (on ? "state.condensing" : "state.idle")), on ? 0x2F6E4F : 0xA0602A);
+            Component.translatable(K + (on ? "state.condensing" : "state.idle")), on ? SiGuiTheme.GOOD : SiGuiTheme.WARN);
     }
 
     @Override

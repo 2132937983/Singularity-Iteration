@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.item.reactor.ReactorConfigCardItem;
 import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors;
 import com.miophas.singularity_iteration.common.menu.generator.ReactorGuideMenu;
@@ -34,8 +35,7 @@ final class ReactorCardPanel {
     static final int SIZE = 14, IMPORT = 0, EXPORT = 1, FILL = 2;
     private static final String K = "gui.mio_icif.reactor_card.";
     private static final long STATUS_MS = 4000;
-    private static final int OUTLINE = 0xFF585D63, FACE = 0xFFD9DDE1, FACE_HOVER = 0xFFF4F6F8, FACE_OFF = 0xFFC9CED1,
-        BEVEL_HI = 0xFFF8F9F9, BEVEL_LO = 0xFFAAAEB3, INK = 0xFF2A2E33, INK_OFF = 0xFF9AA0A6, MISMATCH = 0x66E0402E;
+    private static final int MISMATCH = 0x66E0402E;
 
     private final AbstractContainerMenu menu;
     private final ReactorGuideMenu guideMenu;
@@ -75,13 +75,7 @@ final class ReactorCardPanel {
         for (int b = 0; b < buttons.length; b++) {
             int x = left + buttons[b][0], y = top + buttons[b][1];
             boolean on = enabled(b), hover = mouseX >= x && mouseX < x + SIZE && mouseY >= y && mouseY < y + SIZE;
-            g.fill(x - 1, y - 1, x + SIZE + 1, y + SIZE + 1, OUTLINE);
-            g.fill(x, y, x + SIZE, y + SIZE, !on ? FACE_OFF : hover ? FACE_HOVER : FACE);
-            g.fill(x, y, x + SIZE, y + 1, BEVEL_HI);
-            g.fill(x, y, x + 1, y + SIZE, BEVEL_HI);
-            g.fill(x, y + SIZE - 1, x + SIZE, y + SIZE, BEVEL_LO);
-            g.fill(x + SIZE - 1, y, x + SIZE, y + SIZE, BEVEL_LO);
-            icon(g, b, x, y, on ? INK : INK_OFF);
+            icon(g, b, x, y, SiButton.face(g, x - 1, y - 1, SIZE + 2, SIZE + 2, false, hover, on));
         }
     }
 

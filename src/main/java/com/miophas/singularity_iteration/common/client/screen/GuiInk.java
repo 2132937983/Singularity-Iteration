@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class GuiInk {
     private GuiInk() {}
 
-    public static final int DARK = SiGuiTheme.TEXT, LIGHT = 0xFFE6ECF1;
+    public static final int DARK = SiGuiTheme.INK, LIGHT = 0xFFE6ECF1;
     private static final ConcurrentHashMap<String, Integer> CACHE = new ConcurrentHashMap<>();
     private static Object resources;
 

@@ -67,7 +67,7 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
         int bx = x + 76, bw = 90;
         gauge(g, bx, y + 18, bw, Component.translatable(K + "flow"), Math.min(1, speed / 1.6), null, MOVING, 1F);
         double share = menu.discCells.get() > 0 ? menu.waterCells.get() / (double) menu.discCells.get() : 0;
-        gauge(g, bx, y + 28, bw, Component.translatable(K + "disc"), share, null, share < 0.8 ? 0xFFC0602A : 0xFF2F6E4F, 1F);
+        gauge(g, bx, y + 28, bw, Component.translatable(K + "disc"), share, null, share < 0.8 ? 0xFFC0602A : SiGuiTheme.GOOD, 1F);
         int tx = bx, ty = y + 46, tw = bw, th = 26;
         FcsDraw.fill(g, tx - 1, ty - 1, tx + tw + 1, ty + th + 1, 0xFFB8C0C2);
         FcsDraw.fill(g, tx, ty, tx + tw, ty + th, 0xFFFBFCFC);
@@ -82,16 +82,16 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
             py = ny;
         }
         float now = tx + tw * menu.dayTime.get() / 24000F;
-        FcsDraw.fill(g, (int) now, ty, (int) now + 1, ty + th, 0xFFC0392B);
+        FcsDraw.fill(g, (int) now, ty, (int) now + 1, ty + th, SiGuiTheme.BAD);
         if (source == 2) {
             Component tide = Component.translatable(spring >= 1.15 ? K + "spring" : spring <= 0.85 ? K + "neap" : K + "mid");
-            label(g, tide, tx + tw - PumpCrossSection.width(tide, 1F), y + 37, WindRoseView.DIM);
+            label(g, tide, tx + tw - PumpCrossSection.width(tide, 1F), y + 37, SiGuiTheme.DIM);
         }
 
         line(g, x, y, 0, Component.translatable(K + "line_source", Component.translatable(K + sourceKey(source)), f("%.2f", speed), menu.waterCells.get(), menu.discCells.get(),
-            Math.round(share * 100) + "%"), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_output", ku, Math.round(menu.meanOutput.get() * share), d, Math.round(menu.wake.get() / 10.0) + "%"), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+            Math.round(share * 100) + "%"), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "line_output", ku, Math.round(menu.meanOutput.get() * share), d, Math.round(menu.wake.get() / 10.0) + "%"), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (d == 0) state = "state.no_rotor";
         else if (!menu.inWater.on()) state = "state.not_in_water";
         else if (source == 0) state = "state.still";
@@ -99,7 +99,7 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
         else if (ku <= 0) state = "state.still";
         else if (share < 0.8) state = "state.blocked";
         else if (menu.wake.get() < 950) state = "state.wake";
-        else { state = "state.running"; colour = 0x2F6E4F; }
+        else { state = "state.running"; colour = SiGuiTheme.GOOD; }
         ReadoutPanel.headline(Component.literal(ku + " KU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
@@ -114,7 +114,7 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
         MachineArt.sunk(g, bx, y, bw, 7, MachineArt.GLASS);
         int fill = (int) Math.round((bw - 2) * Math.max(0, Math.min(1, share)));
         if (fill > 0) FcsDraw.fill(g, bx + 1, y + 1, bx + 1 + fill, y + 6, argb);
-        if (right != null) PumpCrossSection.text(g, Component.literal(right), bx + bw + 3, y, 0x1C2524, u);
+        if (right != null) PumpCrossSection.text(g, Component.literal(right), bx + bw + 3, y, SiGuiTheme.INK, u);
     }
 
     @Override

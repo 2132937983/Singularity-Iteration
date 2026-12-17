@@ -35,18 +35,18 @@ public class IncineratorScreen extends MimicScreen<DropGeneratorMenu> {
         FcsDraw.fill(g, x + 14, y + 48, x + 58, y + 51, MachineArt.IRON_DARK);
         for (int k = 16; k < 56; k += 4) FcsDraw.fill(g, x + k, y + 49, x + k + 2, y + 50, 0xFF8D8F92);
         ChartView.draw(g, x + 68, y + 18, 98, 56, menu.chart::get, 1100, 0xFFD9531E, new int[]{0xFFF0913A, 0xFF8D8F92},
-            new ChartView.Ref(IncineratorPhysics.DESIGN, 0xFF2F6E4F, Component.literal("850")),
-            new ChartView.Ref(IncineratorPhysics.IGNITION, 0xFFC0392B, Component.literal("300")));
+            new ChartView.Ref(IncineratorPhysics.DESIGN, SiGuiTheme.GOOD, Component.literal("850")),
+            new ChartView.Ref(IncineratorPhysics.IGNITION, SiGuiTheme.BAD, Component.literal("300")));
 
-        line(g, x, y, 0, Component.translatable(K + "line_chamber", chamber, Math.round(menu.efficiency.get() / 10.0) + "%"), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_fuel", f("%,d", menu.fuel.get()), menu.production.get(), menu.range.get()), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
-        if (menu.ash.get() >= IncineratorPhysics.ASH_CAPACITY - 1) { state = "state.ash_full"; colour = 0xC0392B; }
+        line(g, x, y, 0, Component.translatable(K + "line_chamber", chamber, Math.round(menu.efficiency.get() / 10.0) + "%"), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "line_fuel", f("%,d", menu.fuel.get()), menu.production.get(), menu.range.get()), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
+        if (menu.ash.get() >= IncineratorPhysics.ASH_CAPACITY - 1) { state = "state.ash_full"; colour = SiGuiTheme.BAD; }
         else if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (!menu.working.on()) state = "state.no_fuel";
         else if (chamber < IncineratorPhysics.IGNITION) state = "state.igniting";
         else if (chamber < IncineratorPhysics.DESIGN) state = "state.warming";
-        else { state = "state.running"; colour = 0x2F6E4F; }
+        else { state = "state.running"; colour = SiGuiTheme.GOOD; }
         ReadoutPanel.headline(Component.literal(menu.output.get() + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 

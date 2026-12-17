@@ -45,15 +45,15 @@ public class RtgScreen extends MimicScreen<RTGeneratorMenu> {
         MachineArt.thermometer(g, x + 80, y + 19, 52, hot, 700);
         MachineArt.thermometer(g, x + 89, y + 19, 52, Math.max(0, cold), 700);
         ChartView.draw(g, x + 98, y + 18, 68, 56, menu.chart::get, Math.max(10, base * 13.0), 0xFFD9531E, new int[0],
-            new ChartView.Ref(base * 10.0, 0xFF5B6867, Component.literal(String.valueOf(base))));
+            new ChartView.Ref(base * 10.0, SiGuiTheme.DIM, Component.literal(String.valueOf(base))));
 
-        line(g, x, y, 0, Component.translatable(K + "line_table", pellets, base, Component.translatable(K + coldKey(menu.coldKind.get())), f("%.2f", factor)), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_temps", Math.round(hot), f("%.0f", cold), Math.round(hot - cold)), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+        line(g, x, y, 0, Component.translatable(K + "line_table", pellets, base, Component.translatable(K + coldKey(menu.coldKind.get())), f("%.2f", factor)), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "line_temps", Math.round(hot), f("%.0f", cold), Math.round(hot - cold)), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (pellets == 0) state = "state.no_pellets";
         else if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (menu.lava.on()) state = "state.lava";
-        else { state = "state.running"; colour = 0x2F6E4F; }
+        else { state = "state.running"; colour = SiGuiTheme.GOOD; }
         ReadoutPanel.headline(Component.literal(f("%.1f EU/t", eu)), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 

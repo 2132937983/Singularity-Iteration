@@ -27,13 +27,13 @@ public class ExperienceScreen extends MimicScreen<ExperienceGeneratorMenu> {
         int production = Math.max(1, menu.production.get());
         // 0.1.11.181: the record across the drawing (the output, stock and range are in the readouts)
         ChartView.draw(g, x + 10, y + 18, 156, 56, menu.chart::get, production * 1.25, 0xFF4FA35A, new int[]{0xFF7FD15C},
-            new ChartView.Ref(production, 0xFF2F6E4F, Component.literal(String.valueOf(production))));
+            new ChartView.Ref(production, SiGuiTheme.GOOD, Component.literal(String.valueOf(production))));
 
-        line(g, x, y, 0, Component.translatable(K + "line_rate", menu.output.get(), production), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_stock", f("%,d", menu.stock.get()), f("%,d", (long) menu.stock.get() * production), menu.range.get()), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+        line(g, x, y, 0, Component.translatable(K + "line_rate", menu.output.get(), production), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "line_stock", f("%,d", menu.stock.get()), f("%,d", (long) menu.stock.get() * production), menu.range.get()), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
-        else if (menu.working.on()) { state = "state.running"; colour = 0x2F6E4F; }
+        else if (menu.working.on()) { state = "state.running"; colour = SiGuiTheme.GOOD; }
         else state = "state.no_xp";
         ReadoutPanel.headline(Component.literal(menu.output.get() + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }

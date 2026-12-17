@@ -26,12 +26,12 @@ final class MinerReadout {
 
     /** RGB on the light panel. */
     static int ink(MinerState state) {
-        if (state == MinerState.SLOWED) return 0x8A5A00;
+        if (state == MinerState.SLOWED) return SiGuiTheme.WARN;
         return switch (state.lamp) {
-            case RUNNING -> 0x2F6E4F;
-            case OFF -> 0x5B6867;
-            case NO_POWER -> 0x8A5A00;
-            case BLOCKED -> 0xC0392B;
+            case RUNNING -> SiGuiTheme.GOOD;
+            case OFF -> SiGuiTheme.DIM;
+            case NO_POWER -> SiGuiTheme.WARN;
+            case BLOCKED -> SiGuiTheme.BAD;
         };
     }
 
@@ -48,7 +48,7 @@ final class MinerReadout {
     void draw(GuiGraphics g, Font font, AbstractMinerMenu<?> menu, Component head, Component small, String speedKey, int left, int top, int w, int headWidth) {
         x = left; y = top; width = w;
         Component big = fit(font, head, headWidth / 2);
-        VanillaFrame.bigText(g, big, x, y, 0x1C2524);
+        VanillaFrame.bigText(g, big, x, y, SiGuiTheme.INK);
         int used = 2 * font.width(big) + 4;
         if (used < headWidth) g.drawString(font, fit(font, small, headWidth - used), x + used, y + 7, ReadoutPanel.MUTED, false);
         MinerState state = menu.state();

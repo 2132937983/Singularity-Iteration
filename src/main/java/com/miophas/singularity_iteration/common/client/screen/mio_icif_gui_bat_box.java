@@ -29,7 +29,6 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
     private static final int REDSTONE_BUTTON_X = 152, REDSTONE_BUTTON_Y = 4;
     private static final int CH_X = 9, CH_Y = 17, CH_W = 158, CH_H = 54, BOX = 48;
     private static final int READ_Y = 76, MAP_X = 7, MAP_Y = 104, MAP_W = 62, MAP_H = 32, INFO_X = 71, INFO_W = 98;
-    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00;
     private static final String[] TIERS = {"bat_box", "cesu", "mfe", "mfsu", "lesu", "eesu"};
     private static final int[] COLOURS = {0xFFC98D4A, 0xFFE86A1A, 0xFFF2C12E, 0xFF3FD8E8, 0xFF9AA3AD, 0xFFA54CFF};
 
@@ -123,14 +122,14 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         g.pose().pushPose();
         g.pose().translate(x + 8, y + READ_Y, 0);
         g.pose().scale(2F, 2F, 1F);
-        g.drawString(font, energy, 0, 0, 0x1C2524, false);
+        g.drawString(font, energy, 0, 0, SiGuiTheme.INK, false);
         g.pose().popPose();
         String key = share() >= 1 ? "state.full" : menu.bankIn.get() > menu.bankOut.get() ? "state.charging" : menu.bankOut.get() > 0 ? "state.discharging" : "state.idle";
-        int ink = share() >= 1 ? WARN : key.equals("state.idle") ? DIM : GOOD;
+        int ink = share() >= 1 ? SiGuiTheme.WARN : key.equals("state.idle") ? SiGuiTheme.DIM : SiGuiTheme.GOOD;
         Component state = Component.translatable(K + key);
         int sw = Math.min(font.width(state), 50);
         drawFitted(g, font, state, x + 168 - sw, y + READ_Y + 5, sw, ink, false);
-        drawFitted(g, font, Component.translatable(K + "io", compact(menu.bankIn.get()), compact(menu.bankOut.get())), x + 8, y + READ_Y + 18, 160, DIM, false);
+        drawFitted(g, font, Component.translatable(K + "io", compact(menu.bankIn.get()), compact(menu.bankOut.get())), x + 8, y + READ_Y + 18, 160, SiGuiTheme.DIM, false);
     }
 
     /** The bank from above, north up: each column lit by its charge, stacked boxes counted, this box framed in white. */
@@ -181,12 +180,12 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         if (n > 1) {
             Component p = Component.translatable(K + "packets", Math.min(n, com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy.MAX_PACKETS_PER_ROUND));
             int pw = Math.min(font.width(p), w / 2);
-            drawFitted(g, font, Component.translatable(K + "bank", n), left, y + 4, w - pw - 4, INK, false);
-            drawFitted(g, font, p, right - pw, y + 4, pw, DIM, false);
-            drawFitted(g, font, Component.translatable(K + "packet", compact(menu.packetSize.get()), compact(menu.maxEnergy.get())), left, y + 13, w, DIM, false);
+            drawFitted(g, font, Component.translatable(K + "bank", n), left, y + 4, w - pw - 4, SiGuiTheme.INK, false);
+            drawFitted(g, font, p, right - pw, y + 4, pw, SiGuiTheme.DIM, false);
+            drawFitted(g, font, Component.translatable(K + "packet", compact(menu.packetSize.get()), compact(menu.maxEnergy.get())), left, y + 13, w, SiGuiTheme.DIM, false);
         } else {
-            drawFitted(g, font, Component.translatable(K + "alone"), left, y + 4, w, INK, false);
-            drawFitted(g, font, Component.translatable(K + (menu.tier.get() < 0 ? "alone.none" : "alone.hint")), left, y + 13, w, DIM, false);
+            drawFitted(g, font, Component.translatable(K + "alone"), left, y + 4, w, SiGuiTheme.INK, false);
+            drawFitted(g, font, Component.translatable(K + (menu.tier.get() < 0 ? "alone.none" : "alone.hint")), left, y + 13, w, SiGuiTheme.DIM, false);
         }
         String pct = Math.round(share() * 100) + "%";
         int bw = w - 22;
@@ -196,7 +195,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
             g.fill(left + 1, y + 24, left + 1 + f, y + 28, colour());
             g.fill(left + 1, y + 24, left + 1 + f, y + 25, 0xAAFFFFFF);
         }
-        g.drawString(font, pct, right - font.width(pct), y + 22, DIM, false);
+        g.drawString(font, pct, right - font.width(pct), y + 22, SiGuiTheme.DIM, false);
     }
 
     /** EU in full below ten thousand, else in k, M or B with up to three figures. */

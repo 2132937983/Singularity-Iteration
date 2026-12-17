@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.producer.SteamGeneratorMenu;
 import java.util.List;
@@ -99,9 +100,10 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
     }
 
     private static void button(GuiGraphics g, int bx, int by, boolean plus, boolean lit) {
-        MachineArt.raised(g, bx, by, BUTTON, BUTTON, lit ? 0xFFA8A8A8 : VanillaFrame.SLOT, VanillaFrame.LIGHT, VanillaFrame.SHADOW);
-        FcsDraw.fill(g, bx + 3, by + 4, bx + 7, by + 6, 0xFF202020);
-        if (plus) FcsDraw.fill(g, bx + 4, by + 3, bx + 6, by + 7, 0xFF202020);
+        // drawn with the machine (FcsDraw), which would cover a SiButton.face: the same colours
+        MachineArt.raised(g, bx, by, BUTTON, BUTTON, lit ? SiButton.FACE_HOT : SiButton.FACE, VanillaFrame.LIGHT, VanillaFrame.SHADOW);
+        FcsDraw.fill(g, bx + 3, by + 4, bx + 7, by + 6, SiGuiTheme.INK);
+        if (plus) FcsDraw.fill(g, bx + 4, by + 3, bx + 6, by + 7, SiGuiTheme.INK);
     }
 
     private int[] lastMouse;
@@ -144,25 +146,25 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
         double out = menu.outputMB.get() > 0 ? Math.min(1.5, menu.outputMB.get() / 40000.0) : 0;
         MachineArt.pipe(g, x + DRUM_X + DRUM_W, x + GAUGE_X - 4, y + 24, menu.outputMB.get() > 0 ? steam : 0, MachineArt.phase(time, out));
         MachineArt.thermometer(g, x + GAUGE_X, y + GAUGE_Y, GAUGE_H, heat, 500);
-        MachineArt.mark(g, x + GAUGE_X, y + GAUGE_Y, 4, GAUGE_H, 374, 500, 0xFF2A5D8A);
+        MachineArt.mark(g, x + GAUGE_X, y + GAUGE_Y, 4, GAUGE_H, 374, 500, SiGuiTheme.ACCENT);
         MachineArt.mark(g, x + GAUGE_X, y + GAUGE_Y, 4, GAUGE_H, 500, 500, MachineArt.RED);
-        label(g, Component.literal("500"), x + GAUGE_X + 8, y + GAUGE_Y - 2, 0xC0392B);
-        label(g, Component.literal("374"), x + GAUGE_X + 8, y + GAUGE_Y + 8, 0x2A5D8A);
+        label(g, Component.literal("500"), x + GAUGE_X + 8, y + GAUGE_Y - 2, SiGuiTheme.BAD);
+        label(g, Component.literal("374"), x + GAUGE_X + 8, y + GAUGE_Y + 8, SiGuiTheme.ACCENT);
         float calc = menu.maxCalcification.get() > 0 ? (float) menu.calcification.get() / menu.maxCalcification.get() : 0;
         MachineArt.level(g, x + SCALE_X, y + GAUGE_Y, 4, GAUGE_H, calc, MachineArt.SCALE);
         setter(g, x, y, FEED_X, FEED_Y, menu.inputMB.get());
         label(g, Component.literal("mB/t"), x + FEED_X + SETTER_W + 3, y + FEED_Y + 1, VanillaFrame.TITLE);
 
-        line(g, x, y, 0, Component.translatable(K + "boiler_line", menu.pressure.get(), f("%.1f", heat), menu.lastHeatInput.get()), WindRoseView.INK);
+        line(g, x, y, 0, Component.translatable(K + "boiler_line", menu.pressure.get(), f("%.1f", heat), menu.lastHeatInput.get()), SiGuiTheme.INK);
         line(g, x, y, 1, Component.translatable(K + "boiler_flow", menu.inputMB.get(), f("%,d", menu.outputMB.get()))
-            .append(" · ").append(outName), WindRoseView.DIM);
+            .append(" · ").append(outName), SiGuiTheme.DIM);
         String state; int colour;
-        if (calc >= 1) { state = "state.calcified"; colour = 0xC0392B; }
-        else if (heat > 450) { state = "state.too_hot"; colour = 0xC0392B; }
-        else if (water && menu.outputMB.get() > 0) { state = "state.passing"; colour = 0xA0602A; }
-        else if (menu.outputMB.get() <= 0) { state = heat < 100 ? (menu.lastHeatInput.get() > 0 ? "state.heating" : "state.cold") : "state.hot_idle"; colour = 0xA0602A; }
-        else if (superheated) { state = "state.supercritical"; colour = 0x2F6E4F; }
-        else { state = "state.boiling"; colour = 0x2F6E4F; }
+        if (calc >= 1) { state = "state.calcified"; colour = SiGuiTheme.BAD; }
+        else if (heat > 450) { state = "state.too_hot"; colour = SiGuiTheme.BAD; }
+        else if (water && menu.outputMB.get() > 0) { state = "state.passing"; colour = SiGuiTheme.WARN; }
+        else if (menu.outputMB.get() <= 0) { state = heat < 100 ? (menu.lastHeatInput.get() > 0 ? "state.heating" : "state.cold") : "state.hot_idle"; colour = SiGuiTheme.WARN; }
+        else if (superheated) { state = "state.supercritical"; colour = SiGuiTheme.GOOD; }
+        else { state = "state.boiling"; colour = SiGuiTheme.GOOD; }
         // 0.1.11.145: the steam made is the main readout; the state beside it
         ReadoutPanel.headline(Component.literal(f("%,d mB/t", menu.outputMB.get())), Component.translatable(K + state, Math.round(calc * 100) + "%"), colour);
     }

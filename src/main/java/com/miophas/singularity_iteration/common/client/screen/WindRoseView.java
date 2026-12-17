@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
-import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,7 +14,7 @@ import net.minecraft.network.chat.Component;
 final class WindRoseView {
     private WindRoseView() {}
 
-    static final int PAPER = 0xFFF4F6F4, RING = 0xFFD5DAD8, INK = 0x1C2524, DIM = 0x5B6867, SECTOR = 0x23454A, RED = 0xC0392B;
+    static final int RING = 0xFFD5DAD8, SECTOR = 0x23454A;
 
     /**
      * 0.1.11.145: whether the window text is in the vanilla font (set while a screen of the calm layout renders, see
@@ -59,10 +58,10 @@ final class WindRoseView {
             double a = Math.toRadians(k * 90);
             Component c = Component.translatable("gui.mio_icif.wind.point." + points[k]);
             float tx = cx + (float) Math.sin(a) * (r + 5), ty = cy - (float) Math.cos(a) * (r + 5);
-            PumpCrossSection.text(g, c, tx - PumpCrossSection.width(c, u) / 2, ty - 4 * u, DIM, u);
+            PumpCrossSection.text(g, c, tx - PumpCrossSection.width(c, u) / 2, ty - 4 * u, SiGuiTheme.DIM, u);
         }
-        if (facing >= 0) needle(g, cx, cy, r, facing, 1.0F, 0xFF1C2524);
-        needle(g, cx, cy, r * 0.95F, bearing, 0.8F, 0xFFC0392B);
+        if (facing >= 0) needle(g, cx, cy, r, facing, 1.0F, SiGuiTheme.INK);
+        needle(g, cx, cy, r * 0.95F, bearing, 0.8F, SiGuiTheme.BAD);
     }
 
     private static void needle(GuiGraphics g, float cx, float cy, float r, int bearing, float width, int argb) {

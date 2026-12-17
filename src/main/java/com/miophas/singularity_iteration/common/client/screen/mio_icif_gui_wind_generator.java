@@ -43,19 +43,19 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
             VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
         }
         // 0.1.11.181: the rose and the curve on paper beside the turbine
-        MachineArt.sunk(g, x + ROSE_X - 30, y + 16, 60, 60, WindRoseView.PAPER);
+        MachineArt.sunk(g, x + ROSE_X - 30, y + 16, 60, 60, SiGuiTheme.PAPER);
         WindRoseView.rose(g, x + ROSE_X, y + ROSE_Y, 21, WindRoseView.bytes(menu.rose::get, 0), WindRoseView.bytes(menu.rose::get, 4), -1, menu.bearing.get());
-        MachineArt.sunk(g, x + CURVE_X, y + 16, 168 - CURVE_X, 60, WindRoseView.PAPER);
+        MachineArt.sunk(g, x + CURVE_X, y + 16, 168 - CURVE_X, 60, SiGuiTheme.PAPER);
         curve(g, x + CURVE_X + 6, y + 24, 58, 36);
         ReadoutPanel.begin();   // 0.1.11.121: the reading lines in the vanilla font
         double weather = menu.weather.get() / 100.0;
         ReadoutPanel.add(0, Component.translatable(K + "base_wind", menu.wind.get(), String.format(Locale.ROOT, "×%.2f", weather)).append(" · ")
-            .append(WindRoseView.bearing(menu.bearing.get())), WindRoseView.INK);
-        ReadoutPanel.add(1, Component.translatable(K + "height_line", menu.height.get(), menu.obstacles.get(), menu.baseHeight.get()), WindRoseView.DIM);
+            .append(WindRoseView.bearing(menu.bearing.get())), SiGuiTheme.INK);
+        ReadoutPanel.add(1, Component.translatable(K + "height_line", menu.height.get(), menu.obstacles.get(), menu.baseHeight.get()), SiGuiTheme.DIM);
         boolean generating = menu.generating.on();
         String state = generating ? "state.run" : menu.output.get() > 0 ? "state.full" : menu.height.get() <= menu.baseHeight.get() ? "state.too_low" : "state.weak";
         // 0.1.11.145: the output leads, the state beside it
-        ReadoutPanel.headline(Component.literal(menu.output.get() + " EU/t"), Component.translatable(K + state), generating ? 0x2F6E4F : WindRoseView.DIM);
+        ReadoutPanel.headline(Component.literal(menu.output.get() + " EU/t"), Component.translatable(K + state), generating ? SiGuiTheme.GOOD : SiGuiTheme.DIM);
         cutLines = ReadoutPanel.end(g, x + 7, y + READ_Y, 162, READ_H);
 
         // strip: stored energy (0.1.11.121: vanilla font, furnace-style bar)
@@ -82,8 +82,8 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
     /** Output against effective height: p = weather x wind x (h - base) / 750, up to base + 192. */
     private void curve(GuiGraphics g, float px, float py, float pw, float ph) {
         float u = WindRoseView.u();
-        FcsDraw.line(g, px, py + ph, px + pw, py + ph, 0.5F, 0xFF5B6867);
-        FcsDraw.line(g, px, py, px, py + ph, 0.5F, 0xFF5B6867);
+        FcsDraw.line(g, px, py + ph, px + pw, py + ph, 0.5F, SiGuiTheme.DIM);
+        FcsDraw.line(g, px, py, px, py + ph, 0.5F, SiGuiTheme.DIM);
         int base = menu.baseHeight.get();
         double k = menu.weather.get() / 100.0 * menu.wind.get() / 750.0;
         double pmax = Math.max(1, k * 192 * 1.1);
@@ -91,10 +91,10 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
         java.util.function.DoubleUnaryOperator Y = p -> py + ph - p / pmax * ph;
         FcsDraw.line(g, px, (float) Y.applyAsDouble(0), px + pw, (float) Y.applyAsDouble(k * 192), 0.9F, 0xFF23454A);
         int h = Math.max(base, Math.min(base + 192, menu.height.get()));
-        FcsDraw.disc(g, (float) X.applyAsDouble(h), (float) Y.applyAsDouble(k * (h - base)), 1.8F, 0xFFC0392B);
-        PumpCrossSection.text(g, Component.translatable(K + "axis_eu"), px + 2, py - 1, WindRoseView.DIM, u);
+        FcsDraw.disc(g, (float) X.applyAsDouble(h), (float) Y.applyAsDouble(k * (h - base)), 1.8F, SiGuiTheme.BAD);
+        PumpCrossSection.text(g, Component.translatable(K + "axis_eu"), px + 2, py - 1, SiGuiTheme.DIM, u);
         Component a = Component.literal("Y" + base + "–" + (base + 192));   // 0.1.11.181: the axis named in the tooltip
-        PumpCrossSection.text(g, a, px + pw - PumpCrossSection.width(a, u), py + ph + 1, WindRoseView.DIM, u);
+        PumpCrossSection.text(g, a, px + pw - PumpCrossSection.width(a, u), py + ph + 1, SiGuiTheme.DIM, u);
     }
 
     @Override

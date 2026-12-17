@@ -74,7 +74,7 @@ public class mio_icif_gui_gesu_core extends mio_icif_screen<GESUCoreMenu> {
         } else {
             drawFitted(guiGraphics, this.font,
                 Component.translatable("gui.mio_icif.gesu_core.no_structure"),
-                MODULE_TEXT_X, 56, MODULE_TEXT_W, 0xFF5555, false);
+                MODULE_TEXT_X, 56, MODULE_TEXT_W, SiGuiTheme.BAD, false);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.menu.base.OverclockInfo;
 import com.miophas.singularity_iteration.common.util.mio_icif_gui_global_variables;
@@ -313,7 +314,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
      * {@link GuiInk#on} so the title stays readable on dark replacement panels.
      */
     protected int titleColor() {
-        return SiGuiTheme.TEXT;
+        return SiGuiTheme.INK;
     }
 
     @Override
@@ -464,14 +465,14 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         int fill = Math.round(th * f);
         if (fill > 0) {
             // cool cyan at low throttle, warm orange near full power
-            int top = f > 0.66F ? 0xFFFFB347 : f > 0.33F ? 0xFF8FE3A0 : 0xFF5FD3F5;
+            int top = f > 0.66F ? DspUi.ORANGE : f > 0.33F ? 0xFF8FE3A0 : DspUi.CYAN;
             g.fillGradient(tx, ty + th - fill, tx + tw, ty + th, top, 0xFF2F8FB8);
         }
         int ky = ty + th - fill;
         g.fill(tx - 2, ky - 1, tx + tw + 2, ky + 1, 0xFFF4F7FA);
-        g.renderOutline(tx - 2, ky - 2, tw + 4, 4, 0xFF2A2E33);
+        g.renderOutline(tx - 2, ky - 2, tw + 4, 4, SiGuiTheme.INK);
         String n = k + "/" + info.installed();
-        DspUi.small(g, this.font, n, bx + (DOCK_BUTTON - DspUi.smallWidth(this.font, n)) / 2, ty + th + 4, 0xFF2A2E33);
+        DspUi.small(g, this.font, n, bx + (DOCK_BUTTON - DspUi.smallWidth(this.font, n)) / 2, ty + th + 4, SiGuiTheme.INK);
     }
 
     /**
@@ -606,10 +607,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         for (int i = 0; i < dockButtons.size(); i++) {
             int by = dockButtonY(i);
             boolean hov = i == hovered;
-            // 0.1.11.183: a vanilla-like raised key, lighter under the mouse
-            g.fill(bx, by, bx + DOCK_BUTTON, by + DOCK_BUTTON, VanillaFrame.SHADOW);
-            g.fill(bx, by, bx + DOCK_BUTTON - 1, by + DOCK_BUTTON - 1, VanillaFrame.LIGHT);
-            g.fill(bx + 1, by + 1, bx + DOCK_BUTTON - 1, by + DOCK_BUTTON - 1, hov ? 0xFFD8D8E8 : 0xFFB8B8B8);
+            com.miophas.singularity_iteration.common.client.screen.widget.SiButton.face(g, bx, by, DOCK_BUTTON, DOCK_BUTTON, false, hov, true);
             dockButtons.get(i).icon().draw(g, bx + 1, by + 1, hov);
         }
         renderOverclock(g, mouseX, mouseY);
@@ -762,19 +760,19 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
             String text = com.miophas.singularity_iteration.common.client.energy.PowerReasonText.line(r).getString();
             int room = (int) ((title[2] - 9) / 0.75F);
             if (this.font.width(text) > room) text = this.font.plainSubstrByWidth(text, room - this.font.width("…")) + "…";
-            DspUi.small(g, this.font, text, tx + 9, ty + 1, 0xFF8A5A00);
+            DspUi.small(g, this.font, text, tx + 9, ty + 1, SiGuiTheme.WARN);
             return lampHover || mouseX >= tx && mouseX < tx + title[2] && mouseY >= ty - 1 && mouseY < ty + 9;
         }
         int h = 14, w = imageWidth;
         int x = leftPos, y = topPos >= h + 2 ? topPos - h - 1 : topPos + imageHeight + 1;
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
-        g.fill(x, y, x + w, y + h, 0xFF000000);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFC6C6C6);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFFFFFFFF);
-        g.fill(x + 1, y + 1, x + 2, y + h - 1, 0xFFFFFFFF);
-        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF555555);
-        g.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, 0xFF555555);
+        g.fill(x, y, x + w, y + h, VanillaFrame.OUTLINE);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, VanillaFrame.PANEL);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2, VanillaFrame.LIGHT);
+        g.fill(x + 1, y + 1, x + 2, y + h - 1, VanillaFrame.LIGHT);
+        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, VanillaFrame.SHADOW);
+        g.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, VanillaFrame.SHADOW);
         SiGuiTheme.led(g, x + 5, y + 4, com.miophas.singularity_iteration.common.client.energy.PowerReasonText.color(r));
         String text = com.miophas.singularity_iteration.common.client.energy.PowerReasonText.line(r).getString();
         if (alwaysShowPower()) {
@@ -855,9 +853,9 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         guiGraphics.fill(hintX, hintY, hintX + hintSize, hintY + hintSize,
                 hovered ? 0xffdde6f0 : 0xffeef0f1);
         guiGraphics.renderOutline(hintX, hintY, hintSize, hintSize,
-                hovered ? 0xff3a6ea5 : 0xff8a9096);
+                hovered ? SiGuiTheme.ACCENT : 0xff8a9096);
         guiGraphics.drawString(this.font, Component.literal("i"), hintX + 4, hintY + 1,
-                hovered ? 0xff3a6ea5 : 0xff2a2e33, false);
+                hovered ? SiGuiTheme.ACCENT : SiGuiTheme.INK, false);
 
         if (!hovered) return;
         guiGraphics.renderTooltip(this.font, buildUpgradeHintTooltip(machine),

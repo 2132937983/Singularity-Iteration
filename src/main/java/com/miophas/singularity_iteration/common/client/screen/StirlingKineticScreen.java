@@ -49,20 +49,20 @@ public class StirlingKineticScreen extends MimicScreen<StirlingKineticGeneratorM
         StirlingScreen.engine(g, x + 74, y + 19, hot, cold, true, angle);
         MachineArt.shaft(g, x + 100, x + 140, y + 44);
         MachineArt.flywheel(g, x + 118, y + 44, 13, angle);
-        centred(g, Component.literal(rpm + " rpm"), x + 118, y + 60, menu.overspeed.on() ? 0xC0392B : 0x2A5D8A);
+        centred(g, Component.literal(rpm + " rpm"), x + 118, y + 60, menu.overspeed.on() ? SiGuiTheme.BAD : SiGuiTheme.ACCENT);
         MachineArt.coupling(g, x + 140, y + 35, 24, 18);
 
         Component cooling = Component.translatable(K + "water");
         line(g, x, y, 0, Component.translatable(K + "temps", Math.round(hot), Math.round(cold), cooling,
-            Math.round(StirlingPhysics.carnot(hot, cold) * 100) + "%", Math.round(factor * 100) + "%"), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "kinetic_flow", Math.round(flow), f("%.2f", 3 * factor), menu.output.get(), f("%,d", menu.water.get())), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+            Math.round(StirlingPhysics.carnot(hot, cold) * 100) + "%", Math.round(factor * 100) + "%"), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "kinetic_flow", Math.round(flow), f("%.2f", 3 * factor), menu.output.get(), f("%,d", menu.water.get())), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (menu.overspeed.on()) state = "state.overspeed";
         else if (menu.water.get() <= 0) state = "state.no_water";
         else if (menu.hotWater.get() >= cap) state = "state.hot_full";
         else if (flow < 0.5) state = menu.flywheel.get() > 0 ? "state.coasting" : "state.no_heat";
         else if (hot < 400) state = "state.warming";
-        else { state = "state.running"; colour = 0x2F6E4F; }
+        else { state = "state.running"; colour = SiGuiTheme.GOOD; }
         ReadoutPanel.headline(Component.literal(menu.output.get() + " KU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 

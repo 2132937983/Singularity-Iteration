@@ -57,14 +57,14 @@ public class SteamTurbineScreen extends MimicScreen<SteamTurbineMenu> {
 
         Component fluid = hasSteam ? menu.steam.fluid().getFluid().getFluidType().getDescription() : Component.translatable(K + "no_steam");
 
-        line(g, x, y, 0, Component.translatable(K + "inlet", fluid, f("%.0f", menu.inletPressure.get() / 10.0), menu.inletTemperature.get(), f("%,d", menu.steam.amount()), f("%,d", menu.steam.capacity())), WindRoseView.INK);
+        line(g, x, y, 0, Component.translatable(K + "inlet", fluid, f("%.0f", menu.inletPressure.get() / 10.0), menu.inletTemperature.get(), f("%,d", menu.steam.amount()), f("%,d", menu.steam.capacity())), SiGuiTheme.INK);
         double quality = menu.quality.get() / 1000.0;
         line(g, x, y, 1, Component.translatable(K + "expansion", f("%.1f", menu.backPressure.get() / 100.0), Math.round(quality * 100) + "%", menu.work.get(), f("%.2f", menu.euPerMb.get() / 1000.0)),
-            quality < 0.88 ? 0xC0392B : WindRoseView.DIM);
+            quality < 0.88 ? SiGuiTheme.BAD : SiGuiTheme.DIM);
         Component exhaustLine = condensing ? Component.translatable(K + "to_condenser", menu.condensed.get()) : Component.translatable(K + "vented", menu.vented.get());
         // 0.1.11.145: the output leads; the exhaust goes on its own line
         ReadoutPanel.headline(Component.literal(f("%.1f EU/t", menu.output.get() / 100.0)), null, 0);
-        line(g, x, y, 2, exhaustLine, WindRoseView.DIM);
+        line(g, x, y, 2, exhaustLine, SiGuiTheme.DIM);
     }
 
     @Override

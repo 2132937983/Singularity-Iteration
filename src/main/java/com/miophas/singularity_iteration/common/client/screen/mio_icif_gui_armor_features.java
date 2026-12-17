@@ -24,7 +24,6 @@ import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -206,7 +205,7 @@ public class mio_icif_gui_armor_features extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         SiGuiTheme.panel(g, left, top, W, H);
         // 0.1.8.0: the title stops before the tab strip (long translations of the panel name)
-        com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.drawFitted(g, font, title, left + 8, top + 6, tabX(0) - left - 12, SiGuiTheme.TEXT, false);
+        com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.drawFitted(g, font, title, left + 8, top + 6, tabX(0) - left - 12, SiGuiTheme.INK, false);
         renderTabs(g, mouseX, mouseY);
         switch (tab) {
             case TAB_ENERGY -> renderEnergy(g, mouseX, mouseY);
@@ -242,11 +241,11 @@ public class mio_icif_gui_armor_features extends Screen {
             String name = e.stack().isEmpty()
                 ? Component.translatable("gui.mio_icif.equipment_console.empty_" + (e.id().startsWith(ArmorFeatureSlots.CURIO_PREFIX) ? "accessory" : e.id())).getString()
                 : e.stack().getHoverName().getString();
-            small(g, font.plainSubstrByWidth(name, 104), x + 24, y + 3, e.stack().isEmpty() ? SiGuiTheme.TEXT_SCREEN_DIM : SiGuiTheme.TEXT_SCREEN);
+            small(g, font.plainSubstrByWidth(name, 104), x + 24, y + 3, e.stack().isEmpty() ? SiGuiTheme.DIM : SiGuiTheme.INK);
             if (isElectric(e.stack())) {
                 long[] en = energy(e.stack());
                 double f = en[1] > 0 ? (double) en[0] / en[1] : 0;
-                SiGuiTheme.bar(g, x + 24, y + 13, 60, 3, f, SiGuiTheme.BAR_FROM, SiGuiTheme.BAR_TO);
+                SiGuiTheme.bar(g, x + 24, y + 13, 60, 3, f, SiGuiTheme.ACCENT_LIGHT, SiGuiTheme.ACCENT);
                 ChargePriority p = ChargePriority.of(e.stack());
                 if (p != ChargePriority.NORMAL) small(g, Component.translatable("gui.mio_icif.equipment_console.priority_short." + PRIORITY_KEYS[p.ordinal()]).getString(),
                     x + 88, y + 12, p == ChargePriority.OFF ? SiGuiTheme.BAD : p == ChargePriority.HIGH ? SiGuiTheme.GOOD : SiGuiTheme.WARN);
@@ -258,19 +257,19 @@ public class mio_icif_gui_armor_features extends Screen {
         int x = left + PX + 4, y = top + LIST_Y + 4;
         ItemStack stack = current();
         if (stack.isEmpty()) {
-            g.drawString(font, Component.translatable("gui.mio_icif.equipment_console.nothing"), x, y + 4, SiGuiTheme.TEXT_SCREEN_DIM, false);
+            g.drawString(font, Component.translatable("gui.mio_icif.equipment_console.nothing"), x, y + 4, SiGuiTheme.DIM, false);
             return;
         }
         g.renderItem(stack, x, y);
-        g.drawString(font, font.plainSubstrByWidth(stack.getHoverName().getString(), PW - 30), x + 20, y + 1, SiGuiTheme.TEXT_SCREEN, false);
+        g.drawString(font, font.plainSubstrByWidth(stack.getHoverName().getString(), PW - 30), x + 20, y + 1, SiGuiTheme.INK, false);
         IItemAPI api = MioIcifAPI.instance().getItemAPI();
         String kind = api.isElectricArmor(stack) ? "armor" : stack.getItem() instanceof IToolModeProvider || api.isElectricTool(stack) ? "tool" : "item";
-        small(g, Component.translatable("gui.mio_icif.equipment_console.kind." + kind).getString(), x + 20, y + 10, SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, Component.translatable("gui.mio_icif.equipment_console.kind." + kind).getString(), x + 20, y + 10, SiGuiTheme.DIM);
 
         if (isElectric(stack)) {
             long[] en = energy(stack);
-            SiGuiTheme.bar(g, x, y + 20, PW - 10, 4, en[1] > 0 ? (double) en[0] / en[1] : 0, SiGuiTheme.BAR_FROM, SiGuiTheme.BAR_TO);
-            small(g, String.format("%,d / %,d EU", en[0], en[1]), x, y + 26, SiGuiTheme.TEXT_SCREEN);
+            SiGuiTheme.bar(g, x, y + 20, PW - 10, 4, en[1] > 0 ? (double) en[0] / en[1] : 0, SiGuiTheme.ACCENT_LIGHT, SiGuiTheme.ACCENT);
+            small(g, String.format("%,d / %,d EU", en[0], en[1]), x, y + 26, SiGuiTheme.INK);
             String alloc = Component.translatable("gui.mio_icif.equipment_console.allocation").getString();
             small(g, alloc, x + PW - 10 - (int) (font.width(alloc) * 0.75F), y + 10, SiGuiTheme.ACCENT);
         }
@@ -280,7 +279,7 @@ public class mio_icif_gui_armor_features extends Screen {
         featureScroll = Mth.clamp(featureScroll, 0, Math.max(0, rows.size() - FEATURE_ROWS));
         int ly = top + FEATURE_Y;
         if (rows.isEmpty()) {
-            small(g, Component.translatable("gui.mio_icif.equipment_console.no_features").getString(), x, ly + 2, SiGuiTheme.TEXT_SCREEN_DIM);
+            small(g, Component.translatable("gui.mio_icif.equipment_console.no_features").getString(), x, ly + 2, SiGuiTheme.DIM);
         }
         int currentMode = stack.getItem() instanceof IToolModeProvider tool ? tool.toolModeIndex(stack) : -1;
         for (int i = featureScroll; i < Math.min(rows.size(), featureScroll + FEATURE_ROWS); i++) {
@@ -291,7 +290,7 @@ public class mio_icif_gui_armor_features extends Screen {
                 case FEATURE -> {
                     ArmorFeatureInfo info = (ArmorFeatureInfo) row.ref();
                     if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
-                    g.drawString(font, font.plainSubstrByWidth(Component.translatable(info.featureNameKey()).getString(), 96), x, ry + 1, SiGuiTheme.TEXT_SCREEN, false);
+                    g.drawString(font, font.plainSubstrByWidth(Component.translatable(info.featureNameKey()).getString(), 96), x, ry + 1, SiGuiTheme.INK, false);
                     if (info.isMode()) {
                         Component mode = ArmorFeatures.find(stack, info.featureKey()) instanceof ArmorFeatureInfo live && live.currentModeName() != null
                             ? live.currentModeName() : info.currentModeName();
@@ -309,10 +308,10 @@ public class mio_icif_gui_armor_features extends Screen {
                     g.fill(x + 1, ry + 2, x + 6, ry + 7, SiGuiTheme.OUTLINE);
                     if (m == currentMode) g.fill(x + 2, ry + 3, x + 5, ry + 6, SiGuiTheme.ACCENT);
                     g.drawString(font, font.plainSubstrByWidth(((Component) row.ref()).getString(), PW - 24), x + 10, ry + 1,
-                        m == currentMode ? 0xFF1E3E62 : SiGuiTheme.TEXT_SCREEN, false);
+                        m == currentMode ? 0xFF1E3E62 : SiGuiTheme.INK, false);
                 }
                 case TUNE -> drawTune(g, stack, (ITunableItem.Spec) row.ref(), x, ry, hot || draggingTune == row.index());
-                case INFO -> small(g, font.plainSubstrByWidth(((Component) row.ref()).getString(), (int) ((PW - 12) / 0.75F)), x + 2, ry + 3, SiGuiTheme.TEXT_SCREEN);
+                case INFO -> small(g, font.plainSubstrByWidth(((Component) row.ref()).getString(), (int) ((PW - 12) / 0.75F)), x + 2, ry + 3, SiGuiTheme.INK);
                 case LATTICE -> drawLattice(g, stack, x, ry);
                 case CORE -> drawCore(g, x, ry);
                 case BURST -> drawBurst(g, row.index(), x, ry, hot);
@@ -322,7 +321,7 @@ public class mio_icif_gui_armor_features extends Screen {
                 case ORE_FILTER -> {
                     if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
                     g.drawString(font, font.plainSubstrByWidth(Component.translatable("gui.mio_icif.equipment_console.ore_filter").getString(), 70),
-                        x, ry + 1, SiGuiTheme.TEXT_SCREEN, false);
+                        x, ry + 1, SiGuiTheme.INK, false);
                     String label = "\u25C0 " + com.miophas.singularity_iteration.common.client.suit.OreScanner.filterName() + " \u25B6";
                     g.drawString(font, label, x + PW - 10 - font.width(label), ry + 1, SiGuiTheme.ACCENT, false);
                 }
@@ -332,8 +331,8 @@ public class mio_icif_gui_armor_features extends Screen {
             int barH = FEATURE_ROWS * FEATURE_ROW;
             int knob = Math.max(8, barH * FEATURE_ROWS / rows.size());
             int ky = ly + (barH - knob) * featureScroll / Math.max(1, rows.size() - FEATURE_ROWS);
-            g.fill(left + PX + PW - 4, ly, left + PX + PW - 2, ly + barH, SiGuiTheme.SCREEN_GRID);
-            g.fill(left + PX + PW - 4, ky, left + PX + PW - 2, ky + knob, SiGuiTheme.ACCENT_DIM);
+            g.fill(left + PX + PW - 4, ly, left + PX + PW - 2, ly + barH, SiGuiTheme.PAPER_GRID);
+            g.fill(left + PX + PW - 4, ky, left + PX + PW - 2, ky + knob, SiGuiTheme.ACCENT_LIGHT);
         }
     }
 
@@ -397,18 +396,18 @@ public class mio_icif_gui_armor_features extends Screen {
     private void drawTune(GuiGraphics g, ItemStack stack, ITunableItem.Spec spec, int x, int ry, boolean hot) {
         int value = ITunableItem.get(stack, spec);
         if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x1E3A6EA5);
-        g.drawString(font, font.plainSubstrByWidth(spec.label().getString(), TUNE_TRACK_X - 4), x, ry + 1, SiGuiTheme.TEXT_SCREEN, false);
+        g.drawString(font, font.plainSubstrByWidth(spec.label().getString(), TUNE_TRACK_X - 4), x, ry + 1, SiGuiTheme.INK, false);
         int tx = x + TUNE_TRACK_X, ty = ry + 3;
         g.fill(tx, ty, tx + TUNE_TRACK_W, ty + 5, SiGuiTheme.OUTLINE);
-        g.fill(tx + 1, ty + 1, tx + TUNE_TRACK_W - 1, ty + 4, SiGuiTheme.SCREEN_GRID);
+        g.fill(tx + 1, ty + 1, tx + TUNE_TRACK_W - 1, ty + 4, SiGuiTheme.PAPER_GRID);
         float f = (value - spec.min()) / (float) Math.max(1, spec.max() - spec.min());
         int fill = Math.round(f * (TUNE_TRACK_W - 2));
-        if (fill > 0) g.fillGradient(tx + 1, ty + 1, tx + 1 + fill, ty + 4, SiGuiTheme.BAR_FROM, f > 0.75F ? SiGuiTheme.BAD : SiGuiTheme.BAR_TO);
+        if (fill > 0) g.fillGradient(tx + 1, ty + 1, tx + 1 + fill, ty + 4, SiGuiTheme.ACCENT_LIGHT, f > 0.75F ? SiGuiTheme.BAD : SiGuiTheme.ACCENT);
         int kx = tx + 1 + fill;
         g.fill(kx - 2, ty - 2, kx + 2, ty + 7, SiGuiTheme.OUTLINE);
         g.fill(kx - 1, ty - 1, kx + 1, ty + 6, hot ? 0xFFFFFFFF : 0xFFE8EAEC);
         String v = value + spec.unit();
-        g.drawString(font, v, x + PW - 10 - font.width(v), ry + 1, value == spec.def() ? SiGuiTheme.TEXT_SCREEN : SiGuiTheme.ACCENT, false);
+        g.drawString(font, v, x + PW - 10 - font.width(v), ry + 1, value == spec.def() ? SiGuiTheme.INK : SiGuiTheme.ACCENT, false);
     }
 
     private void setTuneFromMouse(Row row, double mouseX) {
@@ -436,14 +435,14 @@ public class mio_icif_gui_armor_features extends Screen {
         var units = com.miophas.singularity_iteration.common.suit.SuitModules.installed(stack).units();
         int cap = com.miophas.singularity_iteration.common.suit.SuitModules.latticeCapacity(stack);
         int used = com.miophas.singularity_iteration.common.suit.SuitModules.latticeUsed(stack);
-        small(g, Component.translatable("gui.mio_icif.equipment_console.lattice", used, cap).getString(), x, ry + 3, SiGuiTheme.TEXT_SCREEN);
+        small(g, Component.translatable("gui.mio_icif.equipment_console.lattice", used, cap).getString(), x, ry + 3, SiGuiTheme.INK);
         int bx = x + 62, bw = PW - 82, by = ry + 3;
         g.fill(bx - 1, by - 1, bx + bw + 1, by + 6, SiGuiTheme.OUTLINE);
         float cell = bw / (float) Math.max(1, cap);
         int at = 0;
         for (var u : units) for (int k = 0; k < u.latticePoints() && at < cap; k++, at++)
             g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 5, 0xFF000000 | u.color());
-        for (; at < cap; at++) g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 5, SiGuiTheme.SCREEN_GRID);
+        for (; at < cap; at++) g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 5, SiGuiTheme.PAPER_GRID);
         int level = com.miophas.singularity_iteration.common.suit.SuitModules.latticeLevel(stack);
         for (int k = 0; k < com.miophas.singularity_iteration.common.suit.SuitModules.LATTICE_MAX_LEVEL; k++) {
             int dx = x + PW - 15 + k * 5, dy = ry + 5;
@@ -456,12 +455,12 @@ public class mio_icif_gui_armor_features extends Screen {
     private void drawCore(GuiGraphics g, int x, int ry) {
         var sync = com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.sync();
         if (sync == null || !sync.online()) {
-            small(g, Component.translatable("gui.mio_icif.equipment_console.nano_offline").getString(), x, ry + 3, SiGuiTheme.TEXT_SCREEN_DIM);
+            small(g, Component.translatable("gui.mio_icif.equipment_console.nano_offline").getString(), x, ry + 3, SiGuiTheme.DIM);
             return;
         }
-        small(g, Component.translatable("gui.mio_icif.equipment_console.reserve").getString(), x, ry + 3, SiGuiTheme.TEXT_SCREEN);
+        small(g, Component.translatable("gui.mio_icif.equipment_console.reserve").getString(), x, ry + 3, SiGuiTheme.INK);
         SiGuiTheme.bar(g, x + 34, ry + 4, 40, 4, sync.reserve() / 100.0, 0xFF2DB8D8, 0xFF7FE9FF);
-        small(g, Component.translatable("gui.mio_icif.equipment_console.heat").getString(), x + 80, ry + 3, sync.overheated() ? SiGuiTheme.BAD : SiGuiTheme.TEXT_SCREEN);
+        small(g, Component.translatable("gui.mio_icif.equipment_console.heat").getString(), x + 80, ry + 3, sync.overheated() ? SiGuiTheme.BAD : SiGuiTheme.INK);
         SiGuiTheme.bar(g, x + 104, ry + 4, PW - 116, 4, sync.heat() / Math.max(1F, sync.heatCap()), 0xFFE0A21B, sync.overheated() ? 0xFFE04030 : 0xFFF0C060);
     }
 
@@ -473,7 +472,7 @@ public class mio_icif_gui_armor_features extends Screen {
             : com.miophas.singularity_iteration.common.client.suit.nano.NanoClient.SECONDARY_KEY;
         if (mapping != null) key = mapping.getTranslatedKeyMessage().getString();
         g.drawString(font, font.plainSubstrByWidth(Component.translatable("gui.mio_icif.equipment_console.burst_" + (slot == 0 ? "primary" : "secondary"), key).getString(), 70),
-            x, ry + 1, SiGuiTheme.TEXT_SCREEN, false);
+            x, ry + 1, SiGuiTheme.INK, false);
         String choice = sync == null ? "" : slot == 0 ? sync.primaryChoice() : sync.secondaryChoice();
         String effective = sync == null ? "" : slot == 0 ? sync.primaryKey() : sync.secondaryKey();
         String name = effective.isEmpty() ? Component.translatable("gui.mio_icif.equipment_console.burst_none").getString()
@@ -502,7 +501,7 @@ public class mio_icif_gui_armor_features extends Screen {
         int used = com.miophas.singularity_iteration.common.suit.SuitModules.installed(stack).units().size();
         int cap = com.miophas.singularity_iteration.common.suit.SuitModules.capacity(stack);
         int bays = com.miophas.singularity_iteration.common.suit.SuitModules.bayLevel(stack);
-        small(g, Component.translatable("gui.mio_icif.equipment_console.quantum_slots", used, cap).getString(), x, ry + 3, SiGuiTheme.TEXT_SCREEN);
+        small(g, Component.translatable("gui.mio_icif.equipment_console.quantum_slots", used, cap).getString(), x, ry + 3, SiGuiTheme.INK);
         int base = cap - bays;
         for (int i = 0; i < cap; i++) {
             int px = x + PW - 14 - (cap - 1 - i) * 8;
@@ -516,12 +515,12 @@ public class mio_icif_gui_armor_features extends Screen {
     private void drawQuantumCore(GuiGraphics g, int x, int ry) {
         var q = com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.sync();
         if (q == null || !q.online()) {
-            small(g, Component.translatable("gui.mio_icif.equipment_console.quantum_offline").getString(), x, ry + 3, SiGuiTheme.TEXT_SCREEN_DIM);
+            small(g, Component.translatable("gui.mio_icif.equipment_console.quantum_offline").getString(), x, ry + 3, SiGuiTheme.DIM);
             return;
         }
         boolean dec = q.decoherent() > 0;
         small(g, Component.translatable(dec ? "gui.mio_icif.equipment_console.decoherent" : "gui.mio_icif.equipment_console.coherence").getString(),
-            x, ry + 3, dec ? SiGuiTheme.BAD : SiGuiTheme.TEXT_SCREEN);
+            x, ry + 3, dec ? SiGuiTheme.BAD : SiGuiTheme.INK);
         SiGuiTheme.bar(g, x + 50, ry + 4, PW - 98, 4, q.coherence() / Math.max(1F, q.max()), dec ? 0xFFE04030 : 0xFF5CEBFF, dec ? 0xFFF07060 : 0xFFB98CFF);
         String v = Math.round(q.coherence()) + "/" + Math.round(q.max());
         small(g, v, x + PW - 10 - (int) (font.width(v) * 0.75F), ry + 3, q.max() > 100 ? 0xFFFFD27A : SiGuiTheme.ACCENT);
@@ -536,9 +535,9 @@ public class mio_icif_gui_armor_features extends Screen {
         int on = com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient.activeLinks().size();
         int load = com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth.load(player);
         int budget = com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth.budget(player);
-        small(g, Component.translatable("gui.mio_icif.equipment_console.links", on, cap).getString(), x, ry + 3, SiGuiTheme.TEXT_SCREEN);
+        small(g, Component.translatable("gui.mio_icif.equipment_console.links", on, cap).getString(), x, ry + 3, SiGuiTheme.INK);
         String qb = load + "/" + budget + " QB";
-        small(g, qb, x + 52, ry + 3, load > budget ? SiGuiTheme.BAD : SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, qb, x + 52, ry + 3, load > budget ? SiGuiTheme.BAD : SiGuiTheme.DIM);
         // 0.1.10.4: compute core marker: CPU (working), CPU- (switched off), CPU! (no suit energy)
         var core = com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.computeCoreState(player);
         if (core != com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks.CoreState.NONE) {
@@ -573,7 +572,7 @@ public class mio_icif_gui_armor_features extends Screen {
 
     private void drawSwitch(GuiGraphics g, int sx, int sy, boolean on) {
         g.fill(sx, sy, sx + 22, sy + 10, SiGuiTheme.OUTLINE);
-        g.fill(sx + 1, sy + 1, sx + 21, sy + 9, on ? 0xFF3C9A52 : 0xFFB0B4B9);
+        g.fill(sx + 1, sy + 1, sx + 21, sy + 9, on ? SiGuiTheme.GOOD : 0xFFB0B4B9);
         int knob = on ? sx + 12 : sx + 1;
         g.fillGradient(knob, sy + 1, knob + 9, sy + 9, 0xFFFFFFFF, 0xFFC8CCD0);
         g.fill(on ? sx + 3 : sx + 13, sy + 4, on ? sx + 8 : sx + 18, sy + 6, on ? SiGuiTheme.GOOD : SiGuiTheme.BAD);
@@ -786,7 +785,7 @@ public class mio_icif_gui_armor_features extends Screen {
                 default -> { g.fill(ix + 2, iy, ix + 6, iy + 2, c); g.fill(ix, iy + 2, ix + 8, iy + 5, c); g.fill(ix + 1, iy + 5, ix + 3, iy + 7, c); g.fill(ix + 5, iy + 5, ix + 7, iy + 7, c); }
             }
             String label = font.plainSubstrByWidth(Component.translatable("gui.mio_icif.equipment_console.tab." + TAB_KEYS[i]).getString(), (int) ((TAB_W - 16) / 0.75F));
-            small(g, label, x + 14, y + 4, on ? DspUi.TEXT : SiGuiTheme.TEXT_SCREEN);
+            small(g, label, x + 14, y + 4, on ? DspUi.TEXT : SiGuiTheme.INK);
         }
     }
 

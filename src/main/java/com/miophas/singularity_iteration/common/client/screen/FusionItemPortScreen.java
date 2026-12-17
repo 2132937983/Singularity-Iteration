@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.common.client.screen;
 import com.miophas.singularity_iteration.common.blockentity.fusion.FusionItemPortBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.fusion.FusionItemPortBlockEntity.Kind;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
-import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors;
 import com.miophas.singularity_iteration.common.menu.fusion.FusionItemPortMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -57,10 +56,10 @@ public class FusionItemPortScreen extends AbstractContainerScreen<FusionItemPort
         if (menu.kind() == Kind.FUEL) {
             // the empty rods come out: an arrow from the fuel to them
             int ax = x + xs[3] + 22, ay = y + FusionItemPortMenu.SLOT_Y + 7;
-            g.fill(ax, ay, ax + 10, ay + 2, SiGuiTheme.ACCENT_DIM);
-            g.fill(ax + 10, ay - 2, ax + 11, ay + 4, SiGuiTheme.ACCENT_DIM);
-            g.fill(ax + 11, ay - 1, ax + 12, ay + 3, SiGuiTheme.ACCENT_DIM);
-            g.fill(ax + 12, ay, ax + 13, ay + 2, SiGuiTheme.ACCENT_DIM);
+            g.fill(ax, ay, ax + 10, ay + 2, SiGuiTheme.ACCENT_LIGHT);
+            g.fill(ax + 10, ay - 2, ax + 11, ay + 4, SiGuiTheme.ACCENT_LIGHT);
+            g.fill(ax + 11, ay - 1, ax + 12, ay + 3, SiGuiTheme.ACCENT_LIGHT);
+            g.fill(ax + 12, ay, ax + 13, ay + 2, SiGuiTheme.ACCENT_LIGHT);
         }
         SiGuiTheme.well(g, x + 7, y + WELL_Y, W - 14, WELL_H);
         for (int row = 0; row < 3; row++)
@@ -75,13 +74,13 @@ public class FusionItemPortScreen extends AbstractContainerScreen<FusionItemPort
         int[] xs = FusionItemPortMenu.slotX(menu.kind());
         Component text = Component.translatable(key);
         int centre = (xs[first] + xs[last] + 16) / 2, w = Math.min(maxWidth, font.width(text));
-        mio_icif_screen.drawFitted(g, font, text, centre - w / 2, FusionItemPortMenu.SLOT_Y - 11, maxWidth, SiGuiTheme.TEXT, false);
+        mio_icif_screen.drawFitted(g, font, text, centre - w / 2, FusionItemPortMenu.SLOT_Y - 11, maxWidth, SiGuiTheme.INK, false);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        mio_icif_screen.drawFitted(g, font, title, 8, 6, W - 30, SiGuiTheme.TEXT, false);
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, SiGuiTheme.TEXT, false);
+        mio_icif_screen.drawFitted(g, font, title, 8, 6, W - 30, SiGuiTheme.INK, false);
+        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, SiGuiTheme.INK, false);
         if (menu.kind() == Kind.FUEL) {
             groupLabel(g, "gui.mio_icif.fusion_port.deuterium", 0, 1, 54);
             groupLabel(g, "gui.mio_icif.fusion_port.tritium", 2, 3, 54);
@@ -96,7 +95,7 @@ public class FusionItemPortScreen extends AbstractContainerScreen<FusionItemPort
             Component stock = menu.kind() == Kind.FUEL
                 ? Component.translatable("gui.mio_icif.fusion_port.fuel_stock", FusionControllerScreen.compact(menu.first()), FusionControllerScreen.compact(menu.second()))
                 : Component.translatable("gui.mio_icif.fusion_port.coolant_stock", menu.first());
-            mio_icif_screen.drawFitted(g, font, stock, tx, WELL_Y + 13, tw, SiGuiTheme.TEXT_SCREEN, false);
+            mio_icif_screen.drawFitted(g, font, stock, tx, WELL_Y + 13, tw, SiGuiTheme.INK, false);
         }
     }
 }

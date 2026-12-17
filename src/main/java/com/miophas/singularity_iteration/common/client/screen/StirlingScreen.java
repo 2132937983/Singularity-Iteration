@@ -39,20 +39,20 @@ public class StirlingScreen extends MimicScreen<StirlingGeneratorMenu<?>> {
         engine(g, x + 30, y + 19, hot, cold, water, angle);
         MachineArt.shaft(g, x + 56, x + 108, y + 44);
         MachineArt.flywheel(g, x + 80, y + 44, 13, angle);
-        centred(g, Component.literal(Math.round(rpm) + " rpm"), x + 80, y + 60, 0x2A5D8A);
+        centred(g, Component.literal(Math.round(rpm) + " rpm"), x + 80, y + 60, SiGuiTheme.ACCENT);
         MachineArt.generator(g, x + 108, y + 31, 30, 26);
         MachineArt.euCable(g, eu > 0, time, x + 138, y + 44, x + 168, y + 44);
         MachineArt.thermometer(g, x + 150, y + 19, 18, hot, 800);
-        MachineArt.mark(g, x + 150, y + 19, 4, 18, StirlingPhysics.DESIGN_HOT, 800, 0xFF2A5D8A);
+        MachineArt.mark(g, x + 150, y + 19, 4, 18, StirlingPhysics.DESIGN_HOT, 800, SiGuiTheme.ACCENT);
         MachineArt.thermometer(g, x + 160, y + 19, 18, cold, 800);
 
         lines(g, x, y, hot, cold, factor, water, menu.ambient.get() / 10.0);
-        line(g, x, y, 1, Component.translatable(K + "flow", Math.round(flow), menu.ratedHeat.get(), eu, f("%.2f", menu.ratio.get() / 1000.0)), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+        line(g, x, y, 1, Component.translatable(K + "flow", Math.round(flow), menu.ratedHeat.get(), eu, f("%.2f", menu.ratio.get() / 1000.0)), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (flow < 0.5) state = "state.no_heat";
         else if (hot < 400) state = "state.warming";
-        else { state = "state.running"; colour = 0x2F6E4F; }
+        else { state = "state.running"; colour = SiGuiTheme.GOOD; }
         ReadoutPanel.headline(Component.literal(eu + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
@@ -76,7 +76,7 @@ public class StirlingScreen extends MimicScreen<StirlingGeneratorMenu<?>> {
     void lines(GuiGraphics g, int x, int y, double hot, double cold, double factor, boolean water, double ambient) {
         Component cooling = water ? Component.translatable(K + "water") : Component.translatable(K + "air", Math.round(ambient));
         line(g, x, y, 0, Component.translatable(K + "temps", Math.round(hot), Math.round(cold), cooling,
-            Math.round(StirlingPhysics.carnot(hot, cold) * 100) + "%", Math.round(factor * 100) + "%"), WindRoseView.INK);
+            Math.round(StirlingPhysics.carnot(hot, cold) * 100) + "%", Math.round(factor * 100) + "%"), SiGuiTheme.INK);
     }
 
     @Override

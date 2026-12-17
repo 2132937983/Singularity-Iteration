@@ -4,7 +4,6 @@ import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.crop.CropTaxonomy;
 import com.miophas.singularity_iteration.common.menu.tool.CropAnalyzerMenu;
 import com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket;
-import com.miophas.singularity_iteration.core.api.crop.PlantType;
 import com.miophas.singularity_iteration.core.api.item.ICropSeedItem;
 import com.miophas.singularity_iteration.core.runtime.crop.BreedingResearch;
 import com.miophas.singularity_iteration.core.runtime.crop.ScannerMath;
@@ -150,12 +149,12 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         for (int i = 0; i < CropAnalyzerMenu.UPGRADES; i++) SiGuiTheme.slot(g, x + 43 + i * 18, y + 88);
         if (menu.getSlot(CropAnalyzerMenu.SLOT_BATTERY).getItem().isEmpty()) batteryGlyph(g, x + 11, y + 92);
         int oc = ScannerMath.overclockers(menu.data(CropAnalyzerMenu.D_OC));
-        DspUi.small(g, font, "OC", x + 28, y + 91, oc > 0 ? 0xFF3A6EA5 : 0xFF80868D);
-        DspUi.small(g, font, "x" + oc, x + 28, y + 99, oc > 0 ? 0xFF3A6EA5 : 0xFF80868D);
+        DspUi.small(g, font, "OC", x + 28, y + 91, oc > 0 ? SiGuiTheme.ACCENT : SiGuiTheme.DIM);
+        DspUi.small(g, font, "x" + oc, x + 28, y + 99, oc > 0 ? SiGuiTheme.ACCENT : SiGuiTheme.DIM);
         long energy = menu.energy(), cap = Math.max(1, menu.capacity());
         SiGuiTheme.bar(g, x + ENERGY_X, y + ENERGY_Y, ENERGY_W, 5, energy / (double) cap, 0xFFF5C04A, 0xFFE08A1E);
         String e = DspUi.compact(energy) + " EU";
-        DspUi.small(g, font, e, x + ENERGY_X + ENERGY_W - DspUi.smallWidth(font, e), y + ENERGY_Y + 8, SiGuiTheme.TEXT_SCREEN);
+        DspUi.small(g, font, e, x + ENERGY_X + ENERGY_W - DspUi.smallWidth(font, e), y + ENERGY_Y + 8, SiGuiTheme.INK);
         // EN: Player inventory frames.
         // ZH: 玩家物品栏边框。
         // JA: プレイヤーインベントリの枠。
@@ -179,11 +178,11 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         g.fill(lx + 1, ly + 1, lx + 2, ly + 5, 0xFF585D63);
         g.fill(lx + 8, ly + 1, lx + 9, ly + 5, 0xFF585D63);
         g.fill(lx, ly + 5, lx + 10, ly + 13, 0xFF585D63);
-        g.fill(lx + 1, ly + 6, lx + 9, ly + 12, 0xFFD2902A);
+        g.fill(lx + 1, ly + 6, lx + 9, ly + 12, SiGuiTheme.WARN);
         g.fill(lx + 4, ly + 8, lx + 6, ly + 11, 0xFF585D63);
         Component head = Component.translatable(K + (page == CropAnalyzerMenu.PAGE_BREED ? "locked_breed" : "locked_gene"));
-        drawFitted(g, font, head, x + 27, y + 35, 138, SiGuiTheme.TEXT_SCREEN, false);
-        drawFitted(g, font, Component.translatable(K + "locked_hint"), x + 27, y + 45, 138, SiGuiTheme.TEXT_SCREEN_DIM, false);
+        drawFitted(g, font, head, x + 27, y + 35, 138, SiGuiTheme.INK, false);
+        drawFitted(g, font, Component.translatable(K + "locked_hint"), x + 27, y + 45, 138, SiGuiTheme.DIM, false);
         CropAnalyzerMenu.Requirement[] req = page == CropAnalyzerMenu.PAGE_BREED ? CropAnalyzerMenu.BREED_UNLOCK : CropAnalyzerMenu.GENE_UNLOCK;
         for (int i = 0; i < req.length; i++) {
             int ix = x + 12 + i * 32, iy = y + 63;
@@ -191,14 +190,14 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
             g.renderItem(icon, ix, iy);
             int have = minecraft == null || minecraft.player == null ? 0 : minecraft.player.getInventory().countItem(req[i].item());
             String t = Math.min(have, 999) + "/" + req[i].count();
-            DspUi.small(g, font, t, ix + 17, iy + 9, have >= req[i].count() ? 0xFF2E7D3E : 0xFFB0352F);
+            DspUi.small(g, font, t, ix + 17, iy + 9, have >= req[i].count() ? SiGuiTheme.GOOD : SiGuiTheme.BAD);
         }
     }
 
     private void renderBreed(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         SiGuiTheme.slot(g, x + 7, y + 32);
         SiGuiTheme.slot(g, x + 7, y + 62);
-        g.drawString(font, "×", x + 13, y + 51, SiGuiTheme.TEXT, false);
+        g.drawString(font, "×", x + 13, y + 51, SiGuiTheme.INK, false);
         SiGuiTheme.slot(g, x + 151, y + 32);
         // EN: Candidate list.
         // ZH: 候选列表。
@@ -208,8 +207,8 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         BreedingResearch.Candidate selected = menu.selectedCandidate();
         listScroll = Mth.clamp(listScroll, 0, Math.max(0, list.size() - LIST_ROWS));
         if (list.isEmpty()) {
-            drawFitted(g, font, Component.translatable(K + "need_parents"), x + LIST_X + 3, y + LIST_Y + 12, LIST_W - 6, SiGuiTheme.TEXT_SCREEN_DIM, false);
-            drawFitted(g, font, Component.translatable(K + "need_parents2"), x + LIST_X + 3, y + LIST_Y + 23, LIST_W - 6, SiGuiTheme.TEXT_SCREEN_DIM, false);
+            drawFitted(g, font, Component.translatable(K + "need_parents"), x + LIST_X + 3, y + LIST_Y + 12, LIST_W - 6, SiGuiTheme.DIM, false);
+            drawFitted(g, font, Component.translatable(K + "need_parents2"), x + LIST_X + 3, y + LIST_Y + 23, LIST_W - 6, SiGuiTheme.DIM, false);
         }
         int hovered = listRowAt(mouseX, mouseY);
         for (int r = 0; r < LIST_ROWS && listScroll + r < list.size(); r++) {
@@ -218,7 +217,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
             boolean sel = c == selected || (selected != null && c.key().equals(selected.key()));
             if (sel) g.fill(x + LIST_X + 1, ry, x + LIST_X + LIST_W - 4, ry + LIST_ROW, SiGuiTheme.ACCENT);
             else if (hovered == listScroll + r) g.fill(x + LIST_X + 1, ry, x + LIST_X + LIST_W - 4, ry + LIST_ROW, 0x303A6EA5);
-            int color = sel ? 0xFFFFFFFF : SiGuiTheme.TEXT_SCREEN;
+            int color = sel ? 0xFFFFFFFF : SiGuiTheme.INK;
             String cost = DspUi.compact(c.cost());
             int cw = DspUi.smallWidth(font, cost);
             g.pose().pushPose();
@@ -245,7 +244,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         // 0.1.10.6: UU tank gauge under the catalyst slot (cells and buckets fill it)
         int uu = Math.min(menu.uuStored(), com.miophas.singularity_iteration.common.menu.tool.CropScannerState.UU_CAPACITY);
         g.fill(x + UU_GAUGE_X - 1, y + UU_GAUGE_Y - 1, x + UU_GAUGE_X + UU_GAUGE_W + 1, y + UU_GAUGE_Y + 3, SiGuiTheme.SLOT_SHADOW);
-        g.fill(x + UU_GAUGE_X, y + UU_GAUGE_Y, x + UU_GAUGE_X + UU_GAUGE_W, y + UU_GAUGE_Y + 2, SiGuiTheme.SCREEN_BG);
+        g.fill(x + UU_GAUGE_X, y + UU_GAUGE_Y, x + UU_GAUGE_X + UU_GAUGE_W, y + UU_GAUGE_Y + 2, SiGuiTheme.PAPER);
         if (uu > 0) {
             int w = Math.max(1, uu * UU_GAUGE_W / com.miophas.singularity_iteration.common.menu.tool.CropScannerState.UU_CAPACITY);
             g.fill(x + UU_GAUGE_X, y + UU_GAUGE_Y, x + UU_GAUGE_X + w, y + UU_GAUGE_Y + 2, 0xFFB04ADB);
@@ -257,19 +256,19 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
             int ry = y + STAT_Y + s * STAT_H;
             drawFitted(g, font, Component.translatable(K + labels[s]), x + STAT_X, ry + 2, 32, colors[s], false);
             String value = cur == null ? "--" : cur[s] + "→" + tgt[s];
-            int vc = cur == null ? SiGuiTheme.TEXT_SCREEN_DIM : tgt[s] > cur[s] ? 0xFF2E7D3E : tgt[s] < cur[s] ? 0xFFB0352F : SiGuiTheme.TEXT_SCREEN;
+            int vc = cur == null ? SiGuiTheme.DIM : tgt[s] > cur[s] ? SiGuiTheme.GOOD : tgt[s] < cur[s] ? SiGuiTheme.BAD : SiGuiTheme.INK;
             DspUi.small(g, font, value, x + 62, ry + 3, vc);
             // EN: Slider track: filled to the target, a mark at the current value.
             // ZH: 滑块轨道：填充到目标值，当前值处有标记。
             // JA: スライダーの軌道：目標値まで塗り、現在値に印。
             int tx = x + TRACK_X, ty = ry + 4;
             g.fill(tx - 1, ty - 1, tx + TRACK_W + 1, ty + 5, SiGuiTheme.SLOT_SHADOW);
-            g.fill(tx, ty, tx + TRACK_W, ty + 4, SiGuiTheme.SCREEN_BG);
+            g.fill(tx, ty, tx + TRACK_W, ty + 4, SiGuiTheme.PAPER);
             if (cur != null) {
                 int fill = tgt[s] * TRACK_W / 31;
                 g.fillGradient(tx, ty, tx + fill, ty + 4, DspUi.brighten(colors[s]), colors[s]);
                 int mark = tx + cur[s] * (TRACK_W - 1) / 31;
-                g.fill(mark, ty - 2, mark + 1, ty + 6, 0xFF2A2E33);
+                g.fill(mark, ty - 2, mark + 1, ty + 6, SiGuiTheme.INK);
                 int knob = tx + tgt[s] * (TRACK_W - 3) / 31;
                 g.fill(knob, ty - 2, knob + 3, ty + 6, 0xFFFFFFFF);
                 g.renderOutline(knob, ty - 2, 3, 8, 0xFF585D63);
@@ -283,7 +282,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         drawTitle(g);
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, SiGuiTheme.TEXT, false);
+        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, SiGuiTheme.INK, false);
         int page = menu.page();
         if (page == CropAnalyzerMenu.PAGE_ANALYSIS) renderScanlines(g);
         Component status = statusText(page);
@@ -303,8 +302,8 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
                 // EN: Analyzed: small green corner mark.
                 // ZH: 已分析：绿色角标。
                 // JA: 分析済み：緑の角の印。
-                g.fill(sx + 13, sy, sx + 16, sy + 1, 0xFF3C9A52);
-                g.fill(sx + 15, sy, sx + 16, sy + 3, 0xFF3C9A52);
+                g.fill(sx + 13, sy, sx + 16, sy + 1, SiGuiTheme.GOOD);
+                g.fill(sx + 15, sy, sx + 16, sy + 3, SiGuiTheme.GOOD);
                 continue;
             }
             int permille = menu.data(CropAnalyzerMenu.D_PROGRESS + i);
@@ -376,8 +375,8 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
             : page == CropAnalyzerMenu.PAGE_BREED ? CropAnalyzerMenu.D_BREED_STATUS : CropAnalyzerMenu.D_GENE_STATUS);
         return switch (code) {
             case CropAnalyzerMenu.ST_RUNNING -> 0xFF2F5A88;
-            case CropAnalyzerMenu.ST_DONE -> 0xFF2E7D3E;
-            case CropAnalyzerMenu.ST_NO_ENERGY, CropAnalyzerMenu.ST_NEED_CATALYST, CropAnalyzerMenu.ST_OUTPUT_FULL -> 0xFFB0352F;
+            case CropAnalyzerMenu.ST_DONE -> SiGuiTheme.GOOD;
+            case CropAnalyzerMenu.ST_NO_ENERGY, CropAnalyzerMenu.ST_NEED_CATALYST, CropAnalyzerMenu.ST_OUTPUT_FULL -> SiGuiTheme.BAD;
             default -> 0xFF5A6067;
         };
     }

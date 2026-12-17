@@ -109,14 +109,14 @@ public class CreativeGeneratorScreen extends AbstractContainerScreen<CreativeGen
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        mio_icif_screen.drawFitted(g, font, title, 8, 6, W - 16, SiGuiTheme.TEXT, false);
+        mio_icif_screen.drawFitted(g, font, title, 8, 6, W - 16, SiGuiTheme.INK, false);
         mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.creative_generator.output", format(menu.rate.get())),
-            12, 22, W - 34, SiGuiTheme.TEXT_SCREEN, false);
+            12, 22, W - 34, SiGuiTheme.INK, false);
         mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.creative_generator.sent", format(menu.lastSent.get())),
-            12, 32, W - 24, SiGuiTheme.TEXT_SCREEN, false);
+            12, 32, W - 24, SiGuiTheme.INK, false);
         Component state = Component.translatable(invalid ? "gui.mio_icif.creative_generator.invalid" : "gui.mio_icif.creative_generator.hint");
-        mio_icif_screen.drawFitted(g, font, state, 12, 41, W - 24, invalid ? SiGuiTheme.BAD : SiGuiTheme.TEXT_SCREEN_DIM, false);
+        mio_icif_screen.drawFitted(g, font, state, 12, 41, W - 24, invalid ? SiGuiTheme.BAD : SiGuiTheme.DIM, false);
         mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.creative_generator.no_limits"),
-            100, 111, W - 108, SiGuiTheme.TEXT, false);
+            100, 111, W - 108, SiGuiTheme.INK, false);
     }
 }

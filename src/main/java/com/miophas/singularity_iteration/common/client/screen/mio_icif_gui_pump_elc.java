@@ -1,8 +1,8 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.blockentity.producer.PumpSurvey;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
-import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.menu.producer.PumpElcMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -122,7 +122,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
             : dis && (flags & mio_icif_pump_elc.FLAG_BASIN_FULL) != 0 ? "state.basin_full"
             : isWorkingNow() ? "state.run" : "state.idle";
         boolean warn = !stateKey.equals("state.run") && !stateKey.equals("state.idle");
-        int stateColour = warn ? 0xC0392B : stateKey.equals("state.run") ? 0x2F6E4F : 0x5B6867;
+        int stateColour = warn ? SiGuiTheme.BAD : stateKey.equals("state.run") ? SiGuiTheme.GOOD : SiGuiTheme.DIM;
         int count = menu.count.get(), ppt = Math.max(1, menu.progressPerTick.get());
         boolean scanning = (flags & mio_icif_pump_elc.FLAG_SCANNING) != 0, none = (flags & mio_icif_pump_elc.FLAG_NO_BODY) != 0 || count < 0;
         boolean infinite = !dis && (flags & mio_icif_pump_elc.FLAG_INFINITE) != 0, capped = (flags & mio_icif_pump_elc.FLAG_CAPPED) != 0;
@@ -133,7 +133,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
             : Component.translatable(K + (capped ? "pool_capped" : "pool"), grouped(count));
         Component side = Component.translatable(K + stateKey);
         int left = x + VIEW_X - 1, right = x + VIEW_X + VIEW_W + 1;   // 0.1.11.181: x 7..169
-        VanillaFrame.bigText(g, fit(head, (right - left - font.width(side) - 8) / 2), left, y + HEAD_Y, 0x1C2524);
+        VanillaFrame.bigText(g, fit(head, (right - left - font.width(side) - 8) / 2), left, y + HEAD_Y, SiGuiTheme.INK);
         g.drawString(font, side, right - font.width(side), y + HEAD_Y + 4, stateColour, false);
         // the fluid, flow and lift; then the time left (or why there is none)
         Fluid fluid = bodyFluid();
@@ -188,31 +188,25 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
             switch (c[4]) {
                 case 0 -> icon(g, bx, by, ProcessInstrumentScreen.ICON_CYCLE, dis, hover);
                 case 1 -> icon(g, bx, by, ICON_DROP, menu.waterlogged.get() != 0, hover);
-                default -> stepButton(g, bx, by, c[4] == -2 || c[4] == 8 ? "\u2212" : "+", active(c[4]), hover);
+                default -> {   // greyed when it does nothing in this mode
+                    String sign = c[4] == -2 || c[4] == 8 ? "\u2212" : "+";
+                    int ink = SiButton.face(g, bx, by, STEP, STEP, false, hover, active(c[4]));
+                    g.drawString(font, sign, bx + (STEP - font.width(sign) + 1) / 2, by + 2, ink, false);
+                }
             }
         }
         // the setter values between their buttons (0.1.11.181: the keep level as the bare number, its name in the tooltip)
         Component keep = Component.literal(grouped(menu.keepBuckets.get()));
         Component target = Component.translatable(K + "target.value", (menu.targetOffset.get() >= 0 ? "+" : "") + menu.targetOffset.get());
         int mid = STEP_X + STEP + (168 - STEP - STEP_X - STEP) / 2;
-        g.drawString(font, keep, x + mid - font.width(keep) / 2, y + KEEP_Y + 2, dis ? 0x9AA0A6 : 0x1C2524, false);
-        g.drawString(font, target, x + mid - font.width(target) / 2, y + TARGET_Y + 2, dis ? 0x1C2524 : 0x9AA0A6, false);
+        g.drawString(font, keep, x + mid - font.width(keep) / 2, y + KEEP_Y + 2, dis ? 0x9AA0A6 : SiGuiTheme.INK, false);
+        g.drawString(font, target, x + mid - font.width(target) / 2, y + TARGET_Y + 2, dis ? SiGuiTheme.INK : 0x9AA0A6, false);
     }
 
     /** A small flat icon button (on: pressed in, white). */
     private static void icon(GuiGraphics g, int x, int y, String[] rows, boolean on, boolean hover) {
         if (on || hover) g.fill(x, y, x + 11, y + 11, on ? 0xFF6B7176 : 0x30FFFFFF);
-        int ink = on ? 0xFFFFFFFF : 0xFF3C4245;
-        for (int j = 0; j < rows.length; j++)
-            for (int i = 0; i < rows[j].length(); i++) if (rows[j].charAt(i) == '#') g.fill(x + 2 + i, y + 2 + j, x + 3 + i, y + 3 + j, ink);
-    }
-
-    /** A small vanilla raised button with a sign; greyed when it does nothing in this mode. */
-    private void stepButton(GuiGraphics g, int x, int y, String sign, boolean active, boolean hover) {
-        g.fill(x, y, x + STEP, y + STEP, VanillaFrame.SHADOW);
-        g.fill(x, y, x + STEP - 1, y + STEP - 1, VanillaFrame.LIGHT);
-        g.fill(x + 1, y + 1, x + STEP - 1, y + STEP - 1, active && hover ? 0xFFD8D8E8 : 0xFFB8B8B8);
-        g.drawString(font, sign, x + (STEP - font.width(sign) + 1) / 2, y + 2, active ? 0x404040 : 0x9AA0A6, false);
+        SiButton.picture(g, x + 2, y + 2, rows, on ? 0xFFFFFFFF : 0xFF3C4245);
     }
 
     @Override

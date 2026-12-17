@@ -30,6 +30,7 @@ import java.util.Deque;
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 public final class ArmoryToastOverlay {
+    private static final int STRIPE = 0xFF3C9A52, HEAD = 0x303438, DETAIL = 0xFF80868D;
     private static final int W = 176, H = 38, SLIDE = 250, HOLD = 5000;
     private static final Deque<Entry> QUEUE = new ArrayDeque<>();
 
@@ -86,7 +87,7 @@ public final class ArmoryToastOverlay {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         SiGuiTheme.panel(g, x, y, W, H);
-        g.fill(x + 1, y + 1, x + 4, y + H - 1, SiGuiTheme.GOOD);            // status stripe
+        g.fill(x + 1, y + 1, x + 4, y + H - 1, STRIPE);            // status stripe
         SiGuiTheme.well(g, x + 7, y + 7, 24, 24);
         g.renderItem(new ItemStack(ArmoryRegistry.ARMORY_ITEM.get()), x + 11, y + 11);
         // check mark badge, pulsing once
@@ -94,18 +95,18 @@ public final class ArmoryToastOverlay {
         g.pose().pushPose();
         g.pose().translate(x + 27, y + 27, 10);
         g.pose().scale(pulse, pulse, 1);
-        g.fill(-4, -4, 5, 5, SiGuiTheme.GOOD);
+        g.fill(-4, -4, 5, 5, STRIPE);
         g.drawString(font, "✔", -3, -4, 0xFFFFFFFF, false);
         g.pose().popPose();
         // 0.1.11.40 (U-9): a long title (Russian, Japanese) is cut at the panel edge, like the detail line
         g.drawString(font, font.plainSubstrByWidth(Component.translatable("toast.mio_icif.armory.done.title").getString(), W - 40), x + 36, y + 7,
-            SiGuiTheme.TEXT, false);
+            HEAD, false);
         String detail = Component.translatable("toast.mio_icif.armory.done.detail", p.repairedPoints(),
             String.format("%,d", p.chargedEu())).getString();
         if (p.manaUsed() > 0) detail += Component.translatable("toast.mio_icif.armory.done.mana", String.format("%,d", p.manaUsed())).getString();
-        small(g, font, font.plainSubstrByWidth(detail, (int) ((W - 42) / 0.75F)), x + 36, y + 19, SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, font, font.plainSubstrByWidth(detail, (int) ((W - 42) / 0.75F)), x + 36, y + 19, DETAIL);
         String where = p.armory().pos().toShortString();
-        small(g, font, where, x + 36, y + 27, SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, font, where, x + 36, y + 27, DETAIL);
         g.pose().popPose();
     }
 

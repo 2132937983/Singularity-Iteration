@@ -6966,5 +6966,10 @@
   "hud.mio_icif.suitup.set.quantum": "量子套装",
   "hud.mio_icif.suitup.set.nano": "纳米套装",
   "hud.mio_icif.suitup.title": "%s 上线",
-  "hud.mio_icif.suitup.subtitle": "全部系统在线"
+  "hud.mio_icif.suitup.subtitle": "全部系统在线",
+  "gui.mio_icif.electrolyzer.state.run": "正在电解",
+  "gui.mio_icif.electrolyzer.state.supply": "正在输出已存的能量",
+  "gui.mio_icif.electrolyzer.state.idle": "待机",
+  "gui.mio_icif.fluid_regulator.per_second": "/ 秒",
+  "gui.mio_icif.fluid_regulator.per_tick": "/ tick"
 }

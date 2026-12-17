@@ -44,7 +44,7 @@ public class TesuControllerScreen extends mio_icif_screen<TesuControllerMenu> {
             drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.ports", menu.inputPorts.get(), menu.outputPorts.get(), menu.wirelessPorts.get()), TEXT_X, 56, TEXT_W, 0x404040, false);
             drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.output_rate", compact(menu.outputRate.get())), TEXT_X, 68, TEXT_W, 0x404040, false);
         } else {
-            drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.no_structure"), TEXT_X, 56, TEXT_W, 0xFF5555, false);
+            drawFitted(g, font, Component.translatable("gui.mio_icif.tesu.no_structure"), TEXT_X, 56, TEXT_W, SiGuiTheme.BAD, false);
             BlockPos wrong = menu.wrongAt();
             int part = menu.expectedPart.get();
             if (part >= 0 && part < TesuStructure.Part.values().length) {

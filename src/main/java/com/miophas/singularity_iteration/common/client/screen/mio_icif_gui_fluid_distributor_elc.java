@@ -1,11 +1,11 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_fluid_distributor_elc;
 import com.miophas.singularity_iteration.common.menu.producer.FluidDistributorElcMenu;
 import com.miophas.singularity_iteration.common.network.FluidDistributorModePacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -27,10 +27,8 @@ public class mio_icif_gui_fluid_distributor_elc extends mio_icif_screen<FluidDis
     private static final int TANK_WIDTH = 55;
     private static final int TANK_HEIGHT = 47;
 
-    private static final int MODE_BUTTON_X = 117;
-    private static final int MODE_BUTTON_Y = 58;
-    private static final int MODE_BUTTON_WIDTH = 18;
-    private static final int MODE_BUTTON_HEIGHT = 8;
+    /** The button names the mode it is in; a click changes it. */
+    private static final int MODE_BUTTON_X = 93, MODE_BUTTON_Y = 58, MODE_BUTTON_WIDTH = 75, MODE_BUTTON_HEIGHT = 14;
 
     private mio_icif_fluid_distributor_elc distributor;
 
@@ -57,16 +55,14 @@ public class mio_icif_gui_fluid_distributor_elc extends mio_icif_screen<FluidDis
     private boolean isHoveringModeButton(int screenMouseX, int screenMouseY) {
         int relX = screenMouseX - leftPos;
         int relY = screenMouseY - topPos;
-        return relX >= MODE_BUTTON_X && relX <= MODE_BUTTON_X + MODE_BUTTON_WIDTH &&
-               relY >= MODE_BUTTON_Y && relY <= MODE_BUTTON_Y + MODE_BUTTON_HEIGHT;
+        return relX >= MODE_BUTTON_X && relX < MODE_BUTTON_X + MODE_BUTTON_WIDTH &&
+               relY >= MODE_BUTTON_Y && relY < MODE_BUTTON_Y + MODE_BUTTON_HEIGHT;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int relX = (int) mouseX - leftPos;
-        int relY = (int) mouseY - topPos;
-        if (relX >= MODE_BUTTON_X && relX <= MODE_BUTTON_X + MODE_BUTTON_WIDTH &&
-            relY >= MODE_BUTTON_Y && relY <= MODE_BUTTON_Y + MODE_BUTTON_HEIGHT) {
+        if (button == 0 && isHoveringModeButton((int) mouseX, (int) mouseY)) {
+            playClick();
             FluidDistributorElcMenu m = this.getMenu();
             if (m != null && m.blockPos != null) {
                 PacketDistributor.sendToServer(new FluidDistributorModePacket(m.blockPos));
@@ -96,11 +92,10 @@ public class mio_icif_gui_fluid_distributor_elc extends mio_icif_screen<FluidDis
             }
         }
 
-        if (isHoveringModeButton(mouseX, mouseY)) {
-            guiGraphics.fill(x + MODE_BUTTON_X, y + MODE_BUTTON_Y,
-                x + MODE_BUTTON_X + MODE_BUTTON_WIDTH, y + MODE_BUTTON_Y + MODE_BUTTON_HEIGHT,
-                0x40FFFFFF);
-        }
+        boolean active = (distributor != null && distributor.isActive()) || menu.active.on();
+        SiButton.draw(guiGraphics, x + MODE_BUTTON_X, y + MODE_BUTTON_Y, MODE_BUTTON_WIDTH, MODE_BUTTON_HEIGHT,
+            Component.translatable("gui.mio_icif.fluid_distributor." + (active ? "mode_concentrate" : "mode_distribute")),
+            false, isHoveringModeButton(mouseX, mouseY), true);
     }
 
     @Override
@@ -108,14 +103,7 @@ public class mio_icif_gui_fluid_distributor_elc extends mio_icif_screen<FluidDis
         drawTitle(guiGraphics);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0x404040, false);
 
-        drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.fluid_distributor.mode_info"), 110, 47, 34, 0x2A2E33, false);
-
-        boolean active = (distributor != null && distributor.isActive()) || menu.active.on();
-        if (active) {
-            drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.fluid_distributor.mode_concentrate"), 96, 71, 60, 0x2A2E33, false);
-        } else {
-            drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.fluid_distributor.mode_distribute"), 96, 71, 60, 0x2A2E33, false);
-        }
+        drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.fluid_distributor.mode_info"), MODE_BUTTON_X, MODE_BUTTON_Y - 11, MODE_BUTTON_WIDTH, SiGuiTheme.DIM, false);
     }
 
     @Override

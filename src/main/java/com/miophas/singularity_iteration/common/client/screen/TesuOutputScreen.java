@@ -120,18 +120,18 @@ public class TesuOutputScreen extends AbstractContainerScreen<TesuOutputMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        mio_icif_screen.drawFitted(g, font, title, 8, 6, W - 16, SiGuiTheme.TEXT, false);
+        mio_icif_screen.drawFitted(g, font, title, 8, 6, W - 16, SiGuiTheme.INK, false);
         var tier = TesuOutputPortBlockEntity.tierOf(menu.tierIndex.get());
         int ty = WELL_Y + 4;
-        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.output", format(menu.rate.get())), 12, ty, W - 34, SiGuiTheme.TEXT_SCREEN, false);
+        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.output", format(menu.rate.get())), 12, ty, W - 34, SiGuiTheme.INK, false);
         mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.voltage", tier.getDisplayName(), format(tier.getPowerRating())),
-            12, ty + 10, W - 24, SiGuiTheme.TEXT_SCREEN, false);
-        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.sent", format(menu.lastSent.get())), 12, ty + 20, W - 24, SiGuiTheme.TEXT_SCREEN, false);
+            12, ty + 10, W - 24, SiGuiTheme.INK, false);
+        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.sent", format(menu.lastSent.get())), 12, ty + 20, W - 24, SiGuiTheme.INK, false);
         Component tesu = menu.formed.on() ? Component.translatable("gui.mio_icif.tesu_output.stored", format(menu.stored.get()), format(menu.capacity.get()))
             : Component.translatable("gui.mio_icif.tesu_output.unformed");
-        mio_icif_screen.drawFitted(g, font, tesu, 12, ty + 30, W - 24, menu.formed.on() ? SiGuiTheme.TEXT_SCREEN_DIM : SiGuiTheme.BAD, false);
+        mio_icif_screen.drawFitted(g, font, tesu, 12, ty + 30, W - 24, menu.formed.on() ? SiGuiTheme.DIM : SiGuiTheme.BAD, false);
         Component state = Component.translatable(invalid ? "gui.mio_icif.tesu_output.invalid" : "gui.mio_icif.tesu_output.hint");
-        mio_icif_screen.drawFitted(g, font, state, 9, 85, W - 18, invalid ? SiGuiTheme.BAD : SiGuiTheme.TEXT, false);
-        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.auto"), 84, 133, W - 92, SiGuiTheme.TEXT, false);
+        mio_icif_screen.drawFitted(g, font, state, 9, 85, W - 18, invalid ? SiGuiTheme.BAD : SiGuiTheme.INK, false);
+        mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.tesu_output.auto"), 84, 133, W - 92, SiGuiTheme.INK, false);
     }
 }

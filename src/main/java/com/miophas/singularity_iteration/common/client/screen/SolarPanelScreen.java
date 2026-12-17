@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
@@ -37,8 +38,8 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
     /** The tab shown: the array map, or today's record. Kept while the game runs. */
     private static boolean showRecord;
     private List<Component> cutLines = List.of();
-    private static final int AMBER = 0xFFD49A12, AMBER_FILL = 0x40D49A12, ENVELOPE = 0xFFB8A76A, BLUE = 0xFF2A5D8A,
-        RED = 0xFFC0392B, GRID = 0xFFD9DED9;
+    private static final int AMBER = 0xFFD49A12, AMBER_FILL = 0x40D49A12, ENVELOPE = 0xFFB8A76A, BLUE = SiGuiTheme.ACCENT,
+        RED = SiGuiTheme.BAD, GRID = 0xFFD9DED9;
     private static final String K = "gui.mio_icif.solar.";
 
     public SolarPanelScreen(SolarPanelMenu menu, Inventory playerInventory, Component title) {
@@ -75,7 +76,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
         tab(g, x + 8, y + TAB_Y, 40, Component.translatable(K + "tab.map"), !showRecord);
         tab(g, x + 50, y + TAB_Y, 56, Component.translatable(K + "tab.record"), showRecord);
         if (showRecord) {
-            MachineArt.sunk(g, x + 7, y + WIN_Y, 162, WIN_H, WindRoseView.PAPER);
+            MachineArt.sunk(g, x + 7, y + WIN_Y, 162, WIN_H, SiGuiTheme.PAPER);
             chart(g, x + CX, y + CY);
         } else {
             map(g, x + 7, y + WIN_Y, time);
@@ -236,10 +237,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
     }
 
     private void tab(GuiGraphics g, int tx, int ty, int w, Component text, boolean on) {
-        if (on) MachineArt.raised(g, tx, ty, w, 11, 0xFF9AA3AD, 0xFF6E767E, 0xFFD8DDE2);
-        else MachineArt.raised(g, tx, ty, w, 11, 0xFFB8B8B8, 0xFFFFFFFF, 0xFF555555);
-        int tw = Math.min(font.width(text), w - 4);
-        drawFitted(g, font, text, tx + (w - tw) / 2, ty + 2, w - 4, on ? 0xFFFFFF : 0x404040, false);
+        SiButton.draw(g, tx, ty, w, 11, text, on, false, true);
     }
 
     @Override
@@ -305,18 +303,18 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
         if (n > 1) {
             Component t = Component.translatable(K + "tie." + tie);
             int tw = Math.min(font.width(t), w / 2);
-            drawFitted(g, font, Component.translatable(K + "grid", n), left, y + 4, w - tw - 4, 0x2A2E33, false);
-            drawFitted(g, font, t, right - tw, y + 4, tw, 0x50575D, false);
-            drawFitted(g, font, Component.translatable(K + "grid_out", f1(menu.gridOutput.get() / 100.0)), left, y + 14, w, 0x1F5A3D, false);
+            drawFitted(g, font, Component.translatable(K + "grid", n), left, y + 4, w - tw - 4, SiGuiTheme.INK, false);
+            drawFitted(g, font, t, right - tw, y + 4, tw, SiGuiTheme.DIM, false);
+            drawFitted(g, font, Component.translatable(K + "grid_out", f1(menu.gridOutput.get() / 100.0)), left, y + 14, w, SiGuiTheme.GOOD, false);
         } else {
-            drawFitted(g, font, Component.translatable(K + (none ? "alone.none" : "alone")), left, y + 4, w, 0x2A2E33, false);
-            drawFitted(g, font, Component.translatable(K + (none ? "alone.none.hint" : "alone.hint")), left, y + 14, w, 0x50575D, false);
+            drawFitted(g, font, Component.translatable(K + (none ? "alone.none" : "alone")), left, y + 4, w, SiGuiTheme.INK, false);
+            drawFitted(g, font, Component.translatable(K + (none ? "alone.none.hint" : "alone.hint")), left, y + 14, w, SiGuiTheme.DIM, false);
         }
         long e = menu.stored.get();
         long cap = Math.max(1, menu.capacity.get());
         Component label = Component.translatable(K + "store");
         int lw = Math.min(font.width(label), 30);
-        drawFitted(g, font, label, left, y + 24, lw, 0x50575D, false);
+        drawFitted(g, font, label, left, y + 24, lw, SiGuiTheme.DIM, false);
         int bx = left + lw + 3, bw = w - lw - 3;
         VanillaFrame.inset(g, bx, y + 25, bw, 6, 0xFF1B2230);
         int f = (int) Math.round((bw - 2) * Math.min(1.0, e / (double) cap));
@@ -326,7 +324,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
         }
         Component amount = Component.literal(compact(e) + " / " + compact(cap) + " EU");
         int aw = Math.min(font.width(amount), w);
-        drawFitted(g, font, amount, right - aw, y + 33, aw, 0x50575D, false);
+        drawFitted(g, font, amount, right - aw, y + 33, aw, SiGuiTheme.DIM, false);
     }
 
     private static void disc(GuiGraphics g, int cx, int cy, int r, int colour) {
@@ -354,7 +352,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
         float u = WindRoseView.u();
         for (int k = 0; k <= 4; k++) FcsDraw.line(g, px, py + CH * k / 4F, px + CW, py + CH * k / 4F, 0.3F, GRID);
         for (int k = 0; k <= 8; k++) FcsDraw.line(g, px + CW * k / 8F, py, px + CW * k / 8F, py + CH, 0.3F, GRID);
-        FcsDraw.line(g, px, py + CH, px + CW, py + CH, 0.5F, 0xFF5B6867);
+        FcsDraw.line(g, px, py + CH, px + CW, py + CH, 0.5F, SiGuiTheme.DIM);
         // clipping level and clear-sky envelope
         float clip = Yg(py, clipLevel());
         for (float cx = px; cx < px + CW; cx += 3) FcsDraw.line(g, cx, clip, cx + 1, clip, 0.4F, 0xFF9AA3A1);
@@ -396,11 +394,11 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
         String[] hours = {"06", "12", "18", "24", "06"};
         for (int k = 0; k < 5; k++) {
             Component c = Component.literal(hours[k]);
-            PumpCrossSection.text(g, c, px + CW * k / 4F - PumpCrossSection.width(c, u) / 2, py + CH + 1, WindRoseView.DIM, u);
+            PumpCrossSection.text(g, c, px + CW * k / 4F - PumpCrossSection.width(c, u) / 2, py + CH + 1, SiGuiTheme.DIM, u);
         }
         for (int k : new int[]{500, 1000}) {   // 0.1.11.145: no "0" (it ran into the "06" under it)
             Component c = Component.literal(String.valueOf(k));
-            PumpCrossSection.text(g, c, px + 2, Yg(py, k) + 1, WindRoseView.DIM, u);   // 0.1.11.183: inside the paper
+            PumpCrossSection.text(g, c, px + 2, Yg(py, k) + 1, SiGuiTheme.DIM, u);   // 0.1.11.183: inside the paper
         }
         Component full = Component.translatable(K + "rated");
         PumpCrossSection.text(g, full, px + CW - PumpCrossSection.width(full, u) - 1, py + 1, BLUE & 0xFFFFFF, u);
@@ -413,7 +411,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
 
     private void readings(GuiGraphics g, float tx, float ty) {
         float u = WindRoseView.u(), lh = 9 * u + 1, w = 154;
-        WindRoseView.line(g, Component.translatable(K + "sun_line", clock(menu.dayTime.get()), menu.irradiance.get(), menu.clearSky.get()), tx, ty, WindRoseView.INK, w);
+        WindRoseView.line(g, Component.translatable(K + "sun_line", clock(menu.dayTime.get()), menu.irradiance.get(), menu.clearSky.get()), tx, ty, SiGuiTheme.INK, w);
         String shade = switch (menu.exposure.get()) {
             case mio_icif_solar_generator.OPEN -> "shade.open";
             case mio_icif_solar_generator.DIFFUSE -> concentrator() ? "shade.diffuse_none" : "shade.diffuse";
@@ -426,21 +424,21 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
                     : Component.translatable(K + "cooling", Math.round(menu.cooling.get() / 10.0)))
             : Component.translatable(K + "env_line", f2(menu.cloud.get() / 1000.0), f1(menu.cellTemperature.get() / 10.0), f3(menu.derate.get() / 1000.0));
         if (resonance()) env.append(" · ").append(Component.translatable(K + "night_sky", f2(menu.nightSky.get() / 1000.0)));
-        WindRoseView.line(g, env.append(" · ").append(Component.translatable(K + shade)), tx, ty + lh, WindRoseView.DIM, w);
+        WindRoseView.line(g, env.append(" · ").append(Component.translatable(K + shade)), tx, ty + lh, SiGuiTheme.DIM, w);
         double out = menu.output.get() / 100.0, rated = menu.rated.get() / 100.0;
         // 0.1.11.155: a panel in a grid is full when the grid is
         boolean full = menu.full();
         String state; int colour;
-        if (menu.coreActive.on()) { state = resonance() ? "state.sky" : "state.core"; colour = 0x2A5D8A; }
-        else if (out <= 0 && menu.elevation.get() <= 0) { state = "state.night"; colour = WindRoseView.DIM; }
-        else if (out <= 0) { state = "state.none"; colour = WindRoseView.DIM; }
-        else if (full) { state = "state.full"; colour = WindRoseView.DIM; }
-        else if (out >= rated - 0.01) { state = "state.clipped"; colour = 0x2F6E4F; }
-        else { state = "state.run"; colour = 0x2F6E4F; }
+        if (menu.coreActive.on()) { state = resonance() ? "state.sky" : "state.core"; colour = SiGuiTheme.ACCENT; }
+        else if (out <= 0 && menu.elevation.get() <= 0) { state = "state.night"; colour = SiGuiTheme.DIM; }
+        else if (out <= 0) { state = "state.none"; colour = SiGuiTheme.DIM; }
+        else if (full) { state = "state.full"; colour = SiGuiTheme.DIM; }
+        else if (out >= rated - 0.01) { state = "state.clipped"; colour = SiGuiTheme.GOOD; }
+        else { state = "state.run"; colour = SiGuiTheme.GOOD; }
         // 0.1.11.145: the output leads, the state beside it
         ReadoutPanel.headline(Component.literal(f1(out) + " EU/t"), Component.translatable(K + state), colour);
         WindRoseView.line(g, Component.translatable(K + "out_line", f1(out), f1(rated), String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.today.get()))),
-            tx, ty + 2 * lh, WindRoseView.DIM, w);
+            tx, ty + 2 * lh, SiGuiTheme.DIM, w);
     }
 
     private static String f1(double v) { return String.format(Locale.ROOT, "%.1f", v); }

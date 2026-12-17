@@ -197,7 +197,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
         SiGuiTheme.well(g, x + 41, y + 95, 55, 12);                         // file name field (0.1.11.182: narrower, room for Upload)
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) SiGuiTheme.slot(g, x + 7 + c * 18, y + 151 + r * 18);
         for (int c = 0; c < 9; c++) SiGuiTheme.slot(g, x + 7 + c * 18, y + 209);
-        SiGuiTheme.bar(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, (double) menu.energy.get() / BlueprintBuilderBlockEntity.CAPACITY, SiGuiTheme.BAR_FROM, SiGuiTheme.BAR_TO);
+        SiGuiTheme.bar(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, (double) menu.energy.get() / BlueprintBuilderBlockEntity.CAPACITY, SiGuiTheme.ACCENT_LIGHT, SiGuiTheme.ACCENT);
         int total = Math.max(1, menu.total.get());
         if (!picking)   // 0.1.11.189: part of the status window; it showed through the file list
             SiGuiTheme.bar(g, x + SX + 4, y + SY + 30, SW - 8, 4, (double) menu.doneCount.get() / total, 0xFF6FE3A0, 0xFF3C9A52);
@@ -208,7 +208,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, titleLabelX, titleLabelY, SiGuiTheme.TEXT, false);
+        g.drawString(font, title, titleLabelX, titleLabelY, SiGuiTheme.INK, false);
         BlueprintBuilderBlockEntity be = builder();
         if (picking) picker(g, mouseX, mouseY);
         else status(g, be);
@@ -219,11 +219,11 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
             : "gui.mio_icif.builder.upload.progress", Math.round(up * 100)).getString();
         else file = be == null || be.files().isEmpty() ? Component.translatable("gui.mio_icif.builder.no_files").getString()
             : be.files().get(Math.min(menu.fileIndex.get(), be.files().size() - 1));
-        small(g, font.plainSubstrByWidth(file, (int) (51 / 0.75F)), 43, 98, up >= 0 ? SiGuiTheme.ACCENT : SiGuiTheme.TEXT_SCREEN);
+        small(g, font.plainSubstrByWidth(file, (int) (51 / 0.75F)), 43, 98, up >= 0 ? SiGuiTheme.ACCENT : SiGuiTheme.INK);
         String place = Component.translatable("gui.mio_icif.builder.placement", menu.rotation.get() * 90,
             Component.translatable("gui.mio_icif.builder.mirror." + menu.mirror.get()).getString(),
             menu.offset.get(0), menu.offset.get(1), menu.offset.get(2)).getString();
-        small(g, place, SX, 136, SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, place, SX, 136, SiGuiTheme.DIM);
     }
 
     /** 0.1.11.182: this computer's schematics folder over the status window: a row a file with its size; a click uploads it. */
@@ -232,7 +232,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
         small(g, Component.translatable("gui.mio_icif.builder.upload.title").getString(), tx, SY + 4, SiGuiTheme.ACCENT);
         int count = localFiles.size();
         if (count == 0) {
-            small(g, Component.translatable("gui.mio_icif.builder.upload.none").getString(), tx, LIST_Y + 2, SiGuiTheme.TEXT_SCREEN_DIM);
+            small(g, Component.translatable("gui.mio_icif.builder.upload.none").getString(), tx, LIST_Y + 2, SiGuiTheme.DIM);
             return;
         }
         int hover = rowAt(mouseX, mouseY);
@@ -243,11 +243,11 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
             int ry = LIST_Y + r * ROW_H;
             if (scroll + r == hover) g.fill(SX + 2, ry - 1, SX + SW - 2, ry + ROW_H - 1, 0x30FFFFFF);
             int sw = (int) Math.ceil(font.width(size) * 0.75F);
-            small(g, font.plainSubstrByWidth(name, (int) ((SW - 14 - sw) / 0.75F)), tx, ry + 1, SiGuiTheme.TEXT_SCREEN);
-            small(g, size, SX + SW - 4 - sw, ry + 1, SiGuiTheme.TEXT_SCREEN_DIM);
+            small(g, font.plainSubstrByWidth(name, (int) ((SW - 14 - sw) / 0.75F)), tx, ry + 1, SiGuiTheme.INK);
+            small(g, size, SX + SW - 4 - sw, ry + 1, SiGuiTheme.DIM);
         }
         if (count > ROWS)
-            small(g, (scroll + 1) + "-" + Math.min(count, scroll + ROWS) + " / " + count, SX + SW - 40, SY + 4, SiGuiTheme.TEXT_SCREEN_DIM);
+            small(g, (scroll + 1) + "-" + Math.min(count, scroll + ROWS) + " / " + count, SX + SW - 40, SY + 4, SiGuiTheme.DIM);
         if (pickError != null) small(g, font.plainSubstrByWidth(pickError.getString(), (int) ((SW - 8) / 0.75F)), tx, SY + SH - 8, SiGuiTheme.BAD);
     }
 
@@ -257,8 +257,8 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
             : menu.source.get() == 4 ? Component.translatable(be.blueprintName()).getString()   // 0.1.11.188: a structure's title key
             : be.blueprintName();
         String source = Component.translatable("gui.mio_icif.builder.source." + menu.source.get()).getString();
-        small(g, font.plainSubstrByWidth(name, (int) ((SW - 8) / 0.75F)), tx, ty, SiGuiTheme.TEXT_SCREEN);
-        small(g, source, tx, ty + 8, SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, font.plainSubstrByWidth(name, (int) ((SW - 8) / 0.75F)), tx, ty, SiGuiTheme.INK);
+        small(g, source, tx, ty + 8, SiGuiTheme.DIM);
         int st = menu.status.get();
         int color = st == BlueprintBuilderBlockEntity.RUNNING ? SiGuiTheme.GOOD : st == BlueprintBuilderBlockEntity.TOO_FAR
             || st == BlueprintBuilderBlockEntity.READ_ERROR || st == BlueprintBuilderBlockEntity.TOO_LARGE ? SiGuiTheme.BAD : st == BlueprintBuilderBlockEntity.DONE ? SiGuiTheme.ACCENT : SiGuiTheme.WARN;
@@ -276,13 +276,13 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
                 g.pose().scale(0.5F, 0.5F, 1);
                 g.renderItem(stack, 0, 0);
                 g.pose().popPose();
-                small(g, entry.substring(entry.indexOf('=') + 1), ix + 9, ty + 24, SiGuiTheme.TEXT_SCREEN);
+                small(g, entry.substring(entry.indexOf('=') + 1), ix + 9, ty + 24, SiGuiTheme.INK);
                 ix += 22;
             }
         }
-        small(g, Component.translatable("gui.mio_icif.builder.progress", menu.doneCount.get(), menu.total.get(), menu.placed.get()).getString(), tx, ty + 36, SiGuiTheme.TEXT_SCREEN);
-        small(g, Component.translatable("gui.mio_icif.builder.obstructed", menu.obstructed.get()).getString(), tx, ty + 44, menu.obstructed.get() > 0 ? SiGuiTheme.WARN : SiGuiTheme.TEXT_SCREEN_DIM);
-        small(g, Component.translatable("gui.mio_icif.builder.drones", menu.drones.get(), BlueprintBuilderBlockEntity.DRONES).getString(), tx + 76, ty + 44, SiGuiTheme.TEXT_SCREEN_DIM);
+        small(g, Component.translatable("gui.mio_icif.builder.progress", menu.doneCount.get(), menu.total.get(), menu.placed.get()).getString(), tx, ty + 36, SiGuiTheme.INK);
+        small(g, Component.translatable("gui.mio_icif.builder.obstructed", menu.obstructed.get()).getString(), tx, ty + 44, menu.obstructed.get() > 0 ? SiGuiTheme.WARN : SiGuiTheme.DIM);
+        small(g, Component.translatable("gui.mio_icif.builder.drones", menu.drones.get(), BlueprintBuilderBlockEntity.DRONES).getString(), tx + 76, ty + 44, SiGuiTheme.DIM);
         // missing materials: up to four icons with counts
         if (be != null && !be.missingNames().isEmpty()) {
             small(g, Component.translatable("gui.mio_icif.builder.missing").getString(), tx, ty + 54, SiGuiTheme.BAD);
@@ -295,7 +295,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
                 g.pose().scale(0.75F, 0.75F, 1);
                 g.renderItem(stack, 0, 0);
                 g.pose().popPose();
-                small(g, entry.substring(entry.indexOf('=') + 1), ix + 12, ty + 56, SiGuiTheme.TEXT_SCREEN);
+                small(g, entry.substring(entry.indexOf('=') + 1), ix + 12, ty + 56, SiGuiTheme.INK);
                 ix += 24;
             }
         }

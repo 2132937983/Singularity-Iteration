@@ -78,14 +78,7 @@ public class mio_icif_gui_electrolyzer_elc extends mio_icif_screen<ElectrolyzerE
         if (mouseX >= x + STATUS_X && mouseX <= x + STATUS_X + STATUS_SIZE &&
             mouseY >= y + STATUS_Y && mouseY <= y + STATUS_Y + STATUS_SIZE) {
             int status = menu.status.get();
-            Component tooltip;
-            if (status == 1) {
-                tooltip = Component.literal("Charging Mode");
-            } else if (status == 2) {
-                tooltip = Component.literal("Discharging Mode");
-            } else {
-                tooltip = Component.literal("Idle");
-            }
+            Component tooltip = Component.translatable("gui.mio_icif.electrolyzer.state." + (status == 1 ? "run" : status == 2 ? "supply" : "idle"));
             guiGraphics.renderTooltip(this.font, tooltip, mouseX - x, mouseY - y);
         }
     }

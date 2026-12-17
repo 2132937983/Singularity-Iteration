@@ -48,7 +48,7 @@ public class ReactorAuditScreen extends Screen {
     private static final int W = 416, H = 252, VERDICT_H = 76;
     private static final int GRID_X = 8, GRID_Y = 134, CELL = 18;
     private static final int GRAPH_X = 184, GRAPH_Y = 136, GRAPH_W = 224, GRAPH_H = 74;
-    private static final int RED = 0xFFC8423C, ORANGE = 0xFFD2902A, BLUE = 0xFF3A6EA5;
+    private static final int RED = SiGuiTheme.BAD, ORANGE = SiGuiTheme.WARN, BLUE = SiGuiTheme.ACCENT;
 
     private final CompoundTag incident;
     private final List<Sample> samples;
@@ -150,7 +150,7 @@ public class ReactorAuditScreen extends Screen {
         mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.reactor_audit.people",
             owner.isEmpty() ? Component.translatable("gui.mio_icif.reactor_audit.unknown") : Component.literal(owner),
             names.length() == 0 ? Component.translatable("gui.mio_icif.reactor_audit.nobody") : Component.literal(names.toString())),
-            x + 8, y + 34, W - 16, SiGuiTheme.TEXT, false);
+            x + 8, y + 34, W - 16, SiGuiTheme.INK, false);
         // verdict: the main cause, its text and the contributing factors in six lines (factors at most two)
         SiGuiTheme.well(g, x + 6, y + 45, W - 12, VERDICT_H);
         if (!findings.isEmpty()) {
@@ -161,15 +161,15 @@ public class ReactorAuditScreen extends Screen {
             List<FormattedCharSequence> text = font.split(main[1], W - 24);
             int ly = y + 60;
             for (int i = 0; i < Math.min(6 - factorCount, text.size()); i++, ly += 10)
-                g.drawString(font, text.get(i), x + 11, ly, SiGuiTheme.TEXT_SCREEN, false);
+                g.drawString(font, text.get(i), x + 11, ly, SiGuiTheme.INK, false);
             for (int i = 0; i < factorCount; i++, ly += 10)
                 g.drawString(font, factorLines.get(i), x + 11, ly, ORANGE, false);
         }
         // layout
-        g.drawString(font, Component.translatable("gui.mio_icif.reactor_audit.layout"), x + GRID_X, y + GRID_Y - 10, SiGuiTheme.TEXT, false);
+        g.drawString(font, Component.translatable("gui.mio_icif.reactor_audit.layout"), x + GRID_X, y + GRID_Y - 10, SiGuiTheme.INK, false);
         renderLayout(g, x + GRID_X, y + GRID_Y);
         // graph and metrics
-        g.drawString(font, Component.translatable("gui.mio_icif.reactor_audit.graph"), x + GRAPH_X, y + GRID_Y - 10, SiGuiTheme.TEXT, false);
+        g.drawString(font, Component.translatable("gui.mio_icif.reactor_audit.graph"), x + GRAPH_X, y + GRID_Y - 10, SiGuiTheme.INK, false);
         renderGraph(g, x + GRAPH_X, y + GRAPH_Y);
         renderMetrics(g, x + GRAPH_X, y + GRAPH_Y + GRAPH_H + 4);
         renderTooltips(g, mouseX, mouseY);
@@ -206,7 +206,7 @@ public class ReactorAuditScreen extends Screen {
         int color;
         if (slot.kind() == Kind.FUEL.ordinal() && slot.maxRemaining() > 0) {
             fraction = slot.remaining() / (double) slot.maxRemaining();
-            color = 0xFF3C9A52;
+            color = SiGuiTheme.GOOD;
         } else if (slot.capacity() > 0 && heatKind(slot.kind())) {
             fraction = slot.stored() / (double) slot.capacity();
             int r = (int) (60 + 195 * fraction), gr = (int) (190 - 150 * fraction);
@@ -225,7 +225,7 @@ public class ReactorAuditScreen extends Screen {
     private void renderGraph(GuiGraphics g, int gx, int gy) {
         SiGuiTheme.well(g, gx, gy, GRAPH_W, GRAPH_H);
         if (samples.isEmpty()) {
-            g.drawString(font, Component.translatable("gui.mio_icif.reactor_audit.no_data"), gx + 6, gy + GRAPH_H / 2 - 4, SiGuiTheme.TEXT_SCREEN_DIM, false);
+            g.drawString(font, Component.translatable("gui.mio_icif.reactor_audit.no_data"), gx + 6, gy + GRAPH_H / 2 - 4, SiGuiTheme.DIM, false);
             return;
         }
         int n = samples.size();
@@ -250,9 +250,9 @@ public class ReactorAuditScreen extends Screen {
             g.fill(px - 1, py - 1, px + 1, py + 1, 0xFF7A1F1B);
             prevX = px; prevY = py;
         }
-        g.drawString(font, "-" + n + "s", gx + 3, plotBottom + 1, SiGuiTheme.TEXT_SCREEN_DIM, false);
+        g.drawString(font, "-" + n + "s", gx + 3, plotBottom + 1, SiGuiTheme.DIM, false);
         String zero = "0s";
-        g.drawString(font, zero, gx + GRAPH_W - 3 - font.width(zero), plotBottom + 1, SiGuiTheme.TEXT_SCREEN_DIM, false);
+        g.drawString(font, zero, gx + GRAPH_W - 3 - font.width(zero), plotBottom + 1, SiGuiTheme.DIM, false);
     }
 
     /** The heat a cycle took away: heat in minus the rise of the hull and of the parts. */
@@ -279,12 +279,12 @@ public class ReactorAuditScreen extends Screen {
         Component second = s.fluidMode()
             ? Component.translatable("gui.mio_icif.reactor_audit.metrics_fluid", s.feeds(), s.columns(), s.coldIn(), s.hotOut(), s.fluidCapacity())
             : Component.translatable("gui.mio_icif.reactor_audit.metrics_standard", s.feeds(), s.columns(), s.coolCold(), s.coolHot(), s.coolUsed());
-        mio_icif_screen.drawFitted(g, font, first, mx, my, GRAPH_W, SiGuiTheme.TEXT, false);
-        mio_icif_screen.drawFitted(g, font, second, mx, my + 10, GRAPH_W, SiGuiTheme.TEXT, false);
+        mio_icif_screen.drawFitted(g, font, first, mx, my, GRAPH_W, SiGuiTheme.INK, false);
+        mio_icif_screen.drawFitted(g, font, second, mx, my + 10, GRAPH_W, SiGuiTheme.INK, false);
         int in = 0, out = 0;
         for (var sample : samples) { in += sample.automationIn(); out += sample.automationOut(); }
         mio_icif_screen.drawFitted(g, font, Component.translatable("gui.mio_icif.reactor_audit.metrics3", s.fuelRods(), s.coolingParts(),
-            percent(s.componentHeat(), s.componentCapacity()), in, out), mx, my + 20, GRAPH_W - 56, SiGuiTheme.TEXT, false);
+            percent(s.componentHeat(), s.componentCapacity()), in, out), mx, my + 20, GRAPH_W - 56, SiGuiTheme.INK, false);
     }
 
     private void renderTooltips(GuiGraphics g, int mouseX, int mouseY) {

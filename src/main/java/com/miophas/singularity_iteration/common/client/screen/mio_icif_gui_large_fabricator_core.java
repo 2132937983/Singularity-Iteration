@@ -30,7 +30,6 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
     private static final int AREA_X = 7, AREA_Y = 16, AREA_W = 162, AREA_H = 84, CORE = 30, MODULE = 22;
     private static final int CX = 88, CY = 58;
     private static final int WIN_X = 7, WIN_Y = 104, WIN_W = 162, WIN_H = 50, LINE = 11, BOLT_X = 160, BOLT_Y = 4;
-    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418;
     private static final int EU_YELLOW = 0xFFF2C14E, EU_DARK = 0xFF9A7414;
     /** The middle of each face's module on the screen. */
     private static final Direction[] FACES = {Direction.UP, Direction.DOWN, Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH};
@@ -172,28 +171,28 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
         String key = !formed ? "status.broken" : run ? "status.running" : "status.idle";
         Component counts = Component.translatable(K + "counts", menu.inputModuleCount.get(), menu.tankModuleCount.get(), menu.scrapModuleCount.get());
         int cw = formed ? Math.min(font.width(counts), w / 2) : 0;
-        drawFitted(g, font, Component.translatable(K + key), left, ty, w - cw - 6, !formed ? BAD : run ? GOOD : WARN, false);
-        if (formed) drawFitted(g, font, counts, left + w - cw, ty, cw, DIM, false);
+        drawFitted(g, font, Component.translatable(K + key), left, ty, w - cw - 6, !formed ? SiGuiTheme.BAD : run ? SiGuiTheme.GOOD : SiGuiTheme.WARN, false);
+        if (formed) drawFitted(g, font, counts, left + w - cw, ty, cw, SiGuiTheme.DIM, false);
         if (!formed) {
             int line = ty + LINE + 1;
             for (FormattedCharSequence text : font.split(Component.translatable(K + "rule"), w)) {
                 if (line + 8 > topPos + WIN_Y + WIN_H) break;
-                g.drawString(font, text, left, line, DIM, false);
+                g.drawString(font, text, left, line, SiGuiTheme.DIM, false);
                 line += LINE - 1;
             }
             return;
         }
         row(g, left, ty + LINE, w, Component.translatable(K + "uu"),
-            Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.fluidAmount.get(), menu.fluidCapacity.get())), INK);
+            Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.fluidAmount.get(), menu.fluidCapacity.get())), SiGuiTheme.INK);
         row(g, left, ty + 2 * LINE, w, Component.translatable(K + "input_energy"),
-            Component.literal(UuFormat.eu(menu.inputEnergy.get()) + " / " + UuFormat.eu(menu.inputCapacity.get()) + " EU"), INK);
+            Component.literal(UuFormat.eu(menu.inputEnergy.get()) + " / " + UuFormat.eu(menu.inputCapacity.get()) + " EU"), SiGuiTheme.INK);
         row(g, left, ty + 3 * LINE, w, Component.translatable(K + "scrap"),
-            menu.scrapValue.get() > 0 ? Component.literal(UuFormat.eu(menu.scrapValue.get()) + " EU") : Component.literal("—"), menu.scrapValue.get() > 0 ? WARN : DIM);
+            menu.scrapValue.get() > 0 ? Component.literal(UuFormat.eu(menu.scrapValue.get()) + " EU") : Component.literal("—"), menu.scrapValue.get() > 0 ? SiGuiTheme.WARN : SiGuiTheme.DIM);
     }
 
     private void row(GuiGraphics g, int x, int y, int w, Component label, Component value, int ink) {
         int rw = Math.min(font.width(value), w * 2 / 3);
-        drawFitted(g, font, label, x, y, w - rw - 4, DIM, false);
+        drawFitted(g, font, label, x, y, w - rw - 4, SiGuiTheme.DIM, false);
         drawFitted(g, font, value, x + w - rw, y, rw, ink, false);
     }
 

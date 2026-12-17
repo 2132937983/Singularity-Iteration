@@ -44,7 +44,7 @@ public class mio_icif_gui_fluid_heat_generator extends mio_icif_screen<com.mioph
     private static final int HEAT_RATE_TEXT_X = 95;
     private static final int HEAT_RATE_TEXT_Y = 32;
     // 文本颜色 (57c4da)
-    private static final int TEXT_COLOR = 0x2A2E33;
+    private static final int TEXT_COLOR = SiGuiTheme.INK;
 
     public mio_icif_gui_fluid_heat_generator(FluidHeatGeneratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -75,7 +75,7 @@ public class mio_icif_gui_fluid_heat_generator extends mio_icif_screen<com.mioph
         int level = menu.fuel.amount() <= 0 ? 0 : Math.max(1, Math.round(room * Math.min(1F, menu.fuel.amount() / (float) cap)));
         VanillaFrame.fluid(guiGraphics, x + FUEL_TANK_X + 1, y + FUEL_TANK_Y + 1 + room - level, FLUID_TANK_BG_WIDTH - 2, level, menu.fuel.fluid());
         // the output: twice the font size; the most it gives under it (IC2's Emit / MaxEmit, the sticky transmitHeat)
-        VanillaFrame.bigText(guiGraphics, Component.literal(menu.transmitHeat.get() + " HU/t"), x + TEXT_X, y + 22, 0x1C2524);
+        VanillaFrame.bigText(guiGraphics, Component.literal(menu.transmitHeat.get() + " HU/t"), x + TEXT_X, y + 22, SiGuiTheme.INK);
         guiGraphics.drawString(this.font, Component.translatable("gui.mio_icif.max").append(" " + menu.maxHeatOutput.get() + " HU/t"),
             x + TEXT_X, y + 42, ReadoutPanel.MUTED, false);
         // the millibucket burning now, left of the bar used up

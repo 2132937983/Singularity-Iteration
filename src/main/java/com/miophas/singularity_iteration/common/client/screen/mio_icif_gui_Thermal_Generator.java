@@ -33,8 +33,6 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
     private static final int BODY_X = 10, BODY_Y = 28, BODY_W = 50, BODY_H = 50, FLUE_X = 29, QUEUE_X = 38, QUEUE_Y = 90;
     private List<Component> cutLines = List.of();
     private static final int CHART_PAPER = 0xFFFBFBF6, GRID = 0xFFD9DED9, GRID_MAJOR = 0xFFB9C0BD;
-    private static final int PEN_RED = 0xFFC0392B, PEN_BLUE = 0xFF2A5D8A;
-    private static final int BLUE = 0x2A5D8A, GREEN = 0x2F6E4F, AMBER = 0xA0602A;
     private static final String K = "gui.mio_icif.thermal.";
 
     public mio_icif_gui_Thermal_Generator(ThermalGeneratorMenu menu, Inventory playerInventory, Component title) {
@@ -67,7 +65,7 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         // the flue with the damper flap in it: across it closed (banked), along it open
         MachineArt.steel(g, x + FLUE_X, y + 16, 8, BODY_Y - 16);
         g.fill(x + FLUE_X + 2, y + 17, x + FLUE_X + 6, y + BODY_Y, MachineArt.WINDOW);
-        if (banked) g.fill(x + FLUE_X + 1, y + 21, x + FLUE_X + 7, y + 23, 0xFF2A5D8A);
+        if (banked) g.fill(x + FLUE_X + 1, y + 21, x + FLUE_X + 7, y + 23, SiGuiTheme.ACCENT);
         else g.fill(x + FLUE_X + 3, y + 18, x + FLUE_X + 5, y + 26, 0xFF7A7F85);
         // the body: the feed door (the fuel slot), the fire behind its window, the grate, the heat under it
         MachineArt.iron(g, x + BODY_X, y + BODY_Y, BODY_W, BODY_H);
@@ -92,7 +90,7 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
                 g.fill(bx + 1, top, bx + 10, by + 9, c == 0 ? (banked ? 0xFF8A3B22 : 0xFFD9792B) : 0xFF3B3F42);
             }
         }
-        if (count > 2) PumpCrossSection.text(g, Component.literal("+" + (count - 2)), x + QUEUE_X + 37, y + QUEUE_Y + 1, WindRoseView.DIM, 1F);
+        if (count > 2) PumpCrossSection.text(g, Component.literal("+" + (count - 2)), x + QUEUE_X + 37, y + QUEUE_Y + 1, SiGuiTheme.DIM, 1F);
     }
 
     // ---- the chart --------------------------------------------------------------------------------------------------
@@ -131,8 +129,8 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         int now = (int) (phase / sample) % n;
         double liveHeat = menu.heat.get() / 1000.0, liveOut = menu.maxOutput.get() > 0 ? menu.output.get() / (double) menu.maxOutput.get() : 0;
         // blue first, red on top; the red pen reads kelvin on a 0..1500 K scale (room temperature is not the centre)
-        trace(g, cx, cy, rot, out, now, liveOut, PEN_BLUE, false);
-        trace(g, cx, cy, rot, heat, now, liveHeat, PEN_RED, true);
+        trace(g, cx, cy, rot, out, now, liveOut, SiGuiTheme.ACCENT, false);
+        trace(g, cx, cy, rot, heat, now, liveHeat, SiGuiTheme.BAD, true);
         // the pen arm (fixed at twelve o'clock) and the pen tips
         float[] p = at(cx, cy, 0, 0);
         for (int s = 1; s <= 8; s++) {
@@ -141,8 +139,8 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
             p = q;
         }
         float[] tipH = at(cx, cy, 0, radius(kelvinScale(liveHeat))), tipO = at(cx, cy, 0, radius(liveOut));
-        FcsDraw.disc(g, tipH[0], tipH[1], 1.4F, PEN_RED);
-        FcsDraw.disc(g, tipO[0], tipO[1], 1.4F, PEN_BLUE);
+        FcsDraw.disc(g, tipH[0], tipH[1], 1.4F, SiGuiTheme.BAD);
+        FcsDraw.disc(g, tipO[0], tipO[1], 1.4F, SiGuiTheme.ACCENT);
         FcsDraw.disc(g, cx, cy, 2.6F, 0xFF33393A);
     }
 
@@ -172,26 +170,26 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         double heat = menu.heat.get() / 1000.0;
         Component state;
         int stateColour;
-        if (banked) { state = Component.translatable(K + "state.banked"); stateColour = BLUE; }
-        else if (firing && heat < 0.995) { state = Component.translatable(K + "state.warming", Math.round(heat * 100) + "%"); stateColour = AMBER; }
-        else if (firing) { state = Component.translatable(K + "state.full"); stateColour = GREEN; }
-        else if (heat > 0.005) { state = Component.translatable(K + "state.cooling"); stateColour = WindRoseView.DIM; }
-        else { state = Component.translatable(K + "state.cold"); stateColour = WindRoseView.DIM; }
+        if (banked) { state = Component.translatable(K + "state.banked"); stateColour = SiGuiTheme.ACCENT; }
+        else if (firing && heat < 0.995) { state = Component.translatable(K + "state.warming", Math.round(heat * 100) + "%"); stateColour = SiGuiTheme.WARN; }
+        else if (firing) { state = Component.translatable(K + "state.full"); stateColour = SiGuiTheme.GOOD; }
+        else if (heat > 0.005) { state = Component.translatable(K + "state.cooling"); stateColour = SiGuiTheme.DIM; }
+        else { state = Component.translatable(K + "state.cold"); stateColour = SiGuiTheme.DIM; }
         Component damper = Component.translatable(K + (banked ? "damper_closed" : "damper_open")).append(" · ").append(state);
         // 0.1.11.145: the output leads, the damper and state beside it
         ReadoutPanel.headline(Component.literal(String.format(Locale.ROOT, "%.1f EU/t", menu.output.get() / 100.0)), damper, stateColour);
         ReadoutPanel.add(0, Component.translatable(K + "temp_line", mio_icif_Thermal_Generator.kelvin(heat),
-            String.format(Locale.ROOT, "%.1f", menu.output.get() / 100.0)), WindRoseView.INK);
+            String.format(Locale.ROOT, "%.1f", menu.output.get() / 100.0)), SiGuiTheme.INK);
         int per = menu.nextBurn.get();
         double full = menu.maxOutput.get() / 100.0;
-        if (per > 0) ReadoutPanel.add(1, Component.translatable(K + "per_item", Math.round(per * full), per), WindRoseView.DIM);
+        if (per > 0) ReadoutPanel.add(1, Component.translatable(K + "per_item", Math.round(per * full), per), SiGuiTheme.DIM);
         double ticks = Math.max(0, left) + (double) per * count;
         if (ticks > 0) {
             long s = Math.round(ticks / 20);
             ReadoutPanel.add(2, Component.translatable(K + "fuel_line", Math.round(ticks * full)).append(" · ")
-                .append(Component.translatable(K + "time_line", s / 60, String.format(Locale.ROOT, "%02d", s % 60))), WindRoseView.DIM);
+                .append(Component.translatable(K + "time_line", s / 60, String.format(Locale.ROOT, "%02d", s % 60))), SiGuiTheme.DIM);
         } else {
-            ReadoutPanel.add(2, Component.translatable(K + "no_fuel"), WindRoseView.DIM);
+            ReadoutPanel.add(2, Component.translatable(K + "no_fuel"), SiGuiTheme.DIM);
         }
     }
 
@@ -201,7 +199,7 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         int[] bar = VanillaFrame.labelledBar(g, x + 8, sy, 160, Component.translatable(K + "stored"), Math.min(1.0, e / (double) cap),
             Component.literal(e + " / " + cap + " EU"));
         int mark = (int) (bar[0] + bar[1] * mio_icif_Thermal_Generator.REOPEN);
-        if (bar[1] > 0) g.fill(mark, sy + 1, mark + 1, sy + 10, 0xFF2A5D8A);
+        if (bar[1] > 0) g.fill(mark, sy + 1, mark + 1, sy + 10, SiGuiTheme.ACCENT);
     }
 
     @Override

@@ -6966,5 +6966,10 @@
   "hud.mio_icif.suitup.set.quantum": "量子スーツ",
   "hud.mio_icif.suitup.set.nano": "ナノスーツ",
   "hud.mio_icif.suitup.title": "%s オンライン",
-  "hud.mio_icif.suitup.subtitle": "全システム稼働"
+  "hud.mio_icif.suitup.subtitle": "全システム稼働",
+  "gui.mio_icif.electrolyzer.state.run": "電気分解中",
+  "gui.mio_icif.electrolyzer.state.supply": "蓄えたエネルギーを出力中",
+  "gui.mio_icif.electrolyzer.state.idle": "待機中",
+  "gui.mio_icif.fluid_regulator.per_second": "/ 秒",
+  "gui.mio_icif.fluid_regulator.per_tick": "/ tick"
 }

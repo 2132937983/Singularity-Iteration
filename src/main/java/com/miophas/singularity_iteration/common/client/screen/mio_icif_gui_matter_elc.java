@@ -32,7 +32,6 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
     private static final int WIN_X = 7, WIN_Y = 98, WIN_W = 162, WIN_H = 54, LINE = 12, BOLT_X = 160, BOLT_Y = 4;
     /** Credit drawn as a full gauge: one scrap box. */
     private static final double GAUGE_FULL = mio_icif_matter_elc.SCRAPBOX_BONUS;
-    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418;
     private static final int AMBER = 0xFFF2A33A;
 
     public mio_icif_gui_matter_elc(MatterElcMenu menu, Inventory playerInventory, Component title) {
@@ -73,9 +72,9 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
 
     private int statusInk(String key) {
         return switch (key) {
-            case "running", "amplifying" -> GOOD;
-            case "stopped", "full" -> BAD;
-            default -> WARN;
+            case "running", "amplifying" -> SiGuiTheme.GOOD;
+            case "stopped", "full" -> SiGuiTheme.BAD;
+            default -> SiGuiTheme.WARN;
         };
     }
 
@@ -244,24 +243,24 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         Component percent = Component.literal(String.format(Locale.ROOT, "%.1f%%", 100 * share()));
         int pw = font.width(percent);
         drawFitted(g, font, Component.translatable(K + "status." + key), left, ty, w - pw - 6, statusInk(key), false);
-        g.drawString(font, percent, left + w - pw, ty, INK, false);
+        g.drawString(font, percent, left + w - pw, ty, SiGuiTheme.INK, false);
         row(g, left, ty + LINE, w, Component.translatable(K + "next"),
-            Component.literal(UuFormat.eu(Math.min(menu.work.get(), unit())) + " / " + UuFormat.eu(unit()) + " EU"), INK);
+            Component.literal(UuFormat.eu(Math.min(menu.work.get(), unit())) + " / " + UuFormat.eu(unit()) + " EU"), SiGuiTheme.INK);
         long credit = menu.credit.get();
         if (credit > 0)
             row(g, left, ty + 2 * LINE, w, Component.translatable(K + "credit"),
-                Component.literal(UuFormat.eu(credit) + " EU ×" + mio_icif_matter_elc.AMPLIFIER_MULTIPLIER), WARN);
-        else drawFitted(g, font, Component.translatable(K + "credit.none"), left, ty + 2 * LINE, w, DIM, false);
+                Component.literal(UuFormat.eu(credit) + " EU ×" + mio_icif_matter_elc.AMPLIFIER_MULTIPLIER), SiGuiTheme.WARN);
+        else drawFitted(g, font, Component.translatable(K + "credit.none"), left, ty + 2 * LINE, w, SiGuiTheme.DIM, false);
         long in = menu.input.get(), gain = gain();
         Component rate = in <= 0 ? Component.literal("—")
             : Component.translatable(K + "rate", UuFormat.eu(in), MinerReadout.time((int) Math.min(Integer.MAX_VALUE,
                 (Math.max(0, unit() - Math.min(menu.work.get(), unit())) + gain - 1) / Math.max(1, gain) / 20 + 1)));
-        row(g, left, ty + 3 * LINE, w, Component.translatable(K + "input"), rate, in > 0 ? INK : DIM);
+        row(g, left, ty + 3 * LINE, w, Component.translatable(K + "input"), rate, in > 0 ? SiGuiTheme.INK : SiGuiTheme.DIM);
     }
 
     private void row(GuiGraphics g, int x, int y, int w, Component label, Component value, int ink) {
         int rw = Math.min(font.width(value), w * 2 / 3);
-        drawFitted(g, font, label, x, y, w - rw - 4, DIM, false);
+        drawFitted(g, font, label, x, y, w - rw - 4, SiGuiTheme.DIM, false);
         drawFitted(g, font, value, x + w - rw, y, rw, ink, false);
     }
 

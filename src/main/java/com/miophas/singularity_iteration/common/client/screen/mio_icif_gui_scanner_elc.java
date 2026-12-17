@@ -40,9 +40,8 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private static final int STATE_Y = 138, BOLT_X = 160, BOLT_Y = 4, SCREEN_X = 62, SCREEN_Y = 19, SHARE_H = 6;
     /** The colours of the inputs in the share bar and beside their rows; EU and the fixed cost have their own. */
     private static final int[] SHARES = {0xFF3F76E4, 0xFFC47840, 0xFF4FA36A, 0xFFB0508F, 0xFF6A6FD0, 0xFF9A8C3A};
-    private static final int SHARE_EU = 0xFFF2C14E, SHARE_FEE = 0xFF50575D;
+    private static final int SHARE_EU = 0xFFF2C14E, SHARE_FEE = SiGuiTheme.DIM;
     private static final int BUTTON_W = 38, BUTTON_H = 14, SAVE_X = 91, DISCARD_X = 131, BUTTON_Y = 136;
-    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418;
 
     private SiButton save, discard;
     private int scroll, shownSerial = -1;
@@ -104,7 +103,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, WIN_FILL);
         if (menu.serial() != shownSerial) { shownSerial = menu.serial(); scroll = 0; }
         ScannerDetail d = menu.detail();
-        if (d == null) text(g, Component.translatable(K + "empty"), y + WIN_Y + 6, DIM);
+        if (d == null) text(g, Component.translatable(K + "empty"), y + WIN_Y + 6, SiGuiTheme.DIM);
         else detail(g, d, mouseX, mouseY);
         status(g, x, y);
     }
@@ -119,23 +118,23 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         Component none = Component.empty();
         if (!d.kind().priced()) {
             boolean forbidden = d.kind().ordinal() >= Kind.DENIED.ordinal();
-            lines.add(new Line(Component.translatable(K + (forbidden ? "cannot_copy" : "no_price")), none, BAD));
+            lines.add(new Line(Component.translatable(K + (forbidden ? "cannot_copy" : "no_price")), none, SiGuiTheme.BAD));
             return lines;
         }
         Component price = Component.translatable(K + "mb", UuFormat.mb(d.price()));
-        int ink = d.calculated() > 0 || d.kind() == Kind.SAVED ? WARN : GOOD;
+        int ink = d.calculated() > 0 || d.kind() == Kind.SAVED ? SiGuiTheme.WARN : SiGuiTheme.GOOD;
         if (menu.depth() == 0) {
             lines.add(new Line(Component.translatable(K + "copy_price"), price, ink));
-            lines.add(new Line(Component.translatable(K + "copy_eu", UuFormat.eu(d.copyEu())), MinerReadout.time((int) Math.min(Integer.MAX_VALUE, UuCopyCost.seconds(d.price()))), DIM));
+            lines.add(new Line(Component.translatable(K + "copy_eu", UuFormat.eu(d.copyEu())), MinerReadout.time((int) Math.min(Integer.MAX_VALUE, UuCopyCost.seconds(d.price()))), SiGuiTheme.DIM));
         } else {
             lines.add(new Line(Component.translatable(K + (d.target().isFluid() ? "fluid_price" : "unit_price")), price, ink));
             if (!d.target().isFluid())
-                lines.add(new Line(Component.translatable(K + (d.copyable() ? "copyable" : "input_only")), none, d.copyable() ? DIM : WARN));
+                lines.add(new Line(Component.translatable(K + (d.copyable() ? "copyable" : "input_only")), none, d.copyable() ? SiGuiTheme.DIM : SiGuiTheme.WARN));
         }
-        if (d.calculated() > 0) lines.add(new Line(Component.translatable(K + "now", UuFormat.mb(d.calculated())), none, WARN));
+        if (d.calculated() > 0) lines.add(new Line(Component.translatable(K + "now", UuFormat.mb(d.calculated())), none, SiGuiTheme.WARN));
         if (d.kind() == Kind.MINIMUM && d.recipeCost() > 0) {
-            lines.add(new Line(Component.translatable(K + "recipe_cost", UuFormat.mb(d.recipeCost())), none, WARN));
-            lines.add(new Line(Component.translatable(K + "minimum", UuFormat.mb(d.price())), none, WARN));
+            lines.add(new Line(Component.translatable(K + "recipe_cost", UuFormat.mb(d.recipeCost())), none, SiGuiTheme.WARN));
+            lines.add(new Line(Component.translatable(K + "minimum", UuFormat.mb(d.price())), none, SiGuiTheme.WARN));
         }
         return lines;
     }
@@ -166,11 +165,11 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private static List<Line> makeCosts(ScannerDetail d) {
         List<Line> out = new ArrayList<>();
         if (!d.kind().priced()) return out;
-        if (d.eu() > 0) out.add(new Line(Component.translatable(K + "eu", UuFormat.eu(d.eu())), Component.literal(UuFormat.mb(d.euCost())), INK));
-        out.add(new Line(Component.translatable(K + "fee"), Component.literal(UuFormat.mb(d.fee())), INK));
+        if (d.eu() > 0) out.add(new Line(Component.translatable(K + "eu", UuFormat.eu(d.eu())), Component.literal(UuFormat.mb(d.euCost())), SiGuiTheme.INK));
+        out.add(new Line(Component.translatable(K + "fee"), Component.literal(UuFormat.mb(d.fee())), SiGuiTheme.INK));
         if (d.outputs() > 1) {
-            out.add(new Line(Component.translatable(K + "total"), Component.literal(UuFormat.mb(d.total())), INK));
-            out.add(new Line(Component.translatable(K + "each", d.outputs()), Component.literal(UuFormat.mb(d.total() / d.outputs())), GOOD));
+            out.add(new Line(Component.translatable(K + "total"), Component.literal(UuFormat.mb(d.total())), SiGuiTheme.INK));
+            out.add(new Line(Component.translatable(K + "each", d.outputs()), Component.literal(UuFormat.mb(d.total() / d.outputs())), SiGuiTheme.GOOD));
         }
         return out;
     }
@@ -220,24 +219,18 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         if (menu.depth() > 0) {
             boolean over = overBack(mouseX, mouseY);
             int bx = x - 2, by = y - 2;
-            g.fill(bx, by, bx + BACK, by + BACK, VanillaFrame.SHADOW);
-            g.fill(bx, by, bx + BACK - 1, by + BACK - 1, VanillaFrame.LIGHT);
-            g.fill(bx + 1, by + 1, bx + BACK - 1, by + BACK - 1, over ? 0xFFD8D8E8 : VanillaFrame.PANEL);
-            for (int i = 0; i < 4; i++) {
-                g.fill(bx + 3 + i, by + 5 - i, bx + 4 + i, by + 6 - i, 0xFF404040);
-                g.fill(bx + 3 + i, by + 5 + i, bx + 4 + i, by + 6 + i, 0xFF404040);
-            }
+            SiButton.back(g, bx, by, BACK, over);
             nameX += BACK + 2;
         }
         boolean priced = d.kind().priced(), forbidden = d.kind().ordinal() >= Kind.DENIED.ordinal();
         Component price = priced ? Component.translatable(K + "mb", UuFormat.mb(d.price()))
             : Component.translatable(K + (forbidden ? "cannot_copy" : "no_price"));
-        int pw = Math.min(70, font.width(price)), priceInk = !priced ? BAD : d.calculated() > 0 || d.kind() == Kind.SAVED ? WARN : GOOD;
-        drawFitted(g, font, d.target().name(), nameX, y, x + TEXT_W - pw - 4 - nameX, INK, false);
+        int pw = Math.min(70, font.width(price)), priceInk = !priced ? SiGuiTheme.BAD : d.calculated() > 0 || d.kind() == Kind.SAVED ? SiGuiTheme.WARN : SiGuiTheme.GOOD;
+        drawFitted(g, font, d.target().name(), nameX, y, x + TEXT_W - pw - 4 - nameX, SiGuiTheme.INK, false);
         drawFittedRight(g, font, price, x + TEXT_W, y, 70, priceInk, false);
         y += LINE;
         if (!priced) {
-            text(g, why(d), y + 1, DIM);
+            text(g, why(d), y + 1, SiGuiTheme.DIM);
             return;
         }
         Component left = menu.depth() == 0
@@ -246,15 +239,15 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         Component maker = !hasList(d) ? Component.empty() : d.kind() == Kind.MISSING ? Component.translatable(K + "missing")
             : d.outputs() > 1 ? Component.translatable(K + "by_many", d.maker(), d.outputs()) : d.maker();
         int mw = Math.min(TEXT_W / 2, font.width(maker));
-        drawFitted(g, font, left, x, y, TEXT_W - mw - 6, menu.depth() > 0 && !d.copyable() ? WARN : DIM, false);
-        if (mw > 0) drawFittedRight(g, font, maker, x + TEXT_W, y, TEXT_W / 2, DIM, false);
+        drawFitted(g, font, left, x, y, TEXT_W - mw - 6, menu.depth() > 0 && !d.copyable() ? SiGuiTheme.WARN : SiGuiTheme.DIM, false);
+        if (mw > 0) drawFittedRight(g, font, maker, x + TEXT_W, y, TEXT_W / 2, SiGuiTheme.DIM, false);
         y += LINE;
         for (Component note : notes(d)) {
-            drawFitted(g, font, note, x, y, TEXT_W, WARN, false);
+            drawFitted(g, font, note, x, y, TEXT_W, SiGuiTheme.WARN, false);
             y += LINE;
         }
         if (!hasList(d)) {
-            text(g, why(d), y + 1, DIM);
+            text(g, why(d), y + 1, SiGuiTheme.DIM);
             return;
         }
         if (shares(d)) shareBar(g, d, x - 2, y, TEXT_W + 4);
@@ -368,13 +361,13 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
             icon(g, row.target(), x + 3, y);
             // the arrow
             for (int k = 0; k < 3; k++) {
-                g.fill(right - 4 + k, y + 5 + k, right - 3 + k, y + 6 + k, 0xFF50575D);
-                g.fill(right - 4 + k, y + 9 - k, right - 3 + k, y + 10 - k, 0xFF50575D);
+                g.fill(right - 4 + k, y + 5 + k, right - 3 + k, y + 6 + k, SiGuiTheme.DIM);
+                g.fill(right - 4 + k, y + 9 - k, right - 3 + k, y + 10 - k, SiGuiTheme.DIM);
             }
             String cost = row.cost() > 0 || d.kind() != Kind.MISSING ? UuFormat.mb(row.cost()) : "";
             int cw = font.width(cost);
-            g.drawString(font, cost, right - 7 - cw, y + 4, INK, false);
-            drawFitted(g, font, row.target().name(), x + 22, y + 4, right - 11 - cw - x - 22, INK, false);
+            g.drawString(font, cost, right - 7 - cw, y + 4, SiGuiTheme.INK, false);
+            drawFitted(g, font, row.target().name(), x + 22, y + 4, right - 11 - cw - x - 22, SiGuiTheme.INK, false);
             if (row.count() > 1) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 200);   // above the item
@@ -434,10 +427,10 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
 
     private int stateInk() {
         return switch (state()) {
-            case SCANNING, COMPLETED -> GOOD;
-            case IDLE, NO_STORAGE -> DIM;
-            case NO_ENERGY, ALREADY_RECORDED -> WARN;
-            case FAILED, TRANSFER_ERROR -> BAD;
+            case SCANNING, COMPLETED -> SiGuiTheme.GOOD;
+            case IDLE, NO_STORAGE -> SiGuiTheme.DIM;
+            case NO_ENERGY, ALREADY_RECORDED -> SiGuiTheme.WARN;
+            case FAILED, TRANSFER_ERROR -> SiGuiTheme.BAD;
         };
     }
 
@@ -449,9 +442,9 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         boolean timed = !buttons && (state() == State.SCANNING || state() == State.NO_ENERGY);
         int room = buttons ? (save.visible ? SAVE_X : DISCARD_X) - 12 : 160 - (timed ? font.width(time) + 6 : 0);
         drawFitted(g, font, state, x + 8, y + STATE_Y, room, stateInk(), false);
-        if (timed) g.drawString(font, time, x + 168 - font.width(time), y + STATE_Y, DIM, false);
+        if (timed) g.drawString(font, time, x + 168 - font.width(time), y + STATE_Y, SiGuiTheme.DIM, false);
         if (!buttons) drawFitted(g, font, Component.translatable(K + "scan_cost", UuFormat.eu(mio_icif_scanner_elc.TOTAL_ENERGY_COST),
-            mio_icif_scanner_elc.DEFAULT_SCAN_TIME / 20), x + 8, y + STATE_Y + 11, 160, DIM, false);
+            mio_icif_scanner_elc.DEFAULT_SCAN_TIME / 20), x + 8, y + STATE_Y + 11, 160, SiGuiTheme.DIM, false);
     }
 
     @Override

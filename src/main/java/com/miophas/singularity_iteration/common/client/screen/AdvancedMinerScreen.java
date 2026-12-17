@@ -115,7 +115,7 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
         Component head = menu.state() == MinerState.SCANNING ? Component.translatable(K + "found", MinerReadout.grouped(Math.max(0, left)))
             : left < 0 ? Component.literal("—") : Component.translatable(K + "left", MinerReadout.grouped(left));
         readout.draw(g, font, menu, head, Component.empty(), MinerReadout.K + "blocks", x + 8, y + READ_Y, 160, 160);
-        for (int i = 0; i < ICONS.length; i++) icon(g, x + iconX(i), y + BAR_Y, ICONS[i], on(i), over(i, mouseX, mouseY));
+        for (int i = 0; i < ICONS.length; i++) SiButton.icon(g, x + iconX(i), y + BAR_Y, ICON, ICONS[i], on(i), over(i, mouseX, mouseY), true);
         if (!menu.showFilters) oreList(g, x, y, mouseX, mouseY);
     }
 
@@ -139,19 +139,6 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
             case FILL -> menu.fillHoles.on();
             default -> false;
         };
-    }
-
-    /** A vanilla raised key with a 7 x 7 icon; pressed in and white when it is on. */
-    private static void icon(GuiGraphics g, int x, int y, String[] rows, boolean on, boolean hover) {
-        if (on) VanillaFrame.inset(g, x, y, ICON, ICON, 0xFF6B6B6B);
-        else {
-            g.fill(x, y, x + ICON, y + ICON, VanillaFrame.SHADOW);
-            g.fill(x, y, x + ICON - 1, y + ICON - 1, VanillaFrame.LIGHT);
-            g.fill(x + 1, y + 1, x + ICON - 1, y + ICON - 1, hover ? 0xFFD8D8E8 : 0xFFB8B8B8);
-        }
-        for (int j = 0; j < rows.length; j++)
-            for (int i = 0; i < rows[j].length(); i++)
-                if (rows[j].charAt(i) == '#') g.fill(x + 2 + i, y + 2 + j, x + 3 + i, y + 3 + j, on ? 0xFFFFFFFF : 0xFF404040);
     }
 
     /** The place in the whole list of the ore under the mouse, or -1. */
@@ -200,8 +187,8 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
 
     private static void cross(GuiGraphics g, int x, int y) {
         for (int i = 0; i < 5; i++) {
-            g.fill(x + i, y + i, x + i + 1, y + i + 1, 0xFFC0392B);
-            g.fill(x + 4 - i, y + i, x + 5 - i, y + i + 1, 0xFFC0392B);
+            g.fill(x + i, y + i, x + i + 1, y + i + 1, SiGuiTheme.BAD);
+            g.fill(x + 4 - i, y + i, x + 5 - i, y + i + 1, SiGuiTheme.BAD);
         }
     }
 

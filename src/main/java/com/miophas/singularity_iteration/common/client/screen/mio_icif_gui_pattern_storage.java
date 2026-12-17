@@ -31,7 +31,6 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
     private static final int CASE_X = 9, CASE_Y = 63, CASE_W = 44, CASE_H = 60, SHOW_X = 15, SHOW_Y = 76, ARROW_Y = 122, ARROW_W = 13, ARROW_H = 10;
     private static final int WIN_X = 57, WIN_Y = 61, WIN_W = 112, WIN_H = 72, LINE = 11, BOLT_X = 160, BOLT_Y = 4;
     private static final int IO_X = 29, IO_Y = 139, IO_W = 68, IO_GAP = 4, IO_H = 14;
-    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418;
 
     private SiButton previous, next, load, store;
 
@@ -167,29 +166,29 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         if (pattern.isEmpty()) {
             for (FormattedCharSequence line : font.split(Component.translatable(K + "empty.hint"), w)) {
                 if (ty + 8 > bottom) break;
-                g.drawString(font, line, left, ty, DIM, false);
+                g.drawString(font, line, left, ty, SiGuiTheme.DIM, false);
                 ty += LINE - 1;
             }
             return;
         }
-        drawFitted(g, font, pattern.getHoverName(), left, ty, w, INK, false);
+        drawFitted(g, font, pattern.getHoverName(), left, ty, w, SiGuiTheme.INK, false);
         ty += LINE + 2;
         double price = menu.price.real(), scanned = menu.currentUuCost.real();
         if (price <= 0) {
-            drawFitted(g, font, Component.translatable(K + "unavailable"), left, ty, w, BAD, false);
+            drawFitted(g, font, Component.translatable(K + "unavailable"), left, ty, w, SiGuiTheme.BAD, false);
             ty += LINE;
             for (FormattedCharSequence line : font.split(Component.translatable(K + "unavailable.hint"), w)) {
                 if (ty + 8 > bottom) break;
-                g.drawString(font, line, left, ty, DIM, false);
+                g.drawString(font, line, left, ty, SiGuiTheme.DIM, false);
                 ty += LINE - 1;
             }
             return;
         }
-        row(g, left, ty, w, "copy_price", Component.translatable(S + "mb", UuFormat.mb(price)), GOOD);
-        row(g, left, ty + LINE, w, "copy_energy", Component.literal(UuFormat.eu(menu.copyEu.get()) + " EU"), INK);
-        row(g, left, ty + 2 * LINE, w, "copy_time", MinerReadout.time((int) Math.min(Integer.MAX_VALUE, UuCopyCost.seconds(price))), INK);
+        row(g, left, ty, w, "copy_price", Component.translatable(S + "mb", UuFormat.mb(price)), SiGuiTheme.GOOD);
+        row(g, left, ty + LINE, w, "copy_energy", Component.literal(UuFormat.eu(menu.copyEu.get()) + " EU"), SiGuiTheme.INK);
+        row(g, left, ty + 2 * LINE, w, "copy_time", MinerReadout.time((int) Math.min(Integer.MAX_VALUE, UuCopyCost.seconds(price))), SiGuiTheme.INK);
         if (changed(price, scanned))
-            drawFitted(g, font, Component.translatable(K + "changed", UuFormat.mb(scanned)), left, ty + 3 * LINE + 2, w, WARN, false);
+            drawFitted(g, font, Component.translatable(K + "changed", UuFormat.mb(scanned)), left, ty + 3 * LINE + 2, w, SiGuiTheme.WARN, false);
     }
 
     /** The library place under the mouse, or -1. */
@@ -217,7 +216,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
 
     private void row(GuiGraphics g, int x, int y, int w, String key, Component value, int ink) {
         int rw = font.width(value);
-        drawFitted(g, font, Component.translatable(S + key), x, y, w - rw - 4, DIM, false);
+        drawFitted(g, font, Component.translatable(S + key), x, y, w - rw - 4, SiGuiTheme.DIM, false);
         g.drawString(font, value, x + w - rw, y, ink, false);
     }
 

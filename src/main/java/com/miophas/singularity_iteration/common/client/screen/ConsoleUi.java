@@ -14,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class ConsoleUi {
     private ConsoleUi() {}
 
-    public static final int MAIN = DspUi.CYAN, NORMAL = 0xFF8FA3AE, OFF = 0xFF4A5A63, WARN = DspUi.ORANGE, DANGER = 0xFFFF5C5C;
+    public static final int MAIN = DspUi.CYAN, NORMAL = 0xFF8FA3AE, OFF = 0xFF4A5A63, WARN = DspUi.ORANGE, DANGER = DspUi.RED;
     /** The field under a button, so it reads the same on the dark console and on a light vanilla panel. */
     private static final int BASE = 0xFF0C1720;
 
@@ -50,7 +50,7 @@ public final class ConsoleUi {
             textX = x + 11;
         }
         String text = font.plainSubstrByWidth(label, (int) ((x + w - 1 - textX) / 0.75F));
-        DspUi.small(g, font, text, textX, y + 4, on ? DspUi.TEXT : SiGuiTheme.TEXT_SCREEN);
+        DspUi.small(g, font, text, textX, y + 4, on ? DspUi.TEXT : SiGuiTheme.INK);
     }
 
     // ---- pictograms of the Armory screen's side panel

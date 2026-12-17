@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.menu.generator.FluidReactorMenu;
 import net.minecraft.client.gui.GuiGraphics;
@@ -187,7 +188,7 @@ public class mio_icif_gui_nuclear_reactor_fluid extends mio_icif_screen<FluidRea
         if (cardStatus != null) {
             drawFitted(guiGraphics, this.font, cardStatus, INFO_TEXT_X, INFO_TEXT_Y, PANEL_X1 - 2 - INFO_TEXT_X,
                 card.statusBad() ? 0xFFFFB26A : 0xFFB8FFB0, true);
-            drawScramRow(guiGraphics);
+            drawScramRow(guiGraphics, mouseX, mouseY);
             card.drawMismatches(guiGraphics);
             return;
         }
@@ -200,7 +201,7 @@ public class mio_icif_gui_nuclear_reactor_fluid extends mio_icif_screen<FluidRea
         drawFittedRight(guiGraphics, this.font, outputLine, PANEL_X1 - 2, INFO_TEXT_Y, outputMax, statusKey != null ? 0xFFFF7A6A : OUTPUT_INK, true);
         drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.nuclear_reactor.heat", heat, maxHeat),
             INFO_TEXT_X, INFO_TEXT_Y, PANEL_X1 - 2 - outputWidth - 8 - INFO_TEXT_X, heatInk(heatFraction), true);
-        drawScramRow(guiGraphics);
+        drawScramRow(guiGraphics, mouseX, mouseY);
         card.drawMismatches(guiGraphics);
     }
 
@@ -219,18 +220,18 @@ public class mio_icif_gui_nuclear_reactor_fluid extends mio_icif_screen<FluidRea
     private static final int SCRAM_Y = 149;
     private static final int[][] SCRAM_BUTTONS = {{7, SCRAM_Y, 40, 10, 10}, {50, SCRAM_Y, 40, 10, 11}, {120, SCRAM_Y, 10, 10, 12}, {195, SCRAM_Y, 10, 10, 13}};
 
-    private void drawScramRow(GuiGraphics g) {
+    private void drawScramRow(GuiGraphics g, int mouseX, int mouseY) {
         String[] text = {"SCRAM", Component.translatable("gui.mio_icif.reactor.control.reset").getString(), "-", "+"};
         for (int i = 0; i < SCRAM_BUTTONS.length; i++) {
             int[] b = SCRAM_BUTTONS[i];
-            g.fill(b[0] - 1, b[1] - 1, b[0] + b[2] + 1, b[1] + b[3] + 1, 0xFF5E6670);
-            g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], i == 0 ? 0xFFC0392B : 0xFFD9DDE1);
-            drawFitted(g, this.font, Component.literal(text[i]), b[0] + 1, b[1] + 1, b[2] - 2, i == 0 ? 0xFFFFFFFF : 0xFF2A2E33, false);
+            boolean hover = mouseX >= leftPos + b[0] && mouseX < leftPos + b[0] + b[2] && mouseY >= topPos + b[1] && mouseY < topPos + b[1] + b[3];
+            if (i == 0) SiButton.danger(g, b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, Component.literal(text[i]), hover);
+            else SiButton.draw(g, b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, Component.literal(text[i]), false, hover, true);
         }
         int sp = menu.setpoint.get();
         Component spText = sp >= com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator.MAX_SETPOINT
             ? Component.translatable("gui.mio_icif.reactor.control.setpoint_off") : Component.translatable("gui.mio_icif.reactor.control.setpoint", sp + "%");
-        drawFitted(g, this.font, spText, 133, SCRAM_Y + 1, 60, menu.tripped.on() ? 0xFFC0392B : 0xFF2A2E33, false);
+        drawFitted(g, this.font, spText, 133, SCRAM_Y + 1, 60, menu.tripped.on() ? DspUi.RED : DspUi.TEXT, false);
     }
 
     @Override

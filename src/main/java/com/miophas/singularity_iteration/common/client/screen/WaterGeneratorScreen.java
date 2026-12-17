@@ -46,15 +46,15 @@ public class WaterGeneratorScreen extends MimicScreen<WaterGeneratorMenu> {
                 int dx = (int) ((time * speed * 1.2 + r * 7) % 26);
                 FcsDraw.fill(g, x + 126 - dx - 4, y + 33 + r * 9, x + 126 - dx, y + 34 + r * 9, 0xD0FFFFFF);
             }
-        centred(g, Component.literal(f("%.2f m/s", speed)), x + 113, y + 70, 0x2A5D8A);
+        centred(g, Component.literal(f("%.2f m/s", speed)), x + 113, y + 70, SiGuiTheme.ACCENT);
         MachineArt.euCable(g, eu > 0, time, x + 68, y + 22, x + 68, y + 18, x + 154, y + 18, x + 154, y + WaterGeneratorMenu.BATTERY_Y - 2);
 
         Component src = Component.translatable(K + WaterRotorScreen.sourceKey(front ? source : 0));
-        line(g, x, y, 0, Component.translatable(K + "gen_front", src, f("%.2f", speed), face), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "gen_tank", f("%,d", menu.water.get()), f("%,d", menu.maxWater.get())), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+        line(g, x, y, 0, Component.translatable(K + "gen_front", src, f("%.2f", speed), face), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "gen_tank", f("%,d", menu.water.get()), f("%,d", menu.maxWater.get())), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
-        else if (eu > 0) { state = "state.running"; colour = 0x2F6E4F; }
+        else if (eu > 0) { state = "state.running"; colour = SiGuiTheme.GOOD; }
         else if (!front) state = "state.not_in_water";
         else state = "state.still";
         ReadoutPanel.headline(Component.literal(eu + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it

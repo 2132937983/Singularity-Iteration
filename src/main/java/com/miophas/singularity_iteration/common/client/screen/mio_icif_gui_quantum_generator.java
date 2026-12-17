@@ -162,14 +162,14 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
         }
 
         // the readouts
-        int ink = WindRoseView.INK, dim = WindRoseView.DIM;
+        int ink = SiGuiTheme.INK, dim = SiGuiTheme.DIM;
         line(g, x, y, 0, Component.translatable(K + "line_output", num(menu.made.get()), tierName(menu.tier.get())), ink);
         line(g, x, y, 1, Component.translatable(K + "line_stored", num(energy()), num(capacity())), ink);
         String state;
         int colour;
-        if (on) { state = "state.run"; colour = 0x2F6E4F; }
+        if (on) { state = "state.run"; colour = SiGuiTheme.GOOD; }
         else if (energy() >= capacity()) { state = "state.full"; colour = dim; }
-        else { state = "state.off"; colour = 0xC0392B; }
+        else { state = "state.off"; colour = SiGuiTheme.BAD; }
         ReadoutPanel.headline(Component.literal(num(menu.made.get()) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads
         line(g, x, y, 3, Component.translatable(K + "line_source"), dim);
     }

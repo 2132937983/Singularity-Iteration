@@ -28,12 +28,12 @@ public class RtHeatScreen extends MimicScreen<RTHeatGeneratorMenu> {
         RtgScreen.container(g, x, y);
         MachineArt.pipe(g, x + 74, x + 86, y + 40, pellets > 0 ? MachineArt.HEAT : 0, MachineArt.phase(time, pellets > 0 ? 0.5 : 0));
         ChartView.draw(g, x + 88, y + 18, 78, 56, menu.chart::get, 70, 0xFFD9531E, new int[0],
-            new ChartView.Ref(64, 0xFF5B6867, Component.literal("64")));
+            new ChartView.Ref(64, SiGuiTheme.DIM, Component.literal("64")));
 
-        line(g, x, y, 0, Component.translatable(K + "heat_line", pellets, rate), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "heat_front"), WindRoseView.DIM);
+        line(g, x, y, 0, Component.translatable(K + "heat_line", pellets, rate), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "heat_front"), SiGuiTheme.DIM);
         ReadoutPanel.headline(Component.literal(rate + " HU/t"), Component.translatable(K + (pellets > 0 ? "state.running" : "state.no_pellets")),
-            pellets > 0 ? 0x2F6E4F : 0xA0602A);   // 0.1.11.145: the output leads, the state beside it
+            pellets > 0 ? SiGuiTheme.GOOD : SiGuiTheme.WARN);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

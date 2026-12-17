@@ -1,6 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
-import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.producer.NeutronPolymerizerMenu;
 import com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain;
@@ -149,7 +149,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
             if (st != null && working && k == current) outline(g, fx - 0.5F, fy - 0.5F, fw + 1, fh + 1, 0xFFE8C547);
             if (st != null && k > current) fill(g, fx, fy, fw, fh, 0x8CE9E5DA);
             Component t = k == frames - 1 ? Component.translatable(K + "frame_time", k * 15) : Component.literal(String.valueOf(k * 15));
-            PumpCrossSection.text(g, t, fx + fw / 2F - PumpCrossSection.width(t, u) / 2, fy + fh + 2, 0x5B6867, u);
+            PumpCrossSection.text(g, t, fx + fw / 2F - PumpCrossSection.width(t, u) / 2, fy + fh + 2, SiGuiTheme.DIM, u);
         }
         log(g, x - 1, y + FRAMES_H + 1, WW + 2, job, st, stage, ratio, working);   // 0.1.11.181: the log at HEAD_Y / LINE_Y
     }
@@ -161,10 +161,10 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         float ramp = menu.rampPermille.get() / 1000F;
         String stateKey = !working ? "state.idle" : ramp < 0.99F ? "state.warming" : "state.run";
         Component state = Component.translatable(K + stateKey);
-        int stateColour = !working ? 0x5B6867 : ramp < 0.99F ? 0xA0602A : 0x2F6E4F;
+        int stateColour = !working ? SiGuiTheme.DIM : ramp < 0.99F ? SiGuiTheme.WARN : SiGuiTheme.GOOD;
         Component head = st == null ? Component.translatable(K + "log") : Component.translatable(K + "kind." + kindKey(st.process()));
-        if (2 * font.width(head) + 6 + font.width(state) <= right - left) VanillaFrame.bigText(g, head, left, top + HEAD_Y, 0x1C2524);
-        else g.drawString(font, fit(head, right - left - font.width(state) - 6), left, top + HEAD_Y + 4, 0x1C2524, false);   // 0.1.11.183
+        if (2 * font.width(head) + 6 + font.width(state) <= right - left) VanillaFrame.bigText(g, head, left, top + HEAD_Y, SiGuiTheme.INK);
+        else g.drawString(font, fit(head, right - left - font.width(state) - 6), left, top + HEAD_Y + 4, SiGuiTheme.INK, false);   // 0.1.11.183
         g.drawString(font, state, right - font.width(state), top + HEAD_Y + 4, stateColour, false);
         int ly = top + LINE_Y;
         if (st == null) {
@@ -227,17 +227,14 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
     private void strip(GuiGraphics g, int x, int y, List<PolymerizerChain.Stage> job, int mouseX, int mouseY) {
         int bx = x + CHAIN_X;
         boolean hover = mouseX >= bx && mouseX < bx + CHAIN_W && mouseY >= y && mouseY < y + 12;
-        // 0.1.11.147: a vanilla raised button
-        g.fill(bx, y, bx + CHAIN_W, y + 12, VanillaFrame.SHADOW);
-        g.fill(bx, y, bx + CHAIN_W - 1, y + 11, VanillaFrame.LIGHT);
-        g.fill(bx + 1, y + 1, bx + CHAIN_W - 1, y + 11, hover ? 0xFFD8D8E8 : 0xFFB8B8B8);
+        SiButton.face(g, bx, y, CHAIN_W, 12, false, hover, true);
         int t = menu.target.get();
         // a target this input cannot reach (left over from another input) reads as off: the job is the first step alone
         if (t >= 0 && (job.size() < 2 || !job.get(job.size() - 1).result().is(BuiltInRegistries.ITEM.byId(t)))) t = -1;
         Component label = t < 0 ? Component.translatable(K + "chain.off")
             : Component.translatable(K + "chain.to", new ItemStack(BuiltInRegistries.ITEM.byId(t)).getHoverName());
         g.drawString(font, fit(label, CHAIN_W - 14), bx + 4, y + 2, 0x404040, false);
-        g.drawString(font, "\u25BE", bx + CHAIN_W - 9, y + 2, 0x5B6867, false);
+        g.drawString(font, "\u25BE", bx + CHAIN_W - 9, y + 2, SiGuiTheme.DIM, false);
         float ramp = menu.rampPermille.get() / 1000F;
         Component pct = Component.literal(Math.round(ramp * 100) + "%");
         int barX = x + CHAIN_X + CHAIN_W + 6, barW = x + 168 - font.width(pct) - 4 - barX;   // 0.1.11.181: the name went to the tooltip

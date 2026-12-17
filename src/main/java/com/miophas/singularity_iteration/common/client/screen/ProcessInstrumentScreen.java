@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 import com.miophas.singularity_iteration.common.menu.base.ProcessingMenu;
@@ -26,9 +27,9 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
 
     // ---- the palette (see the spec) ----
     public static final int PAPER = 0xFFF4F6F4, GROUND = 0xFFC9CDCF, SLOT_PAPER = 0xFFD5DAD8, SLOT_GROUND = 0xFFA8ACB1,
-        SHELL = 0xFFD5DAD8, CHAMBER = 0xFFE6E9E7, STEEL = 0xFF5B6867, STEEL_LIGHT = 0xFFB9C1BF, TRACK = 0xFFE1E5E3;
+        SHELL = 0xFFD5DAD8, CHAMBER = 0xFFE6E9E7, STEEL = SiGuiTheme.DIM, STEEL_LIGHT = 0xFFB9C1BF, TRACK = 0xFFE1E5E3;
     /** RGB (no alpha) for text. */
-    public static final int INK = 0x1C2524, DIM = 0x5B6867, BLUE = 0x2A5D8A, AMBER = 0xD49A12, RED = 0xC0392B, GREEN = 0x2F6E4F;
+    public static final int INK = SiGuiTheme.INK, DIM = SiGuiTheme.DIM, BLUE = SiGuiTheme.ACCENT, AMBER = 0xD49A12, RED = SiGuiTheme.BAD, GREEN = SiGuiTheme.GOOD;
     public static final int W = 176, H = 240, SPLIT = 116;   // 0.1.11.180: the vanilla width (was 248)
     /** The figure's centre and the readout column. */
     public static final int FIG_X = 162, FIG_Y = 56, READ_X = 12, READ_W = 226, PROGRESS_Y = 112, ENERGY_Y = 112;
@@ -403,9 +404,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         int bx = iconButtonX(index), by = iconButtonY(index);   // 0.1.11.175: a merged screen places them
         boolean hover = inside(mouseX - leftPos, mouseY - topPos, bx, by, ICON, ICON);
         if (hover || on) g.fill(leftPos + bx, topPos + by, leftPos + bx + ICON, topPos + by + ICON, on ? 0xFF6B7176 : 0x30FFFFFF);
-        int ix = leftPos + bx + 2, iy = topPos + by + 2, ink = on ? 0xFFFFFFFF : 0xFF3C4245;
-        for (int j = 0; j < icon.length; j++)
-            for (int i = 0; i < icon[j].length(); i++) if (icon[j].charAt(i) == '#') g.fill(ix + i, iy + j, ix + i + 1, iy + j + 1, ink);
+        SiButton.picture(g, leftPos + bx + 2, topPos + by + 2, icon, on ? 0xFFFFFFFF : 0xFF3C4245);
         panelButtons.add(new PanelButton(bx, by, ICON, ICON, id, tooltip));
     }
 
@@ -435,15 +434,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
      * pressed in (sunk, darker, white text) when on.
      */
     protected void button(GuiGraphics g, int x, int y, int w, int h, Component label, boolean on, boolean hover) {
-        if (on) {
-            VanillaFrame.inset(g, x, y, w, h, hover ? 0xFF7A7A7A : 0xFF6B6B6B);
-        } else {
-            g.fill(x, y, x + w, y + h, VanillaFrame.SHADOW);
-            g.fill(x, y, x + w - 1, y + h - 1, VanillaFrame.LIGHT);
-            g.fill(x + 1, y + 1, x + w - 1, y + h - 1, hover ? 0xFFD8D8E8 : 0xFFB8B8B8);
-        }
-        Component c = fit(label, w - 4);
-        g.drawString(font, c, x + (w - font.width(c)) / 2, y + (h - 8) / 2 + 1, on ? 0xFFFFFF : TEXT, false);
+        SiButton.draw(g, x, y, w, h, label, on, hover, true);
     }
 
     // ---- 0.1.11.113: menu buttons drawn in the panel (flat, no outline) ----
@@ -484,7 +475,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
     protected static int glow(double celsius) {
         double[][] stops = {{500, 0x5B, 0x68, 0x67}, {650, 0x8B, 0x1A, 0x10}, {850, 0xC8, 0x3A, 0x10}, {1050, 0xF0, 0x7A, 0x1C},
             {1300, 0xF8, 0xC0, 0x40}, {1600, 0xFF, 0xF0, 0xB8}};
-        if (celsius <= stops[0][0]) return 0xFF5B6867;
+        if (celsius <= stops[0][0]) return SiGuiTheme.DIM;
         for (int i = 1; i < stops.length; i++) {
             if (celsius <= stops[i][0]) {
                 double t = (celsius - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]);

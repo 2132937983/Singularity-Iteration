@@ -6,12 +6,11 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * SI "clean modern IC2" GUI theme for code-drawn widgets (matte light grey, thin flat
- * outlines, light inset displays with dark text, one steel-blue accent). Colours match the GUI
- * textures (tools/assetgen si_gui.py) so drawn panels, wells and slots blend in.
+ * outlines, light inset displays with dark text, one steel-blue accent).
  *
  * <p>0.1.11.183: the panel, outline, bevels and slots are the vanilla container's (as {@link VanillaFrame}, which the
  * processing machines and generators use); the textures were recoloured to match (tools/gui_vanilla_111183.py). The wells
- * are the light paper of the readout windows; the accent and status colours stay.
+ * are the light paper of the readout windows.
  */
 @OnlyIn(Dist.CLIENT)
 public final class SiGuiTheme {
@@ -25,19 +24,29 @@ public final class SiGuiTheme {
     public static final int SLOT_FILL = VanillaFrame.SLOT;
     public static final int SLOT_SHADOW = VanillaFrame.SLOT_DARK;
     public static final int SLOT_HI = VanillaFrame.LIGHT;
-    public static final int SCREEN_BG = 0xFFF4F6F4;
-    public static final int SCREEN_GRID = 0xFFE2E6E2;
-    public static final int ACCENT = 0xFF3A6EA5;
-    public static final int ACCENT_DIM = 0xFF7EA0C6;
-    public static final int TEXT = 0x303438;
-    public static final int TEXT_SCREEN = 0xFF2A2E33;
-    public static final int TEXT_SCREEN_DIM = 0xFF80868D;
-    public static final int GOOD = 0xFF3C9A52;
-    public static final int WARN = 0xFFD2902A;
-    public static final int BAD = 0xFFC8423C;
-    public static final int BAR_FROM = 0xFF6E9ACB;
-    public static final int BAR_TO = 0xFF3A6EA5;
+    /** The light window sunk into a panel, and its grid. */
+    public static final int PAPER = 0xFFF4F6F4, PAPER_GRID = 0xFFE2E6E2;
+    /** Text on the panel and on paper: the reading, and what goes with it. */
+    public static final int INK = 0xFF1C2524, DIM = 0xFF5B6867;
+    /**
+     * 0.1.11.397: one colour, one meaning, on a light surface: it works; it waits or wants a look; it has stopped or is
+     * dangerous; chosen, the main action or energy. Dark screens and lit lamps use the same four from {@link DspUi}.
+     */
+    public static final int GOOD = 0xFF2F6E4F, WARN = 0xFFA0602A, BAD = 0xFFC0392B, ACCENT = 0xFF2A5D8A;
+    /** The light end of an energy bar, and the accent of something at rest. */
+    public static final int ACCENT_LIGHT = 0xFF6E9ACB;
     public static final int LED_OFF = 0xFF9AA0A6;
+
+    /** The colour of the same meaning on a dark screen or in a lit lamp; any other colour as it is. */
+    public static int lit(int color) {
+        return switch (color) {
+            case GOOD -> DspUi.GREEN;
+            case WARN -> DspUi.ORANGE;
+            case BAD -> DspUi.RED;
+            case ACCENT -> DspUi.CYAN;
+            default -> color;
+        };
+    }
 
     /** The window panel (0.1.11.183: the vanilla container's, {@link VanillaFrame#panel}). */
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
@@ -53,21 +62,22 @@ public final class SiGuiTheme {
     public static void well(GuiGraphics g, int x, int y, int w, int h) {
         g.fill(x, y, x + w, y + h, SLOT_HI);
         g.fill(x, y, x + w - 1, y + h - 1, SLOT_SHADOW);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, SCREEN_BG);
-        for (int gx = x + 8; gx < x + w - 1; gx += 8) g.fill(gx, y + 1, gx + 1, y + h - 1, SCREEN_GRID);
-        for (int gy = y + 8; gy < y + h - 1; gy += 8) g.fill(x + 1, gy, x + w - 1, gy + 1, SCREEN_GRID);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, PAPER);
+        for (int gx = x + 8; gx < x + w - 1; gx += 8) g.fill(gx, y + 1, gx + 1, y + h - 1, PAPER_GRID);
+        for (int gy = y + 8; gy < y + h - 1; gy += 8) g.fill(x + 1, gy, x + w - 1, gy + 1, PAPER_GRID);
     }
 
     /** Horizontal gauge inside a well-style frame. */
     public static void bar(GuiGraphics g, int x, int y, int w, int h, double fraction, int from, int to) {
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, SLOT_SHADOW);
-        g.fill(x, y, x + w, y + h, SCREEN_BG);
+        g.fill(x, y, x + w, y + h, PAPER);
         int filled = (int) Math.round(w * Math.max(0, Math.min(1, fraction)));
         if (filled > 0) g.fillGradient(x, y, x + filled, y + h, from, to);
     }
 
-    /** Small round status lamp (5x5) with a bezel; colour = GOOD/WARN/BAD/LED_OFF. */
+    /** Small round status lamp (5x5) with a bezel; lit in the meaning of {@code color} (GOOD/WARN/BAD) or LED_OFF. */
     public static void led(GuiGraphics g, int x, int y, int color) {
+        color = lit(color);
         g.fill(x + 1, y, x + 4, y + 5, SLOT_SHADOW);
         g.fill(x, y + 1, x + 5, y + 4, SLOT_SHADOW);
         g.fill(x + 1, y + 1, x + 4, y + 4, color);

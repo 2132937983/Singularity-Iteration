@@ -6966,5 +6966,10 @@
   "hud.mio_icif.suitup.set.quantum": "КВАНТОВЫЙ КОСТЮМ",
   "hud.mio_icif.suitup.set.nano": "НАНОКОСТЮМ",
   "hud.mio_icif.suitup.title": "%s В СЕТИ",
-  "hud.mio_icif.suitup.subtitle": "все системы в работе"
+  "hud.mio_icif.suitup.subtitle": "все системы в работе",
+  "gui.mio_icif.electrolyzer.state.run": "Идёт электролиз",
+  "gui.mio_icif.electrolyzer.state.supply": "Отдаёт запасённую энергию",
+  "gui.mio_icif.electrolyzer.state.idle": "Простаивает",
+  "gui.mio_icif.fluid_regulator.per_second": "/ с",
+  "gui.mio_icif.fluid_regulator.per_tick": "/ тик"
 }

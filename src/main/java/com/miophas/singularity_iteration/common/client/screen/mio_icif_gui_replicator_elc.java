@@ -45,7 +45,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     private static final int TANK_X = 31, TANK_Y = 18, TANK_W = 12, TANK_H = 36;
     private static final int CHAMBER_X = 54, CHAMBER_Y = 17, CHAMBER_W = 48, CHAMBER_H = 38, TEXT_X = 115, STRIP_Y = 57;
     private static final int GRID_X = WIN_X + 5, GRID_Y = TOP_Y + 15, COLS = 8, GRID_ROWS = 2, PITCH = 18, BACK = 11;
-    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418, AE = 0x4F3486, PRIORITY_Y = 93;
+    private static final int AE = 0x4F3486, PRIORITY_Y = 93;
     private static final String[] STATUS_KEYS = {"stopped", "replicating", "ready", "paused", "pattern_paused",
         "no_pattern", "no_uu", "no_energy", "output_full", "held", "redstone", "remote"};
 
@@ -240,10 +240,10 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
 
     private static int statusInk(int status) {
         return switch (status) {
-            case STATUS_REPLICATING, STATUS_READY -> GOOD;
-            case STATUS_STOPPED -> DIM;
-            case STATUS_NO_PATTERN, STATUS_NO_ENERGY, STATUS_OUTPUT_FULL, STATUS_HELD -> BAD;
-            default -> WARN;
+            case STATUS_REPLICATING, STATUS_READY -> SiGuiTheme.GOOD;
+            case STATUS_STOPPED -> SiGuiTheme.DIM;
+            case STATUS_NO_PATTERN, STATUS_NO_ENERGY, STATUS_OUTPUT_FULL, STATUS_HELD -> SiGuiTheme.BAD;
+            default -> SiGuiTheme.WARN;
         };
     }
 
@@ -279,7 +279,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             list(g, x, y, mouseX, mouseY);
         }
         boolean warn = settings ? network().priority() >= 0 : !picking && need().mb() - available() > 0.05 || picking && noEnd;
-        drawFitted(g, font, total(), x + 8, y + TOTAL_Y, 160, warn ? WARN : DIM, false);
+        drawFitted(g, font, total(), x + 8, y + TOTAL_Y, 160, warn ? SiGuiTheme.WARN : SiGuiTheme.DIM, false);
     }
 
     /** Whether a copy runs now. */
@@ -349,12 +349,12 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         Component state = Component.translatable(K + "status." + statusKey(status));
         if (!copying) {
             drawFitted(g, font, state, tx, y + 18, tw, statusInk(status), false);
-            if (rows().isEmpty()) drawFitted(g, font, Component.translatable(K + "idle"), tx, y + 28, tw, DIM, false);
+            if (rows().isEmpty()) drawFitted(g, font, Component.translatable(K + "idle"), tx, y + 28, tw, SiGuiTheme.DIM, false);
         } else {
-            drawFitted(g, font, item.getHoverName(), tx, y + 17, tw, INK, false);
+            drawFitted(g, font, item.getHoverName(), tx, y + 17, tw, SiGuiTheme.INK, false);
             drawFitted(g, font, state, tx, y + 27, tw, statusInk(status), false);
-            drawFitted(g, font, Component.literal(UuFormat.mb(menu.paidTenths.get() / 10000.0)), tx, y + 36, tw, INK, false);
-            drawFitted(g, font, Component.literal("/ " + UuFormat.mb(price()) + " mB"), tx, y + 45, tw, DIM, false);
+            drawFitted(g, font, Component.literal(UuFormat.mb(menu.paidTenths.get() / 10000.0)), tx, y + 36, tw, SiGuiTheme.INK, false);
+            drawFitted(g, font, Component.literal("/ " + UuFormat.mb(price()) + " mB"), tx, y + 45, tw, SiGuiTheme.DIM, false);
         }
         // the progress: UU-matter in segments
         Component left = copying ? progress() : Component.empty();
@@ -365,7 +365,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             g.fill(x + 8, y + STRIP_Y, x + 8 + fill, y + STRIP_Y + 1, UuMachineArt.UU_LIGHT);
         }
         for (int i = 4; i < bw; i += 5) g.fill(x + 8 + i, y + STRIP_Y, x + 9 + i, y + STRIP_Y + 3, VanillaFrame.PANEL);
-        if (copying) drawFittedRight(g, font, left, x + 168, y + STRIP_Y - 3, 64, DIM, false);
+        if (copying) drawFittedRight(g, font, left, x + 168, y + STRIP_Y - 3, 64, SiGuiTheme.DIM, false);
     }
 
     /** The price of the current copy in buckets: that of its row, as the menu's numbers are cut to 0.1 mB. */
@@ -381,7 +381,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         if (rows.isEmpty()) {
             int ty = top + 4;
             for (FormattedCharSequence line : font.split(Component.translatable(K + "empty"), width - 8)) {
-                g.drawString(font, line, left + 3, ty, DIM, false);
+                g.drawString(font, line, left + 3, ty, SiGuiTheme.DIM, false);
                 ty += 10;
             }
             return;
@@ -411,14 +411,14 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             Component end = out ? Component.translatable(K + (row.issue() == ReplicationQueue.NO_PATTERN ? "issue.pattern" : "issue.price"))
                 : row.network() ? Component.literal("x" + row.total()) : row.endless() ? Component.translatable(K + "endless") : Component.literal(row.made() + "/" + row.total());
             int ew = Math.min(56, font.width(end)), tail = right - 2 - ew;
-            drawFittedRight(g, font, end, right - 2, ry + 4, 56, out ? BAD : INK, false);
+            drawFittedRight(g, font, end, right - 2, ry + 4, 56, out ? SiGuiTheme.BAD : SiGuiTheme.INK, false);
             if ((row.builder() || row.network()) && !out) {
                 Component tag = row.network() ? Component.literal("AE") : Component.translatable(K + "builder");
                 int tagWidth = Math.min(34, font.width(tag));
                 tail -= tagWidth + 4;
-                drawFitted(g, font, tag, tail, ry + 4, 34, row.network() ? AE : WARN, false);
+                drawFitted(g, font, tag, tail, ry + 4, 34, row.network() ? AE : SiGuiTheme.WARN, false);
             }
-            drawFitted(g, font, row.item().getHoverName(), left + 20, ry + 4, tail - left - 24, out ? DIM : INK, false);
+            drawFitted(g, font, row.item().getHoverName(), left + 20, ry + 4, tail - left - 24, out ? SiGuiTheme.DIM : SiGuiTheme.INK, false);
         }
         if (bar) scrollBar(g, left + width - 3, top, LIST_H - 2, scroll, VISIBLE, rows.size());
     }
@@ -433,20 +433,14 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         VanillaFrame.inset(g, x + WIN_X, y + TOP_Y, WIN_W, LIST_Y + LIST_H - TOP_Y, WIN_FILL);
         int bx = x + WIN_X + 2, by = y + TOP_Y + 2;
         boolean over = overBack(mouseX, mouseY);
-        g.fill(bx, by, bx + BACK, by + BACK, VanillaFrame.SHADOW);
-        g.fill(bx, by, bx + BACK - 1, by + BACK - 1, VanillaFrame.LIGHT);
-        g.fill(bx + 1, by + 1, bx + BACK - 1, by + BACK - 1, over ? 0xFFD8D8E8 : VanillaFrame.PANEL);
-        for (int i = 0; i < 4; i++) {
-            g.fill(bx + 3 + i, by + 5 - i, bx + 4 + i, by + 6 - i, 0xFF404040);
-            g.fill(bx + 3 + i, by + 5 + i, bx + 4 + i, by + 6 + i, 0xFF404040);
-        }
+        SiButton.back(g, bx, by, BACK, over);
         Component title = Component.translatable(K + (!settings ? "choose" : !network().enabled() ? "ae.not_allowed" : network().online() ? "ae.online" : "ae.offline"));
-        drawFitted(g, font, title, bx + BACK + 3, by + 2, WIN_W - BACK - 12, !settings || !network().enabled() ? INK : network().online() ? GOOD : BAD, false);
+        drawFitted(g, font, title, bx + BACK + 3, by + 2, WIN_W - BACK - 12, !settings || !network().enabled() ? SiGuiTheme.INK : network().online() ? SiGuiTheme.GOOD : SiGuiTheme.BAD, false);
         List<Pattern> all = patterns();
         if (all.isEmpty()) {
             int ty = y + GRID_Y + 3;
             for (FormattedCharSequence line : font.split(Component.translatable(K + (menu.patterns() == null ? "loading" : "no_patterns")), WIN_W - 10)) {
-                g.drawString(font, line, x + WIN_X + 5, ty, DIM, false);
+                g.drawString(font, line, x + WIN_X + 5, ty, SiGuiTheme.DIM, false);
                 ty += 10;
             }
             if (settings) priorityLine(g, x, y);
@@ -463,37 +457,37 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
                 g.pose().translate(0, 0, 200);
                 g.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xA08B8B8B);
                 if (left) for (int k = 0; k < 5; k++) {
-                    g.fill(sx + 11 + k, sy + 2 + k, sx + 12 + k, sy + 3 + k, 0xFFA02418);
-                    g.fill(sx + 15 - k, sy + 2 + k, sx + 16 - k, sy + 3 + k, 0xFFA02418);
+                    g.fill(sx + 11 + k, sy + 2 + k, sx + 12 + k, sy + 3 + k, SiGuiTheme.BAD);
+                    g.fill(sx + 15 - k, sy + 2 + k, sx + 16 - k, sy + 3 + k, SiGuiTheme.BAD);
                 }
                 g.pose().popPose();
             }
         }
         if (gridRows() > GRID_ROWS) scrollBar(g, x + GRID_X + COLS * PITCH + 2, y + GRID_Y, GRID_ROWS * PITCH, gridScroll, GRID_ROWS, gridRows());
         if (settings) {
-            drawFitted(g, font, Component.translatable(K + "ae.choose"), x + WIN_X + 4, y + GRID_Y + GRID_ROWS * PITCH + 4, WIN_W - 8, DIM, false);
+            drawFitted(g, font, Component.translatable(K + "ae.choose"), x + WIN_X + 4, y + GRID_Y + GRID_ROWS * PITCH + 4, WIN_W - 8, SiGuiTheme.DIM, false);
             priorityLine(g, x, y);
             return;
         }
         if (index < 0) return;
         Pattern p = all.get(index);
         int left = x + WIN_X + 4, ty = y + GRID_Y + GRID_ROWS * PITCH + 4, w = WIN_W - 8;
-        drawFitted(g, font, p.item().getHoverName(), left, ty, w, INK, false);
+        drawFitted(g, font, p.item().getHoverName(), left, ty, w, SiGuiTheme.INK, false);
         if (p.price() <= 0) {
-            drawFitted(g, font, Component.translatable(S + "no_price"), left, ty + 11, w, BAD, false);
+            drawFitted(g, font, Component.translatable(S + "no_price"), left, ty + 11, w, SiGuiTheme.BAD, false);
             return;
         }
         double ticks = Math.max(1, UuCopyCost.steps(p.price()) / menu.getSpeed());
-        drawFitted(g, font, Component.translatable(K + "each", UuFormat.mb(p.price()), time(ticks)), left, ty + 11, w, DIM, false);
+        drawFitted(g, font, Component.translatable(K + "each", UuFormat.mb(p.price()), time(ticks)), left, ty + 11, w, SiGuiTheme.DIM, false);
         long n = noEnd ? 1 : count.value();
         drawFitted(g, font, noEnd ? Component.translatable(K + "each.eu", UuFormat.eu(p.eu()))
-            : Component.translatable(K + "all", UuFormat.mb(p.price() * n), UuFormat.eu(p.eu() > Long.MAX_VALUE / n ? Long.MAX_VALUE : p.eu() * n)), left, ty + 22, w, INK, false);
+            : Component.translatable(K + "all", UuFormat.mb(p.price() * n), UuFormat.eu(p.eu() > Long.MAX_VALUE / n ? Long.MAX_VALUE : p.eu() * n)), left, ty + 22, w, SiGuiTheme.INK, false);
     }
 
     private void priorityLine(GuiGraphics g, int x, int y) {
-        drawFitted(g, font, Component.translatable(K + "ae.priority"), x + WIN_X + 4, y + PRIORITY_Y + 3, 46, INK, false);
+        drawFitted(g, font, Component.translatable(K + "ae.priority"), x + WIN_X + 4, y + PRIORITY_Y + 3, 46, SiGuiTheme.INK, false);
         String value = String.valueOf(network().priority());
-        g.drawString(font, value, x + 124 - font.width(value) / 2, y + PRIORITY_Y + 3, INK, false);
+        g.drawString(font, value, x + 124 - font.width(value) / 2, y + PRIORITY_Y + 3, SiGuiTheme.INK, false);
     }
 
     /** The little pictures on the buttons, and Endless pressed in. */
@@ -501,13 +495,13 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         if (settings) {
             sign(g, lower, false);
             sign(g, higher, true);
-            if (network().enabled()) g.renderOutline(allow.getX(), allow.getY(), allow.getWidth(), BAR_H, 0xFF1F5A3D);
+            if (network().enabled()) g.renderOutline(allow.getX(), allow.getY(), allow.getWidth(), BAR_H, SiGuiTheme.GOOD);
             return;
         }
         if (!picking) {
             arrow(g, up, -1);
             arrow(g, down, 1);
-            int cx = remove.getX() + remove.getWidth() / 2, cy = remove.getY() + BAR_H / 2, ink = remove.active ? 0xFFA02418 : 0xFF6E6E6E;
+            int cx = remove.getX() + remove.getWidth() / 2, cy = remove.getY() + BAR_H / 2, ink = remove.active ? SiGuiTheme.BAD : 0xFF6E6E6E;
             for (int i = -2; i <= 2; i++) {
                 g.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, ink);
                 g.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, ink);
@@ -516,7 +510,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         }
         sign(g, less, false);
         sign(g, more, true);
-        if (noEnd) g.renderOutline(endless.getX(), endless.getY(), endless.getWidth(), BAR_H, 0xFF744A00);
+        if (noEnd) g.renderOutline(endless.getX(), endless.getY(), endless.getWidth(), BAR_H, SiGuiTheme.WARN);
     }
 
     private static void sign(GuiGraphics g, SiButton b, boolean plus) {

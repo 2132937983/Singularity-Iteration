@@ -47,21 +47,21 @@ public class ShaftScreen extends MimicScreen<KineticGeneratorMenu<?>> {
         }
         MachineArt.shaft(g, x + 36, x + 100, y + 39);
         MachineArt.flywheel(g, x + 62, y + 39, 14, angle);
-        centred(g, Component.literal(Math.round(shown) + " rpm"), x + 62, y + 57, 0x2A5D8A);
+        centred(g, Component.literal(Math.round(shown) + " rpm"), x + 62, y + 57, SiGuiTheme.ACCENT);
         MachineArt.generator(g, x + 100, y + 26, 34, 26);
         float load = (float) Math.min(1, kuIn / (double) max);
         MachineArt.sunk(g, x + 100, y + 56, 34, 6, MachineArt.GLASS);
         if (load > 0) FcsDraw.fill(g, x + 101, y + 57, x + 101 + Math.max(1, Math.round(32 * load)), y + 61, MachineArt.KU);
         MachineArt.euCable(g, eu > 0, time, x + 134, y + 39, x + 168, y + 39);
 
-        line(g, x, y, 0, Component.translatable(K + "in", kuIn, f("%,d", max), Math.round(load * 100) + "%"), WindRoseView.INK);
+        line(g, x, y, 0, Component.translatable(K + "in", kuIn, f("%,d", max), Math.round(load * 100) + "%"), SiGuiTheme.INK);
         Component ratio = Component.translatable(K + (turbo ? (kind == 2 ? "ratio_other" : "ratio_natural") : "ratio"), f("%.2f", menu.euPerKu.get() / 1000.0));
-        line(g, x, y, 1, ratio.copy().append(" → ").append(Component.literal(eu + " EU/t")), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+        line(g, x, y, 1, ratio.copy().append(" → ").append(Component.literal(eu + " EU/t")), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (kind == 0) state = "state.no_source";
         else if (kuIn <= 0) state = "state.idle";
-        else { state = "state.running"; colour = 0x2F6E4F; }
+        else { state = "state.running"; colour = SiGuiTheme.GOOD; }
         ReadoutPanel.headline(Component.literal(eu + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 

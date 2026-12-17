@@ -35,7 +35,7 @@ public class EngineScreen extends mio_icif_screen<EngineMenu<?>> {
     private static final int W = 176, STRIP_Y = 145, READ_Y = 80, READ_H = 62;
     private static final int TANK_X = 36, BLOCK_X = 48, BLOCK_Y = 18, BLOCK_W = 62, BLOCK_H = 36, GEN_X = 114, GEN_Y = 34, GEN_W = 26,
         GEN_H = 20, TACH_X = 127, TACH_Y = 25, TACH_R = 8, COOL_X = 158, COOL_Y = 19, COOL_H = 22, REC_X = 50, REC_Y = 60, REC_W = 92, REC_H = 16;
-    private static final int RUST = 0xFFB4471F, HOT = 0xFFC0392B, BLUE = 0xFF2A5D8A, GREEN = 0xFF2F6E4F, GRID = 0xFFD9DED9;
+    private static final int RUST = 0xFFB4471F, HOT = SiGuiTheme.BAD, BLUE = SiGuiTheme.ACCENT, GREEN = SiGuiTheme.GOOD, GRID = 0xFFD9DED9;
     private static final String K = "gui.mio_icif.engine.";
     private List<Component> cutLines = List.of();
 
@@ -158,18 +158,18 @@ public class EngineScreen extends mio_icif_screen<EngineMenu<?>> {
 
     private void readings() {
         ReadoutPanel.add(0, Component.translatable(K + "out_line", f1(menu.output.get() / 100.0), f1(menu.rated.get() / 100.0), String.format(Locale.ROOT, "%.2f", menu.fuelFlow.get() / 1000.0)),
-            WindRoseView.INK);
+            SiGuiTheme.INK);
         Component fuel = menu.fuel.fluid().isEmpty() ? Component.translatable(K + "no_fuel")
             : menu.fuel.fluid().getFluid().getFluidType().getDescription();
         boolean stopped = menu.state.get() <= EngineGovernor.STOPPED_FUEL;   // no efficiency to show while stopped
         ReadoutPanel.add(1, Component.translatable(K + "fuel_line", stopped ? "—" : Math.round(menu.efficiency.get() / 10.0) + "%", stopped ? "—" : f1(menu.euPerMb.get() / 10.0))
-            .append(" · ").append(fuel).append(String.format(Locale.ROOT, " %,d / %,d mB", menu.fuel.amount(), menu.fuel.capacity())), WindRoseView.DIM);
+            .append(" · ").append(fuel).append(String.format(Locale.ROOT, " %,d / %,d mB", menu.fuel.amount(), menu.fuel.capacity())), SiGuiTheme.DIM);
         String state; int colour;
         switch (menu.state.get()) {
             case EngineGovernor.STOPPED_FULL -> { state = "state.stopped_full"; colour = BLUE; }
-            case EngineGovernor.STOPPED_FUEL -> { state = "state.stopped_fuel"; colour = WindRoseView.DIM; }
-            case EngineGovernor.WARMING -> { state = "state.warming"; colour = 0xA0602A; }
-            case EngineGovernor.LOW_LOAD -> { state = "state.low_load"; colour = 0xA0602A; }
+            case EngineGovernor.STOPPED_FUEL -> { state = "state.stopped_fuel"; colour = SiGuiTheme.DIM; }
+            case EngineGovernor.WARMING -> { state = "state.warming"; colour = SiGuiTheme.WARN; }
+            case EngineGovernor.LOW_LOAD -> { state = "state.low_load"; colour = SiGuiTheme.WARN; }
             default -> { state = "state.running"; colour = GREEN; }
         }
         // 0.1.11.145: the output leads, the state beside it

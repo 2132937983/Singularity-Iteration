@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.NuclearReactorGeneratorMenu;
@@ -72,7 +73,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
                 int slot = menu.hottest.get(k), share = menu.hottestShare.get(k);
                 if (slot < 0 || share <= 0) continue;
                 int sx = x + GX + slot % 9 * 18 - 1, sy = y + GY + slot / 9 * 18 - 1;
-                int c = share >= 800 ? 0xFFC0392B : share >= 500 ? 0xFFD9A32B : 0xFF4F9A6A;
+                int c = share >= 800 ? SiGuiTheme.BAD : share >= 500 ? 0xFFD9A32B : 0xFF4F9A6A;
                 g.fill(sx, sy, sx + 18, sy + 1, c); g.fill(sx, sy + 17, sx + 18, sy + 18, c);
                 g.fill(sx, sy, sx + 1, sy + 18, c); g.fill(sx + 17, sy, sx + 18, sy + 18, c);
             }
@@ -90,34 +91,31 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         int status = menu.status.get();
         boolean tripped = menu.tripped.on(), blink = (System.currentTimeMillis() / 400) % 2 == 0;
         Object[][] lamps = {
-            {"lamp.redstone", status != mio_icif_nuclear_reactor_generator.STATUS_OFF && !tripped, 0xFF2F6E4F},
-            {"lamp.heat", hullShare() >= 0.5, 0xFFD9A32B},
-            {"lamp.trip", tripped, blink ? 0xFFC0392B : 0xFF7A2A22},
-            {"lamp.rising", menu.hullChange.get() > 0, 0xFFD9A32B},
-            {"lamp.columns", menu.columns.get() >= 9, 0xFF2F6E4F},
-            {"lamp.output", menu.output.get() > 0, 0xFF2F6E4F}};
+            {"lamp.redstone", status != mio_icif_nuclear_reactor_generator.STATUS_OFF && !tripped, SiGuiTheme.GOOD},
+            {"lamp.heat", hullShare() >= 0.5, SiGuiTheme.WARN},
+            {"lamp.trip", tripped, blink ? SiGuiTheme.BAD : 0xFF7A2A22},
+            {"lamp.rising", menu.hullChange.get() > 0, SiGuiTheme.WARN},
+            {"lamp.columns", menu.columns.get() >= 9, SiGuiTheme.GOOD},
+            {"lamp.output", menu.output.get() > 0, SiGuiTheme.GOOD}};
         for (int i = 0; i < lamps.length; i++) {   // 0.1.11.147: a lamp and its name, one a row
             int lx = x + PX + 2, ly = y + 20 + i * 12;
             boolean on = (boolean) lamps[i][1];
-            VanillaFrame.inset(g, lx, ly, 9, 9, on ? (int) lamps[i][2] : VanillaFrame.PANEL);
-            g.drawString(font, Component.translatable(K + lamps[i][0]), lx + 13, ly + 1, on ? 0x1C2524 : 0x5B6867, false);
+            VanillaFrame.inset(g, lx, ly, 9, 9, on ? SiGuiTheme.lit((int) lamps[i][2]) : VanillaFrame.PANEL);
+            g.drawString(font, Component.translatable(K + lamps[i][0]), lx + 13, ly + 1, on ? SiGuiTheme.INK : SiGuiTheme.DIM, false);
         }
         for (int i = 0; i < BUTTONS.length; i++) {
             int[] b = BUTTONS[i];
             int bx = x + b[0], by = y + b[1];
             boolean hover = mouseX >= bx && mouseX < bx + b[2] && mouseY >= by && mouseY < by + b[3];
-            boolean scram = b[4] == 10;
-            g.fill(bx, by, bx + b[2], by + b[3], scram ? 0xFF7A2A22 : VanillaFrame.SHADOW);
-            g.fill(bx, by, bx + b[2] - 1, by + b[3] - 1, scram ? 0xFFE07A6E : VanillaFrame.LIGHT);
-            g.fill(bx + 1, by + 1, bx + b[2] - 1, by + b[3] - 1, scram ? (hover ? 0xFFD9463A : 0xFFC0392B) : hover ? 0xFFD8D8E8 : 0xFFB8B8B8);
             Component c = BUTTON_TEXT[i] != null ? Component.literal(BUTTON_TEXT[i]) : Component.translatable(K + "reset");
-            g.drawString(font, c, bx + (b[2] - font.width(c) + 1) / 2, by + (b[3] - 8) / 2 + 1, scram ? 0xFFFFFF : 0x404040, false);
+            if (b[4] == 10) SiButton.danger(g, bx, by, b[2], b[3], c, hover);
+            else SiButton.draw(g, bx, by, b[2], b[3], c, false, hover, true);
         }
         int sp = menu.setpoint.get();
         Component spText = sp >= mio_icif_nuclear_reactor_generator.MAX_SETPOINT ? Component.translatable(K + "setpoint_off")
             : Component.translatable(K + "setpoint", sp + "%");
-        g.drawString(font, spText, x + PX + 54 - font.width(spText) / 2, y + 118, 0x1C2524, false);
-        g.drawString(font, Component.translatable(K + "feed", Math.max(1, menu.feedRate.get())), x + PX + 2, y + 149, 0x1C2524, false);
+        g.drawString(font, spText, x + PX + 54 - font.width(spText) / 2, y + 118, SiGuiTheme.INK, false);
+        g.drawString(font, Component.translatable(K + "feed", Math.max(1, menu.feedRate.get())), x + PX + 2, y + 149, SiGuiTheme.INK, false);
     }
 
     private void drawRecord(GuiGraphics g, int x, int y, float u) {
@@ -127,7 +125,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         int sp = menu.setpoint.get();
         if (sp < mio_icif_nuclear_reactor_generator.MAX_SETPOINT) {
             float sy = ry + RH - RH * sp / 100F;
-            WindRoseView.dashed(g, rx, sy, rx + RW, sy, 0xFFC0392B);
+            WindRoseView.dashed(g, rx, sy, rx + RW, sy, SiGuiTheme.BAD);
         }
         int n = mio_icif_nuclear_reactor_generator.RECORD;
         int maxEu = 1;
@@ -158,12 +156,12 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         int sideColour;
         Component cardStatus = card.status();
         String key = mio_icif_nuclear_reactor_generator.statusKey(menu.status.get());
-        if (cardStatus != null) { side = cardStatus; sideColour = card.statusBad() ? 0xC0392B : 0x2F6E4F; }
-        else if (key != null) { side = Component.translatable(key); sideColour = 0xC0392B; }
-        else { side = Component.translatable(K + (menu.output.get() > 0 ? "running" : "no_output")); sideColour = menu.output.get() > 0 ? 0x2F6E4F : 0x5B6867; }
+        if (cardStatus != null) { side = cardStatus; sideColour = card.statusBad() ? SiGuiTheme.BAD : SiGuiTheme.GOOD; }
+        else if (key != null) { side = Component.translatable(key); sideColour = SiGuiTheme.BAD; }
+        else { side = Component.translatable(K + (menu.output.get() > 0 ? "running" : "no_output")); sideColour = menu.output.get() > 0 ? SiGuiTheme.GOOD : SiGuiTheme.DIM; }
         int left = x + RX - 1, right = x + 292;
         Component head = Component.literal(f("%,d EU/t", menu.output.get()));
-        VanillaFrame.bigText(g, head, left, y + HEAD_Y, 0x1C2524);
+        VanillaFrame.bigText(g, head, left, y + HEAD_Y, SiGuiTheme.INK);
         boolean below = 2 * font.width(head) + 8 + font.width(side) > right - left;
         if (!below) g.drawString(font, side, right - font.width(side), y + HEAD_Y + 4, sideColour, false);
         Component hull = Component.translatable(K + "line_hull", f("%,d", heat), f("%,d", max), Math.round(share * 100) + "%", f("%,d", menu.output.get()), Math.max(1, menu.feedRate.get()));
@@ -194,7 +192,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         // 0.1.11.76: the card section's label, centred over the card slot
         Component label = Component.translatable("gui.mio_icif.reactor_card.label");
         int cx = NuclearReactorGeneratorMenu.CARD_SLOT_X + 8, w = Math.min(56, this.font.width(label));
-        drawFitted(g, this.font, label, cx - w / 2, NuclearReactorGeneratorMenu.CARD_SLOT_Y - 12, 56, 0xFF5B6867, false);
+        drawFitted(g, this.font, label, cx - w / 2, NuclearReactorGeneratorMenu.CARD_SLOT_Y - 12, 56, SiGuiTheme.DIM, false);
         card.drawMismatches(g);
     }
 

@@ -106,7 +106,7 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
         targetWidgets.add(modeButton);
         entryBox = new EditBox(font, leftPos + 32, topPos + 37, 115, 9, Component.translatable("gui.mio_icif.laser_tower.entry"));
         entryBox.setBordered(false);
-        entryBox.setTextColor(0x2A2E33);
+        entryBox.setTextColor(SiGuiTheme.INK);
         entryBox.setMaxLength(TargetFilter.MAX_LENGTH);
         entryBox.setHint(Component.translatable("gui.mio_icif.laser_tower.entry.hint").withStyle(ChatFormatting.DARK_GRAY));
         addRenderableWidget(entryBox);
@@ -145,12 +145,12 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
         String text = entryBox.getValue().trim();
         if (text.isEmpty()) return;
         if (TargetFilter.normalise(text) == null) {
-            entryBox.setTextColor(0xC8423C);
+            entryBox.setTextColor(SiGuiTheme.BAD);
             return;
         }
         send(LaserTowerConfigPacket.ADD, 0, text);
         entryBox.setValue("");
-        entryBox.setTextColor(0x2A2E33);
+        entryBox.setTextColor(SiGuiTheme.INK);
         toggleSound();
     }
 
@@ -170,7 +170,7 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (tab == TAB_TARGETS && entryBox.isFocused()) {
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) { submitEntry(); return true; }
-            if (keyCode != GLFW.GLFW_KEY_ESCAPE) { entryBox.setTextColor(0x2A2E33); return entryBox.keyPressed(keyCode, scanCode, modifiers) || true; }
+            if (keyCode != GLFW.GLFW_KEY_ESCAPE) { entryBox.setTextColor(SiGuiTheme.INK); return entryBox.keyPressed(keyCode, scanCode, modifiers) || true; }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
@@ -190,7 +190,7 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
         g.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
 
         long energy = menu.energy.get(), capacity = Math.max(1, menu.maxEnergy.get());
-        SiGuiTheme.bar(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, (double) energy / capacity, SiGuiTheme.BAR_FROM, SiGuiTheme.BAR_TO);
+        SiGuiTheme.bar(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, (double) energy / capacity, SiGuiTheme.ACCENT_LIGHT, SiGuiTheme.ACCENT);
 
         switch (tab) {
             case TAB_CONTROL -> renderControlBg(g, x, y, partialTick);
@@ -207,8 +207,8 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
     // summarises what the installed upgrades currently do.
     private void addUpgradeInfoDockButton() {
         addDockButton(new DockButton((g, x, y, hov) -> {
-            g.fill(x + 7, y + 3, x + 9, y + 5, hov ? SiGuiTheme.ACCENT : 0xFF2A2E33);
-            g.fill(x + 7, y + 6, x + 9, y + 13, hov ? SiGuiTheme.ACCENT : 0xFF2A2E33);
+            g.fill(x + 7, y + 3, x + 9, y + 5, hov ? SiGuiTheme.ACCENT : SiGuiTheme.INK);
+            g.fill(x + 7, y + 6, x + 9, y + 13, hov ? SiGuiTheme.ACCENT : SiGuiTheme.INK);
         }, () -> List.of(
             Component.translatable("gui.mio_icif.laser_tower.upgrades").withStyle(ChatFormatting.WHITE),
             Component.translatable("gui.mio_icif.laser_tower.upgrades.interval", menu.volleyInterval.get()).withStyle(ChatFormatting.GRAY),
@@ -236,18 +236,15 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
                 float a = t - i * 0.05F;
                 int ex = cx + (int) (Mth.cos(a) * r), ey = cy + (int) (Mth.sin(a) * r);
                 int alpha = 200 - i * 16;
-                line(g, cx, cy, ex, ey, (alpha << 24) | 0x3A6EA5);
+                line(g, cx, cy, ex, ey, (alpha << 24) | (SiGuiTheme.ACCENT & 0xFFFFFF));
             }
         }
-        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, SiGuiTheme.TEXT_SCREEN);
+        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, SiGuiTheme.INK);
         // vertical range gauge on the radar's right edge
         int vh = (RADAR_S - 6) * menu.verticalRange.get() / Math.max(1, menu.maxVertical.get());
         g.fill(x + RADAR_X + RADAR_S - 4, y + RADAR_Y + RADAR_S - 3 - vh, x + RADAR_X + RADAR_S - 2, y + RADAR_Y + RADAR_S - 3, SiGuiTheme.WARN);
 
-        // status LED
-        int led = switch (menu.state.get()) { case 0 -> SiGuiTheme.GOOD; case 1 -> SiGuiTheme.BAD; case 2 -> SiGuiTheme.WARN; default -> SiGuiTheme.LED_OFF; };
-        g.fill(x + 8, y + 19, x + 14, y + 25, SiGuiTheme.OUTLINE);
-        g.fill(x + 9, y + 20, x + 13, y + 24, led);
+        SiGuiTheme.led(g, x + 8, y + 20, switch (menu.state.get()) { case 0 -> SiGuiTheme.GOOD; case 1 -> SiGuiTheme.BAD; case 2 -> SiGuiTheme.WARN; default -> SiGuiTheme.LED_OFF; });
     }
 
     /** Bresenham-free thin line made of 1px fills (short lines only). */
@@ -312,15 +309,15 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         // the tabs start at x 92: long names shrink and end with an ellipsis instead of being cut
-        drawFitted(g, font, title, titleLabelX, titleLabelY, 84, SiGuiTheme.TEXT, false);
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, SiGuiTheme.TEXT, false);
+        drawFitted(g, font, title, titleLabelX, titleLabelY, 84, SiGuiTheme.INK, false);
+        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, SiGuiTheme.INK, false);
         switch (tab) {
             case TAB_CONTROL -> renderControlLabels(g);
             case TAB_STATS -> renderStatsLabels(g);
             default -> renderTargetLabels(g);
         }
         drawFitted(g, font, Component.translatable("gui.mio_icif.laser_tower.cost_short", menu.costPerTarget.get()),
-            BAR_X, 86, BAR_W, SiGuiTheme.TEXT, false);
+            BAR_X, 86, BAR_W, SiGuiTheme.INK, false);
     }
 
     private void renderControlLabels(GuiGraphics g) {
@@ -329,11 +326,11 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
         };
         Component stateText = Component.translatable("gui.mio_icif.laser_tower.state." + state);
         int room = RADAR_X - 19;
-        drawFitted(g, font, stateText, 17, 19, room, SiGuiTheme.TEXT, false);
-        drawFitted(g, font, Component.translatable("gui.mio_icif.laser_tower.horizontal", menu.horizontalRange.get()), 8, 31, RADAR_X - 12, SiGuiTheme.TEXT, false);
-        drawFitted(g, font, Component.translatable("gui.mio_icif.laser_tower.vertical", menu.verticalRange.get()), 8, 56, RADAR_X - 12, SiGuiTheme.TEXT, false);
+        drawFitted(g, font, stateText, 17, 19, room, SiGuiTheme.INK, false);
+        drawFitted(g, font, Component.translatable("gui.mio_icif.laser_tower.horizontal", menu.horizontalRange.get()), 8, 31, RADAR_X - 12, SiGuiTheme.INK, false);
+        drawFitted(g, font, Component.translatable("gui.mio_icif.laser_tower.vertical", menu.verticalRange.get()), 8, 56, RADAR_X - 12, SiGuiTheme.INK, false);
         small(g, Component.translatable("gui.mio_icif.laser_tower.volley", menu.lastVolley.get(), menu.maxTargets.get()).getString(),
-            RADAR_X + 3, RADAR_Y + RADAR_S - 8, SiGuiTheme.TEXT_SCREEN);
+            RADAR_X + 3, RADAR_Y + RADAR_S - 8, SiGuiTheme.INK);
     }
 
     private void renderStatsLabels(GuiGraphics g) {
@@ -344,11 +341,11 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
         for (int i = 0; i < Math.min(pieCount, 3); i++) {
             int ly = 31 + i * 8;
             g.fill(lx, ly + 1, lx + 5, ly + 6, PieChart.PALETTE[i]);
-            small(g, font.plainSubstrByWidth(typeName(pieKeys[i]), 80), lx + 7, ly + 1, SiGuiTheme.TEXT_SCREEN);
+            small(g, font.plainSubstrByWidth(typeName(pieKeys[i]), 80), lx + 7, ly + 1, SiGuiTheme.INK);
             String n = compact(pieValues[i]);
-            small(g, n, 167 - (int) (font.width(n) * 0.75F), ly + 1, SiGuiTheme.TEXT_SCREEN_DIM);
+            small(g, n, 167 - (int) (font.width(n) * 0.75F), ly + 1, SiGuiTheme.DIM);
         }
-        if (pieCount == 0) small(g, Component.translatable("gui.mio_icif.laser_tower.no_data").getString(), lx + 1, 32, SiGuiTheme.TEXT_SCREEN_DIM);
+        if (pieCount == 0) small(g, Component.translatable("gui.mio_icif.laser_tower.no_data").getString(), lx + 1, 32, SiGuiTheme.DIM);
         int sy = 57;
         statPair(g, lx, sy, "gui.mio_icif.laser_tower.stat.eu", compact(st.energyUsed()));
         statPair(g, lx + 47, sy, "gui.mio_icif.laser_tower.stat.volleys_short", compact(st.volleys()));
@@ -359,8 +356,8 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
 
     private void statPair(GuiGraphics g, int x, int y, String key, String value) {
         String label = Component.translatable(key).getString();
-        small(g, label, x, y, SiGuiTheme.TEXT_SCREEN_DIM);
-        small(g, value, x + (int) (font.width(label) * 0.75F) + 3, y, SiGuiTheme.TEXT_SCREEN);
+        small(g, label, x, y, SiGuiTheme.DIM);
+        small(g, value, x + (int) (font.width(label) * 0.75F) + 3, y, SiGuiTheme.INK);
     }
 
     /** Text at 3/4 scale for dense read-outs. */
@@ -381,7 +378,7 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
             g.pose().pushPose();
             g.pose().translate(82, 19 + i * 7, 0);
             g.pose().scale(0.75F, 0.75F, 1);
-            g.drawString(font, lines.get(i), 0, 0, SiGuiTheme.TEXT, false);
+            g.drawString(font, lines.get(i), 0, 0, SiGuiTheme.INK, false);
             g.pose().popPose();
         }
         List<String> entries = f.entries();
@@ -391,15 +388,15 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
             if (i >= entries.size()) break;
             int ry = LIST_Y + row * ROW_H + 1;
             String e = entries.get(i);
-            int color = e.startsWith("#") ? SiGuiTheme.WARN : e.indexOf(':') >= 0 ? SiGuiTheme.TEXT_SCREEN : SiGuiTheme.GOOD;
+            int color = e.startsWith("#") ? SiGuiTheme.WARN : e.indexOf(':') >= 0 ? SiGuiTheme.INK : SiGuiTheme.GOOD;
             g.drawString(font, font.plainSubstrByWidth(entryLabel(e), LIST_W - 14), LIST_X + 2, ry, color, false);
             g.drawString(font, "\u00d7", LIST_X + LIST_W - 8, ry, SiGuiTheme.BAD, false);
         }
         if (entries.isEmpty()) {
-            drawFitted(g, font, Component.translatable("gui.mio_icif.laser_tower.list_empty"), LIST_X + 2, LIST_Y + 2, LIST_W - 4, SiGuiTheme.TEXT_SCREEN_DIM, false);
+            drawFitted(g, font, Component.translatable("gui.mio_icif.laser_tower.list_empty"), LIST_X + 2, LIST_Y + 2, LIST_W - 4, SiGuiTheme.DIM, false);
         }
         String count = entries.size() + "/" + TargetFilter.MAX_ENTRIES;
-        g.drawString(font, count, 8, 37, SiGuiTheme.TEXT, false);
+        g.drawString(font, count, 8, 37, SiGuiTheme.INK, false);
     }
 
     private String entryLabel(String e) {

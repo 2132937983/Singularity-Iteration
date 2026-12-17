@@ -1,17 +1,13 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_fluid_regulator_elc;
 import com.miophas.singularity_iteration.common.menu.producer.FluidRegulatorElcMenu;
 import com.miophas.singularity_iteration.common.network.FluidRegulatorFlowRatePacket;
 import com.miophas.singularity_iteration.common.network.FluidRegulatorModePacket;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -142,8 +138,8 @@ public class mio_icif_gui_fluid_regulator_elc extends mio_icif_screen<FluidRegul
         int outputmb = menu.outputmb.get();
         int mode = menu.mode.get();
 
-        guiGraphics.drawString(this.font, outputmb + " mB", 105, 57, 0x2A2E33, false);
-        guiGraphics.drawString(this.font, mode == 0 ? "秒" : "tick", 145, 57, 0x2A2E33, false);
+        guiGraphics.drawString(this.font, outputmb + " mB", 105, 57, SiGuiTheme.INK, false);
+        guiGraphics.drawString(this.font, Component.translatable("gui.mio_icif.fluid_regulator." + (mode == 0 ? "per_second" : "per_tick")), 145, 57, SiGuiTheme.INK, false);
     }
 
     @Override

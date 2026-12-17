@@ -6966,5 +6966,10 @@
   "hud.mio_icif.suitup.set.quantum": "QUANTUM SUIT",
   "hud.mio_icif.suitup.set.nano": "NANO SUIT",
   "hud.mio_icif.suitup.title": "%s ONLINE",
-  "hud.mio_icif.suitup.subtitle": "all systems online"
+  "hud.mio_icif.suitup.subtitle": "all systems online",
+  "gui.mio_icif.electrolyzer.state.run": "Electrolyzing",
+  "gui.mio_icif.electrolyzer.state.supply": "Supplying stored energy",
+  "gui.mio_icif.electrolyzer.state.idle": "Idle",
+  "gui.mio_icif.fluid_regulator.per_second": "/ s",
+  "gui.mio_icif.fluid_regulator.per_tick": "/ tick"
 }

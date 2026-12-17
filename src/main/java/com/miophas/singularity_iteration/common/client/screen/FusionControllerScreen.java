@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
 import com.miophas.singularity_iteration.common.fusion.FusionBlanket;
@@ -10,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -73,7 +73,7 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
         int[] ids = {2, 0, 1, 3}, xs = {DX, DX + 28, DX + 106, DX + 134};
         for (int i = 0; i < 4; i++) {
             int id = ids[i];
-            addRenderableWidget(Button.builder(Component.literal(labels[i]), b -> click(id)).bounds(leftPos + xs[i], topPos + FEED_Y, 26, 14).build());
+            addRenderableWidget(new SiButton(leftPos + xs[i], topPos + FEED_Y, 26, 14, Component.literal(labels[i]), b -> click(id)));
         }
     }
 
@@ -174,15 +174,15 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
         // 0.1.11.146: the net output leads (twice the font size); beside it the state, or what is wrong when something is;
         // under it the plasma, the power balance, and the limits while burning (the fuel otherwise)
         Component side = head;
-        int sideColour = state >= 5 ? 0xA32D2D : plasma ? 0x2F6E4F : 0x5F5E5A;
+        int sideColour = state >= 5 ? SiGuiTheme.BAD : plasma ? SiGuiTheme.GOOD : SiGuiTheme.DIM;
         int status = (int) Math.max(0, Math.min(STATUS.length - 1, v(25)));
         if (status == 1 && v(29) >= 0) {
             int part = (int) Math.min(PARTS.length - 1, v(29));
             side = Component.translatable(K + "unformed_at", v(26), v(27), v(28), Component.translatable(K + "part." + PARTS[part]));
-            sideColour = 0xA32D2D;
+            sideColour = SiGuiTheme.BAD;
         } else if (status != 0) {
             side = Component.translatable(K + "status." + STATUS[status]);
-            sideColour = 0xA32D2D;
+            sideColour = SiGuiTheme.BAD;
         }
         ReadoutPanel.headline(Component.literal(brief(v(4)) + " EU/t"), side, sideColour);
         double kev = v(1) / 100.0;
@@ -192,9 +192,9 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
         ReadoutPanel.add(2, Component.translatable(K + "line_power", brief(v(3)), brief(v(4))), 0x404040);
         if (plasma) {
             long worst = Math.max(v(40), v(41));
-            ReadoutPanel.add(3, Component.translatable(K + "balance.limits", v(40) / 10, v(41) / 10), worst >= 1000 ? 0xA32D2D : worst >= 900 ? 0xBA7517 : 0x5F5E5A);
+            ReadoutPanel.add(3, Component.translatable(K + "balance.limits", v(40) / 10, v(41) / 10), worst >= 1000 ? SiGuiTheme.BAD : worst >= 900 ? SiGuiTheme.WARN : SiGuiTheme.DIM);
         } else {
-            ReadoutPanel.add(3, Component.translatable(K + "line_fuel", compact(v(8)), compact(v(9)), String.format(Locale.ROOT, "%.2f", v(51) / 100.0)), 0x5F5E5A);
+            ReadoutPanel.add(3, Component.translatable(K + "line_fuel", compact(v(8)), compact(v(9)), String.format(Locale.ROOT, "%.2f", v(51) / 100.0)), SiGuiTheme.DIM);
         }
     }
 

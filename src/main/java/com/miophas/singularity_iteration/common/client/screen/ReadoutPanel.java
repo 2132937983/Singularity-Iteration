@@ -75,7 +75,7 @@ public final class ReadoutPanel {
             g.pose().pushPose();
             g.pose().translate(left, y + 2, 0);
             g.pose().scale(2F, 2F, 1F);
-            g.drawString(font, headline, 0, 0, 0x1C2524, false);
+            g.drawString(font, headline, 0, 0, SiGuiTheme.INK, false);
             g.pose().popPose();
             if (sideText != null && !below) g.drawString(font, sideText, right - font.width(sideText), y + 6, sideRgb & 0xFFFFFF, false);
             if (below) lines.add(0, new Entry(Integer.MIN_VALUE, -1, sideText, sideRgb));
@@ -120,8 +120,8 @@ public final class ReadoutPanel {
 
     /** The screens' ink colours become the vanilla text colour; the state colours stay. */
     private static int vanilla(int rgb) {
-        rgb &= 0xFFFFFF;
-        return rgb == 0x1C2524 || rgb == 0x2A2E33 || rgb == 0x5B6867 ? TEXT : rgb;
+        rgb |= 0xFF000000;
+        return rgb == SiGuiTheme.INK || rgb == SiGuiTheme.DIM ? TEXT : rgb;
     }
 
     private static String cut(Font font, String s, int maxW) {

@@ -284,9 +284,10 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         EnergyNetworkSnapshot s = menu.snapshot();
         String info = Component.translatable("gui.mio_icif.energy_terminal.summary", s.devices.size(), s.conductors).getString()
             + (s.truncated ? " +" : "");
-        small(g, info, W - 8 - 66 - DspUi.smallWidth(font, info), 7, SiGuiTheme.TEXT);
+        int infoX = W - 8 - 62 - 4 - 50 - 5 - DspUi.smallWidth(font, info);   // 0.1.11.397: left of the two buttons
+        small(g, info, infoX, 7, SiGuiTheme.INK);
         // 0.1.8.0: the title stops before the summary (no overlap with long translations)
-        com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.drawFitted(g, font, title, 8, 6, W - 8 - 66 - DspUi.smallWidth(font, info) - 14, SiGuiTheme.TEXT, false);
+        com.miophas.singularity_iteration.common.client.screen.mio_icif_screen.drawFitted(g, font, title, 8, 6, infoX - 14, SiGuiTheme.INK, false);
 
         float balance = s.generation - s.consumption;
         tile(g, 0, "gui.mio_icif.energy_terminal.generation", DspUi.compact(s.generation),
@@ -418,7 +419,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
     private void renderDeviceTable(GuiGraphics g) {
         // device table
         String count = rows.size() + "";
-        small(g, count, LIST_X + LIST_W - DspUi.smallWidth(font, count), 138, SiGuiTheme.TEXT);
+        small(g, count, LIST_X + LIST_W - DspUi.smallWidth(font, count), 138, SiGuiTheme.INK);
         for (int r = 0; r < ROWS; r++) {
             int i = r + scroll;
             if (i >= rows.size()) break;

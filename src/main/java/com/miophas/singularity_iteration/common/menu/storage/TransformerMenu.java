@@ -24,6 +24,9 @@ public class TransformerMenu extends MachineMenu<IndependentTransformerBlockEnti
     /** Whether it steps up now; under redstone control the signal decides. */
     public boolean stepsUp() { return mode.get() == REDSTONE ? signal.on() : mode.get() == UP; }
 
+    /** The button of the mode it is in (0: redstone control, 1: step down, 2: step up). */
+    public int modeButton() { return mode.get() == REDSTONE ? 0 : mode.get() == DOWN ? 1 : 2; }
+
     /** 0: redstone control, 1: step down, 2: step up, as the buttons stand on the screen. */
     @Override
     protected boolean pressed(IndependentTransformerBlockEntity machine, Player player, int button) {

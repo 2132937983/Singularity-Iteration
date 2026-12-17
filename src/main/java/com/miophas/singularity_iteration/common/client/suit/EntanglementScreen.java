@@ -116,7 +116,7 @@ public final class EntanglementScreen extends Screen {
         if (player == null) return;
         float t = ticks + partial;
         SiGuiTheme.panel(g, left, top, W, H);
-        g.drawString(font, title, left + 8, top + 6, SiGuiTheme.TEXT, false);
+        g.drawString(font, title, left + 8, top + 6, SiGuiTheme.INK, false);
         // dark hologram screens
         int gx = left + 7, gy = top + 18, lx = gx + GRAPH + 6, lw = W - GRAPH - 20;
         g.fill(gx, gy, gx + GRAPH, gy + GRAPH, DARK);
@@ -219,10 +219,10 @@ public final class EntanglementScreen extends Screen {
         for (String key : linked) if (QuantumLinks.units(key) != null) used++;
         Component links = QuantumLinks.hub(player).isEmpty() ? Component.translatable("gui.mio_icif.entangle.no_hub")
             : Component.translatable("gui.mio_icif.entangle.links", Math.min(used, capacity), capacity);
-        g.drawString(font, links, left + 8, fy, SiGuiTheme.TEXT, false);
+        g.drawString(font, links, left + 8, fy, SiGuiTheme.INK, false);
         int load = QuantumBandwidth.load(player), budget = QuantumBandwidth.budget(player);
         Component qb = Component.translatable("gui.mio_icif.entangle.bandwidth", load, budget);
-        g.drawString(font, qb, left + W - 8 - font.width(qb), fy, load > budget ? 0xFFC8423C : SiGuiTheme.TEXT, false);
+        g.drawString(font, qb, left + W - 8 - font.width(qb), fy, load > budget ? 0xFFC8423C : SiGuiTheme.INK, false);
         // 0.1.10.4: the compute core state between the two (why the third link and the +8 QB are there or not)
         QuantumLinks.CoreState core = QuantumLinks.computeCoreState(player);
         if (core != QuantumLinks.CoreState.NONE) {
@@ -234,7 +234,7 @@ public final class EntanglementScreen extends Screen {
                 core == QuantumLinks.CoreState.ACTIVE ? 0xFF7FD8FF : 0xFFFFB347, false);
         }
         SiGuiTheme.bar(g, left + 8, fy + 11, W - 16, 4, Math.min(1.0, load / (double) Math.max(1, budget)),
-            load > budget ? 0xFFE04030 : SiGuiTheme.BAR_FROM, load > budget ? 0xFFF07060 : SiGuiTheme.BAR_TO);
+            load > budget ? 0xFFE04030 : SiGuiTheme.ACCENT_LIGHT, load > budget ? 0xFFF07060 : SiGuiTheme.ACCENT);
         // tooltips
         if (dragKey != null) {
             boolean isLinked = linked.contains(dragKey);

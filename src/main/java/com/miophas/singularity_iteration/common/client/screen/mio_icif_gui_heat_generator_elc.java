@@ -54,7 +54,7 @@ public class mio_icif_gui_heat_generator_elc extends mio_icif_screen<com.miophas
     private static final int HEAT_TEXT_X = 35;
     private static final int HEAT_TEXT_Y = 68;
     // 热能文本颜色 (57c4da)
-    private static final int HEAT_TEXT_COLOR = 0x2A2E33;
+    private static final int HEAT_TEXT_COLOR = SiGuiTheme.INK;
 
     public mio_icif_gui_heat_generator_elc(HeatGeneratorElcMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -82,7 +82,7 @@ public class mio_icif_gui_heat_generator_elc extends mio_icif_screen<com.miophas
         HeatGeneratorElcMenu menu = this.getMenu();
         long max = Math.max(1, menu.maxEnergy.get());
         VanillaFrame.bolt(guiGraphics, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) max);
-        VanillaFrame.bigText(guiGraphics, Component.literal(menu.transmitHeat.get() + " HU/t"), x + COIL_START_X, y + HEAD_Y, 0x1C2524);
+        VanillaFrame.bigText(guiGraphics, Component.literal(menu.transmitHeat.get() + " HU/t"), x + COIL_START_X, y + HEAD_Y, SiGuiTheme.INK);
         // the most the coils give beside it when there is room; with no coils the ghost coils and their tooltip say what to do
         if (menu.coilCount.get() > 0) {
             Component side = Component.translatable("gui.mio_icif.max").append(" " + menu.maxHeatEmittedPerTick.get() + " HU/t");

@@ -43,10 +43,10 @@ public class RepressurizerScreen extends MimicScreen<SteamRepressurizerMenu> {
 
         Component inName = in.isEmpty() ? Component.translatable(K + "no_steam") : in.getFluid().getFluidType().getDescription();
 
-        line(g, x, y, 0, Component.translatable(K + "repress_in", inName, f("%,d", menu.input.amount()), f("%,d", menu.input.capacity())), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "repress_rule"), WindRoseView.DIM);
+        line(g, x, y, 0, Component.translatable(K + "repress_in", inName, f("%,d", menu.input.amount()), f("%,d", menu.input.capacity())), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "repress_rule"), SiGuiTheme.DIM);
         // 0.1.11.145: the steam made leads (the line said the same)
-        ReadoutPanel.headline(Component.literal(f("%,d mB", menu.output.amount())), Component.literal(f("/ %,d mB", menu.output.capacity())), 0x5B6867);
+        ReadoutPanel.headline(Component.literal(f("%,d mB", menu.output.amount())), Component.literal(f("/ %,d mB", menu.output.capacity())), SiGuiTheme.DIM);
     }
 
     @Override

@@ -172,13 +172,13 @@ public final class StructureLibraryScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         g.drawString(font, title, left + 8, top + 6, VanillaFrame.TITLE, false);
         int hover = rowAt(mouseX, mouseY);
-        if (plans.isEmpty()) g.drawString(font, Component.translatable("gui.mio_icif.builder.structures.none"), listX + 4, listY + 4, SiGuiTheme.TEXT_SCREEN_DIM, false);
+        if (plans.isEmpty()) g.drawString(font, Component.translatable("gui.mio_icif.builder.structures.none"), listX + 4, listY + 4, SiGuiTheme.DIM, false);
         for (int r = 0; r < rows() && scroll + r < plans.size(); r++) {
             int i = scroll + r, ry = listY + 2 + r * ROW_H;
             if (i == selected) g.fill(listX + 1, ry, listX + listW - 1, ry + ROW_H, 0x553A6EA5);
             else if (i == hover) g.fill(listX + 1, ry, listX + listW - 1, ry + ROW_H, 0x30000000);
             String name = Component.translatable(plans.get(i).titleKey()).getString();
-            g.drawString(font, fit(name, listW - 8), listX + 4, ry + 2, i == selected ? SiGuiTheme.ACCENT : SiGuiTheme.TEXT_SCREEN, false);
+            g.drawString(font, fit(name, listW - 8), listX + 4, ry + 2, i == selected ? SiGuiTheme.ACCENT : SiGuiTheme.INK, false);
         }
         if (plans.size() > rows()) {   // a scroll bar
             int track = listH - 4, bar = Math.max(8, track * rows() / plans.size());

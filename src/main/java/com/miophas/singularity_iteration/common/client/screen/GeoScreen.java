@@ -69,11 +69,11 @@ public class GeoScreen extends MimicScreen<GeoGeneratorMenu> {
         MachineArt.euCable(g, running, time, x + 88, y + 70, x + GeoGeneratorMenu.BATTERY_X - 2, y + 70);
         double world = menu.worldHeat.get() / 100.0;
 
-        line(g, x, y, 0, Component.translatable(K + "line_world", sources, flowing, f("%.1f", world), f("%.0f", GeoPhysics.CAP)), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_tank", f("%,d", menu.lava.get()), f("%,d", menu.maxLava.get()), f("%,d", menu.energy.get()), f("%,d", menu.maxEnergy.get())), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+        line(g, x, y, 0, Component.translatable(K + "line_world", sources, flowing, f("%.1f", world), f("%.0f", GeoPhysics.CAP)), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "line_tank", f("%,d", menu.lava.get()), f("%,d", menu.maxLava.get()), f("%,d", menu.energy.get()), f("%,d", menu.maxEnergy.get())), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
-        else if (menu.burning.on() || world > 0) { state = "state.running"; colour = 0x2F6E4F; }
+        else if (menu.burning.on() || world > 0) { state = "state.running"; colour = SiGuiTheme.GOOD; }
         else state = "state.no_lava";
         ReadoutPanel.headline(Component.literal(f("%.1f EU/t", world + (menu.burning.on() ? 20 : 0))), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }

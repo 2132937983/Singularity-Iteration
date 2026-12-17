@@ -30,7 +30,6 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
     private static final int SKY_X = 29, SKY_Y = 17, SKY_W = 117, SKY_H = 62;
     private static final int BASIN_X = 31, BASIN_Y = 58, BASIN_W = 94, BASIN_H = 20, TANK_X = 127, TANK_Y = 55, TANK_W = 18, TANK_H = 24;
     private static final int STRIP_Y = 84, MAP_X = 7, MAP_Y = 100, MAP_BOX_W = 66, MAP_BOX_H = 56, INFO_X = 75, INFO_W = 94;
-    private static final int INK = 0x2A2E33, DIM = 0x50575D, GOOD = 0x1F5A3D, WARN = 0x744A00, BAD = 0xA02418;
     private static final int STEEL_DARK = 0xFF464C50, NAVY = 0xFF151A44, NAVY_LIGHT = 0xFF3A43A0, WATER = 0xFF3A6FE0, WATER_LIGHT = 0xFF8FB5FF;
     /** Distilled water a working distiller makes in a minute. */
     private static final int PER_MINUTE = mio_icif_solar_distiller.FLUID_PER_CYCLE * 1200 / mio_icif_solar_distiller.PRODUCTION_INTERVAL;
@@ -199,7 +198,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
         for (int i = 6; i < w; i += 6) g.fill(x + 8 + i, y + STRIP_Y, x + 9 + i, y + STRIP_Y + 3, 0xFFC6C6C6);
         Component rate = Component.translatable(K + "cycle", mio_icif_solar_distiller.PRODUCTION_INTERVAL / 20, mio_icif_solar_distiller.FLUID_PER_CYCLE);
         int rw = Math.min(font.width(rate), 52);
-        drawFitted(g, font, rate, x + 168 - rw, y + STRIP_Y - 2, rw, DIM, false);
+        drawFitted(g, font, rate, x + 168 - rw, y + STRIP_Y - 2, rw, SiGuiTheme.DIM, false);
         int reason = menu.reason.get();
         drawFitted(g, font, Component.translatable(K + "status." + reasonKey(reason)), x + 8, y + STRIP_Y + 5, 110, reasonInk(reason), false);
     }
@@ -217,8 +216,8 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
     }
 
     private static int reasonInk(int reason) {
-        return reason == mio_icif_solar_distiller.REASON_WORKING ? GOOD
-            : reason == mio_icif_solar_distiller.REASON_DRY || reason == mio_icif_solar_distiller.REASON_FULL || reason == mio_icif_solar_distiller.REASON_DIMENSION ? BAD : WARN;
+        return reason == mio_icif_solar_distiller.REASON_WORKING ? SiGuiTheme.GOOD
+            : reason == mio_icif_solar_distiller.REASON_DRY || reason == mio_icif_solar_distiller.REASON_FULL || reason == mio_icif_solar_distiller.REASON_DIMENSION ? SiGuiTheme.BAD : SiGuiTheme.WARN;
     }
 
     /** The group from above: lit glass works, dark is covered, dim rests; this one has a white edge. */
@@ -268,17 +267,17 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
         VanillaFrame.inset(g, x + INFO_X, y + MAP_Y, INFO_W, MAP_BOX_H, 0xFFB9B9B9);
         int left = x + INFO_X + 4, right = x + INFO_X + INFO_W - 4, w = INFO_W - 8, n = menu.getGroupSize(), working = menu.groupWorking.get();
         int ty = y + MAP_Y + 4;
-        drawFitted(g, font, n <= 1 ? Component.translatable(K + "single") : Component.translatable(K + "group", n), left, ty, w, INK, false);
+        drawFitted(g, font, n <= 1 ? Component.translatable(K + "single") : Component.translatable(K + "group", n), left, ty, w, SiGuiTheme.INK, false);
         Component state = n <= 1 ? Component.translatable(K + (working > 0 ? "single.working" : "single.idle")) : Component.translatable(K + "working", working);
         Component out = Component.translatable(K + "per_minute", working * PER_MINUTE);
         int ow = Math.min(font.width(out), w / 2);
-        drawFitted(g, font, state, left, ty + 11, w - ow - 4, working > 0 ? GOOD : WARN, false);
-        drawFitted(g, font, out, right - ow, ty + 11, ow, INK, false);
+        drawFitted(g, font, state, left, ty + 11, w - ow - 4, working > 0 ? SiGuiTheme.GOOD : SiGuiTheme.WARN, false);
+        drawFitted(g, font, out, right - ow, ty + 11, ow, SiGuiTheme.INK, false);
         if (n > 1) {
             bar(g, left, ty + 24, w, Component.translatable(K + "water"), waterShare(), WATER, WATER_LIGHT);
             bar(g, left, ty + 36, w, Component.translatable(K + "distilled"), distilledShare(), 0xFFA9E2F5, 0xFFE6FBFF);
         } else {
-            drawFitted(g, font, Component.translatable(K + "single.hint"), left, ty + 24, w, DIM, false);
+            drawFitted(g, font, Component.translatable(K + "single.hint"), left, ty + 24, w, SiGuiTheme.DIM, false);
             bar(g, left, ty + 36, w, Component.translatable(K + "water"), waterShare(), WATER, WATER_LIGHT);
         }
     }
@@ -287,8 +286,8 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
     private void bar(GuiGraphics g, int left, int ty, int w, Component label, double share, int fill, int light) {
         String pct = Math.round(Math.max(0, Math.min(1, share)) * 100) + "%";
         int lw = Math.min(font.width(label), 40), pw = font.width("100%");
-        drawFitted(g, font, label, left, ty, lw, DIM, false);
-        g.drawString(font, pct, left + w - font.width(pct), ty, DIM, false);
+        drawFitted(g, font, label, left, ty, lw, SiGuiTheme.DIM, false);
+        g.drawString(font, pct, left + w - font.width(pct), ty, SiGuiTheme.DIM, false);
         int bx = left + lw + 3, bw = w - lw - 3 - pw - 3;
         VanillaFrame.inset(g, bx, ty + 1, bw, 6, 0xFF1B2230);
         int f = (int) Math.round((bw - 2) * Math.max(0, Math.min(1, share)));

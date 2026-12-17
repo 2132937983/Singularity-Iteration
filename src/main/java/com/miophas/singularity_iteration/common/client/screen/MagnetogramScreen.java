@@ -48,10 +48,10 @@ public class MagnetogramScreen extends MimicScreen<GeomagneticGeneratorMenu> {
         for (int i = 0; i < GeomagneticGeneratorMenu.KP; i++) {
             double kp = menu.kpBar(i) / 10.0;
             float bx = cx + cw * i / GeomagneticGeneratorMenu.KP, bh = (float) (16 * Math.min(9, kp) / 9);
-            int c = kp >= 5 ? 0xFFC0392B : kp >= 4 ? 0xFFD9A32B : 0xFF7FB08A;
+            int c = kp >= 5 ? SiGuiTheme.BAD : kp >= 4 ? 0xFFD9A32B : 0xFF7FB08A;
             WindRoseView.fill(g, bx + 1, cy + ch + 18 - bh, cw / GeomagneticGeneratorMenu.KP - 2, bh, c);
         }
-        FcsDraw.fill(g, (int) (cx + cw) - 1, (int) cy, (int) (cx + cw), (int) (cy + ch + 18), 0xFFC0392B);
+        FcsDraw.fill(g, (int) (cx + cw) - 1, (int) cy, (int) (cx + cw), (int) (cy + ch + 18), SiGuiTheme.BAD);
         double kp = menu.kp.get() / 10.0, dist = menu.disturbance.get() / 1000.0, site = menu.site.get() / 1000.0;
         // 0.1.11.181: the pickup coil beside the record, the battery under it
         MachineArt.iron(g, x + 140, y + 18, 26, 30);
@@ -61,14 +61,14 @@ public class MagnetogramScreen extends MimicScreen<GeomagneticGeneratorMenu> {
 
         boolean storm = kp >= 5;
         line(g, x, y, 0, Component.translatable(K + "line_field", f("%.2f", dist), f("%.1f", kp),
-            Component.translatable(K + (storm ? "storm" : "quiet"))), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_output", f("%,d", menu.output.get()), f("%.2f", site), f("%.2f", dist)), WindRoseView.DIM);
-        String state; int colour = 0xA0602A;
+            Component.translatable(K + (storm ? "storm" : "quiet"))), SiGuiTheme.INK);
+        line(g, x, y, 1, Component.translatable(K + "line_output", f("%,d", menu.output.get()), f("%.2f", site), f("%.2f", dist)), SiGuiTheme.DIM);
+        String state; int colour = SiGuiTheme.WARN;
         if (!menu.complete.on()) state = "state.structure";
         else if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (site * 6 < 1) state = "state.weak";
-        else if (storm) { state = "state.storm"; colour = 0xC0392B; }
-        else { state = "state.quiet"; colour = 0x2F6E4F; }
+        else if (storm) { state = "state.storm"; colour = SiGuiTheme.BAD; }
+        else { state = "state.quiet"; colour = SiGuiTheme.GOOD; }
         ReadoutPanel.headline(Component.literal(f("%,d EU/t", menu.output.get())), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 

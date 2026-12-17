@@ -656,3 +656,37 @@ neoForge.runs.configureEach { run ->
     boolean bench = run.name == 'benchGameTestServer' && project.hasProperty('siBenchLineLoss')
     run.systemProperty 'scex.independent.lineLoss', bench ? project.property('siBenchLineLoss') : 'lossless'
 }
+
+// 0.1.11.368: local verification (there is no CI server). `./gradlew verifyAll` runs everything a push needs:
+// the build checks, the full addon GameTest suite, the trilingual comment lint and the resource text checks.
+tasks.register('checkResourceText') {
+    group = 'verification'
+    description = 'JSON resources have no UTF-8 BOM; the four language files have the same keys.'
+    def resources = fileTree('src/main/resources') { include '**/*.json' }
+    inputs.files(resources)
+    doLast {
+        def bom = resources.files.findAll { f ->
+            f.withInputStream { i -> def b = new byte[3]; i.read(b) == 3 && b[0] == (byte) 0xEF && b[1] == (byte) 0xBB && b[2] == (byte) 0xBF }
+        }
+        if (!bom.isEmpty()) throw new GradleException("${bom.size()} JSON files start with a UTF-8 BOM, for example ${bom.first()}")
+        def langDir = file('src/main/resources/assets/mio_icif/lang')
+        def keys = ['en_us', 'zh_cn', 'ja_jp', 'ru_ru'].collectEntries { l ->
+            [(l): new groovy.json.JsonSlurper().parse(new File(langDir, "${l}.json"), 'UTF-8').keySet()]
+        }
+        keys.each { l, k ->
+            def missing = keys.en_us - k, extra = k - keys.en_us
+            if (missing || extra) throw new GradleException("${l}.json: ${missing.size()} keys missing (${missing.take(3)}), ${extra.size()} extra (${extra.take(3)})")
+        }
+    }
+}
+tasks.register('docLint', Exec) {
+    group = 'verification'
+    description = 'Trilingual comment lint (tools/doc_lint_181.py).'
+    commandLine 'python3', 'tools/doc_lint_181.py', '.'
+}
+tasks.register('verifyAll') {
+    group = 'verification'
+    description = 'Everything to run before a push: check, the addon GameTests, docLint and checkResourceText.'
+    dependsOn 'check', 'checkResourceText', 'docLint', 'runAddonGameTestServer'
+}
+tasks.named('runAddonGameTestServer') { mustRunAfter 'check', 'checkResourceText', 'docLint' }

@@ -1,4 +1,4 @@
-﻿{
+{
     "parent": "minecraft:block/block",
     "textures": {
         "particle": "mio_icif:block/producer/block_mining_pipe",

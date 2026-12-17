@@ -1,6 +1,19 @@
 # 奇点迭代变更日志
 
-累计记录 `0.1.7.16` 至 `0.1.11.367` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+累计记录 `0.1.7.16` 至 `0.1.11.368` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+
+## 0.1.11.368
+
+架构审计 P0（构建可复现、本机一键验证）。不加云端 CI，验证都在本机跑。
+
+- **Gradle wrapper**：提交 `gradlew`、`gradlew.bat` 和 `gradle/wrapper/`，固定 Gradle 8.12.1（ModDevGradle 2.0.141 需要 8.x；系统装的 Gradle 版本不定，换成 9.x 会出问题）。以后统一用 `./gradlew …`。附属开发指南和核心指南里原有的 `gradlew` 命令现在可以直接用了。
+- **本机一键验证**：新增 `./gradlew verifyAll`，依次跑 `check`（所有架构检查）、`checkResourceText`、`docLint`（三语注释检查）和全部附属 GameTest，约 45 秒。推送前跑这一条就够了。
+  - `checkResourceText`：资源 JSON 不能带 UTF-8 BOM；四种语言文件的键必须完全一致。已用故意改坏验证两条都会报错。
+  - `docLint`：把原来要手动跑的 `tools/doc_lint_181.py` 接进 Gradle。
+- **BOM**：74 个 JSON（模型、方块状态等）开头带 UTF-8 BOM，Python 的 json 库读不了，统一去掉；游戏内容不变。
+- **临时文件**：删掉误提交的 `tools/_tmp_scan_warnings.py`（含写死的 Windows 路径）和 `tools/_tmp_scan_out.txt`。
+- 代理设置（`gradle.properties` 里的 `127.0.0.1:7897`）暂不移动，两位开发者都要先在各自的 `~/.gradle/gradle.properties` 里配好再移。
+- 全部 1,656 项测试通过。
 
 ## 0.1.11.367
 

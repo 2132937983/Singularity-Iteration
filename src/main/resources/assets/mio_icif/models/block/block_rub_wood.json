@@ -1,4 +1,4 @@
-﻿{
+{
     "parent": "block/cube",
     "textures": {
         "particle": "mio_icif:block/block_rub_wood","particle_ub": "mio_icif:block/block_rub_wood",

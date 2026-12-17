@@ -1,4 +1,4 @@
-﻿{
+{
   "parent": "item/generated",
   "textures": {
     "layer0": "mio_icif:item/normal/item_super_circuit"

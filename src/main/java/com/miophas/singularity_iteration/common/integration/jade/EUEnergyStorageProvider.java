@@ -114,16 +114,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
      * 将能量数值格式化为带 K/M/B/G 单位的短字符串，与 EU 电表显示风格保持一致。
      */
     private static String formatEnergy(long energy) {
-        if (energy >= 1_000_000_000_000L) {
-            return String.format("%.2fG", energy / 1_000_000_000_000.0);
-        } else if (energy >= 1_000_000_000L) {
-            return String.format("%.2fB", energy / 1_000_000_000.0);
-        } else if (energy >= 1_000_000L) {
-            return String.format("%.2fM", energy / 1_000_000.0);
-        } else if (energy >= 1_000L) {
-            return String.format("%.2fK", energy / 1_000.0);
-        }
-        return String.valueOf(energy);
+        return com.miophas.singularity_iteration.common.util.EuText.compact(energy);   // 0.1.11.367: was G for trillions, B, K
     }
 
     /**

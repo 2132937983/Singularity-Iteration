@@ -19,17 +19,8 @@ public final class UuFormat {
         return String.format(Locale.ROOT, mb >= 10 ? "%.1f" : "%.2f", mb);
     }
 
-    /** At most four digits with k, M or B. */
+    /** The short EU form ({@link com.miophas.singularity_iteration.common.util.EuText#precise(long)}). */
     public static String eu(long eu) {
-        if (eu < 10_000) return String.valueOf(eu);
-        double value = eu;
-        String unit = "";
-        for (String next : new String[]{"k", "M", "B", "T"}) {
-            if (value < 999.5) break;
-            value /= 1000;
-            unit = next;
-        }
-        String text = String.format(Locale.ROOT, value >= 10 ? "%.1f" : "%.2f", value);
-        return text.replaceFirst("\\.?0+$", "") + unit;
+        return com.miophas.singularity_iteration.common.util.EuText.precise(eu);   // 0.1.11.367: G and T, was B
     }
 }

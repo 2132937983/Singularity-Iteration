@@ -146,7 +146,6 @@ public final class CommonConfigGameTests {
         ArmoryServiceGameTests.call(loader,"parseFile",net.minecraft.resources.ResourceLocation.parse("si_test:futures"),file,map);
         h.assertTrue(map.size()==1&&map.containsKey("minecraft:coal")
             &&(int)ArmoryServiceGameTests.call(map.get("minecraft:coal"),"getBasePrice")==40,"Malformed commodity accepted or valid one rejected: "+map.keySet());
-        h.assertTrue(!(boolean)ArmoryServiceGameTests.call(config,"validateCustomCostConfig","Bad ID! = (100, 1000)"),"Malformed scanner ID accepted");
         h.succeed();
     }
 }

@@ -416,10 +416,7 @@ public class LaserTowerScreen extends mio_icif_screen<LaserTowerMenu> {
     }
 
     private static String compact(long v) {
-        if (v >= 1_000_000_000L) return String.format("%.1fG", v / 1e9);
-        if (v >= 1_000_000L) return String.format("%.1fM", v / 1e6);
-        if (v >= 10_000L) return String.format("%.1fk", v / 1e3);
-        return Long.toString(v);
+        return com.miophas.singularity_iteration.common.util.EuText.compact(v);
     }
 
     // ------------------------------------------------------------------ input

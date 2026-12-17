@@ -3,8 +3,6 @@ package com.miophas.singularity_iteration.common;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -417,35 +415,8 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
     private static final ModConfigSpec.Builder TERRA_POP = BUILDER.pop();
     // ==================== End of terrain transformer settings ====================
 
-    // ==================== Scanner settings ====================
-    private static final ModConfigSpec.Builder SCANNER_BUILDER = BUILDER.push("Scanner");
-
-    // UU物质消耗倍率
-    public static final ModConfigSpec.DoubleValue SCANNER_UU_MULTIPLIER = SCANNER_BUILDER
-            .comment("旧版扫描机 UU 倍率：兼容保留，当前独立 UU 定价与扫描流程不读取此项")
-            .defineInRange("uuMultiplier", 1.0, 0.01, 10000.0);
-
-    // EU能量消耗倍率
-    public static final ModConfigSpec.DoubleValue SCANNER_EU_MULTIPLIER = SCANNER_BUILDER
-            .comment("旧版扫描机 EU 倍率：兼容保留，当前扫描固定为 3300 tick × 256 EU/t，不读取此项")
-            .defineInRange("euMultiplier", 1.0, 0.01, 10000.0);
-
-    // Custom UU/EU cost overrides for items.
-public static final ModConfigSpec.ConfigValue<List<? extends String>> SCANNER_CUSTOM_COSTS = SCANNER_BUILDER
-            .comment("Legacy scanner cost overrides. This setting is kept for compatibility. The current UU pricing and scan process do not read it.",
-                    "Format: itemID = (UU cost, EU cost)",
-                    "Example: minecraft:diamond = (10000, 5000000) sets the diamond cost to 10000 mB UU and 5000000 EU",
-                    "These entries override the automatically calculated costs")
-            .defineListAllowEmpty("customCosts",
-                    List.of(
-                            // Example entries. The default list is empty. Users add their own entries.
-                ),
-                    () -> "minecraft:stone = (100, 10000)",
-                    Singularity_Iteration_Config::validateCustomCostConfig);
-
-    @SuppressWarnings("unused")
-    private static final ModConfigSpec.Builder SCANNER_POP = BUILDER.pop();
-    // ==================== End of scanner settings ====================
+    // 0.1.11.367: the [Scanner] section (uuMultiplier, euMultiplier, customCosts) is gone. The UU pricing never read it;
+    // NeoForge drops the old keys from an existing file when it corrects the config.
 
     // ==================== 电网配置 ====================
     private static final ModConfigSpec.Builder ENERGY_NET_BUILDER = BUILDER.push("EnergyNet");
@@ -720,100 +691,5 @@ public static final ModConfigSpec.ConfigValue<List<? extends String>> SCANNER_CU
      */
 
 
-    /**
-     * Validates one custom cost entry.
-     * Format: itemID = (UU cost, EU cost)
-     */
-    private static boolean validateCustomCostConfig(final Object obj) {
-        if (!(obj instanceof String config)) {
-            return false;
-        }
 
-        // Format: minecraft:item = (1000, 500000)
-        String[] parts = config.split("=");
-        if (parts.length != 2) {
-            return false;
-        }
-
-        // Validate the item ID.
-        String itemId = parts[0].trim();
-        ResourceLocation resourceId=ResourceLocation.tryParse(itemId);
-        if (resourceId==null||!BuiltInRegistries.ITEM.containsKey(resourceId)) {
-            return false;
-        }
-
-        // Validate the cost format (UU, EU).
-        String costPart = parts[1].trim();
-        if (!costPart.startsWith("(") || !costPart.endsWith(")")) {
-            return false;
-        }
-
-        String costContent = costPart.substring(1, costPart.length() - 1);
-        String[] costs = costContent.split(",");
-        if (costs.length != 2) {
-            return false;
-        }
-
-        try {
-            long uuCost = Long.parseLong(costs[0].trim());
-            long euCost = Long.parseLong(costs[1].trim());
-            if (uuCost < 0 || euCost < 0) return false;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Gets the custom cost entries as a map.
-     */
-    public static java.util.Map<String, CostConfig> getCustomCostConfigs() {
-        java.util.Map<String, CostConfig> configs = new java.util.HashMap<>();
-        List<? extends String> configStrings = SCANNER_CUSTOM_COSTS.get();
-
-        for (String configStr : configStrings) {
-            String[] parts = configStr.split("=");
-            if (parts.length == 2) {
-                String itemId = parts[0].trim();
-                String costPart = parts[1].trim();
-                if (costPart.startsWith("(") && costPart.endsWith(")")) {
-                    String costContent = costPart.substring(1, costPart.length() - 1);
-                    String[] costs = costContent.split(",");
-                    if (costs.length == 2) {
-                        try {
-                            long uuCost = Long.parseLong(costs[0].trim());
-                            long euCost = Long.parseLong(costs[1].trim());
-                            configs.put(itemId, new CostConfig(uuCost, euCost));
-                        } catch (NumberFormatException e) {
-                            // Ignore an invalid entry.
-                        }
-                    }
-                }
-            }
-        }
-
-        return configs;
-    }
-
-    /**
-     * Data class for one cost entry.
-     */
-    public static class CostConfig {
-        private final long uuCost;
-        private final long euCost;
-
-        public CostConfig(long uuCost, long euCost) {
-            this.uuCost = uuCost;
-            this.euCost = euCost;
-        }
-
-        public long getUuCost() {
-            return uuCost;
-        }
-
-        public long getEuCost() {
-            return euCost;
-        }
-    }
 }

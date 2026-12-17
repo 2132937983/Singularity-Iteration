@@ -446,10 +446,7 @@ public final class MolecularObservationWindow {
     }
 
     private static String si(long v) {
-        if (v >= 1_000_000_000L) return String.format(Locale.ROOT, "%.2fG", v / 1.0E9);
-        if (v >= 1_000_000L) return String.format(Locale.ROOT, "%.2fM", v / 1.0E6);
-        if (v >= 10_000L) return String.format(Locale.ROOT, "%.0fk", v / 1.0E3);
-        return String.valueOf(v);
+        return com.miophas.singularity_iteration.common.util.EuText.compact(v);
     }
 
     // ------------------------------------------------------------------ drawing helpers

@@ -137,11 +137,11 @@ public final class DspUi {
     /** Compact number: 12.3k, 4.56M ... */
     public static String compact(double v) {
         double a = Math.abs(v);
-        if (a >= 1e9) return String.format("%.2fG", v / 1e9);
-        if (a >= 1e6) return String.format("%.2fM", v / 1e6);
-        if (a >= 1e4) return String.format("%.1fk", v / 1e3);
-        if (a >= 100) return String.format("%.0f", v);
-        return String.format("%.1f", v);
+        if (a >= 1e9) return String.format(java.util.Locale.ROOT, "%.2fG", v / 1e9);
+        if (a >= 1e6) return String.format(java.util.Locale.ROOT, "%.2fM", v / 1e6);
+        if (a >= 1e4) return String.format(java.util.Locale.ROOT, "%.1fk", v / 1e3);
+        if (a >= 100) return String.format(java.util.Locale.ROOT, "%.0f", v);
+        return String.format(java.util.Locale.ROOT, "%.1f", v);
     }
 
     /** m:ss / h:mm:ss for a duration in seconds; "∞" when not depleting. */
@@ -149,7 +149,7 @@ public final class DspUi {
         if (!Double.isFinite(seconds) || seconds < 0) return "∞";
         long s = Math.round(seconds);
         if (s >= 360000) return ">99h";
-        if (s >= 3600) return String.format("%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
-        return String.format("%d:%02d", s / 60, s % 60);
+        if (s >= 3600) return String.format(java.util.Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+        return String.format(java.util.Locale.ROOT, "%d:%02d", s / 60, s % 60);
     }
 }

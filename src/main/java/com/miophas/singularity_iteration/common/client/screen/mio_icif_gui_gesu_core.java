@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import java.text.DecimalFormat;
 
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
@@ -22,7 +21,6 @@ public class mio_icif_gui_gesu_core extends mio_icif_screen<GESUCoreMenu> {
     private static final int MODULE_TEXT_X = 80;
     private static final int MODULE_TEXT_W = 176 - 6 - 80;
 
-    private static final DecimalFormat ENERGY_FORMAT = new DecimalFormat("#,###");
 
     public mio_icif_gui_gesu_core(GESUCoreMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -81,13 +79,6 @@ public class mio_icif_gui_gesu_core extends mio_icif_screen<GESUCoreMenu> {
     }
 
     private String formatEnergy(long energy) {
-        if (energy >= 1_000_000_000L) {
-            return String.format("%.2fB", energy / 1_000_000_000.0);
-        } else if (energy >= 1_000_000L) {
-            return String.format("%.2fM", energy / 1_000_000.0);
-        } else if (energy >= 1_000L) {
-            return String.format("%.2fK", energy / 1_000.0);
-        }
-        return ENERGY_FORMAT.format(energy);
+        return com.miophas.singularity_iteration.common.util.EuText.compact(energy);   // 0.1.11.367: was B and K
     }
 }

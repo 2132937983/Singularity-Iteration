@@ -83,11 +83,7 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
 
     /** 39,200,000 -> 39.2M. */
     static String compact(long v) {
-        double a = Math.abs(v);
-        if (a >= 1e9) return String.format(Locale.ROOT, "%.2fG", v / 1e9);
-        if (a >= 1e6) return String.format(Locale.ROOT, "%.2fM", v / 1e6);
-        if (a >= 1e4) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
-        return Long.toString(v);
+        return com.miophas.singularity_iteration.common.util.EuText.compact(v);
     }
 
     private long v(int i) { return menu.value(i); }

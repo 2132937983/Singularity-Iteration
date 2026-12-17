@@ -28,6 +28,7 @@ import java.util.Map;
  */
 @SuppressWarnings("null")
 public class FutureMarketData extends SavedData {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     private static final String DATA_NAME = "mio_icif_future_market";
     private static final int HISTORY_DAYS = 20;
@@ -109,12 +110,14 @@ public class FutureMarketData extends SavedData {
         // 0.1.10.20: the daily counters (missing in older saves: they start at zero)
         if (tag.contains("CountersDay")) data.countersDay = tag.getLong("CountersDay");
         CompoundTag volumeTag = tag.getCompound("PlayerVolume");
+        int badPlayers = 0, badEvents = 0;
+        Exception firstBadEvent = null;
         for (String key : volumeTag.getAllKeys()) {
             if (data.playerVolume.size() >= MAX_COUNTER_ENTRIES) break;
             try {
                 data.playerVolume.put(java.util.UUID.fromString(key), Math.max(0, volumeTag.getInt(key)));
-            } catch (IllegalArgumentException ignored) {
-                // not a UUID: skip the entry
+            } catch (IllegalArgumentException notUuid) {
+                badPlayers++;   // 0.1.11.367: counted and logged below (was silent)
             }
         }
         CompoundTag boughtTag = tag.getCompound("SystemBought");
@@ -151,12 +154,17 @@ public class FutureMarketData extends SavedData {
                     FuturePriceEvent event = FuturePriceEvent.deserialize(eventTag);
                     events.add(event);
                 } catch (Exception e) {
-                    // Ignore an invalid event.
+                    badEvents++;   // 0.1.11.367: counted and logged below (was silent); the event is gone after the next save
+                    if (firstBadEvent == null) firstBadEvent = e;
                 }
             }
             data.activeEvents.put(commodityId, events);
         }
 
+        if (badPlayers > 0)
+            LOGGER.warn("Future market data: skipped {} player volume entries whose key is not a UUID", badPlayers);
+        if (badEvents > 0)
+            LOGGER.warn("Future market data: dropped {} price events that could not be read (first: {})", badEvents, firstBadEvent.toString());
         return data;
     }
 

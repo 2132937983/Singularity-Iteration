@@ -304,7 +304,7 @@ public final class Round111260GameTests {
             && (long) call(cost, "eu", 0.0, -1L) == 0L, "listed EU");
         Object[][] mb = {{0.40176299, "401.8"}, {1.824, "1824"}, {0.00076303, "0.76"}, {80.98122, "80,981"}, {1e-9, "<0.01"}, {0.1, "100"}, {0.0158071, "15.8"}};
         for (Object[] row : mb) h.assertTrue(call(format, "mb", row[0]).equals(row[1]), row[0] + " as " + call(format, "mb", row[0]));
-        Object[][] eu = {{2_057_216L, "2.06M"}, {844_800L, "844.8k"}, {2_108_000_000L, "2.11B"}, {800L, "800"}, {15_500_000L, "15.5M"}, {999_999L, "1M"}, {100_000L, "100k"}};
+        Object[][] eu = {{2_057_216L, "2.06M"}, {844_800L, "844.8k"}, {2_108_000_000L, "2.11G"}, {800L, "800"}, {15_500_000L, "15.5M"}, {999_999L, "1M"}, {100_000L, "100k"}};
         for (Object[] row : eu) h.assertTrue(call(format, "eu", row[0]).equals(row[1]), row[0] + " as " + call(format, "eu", row[0]));
         ItemStack crystal = si("resource/item_crystal_memory");
         h.assertTrue((Boolean) call(crystal.getItem(), "tryStoreData", crystal, new ItemStack(Items.GOLD_INGOT), 0.1, 844_800L), "the crystal refused the gold");

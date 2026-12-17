@@ -57,11 +57,6 @@ public class TesuControllerScreen extends mio_icif_screen<TesuControllerMenu> {
 
     /** EU in full below ten million, else in k, M, G or T with three figures. */
     static String compact(long v) {
-        if (v < 10_000_000L) return String.format(Locale.ROOT, "%,d", v);
-        String[] units = {"k", "M", "G", "T", "P"};
-        double d = v;
-        int u = -1;
-        while (d >= 1000 && u < units.length - 1) { d /= 1000; u++; }
-        return String.format(Locale.ROOT, d >= 100 ? "%.0f%s" : d >= 10 ? "%.1f%s" : "%.2f%s", d, units[u]);
+        return com.miophas.singularity_iteration.common.util.EuText.compact(v, 10_000_000L);
     }
 }

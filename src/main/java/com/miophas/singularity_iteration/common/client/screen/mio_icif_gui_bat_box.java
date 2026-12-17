@@ -201,14 +201,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
 
     /** EU in full below ten thousand, else in k, M or B with up to three figures. */
     private static String compact(long v) {
-        if (v < 10_000L) return String.format(Locale.ROOT, "%,d", v);
-        String[] units = {"k", "M", "B", "T"};
-        double d = v;
-        int u = -1;
-        while (d >= 1000 && u < units.length - 1) { d /= 1000; u++; }
-        String s = String.format(Locale.ROOT, d >= 100 ? "%.0f" : d >= 10 ? "%.1f" : "%.2f", d);
-        if (s.contains(".")) s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
-        return s + units[u];
+        return com.miophas.singularity_iteration.common.util.EuText.compact(v);   // 0.1.11.367: was B
     }
 
     @Override

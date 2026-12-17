@@ -61,9 +61,12 @@ public record FutureCommoditySync(List<Entry> entries, List<String> locked) impl
             // the integrated server already holds the same list (and its trades compare commodity identity)
             if (!context.connection().isMemoryConnection()) {
                 List<FutureCommodity> list = new ArrayList<>();
+                int skipped = 0;
                 for (Entry e : packet.entries) {
-                    try { list.add(e.toCommodity()); } catch (RuntimeException ignored) { }
+                    try { list.add(e.toCommodity()); } catch (RuntimeException unreadable) { skipped++; }
                 }
+                // 0.1.11.367: was silent (a commodity whose item the client does not know)
+                if (skipped > 0) com.mojang.logging.LogUtils.getLogger().warn("Future market: skipped {} of {} commodities from the server", skipped, packet.entries.size());
                 FutureCommodityManager.apply(list);
             }
             FutureCommodityManager.setClientLocked(packet.locked);

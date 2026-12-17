@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.registry;
 
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines;
 import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
 import com.miophas.singularity_iteration.common.item.transport.FluidPipeItem;
 import com.miophas.singularity_iteration.core.api.transport.PipeGrade;
@@ -85,19 +87,13 @@ import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_g
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick_upgraded;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_block_weed;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_furnace_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_magnetizer;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_tesla;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_matron;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_harvest;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_powder_elc;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_powder_advanced_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_washer_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_centrifuge_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_future_elc;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_extrator_elc;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_compressor_elc;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_compressor_advanced_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_metal_former_advanced;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_industrial_workbench;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_fermenter_elc;
@@ -607,11 +603,11 @@ public static final DeferredBlock<mio_icif_crop_stick_upgraded> CROP_STICK_UPGRA
     public static final DeferredBlock<mio_icif_block_weed> WEED_BLOCK = registerBlock("crop/weed", () -> new mio_icif_block_weed());
 
  // 注册电方块
-    public static final DeferredBlock<mio_icif_block_furnace_elc> FURNACE_ELC = registerBlock("producer/block_furnace_elc", () -> new mio_icif_block_furnace_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<StandardMachineBlock> FURNACE_ELC = registerBlock("producer/block_furnace_elc", () -> new StandardMachineBlock(ProcessingMachines.ELECTRIC_FURNACE, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));   // 0.1.11.371: from its definition
 
     // 注册打粉机方法
-public static final DeferredBlock<mio_icif_block_powder_elc> POWDER_ELC = registerBlock("producer/block_powder_elc", () -> new mio_icif_block_powder_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
-    public static final DeferredBlock<mio_icif_block_powder_advanced_elc> POWDER_ADVANCED_ELC = registerBlock("producer/block_powder_advanced_elc", () -> new mio_icif_block_powder_advanced_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 5.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<StandardMachineBlock> POWDER_ELC = registerBlock("producer/block_powder_elc", () -> new StandardMachineBlock(ProcessingMachines.MACERATOR, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));   // 0.1.11.371: from its definition
+    public static final DeferredBlock<StandardMachineBlock> POWDER_ADVANCED_ELC = registerBlock("producer/block_powder_advanced_elc", () -> new StandardMachineBlock(ProcessingMachines.ADVANCED_MACERATOR, Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 5.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));   // 0.1.11.371: from its definition
 
     // 注册洗矿机方法
 public static final DeferredBlock<mio_icif_block_washer_elc> WASHER_ELC = registerBlock("producer/block_washer_elc", () -> new mio_icif_block_washer_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
@@ -661,11 +657,11 @@ public static final DeferredBlock<mio_icif_block_steam_kinetic_generator> STEAM_
 public static final DeferredBlock<mio_icif_block_centrifuge_elc> CENTRIFUGE_ELC = registerBlock("producer/block_centrifuge_elc", () -> new mio_icif_block_centrifuge_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
     // 注册提取机方法
-public static final DeferredBlock<mio_icif_block_extrator_elc> EXTRACTOR_ELC = registerBlock("producer/block_extractor_elc", () -> new mio_icif_block_extrator_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<StandardMachineBlock> EXTRACTOR_ELC = registerBlock("producer/block_extractor_elc", () -> new StandardMachineBlock(ProcessingMachines.EXTRACTOR, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));   // 0.1.11.371: from its definition
 
     // 注册压缩机方法
-public static final DeferredBlock<mio_icif_block_compressor_elc> COMPRESSOR_ELC = registerBlock("producer/block_compressor_elc", () -> new mio_icif_block_compressor_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
-    public static final DeferredBlock<mio_icif_block_compressor_advanced_elc> COMPRESSOR_ADVANCED_ELC = registerBlock("producer/block_compressor_advanced_elc", () -> new mio_icif_block_compressor_advanced_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 5.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+public static final DeferredBlock<StandardMachineBlock> COMPRESSOR_ELC = registerBlock("producer/block_compressor_elc", () -> new StandardMachineBlock(ProcessingMachines.COMPRESSOR, Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));   // 0.1.11.371: from its definition
+    public static final DeferredBlock<StandardMachineBlock> COMPRESSOR_ADVANCED_ELC = registerBlock("producer/block_compressor_advanced_elc", () -> new StandardMachineBlock(ProcessingMachines.ADVANCED_COMPRESSOR, Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 5.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));   // 0.1.11.371: from its definition
 
     // 注册装罐机方法
 public static final DeferredBlock<mio_icif_block_canner_elc> CANNER_ELC = registerBlock("producer/block_canner_elc", () -> new mio_icif_block_canner_elc(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));

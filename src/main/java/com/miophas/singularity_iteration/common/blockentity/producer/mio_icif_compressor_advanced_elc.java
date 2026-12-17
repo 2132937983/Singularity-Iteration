@@ -251,7 +251,7 @@ public class mio_icif_compressor_advanced_elc extends AbstractStandardMachineBlo
         if (level.isClientSide()) return;
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
         if (!blockEntity.isWorking()) blockEntity.charging = false;
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_compressor_advanced_elc.LIT);
+        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);
     }
 
     @Override

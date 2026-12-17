@@ -487,7 +487,7 @@ tick 更新逻辑
         blockEntity.heat();   // 0.1.11.113: the chamber temperature
 
         // 更新方块状态（运行/停止
-    blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_furnace_elc.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+    blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
     }
 
     @Override

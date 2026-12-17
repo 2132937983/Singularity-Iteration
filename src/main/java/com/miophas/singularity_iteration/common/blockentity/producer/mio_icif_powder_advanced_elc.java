@@ -320,7 +320,7 @@ public class mio_icif_powder_advanced_elc extends AbstractStandardMachineBlockEn
         if (level.isClientSide()) return;
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
         blockEntity.turnRotor();
-        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.block.producer.mio_icif_block_powder_advanced_elc.LIT);
+        blockEntity.syncLit(level, pos, state, com.miophas.singularity_iteration.common.machine.StandardMachineBlock.LIT);
     }
 
     @Override

@@ -88,23 +88,22 @@ public final class MachineSoundManager {
     private static final Profile SILENT = new Profile(() -> null, 0, 1, false);
 
     static {
+        // 0.1.11.371: machines with a MachineDefinition bring their own loop.
+        for (var d : com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines.ALL)
+            if (d.loopSound() != null) map(p(d.loopSound()), d.id());
         // 0.1.11.353: one loop per machine family, picked by the player from ElevenLabs takes in the old IC2 style.
         // Every file is leveled so that volume 0.6 gives the target loudness (IC2 counterpart + 2 dB(A)).
         // Industrial machines: a low motor drone under a regular mechanism cycle; high-tech machines: warm synthetic pulses.
-        map(p(mio_icif_sounds.LOOP_MACERATOR), "producer/block_powder_elc", "producer/block_powder_advanced_elc");
         map(p(mio_icif_sounds.LOOP_RECYCLER), "producer/block_recycler_elc");
-        map(p(mio_icif_sounds.LOOP_COMPRESSOR), "producer/block_compressor_elc", "producer/block_compressor_advanced_elc");
         map(p(mio_icif_sounds.LOOP_EXTRUDER), "producer/block_extruding_machine");
         map(p(mio_icif_sounds.LOOP_METAL_FORMER), "producer/block_metal_former", "producer/block_metal_former_advanced");
         map(p(mio_icif_sounds.LOOP_LATHE), "producer/block_lathe");
-        map(p(mio_icif_sounds.LOOP_EXTRACTOR), "producer/block_extractor_elc");
         map(p(mio_icif_sounds.LOOP_CENTRIFUGE), "producer/block_centrifuge_elc");
         map(p(mio_icif_sounds.LOOP_WASHER), "producer/block_washer_elc");
         map(p(mio_icif_sounds.LOOP_BATCH_CRAFTER), "producer/block_batch_crafter");
         map(p(mio_icif_sounds.LOOP_SERVO), "producer/block_harvest_elc", "producer/block_sorter_elc");
         map(p(mio_icif_sounds.LOOP_MAGNETIZER), "producer/block_magnetizer");
         map(p(mio_icif_sounds.LOOP_CROP_MATRON), "producer/block_matron_elc");
-        map(p(mio_icif_sounds.LOOP_ELECTRIC_FURNACE), "producer/block_furnace_elc");
         map(p(mio_icif_sounds.LOOP_INDUCTION_FURNACE), "producer/block_induction_elc");
         map(p(mio_icif_sounds.LOOP_BLAST_FURNACE), "producer/block_blast_furnace", "producer/block_blast_furnace_advanced",
             "producer/block_blast_furnace_elc");

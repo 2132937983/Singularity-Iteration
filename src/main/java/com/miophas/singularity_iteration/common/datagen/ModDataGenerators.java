@@ -23,5 +23,6 @@ public final class ModDataGenerators {
         var generator = event.getGenerator();
         generator.addProvider(event.includeServer(), new RecipeUnlockProvider(generator.getPackOutput(), data));
         generator.addProvider(event.includeServer(), new BlockLootProvider(generator.getPackOutput(), event.getLookupProvider(), event.getExistingFileHelper()));
+        generator.addProvider(event.includeClient(), new SimpleModelProvider(generator.getPackOutput(), event.getExistingFileHelper()));
     }
 }

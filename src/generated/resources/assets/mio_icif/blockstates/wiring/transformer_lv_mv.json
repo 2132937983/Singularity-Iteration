@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=down,active=false": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv",
+      "x": 90
+    },
+    "facing=down,active=true": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv_on",
+      "x": 90
+    },
+    "facing=east,active=false": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv",
+      "y": 90
+    },
+    "facing=east,active=true": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv_on",
+      "y": 90
+    },
+    "facing=north,active=false": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv"
+    },
+    "facing=north,active=true": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv_on"
+    },
+    "facing=south,active=false": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv",
+      "y": 180
+    },
+    "facing=south,active=true": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv_on",
+      "y": 180
+    },
+    "facing=up,active=false": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv",
+      "x": 270
+    },
+    "facing=up,active=true": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv_on",
+      "x": 270
+    },
+    "facing=west,active=false": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv",
+      "y": 270
+    },
+    "facing=west,active=true": {
+      "model": "mio_icif:block/wiring/transformer_lv_mv_on",
+      "y": 270
+    }
+  }
+}

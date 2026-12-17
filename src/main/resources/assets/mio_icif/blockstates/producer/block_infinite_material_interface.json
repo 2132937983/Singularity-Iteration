@@ -1,7 +1,0 @@
-{
-  "variants": {
-    "": {
-      "model": "mio_icif:block/producer/block_infinite_material_interface"
-    }
-  }
-}

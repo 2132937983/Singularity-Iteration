@@ -177,48 +177,15 @@ output.accept(mio_icif_blocks.[MACHINE_NAME]_ELC.get());
 
 ## 二、资源文件部分
 
-### 1. BlockState 定义
+### 1. BlockState、物品模型、掉落表：自动生成（0.1.11.382）
 
-**文件位置**: `src/main/resources/assets/mio_icif/blockstates/producer/`
+不用手写。做好下面的方块模型后运行 `./gradlew runData`，把 `src/generated/resources` 的变化一起提交：
 
-**文件名**: `block_[machine_name]_elc.json`
+- **BlockState**：方块只有 `facing`、`lit` 或 `active`、`waterlogged` 这些状态时自动生成。模型朝北制作；运行时的模型名是 `<id>_on`、`<id>_active` 或 `<id>_lit`。
+- **物品模型**：有同名方块模型就用它，否则用 `textures/item/<id>.png` 做平面图标。
+- **掉落表**：方块掉落自己。合成配方的配方书解锁条件也会生成。
 
-```json
-{
-    "variants": {
-        "lit=false,facing=north": {
-            "model": "mio_icif:block/producer/block_[machine_name]_elc"
-        },
-        "lit=false,facing=south": {
-            "model": "mio_icif:block/producer/block_[machine_name]_elc",
-            "y": 180
-        },
-        "lit=false,facing=east": {
-            "model": "mio_icif:block/producer/block_[machine_name]_elc",
-            "y": 90
-        },
-        "lit=false,facing=west": {
-            "model": "mio_icif:block/producer/block_[machine_name]_elc",
-            "y": 270
-        },
-        "lit=true,facing=north": {
-            "model": "mio_icif:block/producer/block_[machine_name]_elc_on"
-        },
-        "lit=true,facing=south": {
-            "model": "mio_icif:block/producer/block_[machine_name]_elc_on",
-            "y": 180
-        },
-        "lit=true,facing=east": {
-            "model": "mio_icif:block/producer/block_[machine_name]_elc_on",
-            "y": 90
-        },
-        "lit=true,facing=west": {
-            "model": "mio_icif:block/producer/block_[machine_name]_elc_on",
-            "y": 270
-        }
-    }
-}
-```
+外观特殊的（手持工具、多部件、运行时外观不变的机器等）在 `src/main/resources` 的同名位置手写一份，手写的优先。缺模型时 `runData` 会报出方块或物品的名字。
 
 ### 2. 模型定义
 
@@ -326,7 +293,7 @@ output.accept(mio_icif_blocks.[MACHINE_NAME]_ELC.get());
 8. `Items/mio_icif_creativeTabs.java` - 添加到创造模式物品栏
 
 ### 资源文件
-9. `blockstates/producer/block_[machine_name]_elc.json` - BlockState 定义
+9. 运行 `./gradlew runData` - BlockState、物品模型、掉落表
 10. `models/block/producer/block_[machine_name]_elc.json` - 关闭状态模型
 11. `models/block/producer/block_[machine_name]_elc_on.json` - 开启状态模型
 12. `textures/block/producer/block_[machine_name]_elc.png` - 关闭状态纹理

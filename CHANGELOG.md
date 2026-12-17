@@ -1,6 +1,17 @@
 # 奇点迭代变更日志
 
-累计记录 `0.1.7.16` 至 `0.1.11.369` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+累计记录 `0.1.7.16` 至 `0.1.11.370` 的源码、资源、功能与修复。按交付版本归档，操作入口和机制以后续版本说明为准。
+
+## 0.1.11.370
+
+架构审计 P2 第 1 批（测试结构）。规则写在新文档 `docs/dev/TESTING.md`。
+
+- **新增 `contentTest` 源集**（测试模组 `si_content_test`，不发布）：它直接编译模组主代码，所以测试直接调用模组的类和方法，不用再写反射和字符串类名。类或方法改名时编译阶段就会报错，以前要等到运行测试才发现。已故意改一个方法名验证：编译失败。`runAddonGameTestServer` 同时加载 `si_core_example` 和 `si_content_test` 两个命名空间。
+- **新增 JUnit 5 单元测试**（`src/test/java`，JUnit 5.11.4，本机缓存里已有，无新下载）：纯逻辑测试不用启动游戏，约 1 秒跑完，`check` 和 `verifyAll` 自动包含。首批 8 项：`EuTextTest`（3 项，从 Round111367 的 GameTest 搬来）、`EnergyAmountTest`（5 项，新增：小数进位、四舍五入、上限余量、单位往返、非法值）。
+- **交易所测试搬家**：`Round1142ExchangeGameTests` 与 `Round1143ExchangeGameTests` 合并为按功能命名的 `ExchangeGameTests`，14 项测试名称和断言不变，约 180 处反射调用改为直接调用；只有 9 处调用包内私有方法时仍用反射，每处只针对那一个方法。
+- 期货存档测试搬到 `MarketAndConfigGameTests`。
+- 新测试默认写进 `contentTest` 或 JUnit，按功能命名，不再按版本号新建 `Round…` 类。`addonExample` 只放附属示例和只走 core 公开入口的测试。
+- 游戏内测试共 1,657 项全部通过（搬进 15 项、搬出 16 项，其中 1 项改成 JUnit），另有 8 项 JUnit 全部通过。
 
 ## 0.1.11.369
 

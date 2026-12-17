@@ -33,6 +33,9 @@ sourceSets {
     botaniaStub { }
     // GameTests that use AE2's classes: a mod of its own, only loaded by the ae2GameTestServer run.
     ae2GameTest { }
+    // 0.1.11.370: GameTests of the mod's own content, compiled against main + core (no reflection by name).
+    // A mod of its own (si_content_test), loaded only by the addonGameTestServer run, never shipped.
+    contentTest { }
 }
 
 sourceSets.main.resources {
@@ -109,6 +112,7 @@ neoForge {
     addModdingDependenciesTo sourceSets.guidemeStub
     addModdingDependenciesTo sourceSets.botaniaStub
     addModdingDependenciesTo sourceSets.ae2GameTest
+    addModdingDependenciesTo sourceSets.contentTest
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -185,6 +189,9 @@ neoForge {
         si_ae2_test {
             sourceSet(sourceSets.ae2GameTest)
         }
+        si_content_test {
+            sourceSet(sourceSets.contentTest)
+        }
     }
 }
 
@@ -192,9 +199,10 @@ neoForge {
 neoForge.runs.configureEach { loadedMods = [neoForge.mods[mod_id]] }
 neoForge.runs.register('addonGameTestServer') {
     type = 'gameTestServer'
-    loadedMods = [neoForge.mods[mod_id], neoForge.mods.si_core_example]
+    loadedMods = [neoForge.mods[mod_id], neoForge.mods.si_core_example, neoForge.mods.si_content_test]
     gameDirectory = file('build/addon-gametest')
-    systemProperty 'neoforge.enabledGameTestNamespaces', 'si_core_example'
+    // 0.1.11.370: si_content_test holds the content GameTests that compile against the mod itself.
+    systemProperty 'neoforge.enabledGameTestNamespaces', 'si_core_example,si_content_test'
     // 0.1.8.0: the existing engine GameTests verify the IC2-style packet walk.
     // FairGridGameTests selects the fair distributor for its own batches.
     logLevel = org.slf4j.event.Level.INFO
@@ -729,3 +737,19 @@ tasks.register('verifyAll') {
     dependsOn 'check', 'checkResourceText', 'docLint', 'runAddonGameTestServer'
 }
 tasks.named('runAddonGameTestServer') { mustRunAfter 'check', 'checkResourceText', 'docLint' }
+
+// 0.1.11.370: tests of the mod's own content.
+//  - contentTest: GameTests that call the mod's classes directly, so a rename breaks the build, not a test run.
+//    New content tests go here; addonExample keeps showing what an addon can do with the core JAR alone.
+//  - test: plain JUnit for pure logic (number formats, distributors, pricing) that needs no running game.
+dependencies {
+    contentTestCompileOnly sourceSets.main.output
+    contentTestCompileOnly sourceSets.core.output
+    testImplementation sourceSets.core.output
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    testLogging { events 'failed'; exceptionFormat 'full' }
+}

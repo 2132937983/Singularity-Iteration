@@ -181,10 +181,4 @@ public final class TesuWireless {
         }
         return 0L;
     }
-
-    /** The nodes known in a dimension (tests). */
-    public static int nodeCount(Level level) {
-        Set<BlockPos> set = NODES.get(level.dimension());
-        return set == null ? 0 : set.size();
-    }
 }

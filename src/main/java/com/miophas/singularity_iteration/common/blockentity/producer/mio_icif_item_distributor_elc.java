@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IItemDistributor;
@@ -14,7 +15,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
@@ -125,15 +125,7 @@ public class mio_icif_item_distributor_elc extends com.miophas.singularity_itera
                 ItemStack stack = blockEntity.itemHandler.getStackInSlot(i);
                 if (stack.isEmpty()) continue;
 
-                // 对齐IC2: simulate整个堆, 若能塞入任意数量(amount>0)则执行实际移动的数量
-                ItemStack toMove = stack.copyWithCount(stack.getCount());
-                ItemStack remaining = ItemHandlerHelper.insertItemStacked(target, toMove, true);
-                int amount = stack.getCount() - remaining.getCount();
-                if (amount > 0) {
-                    ItemHandlerHelper.insertItemStacked(target, stack.copyWithCount(amount), false);
-                    blockEntity.itemHandler.extractItem(i, amount, false);
-                    hasChanged = true;
-                }
+                if (ItemMoves.push(blockEntity.itemHandler, i, target, stack.getCount()) > 0) hasChanged = true;   // 对齐 IC2：能塞多少塞多少
                 if (!blockEntity.itemHandler.getStackInSlot(i).isEmpty()) {
                     allEmpty = false;
                 }

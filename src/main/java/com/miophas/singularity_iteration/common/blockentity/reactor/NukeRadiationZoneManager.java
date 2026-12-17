@@ -96,12 +96,6 @@ public class NukeRadiationZoneManager {
         }
         return result;
     }
-    public static int getActiveZoneCount() {
-        var server = ServerLifecycleHooks.getCurrentServer(); int count = 0;
-        if (server != null) for (var level : server.getAllLevels()) for (var zone : RadiationState.get(level).zones.values())
-            if (!RadiationState.expired(zone.created(), System.currentTimeMillis())) count++;
-        return count;
-    }
 
     private record Geometry(BlockPos center,int radius,UUID footprint){}
     /** Legacy duplicate geometries still share one query; distinct progress masks must not be merged. */
@@ -163,19 +157,4 @@ public class NukeRadiationZoneManager {
             .getHolderOrThrow(com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes.RADIATION)), actual);
     }
     private static long remaining(long created) { return Math.clamp(RADIATION_DURATION_MS - (System.currentTimeMillis() - created), 0, RADIATION_DURATION_MS); }
-    public static long getZoneRemainingTime(UUID id) {
-        var server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) for (var level : server.getAllLevels()) {
-            var zone = RadiationState.get(level).zones.get(id); if (zone != null) return remaining(zone.created());
-        }
-        return 0;
-    }
-    public static void clearAllZones() {
-        var server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) for (var level : server.getAllLevels()) {
-            var data = RadiationState.get(level);
-            for(var id:new java.util.ArrayList<>(data.zones.keySet()))NuclearFalloutManager.remove(level,id);
-            data.zones.clear(); data.setDirty();NuclearFalloutManager.clear(level);
-        }
-    }
 }

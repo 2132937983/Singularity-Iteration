@@ -52,16 +52,8 @@ public class mio_icif_tool_elc extends AbstractElectricTool {
             .build();
     }
 
-    protected long apiGetEnergy(ItemStack stack) {
-        return super.getEnergy(stack);
-    }
-
     protected void apiSetEnergy(ItemStack stack, long energy) {
         super.setEnergy(stack, energy);
-    }
-
-    protected long apiAddEnergy(ItemStack stack, long amount) {
-        return super.addEnergy(stack, amount);
     }
 
     protected long apiExtractEnergy(ItemStack stack, long amount) {

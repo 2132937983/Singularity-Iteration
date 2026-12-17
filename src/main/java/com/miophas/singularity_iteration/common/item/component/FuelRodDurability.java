@@ -27,10 +27,6 @@ public record FuelRodDurability(int remainingUses, int maxUses, int tickCounter)
         return new FuelRodDurability(remainingUses, this.maxUses, this.tickCounter);
     }
 
-    public FuelRodDurability withTickCounter(int tickCounter) {
-        return new FuelRodDurability(this.remainingUses, this.maxUses, tickCounter);
-    }
-
     public static FuelRodDurability full(int maxUses) {
         return new FuelRodDurability(maxUses, maxUses, 0);
     }

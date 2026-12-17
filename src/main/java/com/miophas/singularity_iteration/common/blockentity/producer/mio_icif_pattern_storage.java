@@ -129,12 +129,6 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     }
     public boolean isFull(){return storedPatterns.size()>=MAX_PATTERNS;}
     public void clear(){if(changing||!operational())return;storedPatterns.clear();currentIndex=0;revision++;setChanged();}
-    public void receiveSyncData(List<UuScanResult> patterns,int index){
-        if(level==null||!level.isClientSide()||patterns.size()>MAX_PATTERNS)return;
-        var decoded=new ArrayList<StoredPattern>();
-        for(var value:patterns){var pattern=StoredPattern.from(value);if(pattern==null)return;decoded.add(pattern);}
-        storedPatterns.clear();storedPatterns.addAll(decoded);currentIndex=index;clampIndex();revision++;
-    }
     public int getCurrentIndex(){return currentIndex;}
     public void setCurrentIndex(int index){
         if(changing||!operational())return;int old=currentIndex;currentIndex=index;clampIndex();

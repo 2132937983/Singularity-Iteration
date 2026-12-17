@@ -64,32 +64,6 @@ public final class SellDepth {
         return lo;
     }
 
-    /** The most items (at most {@code upTo}) whose average price, rounded down on the total, is at least {@code limit}. */
-    public static long maxForAverage(Curve c, double mine, double pressure, double limit, long upTo) {
-        if (upTo <= 0) return 0;
-        if (limit <= 0) return upTo;
-        if (Math.floor(payout(c, mine, pressure, upTo)) >= limit * upTo) return upTo;
-        long lo = 0, hi = upTo;   // the average falls with q
-        while (lo < hi) {
-            long mid = lo + (hi - lo + 1) / 2;
-            if (Math.floor(payout(c, mine, pressure, mid)) >= limit * mid) lo = mid; else hi = mid - 1;
-        }
-        return lo;
-    }
-
-    /**
-     * The most items (at most {@code upTo}) of a limit sale: every item goes at a bid of at least {@code limit} (the bid
-     * at the start of the item). The coins are still the exact {@link #payout}.
-     */
-    public static long maxForMarginal(Curve c, double mine, double pressure, double limit, long upTo) {
-        if (upTo <= 0) return 0;
-        if (limit <= 0) return upTo;
-        double first = marginal(c, mine, pressure);
-        if (first < limit) return 0;
-        double last = Math.floor(Math.log(first / limit) / c.k());   // the bid before item j is first x exp(-k j)
-        return (long) Math.min(upTo, last + 1);
-    }
-
     /**
      * 0.1.10.29: the price of the {@code j}-th item of a sale from this state ({@code j} from 1): its share of {@link #payout}
      * (the bid between the start and the end of the item). The prices fall by the factor exp(-k) from item to item.

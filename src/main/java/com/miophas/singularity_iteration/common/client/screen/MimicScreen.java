@@ -95,14 +95,6 @@ abstract class MimicScreen<T extends AbstractContainerMenu> extends mio_icif_scr
         PumpCrossSection.text(g, c, cx - PumpCrossSection.width(c, 1F) / 2, y, rgb, 1F);
     }
 
-    /**
-     * 0.1.11.181: whether the mouse (panel coordinates) is over the machine's drawing ({@link #wx}...) and not over one of its
-     * slots: a slot shows its own tooltip only (as the processing machines since 0.1.11.179).
-     */
-    protected boolean overMachine(int rx, int ry) {
-        return hoveredSlot == null && rx >= wx && rx < wx + ww && ry >= wy && ry < wy + wh;
-    }
-
     /** 0.1.11.181: the readout lines in full when one did not fit (the mouse over the readouts). */
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {

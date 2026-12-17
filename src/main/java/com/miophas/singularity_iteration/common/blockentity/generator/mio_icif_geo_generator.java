@@ -474,30 +474,6 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
         return lavaTank.getCapacity();
     }
 
-    /**
-     * 获取当前岩浆
-     */
-    public FluidStack getLava() {
-        return lavaTank.getFluid();
-    }
-
-    /**
-     * 获取岩浆储量百分比（用于GUI显示）
-     */
-    public int getLavaProgress() {
-        if (lavaTank.getCapacity() <= 0) {
-            return 0;
-        }
-        return (lavaTank.getFluidAmount() * 100) / lavaTank.getCapacity();
-    }
-
-    /**
-     * 获取岩浆桶数量（用于GUI显示）
-     */
-    public int getLavaBuckets() {
-        return lavaTank.getFluidAmount() / LAVA_PER_BUCKET;
-    }
-
     // ==================== NBT 数据保存 ====================
 
     @Override

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -227,10 +228,6 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
             || com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge.dischargeable(stack));
     }
 
-    public boolean isSorterBatteryForGUI(ItemStack stack) {
-        return isSorterBattery(stack);
-    }
-
     private boolean isTransformerUpgrade(ItemStack stack) {
         return MioIcifAPI.instance().getUpgradeAPI().getUpgradeType(stack) == com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI.UpgradeType.TRANSFORMER;
     }
@@ -318,9 +315,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
                 ItemStack remaining = ItemHandlerHelper.insertItemStacked(target, transferStack, true);
                 // 整批全塞入-> 执行 + 返回; 否则该邻居不再尝试其它过滤(break)
                 if (remaining.isEmpty()) {
-                    ItemHandlerHelper.insertItemStacked(target, transferStack, false);
-                    itemHandler.extractItem(slotIndex, filterSize, false);
-                    apiUseEnergy(ENERGY_PER_ITEM * filterSize, false);
+                    apiUseEnergy(ENERGY_PER_ITEM * ItemMoves.push(itemHandler, slotIndex, target, filterSize), false);
                     return true;
                 }
                 // 匹配但塞不下: 跳过该邻居的其他过滤(对应IC2的break)
@@ -334,12 +329,8 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         if (!inFilter) {
             IItemHandler target = getAdjacentItemHandler(worldPosition.relative(defaultOutputDirection), defaultOutputDirection.getOpposite());
             if (target != null) {
-                // 对齝IC2: 默认路由丝simulate, 直接execute?? 按实际塞入針扣凝
-                ItemStack toMove = stack.copyWithCount(1);
-                ItemStack remaining = ItemHandlerHelper.insertItemStacked(target, toMove, false);
-                int amount = 1 - remaining.getCount();
+                int amount = ItemMoves.push(itemHandler, slotIndex, target, 1);   // 对齐 IC2：一次一个，按实际塞入扣电
                 if (amount > 0) {
-                    itemHandler.extractItem(slotIndex, amount, false);
                     apiUseEnergy(ENERGY_PER_ITEM * amount, false);
                     return true;
                 }

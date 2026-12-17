@@ -46,14 +46,6 @@ public class mio_icif_neutron_reflector extends mio_icif_reactor {
     }
 
     /**
-     * Gets the maximum pulse count.
-     * @return the maximum pulse count
-     */
-    public int getMaxPulses() {
-        return maxPulses;
-    }
-
-    /**
      * Gets the remaining pulse count.
      * @param stack the item stack
      * @return the remaining pulse count
@@ -62,27 +54,6 @@ public class mio_icif_neutron_reflector extends mio_icif_reactor {
         ReactorComponentData data = stack.get(mio_icif_data_components.REACTOR_COMPONENT_DATA.get());
         if (data == null) return maxPulses;
         return data.getRemaining();
-    }
-
-    /**
-     * Consumes pulses, which reduces the durability.
-     * The stack is destroyed when the stored value reaches the maximum.
-     * @param stack the item stack
-     * @param amount the number of pulses to consume
-     * @return true if the reflector is depleted
-     */
-    public boolean consumePulses(ItemStack stack, int amount) {
-        ReactorComponentData data = stack.get(mio_icif_data_components.REACTOR_COMPONENT_DATA.get());
-        if (data == null) return true;
-        int newStored = data.storedValue() + amount;
-        if (newStored >= data.maxValue()) {
-            stack.set(mio_icif_data_components.REACTOR_COMPONENT_DATA.get(), data.withStoredValue(data.maxValue()));
-            stack.setCount(0);
-            return true;
-        } else {
-            stack.set(mio_icif_data_components.REACTOR_COMPONENT_DATA.get(), data.withStoredValue(newStored));
-            return false;
-        }
     }
 
     /**

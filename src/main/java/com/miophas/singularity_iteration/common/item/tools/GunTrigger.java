@@ -46,15 +46,6 @@ public record GunTrigger(Kind kind, int rounds, int gap, int cooldown, float sha
         return perPress * 20F / period;
     }
 
-    /** Ticks after the press at which round {@code i} (from 0) fires. */
-    public int roundAt(int i) {
-        return switch (kind) {
-            case SPOOL -> SPOOL_TICKS;
-            case AUTO, BURST -> i * gap;
-            default -> 0;
-        };
-    }
-
     /** Rounds a press fires. */
     public int roundsPerPress() { return kind == Kind.AUTO ? 2 : kind == Kind.BURST ? rounds : 1; }
 

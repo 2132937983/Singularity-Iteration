@@ -42,22 +42,6 @@ public class mio_icif_reactor_heat_vent extends mio_icif_heat_vent {
     }
 
     /**
-     * Checks whether the vent received heat from a fuel rod in this tick.
-     * @param stack the item stack
-     * @return true if the vent received heat from a fuel rod
-     */
-    public boolean hasReceivedFromFuelRod(ItemStack stack) {
-        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-        if (customData != null) {
-            CompoundTag tag = customData.copyTag();
-            if (tag.contains(RECEIVED_FROM_FUEL_ROD_KEY)) {
-                return tag.getBoolean(RECEIVED_FROM_FUEL_ROD_KEY);
-            }
-        }
-        return false;
-    }
-
-    /**
      * Sets whether the vent received heat from a fuel rod.
      * @param stack the item stack
      * @param received true if the vent received heat from a fuel rod
@@ -75,14 +59,6 @@ public class mio_icif_reactor_heat_vent extends mio_icif_heat_vent {
      */
     public void resetReceivedFromFuelRod(ItemStack stack) {
         setReceivedFromFuelRod(stack, false);
-    }
-
-    /**
-     * Sets the "received from fuel rod" flag.
-     * @param stack the item stack
-     */
-    public void markReceivedFromFuelRod(ItemStack stack) {
-        setReceivedFromFuelRod(stack, true);
     }
 
     /**

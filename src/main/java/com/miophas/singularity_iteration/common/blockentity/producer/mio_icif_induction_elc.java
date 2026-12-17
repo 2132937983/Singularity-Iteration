@@ -419,14 +419,6 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      */
 
 
-    public int getHeatPercent() {
-        return (int) Math.round((temperature - AMBIENT) / (MAX_TEMPERATURE - AMBIENT) * 100);
-    }
-
-    public int gaugeProgressScaled(int i) {
-        return (int) com.miophas.singularity_iteration.core.api.util.BoundedUnits.multiplyDivide(Math.max(0, Math.min(PROGRESS_TARGET, progress)), Math.max(0, i), PROGRESS_TARGET);
-    }
-
     /**
      * Runs the machine logic on each tick.
      */

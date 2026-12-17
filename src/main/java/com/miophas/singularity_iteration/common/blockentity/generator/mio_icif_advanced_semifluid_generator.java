@@ -295,24 +295,6 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
         if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, contents, empty)) setChanged();
     }
 
-    private void scexTickFuel(Level level, BlockPos pos) {
-        boolean wasBurning = burnTime > 0;
-        handleFuelBucketSlot();
-        chargeItems();
-        if (outputScale() == 0) { burnTime = 0; setChanged(); return; }   // 0.1.8.4: switched off in the config
-        var step = com.miophas.singularity_iteration.core.runtime.energy.FluidFuelGeneration.tick(fuelTank, energyStorage,
-            scexFuelCredit, 1, com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, fuelTank.isEmpty() ? 1 : Math.max(1, euPerMb(fuelTank.getFluid().getFluid()))),
-            com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, ENERGY_GENERATION_RATE));   // 0.1.8.4, 0.1.11.12
-        scexFuelCredit = step.bufferedEnergy();
-        burnTime = step.generated() > 0 ? 1 : 0;
-        burnDuration = 1;
-        if (wasBurning != (burnTime > 0)) {
-            var state = level.getBlockState(pos);
-            if (state.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, burnTime > 0), 3);
-        }
-        setChanged();
-    }
-
     private void scexReadFuelCredit(CompoundTag tag) {
         if (tag.contains("scex_fuel_credit_eu", net.minecraft.nbt.Tag.TAG_LONG)) {
             scexFuelCredit = Math.clamp(tag.getLong("scex_fuel_credit_eu"), 0L, ENERGY_PER_BUCKET);

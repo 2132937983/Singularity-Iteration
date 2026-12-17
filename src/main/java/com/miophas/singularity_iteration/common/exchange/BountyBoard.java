@@ -597,11 +597,6 @@ public final class BountyBoard {
         return BountyMath.normalTarget(day, range[0], range[1], r.seed()) + claimed;
     }
 
-    /** 0.1.10.34: NORMAL postings left today under the daily cap. */
-    public int postsLeft(long day) {
-        return Math.max(0, BountyPacing.dailyPosts(pace.active()) - (postedDay == day ? postedToday : 0));
-    }
-
     /**
      * Posts NORMAL requests until {@code target} are open or {@code cap} were posted today ({@link Integer#MAX_VALUE}: no
      * cap): a generated request for a commodity the market lacks, or a NORMAL table, by weight. Items and tables of

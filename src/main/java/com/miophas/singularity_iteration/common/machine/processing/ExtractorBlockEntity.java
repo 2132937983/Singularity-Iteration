@@ -198,18 +198,6 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
     }
 
     /**
-     * 获取指定物品槽的物品
-     * @param index 物品槽索引（0-3
- * @return 物品槽中的物
- */
-    public ItemStack getUpgradeSlot(int index) {
-        if (index >= 0 && index < 4) {
-            return itemHandler.getStackInSlot(UPGRADE_SLOT_START + index);
-        }
-        return ItemStack.EMPTY;
-    }
-
-    /**
      * 
 tick 更新逻辑
      */

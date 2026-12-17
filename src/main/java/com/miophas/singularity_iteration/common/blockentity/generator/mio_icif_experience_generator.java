@@ -34,7 +34,6 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
     protected static final Profile BASIC = new Profile(1000000L, 512L, CableTier.HV, 160L, 5, 1);
     protected static final long MAX_ENERGY_RECEIVE = 0L;
     protected final Profile profile;
-    private static final double CONSUME_DISTANCE_SQ = 1.0D;
 
     protected int fuel = 0;
     private long scexFuelCredit;

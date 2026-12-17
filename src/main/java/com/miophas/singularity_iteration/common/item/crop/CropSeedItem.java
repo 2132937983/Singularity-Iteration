@@ -247,20 +247,4 @@ public class CropSeedItem extends Item implements ICropSeedItem {
     public static void setScanLevel(ItemStack stack, int level) {
         CropSeedData.setScan(stack,level);
     }
-
-    public static void incrementScanLevel(ItemStack stack) {
-        setScanLevel(stack, getScanLevel(stack) + 1);
-    }
-
-    public static int getGrowthFromStack(ItemStack stack) {
-        return CropSeedData.traits(stack).growth();
-    }
-
-    public static int getGainFromStack(ItemStack stack) {
-        return CropSeedData.traits(stack).yield();
-    }
-
-    public static int getResistanceFromStack(ItemStack stack) {
-        return CropSeedData.traits(stack).resilience();
-    }
 }

@@ -110,16 +110,6 @@ public final class Guidance {
         return true;
     }
 
-    /**
-     * The law before 0.1.10.23: turn toward the lead point, the target position after the straight-line time of
-     * flight {@code |r| / speed} (capped at 40 ticks) with its velocity.
-     */
-    public static void pursue(double[] pos, double[] dir, double speed, double[] target, double[] targetVel, double maxTurn, double[] out) {
-        double rx = target[0] - pos[0], ry = target[1] - pos[1], rz = target[2] - pos[2];
-        double t = Math.min(40, Math.sqrt(rx * rx + ry * ry + rz * rz) / Math.max(0.05, speed));
-        aimAt(pos, dir, target[0] + targetVel[0] * t, target[1] + targetVel[1] * t, target[2] + targetVel[2] * t, maxTurn, out);
-    }
-
     /** Terminal phase: straight at the intercept point after {@code togo} ticks (with the acceleration when known). */
     private static void pursueLead(double[] pos, double[] dir, double speed, double[] target, double[] targetVel, double[] targetAcc,
                                    double togo, double maxTurn, double[] out) {

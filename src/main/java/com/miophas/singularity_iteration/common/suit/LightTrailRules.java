@@ -98,11 +98,6 @@ public final class LightTrailRules {
         return (float) (k * k * (3 - 2 * k));
     }
 
-    /** Curtain depth of the 2.0 energy ribbon at {@code age} (0 nozzle, 1 tail). */
-    public static float ribbonCurtainHeight(float age) {
-        return RIBBON_CURTAIN_HEIGHT * (1 - CURTAIN_TAPER * clamp(age));
-    }
-
     /** Speed-graded line colour for a Quantum Suit player: cyan -> electric violet -> slipstream Doppler magenta. */
     public static float[] playerLineColor(double mach) {
         float t = clamp((float) ((mach - 0.70) / 0.40));

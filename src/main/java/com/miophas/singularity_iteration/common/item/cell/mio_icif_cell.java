@@ -58,10 +58,6 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
         this.content = content;
     }
 
-    public Fluid getContent() {
-        return this.content;
-    }
-
     /**
      * 0.1.10.41: only a full cell leaves its empty cell in a crafting grid. A drained one (marked empty) counts as an empty cell
      * itself, so leaving another one behind would copy the cell.

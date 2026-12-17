@@ -6,12 +6,9 @@ import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_item;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_water;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_water_extract;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_wire;
 import com.miophas.singularity_iteration.common.blockentity.pipe.mio_icif_pipe_default;
-import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_reactor_chamber;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
 import com.miophas.singularity_iteration.core.api.item.IWrenchItem;
 import com.miophas.singularity_iteration.common.util.mio_icif_tags;
@@ -30,14 +27,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.tags.TagKey;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -345,25 +339,6 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
         }
 
         return null;
-    }
-
-    /**
-     * 检查方块实体是否是工业设备
-     */
-    @SuppressWarnings("unused")
-    private boolean isIndustrialDevice(BlockEntity blockEntity) {
-        if (blockEntity == null) {
-            return false;
-        }
-
-        if (blockEntity instanceof AbstractEnergyBlockEntity) return true;
-        if (blockEntity instanceof AbstractHeatBlockEntity) return true;
-        if (blockEntity instanceof AbstractKineticBlockEntity) return true;
-        if (blockEntity instanceof com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity) return true;
-        if (blockEntity instanceof mio_icif_reactor_chamber) return true;
-        if (blockEntity instanceof com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity) return true;
-
-        return false;
     }
 
     /**

@@ -208,7 +208,6 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
 
     // ------------------------------------------------------------------ accessors (client renderer, screen)
     public int total() { return plan == null ? 0 : plan.size(); }
-    private int missingTotal() { int n = 0; for (int v : missing.values()) n += v; return n; }
     public int activeDrones() { int n = 0; for (Agent a : agents) if (a.phase != Agent.DOCKED) n++; return n; }
     public boolean preview() { return preview; }
     public int placed() { return placed; }

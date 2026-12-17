@@ -124,11 +124,6 @@ public class mio_icif_block_scaffold extends Block {
         return strength;
     }
 
-    /** 该档位是否可加固。 */
-    public boolean canReinforce() {
-        return reinforcedStrength >= 0;
-    }
-
     /**
      * 脚手架不是完整方块
      */

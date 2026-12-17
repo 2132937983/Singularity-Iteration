@@ -196,15 +196,6 @@ public class ArmoryPieceEntity extends Entity {
     /** Delivery phases, by age: hatch (&lt;0), flight, hover, snap, latch. */
     public boolean inFlight(float partialTick) { float a = age(partialTick); return a >= 0 && a < duration(); }
     public boolean hovering(float partialTick) { float a = age(partialTick) - duration(); return a >= 0 && a < ArmoryFlight.HOVER_TICKS; }
-    public boolean snapping(float partialTick) {
-        float a = age(partialTick) - duration() - ArmoryFlight.HOVER_TICKS;
-        return a >= 0 && a < ArmoryFlight.SNAP_TICKS;
-    }
-
-    /** A return piece still popping off the body. */
-    public boolean purging(float partialTick) {
-        return isReturn() && !isStraight() && age(partialTick) < ArmoryFlight.PURGE_TICKS;
-    }
 
     /** Where the piece is heading this frame. */
     public Vec3 destination(float partialTick) {

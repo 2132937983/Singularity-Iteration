@@ -76,11 +76,6 @@ public final class QuantumLinks {
         return count;
     }
 
-    /** True while a compute core is active on a worn quantum piece. */
-    public static boolean computeCore(Player player) {
-        return computeCoreState(player) == CoreState.ACTIVE;
-    }
-
     /** 0.1.10.4: state of the compute core of the wearer, best piece first (panel and matrix read-out). */
     public enum CoreState { NONE, OFF, NO_POWER, ACTIVE }
 

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -33,7 +34,6 @@ import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -472,10 +472,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             if (target == null) {
                 continue;
             }
-            ItemStack remaining = ItemHandlerHelper.insertItemStacked(target, stack.copy(), false);
-            int moved = stack.getCount() - remaining.getCount();
-            if (moved > 0) {
-                itemHandler.extractItem(slot, moved, false);
+            if (ItemMoves.push(itemHandler, slot, target, stack.getCount()) > 0) {
                 setChanged();
                 return;
             }
@@ -502,22 +499,9 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             if (source == null) {
                 continue;
             }
-            for (int slotIndex = 0; slotIndex < source.getSlots(); slotIndex++) {
-                ItemStack candidate = source.extractItem(slotIndex, Integer.MAX_VALUE, true);
-                if (candidate.isEmpty()) {
-                    continue;
-                }
-                ItemStack remainder = itemHandler.insertItem(slot, candidate, true);
-                int movable = candidate.getCount() - remainder.getCount();
-                if (movable <= 0) {
-                    continue;
-                }
-                ItemStack extracted = source.extractItem(slotIndex, movable, false);
-                if (!extracted.isEmpty()) {
-                    itemHandler.insertItem(slot, extracted, false);
-                    setChanged();
-                    return;
-                }
+            if (ItemMoves.pull(source, itemHandler, slot, Integer.MAX_VALUE) > 0) {
+                setChanged();
+                return;
             }
         }
     }

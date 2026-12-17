@@ -35,7 +35,6 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
     private static final int STATE_HELD = 0, STATE_WAITING = 1, STATE_RING = 2, STATE_OFF = 3;
     private static final int SELF_FRAME = 0xFFFFE040;
 
-    private static final int CHUNK_COUNT_X = 8;
     private static final int CHUNK_COUNT_Y = 16;
 
     private static final int TERRAIN_REFRESH_INTERVAL = 40;

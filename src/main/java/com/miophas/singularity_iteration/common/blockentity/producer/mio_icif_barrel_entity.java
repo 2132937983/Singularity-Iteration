@@ -301,27 +301,6 @@ public class mio_icif_barrel_entity extends com.miophas.singularity_iteration.co
     // ============ 桶状态逻辑 ============
 
     /**
-     * 当酒桶内容变化时调整composition修改值
-     */
-    public void alterComposition() {
-        if (this.timeRatio == 0) this.age = 0;
-
-        if (this.timeRatio == 1) {
-            if (this.level != null && this.level.random.nextBoolean()) {
-                this.timeRatio = 0;
-            } else if (this.level != null && this.level.random.nextBoolean()) {
-                this.timeRatio = 5;
-            }
-        }
-
-        if (this.timeRatio == 2 && this.level != null && this.level.random.nextBoolean()) {
-            this.timeRatio = 5;
-        }
-
-        if (this.timeRatio > 2) this.timeRatio = 5;
-    }
-
-    /**
      * 倒出液体
      */
     public boolean drainLiquid(int amount) {

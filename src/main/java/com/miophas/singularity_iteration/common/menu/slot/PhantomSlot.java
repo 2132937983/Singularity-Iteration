@@ -55,10 +55,6 @@ public class PhantomSlot extends Slot {
         return ItemStack.EMPTY;
     }
 
-    public void setPhantomItem(ItemStack stack) {
-        this.phantomStack = stack.copy();
-    }
-
     public void onSlotClick(int dragType, Player player) {
         ItemStack playerStack = player.containerMenu.getCarried();
         ItemStack slotStack = getItem();

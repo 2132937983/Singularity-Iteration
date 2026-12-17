@@ -8,7 +8,6 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,14 +16,12 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -53,14 +50,6 @@ public class mio_icif_steam_generator extends AbstractHeatBlockEntity implements
         .extra(2)
         .upgrade(2)
         .build();
-
-    /**
-     * 雪藏开关：原版 IC2 的蒸汽机<b>没有任何物品槽</b>
-     * （{@code ContainerSteamGenerator} 只有 {@code super(te)}，{@code TileEntitySteamGenerator}
-     * 也没有声明任何 InvSlot），水桶槽与自动化升级都不是原版机制。
-     * <p>槽位定义与 NBT 字段保留以兼容旧存档；置 true 可恢复本模组的辅助槽处理。
-     */
-    public static final boolean AUX_SLOTS_ENABLED = false;
 
     // 槽位定义
     public static final int WATER_BUCKET_SLOT = 0;   // 水桶输入
@@ -151,31 +140,7 @@ private int lastWaterInput = 0;   // mB/t
     }
 
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        // 雪藏：原版 IC2 蒸汽机没有任何物品槽，关闭后不再接受任何物品
-        // （槽位定义与 NBT 保留以兼容旧存档与既有管道）。
-        if (!AUX_SLOTS_ENABLED) return false;
-
-        if (isUpgradeSlot(slot)) {
-            return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
-        }
-        return switch (slot) {
-            case WATER_BUCKET_SLOT -> isWaterContainer(stack);
-            case EMPTY_BUCKET_SLOT -> false;
-            default -> false;
-        };
-    }
-
-    /**
-     * 水槽输入容器的判定（对齐 IC2：容器不分类别，只看储罐能否接收）。
-     * 接受水桶、蒸馏水桶，以及装有水/蒸馏水的流体单元（静态或动态、允许部分填充）。
-     */
-    private static boolean isWaterContainer(ItemStack stack) {
-        if (stack.is(Items.WATER_BUCKET) || stack.is(mio_icif_fluids.DISTILLEDWATER_BUCKET.get())) {
-            return true;
-        }
-        FluidStack cellFluid = mio_icif_cells.getCellFluid(stack);
-        return !cellFluid.isEmpty()
-            && (cellFluid.getFluid() == Fluids.WATER || cellFluid.getFluid() == mio_icif_fluids.DISTILLEDWATER.get());
+        return false;   // 原版 IC2 的蒸汽机没有物品槽；槽位和 NBT 只为旧存档保留
     }
 
     /**
@@ -195,13 +160,6 @@ IC2 风格
         if (!calcified) {
             blockEntity.receiveHeatFromSides();
         }
-
-        // 雪藏：原版 IC2 蒸汽机没有物品槽、也没有内部蒸汽槽（容量已雪藏为 0），
-        // 水桶槽处理与相邻蒸汽推送均不再执行；槽位与 NBT 保留以兼容旧存档。
-        if (AUX_SLOTS_ENABLED) {
-            blockEntity.handleWaterBucketSlot();
-        }
-        // blockEntity.outputStoredSteamToNeighbors(); // 雪藏：内部蒸汽槽容量为 0，恒为空
 
         boolean wasWorking = blockEntity.isWorking;
 
@@ -226,10 +184,6 @@ IC2 风格
             blockEntity.updateBlockState(blockEntity.isWorking);
         }
 
-        // 雪藏：IC2 蒸汽机没有升级槽，自动化升级（弹出/抽取/流体搬移）不再执行
-        if (AUX_SLOTS_ENABLED) {
-            blockEntity.handleAutomationUpgrades();
-        }
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
     }
@@ -259,55 +213,6 @@ IC2 风格
                 }
             }
         }
-    }
-
-    /**
-     * 处理水槽输入容器的物品槽（水桶 / 蒸馏水桶 / 水与蒸馏水单元，
-     * 对齐 IC2：容器种类不限，只按储罐实际可接收量全有或全无地灌入）。
-     */
-    private void handleWaterBucketSlot() {
-        ItemStack inputStack = itemHandler.getStackInSlot(WATER_BUCKET_SLOT);
-        if (inputStack.isEmpty()) return;
-
-        Fluid fluidToFill;
-        int amount;
-        ItemStack emptyContainer;
-
-        if (inputStack.is(Items.WATER_BUCKET)) {
-            fluidToFill = Fluids.WATER;
-            amount = FluidType.BUCKET_VOLUME;
-            emptyContainer = new ItemStack(Items.BUCKET);
-        } else if (inputStack.is(mio_icif_fluids.DISTILLEDWATER_BUCKET.get())) {
-            fluidToFill = mio_icif_fluids.DISTILLEDWATER.get();
-            amount = FluidType.BUCKET_VOLUME;
-            emptyContainer = new ItemStack(Items.BUCKET);
-        } else {
-            FluidStack cellFluid = mio_icif_cells.getCellFluid(inputStack);
-            if (cellFluid.isEmpty()) return;
-            fluidToFill = cellFluid.getFluid();
-            amount = Math.min(cellFluid.getAmount(), FluidType.BUCKET_VOLUME);
-            emptyContainer = mio_icif_cells.getEmptyCellForStack(inputStack);
-        }
-        if (amount <= 0 || emptyContainer.isEmpty()) return;
-        if (waterTank.getFluidAmount() + amount > waterTank.getCapacity()) return;
-
-        ItemStack emptyStack = itemHandler.getStackInSlot(EMPTY_BUCKET_SLOT);
-        if (!emptyStack.isEmpty()
-                && (!emptyStack.is(emptyContainer.getItem()) || emptyStack.getCount() >= emptyStack.getMaxStackSize())) {
-            return;
-        }
-
-        FluidStack toFill = new FluidStack(fluidToFill, amount);
-        if (waterTank.fill(toFill, IFluidHandler.FluidAction.SIMULATE) < amount) return;
-        waterTank.fill(toFill, IFluidHandler.FluidAction.EXECUTE);
-
-        itemHandler.extractItem(WATER_BUCKET_SLOT, 1, false);
-        if (emptyStack.isEmpty()) {
-            itemHandler.setStackInSlot(EMPTY_BUCKET_SLOT, emptyContainer.copyWithCount(1));
-        } else {
-            emptyStack.grow(1);
-        }
-        setChanged();
     }
 
     /** IC2 steam cycle: account for each received HU once, including fractional steam costs. */
@@ -575,26 +480,6 @@ IC2 风格
         return outputFluidToNeighbors(fluid, amount);
     }
 
-    /**
-     * 
-tick 将内部蒸汽槽的蒸汽推送给相邻容器
-     */
-    private void outputStoredSteamToNeighbors() {
-        if (level == null || level.isClientSide()) return;
-        if (steamTank.getFluidAmount() <= 0) return;
-
-        FluidStack available = steamTank.getFluid();
-        if (available.isEmpty()) return;
-
-        int toPush = Math.min(available.getAmount(), 1000); // 
-        if (toPush <= 0) return;
-
-        int transferred = outputSteamToNeighbors(available.getFluid(), toPush);
-        if (transferred > 0) {
-            steamTank.drain(transferred, IFluidHandler.FluidAction.EXECUTE);
-        }
-    }
-
     private void updateBlockState(boolean working) {
         if (level == null || level.isClientSide()) return;
         BlockState state = getBlockState();
@@ -680,29 +565,6 @@ public int getLastWaterInput() { return lastWaterInput; }
     /** The local biome temperature is supplied automatically and need not travel with the block item. */
     public float getSystemHeatForPickup() {
         return level != null && systemHeat == biomeTemperature() ? INITIAL_TEMPERATURE : systemHeat;
-    }
-
-    /**
-     * 钙化百分比（
-GUI 显示，保
-2 位小数）
-     */
-    public float getCalcificationPercent() {
-        return Math.round(calcification * 100.0F / MAX_CALCIFICATION * 100.0F) / 100.0F;
-    }
-
-    /**
-     * 热量条缩放（原版 IC2 风格
- */
-    public int gaugeHeatScaled(int i) {
-        return (int)(i * systemHeat / MAX_SYSTEM_HEAT);
-    }
-
-    /**
-     * 钙化条缩放（原版 IC2 风格
- */
-    public int gaugeCalcificationScaled(int i) {
-        return i * calcification / MAX_CALCIFICATION;
     }
 
     /**

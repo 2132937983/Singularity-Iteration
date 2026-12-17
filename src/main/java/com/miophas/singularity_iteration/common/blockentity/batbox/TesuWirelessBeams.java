@@ -97,12 +97,6 @@ public final class TesuWirelessBeams {
         }
     }
 
-    /** The nodes noted in a dimension (tests). */
-    public static int fedNodes(Level level) {
-        Map<BlockPos, Map<BlockPos, Long>> nodes = FED.get(level.dimension());
-        return nodes == null ? 0 : nodes.size();
-    }
-
     /** Whether the node at {@code node} is noted as filling the machine at {@code machine} (tests). */
     public static boolean feeds(Level level, BlockPos node, BlockPos machine) {
         Map<BlockPos, Map<BlockPos, Long>> nodes = FED.get(level.dimension());

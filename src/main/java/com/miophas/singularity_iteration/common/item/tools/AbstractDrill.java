@@ -164,10 +164,6 @@ public abstract class AbstractDrill extends mio_icif_tool_elc implements IMining
 
     // ==================== area modes (D3) ====================
 
-    public int getMaxRadius() {
-        return maxRadius;
-    }
-
     public static int getRadius(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         int r = data == null ? 0 : data.copyTag().getInt(AREA_KEY);

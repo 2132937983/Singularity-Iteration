@@ -45,24 +45,6 @@ private final int explosionReductionPercent;
     }
 
     /**
-     * Returns the maximum heat that the plate adds.
- * @param stack the item stack
- * @return the maximum heat bonus
-     */
-    public int getHeatCapacityBonus(ItemStack stack) {
-        return heatCapacityBonus;
-    }
-
-    /**
-     * Returns the explosion radius decrease.
- * @param stack the item stack
- * @return the explosion radius decrease, in percent (0-100)
- */
-    public int getExplosionReductionPercent(ItemStack stack) {
-        return explosionReductionPercent;
-    }
-
-    /**
      * Reactor plating does not show a durability bar.
  */
     @Override

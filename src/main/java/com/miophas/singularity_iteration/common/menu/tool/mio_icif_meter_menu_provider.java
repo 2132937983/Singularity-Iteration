@@ -33,9 +33,5 @@ public class mio_icif_meter_menu_provider implements MenuProvider {
     public BlockPos getTargetPos() {
         return targetPos;
     }
-
-    public int getModeOrdinal() {
-        return modeOrdinal;
-    }
 }
 

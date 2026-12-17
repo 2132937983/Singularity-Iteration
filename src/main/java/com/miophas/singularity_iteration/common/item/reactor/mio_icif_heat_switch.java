@@ -128,36 +128,11 @@ protected final int maxHeatStorage;
     // ==================== Heat transfer ====================
 
     /**
-     * Gets the heat moved to adjacent components.
-     * @return the heat moved per transfer
-     */
-    public int getHeatTransferToAdjacent() {
-        return heatTransferToAdjacent;
-    }
-
-    /**
-     * Gets the heat moved to the reactor hull.
-     * @return the heat moved per transfer
-     */
-    public int getHeatTransferToReactor() {
-        return heatTransferToReactor;
-    }
-
-    /**
      * Gets the maximum heat storage.
      * @return the maximum heat storage
      */
     public int getMaxHeatStorage() {
         return maxHeatStorage;
-    }
-
-    /**
-     * Calculates the heat percentage.
-     * @param stack the item stack
-     * @return the heat percentage, from 0.0 to 100.0
-     */
-    public double getHeatPercentage(ItemStack stack) {
-        return (double) getStoredHeat(stack) * 100.0 / maxHeatStorage;
     }
 
     // ==================== 熔毁相关 ====================

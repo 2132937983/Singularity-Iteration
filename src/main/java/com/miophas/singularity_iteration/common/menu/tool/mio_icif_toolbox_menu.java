@@ -95,10 +95,6 @@ public class mio_icif_toolbox_menu extends AbstractContainerMenu {
         return mio_icif_tool_menus.TOOLBOX_MENU.get();
     }
 
-    public ItemStack getContainerStack() {
-        return containerStack;
-    }
-
     @Override
     public boolean stillValid(Player player) {
         // 0.1.11.3: was always true; the client has no stack of its own (the server decides)

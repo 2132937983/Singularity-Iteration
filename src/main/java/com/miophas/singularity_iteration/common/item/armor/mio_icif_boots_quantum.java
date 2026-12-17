@@ -5,16 +5,12 @@ import com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo;
 import com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler;
 import java.util.List;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 @SuppressWarnings("deprecation")
@@ -22,8 +18,6 @@ public class mio_icif_boots_quantum extends mio_icif_armor_elc {
     public static final int MAX_ENERGY = 10_000_000;
     public static final int EFFECT_DURATION = 100;
     public static final int GROUND_JUMP_ENERGY_COST = 4000;
-
-    private static final String WAS_ON_GROUND_KEY = "wasOnGround";
 
     private float jumpCharge = 0.0F;
 
@@ -152,25 +146,5 @@ public class mio_icif_boots_quantum extends mio_icif_armor_elc {
         mz += rightZ * moveStrafe * acceleration;
 
         player.setDeltaMovement(mx, player.getDeltaMovement().y, mz);
-    }
-
-    private CompoundTag getNbtData(ItemStack stack) {
-        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-        if (customData != null && !customData.isEmpty()) {
-            return customData.copyTag();
-        }
-        return null;
-    }
-
-    private CompoundTag getOrCreateNbtData(ItemStack stack) {
-        CompoundTag tag = getNbtData(stack);
-        if (tag == null) {
-            tag = new CompoundTag();
-        }
-        return tag;
-    }
-
-    private void saveNbtData(ItemStack stack, CompoundTag tag) {
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 }

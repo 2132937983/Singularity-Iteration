@@ -234,10 +234,7 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
         drawFitted(g, font, text, right - drawn, y, maxWidth, color, shadow);
     }
 
-    /**
-     * Title ink. Screens drawn from a texture that a resource pack may replace return
-     * {@link GuiInk#on} so the title stays readable on dark replacement panels.
-     */
+    /** Title ink. */
     protected int titleColor() {
         return SiGuiTheme.INK;
     }
@@ -815,52 +812,6 @@ public abstract class mio_icif_screen<T extends net.minecraft.world.inventory.Ab
     }
 
     // === banked smelting XP: readout + "collect" button (points go straight into the XP bar) ===
-
-    // === 进度箭头（先渲染背景，再从左往右填充）===
-    protected void drawProgressArrow(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) PROGRESS_BAR_BG_U, (float) PROGRESS_BAR_BG_V,
-            PROGRESS_BAR_BG_WIDTH, PROGRESS_BAR_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-
-        drawProgressArrowFill(guiGraphics, x, y, progressPixels);
-    }
-
-    // === 进度箭头填充层（drawProgressArrow 内部调用；仅贴图自带底框的机器才需要单独用它）===
-    protected void drawProgressArrowFill(GuiGraphics guiGraphics, int x, int y, int progressPixels) {
-        if (progressPixels <= 0) return;
-        // 同样夹取到箭头宽度，避免调用方算出超宽像素时向右取到图集里的其它组件
-        int progressToDraw = Math.min(progressPixels, ARROW_WIDTH);
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) ARROW_U, (float) ARROW_V,
-            progressToDraw, ARROW_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
-
-    // === 闪电能量图标（先渲染背景，再从下往上填充）===
-    protected void drawLightningEnergy(GuiGraphics guiGraphics, int x, int y, int energy, int maxEnergy) {
-        // 先渲染背景
-        guiGraphics.blit(ATLAS_TEXTURE, x, y, 0,
-            (float) LIGHTNING_BG_TEXTURE_X, (float) LIGHTNING_BG_TEXTURE_Y,
-            LIGHTNING_BG_WIDTH, LIGHTNING_BG_HEIGHT, ATLAS_WIDTH, ATLAS_HEIGHT);
-
-        drawLightningEnergyFill(guiGraphics, x, y, energy, maxEnergy);
-    }
-
-    // === 闪电能量填充层（drawLightningEnergy 内部调用；仅贴图自带底框的机器才需要单独用它）===
-    // LIGHTNING_WIDTH/HEIGHT 是图标长宽；LIGHTNING_TEXTURE_X/Y 是图标左上角在图集中的像素位置
-    protected void drawLightningEnergyFill(GuiGraphics guiGraphics, int x, int y, int energy, int maxEnergy) {
-        // 再渲染能量图标
-        if (energy <= 0 || maxEnergy <= 0) return;
-        // 必须夹取到图标高度：调用方若传进 energy > maxEnergy（数据索引对不上/存档残留），
-        // 未夹取时高度会超出图标，既会从图集里图标"上方"的其他组件取样，也会向上溢出图标框。
-        int energyHeight = (int) Math.min((long) energy * LIGHTNING_HEIGHT / maxEnergy, LIGHTNING_HEIGHT);
-        if (energyHeight <= 0) return;
-        int drawY = y + LIGHTNING_HEIGHT - energyHeight;
-        int textureV = LIGHTNING_TEXTURE_Y + LIGHTNING_HEIGHT - energyHeight;
-        guiGraphics.blit(ATLAS_TEXTURE, x, drawY, 0,
-            (float) LIGHTNING_TEXTURE_X, (float) textureV,
-            LIGHTNING_WIDTH, energyHeight, ATLAS_WIDTH, ATLAS_HEIGHT);
-    }
 
     // === 动能条（从左往右填充）===
     protected void drawKineticBar(GuiGraphics guiGraphics, int x, int y, int kinetic, int maxKinetic) {

@@ -44,17 +44,4 @@ public record SolarGeneratorProfile(String registryId, boolean discrete,
     }
     public static List<SolarGeneratorProfile> all() { return ALL; }
     public static Optional<SolarGeneratorProfile> find(String registryId) { return Optional.ofNullable(BY_ID.get(registryId)); }
-
-    /** Environment predicates come from the public world adapter, not an IC2 API. */
-    public long discreteOutput(boolean clearSky, boolean daytime, boolean wet) {
-        if (!discrete) throw new IllegalStateException("MET uses brightness-scaled generation");
-        return clearSky ? daytime && !wet ? dayPower : nightPower : 0;
-    }
-    public long scaledOutput(float brightness) {
-        if (discrete) throw new IllegalStateException("ASP uses day/night generation");
-        return (long) (dayPower * safeBrightness(brightness));
-    }
-    public static float safeBrightness(float value) {
-        return Float.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
-    }
 }

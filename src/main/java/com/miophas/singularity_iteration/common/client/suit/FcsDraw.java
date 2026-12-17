@@ -163,21 +163,6 @@ public final class FcsDraw {
         }
     }
 
-    /** Segmented ring: {@code count} arcs with gaps, rotated by {@code rot} radians. */
-    public static void segRing(GuiGraphics g, float cx, float cy, float r, int count, float fill, float rot, float width, int argb) {
-        float step = (float) (Math.PI * 2 / count);
-        for (int i = 0; i < count; i++) {
-            float a0 = rot + i * step;
-            arc(g, cx, cy, r, a0, a0 + step * fill, width, argb);
-        }
-    }
-
-    /** Line with a soft halo (wide faint pass, then the bright core). */
-    public static void glowLine(GuiGraphics g, float x1, float y1, float x2, float y2, float width, int rgb, float alpha) {
-        line(g, x1, y1, x2, y2, width * 3.2F, argb(rgb, alpha * 0.18F));
-        line(g, x1, y1, x2, y2, width, argb(rgb, alpha));
-    }
-
     /** Filled disc (triangle fan). */
     public static void disc(GuiGraphics g, float cx, float cy, float r, int argb) {
         if (pixels != null) { pixels.disc(cx, cy, r, argb); return; }

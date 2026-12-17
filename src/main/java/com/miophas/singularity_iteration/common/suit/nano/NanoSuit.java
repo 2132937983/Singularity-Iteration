@@ -162,12 +162,6 @@ public final class NanoSuit {
         return active(player, type) ? Math.max(1, SuitModules.tier(player, type)) : 0;
     }
 
-    /** 0.1.11.340: the next {@link #level} reads afresh (a unit was switched or a piece changed this tick). */
-    public static void forgetLevels(Player player) {
-        NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
-        if (s != null) s.levelsTick = Long.MIN_VALUE;
-    }
-
     /** 0.1.11.331: the filter event code of a blocked effect (poison when unknown). */
     public static int filterCode(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
         var e = effect.value();

@@ -75,11 +75,6 @@ public class mio_icif_armor_elc extends AbstractElectricArmor {
      */
     public static final java.util.Set<String> BAKED_SETS = java.util.Set.of("quantum", "advanced_quantum", "heavy_quantum");
 
-    /** Texture of a baked piece by its model name, for example {@code ultimate_solar_helmet} (0.1.8.3). */
-    public static ResourceLocation bakedTexture(String model) {
-        return ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/models/armor/" + model + ".png");
-    }
-
     @Override
     @Nullable
     public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {

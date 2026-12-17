@@ -1,10 +1,7 @@
 package com.miophas.singularity_iteration.common.future;
 
-import net.minecraft.world.item.Item;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -71,66 +68,6 @@ public class FutureCommodityManager {
 
     public static List<FutureCommodity> getCommodities() {
         return snapshot.all();
-    }
-
-    public static List<FutureCommodity> getCommoditiesByCategory(CommodityCategory category) {
-        return snapshot.byCategory().getOrDefault(category, List.of());
-    }
-
-    public static List<CommodityCategory> getCategoriesWithCommodities() {
-        List<CommodityCategory> categories = new ArrayList<>();
-        for (CommodityCategory category : CommodityCategory.values()) {
-            if (!getCommoditiesByCategory(category).isEmpty()) categories.add(category);
-        }
-        return categories;
-    }
-
-    /**
-     * 获取货品数量
-     */
-    public static int getCommodityCount() {
-        return getCommodities().size();
-    }
-
-    /**
-     * 获取指定种类的货品数据
- */
-    public static int getCommodityCountByCategory(CommodityCategory category) {
-        return getCommoditiesByCategory(category).size();
-    }
-
-    /**
-     * 根据索引获取货品
-     */
-    public static FutureCommodity getCommodity(int index) {
-        List<FutureCommodity> commodities = getCommodities();
-        if (index >= 0 && index < commodities.size()) {
-            return commodities.get(index);
-        }
-        return null;
-    }
-
-    /**
-     * Returns the commodity at the given index in the category.
- */
-    public static FutureCommodity getCommodityByCategory(CommodityCategory category, int index) {
-        List<FutureCommodity> commodities = getCommoditiesByCategory(category);
-        if (index >= 0 && index < commodities.size()) {
-            return commodities.get(index);
-        }
-        return null;
-    }
-
-    /**
-     * 根据物品获取货品
-     */
-    public static FutureCommodity getCommodityByItem(Item item) {
-        for (FutureCommodity commodity : getCommodities()) {
-            if (commodity.getItem() == item) {
-                return commodity;
-            }
-        }
-        return null;
     }
 
     /**

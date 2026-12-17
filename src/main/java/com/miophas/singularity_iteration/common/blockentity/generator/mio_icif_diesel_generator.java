@@ -54,8 +54,6 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity imple
     public static final double FUEL_CONSUME_PER_TICK = (double) ENERGY_GENERATION_RATE / EU_PER_MB;
 
     public static final long ENERGY_CAPACITY = 1000000L;
-    /** 0.1.11.12 (old grid): EU paid for by fuel already drawn, not yet generated (at most one draw). */
-    private long oldGridCredit;
     public static final long MAX_RECEIVE = 0L;
     public static final long MAX_EXTRACT = 512L;
 
@@ -288,23 +286,6 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity imple
         var empty = cell ? api.getFluidCellEmptyContainer(input.copyWithCount(1)) : new ItemStack(Items.BUCKET);
         if (contents.isEmpty() || contents.getFluid() != fluid || empty.isEmpty()) return;
         if (com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank.transfer(itemHandler, FUEL_BUCKET_SLOT, EMPTY_BUCKET_SLOT, fuelTank, contents, empty)) setChanged();
-    }
-
-    private void scexTickFuel(Level level, BlockPos pos) {
-        boolean wasBurning = burnTime > 0;
-        handleFuelBucketSlot();
-        chargeItems();
-        if (outputScale() == 0) { burnTime = 0; setChanged(); return; }   // 0.1.8.4: switched off in the config
-        var step = com.miophas.singularity_iteration.core.runtime.energy.FluidFuelGeneration.tick(fuelTank, energyStorage,
-            scexFuelCredit, MB_PER_UNIT, com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, ENERGY_PER_UNIT), com.miophas.singularity_iteration.common.energy.GeneratorOutput.rate(this, ENERGY_GENERATION_RATE));   // 0.1.8.4, 0.1.11.12
-        scexFuelCredit = step.bufferedEnergy();
-        burnTime = step.generated() > 0 ? 1 : 0;
-        burnDuration = 1;
-        if (wasBurning != (burnTime > 0)) {
-            var state = level.getBlockState(pos);
-            if (state.hasProperty(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE)) level.setBlock(pos, state.setValue(com.miophas.singularity_iteration.common.machine.StandardMachineBlock.ACTIVE, burnTime > 0), 3);
-        }
-        setChanged();
     }
 
     /** 0.1.11.13: comparator by the fuel in the tank. */

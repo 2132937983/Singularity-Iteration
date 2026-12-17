@@ -29,12 +29,6 @@ public final class PhaseWingRules {
         return 18.0F + 14.0F * clamp(unfurl) + 24.0F * m;
     }
 
-    /** Wing span scale multiplier: expands smoothly with unfurl and stretches slightly past Mach 1.0. */
-    public static float spanScale(double mach, float unfurl) {
-        float superSurge = clamp((float) ((mach - 0.95) / 0.45));
-        return (0.45F + 0.55F * clamp(unfurl)) * (1.0F + 0.22F * superSurge);
-    }
-
     /** Translucent wing opacity (0..0.90), modulated by subtle harmonic shimmer {@code pulse} (0..1) and supersonic surge. */
     public static float alpha(float unfurl, double mach, float pulse) {
         float u = clamp(unfurl);

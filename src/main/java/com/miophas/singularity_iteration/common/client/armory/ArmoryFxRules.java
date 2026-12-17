@@ -91,19 +91,9 @@ public final class ArmoryFxRules {
         return 1F - smooth((t - GATE_HOLD) / GATE_SHUT);
     }
 
-    /** Ticks a gate lives from its first opening tick to shut. */
-    public static float gateLife() {
-        return GATE_OPEN + GATE_HOLD + GATE_SHUT;
-    }
-
     /** Flash of a gate at a launch, 0..1 (the first 3 ticks after the piece leaves). */
     public static float flash(float age) {
         return age < 0 || age > 3 ? 0F : 1F - age / 3F;
-    }
-
-    /** Angle (radians) of icon {@code i} of {@code n} at {@code time} ticks. */
-    public static double iconAngle(int i, int n, float time) {
-        return time * 0.02 + i * Math.PI * 2 / Math.max(1, n);
     }
 
     /** Scale of a returning piece that flies into a gate: shrinks in its last 6 ticks. */

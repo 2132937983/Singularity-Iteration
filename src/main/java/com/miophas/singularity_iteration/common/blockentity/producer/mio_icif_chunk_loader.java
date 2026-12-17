@@ -192,10 +192,6 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     /** 0.1.11.36: the EU this loader pays per tick now (0 while it holds nothing). */
     public long getEnergyPerTickPaid() { return active ? cost(forcedChunks.size()) : 0; }
 
-    public double getEuPerChunk() {
-        return ChunkLoaderPolicy.euPerChunk();
-    }
-
     public boolean isActive() {
         return active;
     }

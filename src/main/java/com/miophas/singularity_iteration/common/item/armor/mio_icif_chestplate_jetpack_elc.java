@@ -84,14 +84,6 @@ public class mio_icif_chestplate_jetpack_elc extends mio_icif_armor_elc
             MAX_ASCENT_SPEED, HOVER_ASCENT_SPEED, HOVER_DESCENT_SPEED, false);
     }
 
-    public static boolean isPlayerFlying(Player player) {
-        return JetpackFlightController.isFlying(player);
-    }
-
-    public double getChargeLevel(ItemStack stack) {
-        return getMaxEnergy(stack) <= 0 ? 0.0D : (double)getEnergy(stack) / getMaxEnergy(stack);
-    }
-
     @Override
     public ItemStack getDefaultInstance() {
         return new ItemStack(this);

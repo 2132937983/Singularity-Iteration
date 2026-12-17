@@ -224,18 +224,6 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         com.miophas.singularity_iteration.core.runtime.TickMarks.saved(blockEntity);
     }
 
-    /**
-     * 正面相邻方块的机器是否可以接收热量
-     */
-    @SuppressWarnings("unused")
-    private boolean hasHeatRequest() {
-        Direction facing = getBlockState().getValue(
-            net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
-        IMioIcifCapabilities.IHeatStorage adjacentHeat = ThermalOutput.neighbour(this, facing);
-
-        return adjacentHeat != null && adjacentHeat.canReceiveHeat();
-    }
-
     /** 供 JEI 展示的换热转换：岩浆→绳状熔岩、热冷却剂→冷却剂，1:1，每 mB 放出 {@link #HU_PER_MB} HU。 */
     public static List<MachineConversion> conversions() {
         return List.of(exchange(Fluids.LAVA, mio_icif_fluids.PAHOEHOELAVA.get()),
@@ -321,14 +309,6 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
             recordDrawnHeat((int) moved);
             setChanged();
         }
-    }
-
-    /**
-     * 过热检查已移除 —— 原版 IC2 的液体热交换机没有过热爆炸。
-     * 热缓冲现在等于一 tick 产热，本身也不会长期堆积。
-     */
-    private void checkOverheat() {
-        // intentionally empty
     }
 
     /**
@@ -441,10 +421,6 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
      */
     public long getHeatCapacity() {
         return Math.max(currentHeatOutput, heatStorage.getHeatStored());
-    }
-
-    public int getConductorCount() {
-        return conductorCount;
     }
 
     public int getCurrentHeatOutput() {
@@ -598,14 +574,6 @@ public class mio_icif_heat_source_fluid extends com.miophas.singularity_iteratio
         // 输出罐里的冷却剂/绳状熔岩永远排不出去，机器就卡在"输出满→停产"。
         // 与蒸汽机（mio_icif_steam_generator）返回 combinedFluidHandler 的做法保持一致。
         return combinedFluidHandler;
-    }
-
-    public IFluidHandler getInputTankCapability(@Nullable Direction side) {
-        return inputTank;
-    }
-
-    public IFluidHandler getOutputTankCapability(@Nullable Direction side) {
-        return outputTank;
     }
 
     // 直接暴露流体槽，供 Jade 等显示

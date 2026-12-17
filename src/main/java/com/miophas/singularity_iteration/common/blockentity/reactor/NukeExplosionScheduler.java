@@ -3,13 +3,9 @@ package com.miophas.singularity_iteration.common.blockentity.reactor;
 import com.miophas.singularity_iteration.common.reactor.ExplosionWorkScheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 
 /** Compatibility facade; all work is budgeted once per server tick across dimensions and blast types. */
 public class NukeExplosionScheduler {
-    public static void startExplosion(ServerLevel level, BlockPos pos, NukeExplosionTask task) {
-        ExplosionWorkScheduler.submit(level, pos, NukeExplosionScheduler.class, task, task::advance);
-    }
 
     /** Admission-aware entry point for callers that have not applied world side effects yet. */
     public static boolean tryStartExplosion(ServerLevel level, BlockPos pos, NukeExplosionTask task) {

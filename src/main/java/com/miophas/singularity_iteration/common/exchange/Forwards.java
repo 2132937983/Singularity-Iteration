@@ -22,25 +22,6 @@ public final class Forwards {
 
     public static final double REGRESSION_ABOVE = 0.15, REGRESSION_BELOW = 0.225;
 
-    /** Expected price after {@code days} days from {@code price} (base {@code base}), without the random part. */
-    public static double fairForward(double price, double base, int days) {
-        double p = price;
-        for (int d = 0; d < days; d++) {
-            double deviation = (p - base) / base;
-            double regression = deviation < 0 ? REGRESSION_BELOW : REGRESSION_ABOVE;
-            regression += Math.max(0, Math.abs(deviation) - 0.5) * 0.2;
-            regression = Math.min(regression, 0.6);
-            p = p * (1 - deviation * regression);
-        }
-        return p;
-    }
-
-    /** The contract price per item: the forward price plus (long) or minus (short) half the spread, at least 1. */
-    public static long contractPrice(double forward, boolean isLong, double spread) {
-        double s = Math.max(0, Math.min(0.5, spread));
-        return Math.max(1, isLong ? (long) Math.ceil(forward * (1 + s / 2)) : (long) Math.floor(forward * (1 - s / 2)));
-    }
-
     /** Collateral of a contract: price x quantity. */
     public static long collateral(long price, int quantity) {
         return Math.multiplyExact(price, (long) quantity);

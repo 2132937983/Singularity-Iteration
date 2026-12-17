@@ -79,9 +79,5 @@ public class mio_icif_radioactive_block extends Block {
     public boolean isRandomlyTicking(BlockState state) {
         return radiationLevel > 0;
     }
-    
-    public int getRadiationLevel() {
-        return radiationLevel;
-    }
 }
 

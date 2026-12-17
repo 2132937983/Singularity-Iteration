@@ -128,17 +128,6 @@ public class mio_icif_block_pipe_water_extract extends BaseEntityBlock {
         return handler != null;
     }
 
-    /**
-     * 检查指定方向是否可以作为输入端连接
-     */
-    public static boolean canExtractFrom(Level level, BlockPos pos, Direction direction) {
-        BlockPos adjacentPos = pos.relative(direction);
-        IFluidHandler handler = level.getCapability(
-            Capabilities.FluidHandler.BLOCK, adjacentPos, direction.getOpposite()
-        );
-        return handler != null;
-    }
-
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         super.onRemove(state, level, pos, newState, movedByPiston);

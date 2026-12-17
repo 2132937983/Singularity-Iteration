@@ -50,10 +50,6 @@ public class mio_icif_rotor extends Item implements com.miophas.singularity_iter
         return maxWindStrength;
     }
 
-    public ResourceLocation getRenderTexture(ItemStack stack) {
-        return renderTexture;
-    }
-
     @Override
     public ResourceLocation getRotorRenderTexture(ItemStack stack) {
         return renderTexture;
@@ -115,26 +111,6 @@ public class mio_icif_rotor extends Item implements com.miophas.singularity_iter
             effectiveDamage++;
         }
         return effectiveDamage;
-    }
-
-    public boolean hasMending(ItemStack stack) {
-        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        for (var entry : enchantments.entrySet()) {
-            var key = entry.getKey().unwrapKey();
-            if (key.isPresent() && key.get().location().getPath().equals("mending")) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public void applyMending(ItemStack stack, int xpAmount) {
-        if (!hasMending(stack) || !stack.isDamaged()) return;
-
-        int damageToRepair = xpAmount * 2;
-        int currentDamage = stack.getDamageValue();
-        int newDamage = Math.max(0, currentDamage - damageToRepair);
-        stack.setDamageValue(newDamage);
     }
 
     @Override

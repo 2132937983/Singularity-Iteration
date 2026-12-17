@@ -163,14 +163,6 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     }
 
     /**
-     * 检查物品是否是空桶或空单元
-     */
-    @SuppressWarnings("unused")
-    private boolean isEmptyBucket(ItemStack stack) {
-        return stack.is(Items.BUCKET) || mio_icif_cells.isEmptyCell(stack);
-    }
-
-    /**
      * 检查物品是否可以洗矿（是否有匹配配方）
      * 通过尝试获取配方来判断
      */
@@ -192,18 +184,6 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         mio_icif_WasherRecipeInput recipeInput = new mio_icif_WasherRecipeInput(input);
         return recipeCache2.find(level, recipeInput)
             .map(RecipeHolder::value);
-    }
-
-    /**
-     * 获取方块朝向
-     */
-    @SuppressWarnings("unused")
-    private Direction getFacing() {
-        BlockState state = getBlockState();
-        if (state.hasProperty(com.miophas.singularity_iteration.common.block.mio_icif_entity_block.FACING)) {
-            return state.getValue(com.miophas.singularity_iteration.common.block.mio_icif_entity_block.FACING);
-        }
-        return Direction.NORTH;
     }
 
     // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
@@ -382,17 +362,6 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     }
 
     /**
-     * 消耗水
-     */
-    protected boolean consumeWater() {
-        if (!hasEnoughWater()) {
-            return false;
-        }
-        FluidStack drained = fluidTank.drain(WATER_PER_OPERATION, IFluidHandler.FluidAction.EXECUTE);
-        return drained.getAmount() >= WATER_PER_OPERATION;
-    }
-
-    /**
      * 处理水桶输入槽
      * 将水桶/水单元中的水转移到流体槽，空容器移到空桶输出槽
      */
@@ -513,32 +482,6 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         if (!plan.get().commit()) { progress = completedProgress; stopWork(); return; }   // 0.1.11.114: the water was drawn tick by tick
         finishWork();
         if (canWork()) isWorking = true;
-    }
-
-    /**
-     * 尝试将结果放入指定输出槽
-     * @param slot 输出槽索引
-     * @param result 结果物品
-     * @return 是否成功放入
-     */
-    private boolean tryPlaceResult(int slot, ItemStack result) {
-        if (result.isEmpty()) {
-            return true; // 空气不需要放入
-        }
-        
-        ItemStack currentOutput = itemHandler.getStackInSlot(slot);
-        if (currentOutput.isEmpty()) {
-            itemHandler.setStackInSlot(slot, result.copy());
-            return true;
-        } else if (ItemStack.isSameItem(currentOutput, result) && 
-                   ItemStack.isSameItemSameComponents(currentOutput, result)) {
-            int newCount = currentOutput.getCount() + result.getCount();
-            if (newCount <= currentOutput.getMaxStackSize()) {
-                currentOutput.grow(result.getCount());
-                return true;
-            }
-        }
-        return false;
     }
 
     /**

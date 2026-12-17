@@ -8,7 +8,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKinetic
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
@@ -24,10 +23,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -51,8 +48,7 @@ import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
  *   <li>涡轮槽放的是"蒸汽涡轮"转子，每 20 tick 消耗 1（过热）或 2（普通）点耐久。</li>
  * </ul>
  *
- * <p>本模组原有的附加机制（蒸汽/蒸馏水单元槽、自动外送蒸馏水与蒸汽、以及基类的摩擦损耗与
- * 按转速全向传输）全部雪藏，见 {@link #AUX_AUTOMATION_ENABLED} 与 {@link #KINETIC_CAPACITY} 一带注释。
+ * <p>单元槽只为旧存档保留，不再使用；KU 存储的参数见 {@link #KINETIC_CAPACITY} 一带的注释。
  */
 @SuppressWarnings("null")
 public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IProducerBlock, IKineticGeneratorBlock, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.FluidOwner {
@@ -71,13 +67,6 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     /** 原版 IC2 只有 1 个升级槽（{@code InvSlotUpgrade(this, "upgrade", 1)}）。 */
     public static final int UPGRADE_SLOT_COUNT = 1;
     public static final int TOTAL_SLOTS = 5;
-
-    /**
-     * 雪藏开关：以下都不是原版 IC2 的机制 ——
-     * 蒸汽/蒸馏水单元槽的自动处理、自动把蒸馏水与蒸汽推给邻居、以及基类的摩擦损耗/
-     * 按转速全向传输。置 true 可恢复本模组的附加自动化（会破坏"涡轮被水堵住"等原版行为）。
-     */
-    public static final boolean AUX_AUTOMATION_ENABLED = false;
 
     // ==================== 流体容量（对齐 IC2） ====================
     /** 蒸汽槽：原版 IC2 21000 mB，只进不出。 */
@@ -255,9 +244,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     /**
      * 升级槽驱动的流体自动化（等价 IC2 的 {@code upgradeSlot.tick()}）：
      * 弹出升级把【蒸馏水槽】的水排给相邻机器，抽取升级把相邻的蒸汽抽进【蒸汽槽】。
-     * <p>
-     * 注意与雪藏的 {@code outputWaterToNeighbors()} 的区别：那条是"没有升级也自动外送"，
-     * 会让原版"涡轮被水堵住"机制失效；这里只在装了升级时才动，属原版机制。
+     * 没有升级时不自动外送，否则原版"涡轮被水堵住"的机制失效。
      */
     protected void handleAutomationUpgrades() {
         if (level == null || level.isClientSide) return;
@@ -276,20 +263,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
 
         boolean wasWorking = blockEntity.isWorking;
 
-        // 雪藏：以下三项都不是原版 IC2 行为，统一由 AUX_AUTOMATION_ENABLED 开关控制 ——
-        //   handleSteamCellSlot   原版没有蒸汽单元槽；
-        //   outputWaterToNeighbors 原版不会自动送走蒸馏水（否则"涡轮被水堵住"机制失效）；
-        //   outputSteamToNeighbors 原版只在产汽流程里把蒸汽排给相邻冷凝器；
-        //   AbstractKineticBlockEntity.tick 摩擦损耗 + 按转速向 6 面传输。
-        if (AUX_AUTOMATION_ENABLED) {
-            blockEntity.handleSteamCellSlot();
-            blockEntity.generateKinetic();
-            blockEntity.outputWaterToNeighbors();
-            blockEntity.outputSteamToNeighbors();
-            AbstractKineticBlockEntity.tick(level, pos, state, blockEntity);
-        } else {
-            blockEntity.generateKinetic();
-        }
+        blockEntity.generateKinetic();
 
         // 原版 IC2：只在正面提供 kUoutput
         blockEntity.outputKineticToFront();
@@ -348,8 +322,8 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
         double perMb = kuPerMb(hotSteam);   // 0.1.11.16: more with a condenser taking the exhaust (enthalpy model)
         // 0.1.11.11: only the steam whose work the front can take this tick (the KU nobody takes is lost, as in IC2,
         // so draining the whole tank threw most of a large flow away)
-        long accept = AUX_AUTOMATION_ENABLED ? Long.MAX_VALUE : frontAcceptance();
-        int amount = accept == Long.MAX_VALUE ? steamTank.getFluidAmount() : (int) Math.min(steamTank.getFluidAmount(), Math.ceil(accept / perMb));
+        long accept = frontAcceptance();
+        int amount = (int) Math.min(steamTank.getFluidAmount(), Math.ceil(accept / perMb));
         if (amount <= 0) return 0;
         steamTank.drain(amount, IFluidHandler.FluidAction.EXECUTE);
 
@@ -519,87 +493,6 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
         IMioIcifCapabilities.IKineticStorage front = frontKinetic();
         if (front == null || !front.canReceiveKinetic()) return 0;
         return Math.min(kineticStorage.getMaxExtract(), front.receiveKinetic(kineticStorage.getMaxExtract(), true));
-    }
-
-    /** 雪藏：原版 IC2 没有蒸汽单元槽，蒸汽只能从管道/容器进入蒸汽槽。 */
-    private void handleSteamCellSlot() {
-        ItemStack cellStack = itemHandler.getStackInSlot(STEAM_CELL_SLOT);
-        if (cellStack.isEmpty()) return;
-
-        boolean isSteamCell = mio_icif_cells.isCellContainingFluid(cellStack, mio_icif_fluids.STEAM.get());
-        boolean isSuperheatedCell = mio_icif_cells.isCellContainingFluid(cellStack, mio_icif_fluids.SUPERHEATEDSTEAM.get());
-        if (!isSteamCell && !isSuperheatedCell) return;
-
-        Fluid fluidToFill = isSuperheatedCell ? mio_icif_fluids.SUPERHEATEDSTEAM.get() : mio_icif_fluids.STEAM.get();
-        if (steamTank.getFluidAmount() + FluidType.BUCKET_VOLUME > steamTank.getCapacity()) return;
-
-        ItemStack waterStack = itemHandler.getStackInSlot(WATER_CELL_SLOT);
-        if (!waterStack.isEmpty() && (!mio_icif_cells.isCellContainingFluid(waterStack, mio_icif_fluids.DISTILLEDWATER.get()) || waterStack.getCount() >= waterStack.getMaxStackSize())) {
-            if (!mio_icif_cells.isEmptyCell(waterStack) || waterStack.getCount() >= waterStack.getMaxStackSize()) {
-                return;
-            }
-        }
-
-        int filled = steamTank.fill(new FluidStack(fluidToFill, FluidType.BUCKET_VOLUME), IFluidHandler.FluidAction.EXECUTE);
-        if (filled >= FluidType.BUCKET_VOLUME) {
-            itemHandler.extractItem(STEAM_CELL_SLOT, 1, false);
-            if (waterStack.isEmpty()) {
-                itemHandler.setStackInSlot(WATER_CELL_SLOT, mio_icif_cells.getEmptyCellForStack(cellStack));
-            } else {
-                waterStack.grow(1);
-            }
-            setChanged();
-        }
-    }
-
-    /** 雪藏：原版 IC2 不会自动把蒸馏水送走，否则"蒸馏水槽满 → 涡轮被水堵住"机制失效。 */
-    private void outputWaterToNeighbors() {
-        if (level == null || waterTank.getFluidAmount() <= 0) return;
-
-        FluidStack available = waterTank.getFluid();
-        if (available.isEmpty()) return;
-
-        for (Direction dir : Direction.values()) {
-            BlockPos neighborPos = worldPosition.relative(dir);
-            IFluidHandler neighborHandler = NeighbourCaps.at(this,
-                net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                neighborPos, dir.getOpposite());
-
-            if (neighborHandler != null) {
-                FluidStack toDrain = new FluidStack(available.getFluid(), Math.min(available.getAmount(), 1000));
-                int filled = neighborHandler.fill(toDrain, IFluidHandler.FluidAction.EXECUTE);
-                if (filled > 0) {
-                    waterTank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
-                    available = waterTank.getFluid();
-                    if (available.isEmpty()) return;
-                }
-            }
-        }
-    }
-
-    /** 雪藏：原版 IC2 只在产汽流程里把蒸汽排给相邻冷凝器/蒸汽动能机（见 outputSteam）。 */
-    private void outputSteamToNeighbors() {
-        if (level == null || steamTank.getFluidAmount() <= 0) return;
-
-        FluidStack available = steamTank.getFluid();
-        if (available.isEmpty() || available.getFluid() != mio_icif_fluids.SUPERHEATEDSTEAM.get()) return;
-
-        for (Direction dir : Direction.values()) {
-            BlockPos neighborPos = worldPosition.relative(dir);
-            IFluidHandler neighborHandler = NeighbourCaps.at(this,
-                net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                neighborPos, dir.getOpposite());
-
-            if (neighborHandler != null) {
-                FluidStack toDrain = new FluidStack(available.getFluid(), Math.min(available.getAmount(), 1000));
-                int filled = neighborHandler.fill(toDrain, IFluidHandler.FluidAction.EXECUTE);
-                if (filled > 0) {
-                    steamTank.drain(filled, IFluidHandler.FluidAction.EXECUTE);
-                    available = steamTank.getFluid();
-                    if (available.isEmpty()) return;
-                }
-            }
-        }
     }
 
     private void updateBlockState(boolean working) {
@@ -832,13 +725,6 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
      * 获取上一 tick 实际产出的 KU（供 GUI 显示输出，原版叫 getKUoutput）
      */
     public int getLastKineticOutput() { return lastKineticOutput; }
-
-    /**
-     * 获取蒸馏水槽（原版 getDistilledWaterTank）
-     */
-    public FluidTank getTank() {
-        return waterTank;
-    }
 
     /**
      * 液体条缩放（原版 IC2 风格）

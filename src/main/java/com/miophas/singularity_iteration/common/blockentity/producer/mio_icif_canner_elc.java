@@ -17,7 +17,6 @@ import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -288,10 +287,6 @@ public final FluidTank inputFluidTank;
             if (holder.value().getCanIngredient().test(can)) return true;
         }
         return false;
-    }
-
-    private boolean isFilledBucket(ItemStack stack) {
-        return stack.getItem() instanceof net.minecraft.world.item.BucketItem;
     }
 
     /**
@@ -1499,24 +1494,6 @@ public final FluidTank inputFluidTank;
  */
     public FluidStack getOutputFluid() {
         return outputFluidTank.getFluid();
-    }
-
-    /**
-     * 获取输入流体类型名称（用于GUI显示
- */
-    public String getInputFluidTypeName() {
-        FluidStack fluid = inputFluidTank.getFluid();
-        if (fluid.isEmpty()) return "empty";
-        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getFluid()).getPath();
-    }
-
-    /**
-     * 获取输出流体类型名称（用于GUI显示
- */
-    public String getOutputFluidTypeName() {
-        FluidStack fluid = outputFluidTank.getFluid();
-        if (fluid.isEmpty()) return "empty";
-        return net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getFluid()).getPath();
     }
 
     /**

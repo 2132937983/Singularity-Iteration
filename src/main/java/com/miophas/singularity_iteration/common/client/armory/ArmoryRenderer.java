@@ -323,20 +323,6 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         pose.popPose();
     }
 
-    /** A textured box (block texture, unwrapped per face). */
-    static void cuboid(MultiBufferSource buffers, ResourceLocation texture, PoseStack pose, float x0, float y0, float z0,
-                               float x1, float y1, float z1, int light) {
-        // fetched per box: an unbatched source ends the previous buffer when another type is asked for
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(texture));
-        PoseStack.Pose p = pose.last();
-        face(vc, p, light, 0, 0, -1, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);
-        face(vc, p, light, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
-        face(vc, p, light, -1, 0, 0, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
-        face(vc, p, light, 1, 0, 0, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
-        face(vc, p, light, 0, 1, 0, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);
-        face(vc, p, light, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
-    }
-
     private static void face(VertexConsumer vc, PoseStack.Pose p, int light, float nx, float ny, float nz, float... v) {
         float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
         for (int i = 0; i < 4; i++) {

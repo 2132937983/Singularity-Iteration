@@ -23,12 +23,4 @@ public class MatronHerbicideItem extends Item {
         tooltipComponents.add(Component.translatable("item.mio_icif.herbicide.tooltip.matron"));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
-
-    public int getHerbicideValue() {
-        return HERBICIDE_VALUE;
-    }
-
-    public static boolean isHerbicide(ItemStack stack) {
-        return stack.getItem() instanceof MatronHerbicideItem;
-    }
 }

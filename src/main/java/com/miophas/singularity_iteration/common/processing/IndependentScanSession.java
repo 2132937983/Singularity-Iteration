@@ -14,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 
 /** Owned scan progress and result; the machine remains responsible for its input inventory. */
 public final class IndependentScanSession {
-    public record ScanReceipt(String itemKey, double uuBuckets, long energyCost) { }
     public enum State { IDLE, SCANNING, WAITING_ENERGY, COMPLETED, FAILED, CANCELLED }
     public enum CompletionKind { FINITE, KNOWN_DENIED }
     public interface EnergyPort {
@@ -127,10 +126,6 @@ public final class IndependentScanSession {
     public long pendingPayment() { return pendingPayment; }
     public String sourceKey() { return sourceKey; }
     public ItemStack sourceStack() { return sourceStack.copy(); }
-    public ScanReceipt takeResult() {
-        if (!serverThread.getAsBoolean() || busy || completionKind != CompletionKind.FINITE || state != State.COMPLETED || !sourceStack.isEmpty()) return null;
-        var value = new ScanReceipt(sourceKey, buckets, energyCost); clear(); changed.run(); return value;
-    }
     public StoredPattern takeStoredPattern() {
         if (!serverThread.getAsBoolean() || busy || completionKind != CompletionKind.FINITE || state != State.COMPLETED || sourceStack.isEmpty()) return null;
         var value = new StoredPattern(sourceStack, buckets, energyCost); clear(); changed.run(); return value;

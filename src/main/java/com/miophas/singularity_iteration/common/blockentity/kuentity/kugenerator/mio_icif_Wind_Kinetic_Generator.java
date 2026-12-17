@@ -234,13 +234,6 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     }
 
     /**
-     * 检查前方空间是否满足转子需求（简化版）
-     */
-    public boolean checkSpaceRequirement() {
-        return checkSpace(false) == 0;
-    }
-
-    /**
      * 更新风力强度（IC2 机制）
      * 每UPDATE_INTERVAL刻刷新一次：
      * 风力取自全局风场 WindSim（含高度三次多项式系数与天气加成），

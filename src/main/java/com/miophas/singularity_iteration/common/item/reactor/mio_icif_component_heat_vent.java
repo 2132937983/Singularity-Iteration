@@ -38,14 +38,6 @@ public static final int COMPONENT_COOLING = 4;
     }
 
     /**
-     * 获取从周围元件吸热的速度
-     * @return 元件散热速度
-     */
-    public int getComponentCooling() {
-        return COMPONENT_COOLING;
-    }
-
-    /**
      * 元件散热片不会熔毁，因为它不存储热量
      * @param stack 物品栈
  * @return 始终返回false

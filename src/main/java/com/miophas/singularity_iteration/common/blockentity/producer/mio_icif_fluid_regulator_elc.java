@@ -55,10 +55,6 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
         return mode;
     }
 
-    public String getModeGui() {
-        return mode == 0 ? "ic2.generic.text.sec" : "ic2.generic.text.tick";
-    }
-
     public FluidTank getFluidTank() {
         return fluidTank;
     }

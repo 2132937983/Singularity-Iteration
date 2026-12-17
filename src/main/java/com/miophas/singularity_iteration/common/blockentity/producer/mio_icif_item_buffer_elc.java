@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IItemBuffer;
@@ -22,7 +23,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -140,12 +140,7 @@ public class mio_icif_item_buffer_elc extends com.miophas.singularity_iteration.
             for (Direction dir : targetDirs) {
                 IItemHandler target = neighbours[dir.ordinal()];
                 if (target == null) continue;
-                int moveCount = Math.min(stack.getCount(), maxPerTick);
-                ItemStack toMove = stack.copyWithCount(moveCount);
-                ItemStack remaining = ItemHandlerHelper.insertItemStacked(target, toMove, false);
-                int moved = moveCount - remaining.getCount();
-                if (moved > 0) {
-                    itemHandler.extractItem(slot, moved, false);
+                if (ItemMoves.push(itemHandler, slot, target, maxPerTick) > 0) {
                     stack = itemHandler.getStackInSlot(slot);
                     if (stack.isEmpty()) break;
                 }
@@ -165,25 +160,7 @@ public class mio_icif_item_buffer_elc extends com.miophas.singularity_iteration.
             for (Direction dir : targetDirs) {
                 IItemHandler source = neighbours[dir.ordinal()];
                 if (source == null) continue;
-                boolean pulled = false;
-                for (int j = 0; j < source.getSlots(); j++) {
-                    ItemStack sourceStack = source.getStackInSlot(j);
-                    if (sourceStack.isEmpty()) continue;
-                    if (!current.isEmpty() && !ItemStack.isSameItemSameComponents(current, sourceStack)) continue;
-                    int moveCount = Math.min(sourceStack.getCount(), maxPerTick);
-                    ItemStack simulatedExtract = source.extractItem(j, moveCount, true);
-                    if (simulatedExtract.isEmpty()) continue;
-                    ItemStack remainder = itemHandler.insertItem(slot, simulatedExtract, true);
-                    int canMove = simulatedExtract.getCount() - remainder.getCount();
-                    if (canMove <= 0) continue;
-                    ItemStack extracted = source.extractItem(j, canMove, false);
-                    if (!extracted.isEmpty()) {
-                        itemHandler.insertItem(slot, extracted, false);
-                        pulled = true;
-                        break;
-                    }
-                }
-                if (pulled) break;
+                if (ItemMoves.pull(source, itemHandler, slot, maxPerTick) > 0) break;
                 // 0.1.11.384: an empty slot takes anything, so this neighbour has nothing to give this tick
                 if (current.isEmpty()) neighbours[dir.ordinal()] = null;
             }

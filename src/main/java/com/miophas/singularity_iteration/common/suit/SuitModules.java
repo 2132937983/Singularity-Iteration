@@ -420,20 +420,6 @@ public final class SuitModules {
         return SuitEnergyPool.canPay(player, piece, amount);
     }
 
-    /** Units active on the player right now (cheap: at most 4 worn pieces). */
-    public static List<SuitModuleType> activeUnits(Player player) {
-        List<SuitModuleType> out = new ArrayList<>();
-        for (SuitModuleType type : SuitModuleType.VALUES) if (isActive(player, type)) out.add(type);
-        return out;
-    }
-
-    /** EU/t of every active unit together. */
-    public static long totalDrain(Player player) {
-        long sum = 0;
-        for (SuitModuleType type : SuitModuleType.VALUES) if (isActive(player, type) && com.miophas.singularity_iteration.common.suit.nano.NanoConfig.enabled(type)) sum += type.drainPerTick();
-        return sum;
-    }
-
     /** 0.1.8.6: drain of one unit per second; a Mk.II unit draws 20 % less (config {@code mk2DrainFactor}). */
     public static long drainPerSecond(SuitModuleType type, int tier) {
         long base = type.drainPerTick() * DRAIN_INTERVAL;

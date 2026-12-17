@@ -238,23 +238,6 @@ public class FutureMarketData extends SavedData {
         setDirty();
     }
 
-    /**
-     * Sets several prices at once.
-     * @param prices the price map
-     */
-    public void setPrices(Map<String, Integer> prices) {
-        currentPrices.putAll(prices);
-        setDirty();
-    }
-
-    /**
-     * Returns all current prices.
-     * @return a copy of the price map
-     */
-    public Map<String, Integer> getAllPrices() {
-        return new HashMap<>(currentPrices);
-    }
-
     // ========== Standard database operations: price history ==========
 
     /**
@@ -268,16 +251,6 @@ public class FutureMarketData extends SavedData {
             return new ArrayList<>();
         }
         return new ArrayList<>(history);
-    }
-
-    /**
-     * Sets the price history of a commodity. It replaces the existing history.
-     * @param commodityId the commodity ID
-     * @param history the price history list
-     */
-    public void setPriceHistory(String commodityId, List<Integer> history) {
-        priceHistory.put(commodityId, new ArrayList<>(history));
-        setDirty();
     }
 
     /**
@@ -481,18 +454,6 @@ public class FutureMarketData extends SavedData {
     }
 
     /**
-     * Returns all active events.
-     * @return the event map
-     */
-    public Map<String, List<FuturePriceEvent>> getAllEvents() {
-        Map<String, List<FuturePriceEvent>> result = new HashMap<>();
-        for (Map.Entry<String, List<FuturePriceEvent>> entry : activeEvents.entrySet()) {
-            result.put(entry.getKey(), new ArrayList<>(entry.getValue()));
-        }
-        return result;
-    }
-
-    /**
      * Removes expired events.
      * @param commodityId the commodity ID
      * @param currentDay the current game day
@@ -537,10 +498,6 @@ public class FutureMarketData extends SavedData {
     }
 
     // ========== Constants ==========
-
-    public static int getHistoryDays() {
-        return HISTORY_DAYS;
-    }
 }
 
 

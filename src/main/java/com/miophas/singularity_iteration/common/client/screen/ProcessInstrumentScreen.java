@@ -446,17 +446,6 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
     private final java.util.ArrayList<CutLine> cutLines = new java.util.ArrayList<>();
     private final java.util.ArrayList<PanelButton> panelButtons = new java.util.ArrayList<>();
 
-    /**
-     * Draws a flat button at panel coordinates (x, y) that sends menu button {@code id} when clicked; call it from
-     * {@link #drawExtras} every frame.
-     */
-    protected void menuButton(GuiGraphics g, int x, int y, int w, int h, Component label, boolean on, int id, int mouseX, int mouseY,
-                              List<Component> tooltip) {
-        boolean hover = inside(mouseX - leftPos, mouseY - topPos, x, y, w, h);
-        button(g, leftPos + x, topPos + y, w, h, label, on, hover);
-        panelButtons.add(new PanelButton(x, y, w, h, id, tooltip));
-    }
-
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && minecraft != null && minecraft.gameMode != null) {

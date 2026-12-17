@@ -82,11 +82,6 @@ public final class SuitGlowRules {
         return 1F + 1.2F * (float) Math.exp(-(behind / SWEEP_FRONT) * (behind / SWEEP_FRONT));
     }
 
-    /** Seconds the power-on sweep takes to pass the whole suit. */
-    public static float sweepSeconds() {
-        return (SWEEP_REACH + SWEEP_FRONT * 2) / SWEEP_SPEED;
-    }
-
     /** Base light of a vertex at strength 1 without band: the band and the power-on front brighten it up to the colour's full value. */
     public static final float VERTEX_BASE = 0.72F;
 

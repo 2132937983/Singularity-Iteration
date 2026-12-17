@@ -198,14 +198,6 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements n
         return outputLuvModuleCount;
     }
 
-    public long getCurrentMaxReceive() {
-        return getMaxReceive();
-    }
-
-    public long getCurrentMaxExtract() {
-        return getMaxExtract();
-    }
-
     @Override
     public double getDemandedEnergy() {
         if (isPowerSource()) return 0.0D;

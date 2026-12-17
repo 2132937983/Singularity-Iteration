@@ -138,18 +138,6 @@ public class mio_icif_memory extends Item {
         return true;
     }
 
-    /**
-     * 清除记忆水晶中的数据
-     */
-    public void clearData(ItemStack stack) {
-        var existing=getDataTag(stack);
-        if(existing==null||existing.contains(CONTAINER_VERSION)&&!ownsContainer(stack))return;
-        if(ownsContainer(stack))stack.remove(DataComponents.CONTAINER);
-        var tag=cleanOwnedTag(stack);
-        if(tag.isEmpty())stack.remove(DataComponents.CUSTOM_DATA);
-        else stack.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));
-    }
-
     private boolean ownsContainer(ItemStack stack) {
         var tag=getDataTag(stack);return tag!=null&&tag.contains(CONTAINER_VERSION,net.minecraft.nbt.Tag.TAG_INT)&&tag.getInt(CONTAINER_VERSION)==1;
     }

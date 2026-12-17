@@ -308,15 +308,6 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
         setChanged();
     }
 
-    private void addItemToSlot(int slot, ItemStack stack) {
-        ItemStack current = itemHandler.getStackInSlot(slot);
-        if (current.isEmpty()) {
-            itemHandler.setStackInSlot(slot, stack);
-        } else if (ItemStack.isSameItemSameComponents(current, stack)) {
-            current.grow(stack.getCount());
-        }
-    }
-
     private boolean canAddItem(int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
         var current = itemHandler.getStackInSlot(slot);

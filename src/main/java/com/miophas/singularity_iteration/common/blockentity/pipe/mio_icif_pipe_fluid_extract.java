@@ -106,16 +106,6 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
         return currentTransferRate;
     }
 
-    public String getInputTransferPhase() {
-        return inputTransfer.isBlocked() && inputTransfer.uncertainPhase().isEmpty()
-                ? "unrecognized-save" : inputTransfer.uncertainPhase();
-    }
-
-    public String getOutputTransferPhase() {
-        return outputTransfer.isBlocked() && outputTransfer.uncertainPhase().isEmpty()
-                ? "unrecognized-save" : outputTransfer.uncertainPhase();
-    }
-
     public FluidStack getPendingInputFluid() { return inputTransfer.pending(); }
     public FluidStack getPendingOutputFluid() { return outputTransfer.pending(); }
 

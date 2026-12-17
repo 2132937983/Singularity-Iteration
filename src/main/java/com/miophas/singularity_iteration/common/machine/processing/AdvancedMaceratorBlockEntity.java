@@ -192,16 +192,6 @@ public class AdvancedMaceratorBlockEntity extends com.miophas.singularity_iterat
         setChanged();
     }
 
-    /** Cyclone cut size (μm): finer at higher air speed, d50 ∝ 1/√speed (75 μm at full speed; none at rest). */
-    public double cutSizeMicrons() {
-        return speed <= 0 ? 0 : FULL_SPEED_D50 / Math.sqrt(speed);
-    }
-
-    /** Circulating load (% of the feed returned to the mill), proportional to the speed (250 % at full speed). */
-    public double circulatingLoadPercent() {
-        return FULL_SPEED_CIRCULATING_LOAD * speed;
-    }
-
     // ---- slots -------------------------------------------------------------------------------------------------------
 
     @Override

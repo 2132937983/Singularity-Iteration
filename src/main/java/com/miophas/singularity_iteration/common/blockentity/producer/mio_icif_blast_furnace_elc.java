@@ -226,12 +226,6 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
         return scexCanFitResult(itemHandler.getStackInSlot(outputSlot), primaryResult);
     }
 
-    public ItemStack getPrimaryResultItem() {
-        if (level == null) return ItemStack.EMPTY;
-        Optional<? extends RecipeHolder<?>> recipe = findRecipe();
-        return recipe.map(r -> MioIcifAPI.instance().getRecipeAPI().getRecipeOutput(r)).orElse(ItemStack.EMPTY);
-    }
-
     public ItemStack getInputItem() {
         return itemHandler.getStackInSlot(inputSlot);
     }

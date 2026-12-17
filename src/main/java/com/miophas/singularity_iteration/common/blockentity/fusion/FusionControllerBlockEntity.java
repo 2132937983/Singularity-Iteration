@@ -29,7 +29,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -520,11 +519,6 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         }
     }
 
-    /** The undecayed part of a tritium rod (0.1.11.92 name). */
-    public static long tritiumUnits(ItemStack stack) {
-        return fuelUnits(stack);
-    }
-
     private boolean putOutRod(int first, int second) {
         ItemStack rod = new ItemStack(mio_icif_normal.FUEL_ROD.get());
         return putOut(first, rod) || putOut(second, rod.copy());
@@ -777,12 +771,6 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         s.positions("Ports", ports);
         s.part("Fx", () -> fxTag(level != null && !level.isClientSide ? currentFx() : fx),
             t -> fx = new Fx(t.getInt("State"), t.getFloat("Kev"), t.getBoolean("H"), t.getInt("Elms"), t.getInt("Cause")), StateIO.SYNC_ONLY);
-    }
-
-    private static CompoundTag wrap(Tag t) {
-        CompoundTag c = new CompoundTag();
-        c.put("P", t);
-        return c;
     }
 
     // ---- legacy grid API: it only takes EU

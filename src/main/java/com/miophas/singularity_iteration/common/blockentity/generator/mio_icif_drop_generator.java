@@ -35,7 +35,6 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
     protected static final Profile BASIC = new Profile(10000L, 128L, CableTier.MV, 20L, 3, 1);
     protected static final long MAX_ENERGY_RECEIVE = 0L;
     protected final Profile profile;
-    private static final double CONSUME_DISTANCE_SQ = 1.0D;
 
     protected int fuel = 0;
     private long scexFuelCredit;

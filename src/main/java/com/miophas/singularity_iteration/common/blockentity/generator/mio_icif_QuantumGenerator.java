@@ -125,28 +125,10 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
     }
 
     /**
-     * 设置发电功率
-     */
-    public void setProduction(int production) {
-        this.production = Math.max(0, production);
-        setChanged();
-    }
-
-    /**
      * 获取发电功率
      */
     public int getProduction() {
         return production;
-    }
-
-    /**
-     * 设置电压等级
-     */
-    public void setTier(int tier) {
-        this.tier = Math.max(1, Math.min(14, tier));
-        CableTier cableTier = getCableTierFromIndex(this.tier - 1);
-        this.energyStorage.setMaxExtract(cableTier.powerRating);
-        setChanged();
     }
 
     /**

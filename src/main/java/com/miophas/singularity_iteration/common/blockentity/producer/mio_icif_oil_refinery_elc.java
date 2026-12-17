@@ -241,10 +241,6 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
         return recipeEnergyPerTick * fluidPerCycle;
     }
 
-    public int getFluidPerCycle() {
-        return fluidPerCycle;
-    }
-
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == inputSlot) return isValidInputCell(stack);

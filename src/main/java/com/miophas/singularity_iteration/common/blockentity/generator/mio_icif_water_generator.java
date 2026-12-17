@@ -304,13 +304,6 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
         return hasWaterInFront;
     }
 
-    /**
-     * 获取水桶槽中的物品
-     */
-    public ItemStack getBucketSlotItem() {
-        return itemHandler.getStackInSlot(BUCKET_SLOT);
-    }
-
     // ==================== WorldlyContainer 接口实现 ====================
 
     @Override

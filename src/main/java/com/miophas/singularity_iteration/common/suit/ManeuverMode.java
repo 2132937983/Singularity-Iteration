@@ -464,12 +464,6 @@ public final class ManeuverMode {
         return st == null ? 0.0 : Math.max(st.measuredSpeed, st.clientSpeed);
     }
 
-    /** Unit flight direction vector of {@code player} on the server. */
-    public static Vec3 flightDirection(ServerPlayer player) {
-        ServerFlight st = serverStates.get(player.getUUID());
-        return st != null && st.lastDir.lengthSqr() > 1.0E-4 ? st.lastDir : player.getViewVector(1.0F);
-    }
-
     /**
      * Consumes an armed Graviton Collapse Slam touchdown and returns the validated server drop height (blocks),
      * or 0 when no slam was armed or the drop was too shallow.

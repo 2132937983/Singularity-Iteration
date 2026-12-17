@@ -91,8 +91,6 @@ public class mio_icif_wire extends AbstractWireBlockEntity implements com.miopha
         return target.hasProperty(property) ? target.setValue(property, source.getValue(property)) : target;
     }
 
-    private static final Direction[] ALL_DIRECTIONS = Direction.values();
-
     // ============ 字段 ============
 
     // Waterlogged wires can receive one entityInside callback per entity. Keep

@@ -108,7 +108,7 @@ public final class CropModels {
     }
 
     /**
-     * Bakes the 4 double-sided planes (8 quads) matching the legacy CropEntityRenderer geometry:
+     * Bakes the 4 double-sided planes (8 quads) as crops always looked:
      * Y in [0, 13] (0..0.8125), planes at 8 +- 4.1 (0.5 +- 0.25625), span 8 +- 6.4 (0.5 +- 0.4).
      */
     private static List<BakedQuad> bakeHashCross(ResourceLocation textureLoc) {

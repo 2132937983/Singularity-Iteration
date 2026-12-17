@@ -66,7 +66,6 @@ public final class MicroCapacitorFx {
     private static final double RANGE = 48;
     private static final float[] GOLD = {1F, 0.83F, 0.35F}, WHITE_GOLD = {1F, 0.95F, 0.77F};
     private static final int GOLD_RGB = 0xFFD45A;
-    private static final RandomSource RANDOM = RandomSource.create();
 
     /** A drop of at least this share of the piece's capacity in one tick counts as a discharge. */
     public static final float DRAIN_SHARE = 0.02F;

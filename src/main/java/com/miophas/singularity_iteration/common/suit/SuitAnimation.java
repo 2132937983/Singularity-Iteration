@@ -155,9 +155,4 @@ public final class SuitAnimation {
         try { return new CompiledExpr(op, Float.parseFloat(rest.substring(opLen))); }
         catch (NumberFormatException ex) { return new CompiledExpr(OP_ZERO, 0F); }
     }
-
-    /** A number, or {@code query.anim_time <op> number} as 1 or 0. Anything else is 0. */
-    static float expression(String e, float time) {
-        return compileExpression(e).eval(time);
-    }
 }

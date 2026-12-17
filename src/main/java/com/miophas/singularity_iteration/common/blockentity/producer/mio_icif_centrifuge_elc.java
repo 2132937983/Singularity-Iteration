@@ -282,32 +282,6 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     }
 
     /**
-     * Tries to put a result into an output slot.
-     * @param slot the output slot index
-     * @param result the item to put into the slot
-     * @return true if the slot accepted the item
-     */
-    private boolean tryPlaceResult(int slot, ItemStack result) {
-        if (result.isEmpty()) {
-            return true; // An empty result counts as a success
-        }
-        
-        ItemStack currentOutput = itemHandler.getStackInSlot(slot);
-        if (currentOutput.isEmpty()) {
-            itemHandler.setStackInSlot(slot, result.copy());
-            return true;
-        } else if (ItemStack.isSameItem(currentOutput, result) && 
-                   ItemStack.isSameItemSameComponents(currentOutput, result)) {
-            int newCount = currentOutput.getCount() + result.getCount();
-            if (newCount <= currentOutput.getMaxStackSize()) {
-                currentOutput.grow(result.getCount());
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Runs one server tick.
      */
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_centrifuge_elc blockEntity) {

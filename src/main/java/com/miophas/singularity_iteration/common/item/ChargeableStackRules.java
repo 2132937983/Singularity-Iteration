@@ -5,7 +5,6 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import com.miophas.singularity_iteration.core.api.item.IEnergyPackItem;
 import com.miophas.singularity_iteration.core.api.item.electric.IElectricItem;
-import com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
@@ -26,11 +25,6 @@ import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 public final class ChargeableStackRules {
     private ChargeableStackRules() {}
-
-    public static boolean isChargeable(Item item) {
-        if (item instanceof IBatteryItem || item instanceof IEnergyPackItem || item instanceof IElectricItem) return true;
-        return item.components().has(CoreDataComponents.BATTERY_ENERGY.get());
-    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void modify(ModifyDefaultComponentsEvent event) {

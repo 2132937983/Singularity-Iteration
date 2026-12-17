@@ -150,21 +150,6 @@ public class mio_icif_heat_exchanger extends mio_icif_reactor {
 
     // ==================== 热量上限相关 ====================
 
-    /**
-     * Gets the extra heat capacity that the coolant cell gives to the reactor.
-     * The extra heat capacity equals the initial durability, which is maxHeatStorage.
-     * @param stack the item stack
-     * @return the extra heat capacity, or 0 if the cell is melted or the stack is empty
-     */
-    public int getExtraHeatCapacity(ItemStack stack) {
-        // Return 0 if the cell has melted.
-        if (isMelted(stack) || stack.isEmpty()) {
-            return 0;
-        }
-        // The extra heat capacity equals the maximum durability.
-    return maxHeatStorage;
-    }
-
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, java.util.List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);

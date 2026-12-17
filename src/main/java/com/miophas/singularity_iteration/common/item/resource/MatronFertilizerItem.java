@@ -22,10 +22,6 @@ public class MatronFertilizerItem extends Item {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
 
-    public int getFertilizerValue() {
-        return FERTILIZER_VALUE;
-    }
-
     public static boolean isFertilizer(ItemStack stack) {
         return stack.getItem() instanceof MatronFertilizerItem;
     }

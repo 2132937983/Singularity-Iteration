@@ -108,13 +108,6 @@ public class mio_icif_block_reactor_redstone_port extends Block {
     public int getRedstoneSignal(Level level, BlockPos pos) {
         return level.getBlockState(pos).getValue(POWERED) ? 15 : 0;
     }
-
-    /**
-     * 检查是否接收到红石信号
-     */
-    public boolean isReceivingRedstoneSignal(Level level, BlockPos pos) {
-        return level.getBlockState(pos).getValue(POWERED);
-    }
 }
 
 

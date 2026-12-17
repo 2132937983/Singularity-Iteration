@@ -52,10 +52,6 @@ public class mio_icif_BlastFurnaceRecipe implements Recipe<mio_icif_BlastFurnace
         return this.result;
     }
 
-    public ItemStack getSecondaryResultItem() {
-        return this.secondaryResult;
-    }
-
     @Override
     public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> list = NonNullList.create();

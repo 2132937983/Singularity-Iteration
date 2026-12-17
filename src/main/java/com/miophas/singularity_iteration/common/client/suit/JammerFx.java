@@ -57,7 +57,6 @@ public final class JammerFx {
     static final float[] MAGENTA = {0.96F, 0.61F, 1F}, HOT = {0.88F, 0.25F, 0.98F}, LINE = {1F, 0.3F, 0.24F};
     /** Ticks a lost track shows. */
     static final int LOST_TICKS = 28;
-    private static final RandomSource RANDOM = RandomSource.create();
 
     private record Lost(int mob, int wearer, int tier, long born) { }
 

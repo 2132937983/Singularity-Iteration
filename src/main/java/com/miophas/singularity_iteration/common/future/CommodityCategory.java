@@ -47,17 +47,6 @@ public enum CommodityCategory {
         }
         return OTHER; // 默认返回其他
     }
-
-    /**
-     * 获取所有种类的ID数组
-     */
-    public static String[] getAllIds() {
-        String[] ids = new String[values().length];
-        for (int i = 0; i < values().length; i++) {
-            ids[i] = values()[i].id;
-        }
-        return ids;
-    }
 }
 
 

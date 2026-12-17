@@ -142,12 +142,6 @@ public final class WingmanImpact {
     /** Ticks after a stagger ends in which the mob cannot be staggered again. */
     public static final int STAGGER_GRACE = 50;
 
-    /** True while {@code e} cannot be staggered (it reels, or has just stopped). */
-    public static boolean staggerImmune(LivingEntity e) {
-        Long immune = IMMUNE.get(e);
-        return immune != null && e.level().getGameTime() < immune;
-    }
-
     /** 0.1.11.308 (audit C7): a staggered creeper's fuse keeps going back every tick (its AI would light it again). */
     @SubscribeEvent
     static void onCreeperTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {

@@ -73,16 +73,6 @@ public static final DeferredRegister.Items FLUID_ITEMS =
             .density(1000)
             .canConvertToSource(false)));
 
-    // 获取生物气体静止纹理
-    public static ResourceLocation getBiogasStillTexture() {
-        return BIOGAS_STILL_TEXTURE;
-    }
-
-    // 获取生物气体流动纹理
-    public static ResourceLocation getBiogasFlowingTexture() {
-        return BIOGAS_FLOWING_TEXTURE;
-    }
-
     // 生物气体属性
 private static final BaseFlowingFluid.Properties BIOGAS_PROPERTIES = new BaseFlowingFluid.Properties(
         BIOGAS_TYPE,
@@ -126,16 +116,6 @@ public static final DeferredItem<BucketItem> BIOGAS_BUCKET = FLUID_ITEMS.registe
             .density(1000)
             .temperature(343)  // 70°C
             .canConvertToSource(false)));
-
-    // 获取热水静止纹理
-    public static ResourceLocation getHotwaterStillTexture() {
-        return HOTWATER_STILL_TEXTURE;
-    }
-
-    // 获取热水流动纹理
-    public static ResourceLocation getHotwaterFlowingTexture() {
-        return HOTWATER_FLOWING_TEXTURE;
-    }
 
     // 热水属性
 private static final BaseFlowingFluid.Properties HOTWATER_PROPERTIES = new BaseFlowingFluid.Properties(

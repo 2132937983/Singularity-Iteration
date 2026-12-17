@@ -10,7 +10,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.menu.storage.StorageBoxMenu;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
@@ -165,17 +164,6 @@ public class mio_icif_storage_box_entity extends com.miophas.singularity_iterati
         setChanged();
     }
 
-    public CompoundTag saveToTag(CompoundTag tag) {
-        tag.put("Items", itemHandler.serializeNBT(level != null ? level.registryAccess() : null));
-        return tag;
-    }
-
-    public void loadFromTag(CompoundTag tag) {
-        if (tag.contains("Items")) {
-            itemHandler.deserializeNBT(level != null ? level.registryAccess() : null, tag.getCompound("Items"));
-        }
-    }
-
     @Override
     protected void state(StateIO s) {
         super.state(s);
@@ -198,24 +186,6 @@ public class mio_icif_storage_box_entity extends com.miophas.singularity_iterati
      * 获取存储箱类型标识
      */
     public String getStorageType() {
-        return this.storageType;
-    }
-
-    /**
-     * 从方块状态获取存储箱类型（用于初始化和同步）
-     */
-    @SuppressWarnings("unused")
-    private String getStorageTypeName(mio_icif_storage_box box) {
-        if (level != null) {
-            var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(box);
-            String path = key.getPath();
-            if (path.contains("wood")) return "wood";
-            if (path.contains("bronze")) return "bronze";
-            if (path.contains("iron")) return "iron";
-            if (path.contains("adviron")) return "adviron";
-            if (path.contains("iridium")) return "iridium";
-            if (path.contains("titanium")) return "titanium";
-        }
         return this.storageType;
     }
 

@@ -23,8 +23,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.tags.BlockTags;
 import org.jetbrains.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,8 +38,6 @@ import java.util.List;
  */
 @SuppressWarnings("null")
 public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity implements com.miophas.singularity_iteration.common.area.WorkAreaProvider {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(mio_icif_terra_elc.class);
 
     // 槽位和索引
     public static final int TEMPLATE_SLOT = 0;  // 模板槽
@@ -158,23 +154,6 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
      */
     public ItemStack getTemplate() {
         return itemHandler.getStackInSlot(TEMPLATE_SLOT);
-    }
-
-    /**
-     * 设置模板槽中物品
-     */
-    public void setTemplate(ItemStack stack) {
-        // 检查模板类型是否改变
-        mio_icif_EvT_default.TemplateType oldType = getTemplateType();
-        itemHandler.setStackInSlot(TEMPLATE_SLOT, stack);
-        mio_icif_EvT_default.TemplateType newType = getTemplateType();
-        
-        // 如果模板类型改变，重置工作状态
-        if (oldType != newType) {
-            resetWorkState();
-        }
-        
-        setChanged();
     }
 
     /**
@@ -489,14 +468,6 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
     }
 
     /**
-     * 转换指定位置的方块
-     * @return 是否成功加入转换队列
-     */
-    protected boolean transformBlock(ServerLevel serverLevel, BlockPos pos) {
-        return checkAndQueueTransform(serverLevel, pos);
-    }
-
-    /**
      * 沙漠化模板：获取目标方块状态
      */
     @Nullable
@@ -614,101 +585,6 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
         }
 
         return null;
-    }
-
-    /**
-     * 沙漠化模板：直接修改方块的方法
-     */
-    protected boolean transformToDesert(ServerLevel serverLevel, BlockPos pos, BlockState state, Block block) {
-        BlockState target = getDesertTargetState(state, block);
-        if (target != null) {
-            serverLevel.setBlock(pos, target, 2);
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * 耕地模板：将sand方块转换为草地
-     */
-    protected boolean transformToCultivation(ServerLevel serverLevel, BlockPos pos, BlockState state, Block block) {
-        BlockState target = getCultivationTargetState(state, block);
-        if (target != null) {
-            serverLevel.setBlock(pos, target, 2);
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * 灌溉模板：将沙方块转换为草地含水
-     */
-    protected boolean transformToIrrigation(ServerLevel serverLevel, BlockPos pos, BlockState state, Block block) {
-        BlockState target = getIrrigationTargetState(state, block);
-        if (target != null) {
-            serverLevel.setBlock(pos, target, 2);
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * 降温模板：放置雪和水
-     */
-    protected boolean transformToChilling(ServerLevel serverLevel, BlockPos pos, BlockState state, Block block) {
-        // 检查是否有流体状态，有则转为冰
-        if (!state.getFluidState().isEmpty()) {
-            serverLevel.setBlock(pos, Blocks.ICE.defaultBlockState(), 2);
-            return true;
-        }
-
-        // 使用标签匹配dirt类方块，在上方放置雪
-        if (state.is(BlockTags.DIRT)) {
-            BlockPos above = pos.above();
-            if (serverLevel.getBlockState(above).isAir()) {
-                serverLevel.setBlock(above, Blocks.SNOW.defaultBlockState(), 2);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * 平地模板：平整地形
-     */
-    protected boolean transformToFlat(ServerLevel serverLevel, BlockPos pos, BlockState state, Block block) {
-        int machineY = worldPosition.getY();
-
-        // 如果方块位置高于机器位置，移除上方方块为空气
-        if (pos.getY() > machineY) {
-            // 检查上方是否有覆盖方块为保护玩家建筑
-            if (!hasCoveringAbove(serverLevel, pos)) {
-                serverLevel.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
-                return true;
-            }
-        }
-
-        // 如果方块位置低于机器位置，填充为泥土
-        if (pos.getY() < machineY) {
-            serverLevel.setBlock(pos, Blocks.DIRT.defaultBlockState(), 2);
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * 蘑菇模板：转换为菌丝
-     */
-    protected boolean transformToMushroom(ServerLevel serverLevel, BlockPos pos, BlockState state, Block block) {
-        // 使用标签匹配dirt类方块则转换为菌丝
-        if (state.is(BlockTags.DIRT)) {
-            serverLevel.setBlock(pos, Blocks.MYCELIUM.defaultBlockState(), 2);
-            return true;
-        }
-
-        return false;
     }
 
     /**

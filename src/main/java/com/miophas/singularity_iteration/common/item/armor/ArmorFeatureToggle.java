@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.List;
 
 /**
  * 装备特性开关（兼容层）。
@@ -48,10 +47,6 @@ public class ArmorFeatureToggle {
         return new ArmorFeatureInfo(info.slot, info.featureKey, info.featureNameKey, info.isMode, info.currentModeName);
     }
 
-    public static FeatureInfo fromApi(ArmorFeatureInfo info) {
-        return new FeatureInfo(info.slot(), info.featureKey(), info.featureNameKey(), info.isMode(), info.currentModeName());
-    }
-
     public static boolean isEnabled(ItemStack stack, String featureKey) {
         return ArmorFeatureState.isEnabled(stack, featureKey);
     }
@@ -68,19 +63,5 @@ public class ArmorFeatureToggle {
     /** 仅物品声明的开关型特性可创建持久化特性数据。 */
     public static boolean isToggleFeature(ItemStack stack, EquipmentSlot slot, String featureKey) {
         return ArmorFeatures.isToggleFeature(stack, slot, featureKey);
-    }
-
-    public static void addToggleLine(List<Component> tooltip, ItemStack stack, EquipmentSlot slot, String featureKey, String featureNameKey) {
-        ArmorFeatureTooltip.append(tooltip, stack, new ArmorFeatureInfo(slot, featureKey, featureNameKey));
-    }
-
-    public static void addModeLine(List<Component> tooltip, ItemStack stack, EquipmentSlot slot, String featureKey, String featureNameKey, Component currentModeName) {
-        ArmorFeatureTooltip.append(tooltip, stack, new ArmorFeatureInfo(slot, featureKey, featureNameKey, currentModeName));
-    }
-
-    public static void addFeaturesToTooltip(List<Component> tooltip, ItemStack stack, List<FeatureInfo> features) {
-        for (FeatureInfo feature : features) {
-            ArmorFeatureTooltip.append(tooltip, stack, toApi(feature));
-        }
     }
 }

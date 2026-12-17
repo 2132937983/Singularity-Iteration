@@ -152,17 +152,6 @@ public class mio_icif_cells {
         return staticCellDefinitions;
     }
 
-    /** 该流体是否存在对应的静态单元。 */
-    public static boolean hasStaticCell(Fluid fluid) {
-        return byFluid().containsKey(fluid);
-    }
-
-    /** 该流体的静态单元定义（可能为 null）。 */
-    @Nullable
-    public static CellDefinition getDefinitionForFluid(Fluid fluid) {
-        return byFluid().get(fluid);
-    }
-
     /** 静态单元的物品描述 ID；无对应单元时返回 null。 */
     @Nullable
     public static String getDescriptionIdForFluid(Fluid fluid) {

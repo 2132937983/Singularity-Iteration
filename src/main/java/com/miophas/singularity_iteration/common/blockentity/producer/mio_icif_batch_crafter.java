@@ -115,10 +115,6 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
         attemptToBalance = true;
     }
 
-    void ingredientChanged(int slot) {
-        attemptToBalance = true;
-    }
-
     /**
      * ic2 StackUtil.balanceStacks equivalent: spread each ingredient evenly over every row slot
      * whose hologram cell accepts it, so no single slot starves a cycle while others overflow.

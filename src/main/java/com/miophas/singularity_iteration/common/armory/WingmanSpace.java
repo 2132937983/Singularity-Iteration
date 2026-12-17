@@ -166,9 +166,4 @@ public final class WingmanSpace {
     public static double upLimit(double headroom) {
         return Math.max(0, headroom - 0.05);
     }
-
-    /** {@code up} cut so that a point that far above the Wingman stays under the ceiling (with 0.3 blocks spare). */
-    public static double clipRise(double up, double headroom) {
-        return up <= 0 ? up : Math.min(up, Math.max(0, headroom - 0.3));
-    }
 }

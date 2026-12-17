@@ -1231,9 +1231,4 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
-
-    /** Equipment slot helper used by the menu tooltip. */
-    public static EquipmentSlot slotForColumn(int column) {
-        return ArmoryPiece.COLUMNS[column].slot;
-    }
 }

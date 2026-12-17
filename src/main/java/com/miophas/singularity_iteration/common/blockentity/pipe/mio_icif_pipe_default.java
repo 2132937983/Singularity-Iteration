@@ -158,14 +158,6 @@ public abstract class mio_icif_pipe_default extends com.miophas.singularity_iter
     }
 
     /**
-     * 获取所有连接状（boolean 数组）
-     * @return 连接状态数组
-     */
-    public boolean[] getConnectionArray() {
-        return connections.clone();
-    }
-
-    /**
      * 设置指定方向的连接状
      * @param direction 方向
      * @param connected 是否连接
@@ -290,15 +282,6 @@ public abstract class mio_icif_pipe_default extends com.miophas.singularity_iter
      * @return 管道类型字符串
      */
     public abstract String getPipeTypeString();
-
-    /**
-     * 检查两个管道是否可以互相连
-     * @param other 另一个管道
-     * @return 是否可以连接
-     */
-    public boolean canConnectToPipe(mio_icif_pipe_default other) {
-        return this.getPipeTypeString().equals(other.getPipeTypeString());
-    }
 
     // ==================== IPipeBlock API ====================
 

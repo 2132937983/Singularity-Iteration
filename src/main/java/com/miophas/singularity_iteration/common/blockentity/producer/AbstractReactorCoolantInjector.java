@@ -285,11 +285,6 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
         return count;
     }
 
-    /** The reserve (copies), dropped with the block. */
-    public List<ItemStack> getReserve() {
-        return reserve.stream().map(ItemStack::copy).toList();
-    }
-
     /** Drops the reserve (the block is being removed; the shared machine removal spills the slots). */
     public void dropReserve(Level level, BlockPos pos) {
         for (ItemStack stack : reserve) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack.copy());

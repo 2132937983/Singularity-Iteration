@@ -165,26 +165,6 @@ public class mio_icif_checker extends AbstractEnergyBlockEntity {
     }
 
     /**
-     * 获取格式化的电压显示文本（返回翻译键）
-     */
-    public String getVoltageDisplayText() {
-        if (detectedVoltage <= 0) {
-            return "gui.mio_icif.checker.no_voltage";
-        }
-        return "gui.mio_icif.checker.voltage_display";
-    }
-
-    /**
-     * 获取格式化的输入电能显示文本（返回翻译键）
-     */
-    public String getInputEnergyDisplayText() {
-        if (lastInputEnergy <= 0) {
-            return "gui.mio_icif.checker.no_input";
-        }
-        return "gui.mio_icif.checker.input_energy_display";
-    }
-
-    /**
      * 根据索引获取 CableTier
      */
     private CableTier getTierByIndex(int index) {

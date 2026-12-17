@@ -59,14 +59,6 @@ public class mio_icif_od_scanner_menu extends AbstractContainerMenu {
         return results;
     }
 
-    public void writeScanResultsToBuffer(FriendlyByteBuf buf) {
-        buf.writeVarInt(scanResults.size());
-        scanResults.forEach((key, value) -> {
-            buf.writeUtf(key);
-            buf.writeVarInt(value);
-        });
-    }
-
     public Map<String, Integer> getScanResults() {
         return scanResults;
     }

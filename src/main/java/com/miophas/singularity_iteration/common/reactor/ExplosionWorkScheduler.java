@@ -101,10 +101,6 @@ public final class ExplosionWorkScheduler {
         return state == null ? new Snapshot(0, 0, 0, 0)
                 : new Snapshot(state.queue.size(), state.lastSteps, state.completed, state.failed);
     }
-    public static long taskSteps(MinecraftServer server, Object task) {
-        var state = STATES.get(server);
-        return state == null ? -1 : state.queue.steps(task);
-    }
     public static int count(ServerLevel level) {
         var state = STATES.get(level.getServer());
         return state == null ? 0 : state.queue.sizeForOwner(level);

@@ -363,13 +363,6 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
     }
 
     /**
-     * 获取磁化栏杆的位置集合（拷贝）
-     */
-    public Set<BlockPos> getMagnetizedFences() {
-        return new HashSet<>(magnetizedFences);
-    }
-
-    /**
      * 每tick执行工作核心逻辑
      */
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_megnetizer blockEntity) {

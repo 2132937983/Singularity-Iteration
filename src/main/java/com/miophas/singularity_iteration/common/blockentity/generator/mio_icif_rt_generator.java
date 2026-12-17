@@ -168,13 +168,6 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     }
 
     /**
-     * 获取当前发电量
-     */
-    public long getCurrentGenerationRate() {
-        return currentGenerationRate;
-    }
-
-    /**
      * 获取当前放入的靶丸数量
      */
     public int getPelletCount() {

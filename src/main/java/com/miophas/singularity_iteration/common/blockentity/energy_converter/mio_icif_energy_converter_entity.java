@@ -16,7 +16,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy
 import com.miophas.singularity_iteration.core.runtime.energy.grid.FECompatTile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -346,12 +345,6 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
         band = validBand(s.io("GridTieBand", band));
         limit = validLimit(s.io("GridTieLimit", limit));
         if (s.loading()) apply();
-    }
-
-    private void readSettings(CompoundTag tag) {
-        try { mode = Mode.valueOf(tag.getString("GridTieMode")); } catch (IllegalArgumentException ignored) { mode = Mode.EXPORT; }
-        band = validBand(tag.getInt("GridTieBand"));
-        limit = validLimit(tag.getLong("GridTieLimit"));
     }
 
     /** The client tag of the parent and the mode flag (the client shows the mode through the block state only). */

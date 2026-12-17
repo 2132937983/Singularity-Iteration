@@ -18,7 +18,6 @@ import net.minecraft.world.level.Level;
 import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
 import javax.annotation.Nullable;
 import java.util.List;
-import java.util.function.Predicate;
 
 @SuppressWarnings("null")
 public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem, com.miophas.singularity_iteration.core.api.item.IBallisticWeapon {
@@ -498,10 +497,6 @@ public class mio_icif_nano_bow extends mio_icif_tool_elc implements IWeaponItem,
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.BOW;
-    }
-
-    public Predicate<ItemStack> getAllSupportedProjectiles() {
-        return p -> p.is(net.minecraft.tags.ItemTags.ARROWS);
     }
 
     public int getDefaultProjectileRange() {

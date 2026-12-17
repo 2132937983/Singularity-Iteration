@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -25,7 +26,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -403,14 +403,9 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
                     continue;
                 }
 
-                int moveCount = Math.min(stack.getCount(), maxPerTick);
-                ItemStack remainder = ItemHandlerHelper.insertItemStacked(target, stack.copyWithCount(moveCount), false);
-                int moved = moveCount - remainder.getCount();
-                if (moved <= 0) {
+                if (ItemMoves.push(itemHandler, outputSlot, target, maxPerTick) <= 0) {
                     continue;
                 }
-
-                itemHandler.extractItem(outputSlot, moved, false);
                 stack = itemHandler.getStackInSlot(outputSlot);
                 if (stack.isEmpty()) {
                     break;
@@ -437,33 +432,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
                     continue;
                 }
 
-                boolean pulled = false;
-                for (int sourceSlot = 0; sourceSlot < source.getSlots(); sourceSlot++) {
-                    ItemStack sourceStack = source.getStackInSlot(sourceSlot);
-                    if (sourceStack.isEmpty() || (!current.isEmpty() && !ItemStack.isSameItemSameComponents(current, sourceStack))) {
-                        continue;
-                    }
-
-                    ItemStack simulatedExtract = source.extractItem(sourceSlot, Math.min(sourceStack.getCount(), maxPerTick), true);
-                    if (simulatedExtract.isEmpty()) {
-                        continue;
-                    }
-
-                    ItemStack simulatedRemainder = itemHandler.insertItem(inputSlot, simulatedExtract, true);
-                    int accepted = simulatedExtract.getCount() - simulatedRemainder.getCount();
-                    if (accepted <= 0) {
-                        continue;
-                    }
-
-                    ItemStack extracted = source.extractItem(sourceSlot, accepted, false);
-                    if (!extracted.isEmpty()) {
-                        itemHandler.insertItem(inputSlot, extracted, false);
-                        pulled = true;
-                        break;
-                    }
-                }
-
-                if (pulled) {
+                if (ItemMoves.pull(source, itemHandler, inputSlot, maxPerTick) > 0) {
                     break;
                 }
             }

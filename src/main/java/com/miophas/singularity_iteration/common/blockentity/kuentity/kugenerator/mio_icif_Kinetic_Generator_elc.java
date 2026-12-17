@@ -331,13 +331,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
 
 
     /**
-     * 获取每个马达的动能产生速率
-     */
-    public static int getKineticPerMotor() {
-        return KINETIC_PER_MOTOR;
-    }
-
-    /**
      * 获取最大动能产生速率
      */
     public static int getMaxKineticGeneration() {

@@ -269,10 +269,6 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
         return maxBurnTime;
     }
 
-    public int getCurrentFuelBurning() {
-        return currentFuelBurning;
-    }
-
     public boolean isWorking() {
         return isWorking;
     }

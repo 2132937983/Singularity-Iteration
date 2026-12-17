@@ -212,11 +212,16 @@ public interface IGeneratorBuilder {
         CUSTOM          // Custom
     }
 
+    /**
+     * Run on the server by {@code AbstractGeneratorBlockEntity}: at the start of a burn and in each tick that makes energy
+     * ({@code amount} in EU; since 0.1.11.386, before that it never ran).
+     */
     @FunctionalInterface
     interface GenerationCallback {
         void onGenerate(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, long amount);
     }
 
+    /** Run on the server by {@code AbstractGeneratorBlockEntity} when it takes one fuel item (since 0.1.11.386). */
     @FunctionalInterface
     interface FuelConsumeCallback {
         void onFuelConsume(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack fuel, int burnTime);

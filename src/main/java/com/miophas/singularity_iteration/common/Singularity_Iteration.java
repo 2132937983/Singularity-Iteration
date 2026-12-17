@@ -328,9 +328,6 @@ public class Singularity_Iteration {
 
     @SubscribeEvent
     public void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
-        LOGGER.info("Server stopping, cleaning up machine registry");
-        // 清空静态机器注册表，防止内存泄漏
-        com.miophas.singularity_iteration.core.runtime.machine.MachineAPIImpl.clearRegistry();
         com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler.clearServerStates();
         com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController.clearServerStates();
     }

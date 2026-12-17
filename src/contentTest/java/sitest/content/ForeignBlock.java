@@ -55,6 +55,7 @@ final class ForeignBlock {
             boolean receives = name.startsWith("receive");
             if (m.getName().startsWith("canReceive")) return receives;
             if (m.getName().startsWith("canExtract")) return !receives;
+            if (m.getName().startsWith("getMax") && m.getReturnType() == long.class) return 1_000_000L;
             Class<?> r = m.getReturnType();
             return r == long.class ? (Object) 0L : r == int.class ? (Object) 0 : r == boolean.class ? (Object) false : null;
         });

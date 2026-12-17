@@ -137,11 +137,13 @@ public interface IKineticMachineBuilder {
         STIRLING    // Stirling rotor
     }
 
+    /** Run on the server by {@code AbstractKineticBlockEntity} when it makes kinetic energy ({@code amount} in KU; since 0.1.11.386). */
     @FunctionalInterface
     interface KineticCallback {
         void onKineticGenerate(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, long amount);
     }
 
+    /** Run on the server when a subclass of {@code AbstractKineticBlockEntity} calls {@code rotorBroke} (since 0.1.11.386). */
     @FunctionalInterface
     interface RotorBreakCallback {
         void onRotorBreak(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack rotor);

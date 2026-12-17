@@ -495,7 +495,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
         int maxDamage = turbine.getMaxDamage();
         int newDamage = turbine.getDamageValue() + amount;
         if (maxDamage > 0 && newDamage >= maxDamage) {
-            itemHandler.extractItem(TURBINE_SLOT, 1, false);
+            rotorBroke(itemHandler.extractItem(TURBINE_SLOT, 1, false));
         } else {
             turbine.setDamageValue(newDamage);
             itemHandler.setStackInSlot(TURBINE_SLOT, turbine);

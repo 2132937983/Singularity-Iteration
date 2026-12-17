@@ -412,10 +412,12 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
 
         // IC2过载逻辑：风力超过最大承受时4倍损伤
         int damage = (windStrength > rotor.getMaxWindStrength(rotorStack)) ? 4 : 1;
+        ItemStack before = rotorStack.copy();
         rotor.damageRotor(rotorStack, damage);
 
         if (rotorStack.isEmpty()) {
             itemHandler.setStackInSlot(ROTOR_SLOT, ItemStack.EMPTY);
+            rotorBroke(before);
         }
 
         setChanged();

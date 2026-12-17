@@ -309,6 +309,9 @@ protected static final int CHARGE_SLOT = 1;
         blockEntity.tickIndependentThermal(level, pos);
     }
     
+    /** It made energy in its last tick (for the start callback of the builder; not saved). */
+    private boolean generating;
+
     /**
      * Independent R12 thermal cycle from frozen public game observations.
      * The separate independent network performs all wire transfers after world
@@ -322,9 +325,12 @@ protected static final int CHARGE_SLOT = 1;
         if (burnTime <= 0 && room >= energyGenerationRate) consumeFuel();
         boolean activeThisTick = burnTime > 0;
         if (activeThisTick) {
+            long before = energyStorage.getAmount();
             energyStorage.scexGenerateEnergy(scaleOutput(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount.of(energyGenerationRate)), false);
+            com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.generated(this, energyStorage.getAmount() - before, !generating);   // 0.1.11.386
             burnTime--;
         }
+        generating = activeThisTick;
         updateActiveState(world, at, activeThisTick);
         if (previousBurn != burnTime || previousEnergy != energyStorage.getAmount()) {
             // Save burn progress without comparator/world notifications on every
@@ -515,6 +521,7 @@ protected static final int CHARGE_SLOT = 1;
                 ItemStack rest = fuelStack.copy();
                 rest.shrink(1);
                 itemHandler.setStackInSlot(FUEL_SLOT, rest.isEmpty() ? remainingItem : rest);
+                com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.fuelUsed(this, fuelStack.copyWithCount(1), burnTime);
             }
         }
     }

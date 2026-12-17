@@ -206,10 +206,12 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
         IKineticRotor rotor = getRotor();
         if (rotor == null) return;
 
+        ItemStack before = rotorStack.copy();
         rotor.damageRotor(rotorStack, 1);
 
         if (rotorStack.isEmpty()) {
             itemHandler.setStackInSlot(ROTOR_SLOT, ItemStack.EMPTY);
+            rotorBroke(before);
         }
 
         setChanged();

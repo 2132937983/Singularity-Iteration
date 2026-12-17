@@ -42,122 +42,32 @@ public class MachineAPIImpl implements IMachineAPI {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MachineAPIImpl.class);
 
-    // Global machine position registry. It is grouped by dimension ResourceKey. This prevents memory leaks from held Level references.
-    // The main mod keeps it up to date: it calls registerMachine/unregisterMachine when a machine block is placed or broken.
-    private static final Map<ResourceKey<Level>, Set<BlockPos>> machineRegistry = new ConcurrentHashMap<>();
-    
-    // Time stamp of the last cleanup, for each dimension. Thus the cleanup interval of dimension A does not affect dimension B.
-    private static final Map<ResourceKey<Level>, Long> lastCleanupTime = new ConcurrentHashMap<>();
-    private static final long CLEANUP_INTERVAL_TICKS = 12000; // Clean up one time each 10 minutes (at 20 TPS).
-
     /** Default cable tier for the client side and fallback cases. It prevents the start of the lazy API load chain. */
     private static final ICableTier DEFAULT_CABLE_TIER = com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor.LV_TIER;
 
     /**
-     * Adds a machine position to the global registry.
-     *
-     * <p><b>This method is an internal API. Add-on mods must not call it.</b>
-     * The energy network manages machine registration automatically through {@code EnergyTileLoadEvent}.
-     *
-     * @param world the world
-     * @param pos the machine position
-     * @apiNote Internal — only the energy network calls this method.
+     * The machines in the loaded chunks of {@code world} that {@code which} accepts (0.1.11.386). Read from the chunks when
+     * asked: the position registry that stood here had nobody to fill it, so every list was empty.
      */
-    public static void registerMachine(Level world, BlockPos pos) {
-        machineRegistry.computeIfAbsent(world.dimension(), k -> ConcurrentHashMap.newKeySet()).add(pos.immutable());
+    public static List<BlockPos> find(Level world, java.util.function.Predicate<BlockEntity> which) {
+        List<BlockPos> result = new ArrayList<>();
+        if (!(world instanceof net.minecraft.server.level.ServerLevel server)) return result;
+        for (var holder : server.getChunkSource().chunkMap.getChunks()) {
+            if (!(holder.getChunkIfPresentUnchecked(net.minecraft.world.level.chunk.status.ChunkStatus.FULL) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) continue;
+            for (BlockEntity be : chunk.getBlockEntities().values())
+                if (!be.isRemoved() && isMachine(be) && which.test(be)) result.add(be.getBlockPos());
+        }
+        return result;
     }
 
-    /**
-     * Removes a machine position from the global registry.
-     *
-     * <p><b>This method is an internal API. Add-on mods must not call it.</b>
-     * The energy network manages machine removal automatically through {@code EnergyTileUnloadEvent}.
-     *
-     * @param world the world
-     * @param pos the machine position
-     * @apiNote Internal — only the energy network calls this method.
-     */
-    public static void unregisterMachine(Level world, BlockPos pos) {
-        Set<BlockPos> set = machineRegistry.get(world.dimension());
-        if (set != null) {
-            set.remove(pos);
-        }
-    }
-
-    /**
-     * Removes the registry entries of an unloaded dimension.
-     */
-    public static void onDimensionUnload(Level world) {
-        machineRegistry.remove(world.dimension());
-        lastCleanupTime.remove(world.dimension());
-    }
-
-    /**
-     * Clears all machine registries. Call this method when the server stops.
-     * 
-     * <p>This method releases the memory of the static registries. This prevents memory leaks.
-     * Call it in ServerStoppingEvent or in a similar lifecycle event.
-     */
-    public static void clearRegistry() {
-        int totalSize = machineRegistry.values().stream().mapToInt(Set::size).sum();
-        machineRegistry.clear();
-        lastCleanupTime.clear();
-        LOGGER.info("Cleared machine registry ({} entries)", totalSize);
-    }
-    
-    /**
-     * Removes stale entries from time to time (positions that are registered but have no block entity).
-     * Call this method regularly from a tick event. It does the cleanup only after CLEANUP_INTERVAL_TICKS.
-     */
-    public static void cleanupStaleEntries(Level world) {
-        long currentTime = world.getGameTime();
-        long lastTime = lastCleanupTime.getOrDefault(world.dimension(), 0L);
-        if (currentTime - lastTime < CLEANUP_INTERVAL_TICKS) {
-            return; // The cleanup interval is not complete. Skip.
-        }
-        
-        lastCleanupTime.put(world.dimension(), currentTime);
-        Set<BlockPos> set = machineRegistry.get(world.dimension());
-        if (set == null || set.isEmpty()) {
-            return;
-        }
-        
-        // Collect the stale entries to remove.
-        List<BlockPos> toRemove = new ArrayList<>();
-        for (BlockPos pos : set) {
-            if (world.getBlockEntity(pos) == null) {
-                toRemove.add(pos);
-            }
-        }
-        
-        // Remove them in one operation.
-        if (!toRemove.isEmpty()) {
-            set.removeAll(toRemove);
-            LOGGER.debug("Cleaned up {} stale machine entries in dimension {}", toRemove.size(), world.dimension().location());
-        }
-    }
-
-    /**
-     * Gets all machine positions in the given world (internal method for GeneratorAPIImpl).
-     *
-     * <p>The return value is an unmodifiable snapshot copy. The caller cannot change the internal registry.
-     *
-     * @return a snapshot copy of the machine positions, or an empty set if the dimension is not registered
-     * @apiNote Internal — only GeneratorAPIImpl calls this method.
-     */
-    public static Set<BlockPos> getAllMachinePositions(Level world) {
-        Set<BlockPos> set = machineRegistry.get(world.dimension());
-        return set != null ? Set.copyOf(set) : Set.of();
+    private static boolean isMachine(BlockEntity be) {
+        return be instanceof IEnergyBlock || be instanceof IGeneratorBlock || be instanceof IProducerBlock || be instanceof IPipeBlock;
     }
 
     @Override
     public boolean isMachine(Level world, BlockPos pos) {
         if (world.isClientSide) return false;
-        BlockEntity be = world.getBlockEntity(pos);
-        return be instanceof IEnergyBlock
-            || be instanceof IGeneratorBlock
-            || be instanceof IProducerBlock
-            || be instanceof IPipeBlock;
+        return isMachine(world.getBlockEntity(pos));
     }
 
     @Override
@@ -198,38 +108,12 @@ public class MachineAPIImpl implements IMachineAPI {
 
     @Override
     public Collection<BlockPos> getMachinesByType(Level world, MachineType type) {
-        if (world.isClientSide) return Collections.emptyList();
-        List<BlockPos> result = new ArrayList<>();
-        for (BlockPos pos : getAllMachines(world)) {
-            Optional<IMachineInfo> infoOpt = getMachineInfo(world, pos);
-            if (infoOpt.isPresent() && infoOpt.get().getMachineType() == type) {
-                result.add(pos);
-            }
-        }
-        return result;
+        return find(world, be -> getMachineInfo(world, be.getBlockPos()).filter(info -> info.getMachineType() == type).isPresent());
     }
 
     @Override
     public Collection<BlockPos> getAllMachines(Level world) {
-        if (world.isClientSide) return Collections.emptyList();
-        
-        Set<BlockPos> set = machineRegistry.get(world.dimension());
-        if (set == null) return Collections.emptyList();
-        
-        List<BlockPos> snapshot = new ArrayList<>(set);
-        
-        List<BlockPos> toRemove = new ArrayList<>();
-        List<BlockPos> result = new ArrayList<>();
-        for (BlockPos pos : snapshot) {
-            BlockEntity be = world.getBlockEntity(pos);
-            if (be instanceof IEnergyBlock || be instanceof IGeneratorBlock || be instanceof IProducerBlock || be instanceof IPipeBlock) {
-                result.add(pos);
-            } else {
-                toRemove.add(pos);
-            }
-        }
-        set.removeAll(toRemove);
-        return result;
+        return find(world, be -> true);
     }
 
     @Override

@@ -138,11 +138,13 @@ public interface IHeatMachineBuilder {
 
     // ========== Callback interfaces ==========
 
+    /** Run on the server by {@code AbstractHeatBlockEntity} when it makes heat ({@code amount} in HU; since 0.1.11.386). */
     @FunctionalInterface
     interface HeatCallback {
         void onHeatGenerate(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, long amount);
     }
 
+    /** Run on the server by {@code AbstractHeatBlockEntity}, once each time the machine becomes too hot (since 0.1.11.386). */
     @FunctionalInterface
     interface OverheatCallback {
         void onOverheat(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, long currentHeat, long maxHeat);

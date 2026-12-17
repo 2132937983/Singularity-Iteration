@@ -6,7 +6,6 @@ import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
-import java.lang.reflect.Method;
 
 /**
  * Implementation of the mio_icif capability API.
@@ -913,88 +912,23 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
     }
     // ========== Kinetic storage adapter ==========
 
-    private static final class KineticCapabilityAdapter implements IKineticStorage {
-        private static final Class<?> I_KINETIC_STORAGE;
-        private static final Method M_GET_KINETIC_STORED;
-        private static final Method M_GET_MAX_KINETIC_STORED;
-        private static final Method M_RECEIVE_KINETIC;
-        private static final Method M_EXTRACT_KINETIC;
-        private static final Method M_CAN_EXTRACT_KINETIC;
-        private static final Method M_CAN_RECEIVE_KINETIC;
-        private static final Method M_GET_RPM;
-        private static final Method M_IS_OVERSPEED;
-        private static final Method M_GET_KINETIC_LOSS_PER_TICK;
-        private static final Method M_GET_MAX_RECEIVE;
-        private static final Method M_GET_MAX_EXTRACT;
-
-        static {
-            ClassLoader cl = MioIcifCapabilitiesImpl.class.getClassLoader();
-            Class<?> storage = null;
-            Method getKineticStored = null, getMaxKineticStored = null, receiveKinetic = null, extractKinetic = null;
-            Method canExtractKinetic = null, canReceiveKinetic = null, getRPM = null, isOverspeed = null, getKineticLossPerTick = null;
-            Method getMaxReceive = null, getMaxExtract = null;
-            try {
-                storage = cl.loadClass("com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage");
-                getKineticStored = storage.getMethod("getKineticStored");
-                getMaxKineticStored = storage.getMethod("getMaxKineticStored");
-                receiveKinetic = storage.getMethod("receiveKinetic", long.class, boolean.class);
-                extractKinetic = storage.getMethod("extractKinetic", long.class, boolean.class);
-                canExtractKinetic = storage.getMethod("canExtractKinetic");
-                canReceiveKinetic = storage.getMethod("canReceiveKinetic");
-                getRPM = storage.getMethod("getRPM");
-                isOverspeed = storage.getMethod("isOverspeed");
-                getKineticLossPerTick = storage.getMethod("getKineticLossPerTick");
-                getMaxReceive = storage.getMethod("getMaxReceive");
-                getMaxExtract = storage.getMethod("getMaxExtract");
-            } catch (Throwable ignored) {
-                storage = null;
-            }
-            I_KINETIC_STORAGE = storage;
-            M_GET_KINETIC_STORED = getKineticStored;
-            M_GET_MAX_KINETIC_STORED = getMaxKineticStored;
-            M_RECEIVE_KINETIC = receiveKinetic;
-            M_EXTRACT_KINETIC = extractKinetic;
-            M_CAN_EXTRACT_KINETIC = canExtractKinetic;
-            M_CAN_RECEIVE_KINETIC = canReceiveKinetic;
-            M_GET_RPM = getRPM;
-            M_IS_OVERSPEED = isOverspeed;
-            M_GET_KINETIC_LOSS_PER_TICK = getKineticLossPerTick;
-            M_GET_MAX_RECEIVE = getMaxReceive;
-            M_GET_MAX_EXTRACT = getMaxExtract;
-        }
-
+    /** 0.1.11.386: direct calls; the reflection it used before turned every failure of the storage into 0. */
+    private record KineticCapabilityAdapter(com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage target) implements IKineticStorage {
         static IKineticStorage wrap(Object target) {
-            if (I_KINETIC_STORAGE == null || !I_KINETIC_STORAGE.isInstance(target)) return null;
-            return new KineticCapabilityAdapter(target);
+            if (target instanceof IKineticStorage capability) return capability;
+            return target instanceof com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage storage ? new KineticCapabilityAdapter(storage) : null;
         }
 
-        private final Object target;
-
-        private KineticCapabilityAdapter(Object target) { this.target = target; }
-
-        private long invokeLong(Method m, Object... args) {
-            try { Object v = m.invoke(target, args); return v instanceof Number n ? n.longValue() : 0; }
-            catch (Throwable t) { return 0; }
-        }
-        private int invokeInt(Method m, Object... args) {
-            try { Object v = m.invoke(target, args); return v instanceof Number n ? n.intValue() : 0; }
-            catch (Throwable t) { return 0; }
-        }
-        private boolean invokeBool(Method m, Object... args) {
-            try { Object v = m.invoke(target, args); return v instanceof Boolean b ? b : false; }
-            catch (Throwable t) { return false; }
-        }
-
-        @Override public long getKineticStored() { return invokeLong(M_GET_KINETIC_STORED); }
-        @Override public long getMaxKineticStored() { return invokeLong(M_GET_MAX_KINETIC_STORED); }
-        @Override public long receiveKinetic(long maxReceive, boolean simulate) { return invokeLong(M_RECEIVE_KINETIC, maxReceive, simulate); }
-        @Override public long extractKinetic(long maxExtract, boolean simulate) { return invokeLong(M_EXTRACT_KINETIC, maxExtract, simulate); }
-        @Override public boolean canExtractKinetic() { return invokeBool(M_CAN_EXTRACT_KINETIC); }
-        @Override public boolean canReceiveKinetic() { return invokeBool(M_CAN_RECEIVE_KINETIC); }
-        @Override public int getRPM() { return invokeInt(M_GET_RPM); }
-        @Override public boolean isOverspeed() { return invokeBool(M_IS_OVERSPEED); }
-        @Override public long getKineticLossPerTick() { return invokeLong(M_GET_KINETIC_LOSS_PER_TICK); }
-        @Override public long getMaxReceive() { return invokeLong(M_GET_MAX_RECEIVE); }
-        @Override public long getMaxExtract() { return invokeLong(M_GET_MAX_EXTRACT); }
+        @Override public long getKineticStored() { return target.getKineticStored(); }
+        @Override public long getMaxKineticStored() { return target.getMaxKineticStored(); }
+        @Override public long receiveKinetic(long maxReceive, boolean simulate) { return target.receiveKinetic(maxReceive, simulate); }
+        @Override public long extractKinetic(long maxExtract, boolean simulate) { return target.extractKinetic(maxExtract, simulate); }
+        @Override public boolean canExtractKinetic() { return target.canExtractKinetic(); }
+        @Override public boolean canReceiveKinetic() { return target.canReceiveKinetic(); }
+        @Override public int getRPM() { return target.getRPM(); }
+        @Override public boolean isOverspeed() { return target.isOverspeed(); }
+        @Override public long getKineticLossPerTick() { return target.getKineticLossPerTick(); }
+        @Override public long getMaxReceive() { return target.getMaxReceive(); }
+        @Override public long getMaxExtract() { return target.getMaxExtract(); }
     }
 }

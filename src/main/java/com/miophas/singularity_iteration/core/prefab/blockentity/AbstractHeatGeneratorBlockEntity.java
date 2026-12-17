@@ -172,6 +172,8 @@ protected static final int FUEL_SLOT = 0;
             }
         }
         
+        blockEntity.checkOverheat();
+
         // Apply heat loss
     blockEntity.applyHeatLoss();
         

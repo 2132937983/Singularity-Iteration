@@ -187,7 +187,8 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
         if (level == null) return;
 
         long remainingKinetic = kineticGenerationRate;
-        int myRPM = kineticStorage.getRPM();
+        // 0.1.11.386: a generator without a buffer has no RPM of its own (always 0), so it never gave anything away
+        int myRPM = kineticStorage.getMaxKineticStored() <= 0 ? Integer.MAX_VALUE : kineticStorage.getRPM();
 
         Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
         BlockPos frontPos = worldPosition.relative(facing);
@@ -236,8 +237,9 @@ public abstract class AbstractKineticGeneratorBlockEntity extends AbstractKineti
                 }
             }
         }
+        com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.turned(this, kineticGenerationRate - remainingKinetic);   // 0.1.11.386
     }
-    
+
     /**
      * Checks if the generator burns fuel now.
      */

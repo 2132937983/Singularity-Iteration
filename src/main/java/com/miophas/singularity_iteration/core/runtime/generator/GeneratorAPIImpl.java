@@ -24,35 +24,6 @@ import java.util.*;
 @Deprecated(since = "0.1.7.14")
 public class GeneratorAPIImpl implements IGeneratorAPI {
 
-    /**
-     * Registers a generator position in the global registry.
-     * The main mod must call this when a generator block is placed.
-     * @deprecated Use {@link MachineAPIImpl#registerMachine(Level, BlockPos)}
-     */
-    @Deprecated(since = "0.1.7.14")
-    public static void registerGenerator(Level world, BlockPos pos) {
-        MachineAPIImpl.registerMachine(world, pos);
-    }
-
-    /**
-     * Removes a generator position from the global registry.
-     * The main mod must call this when a generator block is broken.
-     * @deprecated Use {@link MachineAPIImpl#unregisterMachine(Level, BlockPos)}
-     */
-    @Deprecated(since = "0.1.7.14")
-    public static void unregisterGenerator(Level world, BlockPos pos) {
-        MachineAPIImpl.unregisterMachine(world, pos);
-    }
-
-    /**
-     * Removes registry entries of unloaded dimensions.
-     * @deprecated Use {@link MachineAPIImpl#onDimensionUnload(Level)}
-     */
-    @Deprecated(since = "0.1.7.14")
-    public static void onDimensionUnload(Level world) {
-        MachineAPIImpl.onDimensionUnload(world);
-    }
-
     @Override
     @Deprecated(since = "0.1.7.14")
     public <T extends BlockEntity> void registerGeneratorType(String id, BlockEntityType<T> type) {
@@ -84,24 +55,14 @@ public class GeneratorAPIImpl implements IGeneratorAPI {
     @Override
     @Deprecated(since = "0.1.7.14")
     public Collection<BlockPos> getAllGenerators(Level world) {
-        if (world.isClientSide) return Collections.emptyList();
-        Set<BlockPos> allMachines = MachineAPIImpl.getAllMachinePositions(world);
-        if (allMachines == null) return Collections.emptyList();
-
-        List<BlockPos> result = new ArrayList<>();
-        for (BlockPos pos : allMachines) {
-            if (world.getBlockEntity(pos) instanceof IGeneratorBlock) {
-                result.add(pos);
-            }
-        }
-        return result;
+        return MachineAPIImpl.find(world, IGeneratorBlock.class::isInstance);
     }
 
     @Override
     @Deprecated(since = "0.1.7.14")
     public Collection<BlockPos> getGeneratorsByType(Level world, String typeId) {
-        if (world.isClientSide) return Collections.emptyList();
-        return getAllGenerators(world);
+        // 0.1.11.386: the type counts (it returned every generator)
+        return MachineAPIImpl.find(world, be -> be instanceof IGeneratorBlock g && g.getGeneratorTypeId().equals(typeId));
     }
 
     @Override

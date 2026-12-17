@@ -126,8 +126,20 @@ public class AbstractKineticBlockEntity extends BlockEntity implements MenuProvi
     @Override
     public long generateKineticInternal(long amount, boolean simulate) {
         long generated = kineticStorage.generateKineticInternal(amount, simulate);
-        if (!simulate && generated > 0) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (!simulate && generated > 0) {
+            com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+            com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.turned(this, generated);   // 0.1.11.386
+        }
         return generated;
+    }
+
+    /**
+     * 0.1.11.386: a subclass with a rotor calls this when the rotor breaks; it runs the builder's {@code onRotorBreak}.
+     * <p><b>ZH:</b> 带转子的子类在转子损坏时调用本方法，它会触发构建器的 {@code onRotorBreak}。
+     * <p><b>JA:</b> ローターを持つサブクラスは、ローターが壊れたときに呼ぶ。ビルダーの {@code onRotorBreak} を実行する。
+     */
+    protected final void rotorBroke(net.minecraft.world.item.ItemStack rotor) {
+        com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.rotorBroke(this, rotor);
     }
     
     public static void tick(Level level, BlockPos pos, BlockState state, AbstractKineticBlockEntity blockEntity) {

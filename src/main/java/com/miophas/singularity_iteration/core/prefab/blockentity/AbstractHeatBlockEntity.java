@@ -211,8 +211,20 @@ public class AbstractHeatBlockEntity extends BlockEntity implements MenuProvider
     @Override
     public long generateHeatInternal(long amount, boolean simulate) {
         long generated = heatStorage.generateHeatInternal(amount, simulate);
-        if (!simulate && generated > 0) com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+        if (!simulate && generated > 0) {
+            com.miophas.singularity_iteration.core.runtime.TickMarks.saved(this);
+            com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.heated(this, generated);   // 0.1.11.386
+        }
         return generated;
+    }
+
+    private boolean wasOverheated;
+
+    /** 0.1.11.386: runs the builder's overheat callback once, when the machine becomes too hot. */
+    final void checkOverheat() {
+        boolean hot = isOverheated();
+        if (hot && !wasOverheated) com.miophas.singularity_iteration.core.runtime.machine.builder.MachineEvents.overheated(this, getHeatStored(), getMaxHeatStored());
+        wasOverheated = hot;
     }
 
     private final LitLamp lamp = new LitLamp();
@@ -504,6 +516,7 @@ public class AbstractHeatBlockEntity extends BlockEntity implements MenuProvider
         }
 
         blockEntity.recalculateUpgradeStats();
+        blockEntity.checkOverheat();
 
         long loss = blockEntity.heatStorage.applyHeatLoss();
         if (loss > 0) {

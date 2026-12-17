@@ -1212,6 +1212,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
 
             IMachineBuilderAPI.MachineConfiguration config = getConfiguration();
 
+            MachineEvents.register(entityType, new MachineEvents(onGenerationStart, onGenerate, onFuelConsume, null, null, null, null));   // 0.1.11.386
             return new MachineDefinitionImpl(
                 name, modId, translationKey, entityType, properties, config
             );
@@ -1473,6 +1474,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
 
             IMachineBuilderAPI.MachineConfiguration config = getConfiguration();
 
+            MachineEvents.register(entityType, new MachineEvents(null, null, null, onHeatGenerate, onOverheat, null, null));   // 0.1.11.386
             return new MachineDefinitionImpl(
                 name, modId, translationKey, entityType, properties, config
             );
@@ -1711,6 +1713,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
 
             IMachineBuilderAPI.MachineConfiguration config = getConfiguration();
 
+            MachineEvents.register(entityType, new MachineEvents(null, null, null, null, null, onKineticGenerate, onRotorBreak));   // 0.1.11.386
             return new MachineDefinitionImpl(
                 name, modId, translationKey, entityType, properties, config
             );

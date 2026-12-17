@@ -47,7 +47,7 @@ public class mio_icif_gui_fluid_regulator_elc extends mio_icif_screen<FluidRegul
         int relX = (int) mouseX - leftPos;
         int relY = (int) mouseY - topPos;
 
-        BlockPos pos = menu.getBlockPos();
+        BlockPos pos = menu.blockPos;
         if (pos == null) return super.mouseClicked(mouseX, mouseY, button);
 
         if (relX >= 102 && relY >= 68 && relX <= 110 && relY <= 76) {
@@ -97,17 +97,17 @@ public class mio_icif_gui_fluid_regulator_elc extends mio_icif_screen<FluidRegul
     }
 
     private void applyFlowRateChange(int delta) {
-        int current = menu.getOutputmb();
+        int current = menu.outputmb.get();
         int newValue = Math.max(0, Math.min(1000, current + delta));
-        menu.setSyncData(5, newValue);
+        menu.outputmb.show(newValue);
     }
 
     private void applyModeChange(int event) {
-        int currentMode = menu.getMode();
+        int currentMode = menu.mode.get();
         if (event == 1001 && currentMode == 0) {
-            menu.setSyncData(6, 1);
+            menu.mode.show(1);
         } else if (event == 1002 && currentMode == 1) {
-            menu.setSyncData(6, 0);
+            menu.mode.show(0);
         }
     }
 
@@ -118,19 +118,19 @@ public class mio_icif_gui_fluid_regulator_elc extends mio_icif_screen<FluidRegul
         guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
 
         // 渲染流体槽 - 固定渲染背景和刻度，有流体时渲染流体
-        int fluidAmount = menu.getFluidAmount();
-        int fluidCapacity = menu.getFluidCapacity();
-        int fluidId = menu.getFluidId();
-        if (fluidAmount > 0 && fluidCapacity > 0 && fluidId >= 0) {
-            FluidStack displayFluid = new FluidStack(BuiltInRegistries.FLUID.byId(fluidId), fluidAmount);
+        int fluidAmount = menu.fluid.amount();
+        int fluidCapacity = menu.fluid.capacity();
+        FluidStack held = menu.fluid.fluid();
+        if (fluidAmount > 0 && fluidCapacity > 0 && !held.isEmpty()) {
+            FluidStack displayFluid = held;
             drawFluidTank(guiGraphics, x + TANK_X, y + TANK_Y, displayFluid, fluidAmount, fluidCapacity);
         } else {
             drawFluidTank(guiGraphics, x + TANK_X, y + TANK_Y, null, 0, fluidCapacity);
         }
 
         // 渲染闪电能量图标
-        int energy = menu.getEnergy();
-        int maxEnergy = menu.getMaxEnergy();
+        int energy = menu.energy.get();
+        int maxEnergy = menu.maxEnergy.get();
         drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, energy, maxEnergy);
     }
 
@@ -139,8 +139,8 @@ public class mio_icif_gui_fluid_regulator_elc extends mio_icif_screen<FluidRegul
         drawTitle(guiGraphics);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0x404040, false);
 
-        int outputmb = menu.getOutputmb();
-        int mode = menu.getMode();
+        int outputmb = menu.outputmb.get();
+        int mode = menu.mode.get();
 
         guiGraphics.drawString(this.font, outputmb + " mB", 105, 57, 0x2A2E33, false);
         guiGraphics.drawString(this.font, mode == 0 ? "秒" : "tick", 145, 57, 0x2A2E33, false);
@@ -155,17 +155,17 @@ public class mio_icif_gui_fluid_regulator_elc extends mio_icif_screen<FluidRegul
 
         if (relX >= TANK_X && relX <= TANK_X + FLUID_TANK_BG_WIDTH &&
             relY >= TANK_Y && relY <= TANK_Y + FLUID_TANK_BG_HEIGHT) {
-            int amount = menu.getFluidAmount();
-            int capacity = menu.getFluidCapacity();
+            int amount = menu.fluid.amount();
+            int capacity = menu.fluid.capacity();
             String tooltip;
             if (amount <= 0) {
                 tooltip = "空";
             } else {
-                int fluidId = menu.getFluidId();
-                if (fluidId < 0) {
+                FluidStack held = menu.fluid.fluid();
+                if (held.isEmpty()) {
                     tooltip = amount + "/" + capacity + " mB";
                 } else {
-                    FluidStack fluid = new FluidStack(BuiltInRegistries.FLUID.byId(fluidId), amount);
+                    FluidStack fluid = held;
                     tooltip = fluid.getHoverName().getString() + ": " + amount + "/" + capacity + " mB";
                 }
             }
@@ -175,7 +175,7 @@ public class mio_icif_gui_fluid_regulator_elc extends mio_icif_screen<FluidRegul
         if (relX >= LIGHTNING_X && relX <= LIGHTNING_X + LIGHTNING_WIDTH &&
             relY >= LIGHTNING_Y && relY <= LIGHTNING_Y + LIGHTNING_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal(menu.getEnergy() + "/" + menu.getMaxEnergy() + " EU"),
+                Component.literal(menu.energy.get() + "/" + menu.maxEnergy.get() + " EU"),
                 mouseX, mouseY);
         }
     }

@@ -165,8 +165,17 @@ public final class ScreenFormatGameTests {
     /** What every getter of the menu says ({@code getStatus} and a value named {@code status} are the same thing). */
     private static CompoundTag values(AbstractContainerMenu menu) {
         Map<String, String> found = new TreeMap<>();
-        for (var f : menu.getClass().getFields()) if (f.getType() == MachineMenu.Value.class) try {
-            found.put(f.getName(), "" + ((MachineMenu.Value) f.get(menu)).get());
+        for (var f : menu.getClass().getFields()) try {
+            switch (f.get(menu)) {
+                case MachineMenu.Value value -> found.put(f.getName(), "" + value.get());
+                case MachineMenu.Wide wide -> found.put(f.getName(), "" + wide.get());
+                case MachineMenu.Tank tank -> {
+                    found.put(f.getName() + "Amount", "" + tank.amount());
+                    found.put(f.getName() + "Capacity", "" + tank.capacity());
+                    found.put(f.getName(), "" + tank.fluid());
+                }
+                case null, default -> { }
+            }
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }

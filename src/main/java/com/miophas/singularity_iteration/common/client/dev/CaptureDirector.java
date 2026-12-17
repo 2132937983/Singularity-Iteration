@@ -2373,8 +2373,7 @@ public final class CaptureDirector {
         }
         server(0, sp -> {
             if (sp.serverLevel().getBlockEntity(at) instanceof com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer mt) {
-                var d = mt.getContainerData();
-                Singularity_Iteration.LOGGER.warn("[mt] progress={} working={} recipeEU={} euPerTick={} in={} out={}", d.get(0), d.get(2), d.get(5), d.get(6),
+                Singularity_Iteration.LOGGER.warn("[mt] progress={} working={} recipeEU={} euPerTick={} in={} out={}", mt.getRecipePercent(), mt.isWorking(), mt.getRecipeEU(), mt.getLastEnergyPerTick(),
                     mt.getItemHandler().getStackInSlot(0), mt.getItemHandler().getStackInSlot(1));
             }
         });

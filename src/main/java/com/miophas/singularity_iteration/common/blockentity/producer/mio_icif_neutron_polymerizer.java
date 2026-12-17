@@ -277,36 +277,6 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     @org.jetbrains.annotations.Nullable public net.minecraft.world.item.Item getTarget() { return target; }
     public int getRadiationRadius() { return radiating ? radiationRadius : -1; }
 
-    /** Menu data (see the screen): progress, total, working, energy, ramp, stage, radiation, target, draw, speed. */
-    public net.minecraft.world.inventory.ContainerData getContainerData() {
-        return new net.minecraft.world.inventory.ContainerData() {
-            @Override public int getCount() { return DATA_COUNT; }
-            @Override public void set(int i, int v) { }
-            @Override public int get(int i) {
-                var job = job();
-                int[] start = new int[1];
-                int stage = job.isEmpty() ? 0 : stageAt(job, jobProgress, start);
-                return switch (i) {
-                    case 0 -> (int) Math.floor(jobProgress);
-                    case 1 -> job.isEmpty() ? 0 : com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.totalTicks(job);
-                    case 2 -> isWorking ? 1 : 0;
-                    case 3 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getAmount());
-                    case 4 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getCapacity());
-                    case 5 -> Math.round(ramp * 1000);
-                    case 6 -> stage;
-                    case 7 -> job.size();
-                    case 8 -> isWorking ? (int) Math.min(Integer.MAX_VALUE, getEffectiveEnergyPerTick()) : 0;
-                    case 9 -> getRadiationRadius();
-                    case 10 -> target == null ? -1 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(target);
-                    case 11 -> start[0];
-                    case 12 -> Math.round(getProgressPerTick() * speedFactor() * 1000);
-                    default -> 0;
-                };
-            }
-        };
-    }
-
-    public static final int DATA_COUNT = 13;
 
     @Override
     protected void state(StateIO s) {
@@ -352,5 +322,18 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     @Override
     protected double exactProgressPerTick() {
         return Math.max(1, getProgressPerTick());
+    }
+
+    // ---- what the screen shows ----
+
+    /** The ticks of the whole job, 0 without one. */
+    public int getJobTicks() { return job().isEmpty() ? 0 : com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain.totalTicks(job()); }
+    /** The stage of the job at work. */
+    public int getStage() { return job().isEmpty() ? 0 : stageAt(job(), jobProgress, null); }
+    /** The tick of the job that stage starts at. */
+    public int getStageStart() {
+        int[] start = new int[1];
+        if (!job().isEmpty()) stageAt(job(), jobProgress, start);
+        return start[0];
     }
 }

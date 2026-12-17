@@ -1,124 +1,24 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
-import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_blast_furnace_elc;
-import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
+import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-@SuppressWarnings("null")
-public class BlastFurnaceElcMenu extends mio_icif_machine_menu {
+/** The electric blast furnace. */
+public class BlastFurnaceElcMenu extends ElectricMenu<mio_icif_blast_furnace_elc> {
 
-    public static final int SLOT_COUNT = 7;
+    public final Value progress = progress(), maxProgress = maxProgress();
 
-    private static final int INPUT_X = 55;
-    private static final int INPUT_Y = 35;
-    private static final int BATTERY_X = 17;
-    private static final int BATTERY_Y = 58;
-    private static final int OUTPUT_X = 115;
-    private static final int OUTPUT_Y = 35;
-    private static final int UPGRADE_X = 152;
-    private static final int[] UPGRADE_Y = {8, 26, 44, 62};
+    public BlastFurnaceElcMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
-    private final ContainerLevelAccess access;
-    public final mio_icif_blast_furnace_elc blockEntity;
-
-    public BlastFurnaceElcMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, null);
+    public BlastFurnaceElcMenu(int id, Inventory inventory, @Nullable mio_icif_blast_furnace_elc machine) {
+        super(mio_icif_menus.BLAST_FURNACE_ELC_MENU_TYPE.get(), id, inventory, machine, 7);
+        input(0, 55, 35);
+        battery(2, 17, 58);
+        output(1, 115, 35);
+        upgrades(3, 4);
+        player(inventory, 84, 142);
     }
-
-    public BlastFurnaceElcMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_blast_furnace_elc blockEntity) {
-        super(mio_icif_menus.BLAST_FURNACE_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT,
-            playerInventory,
-            blockEntity != null ? (IItemHandler) blockEntity.getItemHandler() : null,
-            null, 5, blockEntity);
-
-        this.access = ContainerLevelAccess.create(playerInventory.player.level(),
-            blockEntity != null ? blockEntity.getBlockPos() : playerInventory.player.blockPosition());
-        this.blockEntity = blockEntity;
-
-        registerMachineMoveRules();
-    }
-
-    private ISlotLayout getSlotLayout() {
-        return blockEntity != null ? blockEntity.getSlotLayout() : mio_icif_blast_furnace_elc.getOrCreateLayout();
-    }
-
-    @Override
-    protected void addMachineSlots() {
-        ISlotLayout layout = getSlotLayout();
-        int inputSlot = layout.getInputSlots()[0];
-        int batterySlot = layout.getBatterySlots()[0];
-        int[] outputSlots = layout.getOutputSlots();
-        int[] upgradeSlots = layout.getUpgradeSlots();
-
-        addInputSlot(inputSlot, INPUT_X, INPUT_Y);
-        addBatterySlot(batterySlot, BATTERY_X, BATTERY_Y);
-        addOutputSlot(outputSlots[0], OUTPUT_X, OUTPUT_Y);
-        for (int i = 0; i < upgradeSlots.length; i++) {
-            addUpgradeSlot(upgradeSlots[i], UPGRADE_X, UPGRADE_Y[i]);
-        }
-    }
-
-    @Override
-    protected int getInputSlotStart() {
-        return getSlotLayout().getInputSlots()[0];
-    }
-
-    @Override
-    protected int getInputSlotCount() {
-        return getSlotLayout().getInputCount();
-    }
-
-    @Override
-    protected int getOutputSlotStart() {
-        return getSlotLayout().getOutputSlots()[0];
-    }
-
-    @Override
-    protected int getOutputSlotCount() {
-        return getSlotLayout().getOutputCount();
-    }
-
-    @Override
-    protected int getBatterySlotIndex() {
-        return getSlotLayout().getBatterySlots()[0];
-    }
-
-    @Override
-    protected boolean isValidInput(ItemStack stack) {
-        if (blockEntity != null) {
-            return blockEntity.isItemValidForSlot(getSlotLayout().getInputSlots()[0], stack);
-        }
-        return true;
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return this.access.evaluate((level, pos) ->
-            com.miophas.singularity_iteration.common.machine.StandardMachineBlock.is(level.getBlockState(pos), com.miophas.singularity_iteration.common.machine.StandardMachines.BLAST_FURNACE)   // 0.1.11.376
-                && player.distanceToSqr((double) pos.getX() + 0.5, (double) pos.getY() + 0.5, (double) pos.getZ() + 0.5) <= 64.0,
-            true);
-    }
-
-    @Override
-    public void broadcastChanges() {
-        if (blockEntity != null) {
-            this.setSyncData(0, blockEntity.getProgress());
-            this.setSyncData(1, blockEntity.getMaxProgress());
-            this.setSyncData(2, blockEntity.isWorking() ? 1 : 0);
-            int energy = (int) blockEntity.getEnergyStorage().getAmount();
-            int maxEnergy = (int) blockEntity.getEnergyStorage().getCapacity();
-            this.setSyncData(3, energy);
-            this.setSyncData(4, maxEnergy);
-        }
-        // 0.1.11.369: send after the values are written, so the screen gets this tick's values, not last tick's.
-        super.broadcastChanges();
-    }
-
 }

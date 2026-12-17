@@ -15,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -122,35 +121,6 @@ private int lastWaterInput = 0;   // mB/t
     private int lastSteamOutput = 0;  // mB/t
     private long lastHeatInput = 0;
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> waterTank.getFluidAmount();
-                case 1 -> waterTank.getCapacity();
-                case 2 -> calcification;
-                case 3 -> MAX_CALCIFICATION;
-                case 4 -> (int) Math.min(lastHeatInput, Integer.MAX_VALUE);
-                case 5 -> Math.round(systemHeat * 10.0F);
-                case 6 -> pressure;
-                case 7 -> inputMB;
-                case 8 -> outputMB;
-                case 9 -> gaugeHeatScaled(76);
-                case 10 -> gaugeCalcificationScaled(58);
-                case 11 -> outputFluid.ordinal();   // 0.1.11.16: what leaves (the mimic screen)
-                // 水槽实际流体（原版 IC2 的 TankGauge 会显示罐内真实流体，而不是固定用水材质）
-                case 12 -> waterTank.isEmpty() ? 0
-                    : net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(waterTank.getFluid().getFluid());
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() { return 13; }
-    };
 
     public mio_icif_steam_generator(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.STEAM_GENERATOR_ENTITY_TYPE.get());
@@ -687,7 +657,6 @@ tick 将内部蒸汽槽的蒸汽推送给相邻容器
     /** 合并后的流体端口（水槽只进 / 蒸汽槽只出），供右击容器交互使用。 */
     public IFluidHandler getCombinedFluidHandler() { return combinedFluidHandler; }
     public ItemStackHandler getItemHandler() { return itemHandler; }
-    public ContainerData getContainerData() { return containerData; }
     public int getCalcification() { return calcification; }
     public int getOutputTypeOrdinal() { return outputFluid.ordinal(); }
     public int getMaxCalcification() { return MAX_CALCIFICATION; }

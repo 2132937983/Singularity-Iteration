@@ -49,8 +49,8 @@ public class mio_icif_gui_matron_elc extends mio_icif_screen<com.miophas.singula
         com.miophas.singularity_iteration.common.menu.producer.MatronElcMenu menu = this.menu;
         if (menu != null) {
             // 绘制液体（根据液体含量从左往右填充）
-            int fluidAmount = menu.getFluidAmount();
-            int maxFluid = menu.getMaxFluid();
+            int fluidAmount = menu.water.amount();
+            int maxFluid = menu.water.capacity();
             if (fluidAmount > 0 && maxFluid > 0) {
                 int fluidWidth = (fluidAmount * FLUID_WIDTH) / maxFluid;
                 if (fluidWidth > 0) {
@@ -61,9 +61,9 @@ public class mio_icif_gui_matron_elc extends mio_icif_screen<com.miophas.singula
             }
 
             // 使用基类标准闪电标志渲染
-            int weedWidth = Math.min(FLUID_WIDTH, menu.getWeedExAmount() * FLUID_WIDTH / 2000);
+            int weedWidth = Math.min(FLUID_WIDTH, menu.weedExAmount.get() * FLUID_WIDTH / 2000);
             guiGraphics.fill(x + FLUID_X, y + FLUID_Y + 13, x + FLUID_X + weedWidth, y + FLUID_Y + 24, 0xFF074F14);
-            drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.getEnergy(), menu.getMaxEnergy());
+            drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.energy.get(), menu.maxEnergy.get());
         }
     }
 
@@ -82,17 +82,17 @@ public class mio_icif_gui_matron_elc extends mio_icif_screen<com.miophas.singula
         // 检查鼠标是否在液体区域
         if (relativeMouseX >= FLUID_X && relativeMouseX < FLUID_X + FLUID_WIDTH &&
             relativeMouseY >= FLUID_Y && relativeMouseY < FLUID_Y + FLUID_HEIGHT) {
-            Component tooltip = Component.translatable("gui.mio_icif.matron.fluid_tooltip", menu.getFluidAmount(), menu.getMaxFluid());
+            Component tooltip = Component.translatable("gui.mio_icif.matron.fluid_tooltip", menu.water.amount(), menu.water.capacity());
             guiGraphics.renderTooltip(this.font, tooltip, relativeMouseX, relativeMouseY);
         }
 
         if (relativeMouseX >= FLUID_X && relativeMouseX < FLUID_X + FLUID_WIDTH
                 && relativeMouseY >= FLUID_Y + 13 && relativeMouseY < FLUID_Y + 24) {
-            guiGraphics.renderTooltip(font, Component.translatable("gui.mio_icif.matron.weedex_tooltip", menu.getWeedExAmount()), relativeMouseX, relativeMouseY);
+            guiGraphics.renderTooltip(font, Component.translatable("gui.mio_icif.matron.weedex_tooltip", menu.weedExAmount.get()), relativeMouseX, relativeMouseY);
         }
         // 检查鼠标是否在闪电标志区域
         if (isHovering(mouseX, mouseY, guiLeft + LIGHTNING_X, guiTop + LIGHTNING_Y, LIGHTNING_WIDTH, LIGHTNING_HEIGHT)) {
-            renderEnergyTooltip(guiGraphics, relativeMouseX, relativeMouseY, menu.getEnergy(), menu.getMaxEnergy());
+            renderEnergyTooltip(guiGraphics, relativeMouseX, relativeMouseY, menu.energy.get(), menu.maxEnergy.get());
         }
     }
 

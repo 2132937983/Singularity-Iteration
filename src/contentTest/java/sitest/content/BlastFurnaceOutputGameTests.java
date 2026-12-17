@@ -34,7 +34,9 @@ public final class BlastFurnaceOutputGameTests {
         furnace.getAirTank().fill(new FluidStack(mio_icif_fluids.AIR.get(), 100_000), IFluidHandler.FluidAction.EXECUTE);
         ItemStack input = recipe.getIngredient().getItems()[0].copyWithCount(recipe.getIngredientCount());
         furnace.getItemHandler().setStackInSlot(mio_icif_blast_furnace_advanced.INPUT_SLOT, input);
-        furnace.getContainerData().set(2, recipe.getDuration() - 1);
+        var saved = furnace.saveWithoutMetadata(h.getLevel().registryAccess());
+        saved.putInt("progress", recipe.getDuration() - 1);
+        furnace.loadWithComponents(saved, h.getLevel().registryAccess());
         return furnace;
     }
 

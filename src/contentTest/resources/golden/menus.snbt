@@ -2120,22 +2120,13 @@
       burnProgress: "0",
       burnTime: "1",
       dockedUpgradeSlots: "0",
-      energy: "10000",
-      energyProgressPixels: "0",
+      fuel: "123 minecraft:water",
       fuelAmount: "123",
       fuelCapacity: "10000",
       hasUpgradeHint: "0",
-      maxBurnTime: "1",
-      maxEnergy: "0",
       maxHeatOutput: "0",
-      maxProgress: "1",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "1",
-      progressPixels: "24",
-      transmitHeat: "0",
-      working: "0"
+      transmitHeat: "0"
     }
   },
   "hugenerator/block_heat_generator_elc": {
@@ -2144,7 +2135,7 @@
       redstone: "0"
     },
     slots: [
-      "8,62 machine 0 takes redstone*1 +65",
+      "8,62 machine 0 takes redstone +65",
       "44,27 machine 1 takes  +1",
       "62,27 machine 2 takes  +1",
       "80,27 machine 3 takes  +1",
@@ -2165,19 +2156,10 @@
       coilCount: "10",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
-      heat: "3",
       maxEnergy: "10000",
-      maxHeat: "100",
       maxHeatEmittedPerTick: "100",
-      maxProgress: "3",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "1",
-      progressPixels: "8",
-      temperature: "40",
       transmitHeat: "0",
       working: "1"
     }
@@ -2341,28 +2323,19 @@
     type: "mio_icif:solid_heat_generator_menu",
     values: {
       burnProgress: "0",
-      burnTime: "1",
       dockedUpgradeSlots: "0",
-      energy: "0",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
-      maxBurnTime: "1",
-      maxEnergy: "0",
-      maxProgress: "1",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "1",
-      progressPixels: "24",
       working: "1"
     }
   },
   "kugenerator/block_kinetic_generator_elc": {
     moves: {
-      own: "{0=13, 1=1}"
+      own: "{0=65, 1=1}",
+      redstone: "0"
     },
     slots: [
-      "8,62 machine 0 takes  +13",
+      "8,62 machine 0 takes redstone +65",
       "44,27 machine 1 takes  +1",
       "62,27 machine 2 takes  +1",
       "80,27 machine 3 takes  +1",
@@ -2382,18 +2355,11 @@
     values: {
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
       kineticGeneration: "0",
       maxEnergy: "40000",
       maxKineticGeneration: "0",
-      maxProgress: "3",
-      motorCount: "0",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "1",
-      progressPixels: "8",
       working: "1"
     }
   },
@@ -2845,20 +2811,13 @@
       airAmount: "123",
       airCapacity: "8000",
       dockedUpgradeSlots: "2",
-      energy: "6001",
-      energyProgressPixels: "1414",
       hasUpgradeHint: "1",
       heat: "3",
       hot: "0",
-      maxEnergy: "123",
       maxHeat: "50000",
       maxProgress: "6001",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "1",
-      progressPixels: "0",
-      working: "1"
+      progress: "1"
     }
   },
   "producer/block_blast_furnace_advanced": {
@@ -2885,20 +2844,13 @@
       airAmount: "123",
       airCapacity: "8000",
       dockedUpgradeSlots: "2",
-      energy: "6000",
-      energyProgressPixels: "1414",
       hasUpgradeHint: "1",
       heat: "3",
       hot: "0",
-      maxEnergy: "123",
       maxHeat: "50000",
       maxProgress: "6000",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "1",
-      progressPixels: "0",
-      working: "1"
+      progress: "1"
     }
   },
   "producer/block_blast_furnace_elc": {
@@ -2925,15 +2877,11 @@
     values: {
       dockedUpgradeSlots: "4",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "1",
       maxEnergy: "320000",
       maxProgress: "40",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
       progress: "1",
-      progressPixels: "0",
       working: "1"
     }
   },
@@ -3192,7 +3140,7 @@
       "95,18 machine 3 takes  +1",
       "138,18 machine 4 takes bucket +1",
       "138,44 machine 5 takes nothing",
-      "10,58 machine 6 takes redstone*1 +65",
+      "10,58 machine 6 takes redstone +65",
       "-21,8 machine 7 takes  +9",
       "8,162 player 9",
       "8,180 player 18",
@@ -3204,15 +3152,10 @@
       distilledAmount: "0",
       dockedUpgradeSlots: "1",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "1",
       maxEnergy: "10000",
-      maxProgress: "3",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
       progress: "3",
-      progressPixels: "24",
       steamAmount: "0",
       working: "0"
     }
@@ -3233,15 +3176,9 @@
     values: {
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
       maxEnergy: "400",
-      maxProgress: "20",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "0",
-      progressPixels: "0",
       status: "1",
       working: "1"
     }
@@ -3306,18 +3243,12 @@
       biomassAmount: "123",
       biomassCapacity: "10000",
       dockedUpgradeSlots: "2",
-      energy: "6",
-      energyProgressPixels: "0",
       hasUpgradeHint: "1",
       heat: "6",
-      maxEnergy: "4000",
       maxHeat: "4000",
       maxProgress: "500",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
       progress: "3",
-      progressPixels: "0",
       working: "0"
     }
   },
@@ -3340,20 +3271,14 @@
     values: {
       active: "1",
       dockedUpgradeSlots: "0",
-      energy: "-1",
-      energyProgressPixels: "0",
+      energy: "3",
+      fluid: "0 minecraft:empty",
       fluidAmount: "0",
       fluidCapacity: "1000",
-      fluidId: "-1",
       hasUpgradeHint: "0",
       maxEnergy: "0",
-      maxProgress: "0",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "1",
-      progressPixels: "0",
-      working: "0"
+      working: "1"
     }
   },
   "producer/block_fluid_regulator_elc": {
@@ -3365,7 +3290,7 @@
       water_bucket: "1"
     },
     slots: [
-      "8,57 machine 0 takes redstone*1 +65",
+      "8,57 machine 0 takes redstone +65",
       "58,53 machine 1 takes lava_bucket water_bucket bucket +35",
       "58,71 machine 2 takes nothing",
       "8,102 player 9",
@@ -3375,23 +3300,16 @@
     ],
     type: "mio_icif:fluid_regulator_elc_menu",
     values: {
-      active: "0",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
+      fluid: "0 minecraft:empty",
       fluidAmount: "0",
       fluidCapacity: "10000",
-      fluidId: "-1",
       hasUpgradeHint: "0",
       maxEnergy: "10000",
-      maxProgress: "1",
       mode: "1",
       outputmb: "1",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "1",
-      progressPixels: "24",
       working: "1"
     }
   },
@@ -3845,17 +3763,8 @@
     type: "mio_icif:item_distributor_elc_menu",
     values: {
       dockedUpgradeSlots: "0",
-      energy: "-1",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
-      maxEnergy: "-1",
-      maxProgress: "-1",
-      overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "-1",
-      progressPixels: "24",
-      working: "0"
+      overclockInfo: "null"
     }
   },
   "producer/block_lapis_reactor_coolant_injector": {
@@ -3884,20 +3793,13 @@
     ],
     type: "mio_icif:lapis_reactor_coolant_injector_menu",
     values: {
-      coolantCount: "0",
       dockedUpgradeSlots: "4",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "1",
       maxEnergy: "48000",
-      maxProgress: "48000",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "3",
-      progressPixels: "0",
       reserveCount: "0",
-      working: "0"
+      working: "1"
     }
   },
   "producer/block_large_fabricator_core": {
@@ -3998,17 +3900,8 @@
     type: "mio_icif:lathe_menu",
     values: {
       dockedUpgradeSlots: "0",
-      energy: "0",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
-      maxEnergy: "0",
-      maxProgress: "0",
-      overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "0",
-      progressPixels: "0",
-      working: "0"
+      overclockInfo: "null"
     }
   },
   "producer/block_magnetizer": {
@@ -4114,7 +4007,7 @@
       water_bucket: "1"
     },
     slots: [
-      "134,80 machine 0 takes redstone*1 +65",
+      "134,80 machine 0 takes redstone +65",
       "26,71 machine 1 takes water_bucket +1",
       "26,89 machine 2 takes nothing",
       "26,27 machine 10 takes  +3",
@@ -4144,19 +4037,14 @@
     values: {
       dockedUpgradeSlots: "4",
       energy: "3",
-      energyProgressPixels: "0",
-      fluidAmount: "123",
       hasUpgradeHint: "1",
       maxEnergy: "10000",
-      maxFluid: "2000",
-      maxProgress: "10000",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "3",
-      progressPixels: "0",
+      water: "123 minecraft:water",
+      waterAmount: "123",
+      waterCapacity: "2000",
       weedExAmount: "123",
-      working: "0"
+      working: "1"
     }
   },
   "producer/block_matter_elc": {
@@ -4179,25 +4067,19 @@
     ],
     type: "mio_icif:matter_elc_menu",
     values: {
+      amplifying: "0",
       credit: "3",
       dockedUpgradeSlots: "4",
-      energy: "0",
-      energyProgressPixels: "0",
+      fluid: "123 minecraft:water",
       fluidAmount: "123",
       fluidCapacity: "8000",
+      full: "0",
       hasUpgradeHint: "1",
       input: "0",
-      maxEnergy: "3",
-      maxProgress: "0",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "3",
-      progressPixels: "0",
-      state: "0",
+      stopped: "0",
       stored: "3",
-      work: "3",
-      working: "0"
+      work: "3"
     }
   },
   "producer/block_metal_former": {
@@ -4348,18 +4230,12 @@
     type: "mio_icif:molecular_transformer_menu",
     values: {
       dockedUpgradeSlots: "0",
-      eUPerTick: "0",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "0",
       maxEnergy: "120000000",
-      maxProgress: "100",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
+      powerNow: "0",
       progress: "0",
-      progressPercent: "0.0",
-      progressPixels: "0",
       recipeEU: "0",
       working: "1"
     }
@@ -4391,15 +4267,18 @@
     values: {
       dockedUpgradeSlots: "4",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "1",
       maxEnergy: "2304000",
       maxProgress: "1500",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
+      power: "1536",
       progress: "0",
-      progressPixels: "0",
+      radiationRadius: "-1",
+      rampPermille: "500",
+      speedPermille: "575",
+      stage: "0",
+      stageStart: "0",
+      target: "-1",
       working: "1"
     }
   },
@@ -4414,7 +4293,7 @@
       "25,48 machine 1 takes nothing",
       "127,17 machine 2 takes  +1",
       "127,48 machine 3 takes nothing",
-      "76,63 machine 4 takes redstone*1 +65",
+      "76,63 machine 4 takes redstone +65",
       "-21,8 machine 5 takes  +9",
       "-21,26 machine 6 takes  +9",
       "-21,44 machine 7 takes  +9",
@@ -4428,19 +4307,17 @@
     values: {
       dockedUpgradeSlots: "4",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "1",
+      inputFluid: "123 minecraft:water",
       inputFluidAmount: "123",
       inputFluidCapacity: "10000",
       maxEnergy: "2000",
       maxProgress: "1",
+      outputFluid: "123 minecraft:water",
       outputFluidAmount: "123",
       outputFluidCapacity: "10000",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
       progress: "1",
-      progressPixels: "24",
       working: "1"
     }
   },
@@ -4667,7 +4544,7 @@
       redstone: "0"
     },
     slots: [
-      "10,92 machine 0 takes redstone*1 +65",
+      "10,92 machine 0 takes redstone +65",
       "-21,8 machine 1 takes  +9",
       "-21,26 machine 2 takes  +9",
       "-21,44 machine 3 takes  +9",
@@ -4681,20 +4558,27 @@
     ],
     type: "mio_icif:pump_elc_menu",
     values: {
+      bodyFluid: "2",
+      columns: "65280",
+      count: "-1",
       dockedUpgradeSlots: "4",
       energy: "3",
-      energyProgressPixels: "4",
+      filled: "0",
+      flags: "256",
+      fluid: "123 minecraft:water",
       fluidAmount: "123",
       fluidCapacity: "8000",
-      fluidId: "2",
       hasUpgradeHint: "1",
+      keepBuckets: "1",
+      lift: "-2147483648",
       maxEnergy: "20",
-      maxProgress: "20",
+      mode: "1",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
+      peak: "0",
       progress: "1",
-      progressPixels: "1",
+      progressPerTick: "1",
+      targetOffset: "1",
+      waterlogged: "0",
       working: "0"
     }
   },
@@ -4819,20 +4703,13 @@
     ],
     type: "mio_icif:redstone_reactor_coolant_injector_menu",
     values: {
-      coolantCount: "0",
       dockedUpgradeSlots: "4",
       energy: "3",
-      energyProgressPixels: "0",
       hasUpgradeHint: "1",
       maxEnergy: "48000",
-      maxProgress: "48000",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "3",
-      progressPixels: "0",
       reserveCount: "0",
-      working: "0"
+      working: "1"
     }
   },
   "producer/block_replicator_elc": {
@@ -5054,10 +4931,7 @@
     ],
     type: "mio_icif:solar_distiller_menu",
     values: {
-      distilledAmount: "123",
       dockedUpgradeSlots: "2",
-      energy: "123",
-      energyProgressPixels: "3567",
       groupDistilled: "123",
       groupDistilledRoom: "10000",
       groupSize: "1",
@@ -5065,16 +4939,10 @@
       groupWaterRoom: "10000",
       groupWorking: "1",
       hasUpgradeHint: "1",
-      maxEnergy: "1",
-      maxProgress: "1",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
       progress: "1",
-      progressPixels: "24",
       reason: "0",
       selfCell: "0",
-      waterAmount: "123",
       working: "1"
     }
   },
@@ -5223,31 +5091,19 @@
     type: "mio_icif:steam_generator_menu",
     values: {
       calcification: "1",
-      calcificationPercent: "0.0",
       dockedUpgradeSlots: "0",
-      energy: "100000",
-      energyProgressPixels: "0",
-      gaugeCalcificationScaled58: "0",
-      gaugeHeatScaled76: "3",
       hasUpgradeHint: "0",
+      heatTenths: "205",
       inputMB: "1",
       lastHeatInput: "0",
       maxCalcification: "100000",
-      maxEnergy: "0",
-      maxProgress: "10000",
       outputFluidTranslationKey: "",
       outputMB: "0",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
       pressure: "1",
-      progress: "123",
-      progressPixels: "0",
-      systemHeatFloat: "20.5",
+      water: "123 minecraft:water",
       waterAmount: "123",
-      waterCapacity: "10000",
-      waterFluidId: "2",
-      working: "1"
+      waterCapacity: "10000"
     }
   },
   "producer/block_steam_kinetic_generator": {
@@ -5294,23 +5150,16 @@
     type: "mio_icif:steam_repressurizer_menu",
     values: {
       dockedUpgradeSlots: "0",
-      energy: "10000",
-      energyProgressPixels: "96666",
       hasUpgradeHint: "0",
       heat: "3",
+      input: "123 minecraft:water",
       inputAmount: "123",
       inputCapacity: "10000",
-      maxEnergy: "3",
       maxHeat: "2000",
-      maxProgress: "10000",
+      output: "123 minecraft:water",
       outputAmount: "123",
       outputCapacity: "10000",
-      overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      progress: "123",
-      progressPixels: "0",
-      working: "0"
+      overclockInfo: "null"
     }
   },
   "producer/block_trade_box": {
@@ -5555,24 +5404,15 @@
     ],
     type: "mio_icif:weighted_fluid_distributor_elc_menu",
     values: {
-      active: "0",
       dockedUpgradeSlots: "0",
       energy: "3",
-      energyProgressPixels: "0",
       facing: "north",
-      facingOrdinal: "2",
+      fluid: "0 minecraft:empty",
       fluidAmount: "0",
       fluidCapacity: "1000",
-      fluidId: "-1",
       hasUpgradeHint: "0",
       maxEnergy: "0",
-      maxProgress: "1",
       overclockInfo: "null",
-      parallelLastTick: "0",
-      parallelPerSecond: "0",
-      priorityCount: "0",
-      progress: "1",
-      progressPixels: "24",
       working: "1"
     }
   },

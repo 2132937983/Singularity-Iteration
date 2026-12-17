@@ -24,7 +24,6 @@ import java.util.List;
 public class mio_icif_item_distributor_elc extends com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity implements net.minecraft.world.MenuProvider, IItemDistributor, com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities.ItemOwner {
 
     public static final int BUFFER_SLOT_COUNT = 9;
-    public static final int PRIORITY_DATA_SIZE = 6;
 
     private final com.miophas.singularity_iteration.core.prefab.inventory.StoredItems itemHandler = new com.miophas.singularity_iteration.core.prefab.inventory.StoredItems(BUFFER_SLOT_COUNT) {
         @Override
@@ -38,32 +37,6 @@ public class mio_icif_item_distributor_elc extends com.miophas.singularity_itera
         }
     };
 
-    private final net.minecraft.world.inventory.ContainerData priorityData = new net.minecraft.world.inventory.ContainerData() {
-        @Override
-        public int get(int index) {
-            if (index < priority.size()) {
-                return priority.get(index).get3DDataValue();
-            }
-            return -1;
-        }
-
-        @Override
-        public void set(int index, int value) {
-            if (value >= 0 && value <= 5) {
-                while (priority.size() <= index) {
-                    priority.add(Direction.NORTH);
-                }
-                priority.set(index, Direction.from3DDataValue(value));
-            } else if (index < priority.size()) {
-                priority.remove(index);
-            }
-        }
-
-        @Override
-        public int getCount() {
-            return PRIORITY_DATA_SIZE;
-        }
-    };
 
     private List<Direction> priority = new ArrayList<>(5);
 
@@ -83,9 +56,6 @@ public class mio_icif_item_distributor_elc extends com.miophas.singularity_itera
         return new DistributorSidedItemHandler(side);
     }
 
-    public net.minecraft.world.inventory.ContainerData getPriorityData() {
-        return priorityData;
-    }
 
     public List<Direction> getPriority() {
         return priority;

@@ -57,8 +57,8 @@ public class mio_icif_gui_blast_furnace extends mio_icif_screen<BlastFurnaceMenu
         BlastFurnaceMenu menu = this.menu;
 
         // 1. 热量进度条：根据热量从左往右填充
-        int heat = menu.getHeat();
-        int maxHeat = menu.getMaxHeat();
+        int heat = menu.heat.get();
+        int maxHeat = menu.maxHeat.get();
         drawHeatBar(guiGraphics, x + HEAT_BAR_X, y + HEAT_BAR_Y, heat, maxHeat);
 
         // 2. 热量允许标志：热量满时显示
@@ -67,14 +67,14 @@ public class mio_icif_gui_blast_furnace extends mio_icif_screen<BlastFurnaceMenu
         }
 
         // 3. 压缩空气允许标志：存在空气且热量满时显示
-        if (menu.isHot() && menu.getAirAmount() > 0) {
+        if (menu.isHot() && menu.airAmount.get() > 0) {
             drawAirOkIcon(guiGraphics, x + AIR_OK_X, y + AIR_OK_Y);
         }
 
  // 4. 高冶炼进度条：原材料符合且热量空气满足时，从下往上根据进度显示
-        int progress = menu.getProgress();
-        int maxProgress = menu.getMaxProgress();
-        if (progress > 0 && maxProgress > 0 && menu.isHot() && menu.getAirAmount() > 0) {
+        int progress = menu.progress.get();
+        int maxProgress = menu.maxProgress.get();
+        if (progress > 0 && maxProgress > 0 && menu.isHot() && menu.airAmount.get() > 0) {
             drawBlastProgress(guiGraphics, x + PROGRESS_X, y + PROGRESS_Y, progress, maxProgress);
         }
     }
@@ -92,7 +92,7 @@ public class mio_icif_gui_blast_furnace extends mio_icif_screen<BlastFurnaceMenu
         if (mouseX >= x + HEAT_BAR_X && mouseX <= x + HEAT_BAR_X + HEAT_BAR_WIDTH &&
             mouseY >= y + HEAT_BAR_Y && mouseY <= y + HEAT_BAR_Y + HEAT_BAR_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal("Heat: " + menu.getHeat() + "/" + menu.getMaxHeat() + " HU"),
+                Component.literal("Heat: " + menu.heat.get() + "/" + menu.maxHeat.get() + " HU"),
                 mouseX - x, mouseY - y);
         }
 
@@ -108,8 +108,8 @@ public class mio_icif_gui_blast_furnace extends mio_icif_screen<BlastFurnaceMenu
         if (mouseX >= x + PROGRESS_X && mouseX <= x + PROGRESS_X + BLAST_PROGRESS_WIDTH &&
             mouseY >= y + PROGRESS_Y && mouseY <= y + PROGRESS_Y + BLAST_PROGRESS_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal("Progress: " + menu.getProgress() + "/" + menu.getMaxProgress()
-                    + " | Air: " + menu.getAirAmount() + "/" + menu.getAirCapacity() + " mB"),
+                Component.literal("Progress: " + menu.progress.get() + "/" + menu.maxProgress.get()
+                    + " | Air: " + menu.airAmount.get() + "/" + menu.airCapacity.get() + " mB"),
                 mouseX - x, mouseY - y);
         }
     }

@@ -335,33 +335,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
         return getMotorCount() * KINETIC_PER_MOTOR;
     }
 
-    /**
-     * GUI data (KineticGeneratorElcMenu): working, energy, capacity, motors, KU delivered last tick,
-     * KU/t of the motors. The menu sends each value as two 16-bit halves.
-     */
-    private final net.minecraft.world.inventory.ContainerData menuData = new net.minecraft.world.inventory.ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> isWorking ? 1 : 0;
-                case 1 -> (int) Math.min(Integer.MAX_VALUE, Math.max(0, energyStorage.getAmount()));
-                case 2 -> (int) Math.min(Integer.MAX_VALUE, Math.max(0, energyStorage.getCapacity()));
-                case 3 -> getMotorCount();
-                case 4 -> getKineticDeliveredLastTick();
-                case 5 -> getMaxKineticForMotors();
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {
-        }
-
-        @Override
-        public int getCount() {
-            return 6;
-        }
-    };
 
     /**
      * 获取每个马达的动能产生速率
@@ -391,7 +364,7 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
 
     @Override
     public @org.jetbrains.annotations.Nullable net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory playerInventory, net.minecraft.world.entity.player.Player player) {
-        return new com.miophas.singularity_iteration.common.menu.kuentity.KineticGeneratorElcMenu(id, playerInventory, this.getItemHandler(), menuData, this);
+        return new com.miophas.singularity_iteration.common.menu.kuentity.KineticGeneratorElcMenu(id, playerInventory, this);
     }
 
     /**

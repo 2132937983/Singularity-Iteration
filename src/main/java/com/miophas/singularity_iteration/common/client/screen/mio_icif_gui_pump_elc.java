@@ -56,9 +56,8 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         this.imageHeight = PumpElcMenu.GUI_HEIGHT;
     }
 
-    private int v(int i) { return menu.value(i); }
 
-    private boolean discharge() { return v(7) == mio_icif_pump_elc.MODE_DISCHARGE; }
+    private boolean discharge() { return menu.mode.get() == mio_icif_pump_elc.MODE_DISCHARGE; }
 
     /** 0.1.11.147: the calm layout (title on the left, no lamp or upgrade hint, window text in the vanilla font). */
     @Override
@@ -73,13 +72,13 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
             VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
         }
         // 0.1.11.181: the tank, its pipe down to the filler between the two container slots, the stored energy on the battery
-        FluidStack tank = menu.getFluidStack();
-        MachineArt.tank(g, x + TANK_X, y + TANK_Y, TANK_W, TANK_H, tank, menu.getFluidCapacity());
+        FluidStack tank = menu.fluid.fluid();
+        MachineArt.tank(g, x + TANK_X, y + TANK_Y, TANK_W, TANK_H, tank, menu.fluid.capacity());
         int filler = (int) ((FILLER_X + 8));
         MachineArt.pipe(g, x + TANK_X + TANK_W + 2, x + filler + 2, y + 82, tank.isEmpty() ? 0 : MachineArt.WATER, -1);
         MachineArt.pipeDown(g, x + filler, y + 82, y + FILLER_Y, tank.isEmpty() ? 0 : MachineArt.WATER, -1);
         MachineArt.filler(g, x + FILLER_X, y + FILLER_Y, PumpElcMenu.OUTPUT_X - 1 - FILLER_X);
-        long e = Integer.toUnsignedLong(menu.getEnergy()), max = Math.max(1, Integer.toUnsignedLong(menu.getMaxEnergy()));
+        long e = menu.energy.get(), max = Math.max(1, menu.maxEnergy.get());
         VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, e / (double) max);
         // the cross-section
         VanillaFrame.inset(g, x + VIEW_X - 1, y + VIEW_Y - 1, VIEW_W + 2, VIEW_H + 2, VanillaFrame.SLOT);
@@ -93,19 +92,19 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
     private PumpCrossSection.Data data() {
         byte[] low = new byte[PumpSurvey.COLUMNS], high = new byte[PumpSurvey.COLUMNS];
         for (int i = 0; i < 8; i++) {
-            int a = v(19 + i), b = v(27 + i);
+            int a = menu.low[i].get(), b = menu.high[i].get();
             for (int k = 0; k < 4; k++) { low[i * 4 + k] = (byte) (a >>> (8 * k)); high[i * 4 + k] = (byte) (b >>> (8 * k)); }
         }
-        int cols = v(17);
+        int cols = menu.columns.get();
         int active = (cols >> 8) & 0xFF;
-        return new PumpCrossSection.Data(v(7), v(11), v(12), v(15), v(16), low, high, cols & 0xFF, active == 0xFF ? -1 : active,
-            v(13), bodyFluid(), menu.getProgress(), menu.getProgress() > 0 || isWorkingNow(), v(8), v(10));
+        return new PumpCrossSection.Data(menu.mode.get(), menu.count.get(), menu.flags.get(), menu.peak.get(), menu.filled.get(), low, high, cols & 0xFF, active == 0xFF ? -1 : active,
+            menu.lift.get(), bodyFluid(), menu.progress.get(), menu.progress.get() > 0 || isWorkingNow(), menu.keepBuckets.get(), menu.targetOffset.get());
     }
 
-    private boolean isWorkingNow() { return menu.getProgress() > 0; }
+    private boolean isWorkingNow() { return menu.progress.get() > 0; }
 
     private Fluid bodyFluid() {
-        int id = v(18);
+        int id = menu.bodyFluid.get();
         if (id < 0) return null;
         Fluid f = BuiltInRegistries.FLUID.byId(id);
         return f == null || f.isSame(net.minecraft.world.level.material.Fluids.EMPTY) ? null : f;
@@ -114,7 +113,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
     // ------------------------------------------------------------------ readings
 
     private void readings(GuiGraphics g, int x, int y) {
-        int flags = v(12);
+        int flags = menu.flags.get();
         boolean dis = discharge();
         String stateKey = (flags & mio_icif_pump_elc.FLAG_HOLD) != 0 ? "state.hold"
             : (flags & mio_icif_pump_elc.FLAG_TANK_FULL) != 0 ? "state.tank_full"
@@ -124,7 +123,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
             : isWorkingNow() ? "state.run" : "state.idle";
         boolean warn = !stateKey.equals("state.run") && !stateKey.equals("state.idle");
         int stateColour = warn ? 0xC0392B : stateKey.equals("state.run") ? 0x2F6E4F : 0x5B6867;
-        int count = v(11), ppt = Math.max(1, v(14));
+        int count = menu.count.get(), ppt = Math.max(1, menu.progressPerTick.get());
         boolean scanning = (flags & mio_icif_pump_elc.FLAG_SCANNING) != 0, none = (flags & mio_icif_pump_elc.FLAG_NO_BODY) != 0 || count < 0;
         boolean infinite = !dis && (flags & mio_icif_pump_elc.FLAG_INFINITE) != 0, capped = (flags & mio_icif_pump_elc.FLAG_CAPPED) != 0;
         // the main readout: the buckets to pump (or the room to fill), else the mode
@@ -140,7 +139,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         Fluid fluid = bodyFluid();
         net.minecraft.network.chat.MutableComponent l1 = (fluid == null ? Component.literal("\u2014") : fluid.getFluidType().getDescription().copy())
             .append(" \u00B7 ").append(Component.translatable(K + "flow", String.format(Locale.ROOT, ppt == 1 ? "%.0f" : "%.1f", (double) ppt)));
-        int lift = v(13);
+        int lift = menu.lift.get();
         if (lift != Integer.MIN_VALUE) l1.append(" \u00B7 ").append(dis ? Component.translatable(K + "drop", String.valueOf(Math.max(0, -lift)))
             : lift <= 0 ? Component.translatable(K + "lift", String.valueOf(-lift)) : Component.translatable(K + "gravity", String.valueOf(lift)));
         g.drawString(font, fit(l1, right - left), left, y + LINE1_Y, ReadoutPanel.TEXT, false);
@@ -150,7 +149,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         else if (dis) l2 = Component.translatable(K + "eta", time(count / (double) ppt));
         else if (infinite) l2 = Component.translatable(K + "eta_never");
         else if ((flags & mio_icif_pump_elc.FLAG_TANK_FULL) != 0) l2 = Component.translatable(K + "eta_tank_full");
-        else l2 = Component.translatable(K + (capped ? "eta_more" : "eta"), time(Math.max(0, count - v(8)) / (double) ppt));
+        else l2 = Component.translatable(K + (capped ? "eta_more" : "eta"), time(Math.max(0, count - menu.keepBuckets.get()) / (double) ppt));
         if (fluid != null) l2 = l2.copy().append(" \u00B7 ").append(Component.translatable(K + "props",
             String.valueOf(fluid.getFluidType().getTemperature()), String.valueOf(fluid.getFluidType().getDensity())));
         g.drawString(font, fit(l2, right - left), left, y + LINE2_Y, ReadoutPanel.MUTED, false);
@@ -188,13 +187,13 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
             boolean hover = mouseX >= bx && mouseX < bx + c[2] && mouseY >= by && mouseY < by + c[3];
             switch (c[4]) {
                 case 0 -> icon(g, bx, by, ProcessInstrumentScreen.ICON_CYCLE, dis, hover);
-                case 1 -> icon(g, bx, by, ICON_DROP, v(9) != 0, hover);
+                case 1 -> icon(g, bx, by, ICON_DROP, menu.waterlogged.get() != 0, hover);
                 default -> stepButton(g, bx, by, c[4] == -2 || c[4] == 8 ? "\u2212" : "+", active(c[4]), hover);
             }
         }
         // the setter values between their buttons (0.1.11.181: the keep level as the bare number, its name in the tooltip)
-        Component keep = Component.literal(grouped(v(8)));
-        Component target = Component.translatable(K + "target.value", (v(10) >= 0 ? "+" : "") + v(10));
+        Component keep = Component.literal(grouped(menu.keepBuckets.get()));
+        Component target = Component.translatable(K + "target.value", (menu.targetOffset.get() >= 0 ? "+" : "") + menu.targetOffset.get());
         int mid = STEP_X + STEP + (168 - STEP - STEP_X - STEP) / 2;
         g.drawString(font, keep, x + mid - font.width(keep) / 2, y + KEEP_Y + 2, dis ? 0x9AA0A6 : 0x1C2524, false);
         g.drawString(font, target, x + mid - font.width(target) / 2, y + TARGET_Y + 2, dis ? 0x1C2524 : 0x9AA0A6, false);
@@ -243,18 +242,18 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         int rx = mouseX - leftPos, ry = mouseY - topPos;
         if (hoveredSlot != null) return;   // 0.1.11.181: a slot shows its own tooltip only
         if (rx >= TANK_X - 2 && rx < TANK_X + TANK_W + 2 && ry >= TANK_Y - 2 && ry < TANK_Y + TANK_H + 2) {
-            FluidStack f = menu.getFluidStack();
+            FluidStack f = menu.fluid.fluid();
             tip.add(f.isEmpty() ? Component.translatable(K + "tip.tank_empty")
-                : Component.translatable(K + "tip.tank", f.getHoverName(), grouped(menu.getFluidAmount()), grouped(menu.getFluidCapacity())));
+                : Component.translatable(K + "tip.tank", f.getHoverName(), grouped(menu.fluid.amount()), grouped(menu.fluid.capacity())));
         } else if (rx >= BOLT_X - 1 && rx < BOLT_X + 10 && ry >= BOLT_Y - 1 && ry < BOLT_Y + 14) {
-            tip.add(Component.translatable(K + "tip.energy", Integer.toUnsignedLong(menu.getEnergy()), Integer.toUnsignedLong(menu.getMaxEnergy())));
+            tip.add(Component.translatable(K + "tip.energy", menu.energy.get(), menu.maxEnergy.get()));
         } else {
             for (int[] c : CONTROLS) {
                 if (rx < c[0] || rx >= c[0] + c[2] || ry < c[1] || ry >= c[1] + c[3]) continue;
                 switch (c[4]) {
                     case 0 -> { tip.add(Component.translatable(K + (discharge() ? "mode.discharge" : "mode.pump"))); tip.add(Component.translatable(K + "tip.mode")); }
-                    case 1 -> { tip.add(Component.translatable(K + (v(9) != 0 ? "waterlogged.on" : "waterlogged.off"))); tip.add(Component.translatable(K + "tip.waterlogged")); }
-                    case -2, -3 -> { tip.add(Component.translatable(K + "keep.value", grouped(v(8)))); tip.add(Component.translatable(K + "tip.keep"));
+                    case 1 -> { tip.add(Component.translatable(K + (menu.waterlogged.get() != 0 ? "waterlogged.on" : "waterlogged.off"))); tip.add(Component.translatable(K + "tip.waterlogged")); }
+                    case -2, -3 -> { tip.add(Component.translatable(K + "keep.value", grouped(menu.keepBuckets.get()))); tip.add(Component.translatable(K + "tip.keep"));
                         tip.add(Component.translatable(K + "tip.keep_step")); }
                     default -> tip.add(Component.translatable(K + "tip.target"));
                 }

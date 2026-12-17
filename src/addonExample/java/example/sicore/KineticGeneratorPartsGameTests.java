@@ -115,6 +115,7 @@ public final class KineticGeneratorPartsGameTests {
             try { ku = lathe.getClass().getField("kUBuffer").getInt(lathe); }
             catch (ReflectiveOperationException e) { throw new AssertionError(e); }
             h.assertTrue(ku > 0, "the lathe got no KU");
+            call(menu, "broadcastChanges");
             int shown = (Integer) call(menu, "getKineticGeneration");
             h.assertTrue(shown > 0 && shown <= 300, "GUI shows " + shown + " KU/t");
             h.assertTrue((Integer) call(menu, "getMaxKineticGeneration") == 300, "3 motors allow 300 KU/t");

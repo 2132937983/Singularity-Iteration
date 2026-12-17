@@ -56,7 +56,7 @@ public class mio_icif_gui_molecular_transformer extends mio_icif_screen<Molecula
         }
         int ex = x + ENERGY_X, ey = y + ENERGY_Y;
         MachineArt.sunk(g, ex, ey, ENERGY_W, ENERGY_H, MachineArt.GLASS);
-        long energy = Integer.toUnsignedLong(menu.getEnergy()), max = Math.max(1, Integer.toUnsignedLong(menu.getMaxEnergy()));
+        long energy = menu.energy.get(), max = Math.max(1, menu.maxEnergy.get());
         int filled = (int) Math.round((ENERGY_W - 2) * Math.min(1.0, energy / (double) max));
         if (filled > 0) g.fill(ex + 1, ey + 1, ex + 1 + filled, ey + ENERGY_H - 1, MachineArt.EU);
         MachineArt.sunk(g, x + WINDOW_X - 1, y + WINDOW_Y - 1, WINDOW_W + 2, WINDOW_H + 2, MachineArt.WINDOW);
@@ -68,16 +68,16 @@ public class mio_icif_gui_molecular_transformer extends mio_icif_screen<Molecula
         ItemStack input = menu.getSlot(MolecularTransformerMenu.INPUT_SLOT).getItem();
         mio_icif_MolecularTransformerRecipe recipe = recipeFor(input);
         long now = System.currentTimeMillis();
-        if (menu.isWorking()) workingAt = now;
-        if (menu.getEUPerTick() > 0) lastDraw = Integer.toUnsignedLong(menu.getEUPerTick());
+        if (menu.working.on()) workingAt = now;
+        if (menu.powerNow.get() > 0) lastDraw = Integer.toUnsignedLong(menu.powerNow.get());
         boolean working = recipe != null && now - workingAt < 1000;
-        long recipeEU = recipe != null ? recipe.getEuCost() : Integer.toUnsignedLong(menu.getRecipeEU());
+        long recipeEU = recipe != null ? recipe.getEuCost() : Integer.toUnsignedLong(menu.recipeEU.get());
         Component inName = input.isEmpty() ? Component.literal("—") : input.getHoverName();
         Component outName = recipe != null ? recipe.getResult().getHoverName() : Component.literal("—");
         int inHash = input.isEmpty() ? 0 : input.getItem().hashCode();
         int outHash = recipe != null ? recipe.getResult().getItem().hashCode() : 0;
         return new MolecularObservationWindow.Snapshot(recipe != null ? recipe.getProcess() : MolecularProcess.UNKNOWN, recipe != null, working,
-            menu.getProgress() / 100F, recipeEU, working ? lastDraw : 0, inName, outName, inHash, outHash);
+            menu.progress.get() / 100F, recipeEU, working ? lastDraw : 0, inName, outName, inHash, outHash);
     }
 
     /** The recipe for the input stack (the client has the recipes), looked up again only when the stack changes. */
@@ -98,8 +98,8 @@ public class mio_icif_gui_molecular_transformer extends mio_icif_screen<Molecula
         int ex = leftPos + ENERGY_X, ey = topPos + ENERGY_Y;
         if (hoveredSlot == null && mouseX >= ex && mouseX < ex + ENERGY_W && mouseY >= ey && mouseY < ey + ENERGY_H) {
             g.renderComponentTooltip(this.font, List.of(
-                Component.translatable("gui.mio_icif.mt.tip.energy", Integer.toUnsignedLong(menu.getEnergy()), Integer.toUnsignedLong(menu.getMaxEnergy())),
-                Component.translatable("gui.mio_icif.mt.tip.draw", Integer.toUnsignedLong(menu.getEUPerTick()))), mouseX, mouseY);
+                Component.translatable("gui.mio_icif.mt.tip.energy", menu.energy.get(), menu.maxEnergy.get()),
+                Component.translatable("gui.mio_icif.mt.tip.draw", Integer.toUnsignedLong(menu.powerNow.get()))), mouseX, mouseY);
         }
     }
 }

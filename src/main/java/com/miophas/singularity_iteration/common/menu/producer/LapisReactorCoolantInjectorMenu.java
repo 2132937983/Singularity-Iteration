@@ -7,13 +7,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** Menu of the Lapis Coolant Injector; see {@link ReactorCoolantInjectorMenu}. */
 public class LapisReactorCoolantInjectorMenu extends ReactorCoolantInjectorMenu {
+    public LapisReactorCoolantInjectorMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
-    public LapisReactorCoolantInjectorMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, null);
-    }
-
-    public LapisReactorCoolantInjectorMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_lapis_reactor_coolant_injector blockEntity) {
-        super(mio_icif_menus.LAPIS_REACTOR_COOLANT_INJECTOR_MENU_TYPE.get(), containerId, playerInventory,
-            blockEntity != null ? blockEntity.getItemHandler() : null, blockEntity != null ? blockEntity.getContainerData() : null, blockEntity);
+    public LapisReactorCoolantInjectorMenu(int id, Inventory inventory, @Nullable mio_icif_lapis_reactor_coolant_injector machine) {
+        super(mio_icif_menus.LAPIS_REACTOR_COOLANT_INJECTOR_MENU_TYPE.get(), id, inventory, machine);
     }
 }

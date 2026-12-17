@@ -20,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
@@ -70,24 +69,6 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     private double yieldCarry;
     private String yieldProduct = "";
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> getDisplayProgress();   // 0.1.10.6: fast (overclocked) cycles show a full bar
-                case 1 -> maxProgress;
-                case 2 -> (int) energyStorage.getAmount();
-                case 3 -> (int) energyStorage.getCapacity();
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() { return 4; }
-    };
 
     public mio_icif_recycler_elc(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.RECYCLER_ELC_ENTITY_TYPE.get());
@@ -358,7 +339,6 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         return new com.miophas.singularity_iteration.common.menu.producer.RecyclerElcMenu(containerId, playerInventory, this);
     }
 
-    public ContainerData getContainerData() { return containerData; }
 
     @Override
     protected void state(StateIO s) {

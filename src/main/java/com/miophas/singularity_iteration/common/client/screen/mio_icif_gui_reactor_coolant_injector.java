@@ -34,18 +34,18 @@ public class mio_icif_gui_reactor_coolant_injector<M extends ReactorCoolantInjec
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
         guiGraphics.blit(GUI_TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
-        drawLightningEnergy(guiGraphics, this.leftPos + ENERGY_X, this.topPos + ENERGY_Y, menu.getEnergy(), menu.getMaxEnergy());
+        drawLightningEnergy(guiGraphics, this.leftPos + ENERGY_X, this.topPos + ENERGY_Y, menu.energy.get(), menu.maxEnergy.get());
     }
 
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         super.renderLabels(guiGraphics, mouseX, mouseY);
-        if (menu.getReserveCount() > 0) {
-            drawFittedRight(guiGraphics, this.font, Component.translatable("gui.mio_icif.reactor_coolant_injector.reserve", menu.getReserveCount()),
+        if (menu.reserveCount.get() > 0) {
+            drawFittedRight(guiGraphics, this.font, Component.translatable("gui.mio_icif.reactor_coolant_injector.reserve", menu.reserveCount.get()),
                 this.imageWidth - 8, this.inventoryLabelY, 90, 0x404040, false);
         }
         if (isHovering(mouseX, mouseY, this.leftPos + ENERGY_X, this.topPos + ENERGY_Y, LIGHTNING_WIDTH, LIGHTNING_HEIGHT)) {
-            renderEnergyTooltip(guiGraphics, mouseX - this.leftPos, mouseY - this.topPos, menu.getEnergy(), menu.getMaxEnergy());
+            renderEnergyTooltip(guiGraphics, mouseX - this.leftPos, mouseY - this.topPos, menu.energy.get(), menu.maxEnergy.get());
         }
     }
 }

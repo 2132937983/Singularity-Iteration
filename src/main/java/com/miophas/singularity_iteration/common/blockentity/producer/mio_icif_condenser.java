@@ -22,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -74,7 +73,6 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
     private long steamCredit;
     private boolean changing;
     private CompoundTag unmappedLegacy;
-    private final int[] clientData = new int[6];
 
     public mio_icif_condenser(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.CONDENSER_ENTITY_TYPE.get());
@@ -208,30 +206,6 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
     public IFluidHandler getFluidPort() { return fluidPort; }
     public FluidTank getSteamTank() { return steamTank; }
     public FluidTank getDistilledTank() { return distilledTank; }
-    @Override public int getMaxProgress() { return MAX_PROGRESS; }
-    @Override public Component getDisplayName() { return Component.translatable("container.mio_icif.condenser"); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new CondenserMenu(id, inventory, this); }
-    public ContainerData getContainerData() {
-        return new ContainerData() {
-            @Override public int getCount() { return 6; }
-            @Override public int get(int index) {
-                if (index < 0 || index >= 6) throw new IndexOutOfBoundsException(index);
-                if (level != null && level.isClientSide()) return clientData[index];
-                return switch (index) {
-                    case 0 -> isWorking ? 1 : 0;
-                    case 1 -> (int) Math.min(Integer.MAX_VALUE, Math.max(0, getEnergyStorage().getAmount()));
-                    case 2 -> (int) Math.min(Integer.MAX_VALUE, Math.max(0, getEnergyStorage().getCapacity()));
-                    case 3 -> getProgress();
-                    case 4 -> steamTank.getFluidAmount();
-                    default -> distilledTank.getFluidAmount();
-                };
-            }
-            @Override public void set(int index, int value) {
-                if (index < 0 || index >= 6) throw new IndexOutOfBoundsException(index);
-                clientData[index] = value;
-            }
-        };
-    }
     @Override
     protected void state(StateIO s) {
         super.state(s);
@@ -266,4 +240,7 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
         }
     }
 
+    @Override public int getMaxProgress() { return MAX_PROGRESS; }
+    @Override public Component getDisplayName() { return Component.translatable("container.mio_icif.condenser"); }
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new CondenserMenu(id, inventory, this); }
 }

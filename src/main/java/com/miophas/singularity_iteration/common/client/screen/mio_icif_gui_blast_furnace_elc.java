@@ -39,9 +39,9 @@ public class mio_icif_gui_blast_furnace_elc extends mio_icif_screen<BlastFurnace
 
         BlastFurnaceElcMenu menu = this.getMenu();
         if (menu != null) {
-            drawProgressArrow(guiGraphics, x + PROGRESS_X, y + PROGRESS_Y, menu.getProgressPixels(ARROW_WIDTH));
+            drawProgressArrow(guiGraphics, x + PROGRESS_X, y + PROGRESS_Y, com.miophas.singularity_iteration.common.menu.base.MachineMenu.scaled(menu.progress, menu.maxProgress, ARROW_WIDTH));
 
-            drawModernEnergyBar(guiGraphics, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, menu.getEnergy(), menu.getMaxEnergy());
+            drawModernEnergyBar(guiGraphics, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, menu.energy.get(), menu.maxEnergy.get());
         }
     }
 
@@ -56,27 +56,11 @@ public class mio_icif_gui_blast_furnace_elc extends mio_icif_screen<BlastFurnace
         if (menu == null) return;
 
         if (isHovering(mouseX, mouseY, x + PROGRESS_X, y + PROGRESS_Y, ARROW_WIDTH, ARROW_HEIGHT)) {
-            renderProgressTooltip(guiGraphics, mouseX - x, mouseY - y, menu.getProgress(), menu.getMaxProgress());
+            renderProgressTooltip(guiGraphics, mouseX - x, mouseY - y, menu.progress.get(), menu.maxProgress.get());
         }
 
         if (isHovering(mouseX, mouseY, x + ENERGY_BAR_X, y + ENERGY_BAR_Y, KINETIC_ENERGY_BAR_WIDTH, KINETIC_ENERGY_BAR_HEIGHT)) {
-            renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.getEnergy(), menu.getMaxEnergy());
-        }
-    }
-
-    @Override
-    public void containerTick() {
-        super.containerTick();
-
-        BlastFurnaceElcMenu menu = this.getMenu();
-        if (menu != null && menu.blockEntity != null) {
-            menu.setSyncData(0, menu.blockEntity.getProgress());
-            menu.setSyncData(1, menu.blockEntity.getMaxProgress());
-            menu.setSyncData(2, menu.blockEntity.isWorking() ? 1 : 0);
-            int energy = (int) menu.blockEntity.getEnergyStorage().getAmount();
-            int maxEnergy = (int) menu.blockEntity.getEnergyStorage().getCapacity();
-            menu.setSyncData(3, energy);
-            menu.setSyncData(4, maxEnergy);
+            renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.energy.get(), menu.maxEnergy.get());
         }
     }
 }

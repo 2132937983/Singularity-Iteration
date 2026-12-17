@@ -25,34 +25,34 @@ public class RepressurizerScreen extends MimicScreen<SteamRepressurizerMenu> {
 
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        var in = menu.getInputFluid();
+        var in = menu.input.fluid();
         boolean hot = !in.isEmpty() && net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(in.getFluid()).getPath().contains("superheated");
-        double flow = menu.getInputAmount() >= 10 && menu.getHeat() > 0 ? 0.8 : 0;
+        double flow = menu.input.amount() >= 10 && menu.heat.get() > 0 ? 0.8 : 0;
         int inColour = hot ? MachineArt.HOT_STEAM : MachineArt.STEAM;
         // 0.1.11.181: the steam in, the vessel with the heat under it, the steam out
-        MachineArt.level(g, x + 12, y + 19, 8, 44, menu.getInputCapacity() > 0 ? menu.getInputAmount() / (double) menu.getInputCapacity() : 0, inColour);
+        MachineArt.level(g, x + 12, y + 19, 8, 44, menu.input.capacity() > 0 ? menu.input.amount() / (double) menu.input.capacity() : 0, inColour);
         MachineArt.pipe(g, x + 22, x + 56, y + 30, flow > 0 ? inColour : 0, MachineArt.phase(time, flow));
         MachineArt.iron(g, x + 56, y + 20, 56, 34);
         MachineArt.sunk(g, x + 59, y + 23, 50, 28, MachineArt.WINDOW);
-        if (menu.getInputAmount() > 0) FcsDraw.fill(g, x + 60, y + 38, x + 108, y + 50, hot ? 0xC0D9792B : 0xC0B9C3C8);
+        if (menu.input.amount() > 0) FcsDraw.fill(g, x + 60, y + 38, x + 108, y + 50, hot ? 0xC0D9792B : 0xC0B9C3C8);
         MachineArt.iron(g, x + 60, y + 56, 48, 8);
         MachineArt.sunk(g, x + 62, y + 58, 44, 5, MachineArt.WINDOW);
-        if (menu.getHeat() > 0) MachineArt.flames(g, x + 63, x + 105, y + 62, time, 5, 2);
+        if (menu.heat.get() > 0) MachineArt.flames(g, x + 63, x + 105, y + 62, time, 5, 2);
         MachineArt.pipe(g, x + 112, x + 146, y + 30, flow > 0 ? MachineArt.STEAM : 0, MachineArt.phase(time, flow * (hot ? 2 : 1)));
-        MachineArt.level(g, x + 148, y + 19, 8, 44, menu.getOutputCapacity() > 0 ? menu.getOutputAmount() / (double) menu.getOutputCapacity() : 0, MachineArt.STEAM);
+        MachineArt.level(g, x + 148, y + 19, 8, 44, menu.output.capacity() > 0 ? menu.output.amount() / (double) menu.output.capacity() : 0, MachineArt.STEAM);
 
         Component inName = in.isEmpty() ? Component.translatable(K + "no_steam") : in.getFluid().getFluidType().getDescription();
 
-        line(g, x, y, 0, Component.translatable(K + "repress_in", inName, f("%,d", menu.getInputAmount()), f("%,d", menu.getInputCapacity())), WindRoseView.INK);
+        line(g, x, y, 0, Component.translatable(K + "repress_in", inName, f("%,d", menu.input.amount()), f("%,d", menu.input.capacity())), WindRoseView.INK);
         line(g, x, y, 1, Component.translatable(K + "repress_rule"), WindRoseView.DIM);
         // 0.1.11.145: the steam made leads (the line said the same)
-        ReadoutPanel.headline(Component.literal(f("%,d mB", menu.getOutputAmount())), Component.literal(f("/ %,d mB", menu.getOutputCapacity())), 0x5B6867);
+        ReadoutPanel.headline(Component.literal(f("%,d mB", menu.output.amount())), Component.literal(f("/ %,d mB", menu.output.capacity())), 0x5B6867);
     }
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        bar(g, x, y, Component.translatable(K + "heat"), menu.getMaxHeat() > 0 ? menu.getHeat() / (double) menu.getMaxHeat() : 0,
-            Component.literal(f("%,d / %,d HU", menu.getHeat(), menu.getMaxHeat())));
+        bar(g, x, y, Component.translatable(K + "heat"), menu.maxHeat.get() > 0 ? menu.heat.get() / (double) menu.maxHeat.get() : 0,
+            Component.literal(f("%,d / %,d HU", menu.heat.get(), menu.maxHeat.get())));
     }
 
     @Override

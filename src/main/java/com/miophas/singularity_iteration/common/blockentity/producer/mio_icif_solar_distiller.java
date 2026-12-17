@@ -21,7 +21,6 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -120,37 +119,6 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
     // True when the machine operates
     protected boolean isWorking = false;
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> isWorking ? 1 : 0;
-                case 1 -> progress;
-                case 2 -> waterTank.getFluidAmount();
-                case 3 -> distilledTank.getFluidAmount();
-                // 0.1.11.266: the group (see SolarDistillerMenu)
-                case 4 -> getGroupSize();
-                case 5 -> getGroupWorking();
-                case 6, 7 -> half(getGroupWater(), index - 6);
-                case 8, 9 -> half(getGroupWaterCapacity(), index - 8);
-                case 10, 11 -> half(getGroupDistilled(), index - 10);
-                case 12, 13 -> half(getGroupDistilledCapacity(), index - 12);
-                case com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.SELF -> map()[0];
-                case com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.REASON -> reason;
-                default -> index > com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.SELF
-                    && index < com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.REASON
-                    ? map()[index - com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.SELF] : 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() { return com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu.DATA_COUNT; }
-
-        private int half(int value, int which) { return which == 0 ? value & 0xFFFF : value >>> 16; }
-    };
 
     // Upgrade slot configuration
     @SuppressWarnings("unused")
@@ -368,7 +336,6 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
         return new com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu(id, playerInventory, this);
     }
 
-    public ContainerData getContainerData() { return containerData; }
 
     @Override
     protected void state(StateIO s) {
@@ -440,7 +407,7 @@ public class mio_icif_solar_distiller extends com.miophas.singularity_iteration.
      * {@link com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu#MAP_H}, north up. The whole group
      * when it fits, else the cells round this one.
      */
-    private int[] map() {
+    public int[] map() {
         long now = level == null ? 0 : level.getGameTime();
         if (now == mapAt) return mapWords;
         mapAt = now;

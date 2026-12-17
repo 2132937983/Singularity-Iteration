@@ -64,8 +64,8 @@ public class mio_icif_gui_fermenter_elc extends mio_icif_screen<com.miophas.sing
         if (menu == null) return;
 
         // 绘制生物质流体
-        int biomassAmount = menu.getBiomassAmount();
-        int biomassCapacity = menu.getBiomassCapacity();
+        int biomassAmount = menu.biomassAmount.get();
+        int biomassCapacity = menu.biomassCapacity.get();
         if (biomassAmount > 0 && biomassCapacity > 0) {
             mio_icif_GuiUtils.renderFluidBar(guiGraphics, x + BIOMASS_TANK_X, y + BIOMASS_TANK_Y,
                 BIOMASS_TANK_WIDTH, BIOMASS_TANK_HEIGHT,
@@ -73,8 +73,8 @@ public class mio_icif_gui_fermenter_elc extends mio_icif_screen<com.miophas.sing
         }
 
         // 绘制沼气流体
-        int biogasAmount = menu.getBiogasAmount();
-        int biogasCapacity = menu.getBiogasCapacity();
+        int biogasAmount = menu.biogasAmount.get();
+        int biogasCapacity = menu.biogasCapacity.get();
         if (biogasAmount > 0 && biogasCapacity > 0) {
             mio_icif_GuiUtils.renderFluidBar(guiGraphics, x + BIOGAS_TANK_X, y + BIOGAS_TANK_Y,
                 BIOGAS_TANK_WIDTH, BIOGAS_TANK_HEIGHT,
@@ -82,12 +82,12 @@ public class mio_icif_gui_fermenter_elc extends mio_icif_screen<com.miophas.sing
         }
 
         // 绘制进度条
-        int progressPixels = menu.getProgressPixels(FERMENTER_PROGRESS_WIDTH);
+        int progressPixels = com.miophas.singularity_iteration.common.menu.base.MachineMenu.scaled(menu.progress, menu.maxProgress, FERMENTER_PROGRESS_WIDTH);
         drawFermenterProgress(guiGraphics, x + PROGRESS_X, y + PROGRESS_Y, progressPixels);
 
         // 绘制热量条
-        int heat = menu.getHeat();
-        int maxHeat = menu.getMaxHeat();
+        int heat = menu.heat.get();
+        int maxHeat = menu.maxHeat.get();
         if (heat > 0 && maxHeat > 0) {
             int heatPixels = (heat * FERMENTER_HEAT_WIDTH) / maxHeat;
             drawFermenterHeat(guiGraphics, x + HEAT_X, y + HEAT_Y, heatPixels);
@@ -108,7 +108,7 @@ public class mio_icif_gui_fermenter_elc extends mio_icif_screen<com.miophas.sing
         if (mouseX >= x + PROGRESS_X && mouseX <= x + PROGRESS_X + FERMENTER_PROGRESS_WIDTH &&
                 mouseY >= y + PROGRESS_Y && mouseY <= y + PROGRESS_Y + FERMENTER_PROGRESS_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal(menu.getProgress() + "/" + menu.getMaxProgress()),
+                Component.literal(menu.progress.get() + "/" + menu.maxProgress.get()),
                 mouseX - x, mouseY - y);
         }
 
@@ -116,7 +116,7 @@ public class mio_icif_gui_fermenter_elc extends mio_icif_screen<com.miophas.sing
         if (mouseX >= x + HEAT_X && mouseX <= x + HEAT_X + FERMENTER_HEAT_WIDTH &&
             mouseY >= y + HEAT_Y && mouseY <= y + HEAT_Y + FERMENTER_HEAT_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal("Heat: " + menu.getHeat() + "/" + menu.getMaxHeat() + " HU"),
+                Component.literal("Heat: " + menu.heat.get() + "/" + menu.maxHeat.get() + " HU"),
                 mouseX - x, mouseY - y);
         }
 
@@ -124,7 +124,7 @@ public class mio_icif_gui_fermenter_elc extends mio_icif_screen<com.miophas.sing
         if (mouseX >= x + BIOMASS_TANK_X && mouseX <= x + BIOMASS_TANK_X + BIOMASS_TANK_WIDTH &&
             mouseY >= y + BIOMASS_TANK_Y && mouseY <= y + BIOMASS_TANK_Y + BIOMASS_TANK_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal((menu.getBiomassAmount() > 0 ? com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.BIOMASS.get().getFluidType().getDescription().getString() + ": " : "") + menu.getBiomassAmount() + "/" + menu.getBiomassCapacity() + " mB"),
+                Component.literal((menu.biomassAmount.get() > 0 ? com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.BIOMASS.get().getFluidType().getDescription().getString() + ": " : "") + menu.biomassAmount.get() + "/" + menu.biomassCapacity.get() + " mB"),
                 mouseX - x, mouseY - y);
         }
 
@@ -132,7 +132,7 @@ public class mio_icif_gui_fermenter_elc extends mio_icif_screen<com.miophas.sing
         if (mouseX >= x + BIOGAS_TANK_X && mouseX <= x + BIOGAS_TANK_X + BIOGAS_TANK_WIDTH &&
             mouseY >= y + BIOGAS_TANK_Y && mouseY <= y + BIOGAS_TANK_Y + BIOGAS_TANK_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal((menu.getBiogasAmount() > 0 ? com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.BIOGAS.get().getFluidType().getDescription().getString() + ": " : "") + menu.getBiogasAmount() + "/" + menu.getBiogasCapacity() + " mB"),
+                Component.literal((menu.biogasAmount.get() > 0 ? com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids.BIOGAS.get().getFluidType().getDescription().getString() + ": " : "") + menu.biogasAmount.get() + "/" + menu.biogasCapacity.get() + " mB"),
                 mouseX - x, mouseY - y);
         }
     }

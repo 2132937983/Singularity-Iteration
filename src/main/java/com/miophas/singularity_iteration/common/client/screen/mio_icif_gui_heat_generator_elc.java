@@ -80,17 +80,17 @@ public class mio_icif_gui_heat_generator_elc extends mio_icif_screen<com.miophas
             VanillaFrame.slot(guiGraphics, x + slot.x - 1, y + slot.y - 1);
         }
         HeatGeneratorElcMenu menu = this.getMenu();
-        long max = Math.max(1, Integer.toUnsignedLong(menu.getMaxEnergy()));
-        VanillaFrame.bolt(guiGraphics, x + BOLT_X, y + BOLT_Y, Integer.toUnsignedLong(menu.getEnergy()) / (double) max);
-        VanillaFrame.bigText(guiGraphics, Component.literal(menu.getTransmitHeat() + " HU/t"), x + COIL_START_X, y + HEAD_Y, 0x1C2524);
+        long max = Math.max(1, menu.maxEnergy.get());
+        VanillaFrame.bolt(guiGraphics, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) max);
+        VanillaFrame.bigText(guiGraphics, Component.literal(menu.transmitHeat.get() + " HU/t"), x + COIL_START_X, y + HEAD_Y, 0x1C2524);
         // the most the coils give beside it when there is room; with no coils the ghost coils and their tooltip say what to do
-        if (menu.getCoilCount() > 0) {
-            Component side = Component.translatable("gui.mio_icif.max").append(" " + menu.getMaxHeatEmittedPerTick() + " HU/t");
-            int headEnd = x + COIL_START_X + 2 * this.font.width(menu.getTransmitHeat() + " HU/t");
+        if (menu.coilCount.get() > 0) {
+            Component side = Component.translatable("gui.mio_icif.max").append(" " + menu.maxHeatEmittedPerTick.get() + " HU/t");
+            int headEnd = x + COIL_START_X + 2 * this.font.width(menu.transmitHeat.get() + " HU/t");
             int sx = x + imageWidth - 8 - this.font.width(side);
             if (sx > headEnd + 4) guiGraphics.drawString(this.font, side, sx, y + HEAD_Y + 4, ReadoutPanel.MUTED, false);
         }
-        boolean noCoils = menu.getCoilCount() == 0;
+        boolean noCoils = menu.coilCount.get() == 0;
         for (var slot : menu.slots) {
             if (slot.hasItem() || slot.x < 0 || slot.y > 80) continue;
             if (slot.index == HeatGeneratorElcMenu.BATTERY_SLOT)
@@ -118,7 +118,7 @@ public class mio_icif_gui_heat_generator_elc extends mio_icif_screen<com.miophas
         if (menu == null) return;
 
         // 线圈槽为空时，悬停任意一个线圈槽都会提示应放入的物品。
-        if (menu.getCoilCount() == 0 && mouseX >= x + COIL_START_X && mouseX < x + COIL_START_X + COIL_COLS * COIL_SPACING
+        if (menu.coilCount.get() == 0 && mouseX >= x + COIL_START_X && mouseX < x + COIL_START_X + COIL_COLS * COIL_SPACING
                 && mouseY >= y + COIL_START_Y && mouseY < y + COIL_START_Y + COIL_ROWS * COIL_SPACING) {
             guiGraphics.renderTooltip(this.font,
                     Component.translatable("gui.mio_icif.heat_generator_elc.insert_coil"), mouseX - x, mouseY - y);
@@ -127,7 +127,7 @@ public class mio_icif_gui_heat_generator_elc extends mio_icif_screen<com.miophas
         // 检查鼠标是否在电能标志区域
         if (mouseX >= x + BOLT_X - 1 && mouseX <= x + BOLT_X + 10 && mouseY >= y + BOLT_Y - 1 && mouseY <= y + BOLT_Y + 14) {
             guiGraphics.renderTooltip(this.font,
-                    Component.literal("Energy: " + menu.getEnergy() + "/" + menu.getMaxEnergy() + " EU"),
+                    Component.literal("Energy: " + menu.energy.get() + "/" + menu.maxEnergy.get() + " EU"),
                     mouseX - x, mouseY - y);
         }
 

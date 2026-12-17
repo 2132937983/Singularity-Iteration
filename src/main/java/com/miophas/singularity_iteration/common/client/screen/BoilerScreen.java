@@ -116,12 +116,12 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
 
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        float heat = menu.getSystemHeatFloat();
+        float heat = menu.heatTenths.get() / 10F;
         String outKey = menu.getOutputFluidTranslationKey();
         boolean superheated = outKey.endsWith("hotsteam"), water = outKey.endsWith("water");
         Component outName = Component.translatable(outKey.isEmpty() ? K + "no_output" : outKey);
-        double feed = menu.getInputMB() > 0 && menu.getOutputMB() > 0 ? Math.min(1.5, menu.getInputMB() / 400.0) : 0;
-        double share = menu.getWaterCapacity() > 0 ? menu.getWaterAmount() / (double) menu.getWaterCapacity() : 0;
+        double feed = menu.inputMB.get() > 0 && menu.outputMB.get() > 0 ? Math.min(1.5, menu.inputMB.get() / 400.0) : 0;
+        double share = menu.water.capacity() > 0 ? menu.water.amount() / (double) menu.water.capacity() : 0;
         // the feed water tank and its pipe into the drum
         MachineArt.level(g, x + TANK_X, y + TANK_Y, 8, TANK_H, share, MachineArt.WATER);
         MachineArt.pipe(g, x + TANK_X + 10, x + DRUM_X, y + 50, feed > 0 ? MachineArt.WATER : 0, MachineArt.phase(time, feed));
@@ -129,48 +129,48 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
         MachineArt.iron(g, x + DRUM_X, y + DRUM_Y, DRUM_W, DRUM_H);
         MachineArt.sunk(g, x + DRUM_X + 3, y + 33, DRUM_W - 6, 20, MachineArt.WINDOW);
         FcsDraw.fill(g, x + DRUM_X + 4, y + 42, x + DRUM_X + DRUM_W - 4, y + 52, MachineArt.WATER);
-        if (menu.getOutputMB() > 0)
+        if (menu.outputMB.get() > 0)
             for (int k = 0; k < 6; k++) {
                 int by = 50 - (int) Math.floorMod((long) Math.floor(time / 2 + k * 3), 8L);
                 FcsDraw.fill(g, x + DRUM_X + 8 + k * 8, y + by, x + DRUM_X + 9 + k * 8, y + by + 1, MachineArt.WATER_LIGHT);
             }
-        setter(g, x, y, VALVE_X, VALVE_Y, menu.getPressure());
+        setter(g, x, y, VALVE_X, VALVE_Y, menu.pressure.get());
         // the fire under it while heat comes in
         MachineArt.iron(g, x + DRUM_X + 4, y + 57, DRUM_W - 8, 8);
         MachineArt.sunk(g, x + DRUM_X + 6, y + 59, DRUM_W - 12, 5, MachineArt.WINDOW);
-        if (menu.getLastHeatInput() > 0) MachineArt.flames(g, x + DRUM_X + 7, x + DRUM_X + DRUM_W - 7, y + 63, time, 6, 3);
+        if (menu.lastHeatInput.get() > 0) MachineArt.flames(g, x + DRUM_X + 7, x + DRUM_X + DRUM_W - 7, y + 63, time, 6, 3);
         // the steam out, the temperature gauge (the critical point and the limit) and the scale
         int steam = water ? MachineArt.WATER : MachineArt.temperature(superheated ? 401 : Math.max(100, heat));
-        double out = menu.getOutputMB() > 0 ? Math.min(1.5, menu.getOutputMB() / 40000.0) : 0;
-        MachineArt.pipe(g, x + DRUM_X + DRUM_W, x + GAUGE_X - 4, y + 24, menu.getOutputMB() > 0 ? steam : 0, MachineArt.phase(time, out));
+        double out = menu.outputMB.get() > 0 ? Math.min(1.5, menu.outputMB.get() / 40000.0) : 0;
+        MachineArt.pipe(g, x + DRUM_X + DRUM_W, x + GAUGE_X - 4, y + 24, menu.outputMB.get() > 0 ? steam : 0, MachineArt.phase(time, out));
         MachineArt.thermometer(g, x + GAUGE_X, y + GAUGE_Y, GAUGE_H, heat, 500);
         MachineArt.mark(g, x + GAUGE_X, y + GAUGE_Y, 4, GAUGE_H, 374, 500, 0xFF2A5D8A);
         MachineArt.mark(g, x + GAUGE_X, y + GAUGE_Y, 4, GAUGE_H, 500, 500, MachineArt.RED);
         label(g, Component.literal("500"), x + GAUGE_X + 8, y + GAUGE_Y - 2, 0xC0392B);
         label(g, Component.literal("374"), x + GAUGE_X + 8, y + GAUGE_Y + 8, 0x2A5D8A);
-        float calc = menu.getMaxCalcification() > 0 ? (float) menu.getCalcification() / menu.getMaxCalcification() : 0;
+        float calc = menu.maxCalcification.get() > 0 ? (float) menu.calcification.get() / menu.maxCalcification.get() : 0;
         MachineArt.level(g, x + SCALE_X, y + GAUGE_Y, 4, GAUGE_H, calc, MachineArt.SCALE);
-        setter(g, x, y, FEED_X, FEED_Y, menu.getInputMB());
+        setter(g, x, y, FEED_X, FEED_Y, menu.inputMB.get());
         label(g, Component.literal("mB/t"), x + FEED_X + SETTER_W + 3, y + FEED_Y + 1, VanillaFrame.TITLE);
 
-        line(g, x, y, 0, Component.translatable(K + "boiler_line", menu.getPressure(), f("%.1f", heat), menu.getLastHeatInput()), WindRoseView.INK);
-        line(g, x, y, 1, Component.translatable(K + "boiler_flow", menu.getInputMB(), f("%,d", menu.getOutputMB()))
+        line(g, x, y, 0, Component.translatable(K + "boiler_line", menu.pressure.get(), f("%.1f", heat), menu.lastHeatInput.get()), WindRoseView.INK);
+        line(g, x, y, 1, Component.translatable(K + "boiler_flow", menu.inputMB.get(), f("%,d", menu.outputMB.get()))
             .append(" · ").append(outName), WindRoseView.DIM);
         String state; int colour;
         if (calc >= 1) { state = "state.calcified"; colour = 0xC0392B; }
         else if (heat > 450) { state = "state.too_hot"; colour = 0xC0392B; }
-        else if (water && menu.getOutputMB() > 0) { state = "state.passing"; colour = 0xA0602A; }
-        else if (menu.getOutputMB() <= 0) { state = heat < 100 ? (menu.getLastHeatInput() > 0 ? "state.heating" : "state.cold") : "state.hot_idle"; colour = 0xA0602A; }
+        else if (water && menu.outputMB.get() > 0) { state = "state.passing"; colour = 0xA0602A; }
+        else if (menu.outputMB.get() <= 0) { state = heat < 100 ? (menu.lastHeatInput.get() > 0 ? "state.heating" : "state.cold") : "state.hot_idle"; colour = 0xA0602A; }
         else if (superheated) { state = "state.supercritical"; colour = 0x2F6E4F; }
         else { state = "state.boiling"; colour = 0x2F6E4F; }
         // 0.1.11.145: the steam made is the main readout; the state beside it
-        ReadoutPanel.headline(Component.literal(f("%,d mB/t", menu.getOutputMB())), Component.translatable(K + state, Math.round(calc * 100) + "%"), colour);
+        ReadoutPanel.headline(Component.literal(f("%,d mB/t", menu.outputMB.get())), Component.translatable(K + state, Math.round(calc * 100) + "%"), colour);
     }
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        bar(g, x, y, Component.translatable(K + "water"), menu.getWaterCapacity() > 0 ? menu.getWaterAmount() / (double) menu.getWaterCapacity() : 0,
-            Component.literal(f("%,d / %,d mB", menu.getWaterAmount(), menu.getWaterCapacity())));
+        bar(g, x, y, Component.translatable(K + "water"), menu.water.capacity() > 0 ? menu.water.amount() / (double) menu.water.capacity() : 0,
+            Component.literal(f("%,d / %,d mB", menu.water.amount(), menu.water.capacity())));
     }
 
     @Override

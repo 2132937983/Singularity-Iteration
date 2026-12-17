@@ -27,7 +27,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -239,26 +238,11 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
         public FluidStack drain(FluidStack f,FluidAction a){return !live()||changing||hasUnmappedState()?FluidStack.EMPTY:matter.drain(f,a);}
         public FluidStack drain(int n,FluidAction a){return !live()||changing||hasUnmappedState()?FluidStack.EMPTY:matter.drain(n,a);}
     };}
-    @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.matter_elc");}
-    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new MatterElcMenu(id,inventory,this);}
-    /** 0.1.11.265: the screen's numbers in 16-bit words (vanilla syncs menu data as shorts); see {@link MatterElcMenu}. */
-    public ContainerData getContainerData(){return new ContainerData(){
-        public int getCount(){return MatterElcMenu.DATA_COUNT;}
-        public int get(int i){
-            if(i<MatterElcMenu.STORED)return word(work.whole(),i-MatterElcMenu.WORK);
-            if(i<MatterElcMenu.CREDIT)return word(energyStorage.getAmount(),i-MatterElcMenu.STORED);
-            if(i<MatterElcMenu.INPUT)return word(amplifier.whole(),i-MatterElcMenu.CREDIT);
-            if(i<MatterElcMenu.FLUID)return word(lastInput,i-MatterElcMenu.INPUT);
-            if(i<MatterElcMenu.CAPACITY)return word(getUuMatterAmount(),i-MatterElcMenu.FLUID);
-            if(i<MatterElcMenu.STATE)return word(UUMATTER_CAPACITY,i-MatterElcMenu.CAPACITY);
-            return (isWorking?MatterElcMenu.WORKING:0)|(amplifying?MatterElcMenu.AMPLIFYING:0)
-                |(!canWorkRedstone()?MatterElcMenu.STOPPED:0)|(getUuMatterAmount()>=UUMATTER_CAPACITY?MatterElcMenu.FULL:0);
-        }
-        private int word(long value,int index){return com.miophas.singularity_iteration.core.runtime.processing.PatternMenuData.word(Math.max(0,value),index);}
-        public void set(int i,int v){}
-    };}
     /** 0.1.11.265: the whole EU it took in the last tick, for the screen. */
     private long lastInput;
+    public long getLastInput(){return lastInput;}
+    public boolean isAmplifying(){return amplifying;}
+    public boolean isStopped(){return !canWorkRedstone();}
     private static void putAmount(CompoundTag tag,String key,EnergyAmount value){var t=new CompoundTag();t.putLong("whole",value.whole());t.putLong("fraction",value.fraction());tag.put(key,t);}
     private static EnergyAmount amount(CompoundTag tag,String key){var t=tag.getCompound(key);return new EnergyAmount(t.getLong("whole"),t.getLong("fraction"));}
     @Override
@@ -291,4 +275,6 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
         }
     }
 
+    @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.matter_elc");}
+    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new MatterElcMenu(id,inventory,this);}
 }

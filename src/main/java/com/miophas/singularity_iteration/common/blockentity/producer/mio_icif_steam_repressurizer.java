@@ -20,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,7 +46,6 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
     public static final int HEAT_PER_BATCH = 1;
     public static final int NORMAL_OUTPUT_BATCH = 10;   // 0.1.11.11: the config defaults (were 16 / 32)
     public static final int SUPERHEATED_OUTPUT_BATCH = 20;
-    public static final int DATA_COUNT = 8;
 
     // IC2 can retain < aim HU, then draw aim HU (not aim - currentHeat).
     // At a full input tank aim <= 1000, so its ordinary buffer never exceeds 1999 HU.
@@ -62,23 +60,6 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
     private final IFluidHandler combinedFluidHandler;
     private boolean isWorking;
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override public int get(int index) {
-            return switch (index) {
-                case 0 -> inputTank.getFluidAmount();
-                case 1 -> inputTank.getCapacity();
-                case 2 -> outputTank.getFluidAmount();
-                case 3 -> outputTank.getCapacity();
-                case 4 -> (int) Math.min(getHeatStored(), Integer.MAX_VALUE);
-                case 5 -> HEAT_CAPACITY;
-                case 6 -> getInputFluidTypeId();
-                case 7 -> getOutputFluidTypeId();
-                default -> 0;
-            };
-        }
-        @Override public void set(int index, int value) { }
-        @Override public int getCount() { return DATA_COUNT; }
-    };
 
     public mio_icif_steam_repressurizer(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.STEAM_REPRESSURIZER_ENTITY_TYPE.get());
@@ -217,8 +198,6 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
     public FluidTank getInputTank() { return inputTank; }
     public FluidTank getOutputTank() { return outputTank; }
     public IFluidHandler getCombinedFluidHandler() { return combinedFluidHandler; }
-    @Override public ItemStackHandler getItemHandler() { return itemHandler; }
-    public ContainerData getContainerData() { return containerData; }
     public boolean isWorking() { return isWorking; }
     public int getInputFluidTypeId() {
         return inputTank.isEmpty() ? -1 : BuiltInRegistries.FLUID.getId(inputTank.getFluid().getFluid());
@@ -226,4 +205,6 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
     public int getOutputFluidTypeId() {
         return outputTank.isEmpty() ? -1 : BuiltInRegistries.FLUID.getId(outputTank.getFluid().getFluid());
     }
+
+    @Override public ItemStackHandler getItemHandler() { return itemHandler; }
 }

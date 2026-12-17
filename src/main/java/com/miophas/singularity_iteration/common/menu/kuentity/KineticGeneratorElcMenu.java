@@ -1,112 +1,23 @@
 package com.miophas.singularity_iteration.common.menu.kuentity;
 
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Kinetic_Generator_elc;
+import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerData;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Container menu for the electric kinetic generator.
- */
-@SuppressWarnings({"null"}) public class KineticGeneratorElcMenu extends mio_icif_machine_menu {
+/** The electric kinetic generator: a battery and ten motors. */
+public class KineticGeneratorElcMenu extends ElectricMenu<mio_icif_Kinetic_Generator_elc> {
 
-    public static final int BATTERY_SLOT = 0;
-    public static final int MOTOR_SLOT_START = 1;
-    public static final int MOTOR_SLOT_COUNT = 10;
-    public static final int SLOT_COUNT = 11;
+    /** The KU that went out in the last tick, and the most these motors give. */
+    public final Value kineticGeneration = value(mio_icif_Kinetic_Generator_elc::getKineticDeliveredLastTick), maxKineticGeneration = value(mio_icif_Kinetic_Generator_elc::getMaxKineticForMotors);
 
-    private static final int BATTERY_SLOT_X = 8;
-    private static final int BATTERY_SLOT_Y = 62;
-    private static final int MOTOR_START_X = 44;
-    private static final int MOTOR_START_Y = 27;
-    private static final int MOTOR_COLS = 5;
-    private static final int MOTOR_ROWS = 2;
-    private static final int MOTOR_SPACING = 18;
+    public KineticGeneratorElcMenu(int id, Inventory inventory) { this(id, inventory, null); }
 
-    // filled by mio_icif_Kinetic_Generator_elc
-    private static final int DATA_IS_WORKING = 0;
-    private static final int DATA_ENERGY = 1;
-    private static final int DATA_MAX_ENERGY = 2;
-    private static final int DATA_MOTOR_COUNT = 3;
-    private static final int DATA_KINETIC_GENERATION = 4;
-    private static final int DATA_MAX_KINETIC_GENERATION = 5;
-    private static final int DATA_COUNT = 6;
-
-    public KineticGeneratorElcMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, null, null);
-    }
-
-    public KineticGeneratorElcMenu(int containerId, Inventory playerInventory, @Nullable IItemHandler itemHandler) {
-        this(containerId, playerInventory, itemHandler, null);
-    }
-
-    public KineticGeneratorElcMenu(int containerId, Inventory playerInventory, @Nullable IItemHandler itemHandler, @Nullable ContainerData data) {
-        this(containerId, playerInventory, itemHandler, data, null);
-    }
-
-    public KineticGeneratorElcMenu(int containerId, Inventory playerInventory, @Nullable IItemHandler itemHandler,
-            @Nullable ContainerData data,
-            @Nullable com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Kinetic_Generator_elc blockEntity) {
-        super(mio_icif_menus.KINETIC_GENERATOR_ELC_MENU_TYPE.get(), containerId, SLOT_COUNT, playerInventory, itemHandler, data, DATA_COUNT, blockEntity);
-    }
-
-    /** The synced data carries no progress. */
-    @Override
-    protected int progressDataIndex() {
-        return -1;
-    }
-
-    public boolean isWorking() {
-        return this.data.get(DATA_IS_WORKING) == 1;
-    }
-
-    public int getEnergy() {
-        return this.data.get(DATA_ENERGY);
-    }
-
-    public int getMaxEnergy() {
-        return this.data.get(DATA_MAX_ENERGY);
-    }
-
-    public int getMotorCount() {
-        return this.data.get(DATA_MOTOR_COUNT);
-    }
-
-    /** KU handed to the block in front in the last tick. */
-    public int getKineticGeneration() {
-        return this.data.get(DATA_KINETIC_GENERATION);
-    }
-
-    /** KU/t the installed motors allow (100 each). */
-    public int getMaxKineticGeneration() {
-        return this.data.get(DATA_MAX_KINETIC_GENERATION);
-    }
-
-    @Override
-    protected void addMachineSlots() {
-        this.addSlot(new SlotItemHandler(itemHandler, BATTERY_SLOT, BATTERY_SLOT_X, BATTERY_SLOT_Y) {
-            @Override
-            public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
-                return stack.getItem() instanceof com.miophas.singularity_iteration.common.item.normal.mio_icif_bat;
-            }
-        });
-
-        for (int row = 0; row < MOTOR_ROWS; row++) {
-            for (int col = 0; col < MOTOR_COLS; col++) {
-                int slotIndex = MOTOR_SLOT_START + row * MOTOR_COLS + col;
-                int slotX = MOTOR_START_X + col * MOTOR_SPACING;
-                int slotY = MOTOR_START_Y + row * MOTOR_SPACING;
-                this.addSlot(new SlotItemHandler(itemHandler, slotIndex, slotX, slotY) {
-                    @Override
-                    public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
-                        return stack.getItem() == com.miophas.singularity_iteration.common.item.resource.mio_icif_resources.MOTOR.get();
-                    }
-                });
-            }
-        }
+    public KineticGeneratorElcMenu(int id, Inventory inventory, @Nullable mio_icif_Kinetic_Generator_elc machine) {
+        super(mio_icif_menus.KINETIC_GENERATOR_ELC_MENU_TYPE.get(), id, inventory, machine, 11);
+        battery(0, 8, 62);
+        for (int i = 0; i < 10; i++) input(1 + i, 44 + i % 5 * 18, 27 + i / 5 * 18);
+        player(inventory, 84, 142);
     }
 }
-

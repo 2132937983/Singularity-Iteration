@@ -15,7 +15,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.Containers;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -61,7 +60,6 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     public static final long ENERGY_PER_OPERATION = 1_000L;
     /** A condensator is refilled when its heat is above this share of its capacity (IC2 durability > 0.85). */
     public static final double REFILL_ABOVE = 0.85D;
-    public static final int DATA_COUNT = 4;
 
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(INPUT_SLOT_COUNT).upgrade(UPGRADE_SLOT_COUNT).build();
     private static final String RESERVE_KEY = "rci_reserve";
@@ -73,21 +71,6 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     /** Closed energy faces of the last check (-1 before the first one). */
     private int closedFaces = -1;
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getAmount());
-                case 1 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getCapacity());
-                case 2 -> getCoolantCount();
-                case 3 -> getReserveCoolantCount();
-                default -> 0;
-            };
-        }
-
-        @Override public void set(int index, int value) {}
-        @Override public int getCount() { return DATA_COUNT; }
-    };
 
     /**
      * @param coolant     the block item it consumes (IC2 RSH: redstone block, LZH: lapis block)
@@ -101,7 +84,6 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
 
     public Item getCoolant() { return coolant; }
     public Item getCondensator() { return condensator; }
-    public ContainerData getContainerData() { return containerData; }
 
     // ==================== slots ====================
 

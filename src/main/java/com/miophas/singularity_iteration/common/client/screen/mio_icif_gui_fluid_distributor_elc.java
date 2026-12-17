@@ -45,7 +45,7 @@ public class mio_icif_gui_fluid_distributor_elc extends mio_icif_screen<FluidDis
         super.init();
         this.inventoryLabelY = this.imageHeight - 94;
 
-        BlockPos pos = menu.getBlockPos();
+        BlockPos pos = menu.blockPos;
         if (pos != null && minecraft != null && minecraft.level != null) {
             BlockEntity be = minecraft.level.getBlockEntity(pos);
             if (be instanceof mio_icif_fluid_distributor_elc dist) {
@@ -68,8 +68,8 @@ public class mio_icif_gui_fluid_distributor_elc extends mio_icif_screen<FluidDis
         if (relX >= MODE_BUTTON_X && relX <= MODE_BUTTON_X + MODE_BUTTON_WIDTH &&
             relY >= MODE_BUTTON_Y && relY <= MODE_BUTTON_Y + MODE_BUTTON_HEIGHT) {
             FluidDistributorElcMenu m = this.getMenu();
-            if (m != null && m.getBlockPos() != null) {
-                PacketDistributor.sendToServer(new FluidDistributorModePacket(m.getBlockPos()));
+            if (m != null && m.blockPos != null) {
+                PacketDistributor.sendToServer(new FluidDistributorModePacket(m.blockPos));
                 if (distributor != null) {
                     distributor.toggleMode();
                 }
@@ -86,11 +86,11 @@ public class mio_icif_gui_fluid_distributor_elc extends mio_icif_screen<FluidDis
         guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
 
         if (distributor != null) {
-            int fluidAmount = menu.getFluidAmount();
-            int fluidCapacity = menu.getFluidCapacity();
-            int fluidId = menu.getFluidId();
-            if (fluidAmount > 0 && fluidCapacity > 0 && fluidId >= 0) {
-                FluidStack displayFluid = new FluidStack(BuiltInRegistries.FLUID.byId(fluidId), fluidAmount);
+            int fluidAmount = menu.fluid.amount();
+            int fluidCapacity = menu.fluid.capacity();
+            FluidStack held = menu.fluid.fluid();
+            if (fluidAmount > 0 && fluidCapacity > 0 && !held.isEmpty()) {
+                FluidStack displayFluid = held;
                 mio_icif_GuiUtils.renderFluidBar(guiGraphics, x + TANK_X, y + TANK_Y,
                     TANK_WIDTH, TANK_HEIGHT, displayFluid, fluidCapacity);
             }
@@ -110,7 +110,7 @@ public class mio_icif_gui_fluid_distributor_elc extends mio_icif_screen<FluidDis
 
         drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.fluid_distributor.mode_info"), 110, 47, 34, 0x2A2E33, false);
 
-        boolean active = (distributor != null && distributor.isActive()) || menu.isActive();
+        boolean active = (distributor != null && distributor.isActive()) || menu.active.on();
         if (active) {
             drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.fluid_distributor.mode_concentrate"), 96, 71, 60, 0x2A2E33, false);
         } else {

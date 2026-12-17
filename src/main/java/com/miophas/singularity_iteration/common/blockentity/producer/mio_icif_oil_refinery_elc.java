@@ -20,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -88,31 +87,6 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
         paidRate = getEffectiveEnergyPerTick(); paidCycle = fluidPerCycle; paidDuration = maxProgress;
     }
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> getDisplayProgress();
-                case 1 -> maxProgress;
-                case 2 -> isWorking ? 1 : 0;
-                case 3 -> (int) energyStorage.getAmount();
-                case 4 -> (int) energyStorage.getCapacity();
-                case 5 -> inputTank.getFluidAmount();
-                case 6 -> inputTank.getCapacity();
-                case 7 -> outputTank.getFluidAmount();
-                case 8 -> outputTank.getCapacity();
-                case 9 -> getInputFluidTypeId();
-                case 10 -> getOutputFluidTypeId();
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() { return 11; }
-    };
 
     public mio_icif_oil_refinery_elc(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.OIL_REFINERY_ELC_ENTITY_TYPE.get());
@@ -471,9 +445,6 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
         return new com.miophas.singularity_iteration.common.menu.producer.OilRefineryElcMenu(containerId, playerInventory, this);
     }
 
-    public ContainerData getContainerData() {
-        return containerData;
-    }
 
 
     /** 0.1.11.111: keeps its own progress model (not the processing machines' exact 0.7^n) for the work cycle time. */

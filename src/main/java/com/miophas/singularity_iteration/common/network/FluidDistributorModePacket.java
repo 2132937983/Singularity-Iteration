@@ -37,13 +37,13 @@ public record FluidDistributorModePacket(BlockPos pos) implements CustomPacketPa
 
                 if (!level.isLoaded(pos)
                         || !(serverPlayer.containerMenu instanceof FluidDistributorElcMenu menu)
-                        || !pos.equals(menu.getBlockPos())
+                        || !pos.equals(menu.blockPos)
                         || !menu.stillValid(serverPlayer)
                         || serverPlayer.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return;
 
                 BlockEntity blockEntity = level.getBlockEntity(pos);
                 if (blockEntity instanceof mio_icif_fluid_distributor_elc dist
-                        && menu.getBlockEntity() == dist) {
+                        && menu.blockEntity == dist) {
                     dist.toggleMode();
                 }
             }

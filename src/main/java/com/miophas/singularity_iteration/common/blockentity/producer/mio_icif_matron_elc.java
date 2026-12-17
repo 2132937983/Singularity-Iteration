@@ -14,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -78,30 +77,10 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     protected final FluidTank weedExTank;
     private final IFluidHandler fluidPorts;
     private int scanIndex;
+    public FluidTank getWaterTank() { return waterTank; }
     public FluidTank getWeedExTank() { return weedExTank; }
 
 
-    private final ContainerData dataAccess = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> (int) energyStorage.getAmount();
-                case 1 -> (int) energyStorage.getCapacity();
-                case 2 -> waterTank.getFluidAmount();
-                case 3 -> waterTank.getCapacity();
-                case 4 -> weedExTank.getFluidAmount();
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() {
-            return 5;
-        }
-    };
 
     public mio_icif_matron_elc(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.MATRON_ELC_ENTITY_TYPE.get());
@@ -135,9 +114,6 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         return Component.translatable("container.mio_icif.matron");
     }
 
-    public ContainerData getContainerData() {
-        return dataAccess;
-    }
 
     @Nullable
     @Override

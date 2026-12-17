@@ -1,97 +1,26 @@
 package com.miophas.singularity_iteration.common.menu.huentity;
 
 import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_solid_heat_generator;
+import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.menu.base.mio_icif_machine_menu;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
-@SuppressWarnings({"null"}) public class SolidHeatGeneratorMenu extends mio_icif_machine_menu {
-    public static final int FUEL_SLOT = 0;
-    public static final int ASH_SLOT = 1;
-    public static final int SLOT_COUNT = 2;
+/** The solid fuel heat generator. */
+public class SolidHeatGeneratorMenu extends MachineMenu<mio_icif_solid_heat_generator> {
 
-    public SolidHeatGeneratorMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, null, null);
+    public final Value working = flag(mio_icif_solid_heat_generator::isWorking);
+    private final Value burnTime = value(mio_icif_solid_heat_generator::getBurnTime), maxBurnTime = value(mio_icif_solid_heat_generator::getMaxBurnTime);
+
+    public SolidHeatGeneratorMenu(int id, Inventory inventory) { this(id, inventory, null); }
+
+    public SolidHeatGeneratorMenu(int id, Inventory inventory, @Nullable mio_icif_solid_heat_generator machine) {
+        super(mio_icif_menus.SOLID_HEAT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, machine == null ? null : machine.getItemHandler(), 2);
+        slot(0, 80, 45, mio_icif_solid_heat_generator::isFuel);
+        output(1, 113, 45);
+        player(inventory, 84, 142);
     }
 
-    public SolidHeatGeneratorMenu(int containerId, Inventory playerInventory, @Nullable IItemHandler itemHandler) {
-        this(containerId, playerInventory, itemHandler, null);
-    }
-
-    public SolidHeatGeneratorMenu(int containerId, Inventory playerInventory, @Nullable IItemHandler itemHandler, @Nullable ContainerData data) {
-        super(mio_icif_menus.SOLID_HEAT_GENERATOR_MENU_TYPE.get(), containerId, SLOT_COUNT, playerInventory, itemHandler, data, 3);
-    }
-
-    public SolidHeatGeneratorMenu(int containerId, Inventory playerInventory, @Nullable mio_icif_solid_heat_generator blockEntity) {
-        super(mio_icif_menus.SOLID_HEAT_GENERATOR_MENU_TYPE.get(), containerId, SLOT_COUNT, playerInventory,
-              blockEntity != null ? blockEntity.getItemHandler() : null,
-              blockEntity != null ? blockEntity.getContainerData() : null, 3, blockEntity);
-    }
-
-    @Override
-    protected void addMachineSlots() {
-        this.addSlot(new SlotItemHandler(itemHandler, FUEL_SLOT, 80, 45) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return isFuel(stack);
-            }
-        });
-        this.addSlot(new com.miophas.singularity_iteration.common.menu.slot.OutputSlot(itemHandler, ASH_SLOT, 113, 45));
-    }
-
-    public boolean isWorking() { return data.get(0) == 1; }
-    public int getBurnTime() { return data.get(1); }
-    public int getMaxBurnTime() { return data.get(2); }
-
-    @Override
-    public mio_icif_solid_heat_generator getBlockEntity() {
-        return this.blockEntity instanceof mio_icif_solid_heat_generator be ? be : null;
-    }
-
-    public int getBurnProgress() {
-        int maxBurnTime = getMaxBurnTime();
-        if (maxBurnTime <= 0) return 0;
-        return ((maxBurnTime - getBurnTime()) * 100) / maxBurnTime;
-    }
-
-    @Override
-    protected boolean isFuel(ItemStack stack) {
-        return mio_icif_solid_heat_generator.isFuel(stack);
-    }
-
-    @Override
-    public ItemStack quickMoveStack(Player player, int index) {
-        ItemStack itemstack = ItemStack.EMPTY;
-        Slot slot = this.slots.get(index);
-        if (slot != null && slot.hasItem()) {
-            ItemStack itemStack1 = slot.getItem();
-            itemstack = itemStack1.copy();
-            if (index < SLOT_COUNT) {
-                if (!this.moveItemStackTo(itemStack1, SLOT_COUNT, this.slots.size(), true)) {
-                    return ItemStack.EMPTY;
-                }
-            } else {
-                if (isFuel(itemStack1)) {
-                    if (!this.moveItemStackTo(itemStack1, FUEL_SLOT, FUEL_SLOT + 1, false)) {
-                        return ItemStack.EMPTY;
-                    }
-                } else {
-                    return ItemStack.EMPTY;
-                }
-            }
-            if (itemStack1.isEmpty()) {
-                slot.set(ItemStack.EMPTY);
-            } else {
-                slot.set(itemStack1);
-            }
-        }
-        return itemstack;
-    }
+    /** How much of the fuel at work is burned, percent. */
+    public int getBurnProgress() { return maxBurnTime.get() <= 0 ? 0 : (maxBurnTime.get() - burnTime.get()) * 100 / maxBurnTime.get(); }
 }

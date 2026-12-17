@@ -10,7 +10,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -163,26 +162,31 @@ public final class SteamRepressurizerGameTests {
         var menu = m.createMenu(1, player.getInventory(), player);
         check(h, menu != null && menu.slots.size() == 36 && menu.slots.get(0).x == 8 && menu.slots.get(0).y == 84
             && menu.slots.get(27).y == 142, "GUI must contain only IC2's player inventory");
-        var data = (ContainerData) ArmoryServiceGameTests.call(m, "getContainerData");
-        check(h, data.getCount() == 8 && data.get(7) == BuiltInRegistries.FLUID.getId(steam("steam", 1).getFluid()),
-            "Output fluid identity missing from menu sync");
         // The two-argument constructor follows the client's no-BE path. Feed it the same
         // synchronized fields and verify that tank renderers get usable fluid stacks.
         var receiver = menu.getClass().getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class)
             .newInstance(2, player.getInventory());
-        var receivedData = (ContainerData) ArmoryServiceGameTests.call(receiver, "getData");
-        for (int i=0; i<data.getCount(); i++) receivedData.set(i, data.get(i));
+        sync(menu, receiver);
         var receivedOutput = (FluidStack) ArmoryServiceGameTests.call(receiver, "getOutputFluid");
         check(h, receivedOutput.getAmount() == 15000 && receivedOutput.is(steam("steam", 1).getFluid()),
             "Client menu cannot reconstruct synchronized output");
-        receivedData.set(0, 32);
-        receivedData.set(6, BuiltInRegistries.FLUID.getId(steam("superheatedsteam", 1).getFluid()));
+        tank(m, "getInputTank").setFluid(steam("superheatedsteam", 32));
+        sync(menu, receiver);
         check(h, ((FluidStack) ArmoryServiceGameTests.call(receiver, "getInputFluid")).is(steam("superheatedsteam", 1).getFluid()),
             "Client menu ignores input fluid type changes");
-        receivedData.set(0, 0);
+        tank(m, "getInputTank").setFluid(FluidStack.EMPTY);
+        sync(menu, receiver);
         check(h, ((FluidStack) ArmoryServiceGameTests.call(receiver, "getInputFluid")).isEmpty(),
             "Client kept a stale fluid stack after draining");
         h.succeed();
+    }
+
+    /** Sends the numbers of the server's menu to the client's, as the game does. */
+    private static void sync(net.minecraft.world.inventory.AbstractContainerMenu server, Object client) {
+        server.broadcastChanges();
+        var slots = (java.util.List<?>) ArmoryServiceGameTests.field(server, "dataSlots");
+        for (int i = 0; i < slots.size(); i++)
+            ((net.minecraft.world.inventory.AbstractContainerMenu) client).setData(i, (short) ((net.minecraft.world.inventory.DataSlot) slots.get(i)).get());
     }
 
     @GameTest(template="empty", batch="steam_repressurizer", timeoutTicks=40)

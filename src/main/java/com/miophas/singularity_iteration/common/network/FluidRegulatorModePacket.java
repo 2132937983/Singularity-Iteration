@@ -40,13 +40,13 @@ public record FluidRegulatorModePacket(BlockPos pos, int event) implements Custo
 
                 if (!level.isLoaded(pos)
                         || !(serverPlayer.containerMenu instanceof FluidRegulatorElcMenu menu)
-                        || !pos.equals(menu.getBlockPos())
+                        || !pos.equals(menu.blockPos)
                         || !menu.stillValid(serverPlayer)
                         || serverPlayer.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return;
 
                 BlockEntity blockEntity = level.getBlockEntity(pos);
                 if (blockEntity instanceof mio_icif_fluid_regulator_elc regulator
-                        && menu.getBlockEntity() == regulator) {
+                        && menu.blockEntity == regulator) {
                     regulator.onNetworkEvent(packet.event());
                 }
             }

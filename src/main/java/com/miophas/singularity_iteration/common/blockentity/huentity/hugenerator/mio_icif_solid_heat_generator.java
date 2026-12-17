@@ -13,7 +13,6 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -64,32 +63,6 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
     // 机器是否正在工作
     protected boolean isWorking;
 
-    // 数据同步访问器
-    private final ContainerData dataAccess = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> isWorking ? 1 : 0;
-                case 1 -> burnTime;
-                case 2 -> maxBurnTime;
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {
-            switch (index) {
-                case 0 -> isWorking = value == 1;
-                case 1 -> burnTime = value;
-                case 2 -> maxBurnTime = value;
-            }
-        }
-
-        @Override
-        public int getCount() {
-            return 3;
-        }
-    };
 
     /**
      * 构造函数
@@ -443,12 +416,6 @@ public class mio_icif_solid_heat_generator extends com.miophas.singularity_itera
         return new com.miophas.singularity_iteration.common.menu.huentity.SolidHeatGeneratorMenu(containerId, playerInventory, this);
     }
 
-    /**
-     * 获取数据同步访问器
-     */
-    public ContainerData getContainerData() {
-        return dataAccess;
-    }
 
     // ==================== IHeatGeneratorBlock 接口实现 ====================
 

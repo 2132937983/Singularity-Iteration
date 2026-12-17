@@ -47,15 +47,15 @@ public class mio_icif_gui_oil_refinery_elc extends mio_icif_screen<OilRefineryEl
         OilRefineryElcMenu menu = this.getMenu();
         if (menu == null) return;
 
-        drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.getEnergy(), menu.getMaxEnergy());
+        drawLightningEnergy(guiGraphics, x + LIGHTNING_X, y + LIGHTNING_Y, menu.energy.get(), menu.maxEnergy.get());
 
-        drawProgressArrow(guiGraphics, x + PROGRESS_X, y + PROGRESS_Y, menu.getProgressPixels(ARROW_WIDTH));
+        drawProgressArrow(guiGraphics, x + PROGRESS_X, y + PROGRESS_Y, com.miophas.singularity_iteration.common.menu.base.MachineMenu.scaled(menu.progress, menu.maxProgress, ARROW_WIDTH));
 
-        FluidStack inputFluid = menu.getInputFluid();
-        drawFluidTank(guiGraphics, x + INPUT_TANK_X, y + INPUT_TANK_Y, inputFluid, menu.getInputFluidAmount(), menu.getInputFluidCapacity());
+        FluidStack inputFluid = menu.inputFluid.fluid();
+        drawFluidTank(guiGraphics, x + INPUT_TANK_X, y + INPUT_TANK_Y, inputFluid, menu.inputFluid.amount(), menu.inputFluid.capacity());
 
-        FluidStack outputFluid = menu.getOutputFluid();
-        drawFluidTank(guiGraphics, x + OUTPUT_TANK_X, y + OUTPUT_TANK_Y, outputFluid, menu.getOutputFluidAmount(), menu.getOutputFluidCapacity());
+        FluidStack outputFluid = menu.outputFluid.fluid();
+        drawFluidTank(guiGraphics, x + OUTPUT_TANK_X, y + OUTPUT_TANK_Y, outputFluid, menu.outputFluid.amount(), menu.outputFluid.capacity());
     }
 
     @Override
@@ -69,35 +69,35 @@ public class mio_icif_gui_oil_refinery_elc extends mio_icif_screen<OilRefineryEl
         if (menu == null) return;
 
         if (isHovering(mouseX, mouseY, x + LIGHTNING_X, y + LIGHTNING_Y, LIGHTNING_WIDTH, LIGHTNING_HEIGHT)) {
-            renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.getEnergy(), menu.getMaxEnergy());
+            renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.energy.get(), menu.maxEnergy.get());
         }
 
         if (isHovering(mouseX, mouseY, x + PROGRESS_X, y + PROGRESS_Y, ARROW_WIDTH, ARROW_HEIGHT)) {
-            renderProgressTooltip(guiGraphics, mouseX - x, mouseY - y, menu.getProgress(), menu.getMaxProgress());
+            renderProgressTooltip(guiGraphics, mouseX - x, mouseY - y, menu.progress.get(), menu.maxProgress.get());
         }
 
         if (isHovering(mouseX, mouseY, x + INPUT_TANK_X, y + INPUT_TANK_Y, FLUID_TANK_BG_WIDTH, FLUID_TANK_BG_HEIGHT)) {
-            FluidStack inputFluid = menu.getInputFluid();
+            FluidStack inputFluid = menu.inputFluid.fluid();
             if (!inputFluid.isEmpty()) {
                 guiGraphics.renderTooltip(this.font,
-                    Component.literal(inputFluid.getFluid().getFluidType().getDescription().getString() + ": " + menu.getInputFluidAmount() + "/" + menu.getInputFluidCapacity() + " mB"),
+                    Component.literal(inputFluid.getFluid().getFluidType().getDescription().getString() + ": " + menu.inputFluid.amount() + "/" + menu.inputFluid.capacity() + " mB"),
                     mouseX - x, mouseY - y);
             } else {
                 guiGraphics.renderTooltip(this.font,
-                    Component.literal("0/" + menu.getInputFluidCapacity() + " mB"),
+                    Component.literal("0/" + menu.inputFluid.capacity() + " mB"),
                     mouseX - x, mouseY - y);
             }
         }
 
         if (isHovering(mouseX, mouseY, x + OUTPUT_TANK_X, y + OUTPUT_TANK_Y, FLUID_TANK_BG_WIDTH, FLUID_TANK_BG_HEIGHT)) {
-            FluidStack outputFluid = menu.getOutputFluid();
+            FluidStack outputFluid = menu.outputFluid.fluid();
             if (!outputFluid.isEmpty()) {
                 guiGraphics.renderTooltip(this.font,
-                    Component.literal(outputFluid.getFluid().getFluidType().getDescription().getString() + ": " + menu.getOutputFluidAmount() + "/" + menu.getOutputFluidCapacity() + " mB"),
+                    Component.literal(outputFluid.getFluid().getFluidType().getDescription().getString() + ": " + menu.outputFluid.amount() + "/" + menu.outputFluid.capacity() + " mB"),
                     mouseX - x, mouseY - y);
             } else {
                 guiGraphics.renderTooltip(this.font,
-                    Component.literal("0/" + menu.getOutputFluidCapacity() + " mB"),
+                    Component.literal("0/" + menu.outputFluid.capacity() + " mB"),
                     mouseX - x, mouseY - y);
             }
         }

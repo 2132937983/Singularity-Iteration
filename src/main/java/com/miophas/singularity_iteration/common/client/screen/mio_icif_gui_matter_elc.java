@@ -54,20 +54,20 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
     private long unit() { return mio_icif_matter_elc.EU_PER_MB; }
 
     /** How far the next millibucket is, 0 to 1. */
-    private double share() { return Math.min(1, menu.getWork() / (double) unit()); }
+    private double share() { return Math.min(1, menu.work.get() / (double) unit()); }
 
     /** The EU of work it gains in a tick at the last input: amplified EU counts six times. */
     private long gain() {
-        long in = menu.getInput();
-        return in + (mio_icif_matter_elc.AMPLIFIER_MULTIPLIER - 1) * Math.min(in, menu.getCredit());
+        long in = menu.input.get();
+        return in + (mio_icif_matter_elc.AMPLIFIER_MULTIPLIER - 1) * Math.min(in, menu.credit.get());
     }
 
-    private boolean running() { return menu.getInput() > 0 && !menu.is(MatterElcMenu.STOPPED); }
+    private boolean running() { return menu.input.get() > 0 && !menu.stopped.on(); }
 
     private String statusKey() {
-        if (menu.is(MatterElcMenu.STOPPED)) return "stopped";
-        if (menu.is(MatterElcMenu.FULL)) return "full";
-        if (menu.getInput() > 0) return menu.is(MatterElcMenu.AMPLIFYING) ? "amplifying" : "running";
+        if (menu.stopped.on()) return "stopped";
+        if (menu.full.on()) return "full";
+        if (menu.input.get() > 0) return menu.amplifying.on() ? "amplifying" : "running";
         return "waiting";
     }
 
@@ -85,7 +85,7 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         double time = UuMachineArt.time(partialTick);
         VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
         for (Slot slot : menu.slots) if (slot.x >= 0 && slot.x < imageWidth) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
-        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, Math.min(1, (menu.getStored() + menu.getInput()) / (double) unit()));
+        VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, Math.min(1, (menu.stored.get() + menu.input.get()) / (double) unit()));
         feeder(g, x, y, time);
         chamber(g, x, y, time);
         tank(g, x, y, time);
@@ -100,7 +100,7 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         g.fill(sx + 6, sy + 17, sx + 10, sy + 22, UuMachineArt.COPPER);
         MachineArt.steel(g, x + GAUGE_X - 2, y + GAUGE_Y - 2, GAUGE_W + 4, GAUGE_H + 4);
         VanillaFrame.inset(g, x + GAUGE_X, y + GAUGE_Y, GAUGE_W, GAUGE_H, 0xFF30363B);
-        long credit = menu.getCredit();
+        long credit = menu.credit.get();
         int level = credit <= 0 ? 0 : Math.max(1, (int) Math.round(Math.min(1, credit / GAUGE_FULL) * (GAUGE_H - 2)));
         int top = y + GAUGE_Y + GAUGE_H - 1 - level;
         if (level > 0) {
@@ -113,7 +113,7 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
             int ty = y + GAUGE_Y + k * GAUGE_H / 5;
             g.fill(x + GAUGE_X + GAUGE_W - 5, ty, x + GAUGE_X + GAUGE_W - 1, ty + 1, 0xFF22262A);
         }
-        boolean amp = menu.is(MatterElcMenu.AMPLIFYING) && running();
+        boolean amp = menu.amplifying.on() && running();
         UuMachineArt.pipe(g, x + GAUGE_X + GAUGE_W + 2, x + CHAMBER_X - 2, y + 66, credit > 0 ? UuMachineArt.COPPER_DARK : 0xFF788084, UuMachineArt.COPPER_LIGHT, amp, time);
     }
 
@@ -122,7 +122,7 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         int cx0 = x + CHAMBER_X, cy0 = y + CHAMBER_Y;
         MachineArt.iron(g, cx0 - 2, cy0 - 2, CHAMBER_W + 4, CHAMBER_H + 13);
         VanillaFrame.inset(g, cx0, cy0, CHAMBER_W, CHAMBER_H, UuMachineArt.GLASS);
-        boolean run = running(), amp = run && menu.is(MatterElcMenu.AMPLIFYING);
+        boolean run = running(), amp = run && menu.amplifying.on();
         int arc = amp ? UuMachineArt.UU_LIGHT : UuMachineArt.CYAN, mx = cx0 + CHAMBER_W / 2, my = cy0 + CHAMBER_H / 2 - 2;
         // the coils
         for (int side = 0; side < 2; side++) {
@@ -167,27 +167,27 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
             int dy = my + r + 1 + (int) (q * (cy0 + CHAMBER_H - 5 - my - r - 1));
             g.fill(mx, dy, mx + 2, dy + 2, UuMachineArt.UU_LIGHT);
         }
-        if (menu.is(MatterElcMenu.STOPPED)) {
+        if (menu.stopped.on()) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);
             g.fill(cx0 + 1, cy0 + 1, cx0 + CHAMBER_W - 1, cy0 + CHAMBER_H - 1, 0x80000000);
             g.pose().popPose();
         }
         // the lamps under the glass
-        UuMachineArt.lamp(g, cx0 + 4, y + LAMP_Y, 0xFFFFCF40, menu.getStored() > 0 || menu.getInput() > 0);
+        UuMachineArt.lamp(g, cx0 + 4, y + LAMP_Y, 0xFFFFCF40, menu.stored.get() > 0 || menu.input.get() > 0);
         UuMachineArt.lamp(g, cx0 + 11, y + LAMP_Y, 0xFF50D080, run);
         UuMachineArt.lamp(g, cx0 + 18, y + LAMP_Y, AMBER, amp);
-        boolean alert = menu.is(MatterElcMenu.STOPPED) || menu.is(MatterElcMenu.FULL);
+        boolean alert = menu.stopped.on() || menu.full.on();
         UuMachineArt.lamp(g, cx0 + 25, y + LAMP_Y, 0xFFF0552F, alert && ((int) (time * 3)) % 2 == 0);
         // the outlet pipe to the tank
-        UuMachineArt.pipe(g, cx0 + CHAMBER_W + 2, x + TANK_X - 2, cy0 + CHAMBER_H - 6, menu.getFluidAmount() > 0 ? UuMachineArt.UU_DARK : 0xFF788084, UuMachineArt.UU_LIGHT, run, time);
+        UuMachineArt.pipe(g, cx0 + CHAMBER_W + 2, x + TANK_X - 2, cy0 + CHAMBER_H - 6, menu.fluid.amount() > 0 ? UuMachineArt.UU_DARK : 0xFF788084, UuMachineArt.UU_LIGHT, run, time);
     }
 
     /** The tank, and the cell line beside it from the empty slot down to the output. */
     private void tank(GuiGraphics g, int x, int y, double time) {
         MachineArt.steel(g, x + TANK_X - 2, y + TANK_Y - 2, TANK_W + 4, TANK_H + 4);
         VanillaFrame.inset(g, x + TANK_X, y + TANK_Y, TANK_W, TANK_H, 0xFF6E6E6E);
-        int amount = menu.getFluidAmount(), capacity = Math.max(1, menu.getFluidCapacity());
+        int amount = menu.fluid.amount(), capacity = Math.max(1, menu.fluid.capacity());
         int level = amount <= 0 ? 0 : Math.max(1, (int) Math.min(TANK_H - 2, (long) amount * (TANK_H - 2) / capacity));
         if (level > 0) {
             VanillaFrame.fluid(g, x + TANK_X + 1, y + TANK_Y + TANK_H - 1 - level, TANK_W - 2, level, new FluidStack(mio_icif_fluids.UUMATTER.get(), 1000));
@@ -246,16 +246,16 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         drawFitted(g, font, Component.translatable(K + "status." + key), left, ty, w - pw - 6, statusInk(key), false);
         g.drawString(font, percent, left + w - pw, ty, INK, false);
         row(g, left, ty + LINE, w, Component.translatable(K + "next"),
-            Component.literal(UuFormat.eu(Math.min(menu.getWork(), unit())) + " / " + UuFormat.eu(unit()) + " EU"), INK);
-        long credit = menu.getCredit();
+            Component.literal(UuFormat.eu(Math.min(menu.work.get(), unit())) + " / " + UuFormat.eu(unit()) + " EU"), INK);
+        long credit = menu.credit.get();
         if (credit > 0)
             row(g, left, ty + 2 * LINE, w, Component.translatable(K + "credit"),
                 Component.literal(UuFormat.eu(credit) + " EU ×" + mio_icif_matter_elc.AMPLIFIER_MULTIPLIER), WARN);
         else drawFitted(g, font, Component.translatable(K + "credit.none"), left, ty + 2 * LINE, w, DIM, false);
-        long in = menu.getInput(), gain = gain();
+        long in = menu.input.get(), gain = gain();
         Component rate = in <= 0 ? Component.literal("—")
             : Component.translatable(K + "rate", UuFormat.eu(in), MinerReadout.time((int) Math.min(Integer.MAX_VALUE,
-                (Math.max(0, unit() - Math.min(menu.getWork(), unit())) + gain - 1) / Math.max(1, gain) / 20 + 1)));
+                (Math.max(0, unit() - Math.min(menu.work.get(), unit())) + gain - 1) / Math.max(1, gain) / 20 + 1)));
         row(g, left, ty + 3 * LINE, w, Component.translatable(K + "input"), rate, in > 0 ? INK : DIM);
     }
 
@@ -277,18 +277,18 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         List<FormattedCharSequence> tip = new ArrayList<>();
         if (in(mouseX, mouseY, TANK_X, TANK_Y, TANK_W, TANK_H)) {
             tip.add(mio_icif_fluids.UUMATTER.get().getFluidType().getDescription().getVisualOrderText());
-            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.getFluidAmount(), menu.getFluidCapacity())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
+            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d mB", menu.fluid.amount(), menu.fluid.capacity())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
         } else if (in(mouseX, mouseY, GAUGE_X - 2, GAUGE_Y - 2, GAUGE_W + 4, GAUGE_H + 4)) {
-            tip.add(Component.translatable(K + "credit").append(": " + String.format(Locale.ROOT, "%,d EU", menu.getCredit())).getVisualOrderText());
+            tip.add(Component.translatable(K + "credit").append(": " + String.format(Locale.ROOT, "%,d EU", menu.credit.get())).getVisualOrderText());
             tip.addAll(font.split(Component.translatable(K + "credit.hint", mio_icif_matter_elc.AMPLIFIER_MULTIPLIER).withStyle(ChatFormatting.GRAY), 200));
         } else if (in(mouseX, mouseY, CHAMBER_X, LAMP_Y - 1, 32, 6)) {
             for (String lamp : new String[]{"power", "running", "amplifying", "alert"})
                 tip.addAll(font.split(Component.translatable(K + "lamp." + lamp), 220));
         } else if (in(mouseX, mouseY, CHAMBER_X, CHAMBER_Y, CHAMBER_W, CHAMBER_H)) {
-            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", Math.min(menu.getWork(), unit()), unit())).getVisualOrderText());
+            tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", Math.min(menu.work.get(), unit()), unit())).getVisualOrderText());
             tip.addAll(font.split(Component.translatable(K + "chamber.hint", String.format(Locale.ROOT, "%,d", unit())).withStyle(ChatFormatting.GRAY), 220));
         } else if (in(mouseX, mouseY, BOLT_X - 1, BOLT_Y - 1, 11, 15)) {
-            tip.add(Component.literal(String.format(Locale.ROOT, "%,d EU", menu.getStored())).getVisualOrderText());
+            tip.add(Component.literal(String.format(Locale.ROOT, "%,d EU", menu.stored.get())).getVisualOrderText());
         }
         if (!tip.isEmpty()) g.renderTooltip(font, tip, mouseX, mouseY);
     }

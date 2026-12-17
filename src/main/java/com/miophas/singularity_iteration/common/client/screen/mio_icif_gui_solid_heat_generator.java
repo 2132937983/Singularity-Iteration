@@ -65,7 +65,7 @@ public class mio_icif_gui_solid_heat_generator extends mio_icif_screen<com.mioph
             }
 
             // 绘制热能产生速率文本
-            int heatGeneration = menu.isWorking() ? 20 : 0;
+            int heatGeneration = menu.working.on() ? 20 : 0;
             String heatText = heatGeneration + " HU/t";
             guiGraphics.drawString(this.font, heatText, x + HEAT_TEXT_X, y + HEAT_TEXT_Y, HEAT_TEXT_COLOR);
         }

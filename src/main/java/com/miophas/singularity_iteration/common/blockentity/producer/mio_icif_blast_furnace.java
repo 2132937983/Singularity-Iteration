@@ -24,7 +24,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -199,12 +198,6 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         public FluidStack drain(FluidStack f,FluidAction a){return !live()||held()||changing?FluidStack.EMPTY:air.drain(f,a);}
         public FluidStack drain(int n,FluidAction a){return !live()||held()||changing?FluidStack.EMPTY:air.drain(n,a);}
     };}
-    @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.blast_furnace");}
-    public ContainerData getContainerData(){return new ContainerData(){
-        public int getCount(){return 6;}
-        public int get(int index){return switch(index){case 0->(int)Math.min(Integer.MAX_VALUE,getHeatStored());case 1->HEAT_CAPACITY;case 2->progress;case 3->maxProgress;case 4->getAirAmount();case 5->AIR_TANK_CAPACITY;default->0;};}
-        public void set(int index,int value){} // Client menus use their own SimpleContainerData.
-    };}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new BlastFurnaceMenu(id,inventory,this);}
     @Override
     protected void state(StateIO io) {
@@ -247,4 +240,6 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements c
         public long getMaxReceive(){return MAX_HEAT_RECEIVE;}
         public long getMaxExtract(){return 0;}
     }
+
+    @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.blast_furnace");}
 }

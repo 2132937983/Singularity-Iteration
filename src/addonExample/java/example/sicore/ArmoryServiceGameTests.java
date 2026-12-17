@@ -61,6 +61,14 @@ public final class ArmoryServiceGameTests {
         } catch (ReflectiveOperationException e) {
             // neither
         }
+        // 0.1.11.392: a tank's are getFluidAmount and getFluidCapacity: fluid.amount(), fluid.capacity(), and getInputFluid: input.fluid()
+        if (args.length == 0 && name.startsWith("get")) for (String part : new String[] {"Amount", "Capacity", "Fluid"}) if (name.endsWith(part)) try {
+            String field = name.substring(3, name.length() - part.length());
+            Object tank = type.getField(Character.toLowerCase(field.charAt(0)) + field.substring(1)).get(target);
+            return tank.getClass().getMethod(part.toLowerCase(java.util.Locale.ROOT)).invoke(tank);
+        } catch (ReflectiveOperationException | StringIndexOutOfBoundsException e) {
+            // not a tank
+        }
         throw new AssertionError("no method " + name + "/" + args.length + " on " + type);
     }
 

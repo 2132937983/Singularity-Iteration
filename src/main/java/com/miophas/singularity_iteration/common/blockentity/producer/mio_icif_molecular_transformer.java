@@ -15,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -51,34 +50,6 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
     // 累计消耗的 EU，用于追踪配方进度值
     private long consumedEU = 0;
 
-    private final ContainerData dataAccess = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                // 返回 0-100 的进度百分比，用于 UI 显示
-                case 0 -> currentRecipeEU != null && currentRecipeEU > 0
-                    ? (int) Math.min((consumedEU * 100) / currentRecipeEU, 100)
-                    : 0;
-                case 1 -> 100; // maxProgress 固定为100（百分比）
-                case 2 -> isWorking ? 1 : 0;
-                case 3 -> (int) Math.min(energyStorage.getAmount(), Integer.MAX_VALUE);
-                case 4 -> (int) Math.min(energyStorage.getCapacity(), Integer.MAX_VALUE);
-                case 5 -> currentRecipeEU != null ? (int) Math.min(currentRecipeEU, Integer.MAX_VALUE) : 0;
-                case 6 -> lastEnergyPerTick != null ? (int) Math.min(lastEnergyPerTick, Integer.MAX_VALUE) : 0;
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {
-            // 客户端不能直接设置这些值
-        }
-
-        @Override
-        public int getCount() {
-            return 7;
-        }
-    };
 
     private Long currentRecipeEU = null;
     private Long lastEnergyPerTick = null;
@@ -392,9 +363,6 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
         return Component.translatable("container.mio_icif.molecular_transformer");
     }
 
-    public ContainerData getContainerData() {
-        return dataAccess;
-    }
 
     @Nullable
     @Override
@@ -502,4 +470,11 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
         double p = (viewPaid + viewRate * Math.max(0, gameTime - viewTime)) / (double) viewCost;
         return p - Math.floor(p);
     }
+
+    // ---- what the screen shows ----
+
+    /** The EU paid, in percent of the recipe's. */
+    public long getRecipePercent() { return currentRecipeEU != null && currentRecipeEU > 0 ? Math.min(consumedEU * 100 / currentRecipeEU, 100) : 0; }
+    public long getRecipeEU() { return currentRecipeEU != null ? currentRecipeEU : 0; }
+    public long getLastEnergyPerTick() { return lastEnergyPerTick != null ? lastEnergyPerTick : 0; }
 }

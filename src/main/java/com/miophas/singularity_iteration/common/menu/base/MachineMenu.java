@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 import net.minecraft.world.entity.player.Inventory;
@@ -15,6 +16,8 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.IFluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -37,7 +40,6 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     /** The machine on the server, null on the client. */
     @Nullable public final E blockEntity;
     protected final IItemHandler items;
-    private final List<Value> values = new ArrayList<>();
     private int batterySlot = -1;
 
     /** @param size the number of slots of the machine's inventory ({@code items} is null on the client) */
@@ -58,6 +60,26 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
         public int get() { return now; }
         /** The number as a switch. */
         public boolean on() { return now != 0; }
+        /** The screen shows what the player just set, until the server sends a number. */
+        public void show(int value) { now = value; }
+    }
+
+    /** A number of the machine beyond the int range. */
+    public static final class Wide {
+        private final Value low, high;
+        private Wide(Value low, Value high) { this.low = low; this.high = high; }
+
+        public long get() { return (long) high.now << 32 | low.now & 0xFFFFFFFFL; }
+    }
+
+    /** What a fluid tank of the machine holds. */
+    public static final class Tank {
+        private final Value id, amount, capacity;
+        private Tank(Value id, Value amount, Value capacity) { this.id = id; this.amount = amount; this.capacity = capacity; }
+
+        public int amount() { return amount.now; }
+        public int capacity() { return capacity.now; }
+        public FluidStack fluid() { return FluidIds.stackOf(id.now, amount.now); }
     }
 
     private record Source<E>(Value value, ToLongFunction<E> read) {}
@@ -66,7 +88,6 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     /** A number of the machine; one beyond the int range is sent as the nearest int. */
     protected final Value value(ToLongFunction<E> read) {
         Value value = new Value();
-        values.add(value);
         if (blockEntity != null) sources.add(new Source<>(value, read));
         for (int shift = 0; shift < 32; shift += 16) {   // vanilla sends 16 bits a slot
             int at = shift;
@@ -79,6 +100,21 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     }
 
     protected final Value flag(Predicate<E> read) { return value(machine -> read.test(machine) ? 1 : 0); }
+
+    protected final Wide wide(ToLongFunction<E> read) {
+        return new Wide(value(machine -> (int) read.applyAsLong(machine)), value(machine -> read.applyAsLong(machine) >> 32));
+    }
+
+    protected final Tank tank(Function<E, ? extends IFluidTank> tank) { return tank(m -> tank.apply(m).getFluid(), m -> tank.apply(m).getCapacity()); }
+
+    protected final Tank tank(Function<E, FluidStack> content, ToLongFunction<E> capacity) {
+        return new Tank(value(m -> FluidIds.idOf(content.apply(m))), value(m -> content.apply(m).getAmount()), value(capacity));
+    }
+
+    /** How much of a bar of {@code pixels} is full. */
+    public static int scaled(Value part, Value whole, int pixels) {
+        return whole.now <= 0 ? 0 : (int) Math.clamp((long) part.now * pixels / whole.now, 0, pixels);
+    }
 
     private void read() {
         for (Source<E> s : sources) s.value.now = (int) Math.clamp(s.read.applyAsLong(blockEntity), Integer.MIN_VALUE, Integer.MAX_VALUE);
@@ -146,6 +182,17 @@ public abstract class MachineMenu<E extends BlockEntity> extends mio_icif_base_m
     @Override
     protected boolean isBattery(ItemStack stack) {
         return batterySlot >= 0 && (MioIcifAPI.instance().getItemAPI().isBattery(stack) || stack.is(Items.REDSTONE) || FeMachineBridge.dischargeable(stack));
+    }
+
+    /** A machine without slots: a shift-click moves between the inventory and the hotbar, as in the vanilla screens. */
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= slots.size() || !(slots.getFirst().container instanceof Inventory)) return super.quickMoveStack(player, index);
+        ItemStack stack = slots.get(index).getItem(), before = stack.copy();
+        boolean moved = index < 27 ? moveItemStackTo(stack, 27, 36, false) : moveItemStackTo(stack, 0, 27, false);
+        if (!moved) return ItemStack.EMPTY;
+        slots.get(index).setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
+        return before;
     }
 
     @Override public boolean stillValid(Player player) { return isMachineMenuValid(player); }

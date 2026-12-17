@@ -71,16 +71,16 @@ public class mio_icif_gui_fluid_heat_generator extends mio_icif_screen<com.mioph
         }
         FluidHeatGeneratorMenu menu = this.getMenu();
         VanillaFrame.inset(guiGraphics, x + FUEL_TANK_X, y + FUEL_TANK_Y, FLUID_TANK_BG_WIDTH, FLUID_TANK_BG_HEIGHT, VanillaFrame.SLOT);
-        int room = FLUID_TANK_BG_HEIGHT - 2, cap = Math.max(1, menu.getFuelCapacity());
-        int level = menu.getFuelAmount() <= 0 ? 0 : Math.max(1, Math.round(room * Math.min(1F, menu.getFuelAmount() / (float) cap)));
-        VanillaFrame.fluid(guiGraphics, x + FUEL_TANK_X + 1, y + FUEL_TANK_Y + 1 + room - level, FLUID_TANK_BG_WIDTH - 2, level, menu.getFuelFluid());
+        int room = FLUID_TANK_BG_HEIGHT - 2, cap = Math.max(1, menu.fuel.capacity());
+        int level = menu.fuel.amount() <= 0 ? 0 : Math.max(1, Math.round(room * Math.min(1F, menu.fuel.amount() / (float) cap)));
+        VanillaFrame.fluid(guiGraphics, x + FUEL_TANK_X + 1, y + FUEL_TANK_Y + 1 + room - level, FLUID_TANK_BG_WIDTH - 2, level, menu.fuel.fluid());
         // the output: twice the font size; the most it gives under it (IC2's Emit / MaxEmit, the sticky transmitHeat)
-        VanillaFrame.bigText(guiGraphics, Component.literal(menu.getTransmitHeat() + " HU/t"), x + TEXT_X, y + 22, 0x1C2524);
-        guiGraphics.drawString(this.font, Component.translatable("gui.mio_icif.max").append(" " + menu.getMaxHeatOutput() + " HU/t"),
+        VanillaFrame.bigText(guiGraphics, Component.literal(menu.transmitHeat.get() + " HU/t"), x + TEXT_X, y + 22, 0x1C2524);
+        guiGraphics.drawString(this.font, Component.translatable("gui.mio_icif.max").append(" " + menu.maxHeatOutput.get() + " HU/t"),
             x + TEXT_X, y + 42, ReadoutPanel.MUTED, false);
         // the millibucket burning now, left of the bar used up
         int burn = menu.getBurnProgress();
-        VanillaFrame.flatBar(guiGraphics, x + TEXT_X, y + 56, imageWidth - 8 - TEXT_X, menu.getBurnTime() > 0 && burn < 100 ? (100 - burn) / 100.0 : 0);
+        VanillaFrame.flatBar(guiGraphics, x + TEXT_X, y + 56, imageWidth - 8 - TEXT_X, menu.burnTime.get() > 0 && burn < 100 ? (100 - burn) / 100.0 : 0);
         if (!menu.getSlot(FluidHeatGeneratorMenu.FUEL_BUCKET_SLOT).hasItem())
             VanillaFrame.ghost(guiGraphics, ghost("mio_icif:cell/item_cell_biogas"), x + 27, y + 21);
         if (!menu.getSlot(FluidHeatGeneratorMenu.EMPTY_BUCKET_SLOT).hasItem())
@@ -107,7 +107,7 @@ public class mio_icif_gui_fluid_heat_generator extends mio_icif_screen<com.mioph
         if (mouseX >= x + FUEL_TANK_X && mouseX <= x + FUEL_TANK_X + FLUID_TANK_BG_WIDTH &&
             mouseY >= y + FUEL_TANK_Y && mouseY <= y + FUEL_TANK_Y + FLUID_TANK_BG_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal((!menu.getFuelFluid().isEmpty() ? menu.getFuelFluid().getHoverName().getString() + ": " : "") + menu.getFuelAmount() + "/" + menu.getFuelCapacity() + " mB"),
+                Component.literal((!menu.fuel.fluid().isEmpty() ? menu.fuel.fluid().getHoverName().getString() + ": " : "") + menu.fuel.amount() + "/" + menu.fuel.capacity() + " mB"),
                 mouseX - x, mouseY - y);
         }
     }

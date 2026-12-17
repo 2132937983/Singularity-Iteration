@@ -14,7 +14,6 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -45,7 +44,6 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
 
     public static final int FUEL_CAPACITY = 10000; // 对齐原版 IC2 流体加热机储罐容量 10000 mB
     /** Menu data values (0.1.10.19: 7, the fuel fluid id at index 6). */
-    public static final int DATA_COUNT = 7;
     public static final int FUEL_PER_BUCKET = 1000;
     public static final int HU_PER_BUCKET = 64000;
 
@@ -66,6 +64,8 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
     private int transmitHeat = 0;
     /** 当前燃料的产热能力（HU/t），无燃料为 0；供 GUI 显示输出上限。 */
     private int currentHeatOutput = 0;
+    public int getTransmitHeat() { return transmitHeat; }
+    public int getCurrentHeatOutput() { return currentHeatOutput; }
 
     private int currentFuelBurning = 0;
     private int currentFuelHeatGenerated = 0;
@@ -367,37 +367,6 @@ public class mio_icif_fluid_heat_generator extends com.miophas.singularity_itera
         return Component.translatable("container.mio_icif.fluid_heat_generator");
     }
 
-    public ContainerData createContainerData() {
-        return new ContainerData() {
-            @Override
-            public int get(int index) {
-                return switch (index) {
-                    case 0 -> burnTime;
-                    case 1 -> maxBurnTime;
-                    case 2 -> fuelTank.getFluidAmount();
-                    case 3 -> FUEL_CAPACITY;
-                    case 4 -> transmitHeat;
-                    case 5 -> currentHeatOutput;
-                    // 0.1.10.19: the fuel in the tank (fluid registry id, -1 when empty); the screen drew biogas
-                    case 6 -> com.miophas.singularity_iteration.common.menu.base.FluidIds.idOf(fuelTank.getFluid());
-                    default -> 0;
-                };
-            }
-
-            @Override
-            public void set(int index, int value) {
-                switch (index) {
-                    case 0 -> burnTime = value;
-                    case 1 -> maxBurnTime = value;
-                }
-            }
-
-            @Override
-            public int getCount() {
-                return DATA_COUNT;
-            }
-        };
-    }
 
     @Nullable
     @Override

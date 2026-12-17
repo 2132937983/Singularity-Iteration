@@ -15,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -71,33 +70,6 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
 
     private boolean isWorking;
 
-    private final ContainerData dataAccess = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> (int) getHeatStored();
-                case 1 -> getHeatCapacity();
-                case 2 -> progress;
-                case 3 -> maxProgress;
-                case 4 -> airTank.getFluidAmount();
-                case 5 -> airTank.getCapacity();
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {
-            switch (index) {
-                case 2 -> progress = value;
-                case 3 -> maxProgress = value;
-            }
-        }
-
-        @Override
-        public int getCount() {
-            return 6;
-        }
-    };
 
     public mio_icif_blast_furnace_advanced(BlockPos pos, BlockState state) {
         this(pos, state, mio_icif_block_entities.BLAST_FURNACE_ADVANCED_ENTITY_TYPE.get());
@@ -455,13 +427,10 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         return Component.translatable("container.mio_icif.blast_furnace_advanced");
     }
 
-    public ContainerData getContainerData() {
-        return dataAccess;
-    }
 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceAdvancedMenu(containerId, playerInventory, this.getItemHandler(), this.dataAccess, this);
+        return new com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceAdvancedMenu(containerId, playerInventory, this);
     }
 }

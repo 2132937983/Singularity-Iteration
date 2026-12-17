@@ -21,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -115,29 +114,6 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
     // True while the machine is working
     private boolean isWorking;
 
-    private final ContainerData containerData = new ContainerData() {
-        @Override
-        public int get(int index) {
-            return switch (index) {
-                case 0 -> getProgress();
-                case 1 -> getMaxProgress();
-                case 2 -> isWorking ? 1 : 0;
-                case 3 -> (int) getRunHeat();
-                case 4 -> getRunHeatRequired();
-                case 5 -> biomassTank.getFluidAmount();
-                case 6 -> biomassTank.getCapacity();
-                case 7 -> biogasTank.getFluidAmount();
-                case 8 -> biogasTank.getCapacity();
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {}
-
-        @Override
-        public int getCount() { return 9; }
-    };
 
     /**
      * Creates the fermenter with the registered block entity type.
@@ -681,5 +657,5 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements c
         return new com.miophas.singularity_iteration.common.menu.producer.FermenterElcMenu(containerId, playerInventory, this);
     }
 
-    public ContainerData getContainerData() { return containerData; }
+
 }

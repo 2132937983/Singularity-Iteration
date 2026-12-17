@@ -27,7 +27,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -89,13 +88,10 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     private boolean changing;
     private CompoundTag unmappedLegacy, uncertainRemoval;
     private MachineActionOwner actionOwner = MachineActionOwner.legacy(LEGACY_ACTOR);
-    private final int[] clientData = new int[DATA_COUNT];
 
     // ---- 0.1.11.7: survey, discharge, keep level, waterlogged switch, comparator
     public static final int MODE_PUMP = 0, MODE_DISCHARGE = 1;
     public static final int TARGET_MIN = -24, TARGET_MAX = 8;
-    /** Menu data slots (see {@link #getContainerData()}). */
-    public static final int DATA_COUNT = 35;
     public static final int FLAG_INFINITE = 1, FLAG_CAPPED = 2, FLAG_SCANNING = 4, FLAG_HOLD = 8, FLAG_NO_BUCKET = 16,
         FLAG_NO_PLACE = 32, FLAG_BASIN_FULL = 64, FLAG_TANK_FULL = 128, FLAG_NO_BODY = 256;
     /** Ticks between two surveys of the same body. */
@@ -559,47 +555,12 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         actionOwner = MachineActionOwner.fromPlacer(placer);
         ContainerToTank.markUnsaved(this);
     }
-    @Override public Component getDisplayName() { return Component.translatable("container.mio_icif.pump_elc"); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new PumpElcMenu(id, inventory, this); }
-    public ContainerData getContainerData() {
-        return new ContainerData() {
-            private void check(int i) { if (i < 0 || i >= DATA_COUNT) throw new IndexOutOfBoundsException(i); }
-            @Override public int getCount() { return DATA_COUNT; }
-            @Override public int get(int i) {
-                check(i); if (level != null && level.isClientSide()) return clientData[i];
-                return switch (i) {
-                    case 0 -> paidWork; case 1 -> DEFAULT_WORK_TIME;
-                    case 2 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getAmount());
-                    case 3 -> (int) Math.min(Integer.MAX_VALUE, energyStorage.getCapacity());
-                    case 4 -> getFluidAmount(); case 5 -> FLUID_CAPACITY;
-                    case 6 -> tank.isEmpty() ? -1 : BuiltInRegistries.FLUID.getId(tank.getFluid().getFluid());
-                    case 7 -> mode; case 8 -> keepBuckets; case 9 -> includeWaterlogged ? 1 : 0; case 10 -> targetOffset;
-                    case 11 -> survey.hasResult() ? survey.count() : -1;
-                    case 12 -> currentFlags();
-                    case 13 -> activeCell == null ? Integer.MIN_VALUE : activeCell.getY() - worldPosition.getY();
-                    case 14 -> Math.max(1, getProgressPerTick());
-                    case 15 -> peak;
-                    case 16 -> survey.hasResult() ? survey.filled() : 0;
-                    case 17 -> survey.pumpColumn() | (activeCell == null || !survey.hasResult() ? 0xFF00 : survey.columnOf(activeCell) << 8);
-                    case 18 -> surveyFluidId();
-                    // 19..26: the 32 lowest-block bytes, 27..34: the 32 highest-block bytes (4 per int)
-                    default -> packed(i < 27 ? survey.low() : survey.high(), (i < 27 ? i - 19 : i - 27) * 4);
-                };
-            }
-            @Override public void set(int i, int value) { check(i); clientData[i] = value; }
-        };
-    }
-    private static int packed(byte[] bytes, int from) {
-        int v = 0;
-        for (int k = 0; k < 4; k++) v |= (bytes[from + k] & 0xFF) << (8 * k);
-        return v;
-    }
-    private int surveyFluidId() {
+    public int surveyFluidId() {
         // discharging: the tank's fluid, or the one last poured once the tank is dry (the basin stays in view)
         if (discharging() && !tank.isEmpty()) return BuiltInRegistries.FLUID.getId(tank.getFluid().getFluid());
         return surveyFluid == Fluids.EMPTY ? -1 : BuiltInRegistries.FLUID.getId(surveyFluid);
     }
-    private int currentFlags() {
+    public int currentFlags() {
         int f = statusFlags;
         if (!survey.hasResult()) f |= survey.running() ? FLAG_SCANNING : FLAG_NO_BODY;
         else {
@@ -856,4 +817,17 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     protected double exactProgressPerTick() {
         return Math.max(1, getProgressPerTick());
     }
+
+    // ---- what the screen shows ----
+
+    public int getPaidWork() { return paidWork; }
+    public int getPeak() { return peak; }
+    public int getWorkPerTick() { return Math.max(1, getProgressPerTick()); }
+    /** The height of the source at work over the pump, {@code Integer.MIN_VALUE} for none. */
+    public int activeLift() { return activeCell == null ? Integer.MIN_VALUE : activeCell.getY() - worldPosition.getY(); }
+    /** The survey column of the pump, and in the second byte the one at work (0xFF: none). */
+    public int markedColumns() { return survey.pumpColumn() | (activeCell == null || !survey.hasResult() ? 0xFF00 : survey.columnOf(activeCell) << 8); }
+
+    @Override public Component getDisplayName() { return Component.translatable("container.mio_icif.pump_elc"); }
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new PumpElcMenu(id, inventory, this); }
 }

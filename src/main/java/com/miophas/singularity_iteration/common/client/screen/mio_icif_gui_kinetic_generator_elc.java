@@ -63,8 +63,8 @@ public class mio_icif_gui_kinetic_generator_elc extends mio_icif_screen<com.miop
         com.miophas.singularity_iteration.common.menu.kuentity.KineticGeneratorElcMenu menu = this.menu;
         if (menu != null) {
             // 绘制电能标志（根据能量多少从上往下填充）
-            int energy = menu.getEnergy();
-            int maxEnergy = menu.getMaxEnergy();
+            int energy = menu.energy.get();
+            int maxEnergy = menu.maxEnergy.get();
             if (energy > 0 && maxEnergy > 0) {
                 int energyHeight = (energy * ENERGY_ICON_HEIGHT) / maxEnergy;
                 if (energyHeight > 0) {
@@ -75,8 +75,8 @@ public class mio_icif_gui_kinetic_generator_elc extends mio_icif_screen<com.miop
             }
 
             // 绘制动能标志：上一 tick 输出的 KU 相对马达允许的 KU/t（IC2 getMaxKU）
-            int kineticGeneration = menu.getKineticGeneration();
-            int maxKineticGeneration = menu.getMaxKineticGeneration();
+            int kineticGeneration = menu.kineticGeneration.get();
+            int maxKineticGeneration = menu.maxKineticGeneration.get();
             if (kineticGeneration > 0 && maxKineticGeneration > 0) {
                 int kineticHeight = (kineticGeneration * KINETIC_ICON_HEIGHT) / maxKineticGeneration;
                 if (kineticHeight > 0) {
@@ -107,7 +107,7 @@ public class mio_icif_gui_kinetic_generator_elc extends mio_icif_screen<com.miop
         if (mouseX >= x + ENERGY_ICON_X && mouseX <= x + ENERGY_ICON_X + ENERGY_ICON_WIDTH &&
                 mouseY >= y + ENERGY_ICON_Y && mouseY <= y + ENERGY_ICON_Y + ENERGY_ICON_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                    Component.literal("Energy: " + menu.getEnergy() + "/" + menu.getMaxEnergy() + " EU"),
+                    Component.literal("Energy: " + menu.energy.get() + "/" + menu.maxEnergy.get() + " EU"),
                     mouseX - x, mouseY - y);
         }
 
@@ -115,7 +115,7 @@ public class mio_icif_gui_kinetic_generator_elc extends mio_icif_screen<com.miop
         if (mouseX >= x + KINETIC_ICON_X && mouseX <= x + KINETIC_ICON_X + KINETIC_ICON_WIDTH &&
                 mouseY >= y + KINETIC_ICON_Y && mouseY <= y + KINETIC_ICON_Y + KINETIC_ICON_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                    Component.literal("Kinetic: " + menu.getKineticGeneration() + "/" + menu.getMaxKineticGeneration() + " KU/t"),
+                    Component.literal("Kinetic: " + menu.kineticGeneration.get() + "/" + menu.maxKineticGeneration.get() + " KU/t"),
                     mouseX - x, mouseY - y);
         }
     }

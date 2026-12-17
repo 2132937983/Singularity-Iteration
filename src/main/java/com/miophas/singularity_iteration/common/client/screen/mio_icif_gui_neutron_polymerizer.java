@@ -52,7 +52,6 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         this.imageHeight = NeutronPolymerizerMenu.GUI_HEIGHT;
     }
 
-    private int v(int i) { return menu.value(i); }
 
     private float u() { return WindRoseView.u(); }
 
@@ -70,7 +69,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
             if (slot.x < 0 || slot.x > imageWidth) continue;   // docked upgrade slots are drawn by the dock
             VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
         }
-        long e = Integer.toUnsignedLong(menu.getEnergy()), max = Math.max(1, Integer.toUnsignedLong(menu.getMaxEnergy()));
+        long e = menu.energy.get(), max = Math.max(1, menu.maxEnergy.get());
         VanillaFrame.bolt(g, x + ENERGY_X, y + ENERGY_Y, e / (double) max);
 
         VanillaFrame.inset(g, x + WX - 1, y + WY - 1, WW + 2, FRAMES_H + 2, PAPER);
@@ -82,7 +81,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         var level = Minecraft.getInstance().level;
         ItemStack input = menu.getSlot(0).getItem();
         for (var slot : menu.slots) if (slot.x == NeutronPolymerizerMenu.INPUT_X && slot.y == NeutronPolymerizerMenu.INPUT_Y) { input = slot.getItem(); break; }
-        int t = v(10);
+        int t = menu.target.get();
         Item target = t < 0 ? null : BuiltInRegistries.ITEM.byId(t);
         return level == null ? List.of() : PolymerizerChain.job(level, input, target);
     }
@@ -94,10 +93,10 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
      * sample as the step runs (the sample shrinking by the step's compression, lit while it works); the outlet into the tray.
      */
     private void machine(GuiGraphics g, int x, int y, List<PolymerizerChain.Stage> job) {
-        boolean working = v(2) != 0;
-        int stage = Math.max(0, Math.min(v(6), job.size() - 1));
+        boolean working = menu.working.get() != 0;
+        int stage = Math.max(0, Math.min(menu.stage.get(), job.size() - 1));
         PolymerizerChain.Stage st = job.isEmpty() ? null : job.get(stage);
-        float frac = st == null ? 0 : Math.max(0, Math.min(1, (v(0) - v(11)) / (float) Math.max(1, st.ticks())));
+        float frac = st == null ? 0 : Math.max(0, Math.min(1, (menu.progress.get() - menu.stageStart.get()) / (float) Math.max(1, st.ticks())));
         float comp = st == null ? 1 : (float) Math.max(0.6, Math.min(6, 1 / radiusRatio(st.process())));
         int ix = NeutronPolymerizerMenu.INPUT_X, iy = NeutronPolymerizerMenu.INPUT_Y;
         MachineArt.steel(g, x + ix - 3, y + iy - 3, 22, 22);
@@ -124,11 +123,11 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
 
     private void window(GuiGraphics g, int x, int y, List<PolymerizerChain.Stage> job) {
         float u = u();
-        boolean working = v(2) != 0;
-        int stage = Math.max(0, Math.min(v(6), job.size() - 1));
+        boolean working = menu.working.get() != 0;
+        int stage = Math.max(0, Math.min(menu.stage.get(), job.size() - 1));
         PolymerizerChain.Stage st = job.isEmpty() ? null : job.get(stage);
         float frac = 0;
-        if (st != null) frac = Math.max(0, Math.min(1, (v(0) - v(11)) / (float) Math.max(1, st.ticks())));
+        if (st != null) frac = Math.max(0, Math.min(1, (menu.progress.get() - menu.stageStart.get()) / (float) Math.max(1, st.ticks())));
         double ratio = st == null ? 1 : radiusRatio(st.process());
         float comp = (float) Math.max(0.6, Math.min(6, 1 / ratio));          // how far the sample shrinks (or grows)
         // six shadowgraph frames, their times under the film (the unit once, on the last)
@@ -159,7 +158,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
     private void log(GuiGraphics g, float x, float y, float w, List<PolymerizerChain.Stage> job, PolymerizerChain.Stage st, int stage,
                      double ratio, boolean working) {
         int left = (int) x, right = (int) (x + w), top = topPos;
-        float ramp = v(5) / 1000F;
+        float ramp = menu.rampPermille.get() / 1000F;
         String stateKey = !working ? "state.idle" : ramp < 0.99F ? "state.warming" : "state.run";
         Component state = Component.translatable(K + stateKey);
         int stateColour = !working ? 0x5B6867 : ramp < 0.99F ? 0xA0602A : 0x2F6E4F;
@@ -183,12 +182,12 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
             l2.append(Component.translatable(K + "ratio", fmt(ratio), fmt(p.densityTo() / (double) p.densityFrom())));
         }
         g.drawString(font, fit(l2, right - left), left, ly + LINE_H, ReadoutPanel.MUTED, false);
-        int radius = v(9);
+        int radius = menu.radiationRadius.get();
         Component flag = radius > 0 ? Component.translatable(K + "radiation", radius)
             : radius == 0 ? Component.translatable(K + "shielded")
             : Component.translatable(K + (p.real() ? "real" : "fictional"));
-        int speed = Math.max(1, v(12));
-        double secs = Math.max(0, v(1) - v(0)) / (speed / 1000.0) / 20.0;
+        int speed = Math.max(1, menu.speedPermille.get());
+        double secs = Math.max(0, menu.maxProgress.get() - menu.progress.get()) / (speed / 1000.0) / 20.0;
         Component l3 = flag.copy().append(" \u00B7 ").append(Component.translatable(K + "eta", time(secs)));
         g.drawString(font, fit(l3, right - left), left, ly + 2 * LINE_H, radius > 0 || !p.real() ? RED : ReadoutPanel.MUTED, false);
     }
@@ -232,14 +231,14 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         g.fill(bx, y, bx + CHAIN_W, y + 12, VanillaFrame.SHADOW);
         g.fill(bx, y, bx + CHAIN_W - 1, y + 11, VanillaFrame.LIGHT);
         g.fill(bx + 1, y + 1, bx + CHAIN_W - 1, y + 11, hover ? 0xFFD8D8E8 : 0xFFB8B8B8);
-        int t = v(10);
+        int t = menu.target.get();
         // a target this input cannot reach (left over from another input) reads as off: the job is the first step alone
         if (t >= 0 && (job.size() < 2 || !job.get(job.size() - 1).result().is(BuiltInRegistries.ITEM.byId(t)))) t = -1;
         Component label = t < 0 ? Component.translatable(K + "chain.off")
             : Component.translatable(K + "chain.to", new ItemStack(BuiltInRegistries.ITEM.byId(t)).getHoverName());
         g.drawString(font, fit(label, CHAIN_W - 14), bx + 4, y + 2, 0x404040, false);
         g.drawString(font, "\u25BE", bx + CHAIN_W - 9, y + 2, 0x5B6867, false);
-        float ramp = v(5) / 1000F;
+        float ramp = menu.rampPermille.get() / 1000F;
         Component pct = Component.literal(Math.round(ramp * 100) + "%");
         int barX = x + CHAIN_X + CHAIN_W + 6, barW = x + 168 - font.width(pct) - 4 - barX;   // 0.1.11.181: the name went to the tooltip
         VanillaFrame.flatBar(g, barX, y + 2, barW, ramp);
@@ -264,8 +263,8 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         if (hoveredSlot != null) return;   // 0.1.11.181: a slot shows its own tooltip only
         if (rx >= ENERGY_X && rx < ENERGY_X + ENERGY_W && ry >= ENERGY_Y && ry < ENERGY_Y + ENERGY_H) {
             g.renderComponentTooltip(this.font, List.of(
-                Component.translatable(K + "tip.energy", Integer.toUnsignedLong(menu.getEnergy()), Integer.toUnsignedLong(menu.getMaxEnergy())),
-                Component.translatable(K + "tip.draw", v(8))), mouseX, mouseY);
+                Component.translatable(K + "tip.energy", menu.energy.get(), menu.maxEnergy.get()),
+                Component.translatable(K + "tip.draw", menu.power.get())), mouseX, mouseY);
         } else if (rx >= CHAIN_X && rx < CHAIN_X + CHAIN_W && ry >= STRIP_Y && ry < STRIP_Y + 12) {
             g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.chain"), Component.translatable(K + "tip.chain2")), mouseX, mouseY);
         } else if (rx >= CHAIN_X + CHAIN_W + 6 && rx < 168 && ry >= STRIP_Y && ry < STRIP_Y + 12) {

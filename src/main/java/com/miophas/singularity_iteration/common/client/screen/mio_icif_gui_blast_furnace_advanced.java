@@ -45,21 +45,21 @@ public class mio_icif_gui_blast_furnace_advanced extends mio_icif_screen<BlastFu
 
         BlastFurnaceAdvancedMenu menu = this.menu;
 
-        int heat = menu.getHeat();
-        int maxHeat = menu.getMaxHeat();
+        int heat = menu.heat.get();
+        int maxHeat = menu.maxHeat.get();
         drawHeatBar(guiGraphics, x + HEAT_BAR_X, y + HEAT_BAR_Y, heat, maxHeat);
 
         if (menu.isHot()) {
             drawHeatOkIcon(guiGraphics, x + HEAT_OK_X, y + HEAT_OK_Y);
         }
 
-        if (menu.isHot() && menu.getAirAmount() > 0) {
+        if (menu.isHot() && menu.airAmount.get() > 0) {
             drawAirOkIcon(guiGraphics, x + AIR_OK_X, y + AIR_OK_Y);
         }
 
-        int progress = menu.getProgress();
-        int maxProgress = menu.getMaxProgress();
-        if (progress > 0 && maxProgress > 0 && menu.isHot() && menu.getAirAmount() > 0) {
+        int progress = menu.progress.get();
+        int maxProgress = menu.maxProgress.get();
+        if (progress > 0 && maxProgress > 0 && menu.isHot() && menu.airAmount.get() > 0) {
             drawBlastProgress(guiGraphics, x + PROGRESS_X, y + PROGRESS_Y, progress, maxProgress);
         }
     }
@@ -76,7 +76,7 @@ public class mio_icif_gui_blast_furnace_advanced extends mio_icif_screen<BlastFu
         if (mouseX >= x + HEAT_BAR_X && mouseX <= x + HEAT_BAR_X + HEAT_BAR_WIDTH &&
             mouseY >= y + HEAT_BAR_Y && mouseY <= y + HEAT_BAR_Y + HEAT_BAR_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal("Heat: " + menu.getHeat() + "/" + menu.getMaxHeat() + " HU"),
+                Component.literal("Heat: " + menu.heat.get() + "/" + menu.maxHeat.get() + " HU"),
                 mouseX - x, mouseY - y);
         }
 
@@ -90,8 +90,8 @@ public class mio_icif_gui_blast_furnace_advanced extends mio_icif_screen<BlastFu
         if (mouseX >= x + PROGRESS_X && mouseX <= x + PROGRESS_X + BLAST_PROGRESS_WIDTH &&
             mouseY >= y + PROGRESS_Y && mouseY <= y + PROGRESS_Y + BLAST_PROGRESS_HEIGHT) {
             guiGraphics.renderTooltip(this.font,
-                Component.literal("Progress: " + menu.getProgress() + "/" + menu.getMaxProgress()
-                    + " | Air: " + menu.getAirAmount() + "/" + menu.getAirCapacity() + " mB"),
+                Component.literal("Progress: " + menu.progress.get() + "/" + menu.maxProgress.get()
+                    + " | Air: " + menu.airAmount.get() + "/" + menu.airCapacity.get() + " mB"),
                 mouseX - x, mouseY - y);
         }
     }

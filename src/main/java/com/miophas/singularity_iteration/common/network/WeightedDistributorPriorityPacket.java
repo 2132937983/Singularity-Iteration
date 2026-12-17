@@ -65,9 +65,9 @@ public record WeightedDistributorPriorityPacket(BlockPos pos, List<Integer> prio
                 BlockPos pos = packet.pos;
 
                 boolean menuMatches = serverPlayer.containerMenu instanceof ItemDistributorElcMenu itemMenu
-                        ? pos.equals(itemMenu.getBlockPos()) && itemMenu.stillValid(serverPlayer)
+                        ? pos.equals(itemMenu.blockPos) && itemMenu.stillValid(serverPlayer)
                         : serverPlayer.containerMenu instanceof WeightedFluidDistributorElcMenu fluidMenu
-                            && pos.equals(fluidMenu.getBlockPos()) && fluidMenu.stillValid(serverPlayer);
+                            && pos.equals(fluidMenu.blockPos) && fluidMenu.stillValid(serverPlayer);
                 if (!menuMatches || serverPlayer.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0
                         || !level.isLoaded(pos)) return;
 
@@ -80,11 +80,11 @@ public record WeightedDistributorPriorityPacket(BlockPos pos, List<Integer> prio
 
                 if (blockEntity instanceof mio_icif_item_distributor_elc dist
                         && serverPlayer.containerMenu instanceof ItemDistributorElcMenu menu
-                        && menu.getBlockEntity() == dist) {
+                        && menu.blockEntity == dist) {
                     dist.setPriority(priorities);
                 } else if (blockEntity instanceof mio_icif_weighted_fluid_distributor_elc dist
                         && serverPlayer.containerMenu instanceof WeightedFluidDistributorElcMenu menu
-                        && menu.getBlockEntity() == dist) {
+                        && menu.blockEntity == dist) {
                     dist.setPriority(priorities);
                 }
             }

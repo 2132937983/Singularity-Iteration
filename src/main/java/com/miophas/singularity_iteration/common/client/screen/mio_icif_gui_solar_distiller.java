@@ -65,9 +65,9 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
 
     private static double roofY(int x) { return 27 + (x - 31) * 20 / 97.0; }
 
-    private double waterShare() { return menu.getGroupWater() / (double) Math.max(1, menu.getGroupWaterRoom()); }
+    private double waterShare() { return menu.groupWater.get() / (double) Math.max(1, menu.groupWaterRoom.get()); }
 
-    private double distilledShare() { return menu.getGroupDistilled() / (double) Math.max(1, menu.getGroupDistilledRoom()); }
+    private double distilledShare() { return menu.groupDistilled.get() / (double) Math.max(1, menu.groupDistilledRoom.get()); }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
@@ -120,7 +120,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
             for (int r = 11; r > 6; r--) disc(g, cx, cy, r, 0x22FFF3B0);
             disc(g, cx, cy, 5, 0xFFFFE27A);
             disc(g, cx - 1, cy - 1, 3, 0xFFFFF6C8);
-            if (menu.isWorking()) for (int i = 0; i < 6; i++) {
+            if (menu.working.on()) for (int i = 0; i < 6; i++) {
                 int tx = x + 40 + i * 16 + (int) ((time * 6) % 16);
                 line(g, cx, cy, tx, y + (int) roofY(tx - x), 0x47FFF3B0);
             }
@@ -129,7 +129,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
 
     /** The basin (the water), the glass roof, the vapour and the drops, and the distilled water tank. */
     private void still(GuiGraphics g, int x, int y, double time) {
-        boolean work = menu.isWorking();
+        boolean work = menu.working.on();
         Sky sky = sky();
         MachineArt.steel(g, x + BASIN_X, y + BASIN_Y, BASIN_W, BASIN_H);
         VanillaFrame.inset(g, x + BASIN_X + 2, y + BASIN_Y + 2, BASIN_W - 4, BASIN_H - 4, 0xFF1B2230);
@@ -178,11 +178,11 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
 
     /** Day, open sky, water, and the red one when the distilled water is full. */
     private void lamps(GuiGraphics g, int x, int y, double time) {
-        int reason = menu.getReason();
+        int reason = menu.reason.get();
         Sky sky = sky();
         UuMachineArt.lamp(g, x + 12, y + 58, 0xFFFFCF40, sky == Sky.DAY);
         UuMachineArt.lamp(g, x + 12, y + 65, 0xFF78D8FF, sky != Sky.RAIN && reason != mio_icif_solar_distiller.REASON_COVERED);
-        UuMachineArt.lamp(g, x + 12, y + 72, 0xFF4F86FF, menu.getGroupWater() > 0);
+        UuMachineArt.lamp(g, x + 12, y + 72, 0xFF4F86FF, menu.groupWater.get() > 0);
         UuMachineArt.lamp(g, x + 160, y + 58, 0xFFF0552F, reason == mio_icif_solar_distiller.REASON_FULL && ((int) (time * 3)) % 2 == 0);
     }
 
@@ -190,7 +190,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
     private void strip(GuiGraphics g, int x, int y, double time) {
         int w = 108;
         g.fill(x + 8, y + STRIP_Y, x + 8 + w, y + STRIP_Y + 3, 0xFF8B8B8B);
-        double p = menu.getProgress() / (double) mio_icif_solar_distiller.PRODUCTION_INTERVAL;
+        double p = menu.progress.get() / (double) mio_icif_solar_distiller.PRODUCTION_INTERVAL;
         int f = (int) Math.round(w * Math.max(0, Math.min(1, p)));
         if (f > 0) {
             g.fill(x + 8, y + STRIP_Y, x + 8 + f, y + STRIP_Y + 3, 0xFF4F86FF);
@@ -200,7 +200,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
         Component rate = Component.translatable(K + "cycle", mio_icif_solar_distiller.PRODUCTION_INTERVAL / 20, mio_icif_solar_distiller.FLUID_PER_CYCLE);
         int rw = Math.min(font.width(rate), 52);
         drawFitted(g, font, rate, x + 168 - rw, y + STRIP_Y - 2, rw, DIM, false);
-        int reason = menu.getReason();
+        int reason = menu.reason.get();
         drawFitted(g, font, Component.translatable(K + "status." + reasonKey(reason)), x + 8, y + STRIP_Y + 5, 110, reasonInk(reason), false);
     }
 
@@ -233,7 +233,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
         int cw = maxX - minX + 1, ch = maxY - minY + 1;
         int cell = Math.max(3, Math.min(11, Math.min((MAP_BOX_W - 6) / cw, (MAP_BOX_H - 6) / ch)));
         int ox = x + MAP_X + 1 + (MAP_BOX_W - 2 - cw * cell) / 2, oy = y + MAP_Y + 1 + (MAP_BOX_H - 2 - ch * cell) / 2;
-        int self = menu.getSelfCell(), selfX = self % SolarDistillerMenu.MAP_W, selfY = self / SolarDistillerMenu.MAP_W;
+        int self = menu.selfCell.get(), selfX = self % SolarDistillerMenu.MAP_W, selfY = self / SolarDistillerMenu.MAP_W;
         int glint = (int) Math.floor(time * 2);
         for (int j = minY; j <= maxY; j++) for (int i = minX; i <= maxX; i++) {
             int kind = menu.getCell(i, j);
@@ -266,7 +266,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
     /** The group's size, its output and its two tanks. */
     private void info(GuiGraphics g, int x, int y) {
         VanillaFrame.inset(g, x + INFO_X, y + MAP_Y, INFO_W, MAP_BOX_H, 0xFFB9B9B9);
-        int left = x + INFO_X + 4, right = x + INFO_X + INFO_W - 4, w = INFO_W - 8, n = menu.getGroupSize(), working = menu.getGroupWorking();
+        int left = x + INFO_X + 4, right = x + INFO_X + INFO_W - 4, w = INFO_W - 8, n = menu.getGroupSize(), working = menu.groupWorking.get();
         int ty = y + MAP_Y + 4;
         drawFitted(g, font, n <= 1 ? Component.translatable(K + "single") : Component.translatable(K + "group", n), left, ty, w, INK, false);
         Component state = n <= 1 ? Component.translatable(K + (working > 0 ? "single.working" : "single.idle")) : Component.translatable(K + "working", working);
@@ -326,10 +326,10 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
         boolean group = menu.getGroupSize() > 1;
         if (in(mouseX, mouseY, BASIN_X, BASIN_Y, BASIN_W, BASIN_H)) {
             tip.add(Fluids.WATER.getFluidType().getDescription().getVisualOrderText());
-            tip.add(amount(menu.getGroupWater(), menu.getGroupWaterRoom(), group));
+            tip.add(amount(menu.groupWater.get(), menu.groupWaterRoom.get(), group));
         } else if (in(mouseX, mouseY, TANK_X, TANK_Y, TANK_W, TANK_H)) {
             tip.add(mio_icif_fluids.DISTILLEDWATER.get().getFluidType().getDescription().getVisualOrderText());
-            tip.add(amount(menu.getGroupDistilled(), menu.getGroupDistilledRoom(), group));
+            tip.add(amount(menu.groupDistilled.get(), menu.groupDistilledRoom.get(), group));
         } else if (in(mouseX, mouseY, 11, 57, 6, 20) || in(mouseX, mouseY, 159, 57, 6, 6)) {
             for (String lamp : new String[]{"sun", "sky", "water", "full"}) tip.addAll(font.split(Component.translatable(K + "lamp." + lamp), 220));
         } else if (in(mouseX, mouseY, MAP_X, MAP_Y, MAP_BOX_W, MAP_BOX_H)) {

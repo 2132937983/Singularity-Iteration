@@ -45,7 +45,7 @@ public class mio_icif_gui_item_distributor_elc extends mio_icif_screen<ItemDistr
         super.init();
         this.inventoryLabelY = this.imageHeight - 94;
 
-        BlockPos pos = menu.getBlockPos();
+        BlockPos pos = menu.blockPos;
         if (pos != null && minecraft != null && minecraft.level != null) {
             BlockEntity be = minecraft.level.getBlockEntity(pos);
             if (be instanceof mio_icif_item_distributor_elc dist) {

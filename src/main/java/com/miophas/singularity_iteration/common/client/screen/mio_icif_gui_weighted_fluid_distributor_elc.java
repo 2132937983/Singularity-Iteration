@@ -55,8 +55,8 @@ public class mio_icif_gui_weighted_fluid_distributor_elc extends mio_icif_screen
 
     private mio_icif_weighted_fluid_distributor_elc getClientBotter() {
         if (clientBotter != null && !clientBotter.isRemoved()) return clientBotter;
-        if (minecraft != null && minecraft.level != null && menu.getBlockPos() != null) {
-            var be = minecraft.level.getBlockEntity(menu.getBlockPos());
+        if (minecraft != null && minecraft.level != null && menu.blockPos != null) {
+            var be = minecraft.level.getBlockEntity(menu.blockPos);
             if (be instanceof mio_icif_weighted_fluid_distributor_elc botter) {
                 clientBotter = botter;
                 return clientBotter;
@@ -173,7 +173,7 @@ public class mio_icif_gui_weighted_fluid_distributor_elc extends mio_icif_screen
                 }
             }
         }
-        PacketDistributor.sendToServer(new WeightedDistributorPriorityPacket(menu.getBlockPos(), priorities));
+        PacketDistributor.sendToServer(new WeightedDistributorPriorityPacket(menu.blockPos, priorities));
     }
 
     @SuppressWarnings("unused")
@@ -184,11 +184,11 @@ public class mio_icif_gui_weighted_fluid_distributor_elc extends mio_icif_screen
         guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
 
         mio_icif_weighted_fluid_distributor_elc botter = getClientBotter();
-        int fluidAmount = menu.getFluidAmount();
-        int fluidCapacity = menu.getFluidCapacity();
-        int fluidId = menu.getFluidId();
-        if (fluidAmount > 0 && fluidCapacity > 0 && fluidId >= 0) {
-            FluidStack displayFluid = new FluidStack(BuiltInRegistries.FLUID.byId(fluidId), fluidAmount);
+        int fluidAmount = menu.fluid.amount();
+        int fluidCapacity = menu.fluid.capacity();
+        FluidStack held = menu.fluid.fluid();
+        if (fluidAmount > 0 && fluidCapacity > 0 && !held.isEmpty()) {
+            FluidStack displayFluid = held;
             mio_icif_GuiUtils.renderFluidBarHorizontal(guiGraphics, x + TANK_X, y + TANK_Y,
                 TANK_WIDTH, TANK_HEIGHT, displayFluid, fluidCapacity);
         }
@@ -245,17 +245,17 @@ public class mio_icif_gui_weighted_fluid_distributor_elc extends mio_icif_screen
         int relY = mouseY - y;
 
         if (relX >= TANK_X && relX < TANK_X + TANK_WIDTH && relY >= TANK_Y && relY < TANK_Y + TANK_HEIGHT) {
-            int amount = menu.getFluidAmount();
-            int capacity = menu.getFluidCapacity();
+            int amount = menu.fluid.amount();
+            int capacity = menu.fluid.capacity();
             String tooltip;
             if (amount <= 0) {
                 tooltip = Component.translatable("mio_icif.tooltip.empty_tank").getString();
             } else {
-                int fluidId = menu.getFluidId();
-                if (fluidId < 0) {
+                FluidStack held = menu.fluid.fluid();
+                if (held.isEmpty()) {
                     tooltip = amount + "/" + capacity + " mB";
                 } else {
-                    FluidStack fluid = new FluidStack(BuiltInRegistries.FLUID.byId(fluidId), amount);
+                    FluidStack fluid = held;
                     tooltip = fluid.getHoverName().getString() + ": " + amount + "/" + capacity + " mB";
                 }
             }

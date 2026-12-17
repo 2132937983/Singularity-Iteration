@@ -82,10 +82,10 @@ public final class Round111265GameTests {
             sync(server, client);
             h.assertTrue((Long) call(client, "getWork") == 623_456L && (Long) call(client, "getCredit") == 360_000L, "work " + call(client, "getWork") + ", credit " + call(client, "getCredit"));
             h.assertTrue((Integer) call(client, "getFluidAmount") == 7_999 && (Integer) call(client, "getFluidCapacity") == 8_000, "tank " + call(client, "getFluidAmount"));
-            h.assertTrue(!(Boolean) call(client, "is", 4) && !(Boolean) call(client, "is", 8), "state " + call(client, "getState"));
+            h.assertTrue(!(Boolean) call(client, "isStopped") && !(Boolean) call(client, "isFull"), "stopped or full");
             ((FluidTank) call(matter, "getUuMatterTank")).fill(new FluidStack(BuiltInRegistries.FLUID.get(si("uumatter")), 1), IFluidHandler.FluidAction.EXECUTE);
             sync(server, client);
-            h.assertTrue((Boolean) call(client, "is", 8), "a full tank is not shown");
+            h.assertTrue((Boolean) call(client, "isFull"), "a full tank is not shown");
             // shift-click: thorium scrap goes into the amplifier slot
             int first = server.slots.size() - 36;
             server.getSlot(first).set(new ItemStack(BuiltInRegistries.ITEM.get(si("normal/item_thorium_scrapbox")), 3));

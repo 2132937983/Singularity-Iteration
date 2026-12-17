@@ -45,10 +45,10 @@ public class mio_icif_gui_electrolyzer_elc extends mio_icif_screen<ElectrolyzerE
         ElectrolyzerElcMenu menu = this.getMenu();
         if (menu != null) {
             // 绘制标准能量条（显示电能存储量）
-            drawEnergyBar(guiGraphics, x + ENERGY_X, y + ENERGY_Y, menu.getEnergyProgressPixels());
+            drawEnergyBar(guiGraphics, x + ENERGY_X, y + ENERGY_Y, com.miophas.singularity_iteration.common.menu.base.MachineMenu.scaled(menu.energy, menu.maxEnergy, ENERGY_BAR_WIDTH));
 
             // 绘制状态图标
-            int status = menu.getStatus();
+            int status = menu.status.get();
             if (status == 1) {
                 // 充电模式
                 guiGraphics.blit(ATLAS_TEXTURE, x + STATUS_X, y + STATUS_Y, 0, (float) 28, (float) 192, STATUS_SIZE, STATUS_SIZE, ATLAS_WIDTH, ATLAS_HEIGHT);
@@ -71,13 +71,13 @@ public class mio_icif_gui_electrolyzer_elc extends mio_icif_screen<ElectrolyzerE
 
         // 检查鼠标是否在能量条区域
         if (isHovering(mouseX, mouseY, x + ENERGY_X, y + ENERGY_Y, ENERGY_BAR_WIDTH, ENERGY_BAR_HEIGHT)) {
-            renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.getEnergy(), menu.getMaxEnergy());
+            renderEnergyTooltip(guiGraphics, mouseX - x, mouseY - y, menu.energy.get(), menu.maxEnergy.get());
         }
 
         // 检查鼠标是否在状态图标区域
         if (mouseX >= x + STATUS_X && mouseX <= x + STATUS_X + STATUS_SIZE &&
             mouseY >= y + STATUS_Y && mouseY <= y + STATUS_Y + STATUS_SIZE) {
-            int status = menu.getStatus();
+            int status = menu.status.get();
             Component tooltip;
             if (status == 1) {
                 tooltip = Component.literal("Charging Mode");

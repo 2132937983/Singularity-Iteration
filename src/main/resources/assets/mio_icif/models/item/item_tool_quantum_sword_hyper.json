@@ -4,7 +4,8 @@
 	"render_type": "minecraft:cutout",
 	"texture_size": [32, 32],
 	"textures": {
-		"1": "mio_icif:item/3d/item_tool_quantum_sword_hyper"
+		"1": "mio_icif:item/3d/item_tool_quantum_sword_hyper",
+		"particle": "mio_icif:item/3d/item_tool_quantum_sword_hyper"
 	},
 	"elements": [
 		{

@@ -23,6 +23,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -576,7 +579,12 @@ public final class CaptureDirector {
             shot(1, "gallery/" + id.replace('/', '_') + (page.isEmpty() ? "" : "_" + page));
             server(1, ServerPlayer::closeContainer);
         }
-        client(10, () -> Minecraft.getInstance().stop());
+        client(10, () -> {
+            // 0.1.11.409: the purple-black check after everything was drawn (scene texture_sweep, or -Dsi.capture.textureReport)
+            if (Boolean.getBoolean("si.capture.textureReport") || "texture_sweep".equals(System.getProperty("si.capture.scene")))
+                TextureSweep.report(OUT);
+            Minecraft.getInstance().stop();
+        });
     }
 
     /** What the page needs to have something to show: an owner, ID cards, or a small grid behind the Energy Terminal. */
@@ -6927,6 +6935,106 @@ public final class CaptureDirector {
         if (OUT != null && "lighttrail".equals(System.getProperty("si.capture.scene"))) {
             new File(OUT).mkdirs();
             sceneLightTrail();
+        }
+    }
+
+    /**
+     * Scene "texture_sweep", 0.1.11.409: draws everything of the mod once so that {@link TextureSweep} can list the missing
+     * textures: every block in a grid (block entity renderers), armour stands with each armour piece, the player in each set
+     * (third person, so the suit layers draw), one of each entity, every item on a wall, then the screen of every machine.
+     */
+    private static void sceneTextureSweep() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        final int cols = 32;
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            sp.setGameMode(GameType.CREATIVE);
+            int i = 0;
+            for (var b : BuiltInRegistries.BLOCK) {
+                if (!BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("mio_icif")) continue;
+                BlockPos at = new BlockPos((i % cols) * 2, -60, 6 + (i / cols) * 2);
+                i++;
+                try { level.setBlock(at, b.defaultBlockState(), 2); } catch (RuntimeException e) { LOGGER_SWEEP.warn("[texsweep] cannot place {}", b, e); }
+            }
+            int a = 0;
+            for (var item : BuiltInRegistries.ITEM) {
+                if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("mio_icif") || !(item instanceof ArmorItem armor)) continue;
+                var stand = new ArmorStand(level, (a % cols) * 2 + 0.5, -60, -4.5 - (a / cols) * 2);
+                stand.setItemSlot(armor.getEquipmentSlot(), new ItemStack(item));
+                level.addFreshEntity(stand);
+                a++;
+            }
+            int e = 0;
+            for (var type : BuiltInRegistries.ENTITY_TYPE) {
+                if (!BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals("mio_icif")) continue;
+                try {
+                    Entity ent = type.create(level);
+                    if (ent == null) continue;
+                    ent.moveTo(-40.5 - (e % 4) * 4, -60, 10.5 + (e / 4) * 4, 0, 0);
+                    ent.setNoGravity(true);
+                    if (ent instanceof Mob mob) mob.setNoAi(true);
+                    level.addFreshEntity(ent);
+                    e++;
+                } catch (RuntimeException ex) {
+                    LOGGER_SWEEP.warn("[texsweep] cannot make {}", type, ex);
+                }
+            }
+            LOGGER_SWEEP.info("[texsweep] placed {} blocks, {} armour stands, {} entities", i, a, e);
+            sp.getAbilities().mayfly = true;
+            sp.onUpdateAbilities();
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        // the block grid from above, in rows (block entity renderers draw within 64 blocks and in view)
+        for (int z = 0; z < 70; z += 14)
+            for (int x = 8; x < cols * 2; x += 24) {
+                final int fx = x, fz = z;
+                server(1, sp -> look(sp, fx, -44, fz, 0, 70));
+                shot(25, "texture_sweep/blocks_" + fx + "_" + fz);
+            }
+        server(1, sp -> look(sp, 30, -55, -16, 0, 30));
+        shot(30, "texture_sweep/armour_stands");
+        server(1, sp -> look(sp, -46, -55, -2, 0, 35));
+        shot(30, "texture_sweep/entities");
+        // the player in each set: the n-th helmet, chestplate, leggings and boots of the mod together, seen from the front
+        server(1, sp -> look(sp, 0.5, -20, -60.5, 0, 0));
+        client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        for (int n = 0; n < 40; n++) {
+            final int k = n;
+            server(1, sp -> {
+                for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                    int seen = 0;
+                    ItemStack wear = ItemStack.EMPTY;
+                    for (var item : BuiltInRegistries.ITEM)
+                        if (BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("mio_icif") && item instanceof ArmorItem armor
+                            && armor.getEquipmentSlot() == slot && seen++ == k) { wear = new ItemStack(item); break; }
+                    sp.setItemSlot(slot, wear);
+                }
+            });
+            client(6, () -> { });
+        }
+        shot(1, "texture_sweep/last_set");
+        client(1, () -> { Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON); Minecraft.getInstance().options.hideGui = false; });
+        client(1, () -> Minecraft.getInstance().setScreen(new TextureSweep.ItemWall()));
+        until(200, () -> Minecraft.getInstance().screen instanceof TextureSweep.ItemWall w && w.done());
+        shot(2, "texture_sweep/items");
+        client(1, () -> Minecraft.getInstance().setScreen(null));
+        // then the screen of every machine (the report is written before the game stops); the steps queued after this
+        // scene (the default capture, which stops the game) are dropped first
+        client(1, () -> {
+            STEPS.subList(index, STEPS.size()).clear();
+            galleryShots(allMenuBlocks());
+        });
+    }
+
+    private static final Logger LOGGER_SWEEP = LoggerFactory.getLogger("mio_icif/texture-sweep");
+
+    static {
+        if (OUT != null && "texture_sweep".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneTextureSweep();
         }
     }
 

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -102,6 +103,87 @@ public final class ModelFilesGameTests {
         h.assertTrue(files > 1500, "read " + files + " files");
         h.assertTrue(wrong.isEmpty(), wrong.size() + " files: " + wrong.stream().limit(20).toList());
         h.succeed();
+    }
+
+    /**
+     * 0.1.11.409: every face of the mod's own model shapes names a texture once the model and its parents are put together
+     * (a "#name" nobody defines is drawn purple-black, as the nose of the rocket was), and the model has a particle texture
+     * (the cracks and crumbs; the armour of the suits, the Weed-EX bucket and the Molecular Transformer item had none).
+ * Faces whose shape comes from vanilla, or from a loader of the mod, are left to the client.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void everyFaceHasATexture(GameTestHelper h) {
+        Set<String> roots = new TreeSet<>(), wrong = new TreeSet<>();
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet())
+            if (id.getNamespace().equals(MOD)) roots.add(MOD + ":item/" + id.getPath());
+        for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet()) {
+            JsonObject state = id.getNamespace().equals(MOD) ? json("blockstates/" + id.getPath() + ".json") : null;
+            if (state != null) models(state, roots);
+        }
+        for (String root : Set.copyOf(roots)) {
+            JsonObject model = model(root);
+            if (model != null && model.has("overrides"))
+                for (JsonElement o : model.getAsJsonArray("overrides")) models(o, roots);
+        }
+        int checked = 0;
+        for (String root : roots) {
+            Map<String, String> textures = new HashMap<>();
+            JsonObject shape = null;
+            boolean modShape = false, loader = false;
+            String end = null;
+            for (String at = root; at != null; ) {
+                JsonObject model = at.startsWith(MOD + ":") ? model(at) : null;
+                if (model == null) { end = at; break; }
+                if (model.has("loader")) loader = true;
+                if (model.has("textures"))
+                    for (Map.Entry<String, JsonElement> t : model.getAsJsonObject("textures").entrySet())
+                        textures.putIfAbsent(t.getKey(), t.getValue().getAsString());
+                if (shape == null && model.has("elements")) { shape = model; modShape = true; }
+                at = model.has("parent") ? model.get("parent").getAsString() : null;
+            }
+            // the particle (cracks, crumbs, a broken item): vanilla's block shapes and flat items bring their own
+            if (resolve("#particle", textures) == null && (end == null || NO_PARTICLE.contains(end)))
+                wrong.add(root + " has no particle texture");
+            if (!modShape || loader) continue;
+            checked++;
+            for (JsonElement element : shape.getAsJsonArray("elements")) {
+                JsonObject faces = element.getAsJsonObject().getAsJsonObject("faces");
+                if (faces == null) continue;
+                for (Map.Entry<String, JsonElement> face : faces.entrySet()) {
+                    String texture = face.getValue().getAsJsonObject().get("texture").getAsString();
+                    if (resolve(texture, textures) == null) wrong.add(root + " " + face.getKey() + " face -> " + texture);
+                }
+            }
+        }
+        h.assertTrue(checked > 300, "checked " + checked + " models");
+        h.assertTrue(wrong.isEmpty(), wrong.size() + " faces: " + wrong.stream().limit(20).toList());
+        h.succeed();
+    }
+
+    /** Parents that give a model no particle texture of their own. */
+    private static final Set<String> NO_PARTICLE = Set.of("builtin/entity", "minecraft:builtin/entity", "minecraft:block/block",
+        "block/block", "neoforge:item/bucket", "neoforge:item/bucket_drip");
+
+    /** The model of "mio_icif:path", or null. */
+    private static JsonObject model(String id) {
+        return json("models/" + id.substring(MOD.length() + 1) + ".json");
+    }
+
+    /** Every "model" a blockstate or override names that belongs to the mod. */
+    private static void models(JsonElement element, Set<String> into) {
+        if (element.isJsonArray()) element.getAsJsonArray().forEach(e -> models(e, into));
+        if (!element.isJsonObject()) return;
+        for (Map.Entry<String, JsonElement> e : element.getAsJsonObject().entrySet()) {
+            JsonElement v = e.getValue();
+            if (e.getKey().equals("model") && v.isJsonPrimitive() && v.getAsString().startsWith(MOD + ":")) into.add(v.getAsString());
+            else models(v, into);
+        }
+    }
+
+    /** A texture reference followed through the "#name" entries, or null when one is not defined. */
+    private static String resolve(String texture, Map<String, String> textures) {
+        for (int i = 0; i < 16 && texture != null && texture.startsWith("#"); i++) texture = textures.get(texture.substring(1));
+        return texture == null || texture.startsWith("#") ? null : texture;
     }
 
     private static void add(String path, ArrayDeque<String> todo, Set<String> seen) {

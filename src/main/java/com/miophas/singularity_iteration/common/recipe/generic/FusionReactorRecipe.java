@@ -1,5 +1,12 @@
 package com.miophas.singularity_iteration.common.recipe.generic;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -69,12 +76,12 @@ public class FusionReactorRecipe implements Recipe<RecipeInput>, IRecipeProcessi
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return FusionReactorRecipes.FUSION_REACTOR_SERIALIZER.get();
+        return mio_icif_ModRecipes.FUSION_REACTOR.serializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return FusionReactorRecipes.FUSION_REACTOR_TYPE.get();
+        return mio_icif_ModRecipes.FUSION_REACTOR.type();
     }
 
     @Override
@@ -105,5 +112,28 @@ public class FusionReactorRecipe implements Recipe<RecipeInput>, IRecipeProcessi
     @Override
     public int getEnergyPerTick() {
         return processingTime > 0 ? (int) (energyRequired / processingTime) : 0;
+    }
+
+    public static final class Serializer implements RecipeSerializer<FusionReactorRecipe> {
+        public static final MapCodec<FusionReactorRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.optionalFieldOf("group", "").forGetter(FusionReactorRecipe::getGroup),
+            Ingredient.CODEC_NONEMPTY.fieldOf("ingredient1").forGetter(FusionReactorRecipe::getIngredient1),
+            Ingredient.CODEC_NONEMPTY.fieldOf("ingredient2").forGetter(FusionReactorRecipe::getIngredient2),
+            ItemStack.CODEC.fieldOf("result").forGetter(FusionReactorRecipe::getResult),
+            Codec.INT.optionalFieldOf("processingtime", 200).forGetter(FusionReactorRecipe::getProcessingTime),
+            Codec.LONG.optionalFieldOf("energyRequired", 1000000L).forGetter(FusionReactorRecipe::getEnergyRequired)
+        ).apply(instance, FusionReactorRecipe::new));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, FusionReactorRecipe> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, FusionReactorRecipe::getGroup,
+            Ingredient.CONTENTS_STREAM_CODEC, FusionReactorRecipe::getIngredient1,
+            Ingredient.CONTENTS_STREAM_CODEC, FusionReactorRecipe::getIngredient2,
+            ItemStack.STREAM_CODEC, FusionReactorRecipe::getResult,
+            ByteBufCodecs.VAR_INT, FusionReactorRecipe::getProcessingTime,
+            ByteBufCodecs.VAR_LONG, FusionReactorRecipe::getEnergyRequired,
+            FusionReactorRecipe::new);
+
+        @Override public MapCodec<FusionReactorRecipe> codec() { return CODEC; }
+        @Override public StreamCodec<RegistryFriendlyByteBuf, FusionReactorRecipe> streamCodec() { return STREAM_CODEC; }
     }
 }

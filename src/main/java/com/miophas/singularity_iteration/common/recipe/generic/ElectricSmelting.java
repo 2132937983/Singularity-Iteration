@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.recipe.generic;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
@@ -21,10 +23,10 @@ import java.util.Optional;
  * One instance per lookup site; each keeps its own memo.
  */
 public final class ElectricSmelting {
-    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ElectricFurnaceRecipe> own =
-        new RecipeLookupCache<>(ElectricFurnaceRecipes.ELECTRIC_FURNACE_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> own =
+        RecipeLookupCache.of(ItemRecipes.ELECTRIC_FURNACE.type());
     private final RecipeLookupCache<SingleRecipeInput, SmeltingRecipe> vanilla = RecipeLookupCache.of(RecipeType.SMELTING);
-    private @Nullable RecipeHolder<ElectricFurnaceRecipe> lastOwn;
+    private @Nullable RecipeHolder<ItemRecipe> lastOwn;
     private @Nullable RecipeHolder<SmeltingRecipe> lastConverted;
 
     public Optional<RecipeHolder<SmeltingRecipe>> find(@Nullable Level level, ItemStack input) {
@@ -49,14 +51,14 @@ public final class ElectricSmelting {
      */
     public static boolean smeltable(@Nullable Level level, ItemStack stack) {
         return RecipeProbe.test(level, SMELTABLE, stack, (l, s) ->
-            l.getRecipeManager().getRecipeFor(ElectricFurnaceRecipes.ELECTRIC_FURNACE_TYPE.get(), new mio_icif_SingleItemRecipeInput(s), l).isPresent()
+            l.getRecipeManager().getRecipeFor(ItemRecipes.ELECTRIC_FURNACE.type(), new mio_icif_SingleItemRecipeInput(s), l).isPresent()
                 || l.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(s), l).isPresent());
     }
 
     /** An electric furnace recipe as a smelting recipe under the same id. */
-    public static RecipeHolder<SmeltingRecipe> asSmelting(RecipeHolder<ElectricFurnaceRecipe> holder) {
-        ElectricFurnaceRecipe recipe = holder.value();
+    public static RecipeHolder<SmeltingRecipe> asSmelting(RecipeHolder<ItemRecipe> holder) {
+        ItemRecipe recipe = holder.value();
         return new RecipeHolder<>(holder.id(), new SmeltingRecipe(recipe.getGroup(), CookingBookCategory.MISC,
-            recipe.getIngredient(), recipe.getResult(), recipe.getExperience(), recipe.getProcessingTime()));
+            recipe.getIngredient(), recipe.getResult(), recipe.extra(), recipe.getProcessingTime()));
     }
 }

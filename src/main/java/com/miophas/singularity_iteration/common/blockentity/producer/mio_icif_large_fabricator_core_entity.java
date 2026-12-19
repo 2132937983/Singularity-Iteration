@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
@@ -34,7 +35,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import java.util.Map;
@@ -120,7 +120,7 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
         all.add(MachineConversion.of(core, mio_icif_blocks.LARGE_FABRICATOR_INPUT_IV.get(), mio_icif_blocks.LARGE_FABRICATOR_TANK.get())
             .fluidOut(uu, 1).note("conversion.mio_icif.fabricator.energy", ENERGY_PER_MB).build());
         var amplifierRecipes = recipes == null ? List.<RecipeHolder<MassFabricatorRecipe>>of()
-            : recipes.getAllRecipesFor(MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get());
+            : recipes.getAllRecipesFor(mio_icif_ModRecipes.MASS_FABRICATOR.type());
         for (var holder : amplifierRecipes) {
             all.add(scrapConversion(holder.value().getIngredient().getItems(),
                 (long) holder.value().getCredit() * mio_icif_large_fabricator_scrap_entity.AMPLIFIER_MULTIPLIER));

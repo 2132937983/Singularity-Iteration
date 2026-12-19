@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.recipe.generic;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
 import java.util.ArrayList;
@@ -34,7 +35,7 @@ public final class PolymerizerChain {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Stage step(Level level, ItemStack input) {
         if (level == null || input.isEmpty()) return null;
-        var found = level.getRecipeManager().getRecipeFor((RecipeType) NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get(),
+        var found = level.getRecipeManager().getRecipeFor((RecipeType) ItemRecipes.NEUTRON_POLYMERIZER.type(),
             new mio_icif_SingleItemRecipeInput(input), level);
         if (found.isEmpty()) return null;
         Recipe<?> r = ((RecipeHolder<?>) found.get()).value();

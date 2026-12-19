@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
@@ -9,7 +10,6 @@ import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe;
-import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -40,8 +40,8 @@ import net.neoforged.neoforge.items.IItemHandler;
 @SuppressWarnings("null")
 public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner, BlockEntityCapabilities.HeatOwner {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache1 = new RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
-    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
+    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache1 = new RecipeLookupCache<>(mio_icif_ModRecipes.BLAST_FURNACE.typeHolder());
+    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_ModRecipes.BLAST_FURNACE.typeHolder());
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)

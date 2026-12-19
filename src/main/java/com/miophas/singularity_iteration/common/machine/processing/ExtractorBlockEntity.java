@@ -1,12 +1,12 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe;
-import com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -32,17 +32,17 @@ import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
 = 7
  */
 @SuppressWarnings("null")
-public class ExtractorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_ExtractorRecipe> {
+public class ExtractorBlockEntity extends SingleInputMachineBlockEntity<ItemRecipe> {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_ExtractorRecipeInput, mio_icif_ExtractorRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_ModRecipes.EXTRACTOR_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> recipeCache2 = RecipeLookupCache.of(ItemRecipes.EXTRACTOR.type());
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle); one item per operation. */
-    private final SingleInputRecipe<mio_icif_ExtractorRecipe> recipeLogic =
+    private final SingleInputRecipe<ItemRecipe> recipeLogic =
         new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
-            (lvl, input) -> recipeCache2.find(lvl, new mio_icif_ExtractorRecipeInput(input)),
+            (lvl, input) -> recipeCache2.find(lvl, new mio_icif_SingleItemRecipeInput(input)),
             recipe -> 1, (recipe, registries) -> recipe.getResultItem(registries));
 
     @Override
-    protected SingleInputRecipe<mio_icif_ExtractorRecipe> recipeLogic() {
+    protected SingleInputRecipe<ItemRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -119,7 +119,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
         if (getItemAPI().isUpgrade(stack)) return false;
         if (level == null) return true;
 
-        return RecipeProbe.has(level, mio_icif_ModRecipes.EXTRACTOR_TYPE.get(), stack, mio_icif_ExtractorRecipeInput::new);   // 0.1.11.300: shared, any count
+        return RecipeProbe.has(level, ItemRecipes.EXTRACTOR.type(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared, any count
     }
 
     // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
@@ -166,7 +166,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
      * 检查当前输入物品是否有有效的提取配
      * 用于判断当输入物品变更时是否应该重置进度
      */
-    private @Nullable mio_icif_ExtractorRecipe findRecipe() {
+    private @Nullable ItemRecipe findRecipe() {
         return currentOperation().map(operation -> operation.recipe().value()).orElse(null);
     }
 
@@ -181,7 +181,7 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
      * One extraction runs as the recipe writes it (most 100 t × 10 EU/t; gravel, gunpowder and the sulfur ones
      * 150 t × 12 EU/t; tin cans 50 t × 5 EU/t); what it leaves out, the stock 300 t at 2 EU/t.
      */
-    public static ProcessCost costOf(@Nullable mio_icif_ExtractorRecipe recipe) {
+    public static ProcessCost costOf(@Nullable ItemRecipe recipe) {
         if (recipe == null) return ProcessCost.fixed(DEFAULT_WORK_TIME, DEFAULT_ENERGY_PER_TICK);
         int ticks = recipe.processingTimeOverride().orElse(DEFAULT_WORK_TIME);
         long power = recipe.energyPerTickOverride().isPresent() ? recipe.energyPerTickOverride().getAsInt() : DEFAULT_ENERGY_PER_TICK;

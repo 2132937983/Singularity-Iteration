@@ -1,20 +1,18 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.Map;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipeKind;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_metal_former;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipes;
-import com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipes;
-import com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipes;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,10 +39,8 @@ import java.util.List;
  */
 @SuppressWarnings("null")
 public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity implements BlockStateMirror {
-    // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_RollingRecipeInput, mio_icif_RollingRecipe> recipeCache4 = new RecipeLookupCache<>(mio_icif_RollingRecipes.ROLLING_TYPE);
-    private final RecipeLookupCache<mio_icif_CuttingRecipeInput, mio_icif_CuttingRecipe> recipeCache5 = new RecipeLookupCache<>(mio_icif_CuttingRecipes.CUTTING_TYPE);
-    private final RecipeLookupCache<mio_icif_ExtrudingRecipeInput, mio_icif_ExtrudingRecipe> recipeCache6 = new RecipeLookupCache<>(mio_icif_ExtrudingRecipes.EXTRUDING_TYPE);
+    /** The recipes of each mode, remembered for the current input: canWork() asks every tick and a search reads them all. */
+    private final Map<MetalFormerMode, RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe>> recipes = new EnumMap<>(MetalFormerMode.class);
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -74,10 +70,15 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
     public static final long DEFAULT_ENERGY_PER_TICK = 10L; // 每tick耗电（10 EU），对应 IC2 原版
 
     // 加工模式枚举
-public enum MetalFormerMode {
-        ROLLING,
-        CUTTING,
-        EXTRUDING
+    public enum MetalFormerMode {
+        ROLLING(ItemRecipes.ROLLING),
+        CUTTING(ItemRecipes.CUTTING),
+        EXTRUDING(ItemRecipes.EXTRUDING);
+
+        /** The recipes this mode runs. */
+        final ItemRecipeKind<ItemRecipe> kind;
+
+        MetalFormerMode(ItemRecipeKind<ItemRecipe> kind) { this.kind = kind; }
     }
 
     // 当前模式
@@ -134,12 +135,8 @@ public enum MetalFormerMode {
      * ({@link com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe}).
      */
     public static boolean formable(Level level, ItemStack stack) {
-        return RecipeProbe.test(level, FORMABLE, stack, (l, s) -> {
-            var recipes = l.getRecipeManager();
-            return recipes.getRecipeFor(mio_icif_RollingRecipes.ROLLING_TYPE.get(), new mio_icif_RollingRecipeInput(s), l).isPresent()
-                || recipes.getRecipeFor(mio_icif_CuttingRecipes.CUTTING_TYPE.get(), new mio_icif_CuttingRecipeInput(s), l).isPresent()
-                || recipes.getRecipeFor(mio_icif_ExtrudingRecipes.EXTRUDING_TYPE.get(), new mio_icif_ExtrudingRecipeInput(s), l).isPresent();
-        });
+        return RecipeProbe.test(level, FORMABLE, stack, (l, s) -> Arrays.stream(MetalFormerMode.values()).anyMatch(mode ->
+            l.getRecipeManager().getRecipeFor(mode.kind.type(), new mio_icif_SingleItemRecipeInput(s), l).isPresent()));
     }
 
     // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
@@ -184,11 +181,8 @@ public enum MetalFormerMode {
         }
 
         // Check the recipe for the current mode.
-        return switch (currentMode) {
-            case ROLLING -> canWorkRolling(input);
-            case CUTTING -> canWorkCutting(input);
-            case EXTRUDING -> canWorkExtruding(input);
-        };
+        ItemRecipe recipe = currentRecipe();
+        return recipe != null && hasRoom(recipe);
     }
 
     /**
@@ -204,32 +198,13 @@ public enum MetalFormerMode {
         }
 
         // 判断当前模式是否有匹配的配方
-        return switch (currentMode) {
-            case ROLLING -> getRollingRecipe() == null;
-            case CUTTING -> getCuttingRecipe() == null;
-            case EXTRUDING -> getExtrudingRecipe() == null;
-        };
+        return currentRecipe() == null;
     }
 
-    private boolean canWorkRolling(ItemStack input) {
-        var recipe = getRollingRecipe();
-        return recipe != null && RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(),
-            OUTPUT_SLOTS, List.of(recipe.getResultItem(level.registryAccess())));
+    /** The input has the items one operation takes and the output slot has room for what it makes. */
+    private boolean hasRoom(ItemRecipe recipe) {
+        return RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUT_SLOTS, List.of(recipe.getResult()));
     }
-
-    private boolean canWorkCutting(ItemStack input) {
-        var recipe = getCuttingRecipe();
-        return recipe != null && RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(),
-            OUTPUT_SLOTS, List.of(recipe.getResultItem(level.registryAccess())));
-    }
-
-    private boolean canWorkExtruding(ItemStack input) {
-        var recipe = getExtrudingRecipe();
-        return recipe != null && RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(),
-            OUTPUT_SLOTS, List.of(recipe.getResultItem(level.registryAccess())));
-    }
-
-
 
     @Override
     protected void doWork() {
@@ -251,16 +226,9 @@ public enum MetalFormerMode {
      */
     @Override
     protected int runParallelOperations(int operations, long energyPerOperation) {
-        if (level == null || itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return 0;
-        ItemStack result;
-        int count;
-        switch (currentMode) {
-            case ROLLING -> { var r = getRollingRecipe(); if (r == null) return 0; result = r.getResultItem(level.registryAccess()); count = r.getIngredientCount(); }
-            case CUTTING -> { var r = getCuttingRecipe(); if (r == null) return 0; result = r.getResultItem(level.registryAccess()); count = r.getIngredientCount(); }
-            case EXTRUDING -> { var r = getExtrudingRecipe(); if (r == null) return 0; result = r.getResultItem(level.registryAccess()); count = r.getIngredientCount(); }
-            default -> { return 0; }
-        }
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, count, new int[]{OUTPUT_SLOT}, List.of(result));
+        ItemRecipe recipe = currentRecipe();
+        if (recipe == null) return 0;
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(), OUTPUT_SLOTS, List.of(recipe.getResult()));
     }
 
 
@@ -286,49 +254,9 @@ public enum MetalFormerMode {
      * 完成加工
      */
     private void finishProcessing() {
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            stopWork();
-            return;
-        }
-
-        // Finish the process for the current mode.
-        switch (currentMode) {
-            case ROLLING -> finishRolling(input);
-            case CUTTING -> finishCutting(input);
-            case EXTRUDING -> finishExtruding(input);
-        }
-    }
-
-    private void finishRolling(ItemStack input) {
-        var recipe = getRollingRecipe();
-        if (recipe == null) {
-            stopWork();
-            return;
-        }
-        processRecipeResult(recipe.getResultItem(level.registryAccess()), recipe.getIngredientCount(), input);
-    }
-
-    private void finishCutting(ItemStack input) {
-        var recipe = getCuttingRecipe();
-        if (recipe == null) {
-            stopWork();
-            return;
-        }
-        processRecipeResult(recipe.getResultItem(level.registryAccess()), recipe.getIngredientCount(), input);
-    }
-
-    private void finishExtruding(ItemStack input) {
-        var recipe = getExtrudingRecipe();
-        if (recipe == null) {
-            stopWork();
-            return;
-        }
-        processRecipeResult(recipe.getResultItem(level.registryAccess()), recipe.getIngredientCount(), input);
-    }
-
-    private void processRecipeResult(ItemStack result, int ingredientCount, ItemStack input) {
-        var operation = RecipeSlots.prepare(itemHandler, INPUT_SLOT, ingredientCount, new int[]{OUTPUT_SLOT}, List.of(result));
+        ItemRecipe recipe = currentRecipe();
+        if (recipe == null) { stopWork(); return; }
+        var operation = RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUT_SLOTS, List.of(recipe.getResult()));
         if (operation.isEmpty()) { stopWork(); return; }
         int completed = progress;
         progress = 0;
@@ -340,43 +268,12 @@ public enum MetalFormerMode {
         setChanged();
     }
 
-    /**
-     * 获取辊压配方匹配
-     */
-    @Nullable
-    private mio_icif_RollingRecipe getRollingRecipe() {
-        if (level == null) return null;
+    /** The recipe of the current mode for the input, or null. */
+    private @Nullable ItemRecipe currentRecipe() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return null;
-
-        mio_icif_RollingRecipeInput recipeInput = new mio_icif_RollingRecipeInput(input);
-        var recipe = recipeCache4.find(level, recipeInput);
-
-        return recipe.map(r -> r.value()).orElse(null);
-    }
-
-    @Nullable
-    private mio_icif_CuttingRecipe getCuttingRecipe() {
-        if (level == null) return null;
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return null;
-
-        mio_icif_CuttingRecipeInput recipeInput = new mio_icif_CuttingRecipeInput(input);
-        var recipe = recipeCache5.find(level, recipeInput);
-
-        return recipe.map(r -> r.value()).orElse(null);
-    }
-
-    @Nullable
-    private mio_icif_ExtrudingRecipe getExtrudingRecipe() {
-        if (level == null) return null;
-        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) return null;
-
-        mio_icif_ExtrudingRecipeInput recipeInput = new mio_icif_ExtrudingRecipeInput(input);
-        var recipe = recipeCache6.find(level, recipeInput);
-
-        return recipe.map(r -> r.value()).orElse(null);
+        if (level == null || input.isEmpty()) return null;
+        return recipes.computeIfAbsent(currentMode, mode -> RecipeLookupCache.of(mode.kind.type()))
+            .findValue(level, new mio_icif_SingleItemRecipeInput(input));
     }
 
     /** 0.1.11.115: why the metal former runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
@@ -384,8 +281,9 @@ public enum MetalFormerMode {
         if (level == null) return ProcessStatus.NO_INPUT;
         if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
         if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return ProcessStatus.NO_INPUT;
-        if ((switch (currentMode) { case ROLLING -> getRollingRecipe(); case CUTTING -> getCuttingRecipe(); case EXTRUDING -> getExtrudingRecipe(); }) == null) return ProcessStatus.NO_RECIPE;
-        if (!(switch (currentMode) { case ROLLING -> canWorkRolling(itemHandler.getStackInSlot(INPUT_SLOT)); case CUTTING -> canWorkCutting(itemHandler.getStackInSlot(INPUT_SLOT)); case EXTRUDING -> canWorkExtruding(itemHandler.getStackInSlot(INPUT_SLOT)); })) return ProcessStatus.OUTPUT_FULL;
+        ItemRecipe recipe = currentRecipe();
+        if (recipe == null) return ProcessStatus.NO_RECIPE;
+        if (!hasRoom(recipe)) return ProcessStatus.OUTPUT_FULL;
         if (isWorking()) return ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
         return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
@@ -405,40 +303,16 @@ public enum MetalFormerMode {
      * 获取当前配方相关的处理时间
      */
     public int getRecipeProcessingTime() {
-        return switch (currentMode) {
-            case ROLLING -> {
-                var recipe = getRollingRecipe();
-                yield recipe != null ? recipe.getProcessingTime() : DEFAULT_WORK_TIME;
-            }
-            case CUTTING -> {
-                var recipe = getCuttingRecipe();
-                yield recipe != null ? recipe.getProcessingTime() : DEFAULT_WORK_TIME;
-            }
-            case EXTRUDING -> {
-                var recipe = getExtrudingRecipe();
-                yield recipe != null ? recipe.getProcessingTime() : DEFAULT_WORK_TIME;
-            }
-        };
+        ItemRecipe recipe = currentRecipe();
+        return recipe != null ? recipe.getProcessingTime() : DEFAULT_WORK_TIME;
     }
 
     /**
      * 获取当前配方相关的每tick耗电量
      */
     public long getRecipeEnergyPerTick() {
-        return switch (currentMode) {
-            case ROLLING -> {
-                var recipe = getRollingRecipe();
-                yield recipe != null ? recipe.getEnergyPerTick() : DEFAULT_ENERGY_PER_TICK;
-            }
-            case CUTTING -> {
-                var recipe = getCuttingRecipe();
-                yield recipe != null ? recipe.getEnergyPerTick() : DEFAULT_ENERGY_PER_TICK;
-            }
-            case EXTRUDING -> {
-                var recipe = getExtrudingRecipe();
-                yield recipe != null ? recipe.getEnergyPerTick() : DEFAULT_ENERGY_PER_TICK;
-            }
-        };
+        ItemRecipe recipe = currentRecipe();
+        return recipe != null ? recipe.getEnergyPerTick() : DEFAULT_ENERGY_PER_TICK;
     }
 
     @Override

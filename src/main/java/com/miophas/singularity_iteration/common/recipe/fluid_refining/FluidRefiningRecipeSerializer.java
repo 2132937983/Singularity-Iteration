@@ -26,8 +26,8 @@ public class FluidRefiningRecipeSerializer implements RecipeSerializer<FluidRefi
             BuiltInRegistries.FLUID.byNameCodec().optionalFieldOf("input_fluid").forGetter(r -> Optional.ofNullable(r.getInputFluidTag() == null ? r.getInputFluid() : null)),
             ResourceLocation.CODEC.optionalFieldOf("input_fluid_tag").forGetter(r -> Optional.ofNullable(r.getInputFluidTag() != null ? r.getInputFluidTag().location() : null)),
             FluidStack.CODEC.fieldOf("output_fluid").forGetter(FluidRefiningRecipe::getOutputFluid),
-            Codec.INT.optionalFieldOf("processingtime", FluidRefiningRecipes.DEFAULT_PROCESSING_TIME).forGetter(FluidRefiningRecipe::getProcessingTime),
-            EnergyPerTickField.lower(FluidRefiningRecipes.DEFAULT_ENERGY_PER_TICK).forGetter(FluidRefiningRecipe::getEnergyPerTick)
+            Codec.INT.optionalFieldOf("processingtime", 200).forGetter(FluidRefiningRecipe::getProcessingTime),
+            EnergyPerTickField.lower(10).forGetter(FluidRefiningRecipe::getEnergyPerTick)
         ).apply(instance, FluidRefiningRecipeSerializer::createRecipe)
     );
 

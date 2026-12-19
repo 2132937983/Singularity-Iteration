@@ -1,5 +1,7 @@
 package example.sicore;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -8,7 +10,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -63,16 +65,17 @@ public final class Round111108GameTests {
         });
     }
 
+    /** Gravel to sand in the macerator, read as a data pack writes it. */
+    private static Object powder(GameTestHelper h, String field) {
+        return Recipe.CODEC.parse(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), JsonParser.parseString(
+            "{\"type\": \"mio_icif:powder\", \"ingredient\": {\"item\": \"minecraft:gravel\"}, \"result\": {\"id\": \"minecraft:sand\"}, " + field + "}"))
+            .getOrThrow();
+    }
+
     /** A recipe with its own time keeps it (at the machine's 2 EU/t); without one, the material decides. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void recipeTimeOverrides(GameTestHelper h) {
-        Class<?> recipe = common("recipe.mio_icif_PowderRecipe");
-        Object timed, plain;
-        try {
-            var ctor = recipe.getConstructor(String.class, Ingredient.class, ItemStack.class, int.class, int.class, int.class);
-            timed = ctor.newInstance("", Ingredient.of(Items.GRAVEL), new ItemStack(Items.SAND), 100, 10, 1);
-            plain = ctor.newInstance("", Ingredient.of(Items.GRAVEL), new ItemStack(Items.SAND), -1, 10, 2);
-        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        Object timed = powder(h, "\"processingtime\": 100"), plain = powder(h, "\"count\": 2");
         Class<?> c = common("processing.Comminution");
         Object a = call(c, "maceratorCost", new ItemStack(Items.GRAVEL), timed, 2L, 1.0);
         Object b = call(c, "maceratorCost", new ItemStack(Items.GRAVEL), plain, 2L, 1.0);

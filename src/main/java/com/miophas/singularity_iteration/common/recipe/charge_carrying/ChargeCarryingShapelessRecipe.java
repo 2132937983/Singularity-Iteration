@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.charge_carrying;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
@@ -49,7 +50,7 @@ public class ChargeCarryingShapelessRecipe extends ShapelessRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ChargeCarryingRecipes.CHARGE_CARRYING_SHAPELESS_SERIALIZER.get();
+        return mio_icif_ModRecipes.CHARGE_CARRYING_SHAPELESS.serializer();
     }
 
     @Override

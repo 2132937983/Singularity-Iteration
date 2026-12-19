@@ -1,13 +1,13 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import com.miophas.singularity_iteration.common.recipe.block_cutter.BlockCutterRecipe;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
-import com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe;
-import com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipes;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import net.minecraft.core.BlockPos;
@@ -37,7 +37,7 @@ import net.minecraft.sounds.SoundSource;
 @SuppressWarnings("null")
 public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_BlockCutterRecipeInput, mio_icif_BlockCutterRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, BlockCutterRecipe> recipeCache2 = RecipeLookupCache.of(ItemRecipes.BLOCK_CUTTER.type());
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -97,7 +97,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         if (stack.isEmpty()) return true;
         if (level == null) return true;
 
-        return RecipeProbe.has(level, mio_icif_BlockCutterRecipes.BLOCK_CUTTER_TYPE.get(), stack, mio_icif_BlockCutterRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, ItemRecipes.BLOCK_CUTTER.type(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
     }
 
     /**
@@ -123,14 +123,14 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
      * 从配方管理器中查找当前输入对应的配方
      */
     @Nullable
-    private mio_icif_BlockCutterRecipe getCurrentRecipe() {
+    private BlockCutterRecipe getCurrentRecipe() {
         if (this.level == null) return null;
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty()) return null;
 
         RecipeManager recipeManager = this.level.getRecipeManager();
-        mio_icif_BlockCutterRecipeInput recipeInput = new mio_icif_BlockCutterRecipeInput(input);
-        Optional<RecipeHolder<mio_icif_BlockCutterRecipe>> recipe = recipeCache2.find(this.level, recipeInput);
+        mio_icif_SingleItemRecipeInput recipeInput = new mio_icif_SingleItemRecipeInput(input);
+        Optional<RecipeHolder<BlockCutterRecipe>> recipe = recipeCache2.find(this.level, recipeInput);
         return recipe.map(RecipeHolder::value).orElse(null);
     }
 

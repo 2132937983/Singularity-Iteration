@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.client.integration.jei;
 
+import com.miophas.singularity_iteration.common.client.integration.MachinePages;
+import com.miophas.singularity_iteration.common.client.integration.jei.category.MachineCategory;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
@@ -30,10 +35,6 @@ import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import com.miophas.singularity_iteration.common.item.lathe.LatheShapes;
 import com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem;
 import com.miophas.singularity_iteration.common.reactor.ReactorLayoutAnalysis;
-import com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe;
-import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes;
-import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipes;
-import com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipes;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorLayoutRegistry;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorTransformationRegistry;
@@ -207,20 +208,10 @@ public class JEIPlugin implements IModPlugin {
         // others still register and JEI never gets an empty array (it rejects one).
         var gui = registration.getJeiHelpers().getGuiHelper();
         List<mezz.jei.api.recipe.category.IRecipeCategory<?>> categories = new ArrayList<>();
-        category(categories, "mio_icif_PowderCategory", () -> new mio_icif_PowderCategory(gui));
-        category(categories, "mio_icif_WasherCategory", () -> new mio_icif_WasherCategory(gui));
-        category(categories, "mio_icif_CentrifugeCategory", () -> new mio_icif_CentrifugeCategory(gui));
-        category(categories, "mio_icif_ExtractorCategory", () -> new mio_icif_ExtractorCategory(gui));
-        category(categories, "mio_icif_CompressorCategory", () -> new mio_icif_CompressorCategory(gui));
-        category(categories, "mio_icif_BlockCutterCategory", () -> new mio_icif_BlockCutterCategory(gui));
-        category(categories, "mio_icif_RollingCategory", () -> new mio_icif_RollingCategory(gui));
-        category(categories, "mio_icif_CuttingCategory", () -> new mio_icif_CuttingCategory(gui));
-        category(categories, "mio_icif_ExtrudingCategory", () -> new mio_icif_ExtrudingCategory(gui));
+        for (var page : MachinePages.ALL) category(categories, page.id(), () -> MachineCategory.of(gui, page));
         category(categories, "mio_icif_CanningCategory", () -> new mio_icif_CanningCategory(gui));
         category(categories, "mio_icif_MixCategory", () -> new mio_icif_MixCategory(gui));
         category(categories, "mio_icif_BlastFurnaceCategory", () -> new mio_icif_BlastFurnaceCategory(gui));
-        category(categories, "mio_icif_MolecularTransformerCategory", () -> new mio_icif_MolecularTransformerCategory(gui));
-        category(categories, "mio_icif_NeutronPolymerizerCategory", () -> new mio_icif_NeutronPolymerizerCategory(gui));
         category(categories, "mio_icif_FluidRefiningCategory", () -> new mio_icif_FluidRefiningCategory(gui));
         category(categories, "mio_icif_FermenterCategory", () -> new mio_icif_FermenterCategory(gui));
         category(categories, "mio_icif_LatheCategory", () -> new mio_icif_LatheCategory(gui));
@@ -294,99 +285,33 @@ public class JEIPlugin implements IModPlugin {
 
         var recipeManager = level.getRecipeManager();
 
-        // Register the macerator recipes.
-        guarded("powder", () -> {
-            var powderRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.POWDER_TYPE.get());
-            registration.addRecipes(mio_icif_PowderCategory.POWDER_TYPE, powderRecipes.stream().toList());
-        });
-
-        // Register the ore washing recipes.
-        guarded("washer", () -> {
-            var washerRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.WASHER_TYPE.get());
-            registration.addRecipes(mio_icif_WasherCategory.WASHER_TYPE, washerRecipes.stream().toList());
-        });
-
-        // Register the centrifuge recipes.
-        guarded("centrifuge", () -> {
-            var centrifugeRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.CENTRIFUGE_TYPE.get());
-            registration.addRecipes(mio_icif_CentrifugeCategory.CENTRIFUGE_TYPE, centrifugeRecipes.stream().toList());
-        });
-
-        // Register the extractor recipes.
-        guarded("extractor", () -> {
-            var extractorRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.EXTRACTOR_TYPE.get());
-            registration.addRecipes(mio_icif_ExtractorCategory.EXTRACTOR_TYPE, extractorRecipes.stream().toList());
-        });
-
-        // Register the compressor recipes.
-        guarded("compressor", () -> {
-            var compressorRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.COMPRESSOR_TYPE.get());
-            registration.addRecipes(mio_icif_CompressorCategory.COMPRESSOR_TYPE, compressorRecipes.stream().toList());
-        });
-
-        // Register the block cutter recipes.
-        guarded("blockCutter", () -> {
-            var blockCutterRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.BLOCK_CUTTER_TYPE.get());
-            // 0.1.10.29: the wood recipe is shown once per planks recipe (spruce logs -> spruce planks ...).
-            registration.addRecipes(mio_icif_BlockCutterCategory.BLOCK_CUTTER_TYPE,
-                mio_icif_BlockCutterRecipe.displays(
-                    recipeManager, level.registryAccess(), blockCutterRecipes));
-        });
-
-        // Register the metal former rolling recipes.
-        guarded("rolling", () -> {
-            var rollingRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.ROLLING_TYPE.get());
-            registration.addRecipes(mio_icif_RollingCategory.ROLLING_TYPE, rollingRecipes.stream().toList());
-        });
-
-        // Register the metal former cutting recipes.
-        guarded("cutting", () -> {
-            var cuttingRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.CUTTING_TYPE.get());
-            registration.addRecipes(mio_icif_CuttingCategory.CUTTING_TYPE, cuttingRecipes.stream().toList());
-        });
-
-        // Register the metal former extruding recipes.
-        guarded("extruding", () -> {
-            var extrudingRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.EXTRUDING_TYPE.get());
-            registration.addRecipes(mio_icif_ExtrudingCategory.EXTRUDING_TYPE, extrudingRecipes.stream().toList());
-        });
+        for (var page : MachinePages.ALL) guarded(page.id(), () -> addRecipes(registration, page, recipeManager, level.registryAccess()));
 
         // Register the canner recipes.
         guarded("canning", () -> {
-            var canningRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.CANNING_TYPE.get());
+            var canningRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.CANNING.type());
             registration.addRecipes(mio_icif_CanningCategory.CANNING_TYPE, canningRecipes.stream().toList());
         });
 
         // Register the mixing recipes.
         guarded("mix", () -> {
-            var mixRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.MIX_TYPE.get());
+            var mixRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.MIX.type());
             registration.addRecipes(mio_icif_MixCategory.MIX_TYPE, mixRecipes.stream().toList());
         });
 
         // Register the blast furnace recipes.
         guarded("blastFurnace", () -> {
-            var blastFurnaceRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.BLAST_FURNACE_TYPE.get());
+            var blastFurnaceRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.BLAST_FURNACE.type());
             registration.addRecipes(mio_icif_BlastFurnaceCategory.BLAST_FURNACE_TYPE, blastFurnaceRecipes.stream().toList());
         });
 
-        // Register the molecular transformer recipes.
-        guarded("molecularTransformer", () -> {
-            var molecularTransformerRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.MOLECULAR_TRANSFORMER_TYPE.get());
-            registration.addRecipes(mio_icif_MolecularTransformerCategory.MOLECULAR_TRANSFORMER_TYPE, molecularTransformerRecipes.stream().toList());
-        });
-
-        guarded("neutronPolymerizer", () -> {
-            var neutronPolymerizerRecipes = recipeManager.getAllRecipesFor(NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get());
-            registration.addRecipes(mio_icif_NeutronPolymerizerCategory.NEUTRON_POLYMERIZER_TYPE, neutronPolymerizerRecipes.stream().toList());
-        });
-
         guarded("fluidRefining", () -> {
-            var fluidRefiningRecipes = recipeManager.getAllRecipesFor(FluidRefiningRecipes.FLUID_REFINING_TYPE.get());
+            var fluidRefiningRecipes = recipeManager.getAllRecipesFor(mio_icif_ModRecipes.FLUID_REFINING.type());
             registration.addRecipes(mio_icif_FluidRefiningCategory.FLUID_REFINING_TYPE, fluidRefiningRecipes.stream().toList());
         });
 
         guarded("fermenter", () -> registration.addRecipes(mio_icif_FermenterCategory.FERMENTER_TYPE,
-            recipeManager.getAllRecipesFor(FermenterRecipes.FERMENTER_TYPE.get())));
+            recipeManager.getAllRecipesFor(mio_icif_ModRecipes.FERMENTER.type())));
         guarded("lathe", () -> registration.addRecipes(mio_icif_LatheCategory.LATHE_TYPE,
             LatheShapes.all()));
         guarded("cannerTank", () -> {
@@ -412,6 +337,11 @@ public class JEIPlugin implements IModPlugin {
         // 0.1.10.37: an entry whose items are missing (an addon not installed) is left out
         guarded("reactorTransformations", () -> registration.addRecipes(mio_icif_ReactorTransformationCategory.TYPE,
             ReactorTransformationRegistry.available()));
+    }
+
+    private static <R extends Recipe<?>> void addRecipes(IRecipeRegistration registration, MachinePages.Page<R> page, RecipeManager manager,
+                                                        HolderLookup.Provider registries) {
+        registration.addRecipes(MachineCategory.type(page), page.recipes().apply(manager, registries));
     }
 
     @Override
@@ -461,20 +391,11 @@ public class JEIPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         // 注册配方催化剂（机器方块作为催化剂）
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.POWDER_ELC.get()), mio_icif_PowderCategory.POWDER_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.WASHER_ELC.get()), mio_icif_WasherCategory.WASHER_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.CENTRIFUGE_ELC.get()), mio_icif_CentrifugeCategory.CENTRIFUGE_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.EXTRACTOR_ELC.get()), mio_icif_ExtractorCategory.EXTRACTOR_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.COMPRESSOR_ELC.get()), mio_icif_CompressorCategory.COMPRESSOR_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.BLOCK_CUTTER.get()), mio_icif_BlockCutterCategory.BLOCK_CUTTER_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.METAL_FORMER.get()), mio_icif_RollingCategory.ROLLING_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.METAL_FORMER.get()), mio_icif_CuttingCategory.CUTTING_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.METAL_FORMER.get()), mio_icif_ExtrudingCategory.EXTRUDING_TYPE);
+        for (var page : MachinePages.ALL)
+            for (var machine : page.machines()) registration.addRecipeCatalyst(new ItemStack(machine.get()), MachineCategory.type(page));
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.CANNER_ELC.get()), mio_icif_CanningCategory.CANNING_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.CANNER_ELC.get()), mio_icif_MixCategory.MIX_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.BLAST_FURNACE.get()), mio_icif_BlastFurnaceCategory.BLAST_FURNACE_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.MOLECULAR_TRANSFORMER.get()), mio_icif_MolecularTransformerCategory.MOLECULAR_TRANSFORMER_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.NEUTRON_POLYMERIZER.get()), mio_icif_NeutronPolymerizerCategory.NEUTRON_POLYMERIZER_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.OIL_REFINERY_ELC.get()), mio_icif_FluidRefiningCategory.FLUID_REFINING_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.FERMENTER_ELC.get()), mio_icif_FermenterCategory.FERMENTER_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.LATHE.get()), mio_icif_LatheCategory.LATHE_TYPE);
@@ -487,12 +408,6 @@ public class JEIPlugin implements IModPlugin {
             var type = mio_icif_MachineConversionCategory.typeFor(machine);
             for (var block : blocks) registration.addRecipeCatalyst(new ItemStack(block), type);
         });
-        // Advanced / upgraded machines run the same recipe sets as their basic versions.
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.POWDER_ADVANCED_ELC.get()), mio_icif_PowderCategory.POWDER_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.COMPRESSOR_ADVANCED_ELC.get()), mio_icif_CompressorCategory.COMPRESSOR_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.METAL_FORMER_ADVANCED.get()), mio_icif_RollingCategory.ROLLING_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.METAL_FORMER_ADVANCED.get()), mio_icif_CuttingCategory.CUTTING_TYPE);
-        registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.METAL_FORMER_ADVANCED.get()), mio_icif_ExtrudingCategory.EXTRUDING_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.BLAST_FURNACE_ELC.get()), mio_icif_BlastFurnaceCategory.BLAST_FURNACE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.BLAST_FURNACE_ADVANCED.get()), mio_icif_BlastFurnaceCategory.BLAST_FURNACE_TYPE);
         registration.addRecipeCatalyst(new ItemStack(mio_icif_blocks.FURNACE_ELC.get()), RecipeTypes.SMELTING);

@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.processing;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipeKind;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
 import com.miophas.singularity_iteration.core.runtime.uu.UuProcessingFamily;
 import com.miophas.singularity_iteration.core.runtime.uu.UuRecipeSolver;
 
-import com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe;
-import com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe;
-import com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipe;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -47,14 +45,13 @@ public final class UuProcessingRecipes {
     public static final double OBSERVED_SAND_SMELTING_OVERHEAD_BUCKETS = 14.0 / 100000.0;
     private static final int MAX_RECIPES = 32768;
     private static final int MAX_ALTERNATIVES = 2000000;
-    private static final Map<Class<?>, UuProcessingFamily.Family> CLASSES = Map.of(
-            SmeltingRecipe.class, UuProcessingFamily.Family.SMELTING,
-            mio_icif_PowderRecipe.class, UuProcessingFamily.Family.POWDER,
-            mio_icif_CompressorRecipe.class, UuProcessingFamily.Family.COMPRESSOR,
-            mio_icif_ExtractorRecipe.class, UuProcessingFamily.Family.EXTRACTOR,
-            mio_icif_RollingRecipe.class, UuProcessingFamily.Family.ROLLING,
-            mio_icif_CuttingRecipe.class, UuProcessingFamily.Family.CUTTING,
-            mio_icif_ExtrudingRecipe.class, UuProcessingFamily.Family.EXTRUDING);
+    private static final Map<ItemRecipeKind<?>, UuProcessingFamily.Family> KINDS = Map.of(
+            ItemRecipes.POWDER, UuProcessingFamily.Family.POWDER,
+            ItemRecipes.COMPRESSOR, UuProcessingFamily.Family.COMPRESSOR,
+            ItemRecipes.EXTRACTOR, UuProcessingFamily.Family.EXTRACTOR,
+            ItemRecipes.ROLLING, UuProcessingFamily.Family.ROLLING,
+            ItemRecipes.CUTTING, UuProcessingFamily.Family.CUTTING,
+            ItemRecipes.EXTRUDING, UuProcessingFamily.Family.EXTRUDING);
 
     private UuProcessingRecipes() { }
 
@@ -81,7 +78,7 @@ public final class UuProcessingRecipes {
             Recipe<?> recipe = holder.value();
             // Crafting has its own adapter and rejection statistics.
             if (recipe instanceof CraftingRecipe) continue;
-            UuProcessingFamily.Family family = CLASSES.get(recipe.getClass());
+            UuProcessingFamily.Family family = familyOf(recipe);
             if (family == null) { unsupported++; continue; }
             int inputCount = inputCount(recipe);
             ItemStack output = recipe.getResultItem(registries).copy();
@@ -117,16 +114,14 @@ public final class UuProcessingRecipes {
         return new Catalog(rules, unsupported, policyDisabled);
     }
 
-    /** Whether this reader knows recipes of this class (it still leaves some out). */
-    static boolean family(Recipe<?> recipe) { return CLASSES.containsKey(recipe.getClass()); }
-
-    static int inputCount(Recipe<?> recipe) {
-        if (recipe instanceof mio_icif_CompressorRecipe compressor) return compressor.getIngredientCount();
-        if (recipe instanceof mio_icif_RollingRecipe rolling) return rolling.getIngredientCount();
-        if (recipe instanceof mio_icif_CuttingRecipe cutting) return cutting.getIngredientCount();
-        if (recipe instanceof mio_icif_ExtrudingRecipe extruding) return extruding.getIngredientCount();
-        return 1;
+    /** The family of a recipe, or null for one that is not priced here. */
+    static UuProcessingFamily.@Nullable Family familyOf(Recipe<?> recipe) {
+        if (recipe instanceof ItemRecipe item) return KINDS.get(item.kind());
+        return recipe.getClass() == SmeltingRecipe.class ? UuProcessingFamily.Family.SMELTING : null;
     }
+
+    /** The items one operation takes. 0.1.11.413: of the macerator's recipes too, which were priced as if they took one. */
+    static int inputCount(Recipe<?> recipe) { return recipe instanceof ItemRecipe item ? item.getIngredientCount() : 1; }
 
     private static List<ItemStack> simpleInputs(Ingredient ingredient) {
         if (ingredient.getClass() != Ingredient.class || ingredient.isCustom() || ingredient.isEmpty()

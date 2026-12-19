@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.processing;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
+import com.miophas.singularity_iteration.common.recipe.block_cutter.BlockCutterRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipe;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_block_cutter;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc;
@@ -8,17 +14,10 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_ne
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_washer_elc;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe;
-import com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe;
 import com.miophas.singularity_iteration.common.recipe.canner.canning.CanningRecipe;
 import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipe;
-import com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_CentrifugeRecipe;
 import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.ReplicatorRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.ScannerRecipe;
 import com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe;
-import com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipe;
 import com.miophas.singularity_iteration.core.prefab.recipe.AbstractSingleInputRecipe;
 import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
 import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex.Key;
@@ -128,14 +127,14 @@ public final class UuMachineRecipes {
                 case mio_icif_MolecularTransformerRecipe r -> items(r.getEuCost(), List.of(r.getResult()), slots(r.getIngredients().getFirst(), 1));
                 case NeutronPolymerizerRecipe r -> items(eu(mio_icif_neutron_polymerizer.DEFAULT_WORK_TIME, mio_icif_neutron_polymerizer.DEFAULT_ENERGY_PER_TICK),
                     List.of(r.getResult()), slots(r.getIngredient(), 1));
-                case mio_icif_CentrifugeRecipe r -> items(eu(Math.max(mio_icif_centrifuge_elc.DEFAULT_WORK_TIME, r.getProcessingTime()),
-                    mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK), r.getAllResults(), slots(r.getIngredient(), 1));
-                case mio_icif_WasherRecipe r -> items(eu(mio_icif_washer_elc.ticksOf(r), mio_icif_washer_elc.powerOf(r)), r.getAllResults(),
-                    slots(r.getIngredient(), 1), fluids(List.of(Fluids.WATER), r.getWaterAmount()));
+                case SeparationRecipe r when r.kind() == ItemRecipes.CENTRIFUGE -> items(eu(Math.max(mio_icif_centrifuge_elc.DEFAULT_WORK_TIME,
+                    r.getProcessingTime()), mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK), r.getAllResults(), slots(r.getIngredient(), 1));
+                case SeparationRecipe r -> items(eu(mio_icif_washer_elc.ticksOf(r), mio_icif_washer_elc.powerOf(r)), r.getAllResults(),
+                    slots(r.getIngredient(), 1), fluids(List.of(Fluids.WATER), r.need()));
                 // a hot furnace loses 1 HU a tick, counted as 1 EU
                 case mio_icif_BlastFurnaceRecipe r -> items(r.getDuration(), List.of(r.getResult(), r.getSecondaryResult()),
                     slots(r.getIngredient(), r.getIngredientCount()), fluids(List.of(mio_icif_fluids.AIR.get()), (long) r.getAirCostPerTick() * r.getDuration()));
-                case mio_icif_BlockCutterRecipe r -> items(eu(r.processingTimeOverride().orElse((int) mio_icif_block_cutter.MAX_PROGRESS),
+                case BlockCutterRecipe r -> items(eu(r.processingTimeOverride().orElse((int) mio_icif_block_cutter.MAX_PROGRESS),
                     r.energyPerTickOverride().isPresent() ? r.energyPerTickOverride().getAsInt() : mio_icif_block_cutter.ENERGY_PER_TICK),
                     List.of(r.getResult()), slots(r.getIngredient(), r.getIngredientCount()));
                 case MixRecipe r -> fluidOut(eu(r.getProcessingTime(), r.getEnergyPerTick()), r.getResultFluid().getFluid(), r.getResultFluid().getAmount(),
@@ -143,18 +142,16 @@ public final class UuMachineRecipes {
                 // each mB in gives the amount of the product; a cycle takes 1 mB at least
                 case FluidRefiningRecipe r -> fluidOut(eu(r.getProcessingTime(), r.getEnergyPerTick()), r.getOutputFluid().getFluid(), r.getOutputFluid().getAmount(),
                     Ingredient.EMPTY, 0, sources(r), 1);
-                case RecyclerRecipe r -> { }
-                case ReplicatorRecipe r -> { }
-                case ScannerRecipe r -> { }
+                // the recycler destroys, the replicator and the scanner make and read UU-matter: none of them sets a price
+                case ItemRecipe r when r.kind() == ItemRecipes.RECYCLER || r.kind() == ItemRecipes.REPLICATOR || r.kind() == ItemRecipes.SCANNER -> { }
+                case ItemRecipe r when UuProcessingRecipes.familyOf(r) != null ->
+                    items(0, List.of(r.getResult()), slots(r.getIngredient(), r.getIngredientCount()));
                 case AbstractSingleInputRecipe<?> r -> items(eu(r.getProcessingTime(), r.getEnergyPerTick()), List.of(r.getResult()), slots(r.getIngredient(), 1));
                 case StonecutterRecipe r -> rule(r.getResultItem(registries), UuCraftingRecipes.CRAFT_OVERHEAD_BUCKETS, 0, slots(r.getIngredients().getFirst(), 1));
                 case BlastingRecipe r -> items(0, List.of(r.getResultItem(registries)), slots(r.getIngredients().getFirst(), 1));
                 case SmokingRecipe r -> items(0, List.of(r.getResultItem(registries)), slots(r.getIngredients().getFirst(), 1));
-                default -> {
-                    int count = UuProcessingRecipes.inputCount(recipe);
-                    if (UuProcessingRecipes.family(recipe) && recipe.getIngredients().size() == 1)
-                        items(0, List.of(recipe.getResultItem(registries)), slots(recipe.getIngredients().getFirst(), count));
-                }
+                case SmeltingRecipe r when UuProcessingRecipes.familyOf(r) != null -> items(0, List.of(r.getResultItem(registries)), slots(r.getIngredients().getFirst(), 1));
+                default -> { }
             }
         }
 

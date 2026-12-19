@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.processing;
 
-import com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,7 +28,7 @@ public final class Pressing {
     public static final long MAX_OPERATION_ENERGY = 18_000L;
 
     /** The cost of one pressing of {@code recipe} as written (time and EU/t), or the stock one for what it leaves out. */
-    public static ProcessCost cost(@Nullable mio_icif_CompressorRecipe recipe) {
+    public static ProcessCost cost(@Nullable ItemRecipe recipe) {
         if (recipe == null) return ProcessCost.fixed(STOCK_TICKS, STOCK_POWER);
         int ticks = recipe.processingTimeOverride().orElse(STOCK_TICKS);
         long power = recipe.energyPerTickOverride().isPresent() ? recipe.energyPerTickOverride().getAsInt() : STOCK_POWER;

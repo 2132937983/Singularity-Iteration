@@ -1,10 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
-import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipes;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -66,9 +66,8 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     /** recycler recipes (recipe API, datapacks): their own product and chance for matching items */
     private final RecipeLookupCache<
         mio_icif_SingleItemRecipeInput,
-        RecyclerRecipe> recipes =
-        new RecipeLookupCache<>(
-            RecyclerRecipes.RECYCLER_TYPE);
+        ItemRecipe> recipes =
+        RecipeLookupCache.of(ItemRecipes.RECYCLER.type());
     /**
      * 0.1.11.116 (processing overhaul M9): the yield is counted, not rolled. Each item adds its share (the recipe's chance,
      * else 1/8) to the carry; a whole one makes a product. Eight items give exactly one scrap. The carry belongs to one
@@ -173,7 +172,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     }
 
     /** The recycler recipe for the input item, if any. */
-    private @Nullable RecyclerRecipe recipe() {
+    private @Nullable ItemRecipe recipe() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || level == null) return null;
         return recipes.findValue(level, new mio_icif_SingleItemRecipeInput(input.copyWithCount(1)));
@@ -194,8 +193,8 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         return configuredYield(recipe());
     }
 
-    private static double configuredYield(@Nullable RecyclerRecipe recipe) {
-        return recipe != null && recipe.getChance() >= 0 ? recipe.getChance() : RECYCLE_CHANCE;
+    private static double configuredYield(@Nullable ItemRecipe recipe) {
+        return recipe != null && recipe.extra() >= 0 ? recipe.extra() : RECYCLE_CHANCE;
     }
 
     /** Display the fallback without indexing every item, followed by any explicit recycling recipes. */
@@ -210,7 +209,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
             .note("conversion.mio_icif.recycler.default_cost", ticksPerScrap, ITEMS_PER_SCRAP * energyPerItem).build());
         if (recipes == null) return conversions;
 
-        for (var holder : recipes.getAllRecipesFor(RecyclerRecipes.RECYCLER_TYPE.get())) {
+        for (var holder : recipes.getAllRecipesFor(ItemRecipes.RECYCLER.type())) {
             var recipe = holder.value();
             double share = configuredYield(recipe);
             var result = recipe.getResult();

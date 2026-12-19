@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.charge_carrying;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -115,7 +116,7 @@ public class GradualChargeRecipe implements CraftingRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ChargeCarryingRecipes.GRADUAL_CHARGE_SERIALIZER.get();
+        return mio_icif_ModRecipes.GRADUAL_CHARGE.serializer();
     }
 
     @Override

@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -17,9 +20,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.processing.Pressing;
-import com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe;
-import com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
@@ -31,17 +31,17 @@ import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStat
  * 拥有4个物品槽：输入槽、电池槽、输出槽、额外槽
  */
 @SuppressWarnings("null")
-public class CompressorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_CompressorRecipe> implements ProcessCost.Source {
+public class CompressorBlockEntity extends SingleInputMachineBlockEntity<ItemRecipe> implements ProcessCost.Source {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_CompressorRecipeInput, mio_icif_CompressorRecipe> recipeCache = new RecipeLookupCache<>(mio_icif_ModRecipes.COMPRESSOR_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> recipeCache = RecipeLookupCache.of(ItemRecipes.COMPRESSOR.type());
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic =
+    private final SingleInputRecipe<ItemRecipe> recipeLogic =
         new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
-            (lvl, input) -> recipeCache.find(lvl, new mio_icif_CompressorRecipeInput(input)),
-            mio_icif_CompressorRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
+            (lvl, input) -> recipeCache.find(lvl, new mio_icif_SingleItemRecipeInput(input)),
+            ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
 
     @Override
-    protected SingleInputRecipe<mio_icif_CompressorRecipe> recipeLogic() {
+    protected SingleInputRecipe<ItemRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -165,8 +165,8 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
             return false;
         }
 
-        return RecipeProbe.has(level, mio_icif_ModRecipes.COMPRESSOR_TYPE.get(), stack,
-            mio_icif_CompressorRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, ItemRecipes.COMPRESSOR.type(), stack,
+            mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
     }
 
     /**
@@ -184,14 +184,14 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
  * @return 当前配方（如果有
  */
     @Nullable
-    public mio_icif_CompressorRecipe getCurrentRecipe() {
+    public ItemRecipe getCurrentRecipe() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (level == null || input.isEmpty()) {
             return null;
         }
 
-        mio_icif_CompressorRecipeInput recipeInput =
-            new mio_icif_CompressorRecipeInput(input);
+        mio_icif_SingleItemRecipeInput recipeInput =
+            new mio_icif_SingleItemRecipeInput(input);
 
         var recipe = recipeCache.find(level, recipeInput);
 

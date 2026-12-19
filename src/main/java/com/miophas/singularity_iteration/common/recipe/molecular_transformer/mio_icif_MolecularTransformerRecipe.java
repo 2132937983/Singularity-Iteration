@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.molecular_transformer;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -59,12 +60,12 @@ public class mio_icif_MolecularTransformerRecipe implements Recipe<mio_icif_Mole
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_SERIALIZER.get();
+        return mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.serializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE.get();
+        return mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.type();
     }
 
     @Override

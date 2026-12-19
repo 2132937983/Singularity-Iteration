@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.canner.canning;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
@@ -66,12 +67,12 @@ private final Ingredient foodIngredient;     // 食物
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return CanningRecipes.CANNING_SERIALIZER.get();
+        return mio_icif_ModRecipes.CANNING.serializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return CanningRecipes.CANNING_TYPE.get();
+        return mio_icif_ModRecipes.CANNING.type();
     }
 
     @Override

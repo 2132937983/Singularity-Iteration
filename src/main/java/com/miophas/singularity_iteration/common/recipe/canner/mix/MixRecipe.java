@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.canner.mix;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -89,12 +90,12 @@ private final int processingTime;
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return MixRecipes.MIX_SERIALIZER.get();
+        return mio_icif_ModRecipes.MIX.serializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return MixRecipes.MIX_TYPE.get();
+        return mio_icif_ModRecipes.MIX.type();
     }
 
     @Override

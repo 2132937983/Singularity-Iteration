@@ -1,12 +1,13 @@
 package example.sicore;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -110,14 +111,16 @@ public final class MachineConversionGameTests {
         h.succeed();
     }
 
+    private static Recipe<?> recycling(GameTestHelper h, String input, String output, int count, float chance) {
+        return Recipe.CODEC.parse(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), JsonParser.parseString(
+            "{\"type\": \"mio_icif:recycler\", \"ingredient\": {\"item\": \"minecraft:" + input + "\"}, \"result\": {\"id\": \"minecraft:" + output
+                + "\", \"count\": " + count + "}, \"processingtime\": 100, \"energypertick\": 25, \"chance\": " + chance + "}")).getOrThrow();
+    }
+
     @GameTest(batch = "conversions", template = "empty", timeoutTicks = 20)
     public static void recyclerConversionsExposeScrapAndCustomOutputs(GameTestHelper h) throws ReflectiveOperationException {
-        var constructor = type("recipe.generic.RecyclerRecipe")
-            .getConstructor(String.class, Ingredient.class, ItemStack.class, int.class, int.class, float.class);
-        var special = (Recipe<?>) constructor.newInstance("", Ingredient.of(Items.POISONOUS_POTATO),
-            new ItemStack(Items.POTATO, 2), 100, 25, 1.0F);
-        var noYield = (Recipe<?>) constructor.newInstance("", Ingredient.of(Items.APPLE),
-            new ItemStack(Items.GOLD_INGOT), 45, 1, 0.0F);
+        var special = recycling(h, "poisonous_potato", "potato", 2, 1.0F);
+        var noYield = recycling(h, "apple", "gold_ingot", 1, 0.0F);
         var manager = new RecipeManager(h.getLevel().registryAccess());
         manager.replaceRecipes(List.of(new RecipeHolder<>(rl("test/recycler_special"), special),
             new RecipeHolder<>(rl("test/recycler_no_yield"), noYield)));

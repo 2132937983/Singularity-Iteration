@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.processing;
 
-import com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +31,7 @@ public final class Comminution {
      * @param power      the machine's power (EU/t)
      * @param efficiency energy factor of the machine (1 open circuit; less for a closed circuit)
      */
-    public static ProcessCost maceratorCost(ItemStack input, @Nullable mio_icif_PowderRecipe recipe, long power, double efficiency) {
+    public static ProcessCost maceratorCost(ItemStack input, @Nullable ItemRecipe recipe, long power, double efficiency) {
         if (recipe != null && recipe.processingTimeOverride().isPresent())
             return ProcessCost.fixed(recipe.processingTimeOverride().getAsInt(), power);
         int items = recipe == null ? 1 : recipe.getIngredientCount();

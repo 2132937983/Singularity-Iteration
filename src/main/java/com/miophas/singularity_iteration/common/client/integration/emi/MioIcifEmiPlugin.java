@@ -38,42 +38,6 @@ import org.jetbrains.annotations.Nullable;
 public class MioIcifEmiPlugin implements EmiPlugin {
 
     // 配方分类定义
-    public static final EmiRecipeCategory POWDER = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "powder"),
-            EmiStack.of(mio_icif_blocks.POWDER_ELC.get()));
-
-    public static final EmiRecipeCategory WASHER = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "washer"),
-            EmiStack.of(mio_icif_blocks.WASHER_ELC.get()));
-
-    public static final EmiRecipeCategory CENTRIFUGE = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "centrifuge"),
-            EmiStack.of(mio_icif_blocks.CENTRIFUGE_ELC.get()));
-
-    public static final EmiRecipeCategory EXTRACTOR = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "extractor"),
-            EmiStack.of(mio_icif_blocks.EXTRACTOR_ELC.get()));
-
-    public static final EmiRecipeCategory COMPRESSOR = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "compressor"),
-            EmiStack.of(mio_icif_blocks.COMPRESSOR_ELC.get()));
-
-    public static final EmiRecipeCategory BLOCK_CUTTER = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "block_cutter"),
-            EmiStack.of(mio_icif_blocks.BLOCK_CUTTER.get()));
-
-    public static final EmiRecipeCategory ROLLING = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "rolling"),
-            EmiStack.of(mio_icif_blocks.METAL_FORMER.get()));
-
-    public static final EmiRecipeCategory CUTTING = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "cutting"),
-            EmiStack.of(mio_icif_blocks.METAL_FORMER.get()));
-
-    public static final EmiRecipeCategory EXTRUDING = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "extruding"),
-            EmiStack.of(mio_icif_blocks.METAL_FORMER.get()));
-
     public static final EmiRecipeCategory CANNING = new EmiRecipeCategory(
             ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "canning"),
             EmiStack.of(mio_icif_blocks.CANNER_ELC.get()));
@@ -87,47 +51,18 @@ public class MioIcifEmiPlugin implements EmiPlugin {
             ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "blast_furnace"),
             EmiStack.of(mio_icif_blocks.BLAST_FURNACE.get()));
 
-    public static final EmiRecipeCategory MOLECULAR_TRANSFORMER = new EmiRecipeCategory(
-            ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "molecular_transformer"),
-            EmiStack.of(mio_icif_blocks.MOLECULAR_TRANSFORMER.get()));
-
     @Override
     public void register(EmiRegistry registry) {
         // 注册配方分类
-        registry.addCategory(POWDER);
-        registry.addCategory(WASHER);
-        registry.addCategory(CENTRIFUGE);
-        registry.addCategory(EXTRACTOR);
-        registry.addCategory(COMPRESSOR);
-        registry.addCategory(BLOCK_CUTTER);
-        registry.addCategory(ROLLING);
-        registry.addCategory(CUTTING);
-        registry.addCategory(EXTRUDING);
         registry.addCategory(CANNING);
         registry.addCategory(MIX);
         registry.addCategory(BLAST_FURNACE);
-        registry.addCategory(MOLECULAR_TRANSFORMER);
 
         // 注册工作站（催化剂）
-        registry.addWorkstation(POWDER, EmiStack.of(mio_icif_blocks.POWDER_ELC.get()));
-        registry.addWorkstation(WASHER, EmiStack.of(mio_icif_blocks.WASHER_ELC.get()));
-        registry.addWorkstation(CENTRIFUGE, EmiStack.of(mio_icif_blocks.CENTRIFUGE_ELC.get()));
-        registry.addWorkstation(EXTRACTOR, EmiStack.of(mio_icif_blocks.EXTRACTOR_ELC.get()));
-        registry.addWorkstation(COMPRESSOR, EmiStack.of(mio_icif_blocks.COMPRESSOR_ELC.get()));
-        registry.addWorkstation(BLOCK_CUTTER, EmiStack.of(mio_icif_blocks.BLOCK_CUTTER.get()));
-        registry.addWorkstation(ROLLING, EmiStack.of(mio_icif_blocks.METAL_FORMER.get()));
-        registry.addWorkstation(CUTTING, EmiStack.of(mio_icif_blocks.METAL_FORMER.get()));
-        registry.addWorkstation(EXTRUDING, EmiStack.of(mio_icif_blocks.METAL_FORMER.get()));
         registry.addWorkstation(CANNING, EmiStack.of(mio_icif_blocks.CANNER_ELC.get()));
         registry.addWorkstation(MIX, EmiStack.of(mio_icif_blocks.CANNER_ELC.get()));
         registry.addWorkstation(BLAST_FURNACE, EmiStack.of(mio_icif_blocks.BLAST_FURNACE.get()));
-        registry.addWorkstation(MOLECULAR_TRANSFORMER, EmiStack.of(mio_icif_blocks.MOLECULAR_TRANSFORMER.get()));
         // 0.1.11.209: the advanced machines run the same recipe sets; the electric furnaces smelt (as the JEI catalysts)
-        registry.addWorkstation(POWDER, EmiStack.of(mio_icif_blocks.POWDER_ADVANCED_ELC.get()));
-        registry.addWorkstation(COMPRESSOR, EmiStack.of(mio_icif_blocks.COMPRESSOR_ADVANCED_ELC.get()));
-        registry.addWorkstation(ROLLING, EmiStack.of(mio_icif_blocks.METAL_FORMER_ADVANCED.get()));
-        registry.addWorkstation(CUTTING, EmiStack.of(mio_icif_blocks.METAL_FORMER_ADVANCED.get()));
-        registry.addWorkstation(EXTRUDING, EmiStack.of(mio_icif_blocks.METAL_FORMER_ADVANCED.get()));
         registry.addWorkstation(BLAST_FURNACE, EmiStack.of(mio_icif_blocks.BLAST_FURNACE_ELC.get()));
         registry.addWorkstation(BLAST_FURNACE, EmiStack.of(mio_icif_blocks.BLAST_FURNACE_ADVANCED.get()));
         registry.addWorkstation(VanillaEmiRecipeCategories.SMELTING, EmiStack.of(mio_icif_blocks.FURNACE_ELC.get()));

@@ -1,10 +1,10 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorMenu;
 import com.miophas.singularity_iteration.common.processing.Comminution;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -53,7 +53,7 @@ import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStat
  * load unchanged; the rotor starts at rest.
  */
 @SuppressWarnings("null")
-public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements ProcessCost.Source {
+public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<ItemRecipe> implements ProcessCost.Source {
     public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, BATTERY_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
 
@@ -76,14 +76,14 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
     /** Cyclone at full speed: cut size d50 (μm) and circulating load (%). */
     public static final double FULL_SPEED_D50 = 75, FULL_SPEED_CIRCULATING_LOAD = 250;
 
-    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, mio_icif_PowderRecipe> recipeCache =
-        new RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> recipeCache =
+        RecipeLookupCache.of(ItemRecipes.POWDER.type());
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic = new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
-        (lvl, input) -> recipeCache.find(lvl, new mio_icif_SingleItemRecipeInput(input)), mio_icif_PowderRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
+    private final SingleInputRecipe<ItemRecipe> recipeLogic = new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
+        (lvl, input) -> recipeCache.find(lvl, new mio_icif_SingleItemRecipeInput(input)), ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
 
     @Override
-    protected SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic() {
+    protected SingleInputRecipe<ItemRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -115,14 +115,14 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
 
     // ---- recipe ------------------------------------------------------------------------------------------------------
 
-    private Optional<RecipeHolder<mio_icif_PowderRecipe>> findRecipe() {
+    private Optional<RecipeHolder<ItemRecipe>> findRecipe() {
         return currentOperation().map(SingleInputRecipe.Operation::recipe);
     }
 
     private boolean isCrushable(ItemStack stack) {
         if (level == null || stack.isEmpty()) return false;
         // the count is ignored here, so a recipe that takes several items accepts fewer while they are put in
-        return RecipeProbe.has(level, mio_icif_ModRecipes.POWDER_TYPE.get(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, ItemRecipes.POWDER.type(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
     }
 
     @Override

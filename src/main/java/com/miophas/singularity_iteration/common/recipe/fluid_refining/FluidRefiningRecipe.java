@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.fluid_refining;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -82,12 +83,12 @@ public class FluidRefiningRecipe implements Recipe<FluidRefiningRecipeInput>, IR
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return FluidRefiningRecipes.FLUID_REFINING_SERIALIZER.get();
+        return mio_icif_ModRecipes.FLUID_REFINING.serializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return FluidRefiningRecipes.FLUID_REFINING_TYPE.get();
+        return mio_icif_ModRecipes.FLUID_REFINING.type();
     }
 
     public Ingredient getInputIngredient() {

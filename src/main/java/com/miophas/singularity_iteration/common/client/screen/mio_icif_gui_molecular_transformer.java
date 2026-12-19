@@ -1,10 +1,10 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.menu.producer.MolecularTransformerMenu;
 import com.miophas.singularity_iteration.common.recipe.molecular_transformer.MolecularProcess;
 import com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe;
 import com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipes;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -87,7 +87,7 @@ public class mio_icif_gui_molecular_transformer extends mio_icif_screen<Molecula
         lastInput = input.copy();
         var level = Minecraft.getInstance().level;
         lastRecipe = level == null ? null : level.getRecipeManager()
-            .getRecipeFor(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE.get(), new mio_icif_MolecularTransformerRecipeInput(input), level)
+            .getRecipeFor(mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.type(), new mio_icif_MolecularTransformerRecipeInput(input), level)
             .map(h -> h.value()).orElse(null);
         return lastRecipe;
     }

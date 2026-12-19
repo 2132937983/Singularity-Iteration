@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.charge_carrying;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -81,7 +82,7 @@ public class ChargeCarryingRecipe extends ShapedRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ChargeCarryingRecipes.CHARGE_CARRYING_SERIALIZER.get();
+        return mio_icif_ModRecipes.CHARGE_CARRYING.serializer();
     }
 
     @Override

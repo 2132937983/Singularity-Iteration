@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.generic;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -76,12 +77,12 @@ public class MassFabricatorRecipe implements Recipe<mio_icif_SingleItemRecipeInp
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return MassFabricatorRecipes.MASS_FABRICATOR_SERIALIZER.get();
+        return mio_icif_ModRecipes.MASS_FABRICATOR.serializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get();
+        return mio_icif_ModRecipes.MASS_FABRICATOR.type();
     }
 
     @Override

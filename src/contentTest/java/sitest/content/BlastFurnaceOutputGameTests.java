@@ -42,7 +42,7 @@ public final class BlastFurnaceOutputGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void aRenamedOutputBlocksTheAdvancedBlastFurnace(GameTestHelper h) {
-        var recipe = h.getLevel().getRecipeManager().getAllRecipesFor(mio_icif_ModRecipes.BLAST_FURNACE_TYPE.get()).stream()
+        var recipe = h.getLevel().getRecipeManager().getAllRecipesFor(mio_icif_ModRecipes.BLAST_FURNACE.type()).stream()
             .map(holder -> holder.value()).filter(r -> !r.getResult().isEmpty() && r.getResult().getMaxStackSize() > r.getResult().getCount())
             .findFirst().orElseThrow();
         ItemStack result = recipe.getResult(), secondary = recipe.getSecondaryResult();

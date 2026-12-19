@@ -1,52 +1,31 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.recipe.generic;
 
-import com.miophas.singularity_iteration.core.prefab.recipe.AbstractSingleInputRecipe;
-
-import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipeKind;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Blocks;
 
-@SuppressWarnings("null")
-public class NeutronPolymerizerRecipe extends AbstractSingleInputRecipe<mio_icif_SingleItemRecipeInput> {
-
-    /** 0.1.11.8: what the recipe does physically ({@link PolymerizerProcess}); only the screen and the radiation read it. */
+/** The Particle Polymerizer's recipe: an {@link ItemRecipe} that may say what happens to the material (0.1.11.8). */
+public final class NeutronPolymerizerRecipe extends ItemRecipe {
     private final PolymerizerProcess process;
 
-    public NeutronPolymerizerRecipe(String group, Ingredient ingredient, ItemStack result, int processingTime, int energyPerTick, float experience) {
-        this(group, ingredient, result, processingTime, energyPerTick, experience, PolymerizerProcess.UNKNOWN);
+    private NeutronPolymerizerRecipe(ItemRecipeKind<NeutronPolymerizerRecipe> kind, Written written, PolymerizerProcess process) {
+        super(kind, written);
+        this.process = process;
     }
 
-    public NeutronPolymerizerRecipe(String group, Ingredient ingredient, ItemStack result, int processingTime, int energyPerTick, float experience,
-                                    PolymerizerProcess process) {
-        super(group, ingredient, result, processingTime, energyPerTick);
-        this.process = process == null ? PolymerizerProcess.UNKNOWN : process;
+    public static ItemRecipeKind<NeutronPolymerizerRecipe> newKind() {
+        return new ItemRecipeKind<>("neutron_polymerizer", 200, 10, Blocks.BEACON,
+            kind -> RecordCodecBuilder.mapCodec(i -> i.group(
+                ItemRecipeKind.SINGLE.forGetter(ItemRecipe::written),
+                PolymerizerProcess.CODEC.optionalFieldOf("process", PolymerizerProcess.UNKNOWN).forGetter(NeutronPolymerizerRecipe::getProcess)
+            ).apply(i, (written, process) -> new NeutronPolymerizerRecipe(kind, written, process))),
+            kind -> ItemRecipeKind.stream(StreamCodec.ofMember(PolymerizerProcess::write, PolymerizerProcess::read),
+                (written, process) -> new NeutronPolymerizerRecipe(kind, written, process), NeutronPolymerizerRecipe::getProcess));
     }
 
-    public PolymerizerProcess getProcess() {
-        return process;
-    }
-
-    @Override
-    public boolean matches(mio_icif_SingleItemRecipeInput input, Level level) {
-        return this.ingredient.test(input.item());
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
-        return NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_SERIALIZER.get();
-    }
-
-    @Override
-    public RecipeType<?> getType() {
-        return NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get();
-    }
-
-    @Override
-    public ItemStack getToastSymbol() {
-        return new ItemStack(Blocks.BEACON);
-    }
+    /** What the step does physically; {@link PolymerizerProcess#UNKNOWN} when the recipe does not say. */
+    public PolymerizerProcess getProcess() { return process; }
 }

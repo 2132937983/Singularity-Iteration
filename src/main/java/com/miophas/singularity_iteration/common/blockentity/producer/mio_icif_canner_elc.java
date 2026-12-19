@@ -13,7 +13,6 @@ import com.miophas.singularity_iteration.common.recipe.canner.canning.CanningRec
 import com.miophas.singularity_iteration.common.recipe.canner.canning.DynamicCanningRecipe;
 import com.miophas.singularity_iteration.common.item.build.CFSprayerItem;
 import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipe;
-import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -295,10 +294,10 @@ public final FluidTank inputFluidTank;
 
     private static boolean scanCanningCan(Level level, ItemStack can) {
         var rm = level.getRecipeManager();
-        for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.CANNING_TYPE.get())) {
+        for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.CANNING.type())) {
             if (holder.value().getCanIngredient().test(can)) return true;
         }
-        for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.DYNAMIC_CANNING_TYPE.get())) {
+        for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.DYNAMIC_CANNING.type())) {
             if (holder.value().getCanIngredient().test(can)) return true;
         }
         return false;
@@ -350,7 +349,7 @@ public final FluidTank inputFluidTank;
     }
 
     private static boolean scanMixMaterial(Level level, ItemStack material) {
-        for (RecipeHolder<MixRecipe> holder : level.getRecipeManager().getAllRecipesFor(MixRecipes.MIX_TYPE.get())) {
+        for (RecipeHolder<MixRecipe> holder : level.getRecipeManager().getAllRecipesFor(mio_icif_ModRecipes.MIX.type())) {
             if (ingredientMatches(holder.value().getMaterialIngredient(), material)) return true;
         }
         return false;
@@ -359,13 +358,13 @@ public final FluidTank inputFluidTank;
     private static boolean hasMatchingCanningFood(@Nullable Level level, ItemStack inputCan, ItemStack food) {
         if (level == null) return true;
         var rm = level.getRecipeManager();
-        for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.CANNING_TYPE.get())) {
+        for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.CANNING.type())) {
             var recipe = holder.value();
             if (recipe.getFoodIngredient().test(food)) {
                 if (inputCan.isEmpty() || recipe.getCanIngredient().test(inputCan)) return true;
             }
         }
-        for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.DYNAMIC_CANNING_TYPE.get())) {
+        for (var holder : rm.getAllRecipesFor(mio_icif_ModRecipes.DYNAMIC_CANNING.type())) {
             var recipe = holder.value();
             if (recipe.acceptsFood(food)) {   // any edible item, not only the tag
                 if (inputCan.isEmpty() || recipe.getCanIngredient().test(inputCan)) return true;
@@ -965,14 +964,14 @@ public final FluidTank inputFluidTank;
 
         // 首先尝试查找动态配方
         Optional<RecipeHolder<DynamicCanningRecipe>> dynamicRecipe = recipeCache.find(level.getRecipeManager(),
-            mio_icif_ModRecipes.DYNAMIC_CANNING_TYPE.get(), recipeInput, level);
+            mio_icif_ModRecipes.DYNAMIC_CANNING.type(), recipeInput, level);
 
         if (dynamicRecipe.isPresent()) {
             return dynamicRecipe;
         }
 
         // 如果没有动态配方，查找普通配方
-        return recipeCache.find(level.getRecipeManager(), mio_icif_ModRecipes.CANNING_TYPE.get(), recipeInput, level);
+        return recipeCache.find(level.getRecipeManager(), mio_icif_ModRecipes.CANNING.type(), recipeInput, level);
     }
 
     /**
@@ -990,7 +989,7 @@ public final FluidTank inputFluidTank;
             return Optional.empty();
         }
 
-        for (RecipeHolder<MixRecipe> holder : recipeCache.recipes(level.getRecipeManager(), MixRecipes.MIX_TYPE.get())) {
+        for (RecipeHolder<MixRecipe> holder : recipeCache.recipes(level.getRecipeManager(), mio_icif_ModRecipes.MIX.type())) {
             if (holder.value() instanceof MixRecipe mixRecipe) {
                 if (!ingredientMatches(mixRecipe.getMaterialIngredient(), material)) {
                     continue;

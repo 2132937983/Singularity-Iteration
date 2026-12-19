@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -50,7 +51,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * No predecessor body or original mod API/implementation was used. */
 public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.FluidOwner, BlockEntityCapabilities.HeatOwner {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache1 = new RecipeLookupCache<>(mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE);
+    private final RecipeLookupCache<mio_icif_BlastFurnaceRecipeInput, mio_icif_BlastFurnaceRecipe> recipeCache1 = new RecipeLookupCache<>(mio_icif_ModRecipes.BLAST_FURNACE.typeHolder());
     public static final int INPUT_SLOT=0,OUTPUT_SLOT_1=1,OUTPUT_SLOT_2=2,AIR_CELL_SLOT=3,EMPTY_CELL_SLOT=4,
             UPGRADE_SLOT_START=5,UPGRADE_SLOT_COUNT=2,TOTAL_SLOTS=7;
     public static final int HEAT_CAPACITY=50000,HEAT_STORAGE_CAPACITY=50100,MAX_HEAT_RECEIVE=1000,MAX_HEAT_EXTRACT=0,
@@ -111,7 +112,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
     }
     public boolean isItemValidForSlot(int slot,ItemStack stack){
         if(stack.isEmpty())return false;
-        if(slot==INPUT_SLOT)return level==null||RecipeProbe.has(level,mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE.get(),stack,mio_icif_BlastFurnaceRecipeInput::new);   // 0.1.11.300: shared, any count
+        if(slot==INPUT_SLOT)return level==null||RecipeProbe.has(level,mio_icif_ModRecipes.BLAST_FURNACE.type(),stack,mio_icif_BlastFurnaceRecipeInput::new);   // 0.1.11.300: shared, any count
         if(slot==AIR_CELL_SLOT)return mio_icif_cells.isCellContainingFluid(stack,mio_icif_fluids.AIR.get());
         return slot>=UPGRADE_SLOT_START&&slot<TOTAL_SLOTS&&MioIcifAPI.instance().getItemAPI().isUpgrade(stack);
     }

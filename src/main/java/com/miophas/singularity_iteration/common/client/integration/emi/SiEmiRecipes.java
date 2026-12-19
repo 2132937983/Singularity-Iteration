@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration.emi;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversions;
@@ -13,11 +14,7 @@ import com.miophas.singularity_iteration.common.item.lathe.LatheShapes;
 import com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem;
 import com.miophas.singularity_iteration.common.reactor.ReactorLayoutAnalysis;
 import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipe;
-import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipes;
 import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe;
-import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipes;
-import com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipes;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
@@ -51,7 +48,6 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
-import com.miophas.singularity_iteration.common.client.integration.MachineRecipeViews;
 import java.util.HashMap;
 import net.minecraft.world.item.Items;
 
@@ -67,7 +63,6 @@ public final class SiEmiRecipes {
 
     private static final int WIDTH = 150;
 
-    public static final EmiRecipeCategory NEUTRON_POLYMERIZER = new SiEmiCategory("neutron_polymerizer", mio_icif_blocks.NEUTRON_POLYMERIZER.get(), "jei.mio_icif.neutron_polymerizer");
     public static final EmiRecipeCategory FLUID_REFINING = new SiEmiCategory("fluid_refining", mio_icif_blocks.OIL_REFINERY_ELC.get(), "jei.mio_icif.fluid_refining");
     public static final EmiRecipeCategory FERMENTER = new SiEmiCategory("fermenter", mio_icif_blocks.FERMENTER_ELC.get(), "jei.mio_icif.fermenter");
     public static final EmiRecipeCategory LATHE = new SiEmiCategory("lathe", mio_icif_blocks.LATHE.get(), "jei.mio_icif.lathe");
@@ -94,11 +89,10 @@ public final class SiEmiRecipes {
 
     /** Registers the pages, each step on its own: a failing one is logged and the others still register. */
     public static void register(EmiRegistry registry) {
-        for (EmiRecipeCategory category : List.of(NEUTRON_POLYMERIZER, FLUID_REFINING, FERMENTER, LATHE, FILL_FROM_TANK,
+        for (EmiRecipeCategory category : List.of(FLUID_REFINING, FERMENTER, LATHE, FILL_FROM_TANK,
                 EMPTY_TO_TANK, REACTOR_TRANSFORMATION, REACTOR_LAYOUT, STRUCTURE)) {
             registry.addCategory(category);
         }
-        registry.addWorkstation(NEUTRON_POLYMERIZER, EmiStack.of(mio_icif_blocks.NEUTRON_POLYMERIZER.get()));
         registry.addWorkstation(FLUID_REFINING, EmiStack.of(mio_icif_blocks.OIL_REFINERY_ELC.get()));
         registry.addWorkstation(FERMENTER, EmiStack.of(mio_icif_blocks.FERMENTER_ELC.get()));
         registry.addWorkstation(LATHE, EmiStack.of(mio_icif_blocks.LATHE.get()));
@@ -114,11 +108,9 @@ public final class SiEmiRecipes {
 
         RecipeManager recipes = registry.getRecipeManager();
         if (recipes != null) {
-            guarded("neutronPolymerizer", () -> recipes.getAllRecipesFor(NeutronPolymerizerRecipes.NEUTRON_POLYMERIZER_TYPE.get())
-                .forEach(h -> registry.addRecipe(neutronPolymerizer(h))));
-            guarded("fluidRefining", () -> recipes.getAllRecipesFor(FluidRefiningRecipes.FLUID_REFINING_TYPE.get())
+            guarded("fluidRefining", () -> recipes.getAllRecipesFor(mio_icif_ModRecipes.FLUID_REFINING.type())
                 .forEach(h -> registry.addRecipe(fluidRefining(h))));
-            guarded("fermenter", () -> recipes.getAllRecipesFor(FermenterRecipes.FERMENTER_TYPE.get())
+            guarded("fermenter", () -> recipes.getAllRecipesFor(mio_icif_ModRecipes.FERMENTER.type())
                 .forEach(h -> registry.addRecipe(fermenter(h))));
         }
         guarded("lathe", () -> {
@@ -151,14 +143,6 @@ public final class SiEmiRecipes {
         } catch (RuntimeException | LinkageError e) {
             QuietFailures.report("emi-" + name, "EMI registration step " + name, e);
         }
-    }
-
-    // ---- one item in, one item out (the JEI SiItemMachineCategory layout, built by SiEmiMachines)
-
-    private static SiEmiRecipe neutronPolymerizer(RecipeHolder<NeutronPolymerizerRecipe> holder) {
-        // 0.1.11.217: the shared one-in-one-out page (SiEmiMachines) with the shared data
-        return SiEmiMachines.itemMachine(NEUTRON_POLYMERIZER, id("neutron_polymerizer", holder),
-            MachineRecipeViews.neutronPolymerizer(holder.value()));
     }
 
     // ---- Oil Refinery: [item][fluid] ==> [fluid], 1:1 by volume per cycle

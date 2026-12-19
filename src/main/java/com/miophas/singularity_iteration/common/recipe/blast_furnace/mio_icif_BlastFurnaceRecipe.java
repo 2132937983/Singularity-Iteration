@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.blast_furnace;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
@@ -67,12 +68,12 @@ public class mio_icif_BlastFurnaceRecipe implements Recipe<mio_icif_BlastFurnace
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_SERIALIZER.get();
+        return mio_icif_ModRecipes.BLAST_FURNACE.serializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return mio_icif_BlastFurnaceRecipes.BLAST_FURNACE_TYPE.get();
+        return mio_icif_ModRecipes.BLAST_FURNACE.type();
     }
 
     @Override

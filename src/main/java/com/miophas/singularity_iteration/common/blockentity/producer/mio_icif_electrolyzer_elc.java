@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -26,8 +28,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.menu.producer.ElectrolyzerElcMenu;
-import com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.ElectrolyzerRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
@@ -64,9 +64,8 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     /** electrolyzer recipes (recipe API, datapacks): more inputs, each stored like a water cell */
     private final RecipeLookupCache<
         mio_icif_SingleItemRecipeInput,
-        ElectrolyzerRecipe> recipes =
-        new RecipeLookupCache<>(
-            ElectrolyzerRecipes.ELECTROLYZER_TYPE);
+        ItemRecipe> recipes =
+        RecipeLookupCache.of(ItemRecipes.ELECTROLYZER.type());
 
     // Energy paid toward the current water cell, in EU.
     protected long energyAccumulator = 0;
@@ -115,7 +114,7 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
             case INPUT_SLOT -> mio_icif_cells.isCellContainingFluid(stack, Fluids.WATER)
                 || RecipeProbe.test(level, ELECTROLYZABLE, stack, (l, s) -> {
                     // 0.1.11.300: shared per recipe generation; the work keeps its own memo (recipes)
-                    var recipe = l.getRecipeManager().getRecipeFor(ElectrolyzerRecipes.ELECTROLYZER_TYPE.get(),
+                    var recipe = l.getRecipeManager().getRecipeFor(ItemRecipes.ELECTROLYZER.type(),
                         new mio_icif_SingleItemRecipeInput(s.copyWithCount(1)), l);
                     return recipe.isPresent() && !recipe.get().value().getResult().isEmpty();
                 });

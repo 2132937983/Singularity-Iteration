@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration.emi;
 
+import com.miophas.singularity_iteration.common.client.integration.MachinePages;
 import com.miophas.singularity_iteration.common.client.integration.MachineRecipeViews;
-import com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe;
+import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
 import dev.emi.emi.api.EmiRegistry;
@@ -14,6 +15,8 @@ import dev.emi.emi.api.widget.WidgetHolder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -21,7 +24,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 0.1.11.217: the native EMI pages of the processing machines (macerator, ore washer, thermal centrifuge, extractor,
@@ -40,37 +43,35 @@ public final class SiEmiMachines {
         return ResourceLocation.fromNamespaceAndPath(holder.id().getNamespace(), "/emi/" + holder.id().getPath());
     }
 
+    /** The seven polymerizer recipes had the page's id in theirs; kept for the favourites of players. */
+    private static ResourceLocation id(MachinePages.Page<?> page, RecipeHolder<?> holder) {
+        return page.id().equals("neutron_polymerizer") ? ResourceLocation.fromNamespaceAndPath(holder.id().getNamespace(),
+            "/neutron_polymerizer/" + holder.id().getPath()) : id(holder);
+    }
+
     /** Registers the machine pages; a recipe whose page fails is logged and skipped, the others still register. */
     public static void register(EmiRegistry registry, RecipeManager recipes) {
-        each(registry, "powder", recipes.getAllRecipesFor(mio_icif_ModRecipes.POWDER_TYPE.get()),
-            h -> itemMachine(MioIcifEmiPlugin.POWDER, id(h), MachineRecipeViews.powder(h.value())));
-        each(registry, "washer", recipes.getAllRecipesFor(mio_icif_ModRecipes.WASHER_TYPE.get()),
-            h -> separation(MioIcifEmiPlugin.WASHER, h, MachineRecipeViews.washer(h.value()), 13, 31, 55, 85));
-        each(registry, "centrifuge", recipes.getAllRecipesFor(mio_icif_ModRecipes.CENTRIFUGE_TYPE.get()),
-            h -> separation(MioIcifEmiPlugin.CENTRIFUGE, h, MachineRecipeViews.centrifuge(h.value()), 20, 0, 44, 76));
-        each(registry, "extractor", recipes.getAllRecipesFor(mio_icif_ModRecipes.EXTRACTOR_TYPE.get()),
-            h -> itemMachine(MioIcifEmiPlugin.EXTRACTOR, id(h), MachineRecipeViews.extractor(h.value())));
-        each(registry, "compressor", recipes.getAllRecipesFor(mio_icif_ModRecipes.COMPRESSOR_TYPE.get()),
-            h -> itemMachine(MioIcifEmiPlugin.COMPRESSOR, id(h), MachineRecipeViews.compressor(h.value())));
-        // 0.1.10.29: the wood recipe is shown once per planks recipe
         var level = Minecraft.getInstance().level;
-        each(registry, "blockCutter", mio_icif_BlockCutterRecipe.displays(recipes, level == null ? null : level.registryAccess(),
-                recipes.getAllRecipesFor(mio_icif_ModRecipes.BLOCK_CUTTER_TYPE.get())),
-            h -> itemMachine(MioIcifEmiPlugin.BLOCK_CUTTER, id(h), MachineRecipeViews.blockCutter(h.value())));
-        each(registry, "rolling", recipes.getAllRecipesFor(mio_icif_ModRecipes.ROLLING_TYPE.get()),
-            h -> itemMachine(MioIcifEmiPlugin.ROLLING, id(h), MachineRecipeViews.rolling(h.value())));
-        each(registry, "cutting", recipes.getAllRecipesFor(mio_icif_ModRecipes.CUTTING_TYPE.get()),
-            h -> itemMachine(MioIcifEmiPlugin.CUTTING, id(h), MachineRecipeViews.cutting(h.value())));
-        each(registry, "extruding", recipes.getAllRecipesFor(mio_icif_ModRecipes.EXTRUDING_TYPE.get()),
-            h -> itemMachine(MioIcifEmiPlugin.EXTRUDING, id(h), MachineRecipeViews.extruding(h.value())));
-        each(registry, "canning", recipes.getAllRecipesFor(mio_icif_ModRecipes.CANNING_TYPE.get()),
+        for (MachinePages.Page<?> page : MachinePages.ALL) pages(registry, page, recipes, level == null ? null : level.registryAccess());
+        each(registry, "canning", recipes.getAllRecipesFor(mio_icif_ModRecipes.CANNING.type()),
             h -> canning(MioIcifEmiPlugin.CANNING, h, MachineRecipeViews.canning(h.value())));
-        each(registry, "mix", recipes.getAllRecipesFor(mio_icif_ModRecipes.MIX_TYPE.get()),
+        each(registry, "mix", recipes.getAllRecipesFor(mio_icif_ModRecipes.MIX.type()),
             h -> mixing(MioIcifEmiPlugin.MIX, h, MachineRecipeViews.mixing(h.value())));
-        each(registry, "blastFurnace", recipes.getAllRecipesFor(mio_icif_ModRecipes.BLAST_FURNACE_TYPE.get()),
+        each(registry, "blastFurnace", recipes.getAllRecipesFor(mio_icif_ModRecipes.BLAST_FURNACE.type()),
             h -> blasting(MioIcifEmiPlugin.BLAST_FURNACE, h, MachineRecipeViews.blasting(h.value())));
-        each(registry, "molecularTransformer", recipes.getAllRecipesFor(mio_icif_ModRecipes.MOLECULAR_TRANSFORMER_TYPE.get()),
-            h -> itemMachine(MioIcifEmiPlugin.MOLECULAR_TRANSFORMER, id(h), MachineRecipeViews.molecularTransformer(h.value())));
+    }
+
+    /** The category, the machines and the recipes of a page shared with JEI. */
+    private static <R extends Recipe<?>> void pages(EmiRegistry registry, MachinePages.Page<R> page, RecipeManager manager,
+                                                    HolderLookup.@Nullable Provider registries) {
+        var category = new SiEmiCategory(page.id(), page.icon(), page.title());
+        registry.addCategory(category);
+        for (var machine : page.machines()) registry.addWorkstation(category, EmiStack.of(machine.get()));
+        each(registry, page.id(), page.recipes().apply(manager, registries), holder -> switch (page) {
+            case MachinePages.ItemPage<R> items -> itemMachine(category, id(page, holder), items.view().apply(holder.value()));
+            case MachinePages.SeparationPage separation ->
+                separation(category, holder, separation.view().apply((SeparationRecipe) holder.value()), separation);
+        });
     }
 
     private static <R extends Recipe<?>> void each(EmiRegistry registry, String name, List<RecipeHolder<R>> holders,
@@ -93,7 +94,7 @@ public final class SiEmiMachines {
         return lookupOnly ? recipe.noTree() : recipe;
     }
 
-    // ---- one item in, one item out (JEI SiItemMachineCategory): [in] ==> [ out ], the lines under it
+    // ---- one item in, one item out (JEI MachineCategory): [in] ==> [ out ], the lines under it
 
     private static final int IN_X = 36, IN_Y = 9, ARROW_X = 60, OUT_X = 94, LINES_Y = 34;
 
@@ -121,7 +122,7 @@ public final class SiEmiMachines {
     // ---- ore washer, thermal centrifuge: [in][water] ==> [a][b][c]
 
     private static SiEmiRecipe separation(EmiRecipeCategory category, RecipeHolder<?> holder, MachineRecipeViews.Separation view,
-                                          int inX, int waterX, int arrowX, int outX) {
+                                          MachinePages.SeparationPage page) {
         final int rowY = 6, linesY = 31;
         EmiIngredient input = EmiIngredient.of(view.input());
         EmiStack water = view.water() > 0 ? EmiStack.of(Fluids.WATER, view.water()) : EmiStack.EMPTY;
@@ -129,12 +130,12 @@ public final class SiEmiMachines {
         if (!water.isEmpty()) inputs.add(water);
         List<EmiStack> outputs = view.results().stream().filter(s -> !s.isEmpty()).map(EmiStack::of).toList();
         return new SiEmiRecipe(category, id(holder), WIDTH, linesY + view.lines().size() * SiEmi.LINE_HEIGHT + 2, inputs, outputs, (w, r) -> {
-            SiEmi.input(w, input, inX, rowY);
-            if (!water.isEmpty()) SiEmi.input(w, water, waterX, rowY);
-            SiEmi.arrow(w, arrowX, rowY, view.ticks());
+            SiEmi.input(w, input, page.inX(), rowY);
+            if (!water.isEmpty()) SiEmi.input(w, water, page.waterX(), rowY);
+            SiEmi.arrow(w, page.arrowX(), rowY, view.ticks());
             for (int i = 0; i < view.results().size(); i++) {
                 ItemStack out = view.results().get(i);
-                if (!out.isEmpty()) SiEmi.output(w, r, EmiStack.of(out), outX + i * 18, rowY);
+                if (!out.isEmpty()) SiEmi.output(w, r, EmiStack.of(out), page.outX() + i * 18, rowY);
             }
             lines(w, view.lines(), linesY);
         });

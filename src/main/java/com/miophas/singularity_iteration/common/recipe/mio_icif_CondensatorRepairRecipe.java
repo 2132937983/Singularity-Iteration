@@ -47,5 +47,5 @@ public class mio_icif_CondensatorRepairRecipe extends CustomRecipe {
     }
 
     @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
-    @Override public RecipeSerializer<?> getSerializer() { return mio_icif_ModRecipes.CONDENSATOR_REPAIR_SERIALIZER.get(); }
+    @Override public RecipeSerializer<?> getSerializer() { return mio_icif_ModRecipes.CONDENSATOR_REPAIR.serializer(); }
 }

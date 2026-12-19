@@ -1,5 +1,15 @@
 package com.miophas.singularity_iteration.common.service.recipe;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipeKind;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
+import com.miophas.singularity_iteration.common.recipe.fermenter.FermenterRecipe;
+import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipe;
+import com.miophas.singularity_iteration.common.recipe.canner.canning.CanningRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.FusionReactorRecipe;
+import com.miophas.singularity_iteration.common.recipe.fluid_refining.FluidRefiningRecipe;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeRegistrationAPI;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,7 +36,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 /**
  * 配方注册 API 实现
  *
- * <p>通过 {@link RecipeFactoryBridge} 创建配方实例，
+ * <p>创建配方实例，
  * 此文件零内部配方类引用。
  */
 @SuppressWarnings("null")
@@ -61,22 +71,22 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
 
     @Override
     public boolean registerCompressorRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "compressor", () -> RecipeFactoryBridge.compressor("", input, output, processTime, 10, 1));
+        return registerRecipe(id, "compressor", () -> ItemRecipeKind.recipe(ItemRecipes.COMPRESSOR, input, output, processTime, 10, 0));
     }
 
     @Override
     public boolean registerExtractorRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "extractor", () -> RecipeFactoryBridge.extractor("", input, output, processTime, 15));
+        return registerRecipe(id, "extractor", () -> ItemRecipeKind.recipe(ItemRecipes.EXTRACTOR, input, output, processTime, 15, 0));
     }
 
     @Override
     public boolean registerElectricFurnaceRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime, float experience) {
-        return registerRecipe(id, "electric_furnace", () -> RecipeFactoryBridge.electricFurnace("", input, output, processTime, 20, experience));
+        return registerRecipe(id, "electric_furnace", () -> ItemRecipeKind.recipe(ItemRecipes.ELECTRIC_FURNACE, input, output, processTime, 20, experience));
     }
 
     @Override
     public boolean registerMaceratorRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "macerator", () -> RecipeFactoryBridge.macerator("", input, output, processTime, 10, 1));
+        return registerRecipe(id, "macerator", () -> ItemRecipeKind.recipe(ItemRecipes.POWDER, input, output, processTime, 10, 0));
     }
 
     @Override
@@ -85,8 +95,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
         ItemStack primary = outputs.length > 0 ? outputs[0] : ItemStack.EMPTY;
         ItemStack secondary = outputs.length > 1 ? outputs[1] : ItemStack.EMPTY;
         ItemStack tertiary = outputs.length > 2 ? outputs[2] : ItemStack.EMPTY;
-        return registerRecipe(id, "centrifuge", () -> RecipeFactoryBridge.centrifuge("", input,
-            primary, primary.getCount(), secondary, secondary.getCount(), tertiary, tertiary.getCount(), processTime, 40, 5000));
+        return registerRecipe(id, "centrifuge", () -> SeparationRecipe.of(ItemRecipes.CENTRIFUGE, input, primary, secondary, tertiary, processTime, 40, 5000));
     }
 
     @Override
@@ -96,7 +105,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
         // No chance given: the recycler's own scrap chance (1/8) applies to the recipe's output.
         float chance = chances == null || chances.length == 0 ? -1.0f : chances[0];
         if (chances != null && chances.length == 1 && (chance < 0.0f || chance > 1.0f)) { LOGGER.error("Recycler recipe {} has invalid chance {}", id, chance); return false; }
-        return registerRecipe(id, "recycler", () -> RecipeFactoryBridge.recycler("", input, outputs[0], processTime, 2, chance));
+        return registerRecipe(id, "recycler", () -> ItemRecipeKind.recipe(ItemRecipes.RECYCLER, input, outputs[0], processTime, 2, chance));
     }
 
     @Override
@@ -105,8 +114,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
         ItemStack primary = outputs.length > 0 ? outputs[0] : ItemStack.EMPTY;
         ItemStack secondary = outputs.length > 1 ? outputs[1] : ItemStack.EMPTY;
         ItemStack tertiary = outputs.length > 2 ? outputs[2] : ItemStack.EMPTY;
-        return registerRecipe(id, "washer", () -> RecipeFactoryBridge.washer("", input,
-            primary, primary.getCount(), secondary, secondary.getCount(), tertiary, tertiary.getCount(), processTime, -1, 1000));   // 0.1.11.117: no EU/t given: the washer's own 16
+        return registerRecipe(id, "washer", () -> SeparationRecipe.of(ItemRecipes.WASHER, input, primary, secondary, tertiary, processTime, -1, 1000));   // 0.1.11.117: no EU/t given: the washer's own 16
     }
 
     @Override
@@ -115,13 +123,12 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
         ItemStack primary = outputs.length > 0 ? outputs[0] : ItemStack.EMPTY;
         ItemStack secondary = outputs.length > 1 ? outputs[1] : ItemStack.EMPTY;
         ItemStack tertiary = outputs.length > 2 ? outputs[2] : ItemStack.EMPTY;
-        return registerRecipe(id, "thermal_centrifuge", () -> RecipeFactoryBridge.centrifuge("", input,
-            primary, primary.getCount(), secondary, secondary.getCount(), tertiary, tertiary.getCount(), processTime, 40, heatRequired));
+        return registerRecipe(id, "thermal_centrifuge", () -> SeparationRecipe.of(ItemRecipes.CENTRIFUGE, input, primary, secondary, tertiary, processTime, 40, heatRequired));
     }
 
     @Override
     public boolean registerBlenderRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "blender", () -> RecipeFactoryBridge.blender("", input, output, processTime, 5, 0.0f));
+        return registerRecipe(id, "blender", () -> ItemRecipeKind.recipe(ItemRecipes.BLENDER, input, output, processTime, 5, 0));
     }
 
     @Override
@@ -139,7 +146,8 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
             LOGGER.error("Fermenter recipe {} needs an input fluid, an output fluid and a positive heat", id);
             return false;
         }
-        return registerRecipe(id, "fermenter", () -> RecipeFactoryBridge.fermenter("", input, heat, output));
+        return registerRecipe(id, "fermenter", () -> new FermenterRecipe("", SizedFluidIngredient.of(input), heat,
+            output.copy(), ItemStack.EMPTY, FermenterRecipe.DEFAULT_BYPRODUCT_INTERVAL));
     }
 
     @Override
@@ -160,7 +168,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
             if (!BuiltInRegistries.FLUID.containsKey(fluidLoc)) { LOGGER.error("Fluid not found: {}", fluidName); return false; }
             var fluid = BuiltInRegistries.FLUID.get(fluidLoc);
             var fluidStack = new FluidStack(fluid, fluidAmount);
-            return registerRecipe(id, "mix", () -> RecipeFactoryBridge.mix("",
+            return registerRecipe(id, "mix", () -> new MixRecipe("",
                 fluidStack, itemInput, 1, FluidStack.EMPTY, output, processTime, 10));
         } catch (NumberFormatException e) {
             LOGGER.error("Invalid fluid amount in recipe {}: {}", id, parts[1]);
@@ -173,18 +181,18 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
         // 0.1.10.41: only a really empty cell, not an Empty Cell holding coolant or another fluid
         Ingredient canIngredient = new FluidCellIngredient(
             Fluids.EMPTY).toVanilla();
-        return registerRecipe(id, "canner", () -> RecipeFactoryBridge.canning("", canIngredient, input, output, processTime, 10));
+        return registerRecipe(id, "canner", () -> new CanningRecipe("", canIngredient, input, output, processTime, 10));
     }
 
     @Override
     public boolean registerElectrolyzerRecipe(ResourceLocation id, Ingredient input, ItemStack[] outputs, int processTime) {
         if (outputs == null || outputs.length != 1) { LOGGER.error("Electrolyzer recipe {} requires exactly one output; multi-output recipes are not supported by this API", id); return false; }
-        return registerRecipe(id, "electrolyzer", () -> RecipeFactoryBridge.electrolyzer("", input, outputs[0], processTime, 20, 0.0f));
+        return registerRecipe(id, "electrolyzer", () -> ItemRecipeKind.recipe(ItemRecipes.ELECTROLYZER, input, outputs[0], processTime, 20, 0));
     }
 
     @Override
     public boolean registerExtruderRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "extruder", () -> RecipeFactoryBridge.extruding("", input, output, processTime, 30, 1));
+        return registerRecipe(id, "extruder", () -> ItemRecipeKind.recipe(ItemRecipes.EXTRUDING, input, output, processTime, 30, 0));
     }
 
     @Override
@@ -215,54 +223,54 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
 
     @Override
     public boolean registerRollingMachineRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "rolling", () -> RecipeFactoryBridge.rolling("", input, output, processTime, 20, 1));
+        return registerRecipe(id, "rolling", () -> ItemRecipeKind.recipe(ItemRecipes.ROLLING, input, output, processTime, 20, 0));
     }
 
     @Override
     public boolean registerCutterRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "cutting", () -> RecipeFactoryBridge.cutting("", input, output, processTime, 25, 1));
+        return registerRecipe(id, "cutting", () -> ItemRecipeKind.recipe(ItemRecipes.CUTTING, input, output, processTime, 25, 0));
     }
 
     @Override
     public boolean registerWelderRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "welder", () -> RecipeFactoryBridge.welder("", input, output, processTime, 10, 0.0f));
+        return registerRecipe(id, "welder", () -> ItemRecipeKind.recipe(ItemRecipes.WELDER, input, output, processTime, 10, 0));
     }
 
     @Override
     public boolean registerWelderRecipe(ResourceLocation id, Ingredient[] inputs, ItemStack output, int processTime) {
         if (inputs == null || inputs.length != 1) { LOGGER.error("Welder recipe {} requires exactly one input; multi-input recipes are not supported by this API", id); return false; }
-        return registerRecipe(id, "welder", () -> RecipeFactoryBridge.welder("", inputs[0], output, processTime, 10, 0.0f));
+        return registerRecipe(id, "welder", () -> ItemRecipeKind.recipe(ItemRecipes.WELDER, inputs[0], output, processTime, 10, 0));
     }
 
     @Override
     public boolean registerLaserEngraverRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "laser_engraver", () -> RecipeFactoryBridge.laserEngraver("", input, output, processTime, 20, 0.0f));
+        return registerRecipe(id, "laser_engraver", () -> ItemRecipeKind.recipe(ItemRecipes.LASER_ENGRAVER, input, output, processTime, 20, 0));
     }
 
     @Override
     public boolean registerPrecisionAssemblerRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "precision_assembler", () -> RecipeFactoryBridge.precisionAssembler("", input, output, processTime, 10, 0.0f));
+        return registerRecipe(id, "precision_assembler", () -> ItemRecipeKind.recipe(ItemRecipes.PRECISION_ASSEMBLER, input, output, processTime, 10, 0));
     }
 
     @Override
     public boolean registerPrecisionAssemblerRecipe(ResourceLocation id, Ingredient[] inputs, ItemStack output, int processTime) {
         if (inputs == null || inputs.length != 1) { LOGGER.error("Precision assembler recipe {} requires exactly one input; multi-input recipes are not supported by this API", id); return false; }
-        return registerRecipe(id, "precision_assembler", () -> RecipeFactoryBridge.precisionAssembler("", inputs[0], output, processTime, 10, 0.0f));
+        return registerRecipe(id, "precision_assembler", () -> ItemRecipeKind.recipe(ItemRecipes.PRECISION_ASSEMBLER, inputs[0], output, processTime, 10, 0));
     }
 
     @Override
     public boolean registerVacuumFreezerRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "vacuum_freezer", () -> RecipeFactoryBridge.vacuumFreezer("", input, output, processTime, 30, 0.0f));
+        return registerRecipe(id, "vacuum_freezer", () -> ItemRecipeKind.recipe(ItemRecipes.VACUUM_FREEZER, input, output, processTime, 30, 0));
     }
 
     @Override
     public boolean registerPlasmaFurnaceRecipe(ResourceLocation id, Ingredient input, ItemStack output, int processTime) {
-        return registerRecipe(id, "plasma_furnace", () -> RecipeFactoryBridge.plasmaFurnace("", input, output, processTime, 100, 0.0f));
+        return registerRecipe(id, "plasma_furnace", () -> ItemRecipeKind.recipe(ItemRecipes.PLASMA_FURNACE, input, output, processTime, 100, 0));
     }
 
     @Override
     public boolean registerFusionReactorRecipe(ResourceLocation id, Ingredient input1, Ingredient input2, ItemStack output, long energyRequired, int processTime) {
-        return registerRecipe(id, "fusion_reactor", () -> RecipeFactoryBridge.fusionReactor("", input1, input2, output, processTime, energyRequired));
+        return registerRecipe(id, "fusion_reactor", () -> new FusionReactorRecipe("", input1, input2, output, processTime, energyRequired));
     }
 
     @Override
@@ -279,7 +287,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
             LOGGER.error("Mass fabricator amplifier {} needs amplifier items and a positive EU credit", id);
             return false;
         }
-        return registerRecipe(id, "mass_fabricator", () -> RecipeFactoryBridge.massFabricatorAmplifier("", amplifier, euCredit));
+        return registerRecipe(id, "mass_fabricator", () -> new MassFabricatorRecipe("", amplifier, euCredit));
     }
 
     @Override
@@ -300,7 +308,7 @@ public class RecipeRegistrationAPIImpl implements IRecipeRegistrationAPI {
 
     @Override
     public boolean registerFluidRefiningRecipe(ResourceLocation id, Ingredient ingredient, FluidStack inputFluid, FluidStack outputFluid, int processTime, int energyPerTick) {
-        return registerRecipe(id, "fluid_refining", () -> RecipeFactoryBridge.fluidRefining("", ingredient, inputFluid.getFluid(), outputFluid, processTime, energyPerTick));
+        return registerRecipe(id, "fluid_refining", () -> new FluidRefiningRecipe("", ingredient, inputFluid.getFluid(), null, outputFluid, processTime, energyPerTick));
     }
 
     private final Object syncLock = new Object();

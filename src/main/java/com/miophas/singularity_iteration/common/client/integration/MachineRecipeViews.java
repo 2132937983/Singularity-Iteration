@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
+import com.miophas.singularity_iteration.common.recipe.block_cutter.BlockCutterRecipe;
+import com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipe;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_block_cutter;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc;
 import com.miophas.singularity_iteration.common.machine.processing.ExtractorBlockEntity;
@@ -11,20 +15,9 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.processing.Comminution;
 import com.miophas.singularity_iteration.common.processing.Pressing;
 import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe;
-import com.miophas.singularity_iteration.common.recipe.block_cutter.mio_icif_BlockCutterRecipe;
 import com.miophas.singularity_iteration.common.recipe.canner.canning.CanningRecipe;
 import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipe;
-import com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_CentrifugeRecipe;
-import com.miophas.singularity_iteration.common.recipe.compressor.mio_icif_CompressorRecipe;
-import com.miophas.singularity_iteration.common.recipe.extractor.mio_icif_ExtractorRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.NeutronPolymerizerRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.cutting.mio_icif_CuttingRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.extruding.mio_icif_ExtrudingRecipe;
-import com.miophas.singularity_iteration.common.recipe.metal_former.rolling.mio_icif_RollingRecipe;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe;
 import com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipe;
-import com.miophas.singularity_iteration.common.recipe.washer.mio_icif_WasherRecipe;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -62,7 +55,7 @@ public final class MachineRecipeViews {
         }
     }
 
-    public static ItemMachine powder(mio_icif_PowderRecipe recipe) {
+    public static ItemMachine powder(ItemRecipe recipe) {
         ItemStack[] items = recipe.getIngredient().getItems();
         ItemStack input = items.length > 0 ? items[0] : ItemStack.EMPTY;
         int ticks = Comminution.maceratorCost(input, recipe, MaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK, 1.0).ticks();
@@ -70,17 +63,17 @@ public final class MachineRecipeViews {
             ticks, MaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK);
     }
 
-    public static ItemMachine extractor(mio_icif_ExtractorRecipe recipe) {
+    public static ItemMachine extractor(ItemRecipe recipe) {
         var cost = ExtractorBlockEntity.costOf(recipe);   // 0.1.11.116: as the extractor runs it
         return ItemMachine.withCost(withCount(recipe.getIngredient(), 1), recipe.getResult(), cost.ticks(), cost.power());
     }
 
-    public static ItemMachine compressor(mio_icif_CompressorRecipe recipe) {
+    public static ItemMachine compressor(ItemRecipe recipe) {
         var cost = Pressing.cost(recipe);   // 0.1.11.112: as the compressor runs it
         return ItemMachine.withCost(withCount(recipe.getIngredient(), recipe.getIngredientCount()), recipe.getResult(), cost.ticks(), cost.power());
     }
 
-    public static ItemMachine blockCutter(mio_icif_BlockCutterRecipe recipe) {
+    public static ItemMachine blockCutter(BlockCutterRecipe recipe) {
         // 0.1.11.115: as the cutter runs it: the recipe's own time and power, else 900 t at the stock power
         int ticks = recipe.processingTimeOverride().orElse((int) mio_icif_block_cutter.MAX_PROGRESS);
         long power = recipe.energyPerTickOverride().isPresent() ? recipe.energyPerTickOverride().getAsInt() : mio_icif_block_cutter.ENERGY_PER_TICK;
@@ -88,19 +81,10 @@ public final class MachineRecipeViews {
             List.of(RecipeViews.cost(ticks, power), Component.translatable("jei.mio_icif.block_cutter.blade", recipe.getHardness())));
     }
 
-    public static ItemMachine rolling(mio_icif_RollingRecipe recipe) {
+    /** All three modes of the metal former. */
+    public static ItemMachine metalFormer(ItemRecipe recipe) {
         return ItemMachine.withCost(withCount(recipe.getIngredient(), recipe.getIngredientCount()), recipe.getResult(),
-            (int) recipe.getProcessingTime(), recipe.getEnergyPerTick());
-    }
-
-    public static ItemMachine cutting(mio_icif_CuttingRecipe recipe) {
-        return ItemMachine.withCost(withCount(recipe.getIngredient(), recipe.getIngredientCount()), recipe.getResult(),
-            (int) recipe.getProcessingTime(), recipe.getEnergyPerTick());
-    }
-
-    public static ItemMachine extruding(mio_icif_ExtrudingRecipe recipe) {
-        return ItemMachine.withCost(withCount(recipe.getIngredient(), recipe.getIngredientCount()), recipe.getResult(),
-            (int) recipe.getProcessingTime(), recipe.getEnergyPerTick());
+            recipe.getProcessingTime(), recipe.getEnergyPerTick());
     }
 
     /** The molecular transformer has no fixed time: it runs as fast as the power comes in; the line is the energy. */
@@ -125,31 +109,17 @@ public final class MachineRecipeViews {
      */
     public record Separation(Ingredient input, int water, List<ItemStack> results, int ticks, List<Component> lines) {}
 
-    private static List<ItemStack> results(ItemStack primary, int primaryCount, ItemStack secondary, int secondaryCount,
-                                           ItemStack tertiary, int tertiaryCount) {
-        return List.of(primary.copyWithCount(primaryCount),
-            secondaryCount > 0 ? secondary.copyWithCount(secondaryCount) : ItemStack.EMPTY,
-            tertiaryCount > 0 ? tertiary.copyWithCount(tertiaryCount) : ItemStack.EMPTY);
-    }
-
-    public static Separation washer(mio_icif_WasherRecipe recipe) {
+    public static Separation washer(SeparationRecipe recipe) {
         int ticks = mio_icif_washer_elc.ticksOf(recipe);   // 0.1.11.117: as the machine runs it
-        List<Component> lines = new ArrayList<>();
-        lines.add(RecipeViews.cost(ticks, mio_icif_washer_elc.powerOf(recipe)));
-        if (recipe.getWaterAmount() > 0) {
-            lines.add(Component.translatable("jei.mio_icif.washer.water", RecipeViews.number(recipe.getWaterAmount())));
-        }
-        return new Separation(recipe.getIngredient(), Math.max(0, recipe.getWaterAmount()),
-            results(recipe.getPrimaryResult(), recipe.getPrimaryCount(), recipe.getSecondaryResult(), recipe.getSecondaryCount(),
-                recipe.getTertiaryResult(), recipe.getTertiaryCount()), ticks, List.copyOf(lines));
+        Component cost = RecipeViews.cost(ticks, mio_icif_washer_elc.powerOf(recipe));
+        return new Separation(recipe.getIngredient(), Math.max(0, recipe.need()), recipe.places(), ticks, recipe.need() <= 0 ? List.of(cost)
+            : List.of(cost, Component.translatable("jei.mio_icif.washer.water", RecipeViews.number(recipe.need()))));
     }
 
-    public static Separation centrifuge(mio_icif_CentrifugeRecipe recipe) {
+    public static Separation centrifuge(SeparationRecipe recipe) {
         int ticks = mio_icif_centrifuge_elc.DEFAULT_WORK_TIME;
-        return new Separation(recipe.getIngredient(), 0,
-            results(recipe.getPrimaryResult(), recipe.getPrimaryCount(), recipe.getSecondaryResult(), recipe.getSecondaryCount(),
-                recipe.getTertiaryResult(), recipe.getTertiaryCount()), ticks,
-            List.of(Component.translatable("jei.mio_icif.centrifuge.heat", RecipeViews.number(recipe.getMinHeatRequired())),
+        return new Separation(recipe.getIngredient(), 0, recipe.places(), ticks,
+            List.of(Component.translatable("jei.mio_icif.centrifuge.heat", RecipeViews.number(recipe.need())),
                 RecipeViews.cost(ticks, mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK)));
     }
 

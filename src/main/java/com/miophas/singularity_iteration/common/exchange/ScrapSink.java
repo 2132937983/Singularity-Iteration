@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.exchange;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
-import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.RecyclerRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
 import java.util.ArrayList;
@@ -22,8 +22,8 @@ import net.minecraft.world.item.ItemStack;
 public final class ScrapSink {
     private ScrapSink() {}
 
-    private static final RecipeLookupCache<mio_icif_SingleItemRecipeInput, RecyclerRecipe> RECIPES =
-        new RecipeLookupCache<>(RecyclerRecipes.RECYCLER_TYPE);
+    private static final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> RECIPES =
+        RecipeLookupCache.of(ItemRecipes.RECYCLER.type());
 
     /** The recycler's product and chance for one item. */
     public record Yield(ItemStack product, double chance) { }
@@ -31,10 +31,10 @@ public final class ScrapSink {
     /** The yield of {@code proto}, or null when the recycler gives nothing for it. */
     public static Yield yieldOf(MinecraftServer server, ItemStack proto) {
         if (proto.isEmpty()) return null;
-        RecyclerRecipe recipe = RECIPES.findValue(server.overworld(), new mio_icif_SingleItemRecipeInput(proto.copyWithCount(1)));
+        ItemRecipe recipe = RECIPES.findValue(server.overworld(), new mio_icif_SingleItemRecipeInput(proto.copyWithCount(1)));
         ItemStack product = recipe != null ? recipe.getResult().copy() : new ItemStack(mio_icif_normal.SCRAP.get());
         if (product.isEmpty()) return null;
-        double chance = recipe != null && recipe.getChance() >= 0 ? recipe.getChance() : ScrapRules.RECYCLER_CHANCE;
+        double chance = recipe != null && recipe.extra() >= 0 ? recipe.extra() : ScrapRules.RECYCLER_CHANCE;
         return chance > 0 ? new Yield(product, chance) : null;
     }
 

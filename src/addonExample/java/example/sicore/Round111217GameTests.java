@@ -27,14 +27,9 @@ public final class Round111217GameTests {
 
     private static Class<?> views() { return common("client.integration.MachineRecipeViews"); }
 
-    /** The recipes of a type of {@code mio_icif_ModRecipes} (by its field name). */
-    private static List<RecipeHolder<?>> recipes(GameTestHelper h, String typeField) {
-        Object type;
-        try {
-            type = call(common("recipe.mio_icif_ModRecipes").getField(typeField).get(null), "get");
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(typeField, e);
-        }
+    /** The recipes of a type (by its id). */
+    private static List<RecipeHolder<?>> recipes(GameTestHelper h, String path) {
+        Object type = BuiltInRegistries.RECIPE_TYPE.get(ResourceLocation.fromNamespaceAndPath("mio_icif", path));
         List<RecipeHolder<?>> out = new ArrayList<>();
         for (RecipeHolder<?> recipe : h.getLevel().getRecipeManager().getRecipes()) if (recipe.value().getType() == type) out.add(recipe);
         return out;
@@ -57,16 +52,16 @@ public final class Round111217GameTests {
         h.succeed();
     }
 
-    /** Type field, view, the recipe's count getter, the view's stacks for that count. */
+    /** Type id, view, the recipe's count getter, the view's stacks for that count. */
     private static final String[][] COUNTED = {
-        {"COMPRESSOR_TYPE", "compressor", "getIngredientCount", "inputs"},
-        {"POWDER_TYPE", "powder", "getIngredientCount", "inputs"},
-        {"BLOCK_CUTTER_TYPE", "blockCutter", "getIngredientCount", "inputs"},
-        {"ROLLING_TYPE", "rolling", "getIngredientCount", "inputs"},
-        {"CUTTING_TYPE", "cutting", "getIngredientCount", "inputs"},
-        {"EXTRUDING_TYPE", "extruding", "getIngredientCount", "inputs"},
-        {"BLAST_FURNACE_TYPE", "blasting", "getIngredientCount", "ore"},
-        {"MIX_TYPE", "mixing", "getMaterialCount", "material"},
+        {"compressor", "compressor", "getIngredientCount", "inputs"},
+        {"powder", "powder", "getIngredientCount", "inputs"},
+        {"block_cutter", "blockCutter", "getIngredientCount", "inputs"},
+        {"metal_former_rolling", "metalFormer", "getIngredientCount", "inputs"},
+        {"metal_former_cutting", "metalFormer", "getIngredientCount", "inputs"},
+        {"metal_former_extruding", "metalFormer", "getIngredientCount", "inputs"},
+        {"blast_furnace", "blasting", "getIngredientCount", "ore"},
+        {"mix", "mixing", "getMaterialCount", "material"},
     };
 
     @GameTest(template = "empty", batch = "round111217_machine_pages", timeoutTicks = 40)
@@ -89,10 +84,10 @@ public final class Round111217GameTests {
     }
 
     private static final String[][] ALL = {
-        {"POWDER_TYPE", "powder"}, {"WASHER_TYPE", "washer"}, {"CENTRIFUGE_TYPE", "centrifuge"}, {"EXTRACTOR_TYPE", "extractor"},
-        {"COMPRESSOR_TYPE", "compressor"}, {"BLOCK_CUTTER_TYPE", "blockCutter"}, {"ROLLING_TYPE", "rolling"},
-        {"CUTTING_TYPE", "cutting"}, {"EXTRUDING_TYPE", "extruding"}, {"CANNING_TYPE", "canning"}, {"MIX_TYPE", "mixing"},
-        {"BLAST_FURNACE_TYPE", "blasting"}, {"MOLECULAR_TRANSFORMER_TYPE", "molecularTransformer"},
+        {"powder", "powder"}, {"washer", "washer"}, {"centrifuge", "centrifuge"}, {"extractor", "extractor"},
+        {"compressor", "compressor"}, {"block_cutter", "blockCutter"}, {"metal_former_rolling", "metalFormer"},
+        {"metal_former_cutting", "metalFormer"}, {"metal_former_extruding", "metalFormer"}, {"canning", "canning"}, {"mix", "mixing"},
+        {"blast_furnace", "blasting"}, {"molecular_transformer", "molecularTransformer"},
     };
 
     @GameTest(template = "empty", batch = "round111217_machine_pages", timeoutTicks = 40)
@@ -108,7 +103,7 @@ public final class Round111217GameTests {
                 // the molecular transformer has no fixed time: it runs as fast as the power comes
                 boolean timed = !row[1].equals("molecularTransformer");
                 if (lines.isEmpty() || (timed && ticks <= 0)) wrong.add(recipe.id() + ": " + ticks + " t, lines " + lines);
-                if (row[1].equals("washer") && ((Number) call(recipe.value(), "getWaterAmount")).intValue() > 0
+                if (row[1].equals("washer") && ((Number) call(recipe.value(), "need")).intValue() > 0
                         && (((Number) call(view, "water")).intValue() <= 0 || lines.size() < 2))
                     wrong.add(recipe.id() + ": the water is missing");
                 if (row[1].equals("blasting") && ((Number) call(recipe.value(), "getAirCostPerTick")).intValue() > 0

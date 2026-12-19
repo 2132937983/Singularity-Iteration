@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.fermenter;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
@@ -93,12 +94,12 @@ public class FermenterRecipe implements Recipe<FermenterRecipeInput> {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return FermenterRecipes.FERMENTER_SERIALIZER.get();
+        return mio_icif_ModRecipes.FERMENTER.serializer();
     }
 
     @Override
     public RecipeType<?> getType() {
-        return FermenterRecipes.FERMENTER_TYPE.get();
+        return mio_icif_ModRecipes.FERMENTER.type();
     }
 
     /** The fluid and the amount one run takes. */

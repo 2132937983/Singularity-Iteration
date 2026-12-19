@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -40,7 +41,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 import java.util.ArrayList;
 import java.util.List;
 import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipe;
-import com.miophas.singularity_iteration.common.recipe.generic.MassFabricatorRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
@@ -101,7 +101,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
     /** mass_fabricator amplifier recipes (recipe API, datapacks), before the built-in amplifiers */
     private final RecipeLookupCache<mio_icif_SingleItemRecipeInput,
         MassFabricatorRecipe> amplifiers=new RecipeLookupCache<>(
-        MassFabricatorRecipes.MASS_FABRICATOR_TYPE);
+        mio_icif_ModRecipes.MASS_FABRICATOR.typeHolder());
     /** The EU of credit one amplifier item adds: an amplifier recipe's, else the built-in value, else 0. */
     public int amplifierCredit(ItemStack stack){
         if(stack.isEmpty())return 0;
@@ -115,7 +115,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
     public static int amplifierCredit(@org.jetbrains.annotations.Nullable Level level,ItemStack stack){
         if(stack.isEmpty())return 0;
         if(level!=null){
-            var recipe=level.getRecipeManager().getRecipeFor(MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get(),
+            var recipe=level.getRecipeManager().getRecipeFor(mio_icif_ModRecipes.MASS_FABRICATOR.type(),
                 new mio_icif_SingleItemRecipeInput(stack.copyWithCount(1)),level);
             if(recipe.isPresent())return recipe.get().value().getCredit();
         }
@@ -128,7 +128,7 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
         var block=mio_icif_blocks.MATTER_ELC.get();var uu=mio_icif_fluids.UUMATTER.get();
         var all=new ArrayList<MachineConversion>();
         all.add(MachineConversion.of(block).fluidOut(uu,UUMATTER_OUTPUT_AMOUNT).note("conversion.mio_icif.fabricator.energy",EU_PER_MB).build());
-        if(recipes!=null)for(var holder:recipes.getAllRecipesFor(MassFabricatorRecipes.MASS_FABRICATOR_TYPE.get()))
+        if(recipes!=null)for(var holder:recipes.getAllRecipesFor(mio_icif_ModRecipes.MASS_FABRICATOR.type()))
             all.add(amplifierConversion(holder.value().getIngredient().getItems(),holder.value().getCredit()));
         for(var amplifier:List.of(new ItemStack(mio_icif_normal.SCRAP.get()),new ItemStack(mio_icif_normal.SCRAPBOX.get()),new ItemStack(mio_icif_resources.THORIUM_SCRAP.get())))
             all.add(amplifierConversion(new ItemStack[]{amplifier},bonus(amplifier)));

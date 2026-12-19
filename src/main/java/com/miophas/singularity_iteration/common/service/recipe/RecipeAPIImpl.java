@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.service.recipe;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeAPI;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
 
@@ -125,68 +127,68 @@ public class RecipeAPIImpl implements IRecipeAPI {
 
     @Override
     public RecipeType<?> getPowderRecipeType() {
-        return RecipeTypeBridge.powder();
+        return ItemRecipes.POWDER.type();
     }
 
     @Override
     public RecipeType<?> getCompressorRecipeType() {
-        return RecipeTypeBridge.compressor();
+        return ItemRecipes.COMPRESSOR.type();
     }
 
     @Override
     public RecipeType<?> getExtractorRecipeType() {
-        return RecipeTypeBridge.extractor();
+        return ItemRecipes.EXTRACTOR.type();
     }
 
     @Override
-    public RecipeType<?> getWasherRecipeType() { return RecipeTypeBridge.washer(); }
+    public RecipeType<?> getWasherRecipeType() { return ItemRecipes.WASHER.type(); }
     @Override
-    public RecipeType<?> getCentrifugeRecipeType() { return RecipeTypeBridge.centrifuge(); }
+    public RecipeType<?> getCentrifugeRecipeType() { return ItemRecipes.CENTRIFUGE.type(); }
     @Override @Deprecated(since = "0.1.7.14")
-    public RecipeType<?> getMetalFormerRecipeType() { return RecipeTypeBridge.rolling(); }
+    public RecipeType<?> getMetalFormerRecipeType() { return ItemRecipes.ROLLING.type(); }
     @Override
-    public RecipeType<?> getBlastFurnaceRecipeType() { return RecipeTypeBridge.blastFurnace(); }
+    public RecipeType<?> getBlastFurnaceRecipeType() { return mio_icif_ModRecipes.BLAST_FURNACE.type(); }
     @Override
-    public RecipeType<?> getCannerRecipeType() { return RecipeTypeBridge.canning(); }
+    public RecipeType<?> getCannerRecipeType() { return mio_icif_ModRecipes.CANNING.type(); }
     @Override
-    public RecipeType<?> getBlockCutterRecipeType() { return RecipeTypeBridge.blockCutter(); }
+    public RecipeType<?> getBlockCutterRecipeType() { return ItemRecipes.BLOCK_CUTTER.type(); }
     @Override
-    public RecipeType<?> getCuttingRecipeType() { return RecipeTypeBridge.cutting(); }
+    public RecipeType<?> getCuttingRecipeType() { return ItemRecipes.CUTTING.type(); }
     @Override
-    public RecipeType<?> getExtrudingRecipeType() { return RecipeTypeBridge.extruding(); }
+    public RecipeType<?> getExtrudingRecipeType() { return ItemRecipes.EXTRUDING.type(); }
     @Override
-    public RecipeType<?> getWelderRecipeType() { return RecipeTypeBridge.welder(); }
+    public RecipeType<?> getWelderRecipeType() { return ItemRecipes.WELDER.type(); }
     @Override
-    public RecipeType<?> getPrecisionAssemblerRecipeType() { return RecipeTypeBridge.precisionAssembler(); }
+    public RecipeType<?> getPrecisionAssemblerRecipeType() { return ItemRecipes.PRECISION_ASSEMBLER.type(); }
     @Override
-    public RecipeType<?> getFusionReactorRecipeType() { return RecipeTypeBridge.fusionReactor(); }
+    public RecipeType<?> getFusionReactorRecipeType() { return mio_icif_ModRecipes.FUSION_REACTOR.type(); }
     @Override
-    public RecipeType<?> getLatheRecipeType() { return RecipeTypeBridge.lathe(); }
+    public RecipeType<?> getLatheRecipeType() { return ItemRecipes.LATHE.type(); }
     @Override
-    public RecipeType<?> getLaserEngraverRecipeType() { return RecipeTypeBridge.laserEngraver(); }
+    public RecipeType<?> getLaserEngraverRecipeType() { return ItemRecipes.LASER_ENGRAVER.type(); }
     @Override
-    public RecipeType<?> getMassFabricatorRecipeType() { return RecipeTypeBridge.massFabricator(); }
+    public RecipeType<?> getMassFabricatorRecipeType() { return mio_icif_ModRecipes.MASS_FABRICATOR.type(); }
     @Override
-    public RecipeType<?> getPlasmaFurnaceRecipeType() { return RecipeTypeBridge.plasmaFurnace(); }
+    public RecipeType<?> getPlasmaFurnaceRecipeType() { return ItemRecipes.PLASMA_FURNACE.type(); }
     @Override
-    public RecipeType<?> getReplicatorRecipeType() { return RecipeTypeBridge.replicator(); }
+    public RecipeType<?> getReplicatorRecipeType() { return ItemRecipes.REPLICATOR.type(); }
     @Override
-    public RecipeType<?> getScannerRecipeType() { return RecipeTypeBridge.scanner(); }
+    public RecipeType<?> getScannerRecipeType() { return ItemRecipes.SCANNER.type(); }
     @Override
-    public RecipeType<?> getVacuumFreezerRecipeType() { return RecipeTypeBridge.vacuumFreezer(); }
+    public RecipeType<?> getVacuumFreezerRecipeType() { return ItemRecipes.VACUUM_FREEZER.type(); }
     @Override
-    public RecipeType<?> getBlenderRecipeType() { return RecipeTypeBridge.blender(); }
+    public RecipeType<?> getBlenderRecipeType() { return ItemRecipes.BLENDER.type(); }
     @Override
-    public RecipeType<?> getElectrolyzerRecipeType() { return RecipeTypeBridge.electrolyzer(); }
+    public RecipeType<?> getElectrolyzerRecipeType() { return ItemRecipes.ELECTROLYZER.type(); }
     @Override
-    public RecipeType<?> getFermenterRecipeType() { return RecipeTypeBridge.fermenter(); }
+    public RecipeType<?> getFermenterRecipeType() { return mio_icif_ModRecipes.FERMENTER.type(); }
     @Override
-    public RecipeType<?> getRecyclerRecipeType() { return RecipeTypeBridge.recycler(); }
+    public RecipeType<?> getRecyclerRecipeType() { return ItemRecipes.RECYCLER.type(); }
     @Override
-    public RecipeType<?> getNeutronPolymerizerRecipeType() { return RecipeTypeBridge.neutronPolymerizer(); }
+    public RecipeType<?> getNeutronPolymerizerRecipeType() { return ItemRecipes.NEUTRON_POLYMERIZER.type(); }
 
     @Override
-    public RecipeType<?> getFluidRefiningRecipeType() { return RecipeTypeBridge.fluidRefining(); }
+    public RecipeType<?> getFluidRefiningRecipeType() { return mio_icif_ModRecipes.FLUID_REFINING.type(); }
 
     @Override
     @Deprecated(since = "0.1.7.14")

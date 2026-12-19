@@ -151,7 +151,7 @@ public final class Round1129GameTests {
     @GameTest(batch = "round1129_cutter", template = "empty", timeoutTicks = 20)
     public static void blockCutterCutsEveryWood(GameTestHelper h) {
         var level = h.getLevel();
-        RecipeType type = (RecipeType) call(get(common("recipe.block_cutter.mio_icif_BlockCutterRecipes"), "BLOCK_CUTTER_TYPE"), "get");
+        RecipeType type = (RecipeType) BuiltInRegistries.RECIPE_TYPE.get(rl("block_cutter"));
         Object[][] cases = {
             {Items.SPRUCE_LOG, Items.SPRUCE_PLANKS, 6}, {Items.CHERRY_LOG, Items.CHERRY_PLANKS, 6}, {Items.MANGROVE_WOOD, Items.MANGROVE_PLANKS, 6},
             {Items.CRIMSON_STEM, Items.CRIMSON_PLANKS, 6}, {Items.STRIPPED_WARPED_STEM, Items.WARPED_PLANKS, 6}, {Items.STRIPPED_OAK_LOG, Items.OAK_PLANKS, 6},
@@ -159,13 +159,13 @@ public final class Round1129GameTests {
             {mio("block_rub_wood"), mio("build/rubber_planks"), 6}};
         for (Object[] c : cases) {
             ItemStack in = new ItemStack((Item) c[0]);
-            RecipeInput input = (RecipeInput) make("recipe.block_cutter.mio_icif_BlockCutterRecipeInput", in);
+            RecipeInput input = (RecipeInput) make("recipe.mio_icif_SingleItemRecipeInput", in);
             Optional<RecipeHolder<Recipe<RecipeInput>>> r = level.getRecipeManager().getRecipeFor(type, input, level);
             h.assertTrue(r.isPresent(), "no cutter recipe for " + in);
             ItemStack out = (ItemStack) call(r.get().value(), "resultFor", level, in);
             h.assertTrue(out.is((Item) c[1]) && out.getCount() == (int) c[2], in + " -> " + out + ", expected " + c[2] + " " + c[1]);
         }
-        RecipeInput dirt = (RecipeInput) make("recipe.block_cutter.mio_icif_BlockCutterRecipeInput", new ItemStack(Items.DIRT));
+        RecipeInput dirt = (RecipeInput) make("recipe.mio_icif_SingleItemRecipeInput", new ItemStack(Items.DIRT));
         h.assertTrue(level.getRecipeManager().getRecipeFor(type, dirt, level).isEmpty(), "dirt has a cutter recipe");
         h.succeed();
     }

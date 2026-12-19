@@ -1,11 +1,11 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,17 +32,17 @@ import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStat
  * 使用电力将物品粉碎成粉末
  */
 @SuppressWarnings("null")
-public class MaceratorBlockEntity extends SingleInputMachineBlockEntity<mio_icif_PowderRecipe> implements ProcessCost.Source {
+public class MaceratorBlockEntity extends SingleInputMachineBlockEntity<ItemRecipe> implements ProcessCost.Source {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, mio_icif_PowderRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_ModRecipes.POWDER_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> recipeCache2 = RecipeLookupCache.of(ItemRecipes.POWDER.type());
     /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic =
+    private final SingleInputRecipe<ItemRecipe> recipeLogic =
         new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
             (lvl, input) -> recipeCache2.find(lvl, new mio_icif_SingleItemRecipeInput(input)),
-            mio_icif_PowderRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
+            ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
 
     @Override
-    protected SingleInputRecipe<mio_icif_PowderRecipe> recipeLogic() {
+    protected SingleInputRecipe<ItemRecipe> recipeLogic() {
         return recipeLogic;
     }
 
@@ -167,7 +167,7 @@ public class MaceratorBlockEntity extends SingleInputMachineBlockEntity<mio_icif
             return false;
         }
         // 槽位校验时忽略数量，避免数量大于1的配方无法放入不足数量的材料
-        return RecipeProbe.has(level, mio_icif_ModRecipes.POWDER_TYPE.get(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
+        return RecipeProbe.has(level, ItemRecipes.POWDER.type(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
     }
 
     /**

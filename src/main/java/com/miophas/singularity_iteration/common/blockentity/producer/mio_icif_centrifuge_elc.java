@@ -1,13 +1,13 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_CentrifugeRecipe;
-import com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_CentrifugeRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.centrifuge.mio_icif_CentrifugeRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -43,7 +43,7 @@ import net.minecraft.network.chat.Component;
 @SuppressWarnings("null")
 public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_CentrifugeRecipeInput, mio_icif_CentrifugeRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_CentrifugeRecipes.CENTRIFUGE_TYPE);
+    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, SeparationRecipe> recipeCache2 = RecipeLookupCache.of(ItemRecipes.CENTRIFUGE.type());
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -136,17 +136,17 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
             return false;
         }
         // 0.1.11.300: shared, any count
-        return RecipeProbe.has(level, mio_icif_CentrifugeRecipes.CENTRIFUGE_TYPE.get(), stack, mio_icif_CentrifugeRecipeInput::new);
+        return RecipeProbe.has(level, ItemRecipes.CENTRIFUGE.type(), stack, mio_icif_SingleItemRecipeInput::new);
     }
 
     /**
      * Gets the centrifuge recipe that matches the input item.
      */
-    private Optional<mio_icif_CentrifugeRecipe> getRecipe(ItemStack input) {
+    private Optional<SeparationRecipe> getRecipe(ItemStack input) {
         if (level == null || input.isEmpty()) {
             return Optional.empty();
         }
-        mio_icif_CentrifugeRecipeInput recipeInput = new mio_icif_CentrifugeRecipeInput(input);
+        mio_icif_SingleItemRecipeInput recipeInput = new mio_icif_SingleItemRecipeInput(input);
         return recipeCache2.find(level, recipeInput)
             .map(RecipeHolder::value);
     }
@@ -243,7 +243,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
      * @return the list of output items, or an empty list if no recipe matches
      */
     private List<ItemStack> getProcessingResults(ItemStack input) {
-        Optional<mio_icif_CentrifugeRecipe> recipe = getRecipe(input);
+        Optional<SeparationRecipe> recipe = getRecipe(input);
         if (recipe.isPresent()) {
             return recipe.get().getAllResults();
         }
@@ -347,7 +347,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
 
     /** The heat the current input needs (HU): the recipe's minimum, 5,000 without input. */
     public int requiredHeat() {
-        return getRecipe(itemHandler.getStackInSlot(INPUT_SLOT)).map(mio_icif_CentrifugeRecipe::getMinHeatRequired).orElse(MIN_HEAT_FOR_WORK);
+        return getRecipe(itemHandler.getStackInSlot(INPUT_SLOT)).map(SeparationRecipe::need).orElse(MIN_HEAT_FOR_WORK);
     }
 
     /** Something to heat for: input with a recipe, room for the output, not stopped by redstone or a remote switch. */

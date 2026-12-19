@@ -1,12 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipeInput;
-import com.miophas.singularity_iteration.common.recipe.molecular_transformer.mio_icif_MolecularTransformerRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -35,9 +35,9 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 
 public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlockEntity {
     // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
-    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache3 = new RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
-    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache4 = new RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
+    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache2 = new RecipeLookupCache<>(mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.typeHolder());
+    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache3 = new RecipeLookupCache<>(mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.typeHolder());
+    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache4 = new RecipeLookupCache<>(mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.typeHolder());
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -104,7 +104,7 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
         if (slot == INPUT_SLOT) {
             if (level == null || stack.isEmpty()) return false;
             // 0.1.11.300: shared, any count
-            return RecipeProbe.has(level, mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE.get(), stack, mio_icif_MolecularTransformerRecipeInput::new);
+            return RecipeProbe.has(level, mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.type(), stack, mio_icif_MolecularTransformerRecipeInput::new);
         }
         return false;
     }
@@ -390,7 +390,7 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
      */
     /** Below this many ticks per item the chamber shows a continuous stream instead of item-by-item (2 s, as the screen). */
     public static final int STREAM_TICKS = 40;
-    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache5 = new RecipeLookupCache<>(mio_icif_MolecularTransformerRecipes.MOLECULAR_TRANSFORMER_TYPE);
+    private final RecipeLookupCache<mio_icif_MolecularTransformerRecipeInput, mio_icif_MolecularTransformerRecipe> recipeCache5 = new RecipeLookupCache<>(mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.typeHolder());
     private int viewFinished;
     private double viewRateAvg;
     // last sent (server) / last received (client)

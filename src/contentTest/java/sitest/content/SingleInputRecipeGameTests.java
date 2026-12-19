@@ -5,8 +5,8 @@ import com.miophas.singularity_iteration.common.machine.processing.ProcessingMac
 import com.miophas.singularity_iteration.common.machine.processing.SingleInputMachineBlockEntity;
 import com.miophas.singularity_iteration.common.machine.processing.SingleInputRecipe;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_PowderRecipe;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
@@ -131,10 +131,10 @@ public final class SingleInputRecipeGameTests {
     public static void finishOneSettlesAllOrNothing(GameTestHelper h) {
         var machine = place(h, ProcessingMachines.MACERATOR, new BlockPos(1, 2, 1));
         var items = (MachineItemHandler) machine.getItemHandler();
-        var cache = new RecipeLookupCache<mio_icif_SingleItemRecipeInput, mio_icif_PowderRecipe>(mio_icif_ModRecipes.POWDER_TYPE);
-        var logic = new SingleInputRecipe<mio_icif_PowderRecipe>(machine.inputSlot(), machine.outputSlot(),
+        var cache = RecipeLookupCache.of(ItemRecipes.POWDER.type());
+        var logic = new SingleInputRecipe<ItemRecipe>(machine.inputSlot(), machine.outputSlot(),
             (level, input) -> cache.find(level, new mio_icif_SingleItemRecipeInput(input)),
-            mio_icif_PowderRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
+            ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
         var level = h.getLevel();
 
         ItemStack input = someInput(machine);

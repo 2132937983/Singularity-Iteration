@@ -1,16 +1,10 @@
 package com.miophas.singularity_iteration.common.recipe.fermenter;
 
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import net.minecraft.core.registries.BuiltInRegistries;
+import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -22,30 +16,8 @@ import java.util.List;
 public final class FermenterRecipes {
     private FermenterRecipes() {}
 
-    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
-        DeferredRegister.create(BuiltInRegistries.RECIPE_TYPE, Singularity_Iteration.MOD_ID);
-
-    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
-        DeferredRegister.create(BuiltInRegistries.RECIPE_SERIALIZER, Singularity_Iteration.MOD_ID);
-
-    public static final DeferredHolder<RecipeType<?>, RecipeType<FermenterRecipe>> FERMENTER_TYPE =
-        RECIPE_TYPES.register("fermenter", () -> new RecipeType<FermenterRecipe>() {
-            @Override
-            public String toString() {
-                return "fermenter";
-            }
-        });
-
-    public static final DeferredHolder<RecipeSerializer<?>, FermenterRecipeSerializer> FERMENTER_SERIALIZER =
-        RECIPE_SERIALIZERS.register("fermenter", FermenterRecipeSerializer::new);
-
-    public static void register(IEventBus eventBus) {
-        RECIPE_TYPES.register(eventBus);
-        RECIPE_SERIALIZERS.register(eventBus);
-    }
-
     public static List<RecipeHolder<FermenterRecipe>> all(@Nullable Level level) {
-        return level == null ? List.of() : level.getRecipeManager().getAllRecipesFor(FERMENTER_TYPE.get());
+        return level == null ? List.of() : level.getRecipeManager().getAllRecipesFor(mio_icif_ModRecipes.FERMENTER.type());
     }
 
     /** The recipe that ferments {@code fluid}, or null. */

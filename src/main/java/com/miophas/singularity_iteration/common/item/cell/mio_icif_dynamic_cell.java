@@ -13,6 +13,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -108,6 +109,12 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        super.inventoryTick(stack, level, entity, slot, selected);
+        mio_icif_cells.tidy(stack, level, entity);
+    }
+
+    @Override
     public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) {
         return true;
     }
@@ -141,7 +148,8 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
                             ItemStack resultStack = new ItemStack(this);
                             FluidStack newFluid = new FluidStack(fluidType, CAPACITY);
                             writeFluidToNBT(resultStack, newFluid);
-                            
+                            resultStack = mio_icif_cells.canonical(resultStack);
+
                             player.awardStat(Stats.ITEM_USED.get(this));
                             bucketPickup.getPickupSound(blockState).ifPresent((soundEvent) -> {
                                 level.playSound(player, blockPos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -394,7 +402,7 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
         if (fluid == null || fluid == Fluids.EMPTY) return ItemStack.EMPTY;
         ItemStack result = new ItemStack(this);
         writeFluidToNBT(result, new FluidStack(fluid, CAPACITY));
-        return result;
+        return mio_icif_cells.canonical(result);
     }
 
     // ==================== Forge Fluid Capability ====================
@@ -414,7 +422,7 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
 
         @Override
         public ItemStack getContainer() {
-            return container.copy();
+            return mio_icif_cells.canonical(container.copy());
         }
 
         @Override

@@ -168,10 +168,11 @@ public class mio_icif_storage_box_entity extends StatefulBlockEntity implements 
     /**
      * A filled storage box (its contents travel in the item) cannot go into another one: boxes
      * nested in boxes grew the item data without bound and could exceed the network packet limit.
+     * 0.1.11.411: nor by way of a shulker box or another item that holds filled boxes.
      */
     public static boolean acceptsStack(ItemStack stack) {
-        return !(stack.getItem() instanceof BlockItem block
-            && block.getBlock() instanceof mio_icif_storage_box
-            && stack.has(DataComponents.BLOCK_ENTITY_DATA));
+        if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof mio_icif_storage_box) return !stack.has(DataComponents.BLOCK_ENTITY_DATA);
+        var inside = stack.get(DataComponents.CONTAINER);
+        return inside == null || inside.nonEmptyStream().allMatch(mio_icif_storage_box_entity::acceptsStack);
     }
 }

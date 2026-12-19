@@ -56,6 +56,11 @@ public final class EmptyBlockItemGameTests {
 
     /** The drops of one block that a player placed, left alone for {@code ticks}, and took down. */
     static List<ItemStack> placeAndTakeDown(GameTestHelper h, ServerPlayer player, ItemStack placed, boolean wrench, int ticks) {
+        return placeUseAndTakeDown(h, player, placed, wrench, ticks, be -> {});
+    }
+
+    /** As {@link #placeAndTakeDown}, with {@code use} between the two. */
+    static List<ItemStack> placeUseAndTakeDown(GameTestHelper h, ServerPlayer player, ItemStack placed, boolean wrench, int ticks, Consumer<BlockEntity> use) {
         var level = h.getLevel();
         BlockPos at = h.absolutePos(AT);
         AABB area = new AABB(at).inflate(3);
@@ -63,6 +68,7 @@ public final class EmptyBlockItemGameTests {
         level.setBlock(at, block.defaultBlockState(), Block.UPDATE_ALL);
         BlockItem.updateCustomBlockEntityTag(level, player, at, placed);
         block.setPlacedBy(level, at, level.getBlockState(at), player, placed);
+        if (level.getBlockEntity(at) != null) use.accept(level.getBlockEntity(at));
         for (int i = 0; i < ticks; i++) tick(level, at);
         ItemStack tool = new ItemStack(wrench ? mio_icif_items_tools.WRENCH.get() : Items.NETHERITE_PICKAXE);
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);

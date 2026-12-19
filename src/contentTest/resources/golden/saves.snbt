@@ -787,7 +787,6 @@
         Size: 64
       },
       SlotCount: 64,
-      StorageType: "adviron",
       id: "mio_icif:storage_box"
     },
     out: {
@@ -1853,7 +1852,6 @@
         Size: 46
       },
       SlotCount: 46,
-      StorageType: "bronze",
       id: "mio_icif:storage_box"
     },
     out: {
@@ -3028,7 +3026,6 @@
         Size: 127
       },
       SlotCount: 127,
-      StorageType: "iridium",
       id: "mio_icif:storage_box"
     },
     out: {
@@ -4101,7 +4098,6 @@
         Size: 46
       },
       SlotCount: 46,
-      StorageType: "iron",
       id: "mio_icif:storage_box"
     },
     out: {
@@ -5269,7 +5265,6 @@
         Size: 85
       },
       SlotCount: 85,
-      StorageType: "titanium",
       id: "mio_icif:storage_box"
     },
     out: {
@@ -6126,7 +6121,6 @@
         Size: 28
       },
       SlotCount: 28,
-      StorageType: "wood",
       id: "mio_icif:storage_box"
     },
     out: {
@@ -7038,9 +7032,6 @@
       scex_energy_fraction: 3L
     },
     item: {
-      GridTieBand: 25,
-      GridTieLimit: 2048L,
-      GridTieMode: "EXPORT",
       energy: 3L,
       id: "mio_icif:energy_converter",
       scex_energy_fraction: 3L
@@ -7783,7 +7774,6 @@
         State: "OFF",
         Timer: 1
       },
-      Ports: [],
       Tritium: 3L,
       energy: 3L,
       id: "mio_icif:fusion_controller",
@@ -10555,8 +10545,6 @@
     item: {
       BurnDuration: 1,
       BurnTime: 1,
-      CurrentEnergyGeneration: 0L,
-      CurrentHeatGeneration: 0,
       FeedRate: 2,
       FluidHandler: {
         CurrentHeatGen: 1,
@@ -10661,7 +10649,6 @@
         }
       },
       HeatStored: 3L,
-      IsRunning: 0b,
       Items: {
         Items: [
           {
@@ -11319,7 +11306,6 @@
           id: "minecraft:iron_ingot"
         }
       ],
-      ReactorMode: "generator",
       energy: 3L,
       id: "mio_icif:nuclear_reactor_generator",
       scex_energy_fraction: 3L,
@@ -11887,7 +11873,6 @@
         rate_fraction: 0L,
         version: 2
       },
-      scex_scram_setpoint: 100,
       scex_scram_tripped: 1b
     },
     out: {
@@ -13427,7 +13412,6 @@
       scex_energy_fraction: 3L
     },
     item: {
-      Active: 1b,
       Production: 8193,
       Tier: 6,
       energy: 3L,
@@ -14586,8 +14570,6 @@
     item: {
       BurnDuration: 1,
       BurnTime: 1,
-      CurrentEnergyGeneration: 0L,
-      CurrentHeatGeneration: 0,
       FeedRate: 2,
       FluidHandler: {
         CurrentHeatGen: 1,
@@ -14692,7 +14674,6 @@
         }
       },
       HeatStored: 3L,
-      IsRunning: 0b,
       Items: {
         Items: [
           {
@@ -15350,7 +15331,6 @@
           id: "minecraft:iron_ingot"
         }
       ],
-      ReactorMode: "generator",
       SteamTanks: {
         last_steam: 1,
         steam: {},
@@ -15923,7 +15903,6 @@
         rate_fraction: 0L,
         version: 2
       },
-      scex_scram_setpoint: 100,
       scex_scram_tripped: 1b
     },
     out: {
@@ -17307,9 +17286,6 @@
       Condensate: 1,
       Energy: 3L,
       Formed: 1b,
-      Ports: [],
-      Steam: {},
-      Water: {},
       id: "mio_icif:steam_tunnel"
     },
     out: {
@@ -17725,13 +17701,7 @@
       Energy: 3L,
       heat: 3L,
       id: "mio_icif:stirling_generator",
-      scex_energy_fraction: 3L,
-      scex_stirling: {
-        failure: "",
-        legacy_hold: {},
-        uncertain: 0L,
-        version: 1
-      }
+      scex_energy_fraction: 3L
     },
     out: {
       Energy: 3L,
@@ -20362,13 +20332,7 @@
         Size: 11
       },
       scex_energy_fraction: 3L,
-      scex_kinetic_credit_ku: 3L,
-      scex_motor: {
-        failure: "",
-        hold: {},
-        uncertain: 0L,
-        version: 1
-      }
+      scex_kinetic_credit_ku: 3L
     },
     out: {
       PrepaidKu: 3L,
@@ -20556,8 +20520,7 @@
         ],
         Size: 1
       },
-      id: "mio_icif:manual_kinetic_generator",
-      kinetic: 0L
+      id: "mio_icif:manual_kinetic_generator"
     },
     out: {
       BurnDuration: 1,
@@ -20885,8 +20848,7 @@
         Size: 1
       },
       TicksUntilRotorDamage: 11,
-      id: "mio_icif:water_kinetic_generator",
-      kinetic: 0L
+      id: "mio_icif:water_kinetic_generator"
     },
     out: {
       BiomeType: 1,
@@ -20996,8 +20958,7 @@
       },
       StormProtection: 0b,
       TicksUntilRotorDamage: 33,
-      id: "mio_icif:wind_kinetic_generator",
-      kinetic: 0L
+      id: "mio_icif:wind_kinetic_generator"
     },
     out: {
       BurnDuration: 1,
@@ -21486,7 +21447,6 @@
       },
       id: "mio_icif:pipe_item_transport",
       inputSourceIndex: 1,
-      mode: "TRANSPORT",
       roundRobinIndex: 1,
       transferCooldown: 1
     },
@@ -21583,7 +21543,6 @@
       energy: 3L,
       id: "mio_icif:pipe_item_input",
       inputSourceIndex: 1,
-      mode: "INPUT",
       roundRobinIndex: 1,
       scex_energy_fraction: 3L,
       transferCooldown: 1
@@ -21730,43 +21689,7 @@
         4: 1b,
         5: 1b
       },
-      id: "mio_icif:pipe_water",
-      scex_transfer_0: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_1: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_2: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_3: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_4: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_5: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      }
+      id: "mio_icif:pipe_water"
     },
     out: {
       BlockedDirections: 1,
@@ -21978,45 +21901,8 @@
       },
       current_transfer_rate: 11,
       energy: 3L,
-      extract_facing: "north",
       id: "mio_icif:pipe_water_extract",
-      scex_energy_fraction: 3L,
-      scex_transfer_0: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_1: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_2: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_3: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_4: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_5: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      }
+      scex_energy_fraction: 3L
     },
     out: {
       BlockedDirections: 1,
@@ -22205,43 +22091,7 @@
         4: 1b,
         5: 1b
       },
-      id: "mio_icif:fluid_pipe",
-      scex_transfer_0: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_1: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_2: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_3: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_4: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_5: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      }
+      id: "mio_icif:fluid_pipe"
     },
     out: {
       BlockedDirections: 0,
@@ -22413,43 +22263,7 @@
         4: 1b,
         5: 1b
       },
-      id: "mio_icif:fluid_pipe",
-      scex_transfer_0: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_1: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_2: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_3: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_4: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      },
-      scex_transfer_5: {
-        Pending: {},
-        Phase: "",
-        TransferVersion: 2,
-        Uncertain: {}
-      }
+      id: "mio_icif:fluid_pipe"
     },
     out: {
       BlockedDirections: 0,
@@ -22661,7 +22475,6 @@
       whitelistMode: 1b
     },
     item: {
-      FilterStacks: [],
       autoEjectMode: 1b,
       energy: 3L,
       id: "mio_icif:advanced_miner_elc",
@@ -22943,51 +22756,9 @@
       Suit: 1
     },
     item: {
-      Display: [
-        {
-          Slot: 0b
-        },
-        {
-          Slot: 1b
-        },
-        {
-          Slot: 2b
-        },
-        {
-          Slot: 3b
-        },
-        {
-          Slot: 4b
-        },
-        {
-          Slot: 5b
-        }
-      ],
       DockIndex: 1,
-      Items: [
-        {
-          Slot: 0b
-        },
-        {
-          Slot: 1b
-        },
-        {
-          Slot: 2b
-        },
-        {
-          Slot: 3b
-        },
-        {
-          Slot: 4b
-        },
-        {
-          Slot: 5b
-        }
-      ],
-      Label: "",
       LaunchPod: 1b,
       Physical: 1b,
-      ProjectorName: "",
       Rotation: 1,
       Suit: 1,
       id: "mio_icif:armor_showcase"
@@ -23394,22 +23165,8 @@
       }
     },
     item: {
-      ArmoryAutomation: "LOCKED",
-      ArmoryCareer: [I; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      ArmoryLog: [],
       ArmoryMana: 1,
-      ArmoryOwnerName: "",
       ArmoryReinforce: 1,
-      ArmoryRepair: [L; 0L, 0L, 0L, 0L, 0L, 0L],
-      ArmoryRepairOnItems: 1b,
-      ArmorySetNames: [
-        "Mark I",
-        "Mark II",
-        "Mark III",
-        "Mark IV",
-        "Mark V",
-        "Mark VI"
-      ],
       energy: 3L,
       id: "mio_icif:armory",
       inventory: {
@@ -24679,7 +24436,6 @@
       scex_operation_ticks: 41
     },
     item: {
-      craftingGrid: {},
       energy: 3L,
       id: "mio_icif:batch_crafter",
       inventory: {
@@ -26523,15 +26279,11 @@
     },
     item: {
       BuilderCreate: 1b,
-      BuilderFile: "",
       BuilderFileIndex: 1,
       BuilderMirror: 1,
-      BuilderOffset: [I; 1, 0, 1],
       BuilderPreview: 0b,
       BuilderRotation: 1,
       BuilderRunning: 1b,
-      BuilderStructure: "",
-      BuilderUpload: "",
       energy: 3L,
       id: "mio_icif:blueprint_builder",
       inventory: {
@@ -27767,8 +27519,7 @@
         ],
         Size: 7
       },
-      scex_energy_fraction: 3L,
-      scex_operation_ticks: 75
+      scex_energy_fraction: 3L
     },
     out: {
       cable_tier: "mv",
@@ -28057,8 +27808,7 @@
         ],
         Size: 8
       },
-      scex_energy_fraction: 3L,
-      scex_operation_ticks: 300
+      scex_energy_fraction: 3L
     },
     out: {
       cable_tier: "lv",
@@ -28861,8 +28611,7 @@
         ],
         Size: 7
       },
-      scex_energy_fraction: 3L,
-      scex_operation_ticks: 300
+      scex_energy_fraction: 3L
     },
     out: {
       cable_tier: "lv",
@@ -29142,7 +28891,6 @@
         ],
         Size: 7
       },
-      isWorking: 0b,
       scex_work_credit: 3L
     },
     out: {
@@ -29753,7 +29501,6 @@
       scex_operation_ticks: 101
     },
     item: {
-      RecipesUsed: {},
       StoredXp: 0.5f,
       energy: 3L,
       furnace_temperature: 20.5d,
@@ -29813,8 +29560,7 @@
         ],
         Size: 7
       },
-      scex_energy_fraction: 3L,
-      scex_operation_ticks: 100
+      scex_energy_fraction: 3L
     },
     out: {
       RecipesUsed: {},
@@ -33037,10 +32783,6 @@
       }
     },
     item: {
-      TowerFilter: {
-        Entries: [],
-        Mode: "BLACKLIST"
-      },
       TowerRangeH: 17,
       TowerRangeV: 17,
       TowerStats: {
@@ -33799,7 +33541,6 @@
       }
     },
     item: {
-      MatronSlotLayout: 2,
       WaterTank: {
         Fluid: {
           amount: 123,
@@ -36236,7 +35977,6 @@
     },
     item: {
       PolyJob: 0.5d,
-      PolyKey: "",
       PolyRamp: 0.5f,
       energy: 3L,
       id: "mio_icif:neutron_polymerizer",
@@ -36668,10 +36408,7 @@
       },
       scex_paid_cycle: 1,
       scex_paid_duration: 1,
-      scex_paid_input: {},
-      scex_paid_output: {},
-      scex_paid_rate: 3L,
-      scex_paid_recipe: ""
+      scex_paid_rate: 3L
     },
     out: {
       InputTank: {
@@ -36854,7 +36591,6 @@
       scex_energy_fraction: 3L
     },
     item: {
-      current_index: 0,
       energy: 3L,
       id: "mio_icif:pattern_storage",
       inventory: {
@@ -36869,7 +36605,6 @@
         ],
         Size: 1
       },
-      patterns: [],
       scex_energy_fraction: 3L
     },
     out: {
@@ -37091,8 +36826,7 @@
         ],
         Size: 7
       },
-      scex_energy_fraction: 3L,
-      scex_operation_ticks: 40
+      scex_energy_fraction: 3L
     },
     out: {
       cable_tier: "mv",
@@ -37372,8 +37106,7 @@
         ],
         Size: 7
       },
-      scex_energy_fraction: 3L,
-      scex_operation_ticks: 300
+      scex_energy_fraction: 3L
     },
     out: {
       cable_tier: "lv",
@@ -39663,25 +39396,7 @@
         ],
         Size: 3
       },
-      scex_energy_fraction: 3L,
-      scex_scanner_v1: {
-        session: {
-          completion_kind: "FINITE",
-          energy_cost: 0L,
-          energy_per_tick: 256L,
-          item_backed: 0b,
-          item_key: "",
-          last_tick: -9223372036854775808L,
-          paid_tick: 0L,
-          pending_payment: 0L,
-          progress: 0,
-          scex_scan_version: 3,
-          state: 0,
-          total_ticks: 3300,
-          uu_buckets: 0.0d
-        },
-        version: 1
-      }
+      scex_energy_fraction: 3L
     },
     out: {
       cable_tier: "hv",
@@ -39925,10 +39640,6 @@
       }
     },
     item: {
-      TowerFilter: {
-        Entries: [],
-        Mode: "BLACKLIST"
-      },
       TowerRangeH: 33,
       TowerRangeV: 33,
       TowerStats: {
@@ -40486,7 +40197,6 @@
     item: {
       defaultOutputDir: 1b,
       energy: 3L,
-      filterStacks: {},
       id: "mio_icif:sorter_elc",
       inventory: {
         Items: [
@@ -42021,27 +41731,6 @@
       }
     },
     item: {
-      ActionOwner: {
-        kind: "INVALID",
-        version: 1
-      },
-      Filter: [
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        ""
-      ],
-      Returns: {
-        Items: []
-      },
-      Sell: {
-        Items: []
-      },
       Settings: {
         AutoDeliver: 0b,
         Coins: 4L,
@@ -42159,27 +41848,6 @@
       }
     },
     item: {
-      ActionOwner: {
-        kind: "INVALID",
-        version: 1
-      },
-      Filter: [
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        ""
-      ],
-      Returns: {
-        Items: []
-      },
-      Sell: {
-        Items: []
-      },
       Settings: {
         AutoDeliver: 0b,
         Coins: 4L,
@@ -42273,20 +41941,7 @@
       scex_energy_fraction: 3L
     },
     item: {
-      Access: [],
-      ActionOwner: {
-        kind: "INVALID",
-        version: 1
-      },
-      Log: [],
-      Orders: [],
-      Output: {
-        Items: []
-      },
       OutputMode: 1b,
-      Sell: {
-        Items: []
-      },
       TeamLevel: 1,
       energy: 3L,
       id: "mio_icif:trade_terminal",
@@ -42906,7 +42561,6 @@
       LastValidationTick: 3L
     },
     item: {
-      ConnectionValidated: 0b,
       LastValidationTick: 3L,
       id: "mio_icif:reactor_chamber"
     },
@@ -43240,7 +42894,6 @@
       LastValidationTick: 3L
     },
     item: {
-      ConnectionValidated: 0b,
       LastValidationTick: 3L,
       id: "mio_icif:steam_reactor_chamber"
     },
@@ -44360,7 +44013,6 @@
     item: {
       active: 0b,
       id: "mio_icif:wire_breaker",
-      protection: [L; 0L, 0L, 20L, 1L, 0L, 0L, 0L, 0L, 0L, 2L],
       scex_poll_age: 1
     },
     out: {
@@ -44419,7 +44071,6 @@
     item: {
       active: 0b,
       id: "mio_icif:wire_fuse",
-      protection: [L; 0L, 0L, 5L, 0L, 0L, 0L, 0L, 0L, 0L, 2L],
       scex_poll_age: 1
     },
     out: {
@@ -45818,9 +45469,6 @@
           id: "minecraft:iron_ingot"
         }
       ],
-      TesuInputs: [],
-      TesuOutputs: [],
-      TesuWireless: [],
       energy: 3L,
       id: "mio_icif:tesu_controller",
       scex_energy_fraction: 3L,

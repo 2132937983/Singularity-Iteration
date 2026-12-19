@@ -8,7 +8,6 @@ import com.miophas.singularity_iteration.common.guide.GuideBook;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors;
 import com.miophas.singularity_iteration.common.item.build.CFSprayerItem;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
-import com.miophas.singularity_iteration.common.item.cell.mio_icif_dynamic_cell;
 import com.miophas.singularity_iteration.common.item.crop.CropSeedItem;
 import com.miophas.singularity_iteration.common.item.envtemplate.mio_icif_env_templates;
 import com.miophas.singularity_iteration.common.item.lathe.mio_icif_lathe_items;
@@ -185,12 +184,10 @@ public class mio_icif_creativeTabs {
         out.accept(full);
     }
 
-    /** A universal fluid cell holding 1000 mB of {@code fluid}. */
+    /** The cell of each fluid, full. */
     private static void cells(CreativeModeTab.Output out, Fluid... fluids) {
         for (Fluid fluid : fluids) {
-            ItemStack cell = new ItemStack(mio_icif_cells.CELL_EMPTY.get());
-            ((mio_icif_dynamic_cell) cell.getItem()).writeFluidToNBT(cell, new FluidStack(fluid, 1000));
-            out.accept(cell);
+            out.accept(mio_icif_cells.getFilledCellForFluidStack(fluid));
         }
     }
 

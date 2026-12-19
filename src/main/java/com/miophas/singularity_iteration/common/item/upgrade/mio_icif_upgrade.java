@@ -161,6 +161,15 @@ public class mio_icif_upgrade extends Item implements IUpgradeItem {
         }
     }
 
+    /** 0.1.11.411: versions before wrote "direction 0" when a side was taken back, and such an upgrade did not stack with a new one. */
+    @Override
+    public void verifyComponentsAfterLoad(ItemStack stack) {
+        super.verifyComponentsAfterLoad(stack);
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data != null && data.contains(NBT_KEY_DIR) && data.copyTag().getByte(NBT_KEY_DIR) == 0)
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, nbt -> nbt.remove(NBT_KEY_DIR));
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (!type.directional) return InteractionResult.PASS;
@@ -172,16 +181,11 @@ public class mio_icif_upgrade extends Item implements IUpgradeItem {
         ItemStack stack = context.getItemInHand();
         int dir = 1 + side.ordinal();
 
-        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag nbt = customData.copyTag();
-
-        if (nbt.getByte(NBT_KEY_DIR) == dir) {
-            nbt.putByte(NBT_KEY_DIR, (byte) 0);
-        } else {
-            nbt.putByte(NBT_KEY_DIR, (byte) dir);
-        }
-
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
+        // the side that is set already: back to any side, which is how a new upgrade is (no data, so the two stack)
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, nbt -> {
+            if (nbt.getByte(NBT_KEY_DIR) == dir) nbt.remove(NBT_KEY_DIR);
+            else nbt.putByte(NBT_KEY_DIR, (byte) dir);
+        });
 
         if (context.getLevel().isClientSide()) {
             Direction currentDir = getDirection(stack);

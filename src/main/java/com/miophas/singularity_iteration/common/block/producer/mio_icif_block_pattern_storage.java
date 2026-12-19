@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.block.producer;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pattern_storage;
+import com.miophas.singularity_iteration.common.block.MachineItemData;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -22,10 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
 import java.util.List;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
@@ -69,30 +67,19 @@ public class mio_icif_block_pattern_storage extends mio_icif_entity_block {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
+    /** With patterns in it {@link #onRemove} drops it. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        var drops = super.getDrops(state, params);
-        var tile = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (tile instanceof mio_icif_pattern_storage storage) {
-            for (var stack : drops) if (stack.is(this.asItem())) {
-                var data = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
-                data.putString("id", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(storage.getType()).toString());
-                data.putLong("energy", storage.getEnergyStorage().getAmount());
-                data.putLong("scex_energy_fraction", storage.savedEnergyFraction());
-                storage.savePatternData(data, params.getLevel().registryAccess());
-                // The memory slot drops separately through the normal Container removal path.
-                stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(data));
-            }
-        }
-        return drops;
+        return params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof mio_icif_pattern_storage storage && storage.hasPatterns()
+            ? List.of() : super.getDrops(state, params);
     }
 
+    /** 0.1.11.411: patterns stay in the item whatever takes the block away, as in the scanner; only a wrench kept them before. */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (state.getBlock() != newState.getBlock()) {
-            // The actual memory Container is dropped by the base removal path.
-            super.onRemove(state, level, pos, newState, movedByPiston);
-        }
+        if (!level.isClientSide() && !state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof mio_icif_pattern_storage storage && storage.hasPatterns())
+            popResource(level, pos, MachineItemData.apply(new ItemStack(this), MachineItemData.capture(storage, level.registryAccess(), false)));
+        super.onRemove(state, level, pos, newState, movedByPiston);   // the memory slot falls out by itself
     }
 
     @Override

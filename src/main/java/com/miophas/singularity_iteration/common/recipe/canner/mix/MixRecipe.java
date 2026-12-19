@@ -125,7 +125,7 @@ private final int processingTime;
 
     public ItemStack getDynamicResultCell() {
         if (!resultFluid.isEmpty()) {
-            return mio_icif_cells.createDynamicFilledCell(resultFluid.getFluid(), resultFluid.getAmount());
+            return mio_icif_cells.canonical(mio_icif_cells.createDynamicFilledCell(resultFluid.getFluid(), resultFluid.getAmount()));
         }
         return resultCell;
     }

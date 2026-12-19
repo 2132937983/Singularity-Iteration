@@ -3,6 +3,12 @@ package com.miophas.singularity_iteration.common.item.cell;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.item.IFluidCellItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
@@ -226,7 +232,7 @@ public class mio_icif_cells {
                 // 部分填充：写入 NBT
                 cell.writeFluidToNBT(stack, new FluidStack(fluid, fillAmount));
             }
-            return stack;
+            return canonical(stack);
         }
         
         if (CELL_EMPTY.get() instanceof mio_icif_dynamic_cell dynamicCell) {
@@ -306,6 +312,33 @@ public class mio_icif_cells {
             return new ItemStack(CELL_EMPTY.get());
         }
         return ItemStack.EMPTY;
+    }
+
+    /**
+     * The one form of a cell (0.1.11.411): full of a fluid that has its own cell, that cell; empty, the empty cell; anything else, the
+     * universal cell with its data. A bucket in the crafting grid, a machine, a pipe and scooping gave different items for the
+     * same cell, and they did not stack. Other data of the stack (a name) stays.
+     */
+    public static ItemStack canonical(ItemStack stack) {
+        if (!isFluidCell(stack)) return stack;
+        FluidStack fluid = getCellFluid(stack);
+        boolean full = fluid.getAmount() >= ((IFluidCellItem) stack.getItem()).getCapacity();
+        Item own = full ? getFilledCellForFluid(fluid.getFluid()) : null;
+        ItemStack result = stack.transmuteCopy(own != null ? own : CELL_EMPTY.get());
+        CustomData.update(DataComponents.CUSTOM_DATA, result, tag -> {
+            for (String key : new String[] {"fluid", "amount", "empty"}) tag.remove(key);
+        });
+        if (own == null && !fluid.isEmpty()) CELL_EMPTY.get().writeFluidToNBT(result, fluid);
+        return ItemStack.isSameItemSameComponents(result, stack) ? stack : result;
+    }
+
+    /** Gives the cells that a player carries, also those of older versions, their one form. */
+    static void tidy(ItemStack stack, Level level, Entity holder) {
+        if (level.isClientSide || level.getGameTime() % 20 != 0 || stack.isComponentsPatchEmpty() || !(holder instanceof Player player)) return;
+        ItemStack tidied = canonical(stack);
+        if (tidied == stack) return;
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) if (inventory.getItem(i) == stack) inventory.setItem(i, tidied);
     }
 
     /**

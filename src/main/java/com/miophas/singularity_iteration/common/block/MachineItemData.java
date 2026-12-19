@@ -38,8 +38,8 @@ import org.jetbrains.annotations.Nullable;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import net.minecraft.world.Container;
 
@@ -83,7 +83,6 @@ public final class MachineItemData {
         if (be instanceof StatefulBlockEntity stateful) stateful.cleanItem(tag, registries, true);   // 0.1.11.389: the fields say it themselves
         else for (String key : COMPONENT_LEDGERS) tag.remove(key);
         stripItemBookkeeping(tag, be);
-        if (hasStoredEnergy(tag)) return tag;
         BlockEntity fresh = be.getType().create(BlockPos.ZERO, be.getBlockState().getBlock().defaultBlockState());
         return omitDefaults(tag, fresh, registries);
     }
@@ -199,23 +198,26 @@ public final class MachineItemData {
         }
     }
 
-    private static boolean hasStoredEnergy(CompoundTag tag) {
-        return tag.getLong("energy") != 0 || tag.getLong("scex_energy_fraction") != 0;
-    }
-
+    /**
+     * Takes off every field that a new block has anyway: placing merges the item's data into a new block entity. 0.1.11.411: each
+     * field by itself (it was all or nothing), so equal machines stack whichever version or creative tab they come from.
+     */
     @Nullable
     private static CompoundTag omitDefaults(CompoundTag tag, @Nullable BlockEntity fresh, HolderLookup.Provider registries) {
         if (tag.size() == 1) return null;
-        if (fresh == null || hasStoredEnergy(tag)) return tag;
+        if (fresh == null) return tag;
         CompoundTag defaults = fresh.saveCustomOnly(registries);
         if (fresh instanceof StatefulBlockEntity stateful) stateful.cleanItem(defaults, registries, false);
         stripItemBookkeeping(defaults, fresh);
-        for (String key : tag.getAllKeys()) {
-            if (!key.equals("id") && !Objects.equals(tag.get(key), defaults.get(key))) return tag;
-        }
+        for (String key : List.copyOf(tag.getAllKeys()))
+            if (!key.equals("id") && !isVersion(key) && tag.get(key).equals(defaults.get(key))) tag.remove(key);
         // A freshly crafted item has no block-entity component at all, even if the entity saves default fields.
+        for (String key : tag.getAllKeys()) if (!key.equals("id") && !(isVersion(key) && tag.get(key).equals(defaults.get(key)))) return tag;
         return null;
     }
+
+    /** The version of a saved form stays next to the data it describes: a later version of the mod has to know how to read that. */
+    private static boolean isVersion(String key) { return key.endsWith("ersion"); }
 
     /** Serialized size in bytes (compressed-free NBT stream). */
     public static long size(CompoundTag tag) {

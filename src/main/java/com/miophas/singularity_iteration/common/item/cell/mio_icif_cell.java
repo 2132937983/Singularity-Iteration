@@ -14,6 +14,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -76,6 +77,12 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        super.inventoryTick(stack, level, entity, slot, selected);
+        mio_icif_cells.tidy(stack, level, entity);
+    }
+
+    @Override
     public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) {
         return true;
     }
@@ -123,7 +130,8 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
             } else {
                 // 有液体的单元：尝试放置液体
                 // 蹲下时不放置液体，让方块的 useItemOn 处理（如罐机填充）
-                if (player.isShiftKeyDown()) {
+                // 0.1.11.411: only a full cell places a source block (a part of one made a whole one)
+                if (player.isShiftKeyDown() || getFluid(itemStack).getAmount() < CAPACITY) {
                     return InteractionResultHolder.pass(itemStack);
                 }
 
@@ -391,10 +399,7 @@ public class mio_icif_cell extends Item implements IFluidCellItem {
         /** A drained cell is an empty cell (IC2), not this fluid's cell marked empty. */
         @Override
         public ItemStack getContainer() {
-            if (cell.getFluid(container).isEmpty()) {
-                return mio_icif_cells.getEmptyCellForStack(container).copyWithCount(container.getCount());
-            }
-            return container.copy();
+            return mio_icif_cells.canonical(container.copy());
         }
 
         @Override

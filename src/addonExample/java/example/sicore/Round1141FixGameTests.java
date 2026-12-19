@@ -29,10 +29,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -52,11 +50,14 @@ public final class Round1141FixGameTests {
 
     private static Object call(Object target, String name, Object... args) { return Round33GameTests.call(target, name, args); }
 
-    /** An Empty Cell filled with a fluid through its fluid handler: still the Empty Cell item, the fluid in its data. */
+    /** The Empty Cell item with a fluid in its data: how versions before 0.1.11.411 filled it, also with a fluid that has its own cell. */
     private static ItemStack filledEmptyCell(String fluid) {
-        IFluidHandlerItem handler = Round33GameTests.item("cell/item_cell_empty").getCapability(Capabilities.FluidHandler.ITEM);
-        handler.fill(new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(fluid)), 1_000), IFluidHandler.FluidAction.EXECUTE);
-        return handler.getContainer();
+        ItemStack cell = Round33GameTests.item("cell/item_cell_empty");
+        CompoundTag tag = new CompoundTag();
+        tag.putString("fluid", fluid);
+        tag.putInt("amount", 1_000);
+        cell.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        return cell;
     }
 
     // ------------------------------------------------------------------ 1. shelter in a blast zone

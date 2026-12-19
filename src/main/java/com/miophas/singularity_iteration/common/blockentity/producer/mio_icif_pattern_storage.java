@@ -188,6 +188,8 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     }
     public IItemHandler getItemHandler(){return itemHandler;}
     public IItemHandler getItemHandlerCapability(@Nullable Direction side){return itemHandler;}
+    /** Patterns, or what an unreadable save had in their place. */
+    public boolean hasPatterns(){return !storedPatterns.isEmpty()||hasUnresolvedPatterns();}
     public void savePatternData(CompoundTag tag,HolderLookup.Provider registries){
         var patterns=new ListTag();for(var pattern:storedPatterns)patterns.add(pattern.save(registries));
         tag.put("patterns",patterns);tag.putInt("current_index",currentIndex);

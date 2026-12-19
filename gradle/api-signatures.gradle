@@ -1,0 +1,109 @@
+// 0.1.11.423: the API that add-ons compile against must not change by accident (core_addon_guide 2.1). docs/dev/api-1.0.txt
+// holds every public and protected member of core.api and core.prefab, without the classes marked @ApiStatus.Internal.
+// checkApiSignatures fails when one is gone, when an interface gets a method without a body, and when a new one is not listed yet.
+// updateApiSignatures writes the list again; it refuses to drop a line, which only the next API major may do (-PapiMajor).
+
+def signatureFile = file('docs/dev/api-1.0.txt')
+
+/** Class header -> its members, as javap prints them. */
+def readClasses = { File root ->
+    def names = []
+    ['api', 'prefab'].each { part ->
+        new File(root, "com/miophas/singularity_iteration/core/${part}").eachFileRecurse(groovy.io.FileType.FILES) { f ->
+            if (!f.name.endsWith('.class') || f.name ==~ /.*\$\d+\.class/) return
+            names << f.path
+        }
+    }
+    def internal = { String path ->   // the mark on the class itself or on the class around it
+        for (int cut = path.length() - '.class'.length(); cut > 0; cut = path.lastIndexOf('$', cut - 1)) {
+            def out = new StringWriter()
+            def f = new File(path.substring(0, cut) + '.class')
+            if (f.exists() && f.getText('ISO-8859-1').contains('ApiStatus$Internal')) {
+                def writer = new PrintWriter(out)
+                java.util.spi.ToolProvider.findFirst('javap').get().run(writer, writer, '-v', '-p', f.path)
+                if (out.toString().readLines().reverse().takeWhile { it != '}' }.any { it.contains('ApiStatus$Internal') }) return true
+            }
+        }
+        false
+    }
+    names = names.findAll { !internal(it) }.sort()
+    def out = new StringWriter(), err = new StringWriter()
+    int code = java.util.spi.ToolProvider.findFirst('javap').get().run(new PrintWriter(out), new PrintWriter(err), (['-protected'] + names) as String[])
+    if (code != 0) throw new GradleException("javap failed: ${err}")
+    def classes = new TreeMap<String, TreeSet<String>>()
+    def members = null
+    out.toString().readLines().each { line ->
+        if (line.startsWith('Compiled from') || line == '}' || line.isBlank()) return
+        if (line.startsWith('  ')) {
+            def text = line.trim()
+            if (text != 'static {};') members << text
+            return
+        }
+        def header = line.replaceFirst(/ \{$/, '')
+        if (!(header =~ /\b(public|protected)\b/)) { members = new TreeSet<String>(); return }   // a class that nobody outside can use
+        members = classes.computeIfAbsent(header, { new TreeSet<String>() })
+    }
+    classes
+}
+def classRoot = providers.gradleProperty('apiClasses').map { file(it) }.orElse(provider { sourceSets.core.java.classesDirectory.get().asFile })
+def readList = {
+    def classes = new TreeMap<String, TreeSet<String>>()
+    def members = null
+    if (signatureFile.exists()) signatureFile.eachLine('UTF-8') { line ->
+        if (line.startsWith('#') || line.isBlank()) return
+        if (line.startsWith('  ')) members << line.trim() else members = classes.computeIfAbsent(line, { new TreeSet<String>() })
+    }
+    classes
+}
+def nameOf = { String header -> (header =~ /\b(?:class|interface) ([\w.$]+)/)[0][1] }
+
+/** What is gone or harder to use, and what is only new. */
+def compare = { Map<String, Set<String>> before, Map<String, Set<String>> after ->
+    def now = after.collectEntries { header, members -> [nameOf(header), [header, members]] }
+    def broken = [], added = []
+    def known = before.keySet().collect(nameOf) as Set
+    before.each { header, members ->
+        def name = nameOf(header)
+        def current = now[name]
+        if (current == null) { broken << "gone: ${header}"; return }
+        def was = header.split(/[ ,]+/) as Set, is = current[0].split(/[ ,]+/) as Set
+        def stricter = (is - was).findAll { it in ['final', 'abstract'] }
+        if (!(was - is - ['final', 'abstract']).isEmpty() || !stricter.isEmpty()) broken << "${header}\n        is now ${current[0]}"
+        else if (header != current[0]) added << current[0]
+        (members - current[1]).each { broken << "gone from ${name}: ${it}" }
+        (current[1] - members).each {
+            if (it =~ /\babstract\b/) broken << "must have a body (a default method), or old implementations break: ${name}: ${it}"
+            added << "${name}: ${it}"
+        }
+    }
+    now.each { name, current -> if (!(name in known)) added << current[0] }
+    [broken: broken, added: added]
+}
+
+tasks.register('checkApiSignatures') {
+    group = 'verification'
+    description = 'Compares the add-on API with docs/dev/api-1.0.txt.'
+    dependsOn 'compileCoreJava'
+    inputs.files(sourceSets.core.java.classesDirectory, signatureFile)
+    outputs.file(layout.buildDirectory.file('api-signatures/checked.txt'))
+    doLast {
+        def result = compare(readList(), readClasses(classRoot.get()))
+        if (result.broken) throw new GradleException("The add-on API lost something that add-ons may use; deprecate it and keep it (core_addon_guide 2.1):\n    ${result.broken.join('\n    ')}")
+        if (result.added) throw new GradleException("New in the add-on API; run ./gradlew updateApiSignatures and commit docs/dev/api-1.0.txt:\n    ${result.added.join('\n    ')}")
+        outputs.files.singleFile.text = 'ok\n'
+    }
+}
+tasks.named('check') { dependsOn 'checkApiSignatures' }
+
+tasks.register('updateApiSignatures') {
+    group = 'verification'
+    description = 'Writes docs/dev/api-1.0.txt from the compiled add-on API.'
+    dependsOn 'compileCoreJava'
+    doLast {
+        def classes = readClasses(classRoot.get())
+        def broken = compare(readList(), classes).broken
+        if (broken && !providers.gradleProperty('apiMajor').isPresent()) throw new GradleException("Only a new API major may do this (-PapiMajor):\n    ${broken.join('\n    ')}")
+        signatureFile.setText("# The add-on API, contract 1.0. Written by ./gradlew updateApiSignatures; see docs/core_addon_guide.md 2.1.\n"
+            + classes.collect { header, members -> ([header] + members.collect { '  ' + it }).join('\n') }.join('\n') + '\n', 'UTF-8')
+    }
+}

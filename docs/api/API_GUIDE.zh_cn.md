@@ -832,3 +832,30 @@ public final class SlowCleanUpgrade extends Item implements IWorkCycleUpgrade {
 * `HUCapabilities`、`KUCapabilities`、`HURegisterCapabilitiesEvent`、`KURegisterCapabilitiesEvent`：奇点迭代从不注册也从不读取这些能力。请用 `IMioIcifCapabilities.HEAT_STORAGE_BLOCK` 与 `KINETIC_STORAGE_BLOCK`。
 
 0.1.11.365：以上各项（`ELECTRIC_ITEM` 除外，奇点迭代的电池充放电会读取它）都标为 `@Deprecated(forRemoval = true)`，替代做法写在 Javadoc 里。它们保留到下一个 API 主版本。
+
+## 29. 机器查询与构建器的修正（0.1.11.423）
+
+没有改动任何签名，旧版本编译的附属可以直接运行。变的是一些调用的返回值和行为。
+
+### 29.1 查询
+
+* `getMachineInfo(...).getMachineType()` 能说出奇点迭代自己机器的类型。以前大多数都是 `CUSTOM`。枚举里没有对应类型的机器仍是 `CUSTOM`。
+* 发电机的信息会给出 EU/t、燃料、燃烧时间和累计发电量。热能和动能发生器也有信息了。
+* 没有红石模式的方块，`getRedstoneMode` 返回 -1。以前返回 0，而 0 是一种模式。
+* `IMioIcifRegistries.getItemsByCategory` 和 `getBlocksByCategory`：每个物品和方块只在一个分类里，没有空的分类。
+
+### 29.2 要么全部，要么不变
+
+`installUpgrade`、`setMachineSlotItem` 和 `setGeneratorFuelSlot` 要么放进整叠物品，要么什么都不改并返回 `false`。以前可能只放进去一部分，剩下的就丢了。
+
+### 29.3 构建器
+
+* 没有 `withEntityType` 也能 `build()`。把类型交给 `registerMachine(modId, definition, type)`，它会接上回调。
+* `useDefaultsForTier` 同时设置 `supportsUpgrades`。
+* `ISlotLayout`：普通类型的特殊槽位会出现在该类型的槽位列表里。`getCount`、`getSlotsOfType` 和 `isType` 也接受 `IMachineAPI.SlotType` 的常量。
+* 发电机、热能和动能构建器里有 29 个设置从来没有作用，现在标为 `@Deprecated`，保留到下一个 API 主版本。请在自己的方块实体里实现。`IEnergyContainerBuilder.buildAndRegister` 和 `build()` 一样，也标为废弃。
+
+### 29.4 流体
+
+* `createFluidCell`：单元会保留流体的数据组件，数据不同的流体不会混在一起。`getFluid()` 返回副本。
+* `drainFluid` 的罐体编号不存在、或数量不大于 0 时，什么都不抽。

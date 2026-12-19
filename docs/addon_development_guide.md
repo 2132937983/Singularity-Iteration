@@ -534,7 +534,7 @@ builder.buildAndRegister("your_addon");
 | `createKineticMachineBuilder()` | `IKineticMachineBuilder` | KU 动能机器 |
 | `createEnergyContainerBuilder()` | `IEnergyContainerBuilder` | 储能方块 |
 
-> 0.1.11.412 起：发电机、热能和动能构建器中有 25 个设置只会被接受，没有任何代码读取（例如 `setRequiresSky`、`setDayOnly`、`setHeatOutput`、`setKineticOutput`、`setRotorType`）。使用时日志会警告一次；这些行为请写在自己的方块实体里。完整列表见各构建器接口的说明。
+> 发电机、热能和动能构建器中有 29 个设置只会被接受，没有任何代码读取，0.1.11.423 起标为 `@Deprecated`（例如 `setRequiresSky`、`setDayOnly`、`setHeatOutput`、`setKineticOutput`、`setRotorType`）。使用时日志会警告一次；这些行为请写在自己的方块实体里。完整列表见各构建器接口的说明。
 
 辅助方法与布局：
 - `createStandardLayout(inputSlots, outputSlots, hasBatterySlot, upgradeSlots)`
@@ -557,7 +557,7 @@ boolean isMachineRegistered(String modId, String machineId);
 
 **注意**：`registerMachine` 只把定义存入内部注册表，**不会**注册到 NeoForge；Block/BlockEntity/BlockEntityType 仍由附属自行注册。
 
-当前电力构建器在 `build()` / `buildAndRegister()` 时要求已经通过 `withEntityType` 设置类型，否则抛 `IllegalStateException`。至少需要一个物品槽；容量与加工时间必须大于 0。不要按接口中残留的“类型可以为空”描述组织初始化顺序。`getConfiguration()` 可先取得配置，但定义构建必须等 holder 可解析后执行。
+没有 `withEntityType` 也能 `build()`（0.1.11.423 起，以前会抛 `IllegalStateException`）：定义先不带类型，之后用三个参数的 `registerMachine` 给出类型，回调也在那时接上。至少需要一个物品槽；容量与加工时间必须大于 0。`getConfiguration()` 随时可以取得配置；给出类型必须等 holder 可解析之后。
 
 `onWorkStart/onWorkComplete/onTick` 会登记供通用机器实现使用的回调，不是覆盖所有机器的 NeoForge 事件。附属自己实现的工作引擎需要自行驱动相应行为。
 
@@ -1484,7 +1484,7 @@ if (port != null && port.canExtractHeat()) {
 | 黑色导线意外隔离 | 附属 getter 返回 BLACK 而非通配 null | 按所需规则把黑色映射为 null |
 | 电表读数偏小或波动 | 混用样本、缓存增量、电压与流量 | 固定服务端采样阶段，按有效 tick 取平均 |
 | 注册加工事件却没有回调 | 类型存在但宿主未发布 | 按第 14 节核对实际覆盖；自己的机器自己驱动逻辑 |
-| 电力构建器 build 时报错 | 没有关联已注册类型，或无槽/容量/时间非法 | setup 后使用 withEntityType，检查配置 |
+| 电力构建器 build 时报错 | 没有槽位，或容量、加工时间不大于 0 | 检查配置 |
 | 配方在 `/reload` 后消失 | 只做了一次运行时同步 | 重载后再次合并；检查注册返回值与 ID |
 | 自定义元件能被 API 识别但不能装入核电 | 属性接口不是宿主模拟注册表 | 见第 21 节；不要宣称仅实现接口即可扩展宿主燃料 |
 | 自定义原木无法被自动收集器采集 | 只有树脂接口，没有匹配方向属性 | 见第 10.7 节，检查 HORIZONTAL_FACING 与朝向 |

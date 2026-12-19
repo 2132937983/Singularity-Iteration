@@ -19,15 +19,15 @@ import net.minecraft.world.item.ItemStack;
  * <pre>{@code
  * IMioIcifRegistries registries = MioIcifAPI.instance().getRegistries();
  *
- * // Get the machine hulls
- * Block basicHull = registries.getBlock("machine_hull_basic");
- * Block advancedHull = registries.getBlock("machine_hull_advanced");
+ * // Get the machine hulls (an ID contains its folder)
+ * Block basicHull = registries.getBlock("producer/block_machine_hull_basic");
+ * Block advancedHull = registries.getBlock("producer/block_machine_hull_advanced");
  *
  * // Get all cables
- * Collection<Block> cables = registries.getBlocksByPrefix("cable");
+ * Collection<Block> cables = registries.getBlocksByCategory(BlockCategory.CABLE);
  *
- * // Get all circuit boards
- * Collection<Item> circuits = registries.getItemsByPrefix("circuit");
+ * // Get everything in one folder
+ * Collection<Item> cells = registries.getItemsByPrefix("cell/");
  *
  * // Get all batteries
  * Collection<Item> batteries = registries.getItemsByCategory(ItemCategory.BATTERY);
@@ -64,13 +64,12 @@ public interface IMioIcifRegistries {
     /**
      * Returns the blocks of a category.
      *
-     * <p>The category match uses the path part of the block ID. For example:
-     * <ul>
-     *   <li>{@code MACHINE} - matches IDs that contain machine keywords such as "compressor", "extractor", "macerator"</li>
-     *   <li>{@code STORAGE} - matches IDs that contain keywords such as "energy_storage", "battery"</li>
-     *   <li>{@code CABLE} - matches IDs that contain "cable"</li>
-     * </ul>
-     * Blocks that addon mods register do not get a category automatically. They get one only when their ID contains the related keyword.
+     * <p><b>EN:</b> Each block of this mod is in exactly one category; a block that fits none is in {@code OTHER}. Blocks of
+     * addon mods are in no category. Since 0.1.11.423 no category is empty.
+     * <p><b>ZH:</b> 本模组的每个方块正好属于一类，哪类都不合适的归 {@code OTHER}。附属模组的方块不属于任何分类。
+     * 从 0.1.11.423 起没有空的分类。
+     * <p><b>JA:</b> 本 MOD の各ブロックはちょうど 1 つの分類に入り、どれにも合わないものは {@code OTHER} に入る。
+     * アドオンのブロックはどの分類にも入らない。0.1.11.423 以降、空の分類はない。
      *
      * @param category the block category
      * @return the blocks
@@ -131,13 +130,12 @@ public interface IMioIcifRegistries {
     /**
      * Returns the items of a category.
      *
-     * <p>The category match uses the path part of the item ID. For example:
-     * <ul>
-     *   <li>{@code BATTERY} - matches IDs that contain keywords such as "battery", "energy_pack"</li>
-     *   <li>{@code CIRCUIT} - matches IDs that contain "circuit"</li>
-     *   <li>{@code UPGRADE} - matches IDs that contain "upgrade"</li>
-     * </ul>
-     * Items that addon mods register do not get a category automatically. They get one only when their ID contains the related keyword.
+     * <p><b>EN:</b> Each item of this mod is in exactly one category; an item that fits none (most block items too) is in
+     * {@code OTHER}. Items of addon mods are in no category. Since 0.1.11.423 no category is empty.
+     * <p><b>ZH:</b> 本模组的每个物品正好属于一类，哪类都不合适的（大部分方块物品也是）归 {@code OTHER}。附属模组的物品不属于任何分类。
+     * 从 0.1.11.423 起没有空的分类。
+     * <p><b>JA:</b> 本 MOD の各アイテムはちょうど 1 つの分類に入り、どれにも合わないもの（ブロックアイテムの大半も）は
+     * {@code OTHER} に入る。アドオンのアイテムはどの分類にも入らない。0.1.11.423 以降、空の分類はない。
      *
      * @param category the item category
      * @return the items

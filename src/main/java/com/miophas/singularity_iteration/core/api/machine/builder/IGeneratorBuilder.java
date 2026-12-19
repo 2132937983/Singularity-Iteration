@@ -16,18 +16,17 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  *
  * <p>Example:
  * <pre>{@code
- * CustomGeneratorBlock generator = builder
+ * IMachineDefinition generator = builder
  *     .setName("advanced_solar")
  *     .setGenerationRate(128)
  *     .setEnergyCapacity(100000)
- *     .setCableTier(ICableTier tier)
+ *     .setCableTier(CableTier.HV)
  *     .addBatterySlot(0)
  *     .setBlockProperties(BlockBehaviour.Properties.of().strength(2.0f))
  *     .build();
  * }</pre>
  *
- * <p>0.1.11.412: {@code setGeneratorType}, {@code setRequires...} (except {@code setRequiresFluidFuel}), {@code setDayOnly}, {@code setNightOnly},
- * {@code setWeatherDependent}, {@code addFuelSlot} and the three efficiency settings are accepted, but nothing reads them; each logs a warning once. Do this in your own block entity.
+ * <p>The deprecated settings are accepted, but nothing reads them; each logs a warning once (0.1.11.412). Do this in your own block entity.
  */
 public interface IGeneratorBuilder {
 
@@ -70,32 +69,74 @@ public interface IGeneratorBuilder {
 
     /**
      * Sets the generator type.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Return the type from {@code IGeneratorBlock.getGeneratorTypeId} of your block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在方块实体的 {@code IGeneratorBlock.getGeneratorTypeId} 里返回类型。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。ブロックエンティティの {@code IGeneratorBlock.getGeneratorTypeId} で種類を返すこと。
+     *
+     * @deprecated since 0.1.11.423, no effect. Return the type from {@code IGeneratorBlock.getGeneratorTypeId} of your block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setGeneratorType(GeneratorType type);
 
     /**
      * Sets if the generator needs a clear view of the sky (for example solar).
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setRequiresSky(boolean requiresSky);
 
     /**
      * Sets if the generator works only during the day.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setDayOnly(boolean dayOnly);
 
     /**
      * Sets if the generator works only during the night.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setNightOnly(boolean nightOnly);
 
     /**
      * Sets if the weather has an effect on the generator.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setWeatherDependent(boolean weatherDependent);
 
     /**
      * Sets if the generator needs fuel.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setRequiresFuel(boolean requiresFuel);
 
     /**
@@ -105,23 +146,37 @@ public interface IGeneratorBuilder {
 
     /**
      * Sets if the generator needs a rotor (wind or water).
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setRequiresRotor(boolean requiresRotor);
 
     // ========== Slot configuration ==========
 
     /**
      * Adds a fuel slot at the given slot index.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder addFuelSlot(int index);
 
     /**
-     * Adds a battery slot at the given slot index. The generator charges the item in this slot.
+     * Adds the battery slot; {@code index} is not used. The generator charges the item in this slot.
      */
     IGeneratorBuilder addBatterySlot(int index);
 
     /**
-     * Adds a fluid tank with the given capacity in mB.
+     * Adds a fluid tank with the given capacity in mB. All tanks get the largest capacity that you ask for.
      */
     IGeneratorBuilder addFluidTank(int capacity);
 
@@ -129,17 +184,38 @@ public interface IGeneratorBuilder {
 
     /**
      * Sets the base efficiency.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setBaseEfficiency(double efficiency);
 
     /**
      * Sets if the efficiency changes with height (wind generator).
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setHeightEfficiency(boolean heightEfficiency);
 
     /**
      * Sets if the efficiency changes with the biome.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IGeneratorBuilder setBiomeEfficiency(boolean biomeEfficiency);
 
     /**

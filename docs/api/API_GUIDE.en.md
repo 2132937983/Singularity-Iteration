@@ -1189,3 +1189,36 @@ listener is never called. An addon may register or post them for its own content
 
 0.1.11.365: all of the above (except `ELECTRIC_ITEM`, which SI reads for battery transfers) are marked
 `@Deprecated(forRemoval = true)`, with the replacement in the Javadoc. They stay until the next API major version.
+
+## 29. Machine queries and builders corrected (0.1.11.423)
+
+No signature changed: an add-on built against an older version runs as it is. What changed is what some calls answer or do.
+
+### 29.1 Queries
+
+* `getMachineInfo(...).getMachineType()` names the machines of SI. Before, most of them were `CUSTOM`. Machines that fit no type
+  of the enum stay `CUSTOM`.
+* The info of a generator gives its EU/t, its fuel, its burn time and the EU it made. Heat and kinetic generators have an info too.
+* `getRedstoneMode` returns -1 for a block without one. Before, it returned 0, which is a mode.
+* `IMioIcifRegistries.getItemsByCategory` and `getBlocksByCategory`: each item and block is in exactly one list, and no list is empty.
+
+### 29.2 Whole or nothing
+
+`installUpgrade`, `setMachineSlotItem` and `setGeneratorFuelSlot` put in the whole stack, or change nothing and return `false`.
+Before, a part could go in and the rest was lost.
+
+### 29.3 Builders
+
+* `build()` works without `withEntityType`. Give the type to `registerMachine(modId, definition, type)`; it connects the callbacks.
+* `useDefaultsForTier` also sets `supportsUpgrades`.
+* `ISlotLayout`: a special slot of an ordinary type is in the list of its type. `getCount`, `getSlotsOfType` and `isType` also take
+  the constants of `IMachineAPI.SlotType`.
+* 29 settings of the generator, heat and kinetic builders never had an effect. They are `@Deprecated` now and stay until the next
+  API major version. Do the work in your own block entity. `IEnergyContainerBuilder.buildAndRegister` is the same as `build()` and is
+  deprecated too.
+
+### 29.4 Fluids
+
+* `createFluidCell`: the cell keeps the data components of its fluid and does not mix fluids with different data. `getFluid()` returns
+  a copy.
+* `drainFluid` with a tank number that does not exist, or with an amount of 0 or less, drains nothing.

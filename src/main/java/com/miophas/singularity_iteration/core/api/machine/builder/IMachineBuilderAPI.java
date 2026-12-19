@@ -23,20 +23,20 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
  * IMachineBuilderAPI builder = MioIcifAPI.instance().getMachineBuilderAPI();
  *
  * // Make a simple electric machine
- * CustomMachineBlock myMachine = builder.createElectricMachineBuilder()
+ * IMachineDefinition myMachine = builder.createElectricMachineBuilder()
  *     .setName("my_machine")
  *     .setEnergyCapacity(10000)
  *     .setEnergyPerTick(32)
  *     .setProcessTime(200)
  *     .addInputSlot(0, 64)
- *     .addOutputSlot(1, 64)
- *     .addBatterySlot(2)
- *     .setCableTier(ICableTier tier)
+ *     .addOutputSlot(0, 64)   // each kind of slot counts from 0
+ *     .addBatterySlot(0)
+ *     .setCableTier(CableTier.LV)
  *     .setRecipeType(MioIcifAPI.instance().getRecipeAPI().getCompressorRecipeType())
  *     .build();
  *
- * // Register the machine
- * builder.registerMachine("mymod", myMachine);
+ * // Register the machine with your own registered BlockEntityType
+ * builder.registerMachine("mymod", myMachine, MY_MACHINE.get());
  * }</pre>
  */
 public interface IMachineBuilderAPI {
@@ -326,14 +326,14 @@ public interface IMachineBuilderAPI {
 
         @Override
         default int getCount(ISlotType type) {
-            if (type instanceof SlotType st) return getCountByBuilderType(st);
-            return 0;
+            SlotType own = SlotType.of(type);
+            return own == null ? 0 : getCountByBuilderType(own);
         }
 
         @Override
         default int[] getSlotsOfType(ISlotType type) {
-            if (type instanceof SlotType st) return getSlotsOfBuilderType(st);
-            return new int[0];
+            SlotType own = SlotType.of(type);
+            return own == null ? new int[0] : getSlotsOfBuilderType(own);
         }
 
         @Override
@@ -417,6 +417,24 @@ public interface IMachineBuilderAPI {
             @Override
             public boolean isExtra() {
                 return this == EXTRA;
+            }
+
+            /**
+             * <p><b>EN:</b> Returns the builder type that {@code type} names, the other way round from {@link #toApiSlotType()}.
+             * It can be a constant of this enum, of {@link IMachineAPI.SlotType} or of the internal layout. Null if there is
+             * none. Since 0.1.11.423; before, a layout answered 0 slots for every type that was not of this enum.
+             * <p><b>ZH:</b> 返回 {@code type} 对应的建造器类型，方向和 {@link #toApiSlotType()} 相反。可以传这个枚举、
+             * {@link IMachineAPI.SlotType} 或内部布局的类型；没有对应的返回 null。从 0.1.11.423 起提供；
+             * 在那之前，只要传的不是这个枚举，布局都回答 0 格。
+             * <p><b>JA:</b> {@code type} に対応するビルダー側の型を返す（{@link #toApiSlotType()} の逆）。この列挙型、
+             * {@link IMachineAPI.SlotType}、内部レイアウトの型を渡せる。対応がなければ null。0.1.11.423 以降。
+             * それ以前は、この列挙型以外を渡すとレイアウトは必ず 0 スロットと答えた。
+             */
+            @Nullable
+            public static SlotType of(@Nullable ISlotType type) {
+                if (type instanceof SlotType own) return own;
+                if (type != null) for (SlotType own : values()) if (own.toApiSlotType().getName().equals(type.getName())) return own;
+                return null;
             }
 
             /**

@@ -1,70 +1,41 @@
 package com.miophas.singularity_iteration.core.runtime.upgrade;
 
-import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
-
 import com.miophas.singularity_iteration.core.api.machine.IProducerBlock;
+import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
+import com.miophas.singularity_iteration.core.api.upgrade.tile.IUpgradeItem;
+import com.miophas.singularity_iteration.core.runtime.machine.MachineSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.IItemHandler;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
-import com.miophas.singularity_iteration.core.api.upgrade.tile.IUpgradeItem;
 
 /**
  * Implementation of the upgrade API.
  */
-@SuppressWarnings("null")
 public class UpgradeAPIImpl implements IUpgradeAPI {
 
+    private static @Nullable IProducerBlock machine(Level world, BlockPos pos) {
+        return !world.isClientSide && world.getBlockEntity(pos) instanceof IProducerBlock producer ? producer : null;
+    }
 
     @Override
     public boolean supportsUpgrades(Level world, BlockPos pos) {
-        if (world.isClientSide) return false;
-
-        BlockEntity be = world.getBlockEntity(pos);
-        if (be instanceof IProducerBlock producer) {
-            return producer.getUpgradeSlotCount() > 0;
-        }
-        return false;
+        return getMaxUpgradeSlots(world, pos) > 0;
     }
 
     @Override
     public int getMaxUpgradeSlots(Level world, BlockPos pos) {
-        if (world.isClientSide) return 0;
-
-        BlockEntity be = world.getBlockEntity(pos);
-        if (be instanceof IProducerBlock producer) {
-            return producer.getUpgradeSlotCount();
-        }
-        return 0;
+        IProducerBlock machine = machine(world, pos);
+        return machine == null ? 0 : machine.getUpgradeSlotCount();
     }
 
     @Override
     public Collection<ItemStack> getInstalledUpgrades(Level world, BlockPos pos) {
-        if (world.isClientSide) return Collections.emptyList();
-
-        BlockEntity be = world.getBlockEntity(pos);
-        if (be instanceof IProducerBlock producer) {
-            List<ItemStack> upgrades = new ArrayList<>();
-            int start = producer.getUpgradeSlotStart();
-            int count = producer.getUpgradeSlotCount();
-            IItemHandler handler = producer.getItemHandler();
-            for (int i = 0; i < count; i++) {
-                ItemStack stack = handler.getStackInSlot(start + i);
-                if (!stack.isEmpty()) {
-                    upgrades.add(stack);
-                }
-            }
-            return upgrades;
-        }
-        return Collections.emptyList();
+        IProducerBlock machine = machine(world, pos);
+        return machine == null ? List.of() : MachineSlots.upgrades(machine);
     }
 
     @Override
@@ -78,7 +49,7 @@ public class UpgradeAPIImpl implements IUpgradeAPI {
     @Override
     public IUpgradeEffect getUpgradeEffect(ItemStack upgrade) {
         if (upgrade.getItem() instanceof IUpgradeItem upgradeItem) {
-            return new UpgradeEffectImpl(
+            return new Effect(
                 upgradeItem.getSpeedBonus(),
                 upgradeItem.getEnergyBonus(),
                 upgradeItem.getExtraCapacity(),
@@ -88,7 +59,7 @@ public class UpgradeAPIImpl implements IUpgradeAPI {
                 upgradeItem.hasRedstoneControl(),
                 upgradeItem.getTierUpgrade());
         }
-        return new UpgradeEffectImpl(1.0, 1.0, 0, 0, false, false, false, 0);
+        return new Effect(1.0, 1.0, 0, 0, false, false, false, 0);
     }
 
     @Override
@@ -114,7 +85,7 @@ public class UpgradeAPIImpl implements IUpgradeAPI {
             tierUpgrade += effect.getTierUpgrade();
         }
 
-        return new UpgradeEffectImpl(
+        return new Effect(
             speedMultiplier,
             energyMultiplier,
             extraCapacity,
@@ -128,76 +99,22 @@ public class UpgradeAPIImpl implements IUpgradeAPI {
 
     @Override
     public boolean installUpgrade(Level world, BlockPos pos, ItemStack upgrade) {
-        if (world.isClientSide) return false;
-
-        BlockEntity be = world.getBlockEntity(pos);
-        if (be instanceof IProducerBlock) {
-            if (!canInstallUpgrade(world, pos, upgrade)) {
-                return false;
-            }
-
-            IItemHandler handler = ((IProducerBlock) be).getItemHandler();
-            int start = ((IProducerBlock) be).getUpgradeSlotStart();
-            int count = ((IProducerBlock) be).getUpgradeSlotCount();
-            for (int i = 0; i < count; i++) {
-                int slot = start + i;
-                if (handler.getStackInSlot(slot).isEmpty()) {
-                    ItemStack remainder = handler.insertItem(slot, upgrade, false);
-                    return remainder.isEmpty() || remainder.getCount() < upgrade.getCount();
-                }
-            }
-        }
-        return false;
+        return canInstallUpgrade(world, pos, upgrade) && MachineSlots.install(machine(world, pos), upgrade);
     }
 
     @Override
     public ItemStack removeUpgrade(Level world, BlockPos pos, int slot) {
-        if (world.isClientSide) return ItemStack.EMPTY;
-
-        BlockEntity be = world.getBlockEntity(pos);
-        if (be instanceof IProducerBlock prod) {
-            int start = prod.getUpgradeSlotStart();
-            int count = prod.getUpgradeSlotCount();
-            if (slot >= 0 && slot < count) {
-                int actualSlot = start + slot;
-                IItemHandler handler = prod.getItemHandler();
-                return handler.extractItem(actualSlot, handler.getStackInSlot(actualSlot).getCount(), false);
-            }
-        }
-        return ItemStack.EMPTY;
+        IProducerBlock machine = machine(world, pos);
+        return machine == null ? ItemStack.EMPTY : MachineSlots.remove(machine, slot);
     }
 
+    /** 0.1.11.423: also false for an item that no upgrade slot takes, so this and {@link #installUpgrade} agree. */
     @Override
     public boolean canInstallUpgrade(Level world, BlockPos pos, ItemStack upgrade) {
-        if (world.isClientSide) return false;
-
-        BlockEntity be = world.getBlockEntity(pos);
-        if (!(be instanceof IProducerBlock producer)) {
-            return false;
-        }
-
-        int start = producer.getUpgradeSlotStart();
-        int count = producer.getUpgradeSlotCount();
-        IItemHandler handler = producer.getItemHandler();
-        boolean hasEmptySlot = false;
-        for (int i = 0; i < count; i++) {
-            if (handler.getStackInSlot(start + i).isEmpty()) {
-                hasEmptySlot = true;
-                break;
-            }
-        }
-        if (!hasEmptySlot) return false;
-
+        IProducerBlock machine = machine(world, pos);
+        if (machine == null || MachineSlots.upgradeSlotFor(machine, upgrade) < 0) return false;
         UpgradeType type = getUpgradeType(upgrade);
-        int currentCount = 0;
-        for (int i = 0; i < count; i++) {
-            ItemStack installed = handler.getStackInSlot(start + i);
-            if (!installed.isEmpty() && getUpgradeType(installed) == type) {
-                currentCount++;
-            }
-        }
-
-        return currentCount < getUpgradeLimit(type);
+        return MachineSlots.upgrades(machine).stream().filter(installed -> getUpgradeType(installed) == type).count() < getUpgradeLimit(type);
     }
 
     @Override
@@ -220,54 +137,7 @@ public class UpgradeAPIImpl implements IUpgradeAPI {
         };
     }
 
-    /**
-     * Implementation of upgrade effects.
-     */
-    private static class UpgradeEffectImpl implements IUpgradeEffect {
-        private final double speedMultiplier;
-        private final double energyMultiplier;
-        private final long extraCapacity;
-        private final int extraOutputSlots;
-        private final boolean hasAutoEject;
-        private final boolean hasAutoImport;
-        private final boolean hasRedstoneControl;
-        private final int tierUpgrade;
-
-        public UpgradeEffectImpl(double speedMultiplier, double energyMultiplier, long extraCapacity,
-                                 int extraOutputSlots, boolean hasAutoEject, boolean hasAutoImport,
-                                 boolean hasRedstoneControl, int tierUpgrade) {
-            this.speedMultiplier = speedMultiplier;
-            this.energyMultiplier = energyMultiplier;
-            this.extraCapacity = extraCapacity;
-            this.extraOutputSlots = extraOutputSlots;
-            this.hasAutoEject = hasAutoEject;
-            this.hasAutoImport = hasAutoImport;
-            this.hasRedstoneControl = hasRedstoneControl;
-            this.tierUpgrade = tierUpgrade;
-        }
-
-        @Override
-        public double getSpeedMultiplier() { return speedMultiplier; }
-
-        @Override
-        public double getEnergyMultiplier() { return energyMultiplier; }
-
-        @Override
-        public long getExtraCapacity() { return extraCapacity; }
-
-        @Override
-        public int getExtraOutputSlots() { return extraOutputSlots; }
-
-        @Override
-        public boolean hasAutoEject() { return hasAutoEject; }
-
-        @Override
-        public boolean hasAutoImport() { return hasAutoImport; }
-
-        @Override
-        public boolean hasRedstoneControl() { return hasRedstoneControl; }
-
-        @Override
-        public int getTierUpgrade() { return tierUpgrade; }
-    }
+    private record Effect(double getSpeedMultiplier, double getEnergyMultiplier, long getExtraCapacity, int getExtraOutputSlots,
+                          boolean hasAutoEject, boolean hasAutoImport, boolean hasRedstoneControl, int getTierUpgrade)
+            implements IUpgradeEffect {}
 }

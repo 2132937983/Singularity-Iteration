@@ -115,18 +115,14 @@ public class SlotLayout implements ISlotLayout {
     // ISlotLayout API convenience methods
     @Override
     public int getCount(ISlotType type) {
-        if (type instanceof SlotType slotType) {
-            return getCount(slotType);
-        }
-        return 0;
+        SlotType own = SlotType.of(type);
+        return own == null ? 0 : getCount(own);
     }
 
     @Override
     public int[] getSlotsOfType(ISlotType type) {
-        if (type instanceof SlotType slotType) {
-            return getSlotsOfType(slotType);
-        }
-        return new int[0];
+        SlotType own = SlotType.of(type);
+        return own == null ? new int[0] : getSlotsOfType(own);
     }
 
     @Override

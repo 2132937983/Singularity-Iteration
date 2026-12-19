@@ -332,6 +332,7 @@ tasks.register('checkApiSelfContained') {
     }
 }
 tasks.named('check') { dependsOn 'checkApiSelfContained' }
+apply from: 'gradle/api-signatures.gradle'
 
 // Deliberately consume the JAR, not sourceSets.main/core.output. No common or optional APIs.
 dependencies {

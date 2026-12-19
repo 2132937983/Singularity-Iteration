@@ -6,7 +6,7 @@
 ./gradlew verifyAll
 ```
 
-它包含 `check`（架构检查 + JUnit）、`checkResourceText`、`docLint`、`checkGeneratedResources` 和全部 GameTest，大约 1 分钟。没有云端 CI。
+它包含 `check`（架构检查 + 公开接口签名检查 + JUnit）、`checkResourceText`、`docLint`、`checkGeneratedResources` 和全部 GameTest，大约 1 分钟。没有云端 CI。
 
 `checkGeneratedResources`（0.1.11.380）报错时，说明 `src/generated/resources` 过期了，通常是改了合成类配方，或者加了新方块、新物品。运行 `./gradlew runData`，看一下差异，再一起提交。生成器在 `common/datagen`；不要手改生成的文件。
 

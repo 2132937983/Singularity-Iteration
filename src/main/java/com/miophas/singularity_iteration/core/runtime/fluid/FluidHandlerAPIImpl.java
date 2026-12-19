@@ -1,133 +1,78 @@
 package com.miophas.singularity_iteration.core.runtime.fluid;
 
 import com.miophas.singularity_iteration.core.api.fluid.IFluidHandlerAPI;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
- * Implementation of the fluid handler API.
+ * Implementation of the fluid handler API, over the block capability without a side. It answers on the server only.
  */
 public class FluidHandlerAPIImpl implements IFluidHandlerAPI {
 
+    private record Tank(int getTankIndex, FluidStack getFluid, int getCapacity) implements IFluidTankInfo {
+        static Tank of(IFluidHandler tanks, int tank) { return new Tank(tank, tanks.getFluidInTank(tank).copy(), tanks.getTankCapacity(tank)); }
+        @Override public int getAmount() { return getFluid.getAmount(); }
+    }
+
+    private static @Nullable IFluidHandler at(Level world, BlockPos pos) {
+        return world.isClientSide ? null : world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
+    }
+
+    /** The tanks at {@code pos} when one of them has the number {@code tank}, else null. */
+    private static @Nullable IFluidHandler withTank(Level world, BlockPos pos, int tank) {
+        IFluidHandler tanks = at(world, pos);
+        return tanks != null && tank >= 0 && tank < tanks.getTanks() ? tanks : null;
+    }
+
     @Override
     public boolean hasFluidHandler(Level world, BlockPos pos) {
-        if (world.isClientSide) return false;
-        return world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null) != null;
-    }
-
-    @Override
-    public IFluidTankInfo getFluidTankInfo(Level world, BlockPos pos, int tank) {
-        if (world.isClientSide) return null;
-
-        IFluidHandler handler = world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
-        if (handler == null || tank < 0 || tank >= handler.getTanks()) {
-            return null;
-        }
-
-        return new FluidTankInfoImpl(tank, handler.getFluidInTank(tank), handler.getTankCapacity(tank));
-    }
-
-    @Override
-    public Collection<IFluidTankInfo> getAllFluidTanks(Level world, BlockPos pos) {
-        if (world.isClientSide) return Collections.emptyList();
-
-        IFluidHandler handler = world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
-        if (handler == null) return Collections.emptyList();
-
-        List<IFluidTankInfo> tanks = new ArrayList<>();
-        for (int i = 0; i < handler.getTanks(); i++) {
-            tanks.add(new FluidTankInfoImpl(i, handler.getFluidInTank(i), handler.getTankCapacity(i)));
-        }
-        return tanks;
+        return at(world, pos) != null;
     }
 
     @Override
     public int getTankCount(Level world, BlockPos pos) {
-        if (world.isClientSide) return 0;
-
-        IFluidHandler handler = world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
-        if (handler == null) return 0;
-        return handler.getTanks();
+        IFluidHandler tanks = at(world, pos);
+        return tanks == null ? 0 : tanks.getTanks();
     }
 
+    @Override
+    public @Nullable IFluidTankInfo getFluidTankInfo(Level world, BlockPos pos, int tank) {
+        IFluidHandler tanks = withTank(world, pos, tank);
+        return tanks == null ? null : Tank.of(tanks, tank);
+    }
+
+    @Override
+    public Collection<IFluidTankInfo> getAllFluidTanks(Level world, BlockPos pos) {
+        IFluidHandler tanks = at(world, pos);
+        return tanks == null ? List.of() : IntStream.range(0, tanks.getTanks()).<IFluidTankInfo>mapToObj(tank -> Tank.of(tanks, tank)).toList();
+    }
+
+    /** {@code IFluidHandler.fill} names no tank: the block puts the fluid where it belongs; {@code tank} only has to accept it. */
     @Override
     public int fillFluid(Level world, BlockPos pos, int tank, FluidStack fluid, boolean simulate) {
-        if (world.isClientSide) return 0;
-
-        IFluidHandler handler = world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
-        if (handler == null) return 0;
-        if (tank < 0 || tank >= handler.getTanks()) return 0;
-
-        // Check if the given tank can accept this fluid
-        if (!handler.isFluidValid(tank, fluid)) {
-            return 0;
-        }
-
-        // Note: the NeoForge IFluidHandler.fill() has no tank index parameter.
-        // It sends the fluid to the first tank that accepts it.
-        // This method cannot force the fill into a specific tank index.
-        // For exact control of the target tank, use the NeoForge IFluidHandler capability directly
-        // and write your own fill logic.
-        return handler.fill(fluid, simulate ? IFluidHandler.FluidAction.SIMULATE : IFluidHandler.FluidAction.EXECUTE);
+        IFluidHandler tanks = withTank(world, pos, tank);
+        return tanks == null || fluid.isEmpty() || !tanks.isFluidValid(tank, fluid) ? 0 : tanks.fill(fluid, action(simulate));
     }
 
+    /** 0.1.11.423: a tank number that does not exist, or an amount of 0 or less, drains nothing (the first one could crash). */
     @Override
     public FluidStack drainFluid(Level world, BlockPos pos, int tank, int maxDrain, boolean simulate) {
-        if (world.isClientSide) return FluidStack.EMPTY;
-
-        IFluidHandler handler = world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
-        if (handler == null) return FluidStack.EMPTY;
-
-        FluidStack fluidInTank = handler.getFluidInTank(tank);
-        if (fluidInTank.isEmpty()) return FluidStack.EMPTY;
-
-        FluidStack toDrain = fluidInTank.copy();
-        toDrain.setAmount(Math.min(maxDrain, fluidInTank.getAmount()));
-
-        return handler.drain(toDrain, simulate ? IFluidHandler.FluidAction.SIMULATE : IFluidHandler.FluidAction.EXECUTE);
+        IFluidHandler tanks = withTank(world, pos, tank);
+        if (tanks == null || maxDrain <= 0 || tanks.getFluidInTank(tank).isEmpty()) return FluidStack.EMPTY;
+        FluidStack held = tanks.getFluidInTank(tank);
+        return tanks.drain(held.copyWithAmount(Math.min(maxDrain, held.getAmount())), action(simulate));
     }
 
-    /**
-     * Implementation of the fluid tank information.
-     */
-    private static class FluidTankInfoImpl implements IFluidTankInfo {
-        private final int tankIndex;
-        private final FluidStack fluid;
-        private final int capacity;
-
-        public FluidTankInfoImpl(int tankIndex, FluidStack fluid, int capacity) {
-            this.tankIndex = tankIndex;
-            this.fluid = fluid.copy();
-            this.capacity = capacity;
-        }
-
-        @Override
-        public int getTankIndex() {
-            return tankIndex;
-        }
-
-        @Override
-        public FluidStack getFluid() {
-            return fluid;
-        }
-
-        @Override
-        public int getAmount() {
-            return fluid.getAmount();
-        }
-
-        @Override
-        public int getCapacity() {
-            return capacity;
-        }
+    private static FluidAction action(boolean simulate) {
+        return simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
     }
 }

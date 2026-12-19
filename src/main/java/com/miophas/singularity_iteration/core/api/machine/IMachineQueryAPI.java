@@ -43,7 +43,7 @@ public interface IMachineQueryAPI {
      * Gets the work speed multiplier of the machine.
      *
      * @deprecated The upgrade plugin system controls the speed multiplier. Use
-     * {@link IUpgradeStatsAPI#getEffectiveSpeedMultiplier} to get the correct value.
+     * {@link IUpgradeStatsAPI#getEffectiveProcessTimeMultiplier}; it is a time, so the speed is 1 divided by it.
      */
     @Deprecated(since = "0.1.7.14")
     double getSpeedMultiplier(Level world, BlockPos pos);

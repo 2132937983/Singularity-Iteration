@@ -19,17 +19,17 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  *
  * <p>Example:
  * <pre>{@code
- * CustomMachineBlock machine = builder
+ * IMachineDefinition machine = builder
  *     .setName("advanced_compressor")
  *     .setTranslationKey("block.mymod.advanced_compressor")
  *     .setEnergyCapacity(50000)
  *     .setEnergyPerTick(128)
  *     .setProcessTime(100)
  *     .addInputSlot(0, 64)
- *     .addOutputSlot(1, 64)
- *     .addBatterySlot(2)
- *     .addUpgradeSlots(3, 4)
- *     .setCableTier(ICableTier tier)
+ *     .addOutputSlot(0, 64)   // each kind of slot counts from 0
+ *     .addBatterySlot(0)
+ *     .addUpgradeSlots(0, 4)
+ *     .setCableTier(CableTier.LV)
  *     .setRecipeType(MioIcifAPI.instance().getRecipeAPI().getCompressorRecipeType())
  *     .setBlockProperties(BlockBehaviour.Properties.of().strength(3.5f))
  *     .onWorkStart((world, pos) -> {
@@ -150,8 +150,8 @@ public interface IElectricMachineBuilder {
     /**
      * Adds an input slot.
      *
-     * @param index the slot index
-     * @param maxStackSize the maximum stack size
+     * @param index the index among the input slots, from 0; the machine gets {@code index + 1} input slots or more
+     * @param maxStackSize not used: a slot takes a full stack
      * @return this builder
      */
     IElectricMachineBuilder addInputSlot(int index, int maxStackSize);
@@ -159,16 +159,16 @@ public interface IElectricMachineBuilder {
     /**
      * Adds an output slot.
      *
-     * @param index the slot index
-     * @param maxStackSize the maximum stack size
+     * @param index the index among the output slots, from 0; the machine gets {@code index + 1} output slots or more
+     * @param maxStackSize not used: a slot takes a full stack
      * @return this builder
      */
     IElectricMachineBuilder addOutputSlot(int index, int maxStackSize);
 
     /**
-     * Adds a battery slot.
+     * Adds the battery slot. It is always after the output slots.
      *
-     * @param index the slot index
+     * @param index not used
      * @return this builder
      */
     IElectricMachineBuilder addBatterySlot(int index);
@@ -176,7 +176,7 @@ public interface IElectricMachineBuilder {
     /**
      * Adds upgrade slots.
      *
-     * @param startIndex the index of the first slot
+     * @param startIndex not used: the upgrade slots are always the last ones
      * @param count the number of slots
      * @return this builder
      */
@@ -204,7 +204,7 @@ public interface IElectricMachineBuilder {
     IElectricMachineBuilder setSupportsFluids(boolean supportsFluids);
 
     /**
-     * Adds a fluid tank.
+     * Adds a fluid tank. All tanks of the machine get the largest capacity that you ask for.
      *
      * @param capacity the capacity, in mB
      * @return this builder
@@ -310,7 +310,7 @@ public interface IElectricMachineBuilder {
         void onWorkStart(Level world, BlockPos pos);
     }
 
-    /** Called when the machine completes one operation and makes {@code output}. */
+    /** Called when the machine completes one operation. {@code output} is always empty: your work handler makes the items after this. */
     @FunctionalInterface
     interface MachineWorkCompleteCallback {
         void onWorkComplete(Level world, BlockPos pos, ItemStack output);

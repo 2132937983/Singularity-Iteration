@@ -1,612 +1,228 @@
 package com.miophas.singularity_iteration.core.runtime.capability;
 
+import com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage;
+import com.miophas.singularity_iteration.core.api.heat.IHeatStorage;
+import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
-
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
-import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
 import com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor;
 import com.miophas.singularity_iteration.core.runtime.heat.HeatStorage;
-import java.util.EnumSet;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicLong;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Implementation of the mio_icif capability API.
+ * Implementation of the mio_icif capability API: factories, so that add-ons can create capabilities of their own.
  *
- * <p>Gives factory methods for all capability interfaces, so that addon mods can create custom capability implementations.
+ * <p>0.1.11.423: the EU, heat and kinetic storages share {@link Amount} (each had its own copy of it), and the capabilities
+ * that only hold values are records.
  */
 public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
 
-    /**
-     * Creates an EU energy storage implementation.
-     *
-     * @param capacity the energy capacity (EU)
-     * @param maxReceive the maximum receive rate (EU per operation)
-     * @param maxExtract the maximum extract rate (EU per operation)
-     * @param tier the cable tier
-     * @return the EU storage instance
-     */
     @Override
     public IEUStorage createEUStorage(long capacity, long maxReceive, long maxExtract, ICableTier tier) {
-        return new EUStorageImpl(capacity, maxReceive, maxExtract, tier);
+        return new EUStorage(capacity, maxReceive, maxExtract, tier, null, null);
     }
 
-    /**
-     * Creates an EU energy storage implementation with configurable sides.
-     *
-     * @param capacity the energy capacity (EU)
-     * @param maxReceive the maximum receive rate (EU per operation)
-     * @param maxExtract the maximum extract rate (EU per operation)
-     * @param tier the cable tier
-     * @param inputSides the sides that accept input (null or empty means all sides)
-     * @param outputSides the sides that allow output (null or empty means all sides)
-     * @return the EU storage instance
-     */
     @Override
-    public IEUStorage createEUStorage(long capacity, long maxReceive, long maxExtract, ICableTier tier,
-                                       Direction[] inputSides, Direction[] outputSides) {
-        return new EUStorageImpl(capacity, maxReceive, maxExtract, tier, inputSides, outputSides);
+    public IEUStorage createEUStorage(long capacity, long maxReceive, long maxExtract, ICableTier tier, Direction[] inputSides, Direction[] outputSides) {
+        return new EUStorage(capacity, maxReceive, maxExtract, tier, inputSides, outputSides);
     }
 
-    /**
-     * Creates a heat storage implementation.
-     *
-     * @param capacity the heat capacity
-     * @param maxOutput the maximum output rate
-     * @return the heat storage instance
-     */
     @Override
     public IHeatStorage createHeatStorage(long capacity, long maxOutput) {
-        return new HeatStorageImpl(capacity, maxOutput);
+        return new Heat(capacity, maxOutput, maxOutput, 20, 1000, 0.01f);
     }
 
     @Override
-    public IHeatStorage createHeatStorage(long capacity, long maxReceive, long maxExtract,
-                                           int baseTemp, int maxTemp, float lossFactor) {
-        return new HeatStorageImpl(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
+    public IHeatStorage createHeatStorage(long capacity, long maxReceive, long maxExtract, int baseTemp, int maxTemp, float lossFactor) {
+        return new Heat(capacity, maxReceive, maxExtract, baseTemp, maxTemp, lossFactor);
     }
 
-    /**
-     * Creates a kinetic storage implementation.
-     *
-     * @param capacity the kinetic capacity
-     * @param maxOutput the maximum output rate
-     * @return the kinetic storage instance
-     */
     @Override
     public IKineticStorage createKineticStorage(long capacity, long maxOutput) {
-        return new KineticStorageImpl(capacity, maxOutput);
+        return new Kinetic(capacity, maxOutput, maxOutput, 10000, 0.005f);
     }
 
     @Override
-    public IKineticStorage createKineticStorage(long capacity, long maxReceive, long maxExtract,
-                                                 int maxRPM, float frictionFactor) {
-        return new KineticStorageImpl(capacity, maxReceive, maxExtract, maxRPM, frictionFactor);
+    public IKineticStorage createKineticStorage(long capacity, long maxReceive, long maxExtract, int maxRPM, float frictionFactor) {
+        return new Kinetic(capacity, maxReceive, maxExtract, maxRPM, frictionFactor);
     }
 
-    /**
-     * Creates an electric item implementation.
-     *
-     * @param maxCharge the maximum charge (EU)
-     * @param transferLimit the transfer limit (EU per operation)
-     * @param tier the tier
-     * @param canProvide true if the item can supply energy
-     * @return the electric item instance
-     */
     @Override
     public ICapabilityElectricItem createElectricItem(long maxCharge, long transferLimit, int tier, boolean canProvide) {
-        return new ElectricItemImpl(maxCharge, transferLimit, tier, canProvide);
-    }
-
-    /**
-     * Creates an upgrade item implementation.
-     *
-     * @param type the upgrade type
-     * @param speedMultiplier the speed multiplier
-     * @param energyMultiplier the energy multiplier
-     * @param extraStorage the additional storage
-     * @param autoEject the automatic eject flag
-     * @param autoImport the automatic import flag
-     * @param tierUpgrade the tier increase
-     * @return the upgrade item instance
-     */
-    @Override
-    public IUpgradeItem createUpgradeItem(String type, double speedMultiplier, double energyMultiplier,
-                                           int extraStorage, boolean autoEject, boolean autoImport, int tierUpgrade) {
-        return new UpgradeItemImpl(type, speedMultiplier, energyMultiplier, extraStorage, autoEject, autoImport, tierUpgrade);
-    }
-
-    // ========== Additional factory methods ==========
-
-    @Override
-    public ITransformerCapability createTransformer(boolean isStepUp, ICableTier lowTier, ICableTier highTier) {
-        return new TransformerImpl(isStepUp, lowTier, highTier);
+        return new ElectricItem(maxCharge, transferLimit, tier, canProvide);
     }
 
     @Override
-    public IPipeCapability createPipe(IPipeCapability.PipeType pipeType, int transferRate) {
-        return new PipeImpl(pipeType, transferRate);
+    public IUpgradeItem createUpgradeItem(String type, double speedMultiplier, double energyMultiplier,
+                                          int extraStorage, boolean autoEject, boolean autoImport, int tierUpgrade) {
+        return new Upgrade(type, speedMultiplier, energyMultiplier, extraStorage, autoEject, autoImport, tierUpgrade);
     }
+
+    @Override public ITransformerCapability createTransformer(boolean isStepUp, ICableTier lowTier, ICableTier highTier) { return new Transformer(isStepUp, lowTier, highTier); }
+    @Override public IPipeCapability createPipe(IPipeCapability.PipeType pipeType, int transferRate) { return new Pipe(pipeType, transferRate); }
+    @Override public IWeaponCapability createWeapon(float damage, float range, long energyPerShot, boolean isRanged) { return new Weapon(damage, range, energyPerShot, isRanged); }
+    @Override public ISolarHelmetCapability createSolarHelmet(long generationRate, boolean requiresSky, boolean isDayOnly) { return new SolarHelmet(generationRate, requiresSky, isDayOnly); }
+    @Override public IJetpackCapability createJetpack(float thrust, long energyPerTickFlying) { return new Jetpack(thrust, energyPerTickFlying); }
+    @Override public IFluidCellCapability createFluidCell(int capacity) { return new FluidCell(capacity); }
 
     @Override
     public IEnergyConverterCapability createEnergyConverter(IEnergyConverterCapability.EnergyType inputType, IEnergyConverterCapability.EnergyType outputType, double conversionRatio) {
-        return new EnergyConverterImpl(inputType, outputType, conversionRatio);
+        return new EnergyConverter(inputType, outputType, conversionRatio);
     }
 
-    @Override
-    public IWeaponCapability createWeapon(float damage, float range, long energyPerShot, boolean isRanged) {
-        return new WeaponImpl(damage, range, energyPerShot, isRanged);
+    @Override public IHeatStorage adaptHeatStorage(Object blockEntity) { return HeatCapabilityAdapter.wrap(blockEntity); }
+    @Override public IKineticStorage adaptKineticStorage(Object blockEntity) { return KineticCapabilityAdapter.wrap(blockEntity); }
+
+    private static void check(boolean valid, String message) {
+        if (!valid) throw new IllegalArgumentException(message);
     }
 
-    @Override
-    public ISolarHelmetCapability createSolarHelmet(long generationRate, boolean requiresSky, boolean isDayOnly) {
-        return new SolarHelmetImpl(generationRate, requiresSky, isDayOnly);
-    }
+    // ==================== Storages ====================
 
-    @Override
-    public IJetpackCapability createJetpack(float thrust, long energyPerTickFlying) {
-        return new JetpackImpl(thrust, energyPerTickFlying);
-    }
-
-    @Override
-    public IFluidCellCapability createFluidCell(int capacity) {
-        return new FluidCellImpl(capacity);
-    }
-
-    @Override
-    public IHeatStorage adaptHeatStorage(Object blockEntity) {
-        if (blockEntity == null) return null;
-        return HeatCapabilityAdapter.wrap(blockEntity);
-    }
-
-    @Override
-    public IKineticStorage adaptKineticStorage(Object blockEntity) {
-        if (blockEntity == null) return null;
-        return KineticCapabilityAdapter.wrap(blockEntity);
-    }
-
-    // ========== EU storage implementation ==========
-
-    private static class EUStorageImpl implements IEUStorage {
-        private static final int MAX_CAS_RETRIES = 16;
-        private final AtomicLong stored = new AtomicLong();
-        private final long capacity;
-        private final long maxReceive;
-        private final long maxExtract;
-        private final ICableTier tier;
-        private final Direction[] inputSides;
-        private final Direction[] outputSides;
-
-        public EUStorageImpl(long capacity, long maxReceive, long maxExtract, ICableTier tier) {
-            this(capacity, maxReceive, maxExtract, tier, null, null);
-        }
-
-        public EUStorageImpl(long capacity, long maxReceive, long maxExtract, ICableTier tier,
-                             Direction[] inputSides, Direction[] outputSides) {
-            if (capacity <= 0) throw new IllegalArgumentException("capacity must be positive");
-            if (maxReceive < 0) throw new IllegalArgumentException("maxReceive cannot be negative");
-            if (maxExtract < 0) throw new IllegalArgumentException("maxExtract cannot be negative");
-            if (tier == null) throw new IllegalArgumentException("tier cannot be null");
-
-            this.capacity = capacity;
-            this.maxReceive = maxReceive;
-            this.maxExtract = maxExtract;
-            this.tier = tier;
-            this.inputSides = inputSides;
-            this.outputSides = outputSides;
-        }
-
-        @Override
-        public long getStored() {
-            return stored.get();
-        }
-
-        @Override
-        public long getCapacity() {
-            return capacity;
-        }
-
-        @Override
-        public long receiveEnergy(long maxReceive, boolean simulate) {
-            if (maxReceive <= 0) return 0;
-            long maxAllowed = Math.min(this.maxReceive, maxReceive);
-            for (int i = 0; i < MAX_CAS_RETRIES; i++) {
-                long current = stored.get();
-                long canReceive = Math.min(maxAllowed, capacity - current);
-                if (canReceive <= 0) return 0;
-                if (simulate) return canReceive;
-                if (stored.compareAndSet(current, current + canReceive)) return canReceive;
-            }
-            synchronized (this) {
-                long current = stored.get();
-                long canReceive = Math.min(maxAllowed, capacity - current);
-                if (canReceive <= 0) return 0;
-                if (!simulate) stored.set(current + canReceive);
-                return canReceive;
-            }
-        }
-
-        @Override
-        public long extractEnergy(long maxExtract, boolean simulate) {
-            if (maxExtract <= 0) return 0;
-            long maxAllowed = Math.min(this.maxExtract, maxExtract);
-            for (int i = 0; i < MAX_CAS_RETRIES; i++) {
-                long current = stored.get();
-                long canExtract = Math.min(maxAllowed, current);
-                if (canExtract <= 0) return 0;
-                if (simulate) return canExtract;
-                if (stored.compareAndSet(current, current - canExtract)) return canExtract;
-            }
-            synchronized (this) {
-                long current = stored.get();
-                long canExtract = Math.min(maxAllowed, current);
-                if (canExtract <= 0) return 0;
-                if (!simulate) stored.set(current - canExtract);
-                return canExtract;
-            }
-        }
-
-        @Override
-        public long getMaxReceive() {
-            return maxReceive;
-        }
-
-        @Override
-        public long getMaxExtract() {
-            return maxExtract;
-        }
-
-        @Override
-        public ICableTier getTier() {
-            return tier;
-        }
-
-        @Override
-        public boolean canReceiveFrom(Direction direction) {
-            if (inputSides == null || inputSides.length == 0) return true;
-            for (Direction side : inputSides) {
-                if (side == direction) return true;
-            }
-            return false;
-        }
-
-        @Override
-        public boolean canExtractTo(Direction direction) {
-            if (outputSides == null || outputSides.length == 0) return true;
-            for (Direction side : outputSides) {
-                if (side == direction) return true;
-            }
-            return false;
-        }
-
-        /**
-         * Sets the stored energy directly (for internal machine logic). The value is clamped to 0..capacity.
-         */
-        @Override
-        public void setStored(long amount) {
-            this.stored.set(Math.max(0, Math.min(amount, capacity)));
-        }
-
-        @Override
-        public void setCapacity(long capacity) {
-            // Changing the capacity at runtime is not supported
-            throw new UnsupportedOperationException("setCapacity not supported");
-        }
-    }
-
-    // ========== Heat storage implementation ==========
-
-    private static class HeatStorageImpl implements IHeatStorage {
-        private static final int MAX_CAS_RETRIES = 16;
+    /**
+     * An amount from 0 to its capacity, with a limit for each move. Safe from several threads: each change is one
+     * compare-and-set. Before 0.1.11.423 it gave up after 16 tries and wrote the value over the others' changes.
+     */
+    private abstract static class Amount {
         private final AtomicLong stored = new AtomicLong();
         private volatile long capacity;
-        private final long maxReceive;
-        private final long maxExtract;
-        private final int baseTemp;
-        private final int maxTemp;
-        private final float lossFactor;
+        private final long maxReceive, maxExtract;
 
-        public HeatStorageImpl(long capacity, long maxOutput) {
-            this(capacity, maxOutput, maxOutput, 20, 1000, 0.01f);
-        }
-
-        public HeatStorageImpl(long capacity, long maxReceive, long maxExtract,
-                               int baseTemp, int maxTemp, float lossFactor) {
-            if (capacity <= 0) throw new IllegalArgumentException("capacity must be positive");
-            if (maxReceive < 0) throw new IllegalArgumentException("maxReceive cannot be negative");
-            if (maxExtract < 0) throw new IllegalArgumentException("maxExtract cannot be negative");
-
+        Amount(long capacity, long maxReceive, long maxExtract) {
+            check(maxReceive >= 0, "maxReceive cannot be negative");
+            check(maxExtract >= 0, "maxExtract cannot be negative");
             this.capacity = capacity;
             this.maxReceive = maxReceive;
             this.maxExtract = maxExtract;
+        }
+
+        final long stored() { return stored.get(); }
+        final long capacity() { return capacity; }
+        public long getMaxReceive() { return maxReceive; }
+        public long getMaxExtract() { return maxExtract; }
+
+        final long receive(long amount, boolean simulate) {
+            while (true) {
+                long now = stored.get(), moved = Math.min(capacity - now, Math.min(maxReceive, amount));
+                if (moved <= 0) return 0;
+                if (simulate || stored.compareAndSet(now, now + moved)) return moved;
+            }
+        }
+
+        final long extract(long amount, boolean simulate) {
+            while (true) {
+                long now = stored.get(), moved = Math.min(now, Math.min(maxExtract, amount));
+                if (moved <= 0) return 0;
+                if (simulate || stored.compareAndSet(now, now - moved)) return moved;
+            }
+        }
+
+        final void set(long amount) { stored.set(BoundedUnits.clamp(amount, capacity)); }
+
+        final void resize(long newCapacity) {
+            capacity = Math.max(0, newCapacity);
+            stored.updateAndGet(now -> BoundedUnits.clamp(now, capacity));
+        }
+    }
+
+    private static final class EUStorage extends Amount implements IEUStorage {
+        private final ICableTier tier;
+        private final Set<Direction> inputs, outputs;   // empty: every side
+
+        EUStorage(long capacity, long maxReceive, long maxExtract, ICableTier tier, Direction[] inputSides, Direction[] outputSides) {
+            super(capacity, maxReceive, maxExtract);
+            check(capacity > 0, "capacity must be positive");
+            check(tier != null, "tier cannot be null");
+            this.tier = tier;
+            inputs = sides(inputSides);
+            outputs = sides(outputSides);
+        }
+
+        private static Set<Direction> sides(Direction[] sides) {
+            return sides == null || sides.length == 0 ? EnumSet.noneOf(Direction.class) : EnumSet.copyOf(Arrays.asList(sides));
+        }
+
+        @Override public long getStored() { return stored(); }
+        @Override public long getCapacity() { return capacity(); }
+        @Override public long receiveEnergy(long amount, boolean simulate) { return receive(amount, simulate); }
+        @Override public long extractEnergy(long amount, boolean simulate) { return extract(amount, simulate); }
+        @Override public ICableTier getTier() { return tier; }
+        @Override public boolean canReceiveFrom(Direction side) { return inputs.isEmpty() || inputs.contains(side); }
+        @Override public boolean canExtractTo(Direction side) { return outputs.isEmpty() || outputs.contains(side); }
+        @Override public void setStored(long amount) { set(amount); }
+        @Override public void setCapacity(long capacity) { throw new UnsupportedOperationException("setCapacity not supported"); }
+    }
+
+    private static final class Heat extends Amount implements IHeatStorage {
+        private final int baseTemp, maxTemp;
+        private final float lossFactor;
+
+        Heat(long capacity, long maxReceive, long maxExtract, int baseTemp, int maxTemp, float lossFactor) {
+            super(capacity, maxReceive, maxExtract);
+            check(capacity > 0, "capacity must be positive");
             this.baseTemp = baseTemp;
             this.maxTemp = maxTemp;
             this.lossFactor = lossFactor;
         }
 
-        @Override
-        public long getHeatStored() {
-            return stored.get();
-        }
-
-        @Override
-        public long getMaxHeatStored() {
-            return capacity;
-        }
-
-        @Override
-        public long getMaxReceive() {
-            return maxReceive;
-        }
-
-        @Override
-        public long getMaxExtract() {
-            return maxExtract;
-        }
-
-        @Override
-        public long receiveHeat(long maxReceive, boolean simulate) {
-            if (maxReceive <= 0 || !canReceiveHeat()) return 0;
-            long maxAllowed = Math.min(this.maxReceive, maxReceive);
-            for (int i = 0; i < MAX_CAS_RETRIES; i++) {
-                long current = stored.get();
-                long canReceive = Math.min(maxAllowed, capacity - current);
-                if (canReceive <= 0) return 0;
-                if (simulate) return canReceive;
-                if (stored.compareAndSet(current, current + canReceive)) return canReceive;
-            }
-            synchronized (this) {
-                long current = stored.get();
-                long canReceive = Math.min(maxAllowed, capacity - current);
-                if (canReceive <= 0) return 0;
-                if (!simulate) stored.set(current + canReceive);
-                return canReceive;
-            }
-        }
-
-        @Override
-        public long extractHeat(long maxExtract, boolean simulate) {
-            if (maxExtract <= 0 || !canExtractHeat()) return 0;
-            long maxAllowed = Math.min(this.maxExtract, maxExtract);
-            for (int i = 0; i < MAX_CAS_RETRIES; i++) {
-                long current = stored.get();
-                long canExtract = Math.min(maxAllowed, current);
-                if (canExtract <= 0) return 0;
-                if (simulate) return canExtract;
-                if (stored.compareAndSet(current, current - canExtract)) return canExtract;
-            }
-            synchronized (this) {
-                long current = stored.get();
-                long canExtract = Math.min(maxAllowed, current);
-                if (canExtract <= 0) return 0;
-                if (!simulate) stored.set(current - canExtract);
-                return canExtract;
-            }
-        }
-
-        @Override
-        public boolean canExtractHeat() {
-            return maxExtract > 0 && stored.get() > 0;
-        }
-
-        @Override
-        public boolean canReceiveHeat() {
-            return maxReceive > 0 && stored.get() < capacity;
-        }
-
-        @Override
-        public int getTemperature() {
-            long cap = capacity;
-            if (cap == 0) return baseTemp;
-            long heatPercent = (stored.get() * 100) / cap;
-            return baseTemp + (int)((heatPercent * (maxTemp - baseTemp)) / 100);
-        }
-
-        @Override
-        public boolean isOverheated() {
-            return getTemperature() >= 800;
-        }
-
-        @Override
-        public long getHeatLossPerTick() {
-            int temp = getTemperature();
-            if (temp <= baseTemp) return 0;
-            return (long) ((temp - baseTemp) * lossFactor);
-        }
-
-        @Override
-        public void setHeat(long heat) {
-            long cap = capacity;
-            stored.set(Math.max(0, Math.min(cap, heat)));
-        }
-
-        @Override
-        public void setCapacity(long newCapacity) {
-            long cap = Math.max(0, newCapacity);
-            capacity = cap;
-            long current = stored.get();
-            if (current > cap) {
-                stored.set(cap);
-            }
-        }
+        @Override public long getHeatStored() { return stored(); }
+        @Override public long getMaxHeatStored() { return capacity(); }
+        @Override public long receiveHeat(long amount, boolean simulate) { return receive(amount, simulate); }
+        @Override public long extractHeat(long amount, boolean simulate) { return extract(amount, simulate); }
+        @Override public boolean canExtractHeat() { return getMaxExtract() > 0 && stored() > 0; }
+        @Override public boolean canReceiveHeat() { return getMaxReceive() > 0 && stored() < capacity(); }
+        @Override public int getTemperature() { return BoundedUnits.gauge(stored(), capacity(), baseTemp, maxTemp); }
+        @Override public boolean isOverheated() { return getTemperature() >= 800; }
+        @Override public long getHeatLossPerTick() { return (long) (Math.max(0, getTemperature() - baseTemp) * lossFactor); }
+        @Override public void setHeat(long heat) { set(heat); }
+        @Override public void setCapacity(long capacity) { resize(capacity); }
     }
 
-    // ========== Kinetic storage implementation ==========
-
-    private static class KineticStorageImpl implements IKineticStorage {
-        private static final int MAX_CAS_RETRIES = 16;
-        private final AtomicLong stored = new AtomicLong();
-        private final long capacity;
-        private final long maxReceiveRate;
-        private final long maxExtractRate;
+    private static final class Kinetic extends Amount implements IKineticStorage {
         private final int maxRPM;
         private final float frictionFactor;
 
-        public KineticStorageImpl(long capacity, long maxOutput) {
-            this(capacity, maxOutput, maxOutput, 10000, 0.005f);
-        }
-
-        public KineticStorageImpl(long capacity, long maxReceive, long maxExtract,
-                                   int maxRPM, float frictionFactor) {
-            if (capacity < 0) throw new IllegalArgumentException("capacity cannot be negative");
-            if (maxReceive < 0) throw new IllegalArgumentException("maxReceive cannot be negative");
-            if (maxExtract < 0) throw new IllegalArgumentException("maxExtract cannot be negative");
-
-            this.capacity = capacity;
-            this.maxReceiveRate = maxReceive;
-            this.maxExtractRate = maxExtract;
+        Kinetic(long capacity, long maxReceive, long maxExtract, int maxRPM, float frictionFactor) {
+            super(capacity, maxReceive, maxExtract);
+            check(capacity >= 0, "capacity cannot be negative");
             this.maxRPM = maxRPM;
             this.frictionFactor = frictionFactor;
         }
 
-        @Override
-        public long getKineticStored() {
-            return stored.get();
-        }
-
-        @Override
-        public long getMaxKineticStored() {
-            return capacity;
-        }
-
-        @Override
-        public long receiveKinetic(long maxReceive, boolean simulate) {
-            if (maxReceive <= 0 || !canReceiveKinetic()) return 0;
-            long maxAllowed = Math.min(this.maxReceiveRate, maxReceive);
-            for (int i = 0; i < MAX_CAS_RETRIES; i++) {
-                long current = stored.get();
-                long canReceive = Math.min(maxAllowed, capacity - current);
-                if (canReceive <= 0) return 0;
-                if (simulate) return canReceive;
-                if (stored.compareAndSet(current, current + canReceive)) return canReceive;
-            }
-            synchronized (this) {
-                long current = stored.get();
-                long canReceive = Math.min(maxAllowed, capacity - current);
-                if (canReceive <= 0) return 0;
-                if (!simulate) stored.set(current + canReceive);
-                return canReceive;
-            }
-        }
-
-        @Override
-        public long extractKinetic(long maxExtract, boolean simulate) {
-            if (maxExtract <= 0 || !canExtractKinetic()) return 0;
-            long maxAllowed = Math.min(this.maxExtractRate, maxExtract);
-            for (int i = 0; i < MAX_CAS_RETRIES; i++) {
-                long current = stored.get();
-                long canExtract = Math.min(maxAllowed, current);
-                if (canExtract <= 0) return 0;
-                if (simulate) return canExtract;
-                if (stored.compareAndSet(current, current - canExtract)) return canExtract;
-            }
-            synchronized (this) {
-                long current = stored.get();
-                long canExtract = Math.min(maxAllowed, current);
-                if (canExtract <= 0) return 0;
-                if (!simulate) stored.set(current - canExtract);
-                return canExtract;
-            }
-        }
-
-        @Override
-        public boolean canExtractKinetic() {
-            return maxExtractRate > 0 && stored.get() > 0;
-        }
-
-        @Override
-        public boolean canReceiveKinetic() {
-            return maxReceiveRate > 0 && stored.get() < capacity;
-        }
-
-        @Override
-        public int getRPM() {
-            if (getMaxKineticStored() == 0) return 0;
-            long kineticPercent = (getKineticStored() * 100) / getMaxKineticStored();
-            return (int)((kineticPercent * maxRPM) / 100);
-        }
-
-        @Override
-        public boolean isOverspeed() {
-            return getRPM() >= (maxRPM * 80 / 100);
-        }
-
-        @Override
-        public long getKineticLossPerTick() {
-            long k = getKineticStored();
-            if (k <= 0) return 0;
-            long loss = (long)(k * frictionFactor);
-            if (loss < 1 && k > 0) loss = 1;
-            return loss;
-        }
-
-        @Override
-        public long getMaxReceive() {
-            return maxReceiveRate;
-        }
-
-        @Override
-        public long getMaxExtract() {
-            return maxExtractRate;
-        }
-
-        @Override
-        public void setKinetic(long kinetic) {
-            stored.set(Math.max(0, Math.min(capacity, kinetic)));
-        }
-
-        @Override
-        public void applyFrictionLoss() {
-            if (stored.get() > 0) {
-                long loss = (long)(stored.get() * frictionFactor);
-                if (loss < 1 && stored.get() > 0) loss = 1;
-                extractKinetic(loss, false);
-            }
-        }
+        @Override public long getKineticStored() { return stored(); }
+        @Override public long getMaxKineticStored() { return capacity(); }
+        @Override public long receiveKinetic(long amount, boolean simulate) { return receive(amount, simulate); }
+        @Override public long extractKinetic(long amount, boolean simulate) { return extract(amount, simulate); }
+        @Override public boolean canExtractKinetic() { return getMaxExtract() > 0 && stored() > 0; }
+        @Override public boolean canReceiveKinetic() { return getMaxReceive() > 0 && stored() < capacity(); }
+        @Override public int getRPM() { return BoundedUnits.gauge(stored(), capacity(), 0, maxRPM); }
+        @Override public boolean isOverspeed() { return getRPM() >= maxRPM * 80 / 100; }
+        @Override public long getKineticLossPerTick() { return stored() <= 0 ? 0 : Math.max(1, (long) (stored() * frictionFactor)); }
+        @Override public void setKinetic(long kinetic) { set(kinetic); }
+        @Override public void applyFrictionLoss() { extractKinetic(getKineticLossPerTick(), false); }
     }
 
-    // ========== Electric item implementation ==========
+    // ==================== Items ====================
 
-    private static class ElectricItemImpl implements ICapabilityElectricItem {
-        private final long maxCharge;
-        private final long transferLimit;
-        private final int tier;
-        private final boolean canProvide;
-
-        public ElectricItemImpl(long maxCharge, long transferLimit, int tier, boolean canProvide) {
-            if (maxCharge <= 0) throw new IllegalArgumentException("maxCharge must be positive");
-            if (transferLimit <= 0) throw new IllegalArgumentException("transferLimit must be positive");
-            if (tier < 0) throw new IllegalArgumentException("tier cannot be negative");
-
-            this.maxCharge = maxCharge;
-            this.transferLimit = transferLimit;
-            this.tier = tier;
-            this.canProvide = canProvide;
+    private record ElectricItem(long maxCharge, long transferLimit, int tier, boolean canProvide) implements ICapabilityElectricItem {
+        ElectricItem {
+            check(maxCharge > 0, "maxCharge must be positive");
+            check(transferLimit > 0, "transferLimit must be positive");
+            check(tier >= 0, "tier cannot be negative");
         }
 
-        @Override
-        public long getMaxCharge(ItemStack stack) {
-            return maxCharge;
-        }
-
-        @Override
-        public long getTransferLimit(ItemStack stack) {
-            return transferLimit;
-        }
-
-        @Override
-        public int getTier(ItemStack stack) {
-            return tier;
-        }
-
-        @Override
-        public boolean canProvideEnergy(ItemStack stack) {
-            return canProvide;
-        }
+        @Override public long getMaxCharge(ItemStack stack) { return maxCharge; }
+        @Override public long getTransferLimit(ItemStack stack) { return transferLimit; }
+        @Override public int getTier(ItemStack stack) { return tier; }
+        @Override public boolean canProvideEnergy(ItemStack stack) { return canProvide; }
 
         @Override
         public long charge(ItemStack stack, long amount, int tier, boolean ignoreTransferLimit, boolean simulate) {
@@ -614,7 +230,7 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
             // was inverted (a stronger charger was refused), and tiers do not gate charging in SI
             if (amount <= 0 || stack.isEmpty() || stack.getCount() != 1) return 0;
 
-            long currentCharge = getCharge(stack);
+            long currentCharge = BatteryBridge.getCharge(stack);
             long canCharge = Math.min(maxCharge - currentCharge, amount);
             if (!ignoreTransferLimit) {
                 canCharge = Math.min(canCharge, transferLimit);
@@ -622,7 +238,7 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
             if (canCharge <= 0) return 0;
 
             if (!simulate) {
-                setCharge(stack, currentCharge + canCharge);
+                BatteryBridge.setCharge(stack, currentCharge + canCharge, maxCharge);
             }
             return canCharge;
         }
@@ -632,7 +248,7 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
             if (amount <= 0 || stack.isEmpty() || stack.getCount() != 1) return 0;   // 0.1.11.194 (T1, I-06)
             if (!canProvide && externally) return 0;
 
-            long currentCharge = getCharge(stack);
+            long currentCharge = BatteryBridge.getCharge(stack);
             long canDischarge = Math.min(currentCharge, amount);
             if (!ignoreTransferLimit) {
                 canDischarge = Math.min(canDischarge, transferLimit);
@@ -640,7 +256,7 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
             if (canDischarge <= 0) return 0;
 
             if (!simulate) {
-                setCharge(stack, currentCharge - canDischarge);
+                BatteryBridge.setCharge(stack, currentCharge - canDischarge, maxCharge);
             }
             return canDischarge;
         }
@@ -648,241 +264,74 @@ public class MioIcifCapabilitiesImpl implements IMioIcifCapabilities {
         /**
          * Gets the current charge of the item.
          */
-        private long getCharge(ItemStack stack) {
-            return BatteryBridge.getCharge(stack);
-        }
+    }
 
-        /**
-         * Sets the charge of the item.
-         */
-        private void setCharge(ItemStack stack, long charge) {
-            BatteryBridge.setCharge(stack, charge, maxCharge);
+    private record Upgrade(String getUpgradeType, double getSpeedMultiplier, double getEnergyMultiplier, int getExtraEnergyStorage,
+                           boolean hasAutoEject, boolean hasAutoImport, int getTierUpgrade) implements IUpgradeItem {
+        Upgrade {
+            check(getUpgradeType != null && !getUpgradeType.isEmpty(), "type cannot be null or empty");
+            check(getSpeedMultiplier >= 0, "speedMultiplier cannot be negative");
+            check(getEnergyMultiplier >= 0, "energyMultiplier cannot be negative");
+            check(getExtraEnergyStorage >= 0, "extraEnergyStorage cannot be negative");
+            check(getTierUpgrade >= 0, "tierUpgrade cannot be negative");
         }
     }
 
-    // ========== Upgrade item implementation ==========
+    private record Weapon(float getDamage, float getRange, long getEnergyPerShot, boolean isRanged) implements IWeaponCapability {}
+    private record SolarHelmet(long getGenerationRate, boolean requiresSky, boolean isDayOnly) implements ISolarHelmetCapability {}
 
-    private static class UpgradeItemImpl implements IUpgradeItem {
-        private final String type;
-        private final double speedMultiplier;
-        private final double energyMultiplier;
-        private final int extraEnergyStorage;
-        private final boolean autoEject;
-        private final boolean autoImport;
-        private final int tierUpgrade;
-
-        public UpgradeItemImpl(String type, double speedMultiplier, double energyMultiplier,
-                               int extraEnergyStorage, boolean autoEject, boolean autoImport, int tierUpgrade) {
-            if (type == null || type.isEmpty()) throw new IllegalArgumentException("type cannot be null or empty");
-            if (speedMultiplier < 0) throw new IllegalArgumentException("speedMultiplier cannot be negative");
-            if (energyMultiplier < 0) throw new IllegalArgumentException("energyMultiplier cannot be negative");
-            if (extraEnergyStorage < 0) throw new IllegalArgumentException("extraEnergyStorage cannot be negative");
-            if (tierUpgrade < 0) throw new IllegalArgumentException("tierUpgrade cannot be negative");
-
-            this.type = type;
-            this.speedMultiplier = speedMultiplier;
-            this.energyMultiplier = energyMultiplier;
-            this.extraEnergyStorage = extraEnergyStorage;
-            this.autoEject = autoEject;
-            this.autoImport = autoImport;
-            this.tierUpgrade = tierUpgrade;
-        }
-
-        @Override
-        public String getUpgradeType() {
-            return type;
-        }
-
-        @Override
-        public double getSpeedMultiplier() {
-            return speedMultiplier;
-        }
-
-        @Override
-        public double getEnergyMultiplier() {
-            return energyMultiplier;
-        }
-
-        @Override
-        public int getExtraEnergyStorage() {
-            return extraEnergyStorage;
-        }
-
-        @Override
-        public boolean hasAutoEject() {
-            return autoEject;
-        }
-
-        @Override
-        public boolean hasAutoImport() {
-            return autoImport;
-        }
-
-        @Override
-        public int getTierUpgrade() {
-            return tierUpgrade;
-        }
-    }
-
-    // ========== Transformer implementation ==========
-
-    private static class TransformerImpl implements ITransformerCapability {
-        private final boolean stepUp;
-        private final ICableTier lowTier;
-        private final ICableTier highTier;
-
-        TransformerImpl(boolean stepUp, ICableTier lowTier, ICableTier highTier) {
-            this.stepUp = stepUp;
-            this.lowTier = lowTier;
-            this.highTier = highTier;
-        }
-
-        @Override public boolean isStepUp() { return stepUp; }
-        @Override public ICableTier getLowTier() { return lowTier; }
-        @Override public ICableTier getHighTier() { return highTier; }
-        @Override public ICableTier getInputTier() { return stepUp ? lowTier : highTier; }
-        @Override public ICableTier getOutputTier() { return stepUp ? highTier : lowTier; }
-        @Override public long getBufferAmount() { return 0; }
-        @Override public long getBufferCapacity() { return lowTier.getPowerRating() * 10; }
-    }
-
-    // ========== Pipe implementation ==========
-
-    private static class PipeImpl implements IPipeCapability {
-        private final PipeType pipeType;
-        private final int transferRate;
-        private final Set<Direction> connections = EnumSet.allOf(Direction.class);
-        private final Set<Direction> extracting = EnumSet.noneOf(Direction.class);
-
-        PipeImpl(PipeType pipeType, int transferRate) {
-            this.pipeType = pipeType;
-            this.transferRate = transferRate;
-        }
-
-        @Override public PipeType getPipeType() { return pipeType; }
-        @Override public Set<Direction> getConnections() { return Set.copyOf(connections); }
-        @Override public boolean isExtracting(Direction side) { return extracting.contains(side); }
-        @Override public int getTransferRate() { return transferRate; }
-    }
-
-    // ========== Energy converter implementation ==========
-
-    private static class EnergyConverterImpl implements IEnergyConverterCapability {
-        private final EnergyType inputType;
-        private final EnergyType outputType;
-        private final double conversionRatio;
-
-        EnergyConverterImpl(EnergyType inputType, EnergyType outputType, double conversionRatio) {
-            this.inputType = inputType;
-            this.outputType = outputType;
-            this.conversionRatio = conversionRatio;
-        }
-
-        @Override public EnergyType getInputType() { return inputType; }
-        @Override public EnergyType getOutputType() { return outputType; }
-        @Override public double getConversionRatio() { return conversionRatio; }
-        @Override public ICableTier getInputCableTier() { return IEnergyConductor.LV_TIER; }
-        @Override public ICableTier getOutputCableTier() { return IEnergyConductor.LV_TIER; }
-        @Override public long getBufferAmount() { return 0; }
-        @Override public long getBufferCapacity() { return 0; }
-    }
-
-    // ========== Weapon implementation ==========
-
-    private static class WeaponImpl implements IWeaponCapability {
-        private final float damage;
-        private final float range;
-        private final long energyPerShot;
-        private final boolean isRanged;
-
-        WeaponImpl(float damage, float range, long energyPerShot, boolean isRanged) {
-            this.damage = damage;
-            this.range = range;
-            this.energyPerShot = energyPerShot;
-            this.isRanged = isRanged;
-        }
-
-        @Override public float getDamage() { return damage; }
-        @Override public float getRange() { return range; }
-        @Override public long getEnergyPerShot() { return energyPerShot; }
-        @Override public boolean isRanged() { return isRanged; }
-    }
-
-    // ========== Solar helmet implementation ==========
-
-    private static class SolarHelmetImpl implements ISolarHelmetCapability {
-        private final long generationRate;
-        private final boolean requiresSky;
-        private final boolean isDayOnly;
-
-        SolarHelmetImpl(long generationRate, boolean requiresSky, boolean isDayOnly) {
-            this.generationRate = generationRate;
-            this.requiresSky = requiresSky;
-            this.isDayOnly = isDayOnly;
-        }
-
-        @Override public long getGenerationRate() { return generationRate; }
-        @Override public boolean requiresSky() { return requiresSky; }
-        @Override public boolean isDayOnly() { return isDayOnly; }
-    }
-
-    // ========== Jetpack implementation ==========
-
-    private static class JetpackImpl implements IJetpackCapability {
-        private final float thrust;
-        private final long energyPerTickFlying;
-
-        JetpackImpl(float thrust, long energyPerTickFlying) {
-            this.thrust = thrust;
-            this.energyPerTickFlying = energyPerTickFlying;
-        }
-
-        @Override public float getThrust() { return thrust; }
-        @Override public long getEnergyPerTickFlying() { return energyPerTickFlying; }
+    private record Jetpack(float getThrust, long getEnergyPerTickFlying) implements IJetpackCapability {
         @Override public JetpackMode getMode() { return JetpackMode.OFF; }
     }
 
-    // ========== Fluid cell implementation ==========
-
-    private static class FluidCellImpl implements IFluidCellCapability {
+    /** 0.1.11.423: a fluid is its kind and its data; a potion-like fluid lost its data here and mixed with others of its kind. */
+    private static final class FluidCell implements IFluidCellCapability {
         private final int capacity;
         private FluidStack fluid = FluidStack.EMPTY;
 
-        FluidCellImpl(int capacity) {
-            this.capacity = capacity;
-        }
+        FluidCell(int capacity) { this.capacity = capacity; }
 
         @Override public int getCapacity() { return capacity; }
-        @Override public FluidStack getFluid() { return fluid; }
+        @Override public FluidStack getFluid() { return fluid.copy(); }
         @Override public boolean canHoldFluid(Fluid f) { return true; }
 
         @Override
-        public int fill(FluidStack fillStack, boolean simulate) {
-            if (fillStack.isEmpty() || !canHoldFluid(fillStack.getFluid())) return 0;
-            if (!fluid.isEmpty() && fluid.getFluid() != fillStack.getFluid()) return 0;
-            int space = capacity - fluid.getAmount();
-            int accepted = Math.min(space, fillStack.getAmount());
-            if (!simulate && accepted > 0) {
-                if (fluid.isEmpty()) {
-                    fluid = new FluidStack(fillStack.getFluid(), accepted);
-                } else {
-                    fluid.grow(accepted);
-                }
-            }
+        public int fill(FluidStack added, boolean simulate) {
+            if (added.isEmpty() || !fluid.isEmpty() && !FluidStack.isSameFluidSameComponents(fluid, added)) return 0;
+            int accepted = Math.max(0, Math.min(capacity - fluid.getAmount(), added.getAmount()));
+            if (!simulate && accepted > 0) fluid = added.copyWithAmount(fluid.getAmount() + accepted);
             return accepted;
         }
 
         @Override
-        public FluidStack drain(int drainAmount, boolean simulate) {
-            if (fluid.isEmpty() || drainAmount <= 0) return FluidStack.EMPTY;
-            int drained = Math.min(fluid.getAmount(), drainAmount);
-            FluidStack result = new FluidStack(fluid.getFluid(), drained);
-            if (!simulate) {
-                fluid.shrink(drained);
-                if (fluid.isEmpty()) fluid = FluidStack.EMPTY;
-            }
+        public FluidStack drain(int amount, boolean simulate) {
+            int drained = Math.min(fluid.getAmount(), amount);
+            if (drained <= 0) return FluidStack.EMPTY;
+            FluidStack result = fluid.copyWithAmount(drained);
+            if (!simulate) fluid = drained == fluid.getAmount() ? FluidStack.EMPTY : fluid.copyWithAmount(fluid.getAmount() - drained);
             return result;
         }
+    }
+
+    // ==================== Blocks ====================
+
+    private record Transformer(boolean isStepUp, ICableTier getLowTier, ICableTier getHighTier) implements ITransformerCapability {
+        @Override public ICableTier getInputTier() { return isStepUp ? getLowTier : getHighTier; }
+        @Override public ICableTier getOutputTier() { return isStepUp ? getHighTier : getLowTier; }
+        @Override public long getBufferAmount() { return 0; }
+        @Override public long getBufferCapacity() { return getLowTier.getPowerRating() * 10; }
+    }
+
+    private record Pipe(PipeType getPipeType, int getTransferRate) implements IPipeCapability {
+        @Override public Set<Direction> getConnections() { return Set.of(Direction.values()); }
+        @Override public boolean isExtracting(Direction side) { return false; }
+    }
+
+    private record EnergyConverter(EnergyType getInputType, EnergyType getOutputType, double getConversionRatio) implements IEnergyConverterCapability {
+        @Override public ICableTier getInputCableTier() { return IEnergyConductor.LV_TIER; }
+        @Override public ICableTier getOutputCableTier() { return IEnergyConductor.LV_TIER; }
+        @Override public long getBufferAmount() { return 0; }
+        @Override public long getBufferCapacity() { return 0; }
     }
 
     // ========== Heat storage adapter ==========

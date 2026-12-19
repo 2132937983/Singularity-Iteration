@@ -1,6 +1,8 @@
 package com.miophas.singularity_iteration.core.prefab.inventory;
 
 import com.miophas.singularity_iteration.core.api.machine.ISlotType;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Locale;
 
 public enum SlotType implements ISlotType {
@@ -32,6 +34,16 @@ public enum SlotType implements ISlotType {
     CUTTER_INPUT,   // Plate cutter input slot
     CUTTER_OUTPUT,  // Plate cutter output slot
     RTG_PELLET;      // Radioisotope pellet slot (for the RTG; holds one item only)
+
+    /**
+     * 0.1.11.423: the slot type that {@code type} names. An add-on asks with {@code IMachineAPI.SlotType}; a layout knew only
+     * this enum and answered that the machine has no such slot. Null when there is none of that name.
+     */
+    public static @Nullable SlotType of(@Nullable ISlotType type) {
+        if (type instanceof SlotType own) return own;
+        if (type != null) for (SlotType own : values()) if (own.getName().equals(type.getName())) return own;
+        return null;
+    }
 
     @Override
     public String getName() {

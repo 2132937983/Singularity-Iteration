@@ -43,7 +43,8 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
  * // Create the BlockEntityType during mod initialization
  * public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GenericMachineBlockEntity>> MY_MACHINE =
  *     BLOCK_ENTITIES.register("my_machine", () ->
- *         BlockEntityType.Builder.of(GenericMachineBlockEntity::new, ModBlocks.MY_MACHINE.get()).build(null));
+ *         BlockEntityType.Builder.of((pos, state) -> new GenericMachineBlockEntity(pos, state, MY_MACHINE.get()),
+ *             ModBlocks.MY_MACHINE.get()).build(null));
  *
  * // Use the API builder to create the machine definition
  * IMachineDefinition definition = MioIcifAPI.instance().getMachineBuilderAPI()
@@ -53,7 +54,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
  *     .setEnergyPerTick(32)
  *     .setProcessTime(200)
  *     .useStandardLayout(1, 1, true, 4)
- *     .setCableTier(ICableTier tier)
+ *     .setCableTier(CableTier.LV)
  *     .withEntityType(MY_MACHINE.get())
  *     .build();
  *
@@ -98,7 +99,8 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
      * <pre>{@code
      * public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GenericMachineBlockEntity>> MY_MACHINE =
      *     BLOCK_ENTITIES.register("my_machine", () ->
-     *         BlockEntityType.Builder.of(GenericMachineBlockEntity::new, ModBlocks.MY_MACHINE.get()).build(null));
+     *         BlockEntityType.Builder.of((pos, state) -> new GenericMachineBlockEntity(pos, state, MY_MACHINE.get()),
+ *             ModBlocks.MY_MACHINE.get()).build(null));
      * }</pre>
      */
     public GenericMachineBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {

@@ -14,17 +14,15 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  *
  * <p>Example:
  * <pre>{@code
- * CustomHeatMachine machine = builder
+ * IMachineDefinition machine = builder
  *     .setName("advanced_heat_exchanger")
- *     .setHeatCapacity(10000)
  *     .addInputSlot(0, 64)
- *     .addOutputSlot(1, 64)
+ *     .addOutputSlot(0, 64)   // each kind of slot counts from 0
  *     .setBlockProperties(BlockBehaviour.Properties.of().strength(3.0f))
  *     .build();
  * }</pre>
  *
- * <p>0.1.11.412: {@code setHeatOutput}, the two heat rates, {@code setRequiresFuel}, {@code setRequiresCooling}, {@code setCoolantType} and
- * {@code addFuelSlot} are accepted, but nothing reads them; each logs a warning once. Do this in your own block entity.
+ * <p>The deprecated settings are accepted, but nothing reads them; each logs a warning once (0.1.11.412). Do this in your own block entity.
  */
 public interface IHeatMachineBuilder {
 
@@ -40,49 +38,112 @@ public interface IHeatMachineBuilder {
 
     /**
      * Sets the heat capacity.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setHeatCapacity(long capacity);
 
     /**
      * Sets the heat output (HU/t).
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setHeatOutput(long heatOutput);
 
     /**
      * Sets the heat transfer rate.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setHeatTransferRate(long transferRate);
 
     /**
      * Sets the heat input rate.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setHeatInputRate(long inputRate);
 
     /**
      * Sets the operating temperature.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setOperatingTemperature(long temperature);
 
     /**
      * Sets the maximum temperature.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setMaxTemperature(long maxTemperature);
 
     // ========== Work configuration ==========
 
     /**
      * Sets if the machine needs fuel.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setRequiresFuel(boolean requiresFuel);
 
     /**
      * Sets if the machine needs fluid cooling.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setRequiresCooling(boolean requiresCooling);
 
     /**
      * Sets the coolant type.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder setCoolantType(String fluidId);
 
     // ========== Slot configuration ==========
@@ -91,6 +152,14 @@ public interface IHeatMachineBuilder {
 
     IHeatMachineBuilder addOutputSlot(int index, int maxStackSize);
 
+    /**
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
+     */
+    @Deprecated(since = "0.1.11.423")
     IHeatMachineBuilder addFuelSlot(int index);
 
     IHeatMachineBuilder addFluidTank(int capacity);

@@ -15,15 +15,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  *
  * <p>Example:
  * <pre>{@code
- * CustomKineticMachine machine = builder
+ * IMachineDefinition machine = builder
  *     .setName("advanced_kinetic_generator")
- *     .setKineticCapacity(10000)
- *     .addBatterySlot(1)
+ *     .addBatterySlot(0)
  *     .setBlockProperties(BlockBehaviour.Properties.of().strength(3.0f))
  *     .build();
  * }</pre>
  *
- * <p>0.1.11.412: {@code setKineticOutput}, the two kinetic rates and all rotor settings are accepted, but nothing reads them; each logs a warning once. Do this in your own block entity.
+ * <p>The deprecated settings are accepted, but nothing reads them; each logs a warning once (0.1.11.412). Do this in your own block entity.
  */
 public interface IKineticMachineBuilder {
 
@@ -39,43 +38,100 @@ public interface IKineticMachineBuilder {
 
     /**
      * Sets the kinetic capacity (KU).
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IKineticMachineBuilder setKineticCapacity(long capacity);
 
     /**
      * Sets the kinetic output (KU/t).
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IKineticMachineBuilder setKineticOutput(long kineticOutput);
 
     /**
      * Sets the kinetic transfer rate (KU/t).
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IKineticMachineBuilder setKineticTransferRate(long transferRate);
 
     /**
      * Sets the kinetic input rate (KU/t).
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IKineticMachineBuilder setKineticInputRate(long inputRate);
 
     // ========== Rotor configuration ==========
 
     /**
      * Sets whether the machine needs a rotor.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IKineticMachineBuilder setRequiresRotor(boolean requiresRotor);
 
     /**
      * Sets the rotor type.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IKineticMachineBuilder setRotorType(RotorType rotorType);
 
     /**
      * Sets the rotor wear rate.
+     *
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
      */
+    @Deprecated(since = "0.1.11.423")
     IKineticMachineBuilder setRotorWearRate(int wearRate);
 
     // ========== Slot configuration ==========
 
+    /**
+     * <p><b>EN:</b> No effect: nothing reads it. Do it in your own block entity.
+     * <p><b>ZH:</b> 没有作用：没有代码读它。请在你自己的方块实体里实现。
+     * <p><b>JA:</b> 効果なし：どこからも読まれない。自分のブロックエンティティで実装すること。
+     *
+     * @deprecated since 0.1.11.423, no effect. Do it in your own block entity.
+     */
+    @Deprecated(since = "0.1.11.423")
     IKineticMachineBuilder addRotorSlot(int index);
 
     IKineticMachineBuilder addBatterySlot(int index);

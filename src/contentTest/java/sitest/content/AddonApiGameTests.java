@@ -1,5 +1,14 @@
 package sitest.content;
 
+import com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor;
+import com.miophas.singularity_iteration.core.api.machine.IGeneratorQueryAPI;
+import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.api.machine.IRedstoneAPI;
 import com.miophas.singularity_iteration.core.api.machine.IProducerBlock;
@@ -184,6 +193,119 @@ public final class AddonApiGameTests {
         h.setBlock(machine.above(), Blocks.REDSTONE_BLOCK);
         h.assertFalse(redstone.isRedstoneAllowed(level, m), "a signal does not stop it");
         h.assertFalse(redstone.setRedstoneMode(level, m, IMachineAPI.RedstoneMode.REDSTONE_ON.getId()), "a macerator has no redstone mode to set");
+        h.succeed();
+    }
+
+    /** 0.1.11.423: every item and block is in one category, and the ones that a wrong name rule left out are in theirs. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void everythingHasOneCategory(GameTestHelper h) {
+        var registries = MioIcifAPI.instance().getRegistries();
+        Map<Object, Object> seen = new HashMap<>();
+        for (var category : IMioIcifRegistries.ItemCategory.values()) {
+            var items = registries.getItemsByCategory(category);
+            h.assertFalse(items.isEmpty(), "no item is " + category);
+            for (var item : items) h.assertTrue(seen.put(item, category) == null, item + " is twice in the lists");
+        }
+        h.assertTrue(seen.size() == registries.getAllItems().size(), seen.size() + " of " + registries.getAllItems().size() + " items");
+        seen.clear();
+        for (var category : IMioIcifRegistries.BlockCategory.values()) {
+            var blocks = registries.getBlocksByCategory(category);
+            h.assertFalse(blocks.isEmpty(), "no block is " + category);
+            for (var block : blocks) h.assertTrue(seen.put(block, category) == null, block + " is twice in the lists");
+        }
+        h.assertTrue(seen.size() == registries.getAllBlocks().size(), seen.size() + " of " + registries.getAllBlocks().size() + " blocks");
+        h.assertTrue(seen.get(block("producer/block_powder_elc")) == IMioIcifRegistries.BlockCategory.MACHINE
+            && seen.get(block("wiring/cable/block_tin_cable")) == IMioIcifRegistries.BlockCategory.CABLE
+            && seen.get(block("wiring/block_mfsu")) == IMioIcifRegistries.BlockCategory.STORAGE, "in the wrong list");
+        h.succeed();
+    }
+
+    /** 0.1.11.423: a machine says what it is (all of the mod's were CUSTOM), and a generator what it makes and burns. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void machinesSayWhatTheyAre(GameTestHelper h) {
+        var api = MioIcifAPI.instance().getMachineAPI();
+        var level = h.getLevel();
+        var types = Map.of("producer/block_powder_elc", IMachineAPI.MachineType.MACERATOR, "producer/block_centrifuge_elc", IMachineAPI.MachineType.THERMAL_CENTRIFUGE,
+            "producer/block_oil_refinery_elc", IMachineAPI.MachineType.PROCESSOR, "generator/block_thermal_generator", IMachineAPI.MachineType.GENERATOR,
+            "pipe/block_pipe_item", IMachineAPI.MachineType.PIPE, "wiring/block_mfsu", IMachineAPI.MachineType.CUSTOM);
+        BlockPos at = new BlockPos(1, 2, 1), abs = h.absolutePos(at);
+        types.forEach((id, type) -> {
+            h.setBlock(at, block(id));
+            var told = api.getMachineInfo(level, abs).orElseThrow().getMachineType();
+            h.assertTrue(told == type, id + " is " + told);
+            h.setBlock(at, Blocks.AIR);
+        });
+        h.assertTrue(api.getMachineInfo(level, abs).isEmpty(), "air is a machine");
+
+        h.setBlock(at, block("generator/block_thermal_generator"));
+        var generator = (AbstractGeneratorBlockEntity) h.getBlockEntity(at);
+        var fuel = (IGeneratorQueryAPI) api;
+        h.assertTrue(fuel.setGeneratorFuelSlot(level, abs, new ItemStack(Items.COAL, 40)), "no coal");
+        h.assertFalse(fuel.setGeneratorFuelSlot(level, abs, new ItemStack(Items.COAL, 40)), "80 coal in one slot");
+        h.assertTrue(generator.getItem(0).getCount() == 40, "a part of the refused stack went in: " + generator.getItem(0));
+        h.assertTrue(fuel.setGeneratorFuelSlot(level, abs, new ItemStack(Items.COAL, 24)) && generator.getItem(0).getCount() == 64, "24 more");
+        var info = api.getMachineInfo(level, abs).orElseThrow();
+        h.assertTrue(info.getEnergyPerTick() == 10 && info.getInputItem().is(Items.COAL), "makes " + info.getEnergyPerTick() + " from " + info.getInputItem());
+        h.assertTrue(((IRedstoneAPI) api).getRedstoneMode(level, abs.above()) == -1, "air has a redstone mode");
+        h.succeed();
+    }
+
+    /** 0.1.11.423: an upgrade goes in whole or stays with the caller. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void upgradesGoInWhole(GameTestHelper h) {
+        var api = MioIcifAPI.instance().getMachineAPI();
+        var upgrades = MioIcifAPI.instance().getUpgradeAPI();
+        BlockPos at = new BlockPos(1, 2, 1), abs = h.absolutePos(at);
+        h.setBlock(at, block("producer/block_powder_elc"));
+        var machine = (IProducerBlock) h.getBlockEntity(at);
+        var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "upgrade/overclocker_upgrade"));
+        int slots = machine.getUpgradeSlotCount();
+        for (int i = 0; i < slots; i++) h.assertTrue(upgrades.installUpgrade(h.getLevel(), abs, new ItemStack(item)), "upgrade " + i + " of " + slots);
+        var installed = api.getInstalledUpgrades(h.getLevel(), abs);
+        h.assertTrue(installed.size() == slots && installed.stream().allMatch(s -> s.getCount() == 1), "installed " + installed);
+        h.assertFalse(upgrades.canInstallUpgrade(h.getLevel(), abs, new ItemStack(item)) && !upgrades.installUpgrade(h.getLevel(), abs, new ItemStack(item)),
+            "promised a place that is not there");
+        h.assertFalse(api.installUpgrade(h.getLevel(), abs, new ItemStack(Items.STONE)), "a stone is no upgrade");
+        h.succeed();
+    }
+
+    /** 0.1.11.423: storages keep to their limits, and a fluid cell keeps the data of its fluid. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void capabilityFactories(GameTestHelper h) {
+        var api = MioIcifAPI.instance().getCapabilities();
+        var eu = api.createEUStorage(100, 30, 20, IEnergyConductor.LV_TIER, new Direction[] {Direction.UP}, null);
+        h.assertTrue(eu.receiveEnergy(50, true) == 30 && eu.getStored() == 0, "simulated");
+        for (int i = 0; i < 4; i++) eu.receiveEnergy(50, false);
+        h.assertTrue(eu.getStored() == 100 && eu.receiveEnergy(1, false) == 0 && eu.receiveEnergy(-5, false) == 0, "stored " + eu.getStored());
+        h.assertTrue(eu.extractEnergy(50, false) == 20 && eu.getStored() == 80, "stored " + eu.getStored());
+        h.assertTrue(eu.canReceiveFrom(Direction.UP) && !eu.canReceiveFrom(Direction.DOWN) && eu.canExtractTo(Direction.DOWN), "sides");
+        var heat = api.createHeatStorage(1000, 1000);
+        heat.receiveHeat(800, false);
+        h.assertTrue(heat.getTemperature() == 804 && heat.isOverheated() && heat.getHeatLossPerTick() == 7, heat.getTemperature() + " degrees, loses " + heat.getHeatLossPerTick());
+        var turning = api.createKineticStorage(1000, 500);
+        turning.receiveKinetic(1000, false);
+        h.assertTrue(turning.getKineticStored() == 500 && turning.getRPM() == 5000 && turning.getKineticLossPerTick() == 2, turning.getRPM() + " RPM");
+
+        var cell = api.createFluidCell(1000);
+        var named = new FluidStack(Fluids.WATER, 600);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("marked"));
+        h.assertTrue(cell.fill(named, false) == 600 && cell.fill(new FluidStack(Fluids.WATER, 100), false) == 0, "mixed two fluids");
+        cell.getFluid().setAmount(1);
+        h.assertTrue(cell.getFluid().getAmount() == 600, "changed from outside");
+        h.assertTrue(cell.fill(named, false) == 400 && cell.drain(250, false).has(DataComponents.CUSTOM_NAME) && cell.getFluid().getAmount() == 750, "lost its data");
+        h.succeed();
+    }
+
+    /** 0.1.11.423: a tank number that does not exist, or an amount under 1, drains nothing. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void drainingChecksTheTank(GameTestHelper h) {
+        var api = MioIcifAPI.instance().getFluidHandlerAPI();
+        BlockPos at = new BlockPos(1, 2, 1), abs = h.absolutePos(at);
+        h.setBlock(at, block("build/block_bronze_tank"));
+        h.assertTrue(api.fillFluid(h.getLevel(), abs, 0, new FluidStack(Fluids.WATER, 3000), false) == 3000, "not filled");
+        for (int tank : new int[] {-1, 99}) h.assertTrue(api.drainFluid(h.getLevel(), abs, tank, 1000, false).isEmpty(), "drained tank " + tank);
+        h.assertTrue(api.drainFluid(h.getLevel(), abs, 0, -5, false).isEmpty(), "drained -5");
+        h.assertTrue(api.drainFluid(h.getLevel(), abs, 0, 1000, false).getAmount() == 1000 && api.getFluidTankInfo(h.getLevel(), abs, 0).getAmount() == 2000, "1000 out of 3000");
         h.succeed();
     }
 }

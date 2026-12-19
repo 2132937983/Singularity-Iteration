@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.bootstrap;
 
+import com.google.common.base.Suppliers;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 
 import com.miophas.singularity_iteration.common.service.block.BlockAPIImpl;
@@ -62,7 +63,10 @@ import net.neoforged.fml.ModList;
  */
 public final class CommonApiServices {
 
-    public static void install() { ApiServices.install(INSTANCE); }
+    public static void install() {
+        ApiServices.install(INSTANCE);
+        MachineTypeTable.install();
+    }
 
     /** API 实例 */
     static final MioIcifAPI INSTANCE = new MioIcifAPIImpl();
@@ -94,27 +98,27 @@ public final class CommonApiServices {
         @Override public IMultiblockAccess getMultiblockAPI() { return multiblocks; }
 
 
-        // ========== API 实例（懒加载） ==========
-        private volatile IEnergyNetAPI energyNetAPI;
-        private volatile IFECompatAPI feCompatAPI;
-        private volatile IGeneratorAPI generatorAPI;
-        private volatile IItemAPI itemAPI;
-        private volatile IRecipeAPI recipeAPI;
-        private volatile IRecipeRegistrationAPI recipeRegistrationAPI;
-        private volatile IFluidAPI fluidAPI;
-        private volatile IFluidHandlerAPI fluidHandlerAPI;
-        private volatile ICropAPI cropAPI;
-        private volatile IBlockAPI blockAPI;
-        private volatile IHeatAPI heatAPI;
-        private volatile IKineticAPI kineticAPI;
-        private volatile IReactorAPI reactorAPI;
-        private volatile IUpgradeAPI upgradeAPI;
-        private volatile IWindAPI windAPI;
-        private volatile IRubberTreeAPI rubberTreeAPI;
-        private volatile IMachineAPI machineAPI;
-        private volatile IMachineBuilderAPI machineBuilderAPI;
-        private volatile IMioIcifRegistries registries;
-        private volatile IMioIcifCapabilities capabilities;
+        // ========== API 实例（第一次用到时才创建） ==========
+        private final Supplier<IEnergyNetAPI> energyNetAPI = Suppliers.memoize(EnergyNetAPIImpl::new);
+        private final Supplier<IFECompatAPI> feCompatAPI = Suppliers.memoize(FECompatAPIImpl::new);
+        private final Supplier<IGeneratorAPI> generatorAPI = Suppliers.memoize(GeneratorAPIImpl::new);
+        private final Supplier<IItemAPI> itemAPI = Suppliers.memoize(ItemAPIImpl::new);
+        private final Supplier<IRecipeAPI> recipeAPI = Suppliers.memoize(RecipeAPIImpl::new);
+        private final Supplier<IRecipeRegistrationAPI> recipeRegistrationAPI = Suppliers.memoize(RecipeRegistrationAPIImpl::new);
+        private final Supplier<IFluidAPI> fluidAPI = Suppliers.memoize(FluidAPIImpl::new);
+        private final Supplier<IFluidHandlerAPI> fluidHandlerAPI = Suppliers.memoize(FluidHandlerAPIImpl::new);
+        private final Supplier<ICropAPI> cropAPI = Suppliers.memoize(CropAPIImpl::new);
+        private final Supplier<IBlockAPI> blockAPI = Suppliers.memoize(BlockAPIImpl::new);
+        private final Supplier<IHeatAPI> heatAPI = Suppliers.memoize(HeatAPIImpl::new);
+        private final Supplier<IKineticAPI> kineticAPI = Suppliers.memoize(KineticAPIImpl::new);
+        private final Supplier<IReactorAPI> reactorAPI = Suppliers.memoize(ReactorAPIImpl::new);
+        private final Supplier<IUpgradeAPI> upgradeAPI = Suppliers.memoize(UpgradeAPIImpl::new);
+        private final Supplier<IWindAPI> windAPI = Suppliers.memoize(WindAPIImpl::new);
+        private final Supplier<IRubberTreeAPI> rubberTreeAPI = Suppliers.memoize(RubberTreeAPIImpl::new);
+        private final Supplier<IMachineAPI> machineAPI = Suppliers.memoize(MachineAPIImpl::new);
+        private final Supplier<IMachineBuilderAPI> machineBuilderAPI = Suppliers.memoize(MachineBuilderAPIImpl::new);
+        private final Supplier<IMioIcifRegistries> registries = Suppliers.memoize(MioIcifRegistriesImpl::new);
+        private final Supplier<IMioIcifCapabilities> capabilities = Suppliers.memoize(MioIcifCapabilitiesImpl::new);
 
         // ========== 版本信息 ==========
         private static volatile String VERSION = null;
@@ -143,125 +147,26 @@ public final class CommonApiServices {
 
         // ========== API 获取方法 ==========
 
-        @Override
-        public IEnergyNetAPI getEnergyNetAPI() {
-            if (energyNetAPI == null) synchronized (this) { if (energyNetAPI == null) energyNetAPI = new EnergyNetAPIImpl(); }
-            return energyNetAPI;
-        }
-
-        @Override
-        public IFECompatAPI getFECompatAPI() {
-            if (feCompatAPI == null) synchronized (this) { if (feCompatAPI == null) feCompatAPI = new FECompatAPIImpl(); }
-            return feCompatAPI;
-        }
-
-        @Override
-        public IGeneratorAPI getGeneratorAPI() {
-            if (generatorAPI == null) synchronized (this) { if (generatorAPI == null) generatorAPI = new GeneratorAPIImpl(); }
-            return generatorAPI;
-        }
-
-        @Override
-        public IItemAPI getItemAPI() {
-            if (itemAPI == null) synchronized (this) { if (itemAPI == null) itemAPI = new ItemAPIImpl(); }
-            return itemAPI;
-        }
-
-        @Override
-        public IRecipeAPI getRecipeAPI() {
-            if (recipeAPI == null) synchronized (this) { if (recipeAPI == null) recipeAPI = new RecipeAPIImpl(); }
-            return recipeAPI;
-        }
-
-        @Override
-        public IRecipeRegistrationAPI getRecipeRegistrationAPI() {
-            if (recipeRegistrationAPI == null) synchronized (this) { if (recipeRegistrationAPI == null) recipeRegistrationAPI = new RecipeRegistrationAPIImpl(); }
-            return recipeRegistrationAPI;
-        }
-
-        @Override
-        public IFluidAPI getFluidAPI() {
-            if (fluidAPI == null) synchronized (this) { if (fluidAPI == null) fluidAPI = new FluidAPIImpl(); }
-            return fluidAPI;
-        }
-
-        @Override
-        public IFluidHandlerAPI getFluidHandlerAPI() {
-            if (fluidHandlerAPI == null) synchronized (this) { if (fluidHandlerAPI == null) fluidHandlerAPI = new FluidHandlerAPIImpl(); }
-            return fluidHandlerAPI;
-        }
-
-        @Override
-        public ICropAPI getCropAPI() {
-            if (cropAPI == null) synchronized (this) { if (cropAPI == null) cropAPI = new CropAPIImpl(); }
-            return cropAPI;
-        }
-
-        @Override
-        public IBlockAPI getBlockAPI() {
-            if (blockAPI == null) synchronized (this) { if (blockAPI == null) blockAPI = new BlockAPIImpl(); }
-            return blockAPI;
-        }
-
-        @Override
-        public IHeatAPI getHeatAPI() {
-            if (heatAPI == null) synchronized (this) { if (heatAPI == null) heatAPI = new HeatAPIImpl(); }
-            return heatAPI;
-        }
-
-        @Override
-        public IKineticAPI getKineticAPI() {
-            if (kineticAPI == null) synchronized (this) { if (kineticAPI == null) kineticAPI = new KineticAPIImpl(); }
-            return kineticAPI;
-        }
-
-        @Override
-        public IReactorAPI getReactorAPI() {
-            if (reactorAPI == null) synchronized (this) { if (reactorAPI == null) reactorAPI = new ReactorAPIImpl(); }
-            return reactorAPI;
-        }
-
-        @Override
-        public IUpgradeAPI getUpgradeAPI() {
-            if (upgradeAPI == null) synchronized (this) { if (upgradeAPI == null) upgradeAPI = new UpgradeAPIImpl(); }
-            return upgradeAPI;
-        }
-
-        @Override
-        public IWindAPI getWindAPI() {
-            if (windAPI == null) synchronized (this) { if (windAPI == null) windAPI = new WindAPIImpl(); }
-            return windAPI;
-        }
-
-        @Override
-        public IRubberTreeAPI getRubberTreeAPI() {
-            if (rubberTreeAPI == null) synchronized (this) { if (rubberTreeAPI == null) rubberTreeAPI = new RubberTreeAPIImpl(); }
-            return rubberTreeAPI;
-        }
-
-        @Override
-        public IMachineAPI getMachineAPI() {
-            if (machineAPI == null) synchronized (this) { if (machineAPI == null) machineAPI = new MachineAPIImpl(); }
-            return machineAPI;
-        }
-
-        @Override
-        public IMachineBuilderAPI getMachineBuilderAPI() {
-            if (machineBuilderAPI == null) synchronized (this) { if (machineBuilderAPI == null) machineBuilderAPI = new MachineBuilderAPIImpl(); }
-            return machineBuilderAPI;
-        }
-
-        @Override
-        public IMioIcifRegistries getRegistries() {
-            if (registries == null) synchronized (this) { if (registries == null) registries = new MioIcifRegistriesImpl(); }
-            return registries;
-        }
-
-        @Override
-        public IMioIcifCapabilities getCapabilities() {
-            if (capabilities == null) synchronized (this) { if (capabilities == null) capabilities = new MioIcifCapabilitiesImpl(); }
-            return capabilities;
-        }
+        @Override public IEnergyNetAPI getEnergyNetAPI() { return energyNetAPI.get(); }
+        @Override public IFECompatAPI getFECompatAPI() { return feCompatAPI.get(); }
+        @Override public IGeneratorAPI getGeneratorAPI() { return generatorAPI.get(); }
+        @Override public IItemAPI getItemAPI() { return itemAPI.get(); }
+        @Override public IRecipeAPI getRecipeAPI() { return recipeAPI.get(); }
+        @Override public IRecipeRegistrationAPI getRecipeRegistrationAPI() { return recipeRegistrationAPI.get(); }
+        @Override public IFluidAPI getFluidAPI() { return fluidAPI.get(); }
+        @Override public IFluidHandlerAPI getFluidHandlerAPI() { return fluidHandlerAPI.get(); }
+        @Override public ICropAPI getCropAPI() { return cropAPI.get(); }
+        @Override public IBlockAPI getBlockAPI() { return blockAPI.get(); }
+        @Override public IHeatAPI getHeatAPI() { return heatAPI.get(); }
+        @Override public IKineticAPI getKineticAPI() { return kineticAPI.get(); }
+        @Override public IReactorAPI getReactorAPI() { return reactorAPI.get(); }
+        @Override public IUpgradeAPI getUpgradeAPI() { return upgradeAPI.get(); }
+        @Override public IWindAPI getWindAPI() { return windAPI.get(); }
+        @Override public IRubberTreeAPI getRubberTreeAPI() { return rubberTreeAPI.get(); }
+        @Override public IMachineAPI getMachineAPI() { return machineAPI.get(); }
+        @Override public IMachineBuilderAPI getMachineBuilderAPI() { return machineBuilderAPI.get(); }
+        @Override public IMioIcifRegistries getRegistries() { return registries.get(); }
+        @Override public IMioIcifCapabilities getCapabilities() { return capabilities.get(); }
 
         @Override
         public String getVersion() {

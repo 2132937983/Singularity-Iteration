@@ -18,7 +18,6 @@ public final class QuantumConfig {
     private static ModConfigSpec spec;
     /** Action switches by action id (blink, phase_shift, force_field, time_dilation, volley) and the capacitor. */
     private static final Map<String, ModConfigSpec.BooleanValue> ENABLED = new LinkedHashMap<>();
-    public static final String[] SWITCHES = {"blink", "phase_shift", "force_field", "time_dilation", "volley", "coherence_capacitor"};
 
     private static ModConfigSpec.BooleanValue phaseShockVsPlayers, fieldVsPlayers, dilationVsPlayers, volleyVsPlayers, realSlowMotion;
     private static ModConfigSpec.DoubleValue coherenceRegen, phaseShockDamage, dilationSlow, dilationProjectile, volleyDamage;
@@ -40,7 +39,8 @@ public final class QuantumConfig {
     public static void define(ModConfigSpec.Builder b) {
         b.comment("On/off switch of each quantum action and of the coherence capacitor. An action that is off does nothing (the unit stays installed;",
                 "a Mk.I deflector and behaviour predictor keep their passive effect).").translation("mio_icif.configuration.quantum.section.actions").push("actions");
-        for (String id : SWITCHES) ENABLED.put(id, b.translation("mio_icif.configuration.quantum.action." + id).define(id, true));
+        for (QuantumActions.Kind k : QuantumActions.Kind.VALUES) actionSwitch(b, k.id);
+        actionSwitch(b, "coherence_capacitor");
         b.pop();
 
         // 0.1.10.1 entanglement synergies
@@ -158,6 +158,10 @@ public final class QuantumConfig {
         realSlowTickRate = b.comment("Tick rate during the real slow motion (20 = normal speed).")
             .translation("mio_icif.configuration.quantum.slowmo_rate").defineInRange("realSlowMotionTickRate", 8, 2, 19);
         b.pop();
+    }
+
+    private static void actionSwitch(ModConfigSpec.Builder b, String id) {
+        ENABLED.put(id, b.translation("mio_icif.configuration.quantum.action." + id).define(id, true));
     }
 
     /** Called after the spec is built. */

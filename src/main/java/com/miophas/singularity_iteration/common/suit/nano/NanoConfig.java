@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.nano;
 
-import com.miophas.singularity_iteration.common.suit.NanoBurstDefaults;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.core.api.suit.SuitBurstSpec;
 import java.util.EnumMap;
@@ -27,18 +26,11 @@ public final class NanoConfig {
     private static ModConfigSpec.DoubleValue reserveRegen, heatDissipation, sprintBonus, hfAttackSpeed, hfArmorPen;
     private static ModConfigSpec.IntValue euPerReserve, overheatResume, capacitorBonus, empRadius, empStunTicks, camoMaxSeconds, dashDistance;
 
-    /** Unit ids of the switches, in the config order. */
-    private static final SuitModuleType[] UNITS = {SuitModuleType.MYOFIBER, SuitModuleType.THERMOREGULATOR,
-        SuitModuleType.EMP_EMITTER, SuitModuleType.OPTICAL_CAMO, SuitModuleType.TOXIN_FILTER, SuitModuleType.MICRO_CAPACITOR,
-        SuitModuleType.GECKO_SETAE, SuitModuleType.SHOCK_GEL, SuitModuleType.HEAT_SINK_FINS, SuitModuleType.THERMAL_CAMO,
-        SuitModuleType.JAMMER, SuitModuleType.RECON_CLOUD, SuitModuleType.KINETIC_MESH, SuitModuleType.SELF_REPAIR,
-        SuitModuleType.HYDROPHOBIC, SuitModuleType.KINETIC_GENERATOR, SuitModuleType.SOLAR_SKIN};
-
     /** Defines the section entries (called once while the common spec is built). */
     public static void define(ModConfigSpec.Builder b) {
         b.comment("On/off switch of each nano unit. A unit that is off does nothing (it stays installed).").translation("mio_icif.configuration.nano.section.units").push("units");
-        for (SuitModuleType type : UNITS) {
-            ENABLED.put(type, b.translation("mio_icif.configuration.nano.unit." + type.id()).define(type.id(), true));
+        for (SuitModuleType type : SuitModuleType.VALUES) {
+            if (type.nanoUnit()) ENABLED.put(type, b.translation("mio_icif.configuration.nano.unit." + type.id()).define(type.id(), true));
         }
         b.pop();
 
@@ -102,11 +94,7 @@ public final class NanoConfig {
         b.pop();
 
         b.comment("Burst costs: reserve points (per second for the camouflage), heat, cooldown ticks.").translation("mio_icif.configuration.nano.section.bursts").push("bursts");
-        burst(b, SuitModuleType.MYOFIBER, "kineticDash", NanoBurstDefaults.KINETIC_DASH);
-        burst(b, SuitModuleType.EMP_EMITTER, "emp", NanoBurstDefaults.EMP);
-        burst(b, SuitModuleType.OPTICAL_CAMO, "opticalCamo", NanoBurstDefaults.OPTICAL_CAMO);
-        burst(b, SuitModuleType.RECON_CLOUD, "reconCloud", NanoBurstDefaults.RECON_CLOUD);
-        burst(b, SuitModuleType.KINETIC_MESH, "kineticMesh", NanoBurstDefaults.KINETIC_MESH);
+        for (SuitModuleType type : SuitModuleType.VALUES) if (type.burst() != null) burst(b, type, type.burstName(), type.burst());
         b.pop();
     }
 

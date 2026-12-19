@@ -5,7 +5,6 @@ import com.miophas.singularity_iteration.core.api.suit.SuitClass;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -42,17 +41,17 @@ public final class WingmanModules {
 
     /** The profile of the armour pieces {@code armor} (any order; weapons and empty stacks are skipped). */
     public static Profile of(Iterable<ItemStack> armor) {
-        float health = 0, shield = 0;
+        Tally w = new Tally();
         boolean core = false;
         Map<SuitModuleType, Integer> tiers = new EnumMap<>(SuitModuleType.class);
         for (ItemStack piece : armor) {
             if (piece == null || piece.isEmpty() || !SuitModules.isSuitPiece(piece)) continue;
             SuitClass c = SuitModules.suitClass(piece);
-            if (c == SuitClass.QUANTUM) { health += QUANTUM_HP; shield += QUANTUM_SHIELD; }
-            else if (c == SuitClass.NANO) health += NANO_HP;
-            if (SuitModules.hasLivingLining(piece)) health += LINING_HP;
+            if (c == SuitClass.QUANTUM) { w.health += QUANTUM_HP; w.shield += QUANTUM_SHIELD; }
+            else if (c == SuitClass.NANO) w.health += NANO_HP;
+            if (SuitModules.hasLivingLining(piece)) w.health += LINING_HP;
             if (FrameCores.core(piece) != null) core = true;
-            for (SuitModuleType t : SuitModuleType.values()) {
+            for (SuitModuleType t : SuitModuleType.VALUES) {
                 int tier = SuitModules.tier(piece, t.id());
                 // 0.1.11.341 (nano audit N-11): a unit switched off on the piece or in the server config gives nothing
                 if (tier <= 0 || !NanoConfig.enabled(t)
@@ -60,57 +59,35 @@ public final class WingmanModules {
                 tiers.merge(t, tier, Math::max);
             }
         }
-        if (core) shield += CORE_SHIELD;
-        int resonance = tiers.getOrDefault(SuitModuleType.RESONANCE_FIELD, 0);
-        if (resonance >= 2) health += 8; else if (resonance == 1) health += 4;
-        float melee = 1, ranged = 1, all = 1, boss = 1, projectile = 1, blast = 1, fire = 1, knock = 0, dodge = 0;
-        float scan = 1, caveScan = 1, hunt = 1, aim = 1, fireRate = 1, upkeep = 1, reserve = 1, repairHeal = 0, stagger = 1, charge = 1;
-        float foot = 1, boost = 1;
-        long generate = 0;
-        int repairDelay = WingmanSuitSynergy.SELF_REPAIR_DELAY_TICKS;
-        boolean toxin = false, water = false, stealth = false, jammer = false, recon = false;
-        for (var en : tiers.entrySet()) {
-            SuitModuleType t = en.getKey();
-            // 0.1.11.341 (N-11): a Mk.II unit gives half as much again (it gave the Mk.I bonus)
-            float k = en.getValue() >= 2 ? 1.5F : 1F;
-            switch (t) {
-                case ORE_SCANNER -> caveScan *= 1 + 0.25F * k;
-                case GRID_TELEMETRY -> upkeep *= 1 - 0.1F * k;
-                case ENTITY_ESP -> scan *= 1 + 0.25F * k;
-                case BALLISTIC -> ranged *= 1 + 0.15F * k;
-                case BLAST_WARNING -> blast *= 1 - 0.4F * k;
-                case BEHAVIOR_PREDICTOR -> melee *= 1 + 0.1F * k;
-                case HOLOMAP -> scan *= 1 + 0.15F * k;
-                case THREAT_SENSOR -> hunt *= 1 + 0.5F * k;
-                case SMART_GUIDANCE -> aim *= 1 - 0.3F * k;
-                case MYOFIBER -> melee *= 1 + 0.15F * k;
-                case THERMOREGULATOR -> fire *= 1 - 0.6F * k;
-                case EMP_EMITTER -> stagger *= 1 + 0.25F * k;
-                case OPTICAL_CAMO -> stealth = true;
-                case TOXIN_FILTER -> toxin = true;
-                case MICRO_CAPACITOR -> reserve *= 1 + 0.25F * k;
-                case GECKO_SETAE -> foot *= 1 + 0.25F * k;
-                case SHOCK_GEL -> knock += 0.5F * k;
-                case HEAT_SINK_FINS -> fireRate *= 1 - 0.15F * k;
-                case THERMAL_CAMO -> dodge += 0.15F * k;
-                case JAMMER -> jammer = true;
-                case RECON_CLOUD -> recon = true;
-                case KINETIC_MESH -> projectile *= 1 - 0.3F * k;
-                case SELF_REPAIR -> { repairDelay = 40; repairHeal += k; }
-                case HYDROPHOBIC -> water = true;
-                case KINETIC_GENERATOR -> generate += Math.round(200 * k);
-                case PHASE_JUMP_DRIVE -> boost *= 1 - 0.5F * k;
-                case PHASE_MODULATOR -> boss *= 1 + 0.2F * k;
-                case COHERENCE_CAPACITOR -> upkeep *= 1 - 0.2F * k;
-                case ENTANGLEMENT_RELAY -> charge *= 1 + 0.5F * k;
-                case COMPUTE_CORE -> all *= 1 + 0.08F * k;
-                default -> { }   // deflector, resonance field, solar skin: their own code (interceptions, health and damage, charging)
-            }
+        if (core) w.shield += CORE_SHIELD;
+        // 0.1.11.341 (N-11): a Mk.II unit gives half as much again (it gave the Mk.I bonus)
+        tiers.forEach((type, tier) -> type.wingman().apply(w, tier >= 2 ? 1.5F : 1F));
+        return w.profile(List.copyOf(tiers.keySet()));
+    }
+
+    /** What one unit changes; {@code k}: 1 for a Mk.I unit, 1.5 for a Mk.II. The text is {@link #effectKey}. */
+    @FunctionalInterface
+    public interface Effect {
+        void apply(Tally wingman, float k);
+    }
+
+    /** The effect has its own code in {@link WingmanSuitSynergy}: interceptions of the deflector, charging of the solar skin. */
+    public static final Effect OWN_CODE = (w, k) -> {};
+
+    /** The values of a {@link Profile} while the units add to them. */
+    public static final class Tally {
+        public float health, shield, knock, dodge, repairHeal;
+        public float melee = 1, ranged = 1, all = 1, boss = 1, projectile = 1, blast = 1, fire = 1;
+        public float scan = 1, caveScan = 1, hunt = 1, aim = 1, fireRate = 1, upkeep = 1, reserve = 1, stagger = 1, charge = 1, foot = 1, boost = 1;
+        public long generate;
+        public int repairDelay = WingmanSuitSynergy.SELF_REPAIR_DELAY_TICKS;
+        public boolean toxin, water, stealth, jammer, recon;
+
+        private Profile profile(List<SuitModuleType> active) {
+            return new Profile(health, shield, melee, ranged, all, boss, projectile, blast, fire, Math.min(1, knock), Math.min(0.5F, dodge),
+                toxin, water, scan, caveScan, hunt, aim, fireRate, upkeep, reserve, generate, repairDelay, repairHeal, stealth, stagger, charge,
+                foot, boost, jammer, recon, active);
         }
-        List<SuitModuleType> active = new ArrayList<>(tiers.keySet());
-        return new Profile(health, shield, melee, ranged, all, boss, projectile, blast, fire, Math.min(1, knock), Math.min(0.5F, dodge),
-            toxin, water, scan, caveScan, hunt, aim, fireRate, upkeep, reserve, generate, repairDelay, repairHeal, stealth, stagger, charge,
-            foot, boost, jammer, recon, List.copyOf(active));
     }
 
     /** The lang key of what module {@code t} does on a Wingman. */

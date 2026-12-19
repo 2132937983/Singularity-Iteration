@@ -65,9 +65,6 @@ public final class NanoSuit {
     private NanoSuit() {}
 
     public static final float HEAT_CAP = 100;
-    /** Order in which unassigned burst keys pick the worn burst units. */
-    private static final SuitModuleType[] BURST_PRIORITY = {SuitModuleType.MYOFIBER, SuitModuleType.OPTICAL_CAMO, SuitModuleType.KINETIC_MESH,
-        SuitModuleType.EMP_EMITTER, SuitModuleType.RECON_CLOUD};
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     static final ResourceLocation SPRINT_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_myofiber_sprint");
@@ -443,7 +440,7 @@ public final class NanoSuit {
     /** Burst units on worn nano pieces or Living-Nano-lined quantum pieces. */
     private static List<UnitRef> nanoBursts(Player player) {
         List<UnitRef> out = new ArrayList<>(6);
-        for (SuitModuleType type : BURST_PRIORITY) {
+        for (SuitModuleType type : SuitModuleType.BURSTS) {
             ItemStack piece = SuitModules.wornPieceWith(player, type);
             if (!piece.isEmpty() && (SuitModules.isNanoPiece(piece) || SuitModules.hasLivingLining(piece))) out.add(UnitRef.of(type));
         }

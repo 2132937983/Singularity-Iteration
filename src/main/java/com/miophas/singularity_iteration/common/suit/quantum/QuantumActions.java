@@ -96,8 +96,13 @@ public final class QuantumActions {
 
     @Nullable
     public static Kind kind(@Nullable UnitRef unit) {
-        if (unit == null || unit.builtin() == null) return null;
-        for (Kind k : Kind.VALUES) if (k.unit == unit.builtin()) return k;
+        return unit == null ? null : kind(unit.builtin());
+    }
+
+    /** The action of a built-in unit (the deflector and the predictor have one only as Mk.II), or null. */
+    @Nullable
+    public static Kind kind(@Nullable SuitModuleType type) {
+        for (Kind k : Kind.VALUES) if (k.unit == type) return k;
         return null;
     }
 

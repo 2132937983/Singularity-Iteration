@@ -276,13 +276,7 @@ public final class NanoHud {
 
     static int color(String key) {
         SuitModuleType type = SuitModuleType.byId(key);
-        if (type == SuitModuleType.DEFLECTOR) return 0x5AB8FF;
-        if (type == SuitModuleType.BEHAVIOR_PREDICTOR) return 0xC77DFF;
-        if (type != null && QuantumActions.isActionKey(key)) return type.color();
-        if (type == SuitModuleType.KINETIC_MESH) return 0xFFB300;
-        if (type == SuitModuleType.RECON_CLOUD) return 0x64FFDA;
-        return type == SuitModuleType.EMP_EMITTER ? ELECTRIC : type == SuitModuleType.OPTICAL_CAMO ? 0xBFF6FF
-            : type == SuitModuleType.MYOFIBER ? 0x3DFFB4 : VIOLET;
+        return type == null ? VIOLET : type == SuitModuleType.EMP_EMITTER ? ELECTRIC : type.color();
     }
 
     /** Plan E icon-first translucent skill card shared by NanoHud and QuantumHud. */

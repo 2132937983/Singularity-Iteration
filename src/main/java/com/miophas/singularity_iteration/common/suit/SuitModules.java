@@ -316,30 +316,25 @@ public final class SuitModules {
 
     // ------------------------------------------------------------------ worn state
 
-    /** The worn piece that carries the unit, or EMPTY. */
-    public static ItemStack wornPieceWith(Player player, SuitModuleType type) {
-        // 0.1.11.341 (nano audit Q6): with the unit on two pieces the higher tier works (the first slot won before, so a Mk.I
-        // could hide a Mk.II); only one copy works, the heat-sink fins excepted (their caps add up, see NanoSuit.heatCap)
+    /**
+     * The worn piece that carries the unit, or EMPTY. 0.1.11.341 (nano audit Q6): with the unit on two pieces the higher tier
+     * works (the first slot won before, so a Mk.I could hide a Mk.II); only one copy works, the heat-sink fins excepted (their
+     * caps add up, see NanoSuit.heatCap).
+     */
+    public static ItemStack wornPieceWith(Player player, UnitRef unit) {
         ItemStack best = ItemStack.EMPTY;
         int bestTier = 0;
-        for (EquipmentSlot slot : type.slotArray()) {
+        String key = unit.key();
+        for (EquipmentSlot slot : unit.slots()) {
             ItemStack stack = player.getItemBySlot(slot);
-            if (!isSuitPiece(stack) || !has(stack, type)) continue;
-            int t = tier(stack, type.id());
+            if (!isSuitPiece(stack)) continue;
+            int t = tier(stack, key);
             if (t > bestTier) { best = stack; bestTier = t; }
         }
         return best;
     }
 
-    /** 0.1.8.0: the worn piece that carries {@code unit} (either kind), or EMPTY. */
-    public static ItemStack wornPieceWith(Player player, UnitRef unit) {
-        if (unit.builtin() != null) return wornPieceWith(player, unit.builtin());
-        for (EquipmentSlot slot : unit.slots()) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (isSuitPiece(stack) && installed(stack).has(unit.key())) return stack;
-        }
-        return ItemStack.EMPTY;
-    }
+    public static ItemStack wornPieceWith(Player player, SuitModuleType type) { return wornPieceWith(player, type.ref()); }
 
     /** A quantum helmet visor (the HUD of the quantum-only sensor units). */
     public static boolean hasVisor(Player player) {
@@ -356,28 +351,20 @@ public final class SuitModules {
         return suitClass == SuitClass.QUANTUM || suitClass == SuitClass.NANO && unit.allows(SuitClass.NANO);
     }
 
-    /** Installed, switched on, powered, and (for HUD units) seen through a suit visor. */
-    public static boolean isActive(Player player, SuitModuleType type) {
-        ItemStack piece = wornPieceWith(player, type);
-        if (piece.isEmpty()) return false;
-        if (!type.switchable()) return true;               // passive hardware (micro-capacitor)
-        if (type.needsVisor() && !hasVisor(player, UnitRef.of(type))) return false;
-        // 0.1.8.0: a full set shares one energy pool (SuitEnergyPool). 0.1.8.6: the generators run on an empty suit.
-        // 0.1.10.5: the drain after Energy Saving (SuitEnergyPool#canPay)
-        if (type.needsPower() && !SuitEnergyPool.canPay(player, piece, Math.max(1, type.drainPerTick()))) return false;
-        // unit switches are toggle features: read the switch state directly, without building the feature list
-        return ArmorFeatureState.isEnabled(piece, type.featureKey());
-    }
-
-    /** 0.1.8.0: the same rule for either kind of unit. */
+    /** Installed, switched on, powered, and (for HUD units) seen through a suit visor; built-in and addon units alike. */
     public static boolean isActive(Player player, UnitRef unit) {
-        if (unit.builtin() != null) return isActive(player, unit.builtin());
         ItemStack piece = wornPieceWith(player, unit);
         if (piece.isEmpty()) return false;
+        if (!unit.switchable()) return true;               // passive hardware (micro-capacitor)
         if (unit.needsVisor() && !hasVisor(player, unit)) return false;
-        if (!SuitEnergyPool.canPay(player, piece, Math.max(1, unit.drainPerTick()))) return false;
+        // 0.1.8.0: a full set shares one energy pool (SuitEnergyPool). 0.1.8.6: the generators run on an empty suit.
+        // 0.1.10.5: the drain after Energy Saving (SuitEnergyPool#canPay)
+        if (unit.needsPower() && !SuitEnergyPool.canPay(player, piece, Math.max(1, unit.drainPerTick()))) return false;
+        // unit switches are toggle features: read the switch state directly, without building the feature list
         return ArmorFeatureState.isEnabled(piece, unit.featureKey());
     }
+
+    public static boolean isActive(Player player, SuitModuleType type) { return isActive(player, type.ref()); }
 
     /**
      * 0.1.8.0 public API: runs the behavior of each active addon unit once per tick (server).
@@ -428,26 +415,25 @@ public final class SuitModules {
     }
 
     /** 0.1.8.6: drain of one unit per second; a Mk.II unit draws 20 % less (config {@code mk2DrainFactor}). */
-    public static long drainPerSecond(SuitModuleType type, int tier) {
-        long base = type.drainPerTick() * DRAIN_INTERVAL;
+    public static long drainPerSecond(SuitModuleType type, int tier) { return drainPerSecond(type.ref(), tier); }
+
+    private static long drainPerSecond(UnitRef unit, int tier) {
+        long base = unit.drainPerTick() * DRAIN_INTERVAL;
         return tier >= 2 ? Math.round(base * NanoConfig.mk2DrainFactor()) : base;
     }
 
-    /** Server, once a second: collect the drain of every active unit (shared by a full set). */
+    /** Server, once a second: collect the drain of every active unit (shared by a full set), then of the addon units. */
     public static void drain(Player player) {
-        for (SuitModuleType type : SuitModuleType.VALUES) {
-            // 0.1.11.340: a unit switched off in the server config draws nothing
-            if (type.drainPerTick() <= 0 || !NanoConfig.enabled(type) || !isActive(player, type)) continue;
-            ItemStack piece = wornPieceWith(player, type);
-            extract(player, piece, drainPerSecond(type, tier(piece, type.id())));
-        }
-        // 0.1.8.0: addon units of the public API pay the same way
+        for (SuitModuleType type : SuitModuleType.VALUES) drain(player, type.ref());
         if (SuitModuleRegistry.isEmpty()) return;
-        for (var entry : SuitModuleRegistry.all()) {
-            UnitRef unit = UnitRef.of(entry.spec());
-            if (unit.drainPerTick() <= 0 || !isActive(player, unit)) continue;
-            extract(player, wornPieceWith(player, unit), unit.drainPerTick() * DRAIN_INTERVAL);
-        }
+        for (var entry : SuitModuleRegistry.all()) drain(player, UnitRef.of(entry.spec()));
+    }
+
+    private static void drain(Player player, UnitRef unit) {
+        // 0.1.11.340: a unit switched off in the server config draws nothing
+        if (unit.drainPerTick() <= 0 || !unit.enabled() || !isActive(player, unit)) return;
+        ItemStack piece = wornPieceWith(player, unit);
+        extract(player, piece, drainPerSecond(unit, tier(piece, unit.key())));
     }
 
     // ------------------------------------------------------------------ console features

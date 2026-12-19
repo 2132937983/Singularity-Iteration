@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
 import com.miophas.singularity_iteration.core.api.suit.ISuitModuleItem;
 import com.miophas.singularity_iteration.core.api.suit.SuitModuleRegistry;
 import com.miophas.singularity_iteration.core.api.suit.SuitModuleSpec;
@@ -18,7 +19,7 @@ import com.miophas.singularity_iteration.core.api.suit.SuitModuleTraits;
  * kinds behave the same.
  */
 public record UnitRef(@Nullable SuitModuleType builtin, @Nullable SuitModuleSpec addon) {
-    public static UnitRef of(SuitModuleType type) { return new UnitRef(type, null); }
+    public static UnitRef of(SuitModuleType type) { return type.ref(); }
     public static UnitRef of(SuitModuleSpec spec) { return new UnitRef(null, spec); }
 
     /** The unit of a stored key: a built-in id ("ballistic") or a registered addon id ("addon:unit"); null when unknown. */
@@ -61,8 +62,12 @@ public record UnitRef(@Nullable SuitModuleType builtin, @Nullable SuitModuleSpec
     @Nullable public SuitBurstSpec burst() { return traits().burst(); }
     /** False for passive hardware without a panel switch. */
     public boolean switchable() { return builtin == null || builtin.switchable(); }
+    /** False for units that work with an empty suit. */
+    public boolean needsPower() { return builtin == null || builtin.needsPower(); }
+    /** False when the server config switches the unit off (the nano units have a switch). */
+    public boolean enabled() { return builtin == null || NanoConfig.enabled(builtin); }
 
-    /** Slots in a fixed order (HEAD, CHEST, LEGS, FEET) that take the unit. */
+    /** The slots that take the unit. */
     public EquipmentSlot[] slots() {
         if (builtin != null) return builtin.slotArray();
         return addon.slots().stream().sorted((a, b) -> Integer.compare(b.getIndex(), a.getIndex())).toArray(EquipmentSlot[]::new);

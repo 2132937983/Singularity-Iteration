@@ -98,23 +98,16 @@ public final class NanoBursts {
             return;
         }
         Vec3 input = input(player, forward, strafe);
-        int tier = Math.max(1, SuitModules.tier(piece, unit.key()));
-        boolean fired;
-        if (builtin == SuitModuleType.MYOFIBER) fired = dash(player, s, input, tier);
-        else if (builtin == SuitModuleType.EMP_EMITTER) fired = emp(player, s, tier);
-        else if (builtin == SuitModuleType.OPTICAL_CAMO) fired = startCamo(player, s, linedQuantum);
-        else if (builtin == SuitModuleType.RECON_CLOUD) fired = recon(player, s, tier);
-        else if (builtin == SuitModuleType.KINETIC_MESH) fired = startMesh(player, s, tier);
-        else {
-            var entry = SuitModuleRegistry.get(unit.key());
-            fired = false;
-            if (entry != null && entry.burst() != null) {
-                try {
-                    fired = entry.burst().fire(player, piece, input);
-                } catch (RuntimeException e) {
-                    Singularity_Iteration.LOGGER.error("Addon burst {} failed", unit.key(), e);
-                }
+        boolean fired = false;
+        try {
+            if (builtin != null) {
+                fired = builtin.burstAction() != null && builtin.burstAction().fire(player, piece, input);
+            } else {
+                var entry = SuitModuleRegistry.get(unit.key());
+                fired = entry != null && entry.burst() != null && entry.burst().fire(player, piece, input);
             }
+        } catch (RuntimeException e) {
+            Singularity_Iteration.LOGGER.error("Burst {} failed", unit.key(), e);
         }
         if (!fired) {
             if (builtin == SuitModuleType.MYOFIBER && (player.isPassenger() || player.isFallFlying())) deny(player, DENY_MOUNTED);
@@ -151,8 +144,10 @@ public final class NanoBursts {
 
     // ------------------------------------------------------------------ Kinetic Dash
 
-    private static boolean dash(ServerPlayer player, NanoCoreState s, Vec3 input, int tier) {
+    public static boolean dash(ServerPlayer player, ItemStack piece, Vec3 input) {
         if (player.isPassenger() || player.isFallFlying()) return false;
+        NanoCoreState s = NanoSuit.state(player);
+        int tier = Math.max(1, SuitModules.tier(piece, SuitModuleType.MYOFIBER.id()));
         Vec3 dir = input.lengthSqr() > 0.01 ? input.normalize() : horizontalLook(player);
         if (dir.lengthSqr() < 1.0E-4) return false;
         if (s.dashTicks <= 0) s.dashFall = player.fallDistance;
@@ -174,7 +169,9 @@ public final class NanoBursts {
 
     // ------------------------------------------------------------------ EMP
 
-    private static boolean emp(ServerPlayer player, NanoCoreState s, int tier) {
+    public static boolean emp(ServerPlayer player, ItemStack piece) {
+        NanoCoreState s = NanoSuit.state(player);
+        int tier = Math.max(1, SuitModules.tier(piece, SuitModuleType.EMP_EMITTER.id()));
         ServerLevel level = player.serverLevel();
         double r = NanoConfig.empRadius() + (tier >= 2 ? 2 : 0);                // Mk.II: +2 blocks
         Vec3 c = player.position().add(0, player.getBbHeight() * 0.5, 0);
@@ -249,9 +246,10 @@ public final class NanoBursts {
 
     // ------------------------------------------------------------------ optical camouflage
 
-    private static boolean startCamo(ServerPlayer player, NanoCoreState s, boolean lined) {
+    public static boolean startCamo(ServerPlayer player, ItemStack piece) {
+        NanoCoreState s = NanoSuit.state(player);
         s.camoTicks = 1;
-        s.camoLined = lined;
+        s.camoLined = SuitModules.hasLivingLining(piece);
         // creatures that hunt the wearer lose it unless they are right next to it
         for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48), m -> m.getTarget() == player)) {
             if (mob.distanceToSqr(player) > NanoEvents.CAMO_SENSE_RANGE * NanoEvents.CAMO_SENSE_RANGE) mob.setTarget(null);
@@ -295,7 +293,9 @@ public final class NanoBursts {
      * Glows the creatures in range for the wearer: Mk.I 24 blocks in a 90 degree cone ahead for
      * 10 s, Mk.II 32 blocks all around for 15 s. Other players glow only when the PvP switch allows.
      */
-    private static boolean recon(ServerPlayer player, NanoCoreState s, int tier) {
+    public static boolean recon(ServerPlayer player, ItemStack piece) {
+        NanoCoreState s = NanoSuit.state(player);
+        int tier = Math.max(1, SuitModules.tier(piece, SuitModuleType.RECON_CLOUD.id()));
         ServerLevel level = player.serverLevel();
         double range = NanoConfig.reconRange() * (tier >= 2 ? 4.0 / 3.0 : 1.0);
         boolean sphere = tier >= 2;
@@ -326,7 +326,9 @@ public final class NanoBursts {
     // ------------------------------------------------------------------ kinetic armor mesh (0.1.8.6)
 
     /** Hardens the nano weave: Mk.I 6 s / Mk.II 8 s of extra damage cut ({@code NanoEvents.onDamageMesh}). */
-    private static boolean startMesh(ServerPlayer player, NanoCoreState s, int tier) {
+    public static boolean startMesh(ServerPlayer player, ItemStack piece) {
+        NanoCoreState s = NanoSuit.state(player);
+        int tier = Math.max(1, SuitModules.tier(piece, SuitModuleType.KINETIC_MESH.id()));
         int ticks = tier >= 2 ? 160 : 120;
         s.meshTicks = ticks;
         s.meshMax = ticks;

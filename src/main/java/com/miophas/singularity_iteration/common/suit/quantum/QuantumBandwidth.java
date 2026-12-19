@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
-import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
 import com.miophas.singularity_iteration.core.api.suit.SuitBandwidth;
@@ -38,20 +37,9 @@ public final class QuantumBandwidth {
         });
     }
 
-    /** QB cost of a built-in unit at Mk.I. */
-    public static int cost(SuitModuleType type) {
-        return switch (type) {
-            case ENTITY_ESP, BEHAVIOR_PREDICTOR, HOLOMAP, ORE_SCANNER, PHASE_MODULATOR, ENTANGLEMENT_RELAY -> 3;
-            case SMART_GUIDANCE, THREAT_SENSOR, PHASE_JUMP_DRIVE -> 2;
-            case BALLISTIC, BLAST_WARNING, GRID_TELEMETRY, DEFLECTOR, RESONANCE_FIELD -> 1;
-            default -> 0;
-        };
-    }
-
     /** QB cost of a unit at {@code tier} (built-in: +1 for a quantum Mk.II; addon: its registered cost). */
     public static int cost(UnitRef unit, int tier) {
-        if (unit.builtin() != null) return cost(unit.builtin()) + (tier >= 2 && unit.builtin().quantumMk2() ? 1 : 0);
-        return SuitBandwidth.cost(unit.key());
+        return unit.builtin() != null ? unit.builtin().bandwidth(tier) : SuitBandwidth.cost(unit.key());
     }
 
     /** Current load: the active units on worn quantum pieces, each unit once. */

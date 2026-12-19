@@ -84,9 +84,8 @@ public final class Round111103GameTests {
         int tier = (int) Round33GameTests.call(be, "getTier");
         Object cable = Round33GameTests.call(be, "getEffectiveCableTier");
         long rating = ((Number) Round33GameTests.call(cable, "getPowerRating")).longValue();
-        Object profile = ((java.util.Optional<?>) Round33GameTests.call(Round33GameTests.common("energy.SolarGeneratorProfile"), "find",
-            "mio_icif:generator/block_photon_resonance_solar_generator")).orElseThrow();
-        long packet = (long) Round33GameTests.call(profile, "outputPacket");
+        long packet = (Long) ((java.util.Map<?, ?>) Round33GameTests.call(Round33GameTests.common("energy.BuiltinEnergyProfiles"), "generatorPackets"))
+            .get(ResourceLocation.fromNamespaceAndPath("mio_icif", "generator/block_photon_resonance_solar_generator"));
         h.assertTrue(tier == 3 && rating == 512 && packet == 512, "tier " + tier + ", cable rating " + rating + ", packet " + packet);
         h.succeed();
     }

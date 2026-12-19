@@ -1,13 +1,11 @@
 package sitest.content;
 
 import com.miophas.singularity_iteration.common.blockentity.oilrig.OilRigDrilling;
-import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_dimension_oil_rig_core_entity;
-import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_core_entity;
+import com.miophas.singularity_iteration.common.blockentity.oilrig.OilRigCoreBlockEntity;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.builder.BlueprintUploads;
 import com.miophas.singularity_iteration.common.builder.BuilderActionPacket;
 import com.miophas.singularity_iteration.common.builder.BuilderStructurePacket;
-import com.miophas.singularity_iteration.common.builder.BuilderUploadPackets;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
 import java.lang.reflect.Method;
@@ -165,7 +163,7 @@ public final class ProtectionGameTests {
     }
 
     private static void drill(BlockEntity rig, Level level, BlockPos at) {
-        invoke(rig instanceof mio_icif_oil_rig_core_entity ? mio_icif_oil_rig_core_entity.class : mio_icif_dimension_oil_rig_core_entity.class,
+        invoke(OilRigCoreBlockEntity.class,
             rig, "tryDrill", new Class<?>[] {Level.class, BlockPos.class}, level, at);
     }
 }

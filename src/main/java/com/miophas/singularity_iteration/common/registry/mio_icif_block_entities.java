@@ -1,5 +1,12 @@
 package com.miophas.singularity_iteration.common.registry;
 
+import com.miophas.singularity_iteration.common.blockentity.batbox.GesuInputPort;
+import com.miophas.singularity_iteration.common.blockentity.batbox.GesuOutputPort;
+import com.miophas.singularity_iteration.common.machine.generator.KineticGenerator;
+import com.miophas.singularity_iteration.common.machine.generator.KineticGeneratorBlockEntity;
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlock;
+import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlock;
+import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity;
 
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
@@ -17,9 +24,6 @@ import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_geo_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_kinetic_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_turbo_kinetic_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_twin_turbo_kinetic_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_rt_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator;
@@ -33,32 +37,10 @@ import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_e
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_experience_generator;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.energy_converter.mio_icif_energy_converter_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_batbox_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_batbox_charger_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_mfsu_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_mfe_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_cesu_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_lesu_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_eesu_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_eesu_charger_entity;
 import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_gesu_core_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_gesu_input_iv_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_gesu_output_iv_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_gesu_output_luv_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_lesu_charger_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_cesu_charger_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_mfe_charger_entity;
-import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_mfsu_charger_entity;
 import com.miophas.singularity_iteration.common.blockentity.wiring.mio_icif_wireless_power_transmission_node;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_Semifluid_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_AdvancedSolarPanel;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_HybridSolarPanel;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_UltimateHybridSolarPanel;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_QuantumSolarPanel;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_MetsAdvancedSolarGenerator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_PhotonResonanceSolarGenerator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_UltimatePhotonResonanceSolarGenerator;
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_QuantumGenerator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_wind_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_water_generator;
@@ -191,11 +173,11 @@ public class mio_icif_block_entities {
     // Energy Block 是抽象基类，不能直接注册为方块实体类型
     // 子类（如 batbox、generator 等）应各自注册自己的 BlockEntityType
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_batbox_entity>> BATBOX = type("batbox", mio_icif_batbox_entity::new, mio_icif_blocks.BAT_BOX);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_batbox_charger_entity>> BATBOX_CHARGER = type("batbox_charger", mio_icif_batbox_charger_entity::new, mio_icif_blocks.BATBOX_CHARGER);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_cesu_charger_entity>> CESU_CHARGER = type("cesu_charger", mio_icif_cesu_charger_entity::new, mio_icif_blocks.CESU_CHARGER);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_mfe_charger_entity>> MFE_CHARGER = type("mfe_charger", mio_icif_mfe_charger_entity::new, mio_icif_blocks.MFE_CHARGER);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_mfsu_charger_entity>> MFSU_CHARGER = type("mfsu_charger", mio_icif_mfsu_charger_entity::new, mio_icif_blocks.MFSU_CHARGER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> BATBOX = type("batbox", StorageBoxBlock::create, mio_icif_blocks.BAT_BOX);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> BATBOX_CHARGER = type("batbox_charger", StorageBoxBlock::create, mio_icif_blocks.BATBOX_CHARGER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> CESU_CHARGER = type("cesu_charger", StorageBoxBlock::create, mio_icif_blocks.CESU_CHARGER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> MFE_CHARGER = type("mfe_charger", StorageBoxBlock::create, mio_icif_blocks.MFE_CHARGER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> MFSU_CHARGER = type("mfsu_charger", StorageBoxBlock::create, mio_icif_blocks.MFSU_CHARGER);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_wire>> WIRE_LV_ENTITY_TYPE = wire("wire_lv", CableTier.LV, false, mio_icif_blocks.WIRE_LV);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_wire>> WIRE_MV_ENTITY_TYPE = wire("wire_mv", CableTier.MV, false, mio_icif_blocks.WIRE_MV);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_wire>> WIRE_HV_ENTITY_TYPE = wire("wire_hv", CableTier.HV, false, mio_icif_blocks.WIRE_HV);
@@ -221,17 +203,17 @@ public class mio_icif_block_entities {
     @Deprecated(since = "0.1.7.14")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_wire>> WIRE_ENTITY_TYPE = WIRE_LV_ENTITY_TYPE;
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_Thermal_Generator>> THERMAL_GENERATOR_ENTITY_TYPE = type("thermal_generator", mio_icif_Thermal_Generator::new, mio_icif_blocks.THERMAL_GENERATOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_mfsu_entity>> MFSU = type("mfsu", mio_icif_mfsu_entity::new, mio_icif_blocks.MFSU);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_mfe_entity>> MFE = type("mfe", mio_icif_mfe_entity::new, mio_icif_blocks.MFE);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_cesu_entity>> CESU = type("cesu", mio_icif_cesu_entity::new, mio_icif_blocks.CESU);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_lesu_entity>> LESU = type("lesu", mio_icif_lesu_entity::new, mio_icif_blocks.LESU);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_lesu_charger_entity>> LESU_CHARGER = type("lesu_charger", mio_icif_lesu_charger_entity::new, mio_icif_blocks.LESU_CHARGER);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_eesu_entity>> EESU = type("eesu", mio_icif_eesu_entity::new, mio_icif_blocks.EESU);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_eesu_charger_entity>> EESU_CHARGER = type("eesu_charger", mio_icif_eesu_charger_entity::new, mio_icif_blocks.EESU_CHARGER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> MFSU = type("mfsu", StorageBoxBlock::create, mio_icif_blocks.MFSU);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> MFE = type("mfe", StorageBoxBlock::create, mio_icif_blocks.MFE);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> CESU = type("cesu", StorageBoxBlock::create, mio_icif_blocks.CESU);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> LESU = type("lesu", StorageBoxBlock::create, mio_icif_blocks.LESU);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> LESU_CHARGER = type("lesu_charger", StorageBoxBlock::create, mio_icif_blocks.LESU_CHARGER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> EESU = type("eesu", StorageBoxBlock::create, mio_icif_blocks.EESU);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StorageBoxBlockEntity>> EESU_CHARGER = type("eesu_charger", StorageBoxBlock::create, mio_icif_blocks.EESU_CHARGER);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_core_entity>> GESU_CORE = type("gesu_core", mio_icif_gesu_core_entity::new, mio_icif_blocks.GESU_CORE);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_input_iv_entity>> GESU_INPUT_IV = type("gesu_input_iv", mio_icif_gesu_input_iv_entity::new, mio_icif_blocks.GESU_INPUT_IV);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_output_iv_entity>> GESU_OUTPUT_IV = type("gesu_output_iv", mio_icif_gesu_output_iv_entity::new, mio_icif_blocks.GESU_OUTPUT_IV);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_gesu_output_luv_entity>> GESU_OUTPUT_LUV = type("gesu_output_luv", mio_icif_gesu_output_luv_entity::new, mio_icif_blocks.GESU_OUTPUT_LUV);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GesuInputPort>> GESU_INPUT_IV = type("gesu_input_iv", GesuInputPort::new, mio_icif_blocks.GESU_INPUT_IV);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GesuOutputPort>> GESU_OUTPUT_IV = type("gesu_output_iv", GesuOutputPort::iv, mio_icif_blocks.GESU_OUTPUT_IV);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GesuOutputPort>> GESU_OUTPUT_LUV = type("gesu_output_luv", GesuOutputPort::luv, mio_icif_blocks.GESU_OUTPUT_LUV);
 
     // 0.1.11.157: TESU (太级储电罐)
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TesuControllerBlockEntity>> TESU_CONTROLLER = type("tesu_controller", TesuControllerBlockEntity::new, mio_icif_blocks.TESU_CONTROLLER);
@@ -292,14 +274,14 @@ public class mio_icif_block_entities {
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_geo_generator>> GEO_GENERATOR_ENTITY_TYPE = type("geo_generator", mio_icif_geo_generator::new, mio_icif_blocks.GEO_GENERATOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_solar_generator>> SOLAR_GENERATOR_ENTITY_TYPE = type("solar_generator", mio_icif_solar_generator::new, mio_icif_blocks.SOLAR_GENERATOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_AdvancedSolarPanel>> ADVANCED_SOLAR_PANEL_ENTITY_TYPE = type("advanced_solar_panel", mio_icif_AdvancedSolarPanel::new, mio_icif_blocks.ADVANCED_SOLAR_PANEL);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_HybridSolarPanel>> HYBRID_SOLAR_PANEL_ENTITY_TYPE = type("hybrid_solar_panel", mio_icif_HybridSolarPanel::new, mio_icif_blocks.HYBRID_SOLAR_PANEL);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_UltimateHybridSolarPanel>> ULTIMATE_HYBRID_SOLAR_PANEL_ENTITY_TYPE = type("ultimate_hybrid_solar_panel", mio_icif_UltimateHybridSolarPanel::new, mio_icif_blocks.ULTIMATE_HYBRID_SOLAR_PANEL);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_QuantumSolarPanel>> QUANTUM_SOLAR_PANEL_ENTITY_TYPE = type("quantum_solar_panel", mio_icif_QuantumSolarPanel::new, mio_icif_blocks.QUANTUM_SOLAR_PANEL);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_MetsAdvancedSolarGenerator>> METS_ADVANCED_SOLAR_GENERATOR_ENTITY_TYPE = type("mets_advanced_solar_generator", mio_icif_MetsAdvancedSolarGenerator::new, mio_icif_blocks.METS_ADVANCED_SOLAR_GENERATOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_PhotonResonanceSolarGenerator>> PHOTON_RESONANCE_SOLAR_GENERATOR_ENTITY_TYPE = type("photon_resonance_solar_generator", mio_icif_PhotonResonanceSolarGenerator::new, mio_icif_blocks.PHOTON_RESONANCE_SOLAR_GENERATOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_UltimatePhotonResonanceSolarGenerator>> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_ENTITY_TYPE = type("ultimate_photon_resonance_solar_generator", mio_icif_UltimatePhotonResonanceSolarGenerator::new, mio_icif_blocks.ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> SOLAR_GENERATOR_ENTITY_TYPE = type("solar_generator", SolarPanelBlock::create, mio_icif_blocks.SOLAR_GENERATOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> ADVANCED_SOLAR_PANEL_ENTITY_TYPE = type("advanced_solar_panel", SolarPanelBlock::create, mio_icif_blocks.ADVANCED_SOLAR_PANEL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> HYBRID_SOLAR_PANEL_ENTITY_TYPE = type("hybrid_solar_panel", SolarPanelBlock::create, mio_icif_blocks.HYBRID_SOLAR_PANEL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> ULTIMATE_HYBRID_SOLAR_PANEL_ENTITY_TYPE = type("ultimate_hybrid_solar_panel", SolarPanelBlock::create, mio_icif_blocks.ULTIMATE_HYBRID_SOLAR_PANEL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> QUANTUM_SOLAR_PANEL_ENTITY_TYPE = type("quantum_solar_panel", SolarPanelBlock::create, mio_icif_blocks.QUANTUM_SOLAR_PANEL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> METS_ADVANCED_SOLAR_GENERATOR_ENTITY_TYPE = type("mets_advanced_solar_generator", SolarPanelBlock::create, mio_icif_blocks.METS_ADVANCED_SOLAR_GENERATOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> PHOTON_RESONANCE_SOLAR_GENERATOR_ENTITY_TYPE = type("photon_resonance_solar_generator", SolarPanelBlock::create, mio_icif_blocks.PHOTON_RESONANCE_SOLAR_GENERATOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarPanelBlockEntity>> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_ENTITY_TYPE = type("ultimate_photon_resonance_solar_generator", SolarPanelBlock::create, mio_icif_blocks.ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_QuantumGenerator>> QUANTUM_GENERATOR_ENTITY_TYPE = type("quantum_generator", mio_icif_QuantumGenerator::new, mio_icif_blocks.QUANTUM_GENERATOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_wind_generator>> WIND_GENERATOR_ENTITY_TYPE = type("wind_generator", mio_icif_wind_generator::new, mio_icif_blocks.WIND_GENERATOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_water_generator>> WATER_GENERATOR_ENTITY_TYPE = type("water_generator", mio_icif_water_generator::new, mio_icif_blocks.WATER_GENERATOR);
@@ -317,9 +299,9 @@ public class mio_icif_block_entities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_experience_generator>> EXPERIENCE_GENERATOR_ENTITY_TYPE = type("experience_generator", mio_icif_experience_generator::new, mio_icif_blocks.EXPERIENCE_GENERATOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_advanced_experience_generator>> ADVANCED_EXPERIENCE_GENERATOR_ENTITY_TYPE = type("advanced_experience_generator", mio_icif_advanced_experience_generator::new, mio_icif_blocks.ADVANCED_EXPERIENCE_GENERATOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_Manual_KineticU_Generator>> MANUAL_KINETIC_GENERATOR_ENTITY_TYPE = type("manual_kinetic_generator", mio_icif_Manual_KineticU_Generator::new, mio_icif_blocks.MANUAL_KINETIC_GENERATOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_kinetic_generator>> KINETIC_GENERATOR_ENTITY_TYPE = type("kinetic_generator", mio_icif_kinetic_generator::new, mio_icif_blocks.KINETIC_GENERATOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_turbo_kinetic_generator>> TURBO_KINETIC_GENERATOR_ENTITY_TYPE = type("turbo_kinetic_generator", mio_icif_turbo_kinetic_generator::new, mio_icif_blocks.TURBO_KINETIC_GENERATOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_twin_turbo_kinetic_generator>> TWIN_TURBO_KINETIC_GENERATOR_ENTITY_TYPE = type("twin_turbo_kinetic_generator", mio_icif_twin_turbo_kinetic_generator::new, mio_icif_blocks.TWIN_TURBO_KINETIC_GENERATOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticGeneratorBlockEntity>> KINETIC_GENERATOR_ENTITY_TYPE = type("kinetic_generator", KineticGenerator.BASIC::create, mio_icif_blocks.KINETIC_GENERATOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticGeneratorBlockEntity>> TURBO_KINETIC_GENERATOR_ENTITY_TYPE = type("turbo_kinetic_generator", KineticGenerator.TURBO::create, mio_icif_blocks.TURBO_KINETIC_GENERATOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticGeneratorBlockEntity>> TWIN_TURBO_KINETIC_GENERATOR_ENTITY_TYPE = type("twin_turbo_kinetic_generator", KineticGenerator.TWIN_TURBO::create, mio_icif_blocks.TWIN_TURBO_KINETIC_GENERATOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_Wind_Kinetic_Generator>> WIND_KINETIC_GENERATOR_ENTITY_TYPE = type("wind_kinetic_generator", (pos, state) -> new mio_icif_Wind_Kinetic_Generator(pos, state, null), mio_icif_blocks.WIND_KINETIC_GENERATOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_Water_Kinetic_Generator>> WATER_KINETIC_GENERATOR_ENTITY_TYPE = type("water_kinetic_generator", (pos, state) -> new mio_icif_Water_Kinetic_Generator(pos, state, null), mio_icif_blocks.WATER_KINETIC_GENERATOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_Kinetic_Generator_elc>> KINETIC_GENERATOR_ELC_ENTITY_TYPE = type("kinetic_generator_elc", mio_icif_Kinetic_Generator_elc::new, mio_icif_blocks.KINETIC_GENERATOR_ELC);

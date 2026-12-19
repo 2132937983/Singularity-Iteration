@@ -1,9 +1,7 @@
 package com.miophas.singularity_iteration.common.multiblock;
 
+import com.miophas.singularity_iteration.common.block.energycontainer.GesuPortBlock;
 import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_core;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_input_iv;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_output_iv;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_output_luv;
 import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_induction_port;
 import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_gesu_core_entity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
@@ -40,9 +38,9 @@ import com.mojang.logging.LogUtils;
  *
  * <p>Module types:
  * <ul>
- *   <li>{@code mio_icif_gesu_input_iv}: input module. It receives energy.</li>
- *   <li>{@code mio_icif_gesu_output_iv}: IV output module. It sends energy.</li>
- *   <li>{@code mio_icif_gesu_output_luv}: LuV output module. It sends energy.</li>
+ *   <li>{@link GesuPortBlock.Port#INPUT_IV}: input module. It receives energy.</li>
+ *   <li>{@link GesuPortBlock.Port#OUTPUT_IV}: IV output module. It sends energy.</li>
+ *   <li>{@link GesuPortBlock.Port#OUTPUT_LUV}: LuV output module. It sends energy.</li>
  *   <li>{@code mio_icif_gesu_induction_port}: 0.1.11.206, wireless induction port. It charges the players near it.</li>
  * </ul>
  * <p>The core stores the energy. The validator sets no minimum or maximum count
@@ -85,14 +83,15 @@ public class mio_icif_gesu_validator implements mio_icif_multiblock_validator {
             BlockPos adjacentPos = controllerPos.relative(direction);
             BlockState adjacentState = level.getBlockState(adjacentPos);
             Block adjacentBlock = adjacentState.getBlock();
+            GesuPortBlock.Port port = adjacentBlock instanceof GesuPortBlock module ? module.port() : null;
 
-            if (adjacentBlock instanceof mio_icif_gesu_input_iv) {
+            if (port == GesuPortBlock.Port.INPUT_IV) {
                 inputModuleCount++;
                 structureBlocks.add(adjacentPos);
-            } else if (adjacentBlock instanceof mio_icif_gesu_output_iv) {
+            } else if (port == GesuPortBlock.Port.OUTPUT_IV) {
                 outputIvModuleCount++;
                 structureBlocks.add(adjacentPos);
-            } else if (adjacentBlock instanceof mio_icif_gesu_output_luv) {
+            } else if (port == GesuPortBlock.Port.OUTPUT_LUV) {
                 outputLuvModuleCount++;
                 structureBlocks.add(adjacentPos);
             } else if (adjacentBlock instanceof mio_icif_gesu_induction_port) {   // 0.1.11.206
@@ -163,18 +162,5 @@ public class mio_icif_gesu_validator implements mio_icif_multiblock_validator {
     @Override
     public String getStructureName() {
         return "GESUCross";
-    }
-
-    /**
-     * Tells if a block can be a member of a GESU.
-     *
-     * @param block the block to test
-     * @return {@code true} for the GESU core and the 3 GESU module types
-     */
-    public static boolean isValidStructureBlock(Block block) {
-        return block instanceof mio_icif_gesu_core
-                || block instanceof mio_icif_gesu_input_iv
-                || block instanceof mio_icif_gesu_output_iv
-                || block instanceof mio_icif_gesu_output_luv;
     }
 }

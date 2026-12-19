@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.machine.generator;
+
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
+import com.miophas.singularity_iteration.common.energy.ShaftMachine;
+import com.miophas.singularity_iteration.common.menu.generator.KineticGeneratorMenu;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
+import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
+import com.miophas.singularity_iteration.core.api.energy.grid.*;
+import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
+import com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage;
+import com.miophas.singularity_iteration.common.energy.KineticReceiver;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
+import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+@SuppressWarnings("null")
+public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity implements ShaftMachine {
+
+    private final KineticGenerator model;
+    private final KineticReceiver kineticStorage;
+
+    private double lastProduction;
+    private int lastKuInputRate;
+    /** The share of the model's rate the source in front gives (1: the full rate). */
+    private double effectivePercent = 1;
+
+    public KineticGeneratorBlockEntity(KineticGenerator model, BlockPos pos, BlockState state) {
+        super(pos, state, model.type.get(), SlotLayout.builder().extra(2).build(), 0, model.capacity, 0, model.maxExtract, model.voltage);
+        this.model = model;
+        this.kineticStorage = new KineticReceiver(model.maxKu * 10, model.maxKu, () -> TickMarks.saved(this));
+    }
+
+    public KineticGenerator model() { return model; }
+
+    public static void tick(Level level, BlockPos pos, BlockState state, KineticGeneratorBlockEntity blockEntity) {
+        if (level.isClientSide()) {
+            return;
+        }
+
+        AbstractEnergyBlockEntity.tick(level, pos, state, blockEntity);
+
+        blockEntity.lastProduction = 0;
+        blockEntity.lastKuInputRate = (int) blockEntity.kineticStorage.getAndResetReceivedThisTick();
+
+        blockEntity.updateEffectivePercent(level, pos, state);
+
+        blockEntity.pullKineticFromFront();
+
+        long euBefore = blockEntity.getEnergyStorage().getAmount();
+        blockEntity.convertKineticToEnergy();
+        long euAfter = blockEntity.getEnergyStorage().getAmount();
+        blockEntity.lastProduction = euAfter - euBefore;
+        // 0.1.11.79: EU made from kinetic energy: "Full of Kinetics" for players nearby (checked once a second)
+        if (blockEntity.lastProduction > 0 && level.getGameTime() % 20 == 0) MioAchievements.at(level, pos, "kinetic_running", "running");
+
+        blockEntity.chargeItems();
+
+        boolean shouldBeActive = blockEntity.isBurning();
+        boolean isActive = state.getValue(StandardMachineBlock.ACTIVE);
+        if (shouldBeActive != isActive) {
+            level.setBlock(pos, state.setValue(StandardMachineBlock.ACTIVE, shouldBeActive), 3);
+        }
+
+        // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
+        TickMarks.saved(blockEntity);
+    }
+
+    /**
+     * 0.1.11.85: the rate follows the block entity in front. A wind or water kinetic generator gives the full rate,
+     * any other block entity the other-source rate. The check went through IKineticAPI.hasKineticTile, which knows
+     * only the core API kinetic interfaces; no kinetic source of the mod implements them, so every source counted as
+     * "nothing in front" and got the full rate. With nothing in front the rate stays, for the KU left in the buffer.
+     */
+    private void updateEffectivePercent(Level level, BlockPos pos, BlockState state) {
+        Direction facing = state.getValue(BlockStateProperties.FACING);
+        BlockEntity adjacentBe = level.getBlockEntity(pos.relative(facing));
+        if (adjacentBe == null) return;
+        effectivePercent = isNaturalKineticSource(adjacentBe) ? 1 : model.otherEuPerKu / model.euPerKu;
+    }
+
+    private boolean isNaturalKineticSource(BlockEntity be) {
+        return be instanceof mio_icif_Wind_Kinetic_Generator
+            || be instanceof mio_icif_Water_Kinetic_Generator;
+    }
+
+    private void pullKineticFromFront() {
+        long space = kineticStorage.getMaxKineticStored() - kineticStorage.getKineticStored();
+        if (space <= 0) return;
+
+        Direction facing = getBlockState().getValue(
+            BlockStateProperties.FACING);
+
+        IMioIcifCapabilities.IKineticStorage source = KineticOutput.neighbour(this, facing);
+
+        if (source == null || !source.canExtractKinetic()) return;
+
+        long toPull = Math.min(space, kineticStorage.getMaxReceive());
+        if (toPull <= 0) return;
+
+        long extracted = source.extractKinetic(toPull, true);
+        if (extracted <= 0) return;
+
+        long received = kineticStorage.receiveKinetic(extracted, false);
+        if (received > 0) {
+            source.extractKinetic(received, false);
+        }
+    }
+
+    private void convertKineticToEnergy() {
+        long kineticStored = kineticStorage.getKineticStored();
+        if (kineticStored <= 0) {
+            return;
+        }
+
+        long energySpace = model.capacity - getEnergyStorage().getAmount();
+        if (energySpace <= 0) {
+            return;
+        }
+
+        double actualEuPerKu = model.euPerKu * effectivePercent;
+        long maxEuFromKinetic = (long) (kineticStored * actualEuPerKu);
+        long euToGenerate = Math.min(maxEuFromKinetic, energySpace);
+
+        if (euToGenerate > 0) {
+            long kuToConsume = (long) Math.ceil(euToGenerate / actualEuPerKu);
+            kuToConsume = Math.min(kuToConsume, kineticStored);
+            kineticStorage.extractKinetic(kuToConsume, false);
+
+            apiGenerateEnergy(scaleOutput(euToGenerate), false);   // 0.1.8.4 output multiplier: EU per KU
+        }
+    }
+
+    public IKineticStorage getKineticStorage() {
+        return kineticStorage;
+    }
+
+    public IKineticStorage getKineticStorageCapability(@Nullable Direction side) {
+        if (side == null) {
+            return null;
+        }
+        Direction facing = getBlockState().getValue(
+            BlockStateProperties.FACING);
+        if (side == facing) {
+            return kineticStorage;
+        }
+        return null;
+    }
+
+    @Override
+    public int getFuelBurnTime(ItemStack fuel) {
+        return 0;
+    }
+
+    @Override
+    public boolean isBurning() {
+        return kineticStorage.getKineticStored() > 0 || getEnergyStorage().getAmount() > 0;
+    }
+
+    public double getLastProduction() {
+        return lastProduction;
+    }
+
+    /** 0.1.11.17: KU received in the last tick (the mimic screen). */
+    public int getLastKuInput() { return lastKuInputRate; }
+
+    public double getEffectivePercent() {
+        return effectivePercent;
+    }
+
+    /** 0.1.11.412: with the output multiplier, as the generator really gives. */
+    public double getEuPerKu() {
+        return model.euPerKu * effectivePercent * GeneratorOutput.multiplier(this);
+    }
+
+    /**
+     * 实际发电量（每 tick 注入 EU 缓冲的量），与其它发电机一致。
+     * 不要用 min(缓冲, 档位功率)：下游把缓冲抽空时那会显示 0，看起来像没在发电。
+     */
+    @Override
+    public long getPowerOutput() {
+        return (long) lastProduction;
+    }
+
+    @Override
+    public int getSourceTier() {
+        double potentialEuPerTick = lastKuInputRate * model.euPerKu * effectivePercent;
+        return Math.max(EnergyNetGlobal.getTierFromPower(potentialEuPerTick), model.voltage.getTier() + 1);
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable(model.name);
+    }
+
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
+        return new KineticGeneratorMenu<>(model.menu.get(), containerId, playerInventory, this);
+    }
+
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        s.beside(kineticStorage::saveToNBT, kineticStorage::loadFromNBT, StateIO.SYNC);
+        if (model.otherEuPerKu != model.euPerKu) effectivePercent = s.io("EffectivePercent", effectivePercent, StateIO.SYNC);
+    }
+
+}

@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.machine.generator;
+
+import com.miophas.singularity_iteration.common.menu.generator.KineticGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * The table of the kinetic generators (0.1.11.414): one block entity class for the three, which were three copies.
+ *
+ * <p>{@link #otherEuPerKu}: 0.1.11.12: EU per KU from any kinetic source but the wind and water kinetic generators (steam,
+ * Stirling, electric). It was a tenth of their rate, below the basic kinetic generator's; now always above it. The basic
+ * generator takes every source alike.
+ *
+ * <p>{@link #maxExtract} must be at least the largest packet the generator announces: the FE ledger's output allowance follows
+ * it, so a smaller value held the generator below the voltage it declares and left its buffer full.
+ */
+public enum KineticGenerator {
+    BASIC(0.25, 0.25, 100_000L, 4096L, CableTier.MV, 1000, "block.mio_icif.generator.block_kinetic_generator",
+        () -> mio_icif_block_entities.KINETIC_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.KINETIC_GENERATOR_MENU_TYPE.get()),
+    TURBO(0.85, 0.35, 200_000L, 2048L, CableTier.HV, 2000, "container.mio_icif.turbo_kinetic_generator",
+        () -> mio_icif_block_entities.TURBO_KINETIC_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.TURBO_KINETIC_GENERATOR_MENU_TYPE.get()),
+    TWIN_TURBO(1.2, 0.45, 400_000L, 8192L, CableTier.EV, 4000, "container.mio_icif.twin_turbo_kinetic_generator",
+        () -> mio_icif_block_entities.TWIN_TURBO_KINETIC_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.TWIN_TURBO_KINETIC_GENERATOR_MENU_TYPE.get());
+
+    /** EU per KU from a wind or water kinetic generator, and from any other source. */
+    public final double euPerKu, otherEuPerKu;
+    public final long capacity, maxExtract;
+    /** Its lowest voltage; a larger output is sent at a higher one. */
+    public final CableTier voltage;
+    /** KU a tick it takes; it keeps ten ticks of it. */
+    public final int maxKu;
+    final String name;
+    final Supplier<BlockEntityType<KineticGeneratorBlockEntity>> type;
+    final Supplier<MenuType<KineticGeneratorMenu<?>>> menu;
+
+    KineticGenerator(double euPerKu, double otherEuPerKu, long capacity, long maxExtract, CableTier voltage, int maxKu, String name,
+                     Supplier<BlockEntityType<KineticGeneratorBlockEntity>> type, Supplier<MenuType<KineticGeneratorMenu<?>>> menu) {
+        this.euPerKu = euPerKu;
+        this.otherEuPerKu = otherEuPerKu;
+        this.capacity = capacity;
+        this.maxExtract = maxExtract;
+        this.voltage = voltage;
+        this.maxKu = maxKu;
+        this.name = name;
+        this.type = type;
+        this.menu = menu;
+    }
+
+    public KineticGeneratorBlockEntity create(BlockPos pos, BlockState state) {
+        return new KineticGeneratorBlockEntity(this, pos, state);
+    }
+}

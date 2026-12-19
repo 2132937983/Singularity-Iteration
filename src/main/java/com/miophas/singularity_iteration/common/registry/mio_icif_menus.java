@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.registry;
 
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanel;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.generator.SemifluidFuels;
@@ -45,6 +46,10 @@ public class mio_icif_menus {
     /** A menu class that several machines share, each under its own type. */
     private interface Shared<M extends AbstractContainerMenu> { M open(MenuType<M> type, int id, Inventory inventory); }
 
+    private static DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> solarPanel(String name, SolarPanel panel) {
+        return shared(name, (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, panel.chargeSlots));
+    }
+
     private static <M extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<M>> shared(String name, Shared<M> menu) {
         var type = new AtomicReference<MenuType<M>>();
         return MENU_TYPES.register(name, () -> {
@@ -69,7 +74,7 @@ public class mio_icif_menus {
     // ===== Generator =====
     public static final DeferredHolder<MenuType<?>, MenuType<ThermalGeneratorMenu>> THERMAL_GENERATOR_MENU_TYPE = menu("thermal_generator_menu", ThermalGeneratorMenu::new);
     public static final DeferredHolder<MenuType<?>, MenuType<GeoGeneratorMenu>> GEO_GENERATOR_MENU_TYPE = menu("geo_generator_menu", GeoGeneratorMenu::new);
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> SOLAR_GENERATOR_MENU_TYPE = shared("solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> SOLAR_GENERATOR_MENU_TYPE = solarPanel("solar_generator_menu", SolarPanel.BASIC);
     public static final DeferredHolder<MenuType<?>, MenuType<GeomagneticGeneratorMenu>> GEOMAGNETIC_GENERATOR_MENU_TYPE = menu("geomagnetic_generator_menu", GeomagneticGeneratorMenu::new);
     public static final DeferredHolder<MenuType<?>, MenuType<EngineMenu<?>>> DIESEL_GENERATOR_MENU_TYPE = shared("diesel_generator_menu", (type, id, inventory) -> new EngineMenu<>(type, id, inventory, null, DIESEL));
     public static final DeferredHolder<MenuType<?>, MenuType<WindGeneratorMenu>> WIND_GENERATOR_MENU_TYPE = menu("wind_generator_menu", WindGeneratorMenu::new);
@@ -100,13 +105,13 @@ public class mio_icif_menus {
     public static final DeferredHolder<MenuType<?>, MenuType<RTGeneratorMenu>> RT_GENERATOR_MENU_TYPE = menu("rt_generator_menu", RTGeneratorMenu::new);
 
     // ===== Advanced Solar Panels =====
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ADVANCED_SOLAR_PANEL_MENU_TYPE = shared("advanced_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> HYBRID_SOLAR_PANEL_MENU_TYPE = shared("hybrid_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ULTIMATE_HYBRID_SOLAR_PANEL_MENU_TYPE = shared("ultimate_hybrid_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> QUANTUM_SOLAR_PANEL_MENU_TYPE = shared("quantum_solar_panel_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 4));
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> METS_ADVANCED_SOLAR_GENERATOR_MENU_TYPE = shared("mets_advanced_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE = shared("photon_resonance_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
-    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE = shared("ultimate_photon_resonance_solar_generator_menu", (type, id, inventory) -> new SolarPanelMenu(type, id, inventory, null, 1));
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ADVANCED_SOLAR_PANEL_MENU_TYPE = solarPanel("advanced_solar_panel_menu", SolarPanel.ADVANCED);
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> HYBRID_SOLAR_PANEL_MENU_TYPE = solarPanel("hybrid_solar_panel_menu", SolarPanel.HYBRID);
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ULTIMATE_HYBRID_SOLAR_PANEL_MENU_TYPE = solarPanel("ultimate_hybrid_solar_panel_menu", SolarPanel.ULTIMATE_HYBRID);
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> QUANTUM_SOLAR_PANEL_MENU_TYPE = solarPanel("quantum_solar_panel_menu", SolarPanel.QUANTUM);
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> METS_ADVANCED_SOLAR_GENERATOR_MENU_TYPE = solarPanel("mets_advanced_solar_generator_menu", SolarPanel.METS_ADVANCED);
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE = solarPanel("photon_resonance_solar_generator_menu", SolarPanel.PHOTON_RESONANCE);
+    public static final DeferredHolder<MenuType<?>, MenuType<SolarPanelMenu>> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE = solarPanel("ultimate_photon_resonance_solar_generator_menu", SolarPanel.ULTIMATE_PHOTON_RESONANCE);
     public static final DeferredHolder<MenuType<?>, MenuType<QuantumGeneratorMenu>> QUANTUM_GENERATOR_MENU_TYPE = menu("quantum_generator_menu", QuantumGeneratorMenu::new);
     public static final DeferredHolder<MenuType<?>, MenuType<DropGeneratorMenu>> DROP_GENERATOR_MENU_TYPE = shared("drop_generator_menu", (type, id, inventory) -> new DropGeneratorMenu(type, id, inventory, null));
     public static final DeferredHolder<MenuType<?>, MenuType<DropGeneratorMenu>> ADVANCED_DROP_GENERATOR_MENU_TYPE = shared("advanced_drop_generator_menu", (type, id, inventory) -> new DropGeneratorMenu(type, id, inventory, null));

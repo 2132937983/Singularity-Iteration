@@ -14,7 +14,7 @@ import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 
 /**
  * 0.1.11.266: Solar Distillers side by side (north, south, east or west of each other) work as one group, like the solar
- * panels' grid-tie ({@link com.miophas.singularity_iteration.common.blockentity.generator.SolarGrid}):
+ * panels' grid-tie ({@link com.miophas.singularity_iteration.common.machine.solar.SolarGrid}):
  * <ul>
  *   <li>their water and distilled water are shared: a pipe, a bucket or an upgrade on any of them fills or drains the whole
  *       group ({@link #water}, {@link #distilled}), and every {@link #LEVEL_TICKS} ticks the water and the distilled water are

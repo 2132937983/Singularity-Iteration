@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.registry;
 
+import com.miophas.singularity_iteration.common.block.oilrig.OilRigPartBlock;
+import com.miophas.singularity_iteration.common.block.energycontainer.GesuPortBlock;
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanel;
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlock;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines;
 import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
@@ -56,30 +60,11 @@ import com.miophas.singularity_iteration.common.block.crop.enriched.LeadRichCrop
 import com.miophas.singularity_iteration.common.block.crop.enriched.TinRichCrop;
 import com.miophas.singularity_iteration.common.block.crop.enriched.TitaniumRichCrop;
 import com.miophas.singularity_iteration.common.block.crop.enriched.UraniumRichCrop;
-import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_oil_rig_core;
 import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_oil_rig_base;
-import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_oil_rig_input;
-import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_oil_rig_output;
 import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_oil_rig_panel;
 import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_titanium_drill_frame;
-import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_dimension_oil_rig_core;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_bat_box;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_batbox_charger;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_cesu_charger;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_mfe_charger;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_mfsu_charger;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_mfsu;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_mfe;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_cesu;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_lesu;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_lesu_charger;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_eesu;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_eesu_charger;
 import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_core;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_input_iv;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_output_iv;
-import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_output_luv;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_crop_stick_upgraded;
 import com.miophas.singularity_iteration.common.block.crop.mio_icif_block_weed;
@@ -119,14 +104,6 @@ import com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_Rea
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Semifluid_Generator;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_geomagnetic_antenna;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_geomagnetic_pedestal;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Solar_Generator;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_AdvancedSolarPanel;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_HybridSolarPanel;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_UltimateHybridSolarPanel;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_QuantumSolarPanel;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_MetsAdvancedSolarGenerator;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_PhotonResonanceSolarGenerator;
-import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_UltimatePhotonResonanceSolarGenerator;
 import com.miophas.singularity_iteration.common.block.energy_converter.mio_icif_block_energy_converter;
 import com.miophas.singularity_iteration.common.registry.mio_icif_items;
 import net.minecraft.world.item.Item;
@@ -181,6 +158,9 @@ import com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wire
 import com.miophas.singularity_iteration.common.block.wiring.mio_icif_block_wire_splitter;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower;
 import com.miophas.singularity_iteration.common.machine.GeneratorMachines;
+import com.miophas.singularity_iteration.common.machine.storage.ChargePadBlock;
+import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlock;
+import com.miophas.singularity_iteration.common.machine.storage.StorageTier;
 import com.miophas.singularity_iteration.common.machine.HeatKineticMachines;
 import com.miophas.singularity_iteration.common.machine.StandardMachines;
 import java.util.ArrayList;
@@ -227,6 +207,10 @@ public class mio_icif_blocks {
     /** A machine of the machine table with the usual strength. The table is read when the block is made: it names blocks itself. */
     private static DeferredBlock<StandardMachineBlock> registerMachine(String name, Supplier<? extends MachineDefinition> definition) {
         return registerBlock(name, () -> new StandardMachineBlock(definition.get(), machine(3.0f, 3.0f)));
+    }
+
+    private static DeferredBlock<SolarPanelBlock> solarPanel(SolarPanel panel) {
+        return registerBlock(panel.path, () -> new SolarPanelBlock(panel, machine(3.0f, 3.0f).noOcclusion()));
     }
 
     /** A block that only drops with the right tool. */
@@ -277,14 +261,14 @@ public class mio_icif_blocks {
     public static final DeferredBlock<Block> MACHINE_HULL_ADVANCED = registerBlock("producer/block_machine_hull_advanced", () -> new Block(machine(3.0f, 3.0f)));
     public static final DeferredBlock<StandardMachineBlock> THERMAL_GENERATOR = registerMachine("generator/block_thermal_generator", () -> GeneratorMachines.THERMAL);
     public static final DeferredBlock<StandardMachineBlock> GEO_GENERATOR = registerMachine("generator/block_geo_generator", () -> GeneratorMachines.GEOTHERMAL);
-    public static final DeferredBlock<mio_icif_Block_Solar_Generator> SOLAR_GENERATOR = registerBlock("generator/block_solar_generator", () -> new mio_icif_Block_Solar_Generator(machine(3.0f, 3.0f).noOcclusion()));
-    public static final DeferredBlock<mio_icif_Block_AdvancedSolarPanel> ADVANCED_SOLAR_PANEL = registerBlock("generator/block_advanced_solar_panel", () -> new mio_icif_Block_AdvancedSolarPanel(machine(3.0f, 3.0f).noOcclusion()));
-    public static final DeferredBlock<mio_icif_Block_HybridSolarPanel> HYBRID_SOLAR_PANEL = registerBlock("generator/block_hybrid_solar_panel", () -> new mio_icif_Block_HybridSolarPanel(machine(3.0f, 3.0f).noOcclusion()));
-    public static final DeferredBlock<mio_icif_Block_UltimateHybridSolarPanel> ULTIMATE_HYBRID_SOLAR_PANEL = registerBlock("generator/block_ultimate_hybrid_solar_panel", () -> new mio_icif_Block_UltimateHybridSolarPanel(machine(3.0f, 3.0f).noOcclusion()));
-    public static final DeferredBlock<mio_icif_Block_QuantumSolarPanel> QUANTUM_SOLAR_PANEL = registerBlock("generator/block_quantum_solar_panel", () -> new mio_icif_Block_QuantumSolarPanel(machine(3.0f, 3.0f).noOcclusion()));
-    public static final DeferredBlock<mio_icif_Block_MetsAdvancedSolarGenerator> METS_ADVANCED_SOLAR_GENERATOR = registerBlock("generator/block_mets_advanced_solar_generator", () -> new mio_icif_Block_MetsAdvancedSolarGenerator(machine(3.0f, 3.0f).noOcclusion()));
-    public static final DeferredBlock<mio_icif_Block_PhotonResonanceSolarGenerator> PHOTON_RESONANCE_SOLAR_GENERATOR = registerBlock("generator/block_photon_resonance_solar_generator", () -> new mio_icif_Block_PhotonResonanceSolarGenerator(machine(3.0f, 3.0f).noOcclusion()));
-    public static final DeferredBlock<mio_icif_Block_UltimatePhotonResonanceSolarGenerator> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR = registerBlock("generator/block_ultimate_photon_resonance_solar_generator", () -> new mio_icif_Block_UltimatePhotonResonanceSolarGenerator(machine(3.0f, 3.0f).noOcclusion()));
+    public static final DeferredBlock<SolarPanelBlock> SOLAR_GENERATOR = solarPanel(SolarPanel.BASIC);
+    public static final DeferredBlock<SolarPanelBlock> ADVANCED_SOLAR_PANEL = solarPanel(SolarPanel.ADVANCED);
+    public static final DeferredBlock<SolarPanelBlock> HYBRID_SOLAR_PANEL = solarPanel(SolarPanel.HYBRID);
+    public static final DeferredBlock<SolarPanelBlock> ULTIMATE_HYBRID_SOLAR_PANEL = solarPanel(SolarPanel.ULTIMATE_HYBRID);
+    public static final DeferredBlock<SolarPanelBlock> QUANTUM_SOLAR_PANEL = solarPanel(SolarPanel.QUANTUM);
+    public static final DeferredBlock<SolarPanelBlock> METS_ADVANCED_SOLAR_GENERATOR = solarPanel(SolarPanel.METS_ADVANCED);
+    public static final DeferredBlock<SolarPanelBlock> PHOTON_RESONANCE_SOLAR_GENERATOR = solarPanel(SolarPanel.PHOTON_RESONANCE);
+    public static final DeferredBlock<SolarPanelBlock> ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR = solarPanel(SolarPanel.ULTIMATE_PHOTON_RESONANCE);
     public static final DeferredBlock<StandardMachineBlock> QUANTUM_GENERATOR = registerMachine("generator/block_quantum_generator", () -> GeneratorMachines.QUANTUM);
     public static final DeferredBlock<StandardMachineBlock> WIND_GENERATOR = registerBlock("generator/block_wind_generator", () -> new StandardMachineBlock(GeneratorMachines.WIND, machine(3.0f, 3.0f).noOcclusion()));   // 0.1.11.169: SCXSYGL's open model
     public static final DeferredBlock<StandardMachineBlock> WATER_GENERATOR = registerBlock("generator/block_water_generator", () -> new StandardMachineBlock(GeneratorMachines.WATER, machine(3.0f, 3.0f).noOcclusion()));   // 0.1.11.169: SCXSYGL's open model
@@ -337,25 +321,25 @@ public class mio_icif_blocks {
 
     // 注册放射性同位素温差发电机（RTG）
     public static final DeferredBlock<StandardMachineBlock> RT_GENERATOR = registerMachine("generator/block_rt_generator", () -> GeneratorMachines.RTG);
-    public static final DeferredBlock<mio_icif_bat_box> BAT_BOX = registerBlock("wiring/block_bat_box", () -> new mio_icif_bat_box(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_batbox_charger> BATBOX_CHARGER = registerBlock("wiring/block_batbox_charger", () -> new mio_icif_batbox_charger(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_cesu_charger> CESU_CHARGER = registerBlock("wiring/block_cesu_charger", () -> new mio_icif_cesu_charger(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_mfe_charger> MFE_CHARGER = registerBlock("wiring/block_mfe_charger", () -> new mio_icif_mfe_charger(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_mfsu_charger> MFSU_CHARGER = registerBlock("wiring/block_mfsu_charger", () -> new mio_icif_mfsu_charger(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_mfsu> MFSU = registerBlock("wiring/block_mfsu", () -> new mio_icif_mfsu(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_mfe> MFE = registerBlock("wiring/block_mfe", () -> new mio_icif_mfe(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_cesu> CESU = registerBlock("wiring/block_cesu", () -> new mio_icif_cesu(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_lesu> LESU = registerBlock("wiring/block_lesu", () -> new mio_icif_lesu(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_lesu_charger> LESU_CHARGER = registerBlock("wiring/block_lesu_charger", () -> new mio_icif_lesu_charger(machine(3.0f, 3.0f)));
-    public static final DeferredBlock<mio_icif_eesu> EESU = registerBlock("wiring/block_eesu", () -> new mio_icif_eesu(machine(5.0f, 8.0f)));
-    public static final DeferredBlock<mio_icif_eesu_charger> EESU_CHARGER = registerBlock("wiring/block_eesu_charger", () -> new mio_icif_eesu_charger(machine(5.0f, 8.0f)));
+    public static final DeferredBlock<StorageBoxBlock> BAT_BOX = registerBlock("wiring/block_bat_box", () -> new StorageBoxBlock(StorageTier.BATBOX, () -> mio_icif_block_entities.BATBOX.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<ChargePadBlock> BATBOX_CHARGER = registerBlock("wiring/block_batbox_charger", () -> new ChargePadBlock(StorageTier.BATBOX, () -> mio_icif_block_entities.BATBOX_CHARGER.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<ChargePadBlock> CESU_CHARGER = registerBlock("wiring/block_cesu_charger", () -> new ChargePadBlock(StorageTier.CESU, () -> mio_icif_block_entities.CESU_CHARGER.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<ChargePadBlock> MFE_CHARGER = registerBlock("wiring/block_mfe_charger", () -> new ChargePadBlock(StorageTier.MFE, () -> mio_icif_block_entities.MFE_CHARGER.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<ChargePadBlock> MFSU_CHARGER = registerBlock("wiring/block_mfsu_charger", () -> new ChargePadBlock(StorageTier.MFSU, () -> mio_icif_block_entities.MFSU_CHARGER.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<StorageBoxBlock> MFSU = registerBlock("wiring/block_mfsu", () -> new StorageBoxBlock(StorageTier.MFSU, () -> mio_icif_block_entities.MFSU.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<StorageBoxBlock> MFE = registerBlock("wiring/block_mfe", () -> new StorageBoxBlock(StorageTier.MFE, () -> mio_icif_block_entities.MFE.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<StorageBoxBlock> CESU = registerBlock("wiring/block_cesu", () -> new StorageBoxBlock(StorageTier.CESU, () -> mio_icif_block_entities.CESU.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<StorageBoxBlock> LESU = registerBlock("wiring/block_lesu", () -> new StorageBoxBlock(StorageTier.LESU, () -> mio_icif_block_entities.LESU.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<ChargePadBlock> LESU_CHARGER = registerBlock("wiring/block_lesu_charger", () -> new ChargePadBlock(StorageTier.LESU, () -> mio_icif_block_entities.LESU_CHARGER.get(), machine(3.0f, 3.0f)));
+    public static final DeferredBlock<StorageBoxBlock> EESU = registerBlock("wiring/block_eesu", () -> new StorageBoxBlock(StorageTier.EESU, () -> mio_icif_block_entities.EESU.get(), machine(5.0f, 8.0f)));
+    public static final DeferredBlock<ChargePadBlock> EESU_CHARGER = registerBlock("wiring/block_eesu_charger", () -> new ChargePadBlock(StorageTier.EESU, () -> mio_icif_block_entities.EESU_CHARGER.get(), machine(5.0f, 8.0f)));
     public static final DeferredBlock<mio_icif_gesu_core> GESU_CORE = registerBlock("wiring/block_gesu_core", () -> new mio_icif_gesu_core(machine(10.0f, 20.0f)));
 
     // 注册 GESU 输入模块(IV)方块
-    public static final DeferredBlock<mio_icif_gesu_input_iv> GESU_INPUT_IV = registerBlock("wiring/block_gesu_input_iv", () -> new mio_icif_gesu_input_iv(machine(5.0f, 8.0f)));
+    public static final DeferredBlock<GesuPortBlock> GESU_INPUT_IV = registerBlock("wiring/block_gesu_input_iv", () -> new GesuPortBlock(GesuPortBlock.Port.INPUT_IV, machine(5.0f, 8.0f)));
 
     // 注册 GESU 输出模块(IV)方块
-    public static final DeferredBlock<mio_icif_gesu_output_iv> GESU_OUTPUT_IV = registerBlock("wiring/block_gesu_output_iv", () -> new mio_icif_gesu_output_iv(machine(5.0f, 8.0f)));
+    public static final DeferredBlock<GesuPortBlock> GESU_OUTPUT_IV = registerBlock("wiring/block_gesu_output_iv", () -> new GesuPortBlock(GesuPortBlock.Port.OUTPUT_IV, machine(5.0f, 8.0f)));
 
     // 0.1.11.157: TESU (太级储电罐), the 7 x 7 x 13 storage cylinder (data/mio_icif/multiblock/tesu.json)
     public static final DeferredBlock<Block> TESU_CASING = registerBlock("wiring/block_tesu_casing", () -> new Block(machine(5.0f, 12.0f)));
@@ -382,7 +366,7 @@ public class mio_icif_blocks {
     // 0.1.11.206: the GESU and TESU wireless induction ports (players, and for the TESU's machines without the wireless upgrade)
     public static final DeferredBlock<mio_icif_gesu_induction_port> GESU_INDUCTION_PORT = registerBlock("wiring/block_gesu_induction_port", () -> new mio_icif_gesu_induction_port(machine(5.0f, 8.0f)));
     public static final DeferredBlock<TesuInductionBlock> TESU_INDUCTION_PORT = registerBlock("wiring/block_tesu_induction_port", () -> new TesuInductionBlock(machine(5.0f, 12.0f)));
-    public static final DeferredBlock<mio_icif_gesu_output_luv> GESU_OUTPUT_LUV = registerBlock("wiring/block_gesu_output_luv", () -> new mio_icif_gesu_output_luv(machine(5.0f, 8.0f)));
+    public static final DeferredBlock<GesuPortBlock> GESU_OUTPUT_LUV = registerBlock("wiring/block_gesu_output_luv", () -> new GesuPortBlock(GesuPortBlock.Port.OUTPUT_LUV, machine(5.0f, 8.0f)));
 
     // 注册 LV 电线方块（低压）
     public static final DeferredBlock<mio_icif_block_wire> WIRE_LV = registerBlock("wiring/cable/block_tin_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.LV));
@@ -710,12 +694,12 @@ public class mio_icif_blocks {
     public static final DeferredBlock<UraniumRichCrop> CROP_URANIUM_RICH = registerBlock("crop/uranium_rich_crop", () -> new UraniumRichCrop(BlockBehaviour.Properties.ofFullCopy(Blocks.WHEAT)));
 
     // ========== 石油钻机系列方块 ==========
-    public static final DeferredBlock<mio_icif_block_oil_rig_core> OIL_RIG_CORE = registerBlock("oilrig/block_oil_rig_core", () -> new mio_icif_block_oil_rig_core(machine(5.0f, 6.0f)));
+    public static final DeferredBlock<OilRigPartBlock> OIL_RIG_CORE = registerBlock("oilrig/block_oil_rig_core", () -> new OilRigPartBlock(OilRigPartBlock.Part.CORE, machine(5.0f, 6.0f)));
     public static final DeferredBlock<mio_icif_block_oil_rig_base> OIL_RIG_BASE = registerBlock("oilrig/block_oil_rig_base", () -> new mio_icif_block_oil_rig_base(machine(5.0f, 6.0f)));
-    public static final DeferredBlock<mio_icif_block_oil_rig_input> OIL_RIG_INPUT = registerBlock("oilrig/block_oil_rig_input", () -> new mio_icif_block_oil_rig_input(machine(5.0f, 6.0f)));
-    public static final DeferredBlock<mio_icif_block_oil_rig_output> OIL_RIG_OUTPUT = registerBlock("oilrig/block_oil_rig_output", () -> new mio_icif_block_oil_rig_output(machine(5.0f, 6.0f)));
+    public static final DeferredBlock<OilRigPartBlock> OIL_RIG_INPUT = registerBlock("oilrig/block_oil_rig_input", () -> new OilRigPartBlock(OilRigPartBlock.Part.INPUT, machine(5.0f, 6.0f)));
+    public static final DeferredBlock<OilRigPartBlock> OIL_RIG_OUTPUT = registerBlock("oilrig/block_oil_rig_output", () -> new OilRigPartBlock(OilRigPartBlock.Part.OUTPUT, machine(5.0f, 6.0f)));
     public static final DeferredBlock<mio_icif_block_oil_rig_panel> OIL_RIG_PANEL = registerBlock("oilrig/block_oil_rig_panel", () -> new mio_icif_block_oil_rig_panel(machine(5.0f, 6.0f)));
     public static final DeferredBlock<mio_icif_block_titanium_drill_frame> TITANIUM_DRILL_FRAME = registerBlock("build/block_scaffold_titanium", () -> new mio_icif_block_titanium_drill_frame(Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 6.0f).sound(SoundType.METAL).noOcclusion().randomTicks().requiresCorrectToolForDrops()));
-    public static final DeferredBlock<mio_icif_block_dimension_oil_rig_core> DIMENSION_OIL_RIG_CORE = registerBlock("oilrig/block_dimension_oil_rig_core", () -> new mio_icif_block_dimension_oil_rig_core(Block.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(8.0f, 1200.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<OilRigPartBlock> DIMENSION_OIL_RIG_CORE = registerBlock("oilrig/block_dimension_oil_rig_core", () -> new OilRigPartBlock(OilRigPartBlock.Part.DIMENSION_CORE, Block.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(8.0f, 1200.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
 }

@@ -2,7 +2,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.energy.Recorder;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlockEntity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.energy.SolarPhysics;
 import com.miophas.singularity_iteration.common.menu.generator.SolarPanelMenu;
@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import com.miophas.singularity_iteration.common.block.generator.SolarFootprint;
+import com.miophas.singularity_iteration.common.machine.solar.SolarFootprint;
 import com.miophas.singularity_iteration.common.util.EuText;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.MutableComponent;
@@ -262,7 +262,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
     /** The grid from above, north up: brighter for more output, black for none; this panel framed in white. */
     private void map(GuiGraphics g, int x, int y, double time) {
         VanillaFrame.inset(g, x, y, MAP_W, WIN_H, 0xFF0E1330);
-        int mw = mio_icif_solar_generator.MAP_W, mh = mio_icif_solar_generator.MAP_H;
+        int mw = SolarPanelBlockEntity.MAP_W, mh = SolarPanelBlockEntity.MAP_H;
         int minX = mw, minZ = mh, maxX = -1, maxZ = -1;
         for (int j = 0; j < mh; j++) for (int i = 0; i < mw; i++) {
             if (menu.cell(i, j) == 0) continue;
@@ -288,8 +288,8 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
                 g.fill(cx + q, cy, cx + q + 1, cy + w, colours[kind][1]);
                 g.fill(cx, cy + q, cx + w, cy + q + 1, colours[kind][1]);
             }
-            if (w >= 4 && kind == mio_icif_solar_generator.CELL_FULL) g.fill(cx + 1, cy + 1, cx + 3, cy + 3, (glint + i * 7 + j * 3) % 6 == 0 ? 0xFFFFFFFF : 0xFFFFE27A);
-            else if (w >= 4 && kind == mio_icif_solar_generator.CELL_HIGH) g.fill(cx + 1, cy + 1, cx + 3, cy + 3, 0xFFC9A64A);
+            if (w >= 4 && kind == SolarPanelBlockEntity.CELL_FULL) g.fill(cx + 1, cy + 1, cx + 3, cy + 3, (glint + i * 7 + j * 3) % 6 == 0 ? 0xFFFFFFFF : 0xFFFFE27A);
+            else if (w >= 4 && kind == SolarPanelBlockEntity.CELL_HIGH) g.fill(cx + 1, cy + 1, cx + 3, cy + 3, 0xFFC9A64A);
             if (i == selfX && j == selfZ) {
                 g.fill(cx - 1, cy - 1, cx + w + 1, cy, 0xFFFFFFFF);
                 g.fill(cx - 1, cy + w, cx + w + 1, cy + w + 1, 0xFFFFFFFF);
@@ -368,17 +368,17 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
             prev = q;
         }
         // today's record
-        int n = mio_icif_solar_generator.SAMPLES;
+        int n = SolarPanelBlockEntity.SAMPLES;
         int[] gb = Recorder.unpack(menu.record::get, n, 0), ob = Recorder.unpack(menu.record::get, n, 1);
         int now = menu.dayTime.get();
         float[] pg = null, po = null;
         for (int i = 0; i <= n; i++) {
-            boolean live = i == n || i == now / mio_icif_solar_generator.SAMPLE;
+            boolean live = i == n || i == now / SolarPanelBlockEntity.SAMPLE;
             double wm2, share;
             double t;
             if (i < n && !live) {
                 if (gb[i] == 0) { pg = po = null; continue; }
-                wm2 = (gb[i] - 1) / 254.0 * 1016; share = (ob[i] - 1) / 254.0; t = (i + 0.5) * mio_icif_solar_generator.SAMPLE;
+                wm2 = (gb[i] - 1) / 254.0 * 1016; share = (ob[i] - 1) / 254.0; t = (i + 0.5) * SolarPanelBlockEntity.SAMPLE;
             } else {
                 if (i == n) break;
                 wm2 = menu.irradiance.get(); share = menu.rated.get() > 0 ? menu.output.get() / (double) menu.rated.get() : 0; t = now;
@@ -418,9 +418,9 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
         float u = WindRoseView.u(), lh = 9 * u + 1, w = 154;
         WindRoseView.line(g, Component.translatable(K + "sun_line", clock(menu.dayTime.get()), menu.irradiance.get(), menu.clearSky.get()), tx, ty, SiGuiTheme.INK, w);
         String shade = switch (menu.exposure.get()) {
-            case mio_icif_solar_generator.OPEN -> "shade.open";
-            case mio_icif_solar_generator.DIFFUSE -> concentrator() ? "shade.diffuse_none" : "shade.diffuse";
-            case mio_icif_solar_generator.NO_SKY -> "shade.no_sky";
+            case SolarPanelBlockEntity.OPEN -> "shade.open";
+            case SolarPanelBlockEntity.DIFFUSE -> concentrator() ? "shade.diffuse_none" : "shade.diffuse";
+            case SolarPanelBlockEntity.NO_SKY -> "shade.no_sky";
             default -> "shade.dark";
         };
         MutableComponent env = concentrator()

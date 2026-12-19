@@ -1,9 +1,7 @@
 package com.miophas.singularity_iteration.common.block;
 
-import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
-import com.miophas.singularity_iteration.common.blockentity.mio_icif_wire;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.common.util.mio_icif_tags;
@@ -93,15 +91,8 @@ public abstract class mio_icif_entity_block extends BaseEntityBlock implements I
      * plinth, the terminal, laser towers, special cables) let light and neighbour faces through.
      */
     private static final Set<String> PARTIAL_MODELS = Set.of(
-        "wiring/block_batbox_charger", "wiring/block_cesu_charger", "wiring/block_mfe_charger",
-        "wiring/block_mfsu_charger", "wiring/block_lesu_charger", "wiring/block_eesu_charger",
         "wiring/block_energy_terminal", "wiring/block_eu_detector_cable", "wiring/block_eu_splitter_cable",
         "producer/block_laser_defense_tower", "producer/block_sky_patrol_laser_tower",
-        // 0.1.11.154: the solar panels' models (SCXSYGL) reach into the cells around them
-        "generator/block_solar_generator", "generator/block_advanced_solar_panel", "generator/block_hybrid_solar_panel",
-        "generator/block_ultimate_hybrid_solar_panel", "generator/block_quantum_solar_panel",
-        "generator/block_mets_advanced_solar_generator", "generator/block_photon_resonance_solar_generator",
-        "generator/block_ultimate_photon_resonance_solar_generator",
         // 0.1.11.212 (MT1): the molecular transformer's four-corner chamber is open at the sides
         "producer/block_molecular_transformer",
         // 0.1.11.254 (K4): the body of the miner is 12 of 16 high, with the derrick on it

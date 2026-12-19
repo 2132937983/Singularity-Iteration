@@ -47,9 +47,9 @@ public final class Round11512GameTests {
     /** Steam, Stirling or electric KU: the turbines beat the basic kinetic generator (they gave a tenth of their wind rate). */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void turbinesBeatTheBasicGeneratorOnAnyKu(GameTestHelper h) {
-        double basic = 1.0 / num("blockentity.generator.mio_icif_kinetic_generator", "KU_TO_EU_RATIO");
-        double turbo = num("blockentity.generator.mio_icif_turbo_kinetic_generator", "ARTIFICIAL_EU_PER_KU");
-        double twin = num("blockentity.generator.mio_icif_twin_turbo_kinetic_generator", "ARTIFICIAL_EU_PER_KU");
+        double basic = Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "otherEuPerKu");
+        double turbo = Round33GameTests.row("machine.generator.KineticGenerator", "TURBO", "otherEuPerKu");
+        double twin = Round33GameTests.row("machine.generator.KineticGenerator", "TWIN_TURBO", "otherEuPerKu");
         h.assertTrue(basic < turbo && turbo < twin && twin < 1, "basic " + basic + ", turbo " + turbo + ", twin " + twin);
         h.succeed();
     }
@@ -85,7 +85,7 @@ public final class Round11512GameTests {
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void quantumAndRtgValues(GameTestHelper h) {
         h.assertTrue(num("blockentity.generator.mio_icif_QuantumGenerator", "DEFAULT_PRODUCTION") == 8192, "quantum generator 8192 EU/t");
-        h.assertTrue(num("blockentity.generator.mio_icif_QuantumSolarPanel", "NIGHT_POWER") == 0, "quantum solar panel: nothing by night (route A, 0.1.11.101; was 1024)");
+        h.assertTrue(Round33GameTests.row("machine.solar.SolarPanel", "QUANTUM", "corePower") == 0, "quantum solar panel: nothing by night (route A, 0.1.11.101; was 1024)");
         long[] old = (long[]) constant("blockentity.generator.mio_icif_rt_generator", "GENERATION_RATES");
         long[] independent = (long[]) constant("blockentity.generator.mio_icif_rt_generator", "INDEPENDENT_GENERATION_RATES");
         h.assertTrue(java.util.Arrays.equals(old, independent), "RTG tables differ");

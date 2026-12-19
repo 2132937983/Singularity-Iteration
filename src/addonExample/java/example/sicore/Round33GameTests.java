@@ -5,7 +5,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcess
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -44,6 +43,14 @@ public final class Round33GameTests {
     private Round33GameTests() {}
 
     private static final String COMMON = "com.miophas.singularity_iteration" + ".common.";
+
+    /** 0.1.11.414: a number of one row of a model table (an enum of {@code common} with public fields). */
+    static double row(String table, String model, String field) {
+        try {
+            Class<?> type = common(table);
+            return ((Number) type.getField(field).get(type.getField(model).get(null))).doubleValue();
+        } catch (ReflectiveOperationException e) { throw new AssertionError(table + "." + model + "." + field, e); }
+    }
 
     static Class<?> common(String name) {
         try {

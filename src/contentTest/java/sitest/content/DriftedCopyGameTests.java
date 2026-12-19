@@ -1,8 +1,7 @@
 package sitest.content;
 
 import com.google.gson.JsonObject;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_turbo_kinetic_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_twin_turbo_kinetic_generator;
+import com.miophas.singularity_iteration.common.machine.generator.KineticGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
 import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
 import com.mojang.serialization.JsonOps;
@@ -73,8 +72,7 @@ public final class DriftedCopyGameTests {
         BlockPos at = new BlockPos(1, 2, 1);
         for (String id : new String[] {"turbo_kinetic_generator", "twin_turbo_kinetic_generator"}) {
             h.setBlock(at, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "generator/block_" + id)));
-            DoubleSupplier shown = h.getBlockEntity(at) instanceof mio_icif_turbo_kinetic_generator t
-                ? t::getEuPerKu : ((mio_icif_twin_turbo_kinetic_generator) h.getBlockEntity(at))::getEuPerKu;
+            DoubleSupplier shown = ((KineticGeneratorBlockEntity) h.getBlockEntity(at))::getEuPerKu;
             double stock = shown.getAsDouble(), before = values.get(id).get();
             try {
                 values.get(id).set(before * 2);

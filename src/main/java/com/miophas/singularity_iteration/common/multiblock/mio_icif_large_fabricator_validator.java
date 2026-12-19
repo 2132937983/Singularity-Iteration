@@ -173,17 +173,4 @@ public class mio_icif_large_fabricator_validator implements mio_icif_multiblock_
     public String getStructureName() {
         return "LargeFabricatorCross";
     }
-
-    /**
-     * Tells if a block can be a member of a Large Fabricator.
-     *
-     * @param block the block to test
-     * @return {@code true} for the core and the 3 module types
-     */
-    public static boolean isValidStructureBlock(Block block) {
-        return block instanceof mio_icif_block_large_fabricator_core
-                || block instanceof mio_icif_block_large_fabricator_input_iv
-                || block instanceof mio_icif_block_large_fabricator_tank
-                || block instanceof mio_icif_block_large_fabricator_scrap;
-    }
 }

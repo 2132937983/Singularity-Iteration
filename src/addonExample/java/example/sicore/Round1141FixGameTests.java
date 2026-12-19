@@ -309,12 +309,12 @@ public final class Round1141FixGameTests {
         expected.put("producer_block_steam_kinetic_generator", List.of(n(num(steamKu, "KU_PER_MB_STEAM")) + " KU per mB, per 1,000 mB: "
             + n(1_000 - 1_000 / num(steamKu, "CONDENSATION_DIVISOR")) + " mB of exhaust steam and " + n(1_000 / num(steamKu, "CONDENSATION_DIVISOR") / num(steamKu, "CONDENSATION_THRESHOLD"))
             + " mB of Distilled Water", n(num(steamKu, "KU_PER_MB_SUPERHEATED")) + " KU per mB"));
-        expected.put("generator_block_kinetic_generator", List.of("1 EU per " + n(num("generator.mio_icif_kinetic_generator", "KU_TO_EU_RATIO")) + " KU"));
+        expected.put("generator_block_kinetic_generator", List.of("1 EU per " + n(1 / Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "euPerKu")) + " KU"));
         for (String turbo : List.of("turbo_kinetic_generator", "twin_turbo_kinetic_generator")) {
-            String type = "generator.mio_icif_" + turbo;
-            var full = BigDecimal.valueOf(num(type, "EU_PER_KU"));
+            String model = turbo.startsWith("twin") ? "TWIN_TURBO" : "TURBO";
+            var full = BigDecimal.valueOf(Round33GameTests.row("machine.generator.KineticGenerator", model, "euPerKu"));
             expected.put("generator_block_" + turbo, List.of(n(full.doubleValue()) + " EU per KU from wind or water kinetic generators, "
-                + n(num(type, "ARTIFICIAL_EU_PER_KU")) + " EU per KU from other sources"));   // 0.1.11.12
+                + n(Round33GameTests.row("machine.generator.KineticGenerator", model, "otherEuPerKu")) + " EU per KU from other sources"));   // 0.1.11.12
         }
         String boiler = "producer.mio_icif_steam_generator";
         expected.put("producer_block_steam_generator", List.of("1 mB → " + n(num(boiler, "STEAM_EXPANSION")) + " mB", "up to " + n(num(boiler, "MAX_HU_PER_TICK")) + " HU/t",

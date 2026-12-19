@@ -75,7 +75,7 @@ public final class StorageBank {
 
     /** Whether two boxes join: both join banks and they are the same tier (a charge pad joins its plain box). */
     static boolean joins(AbstractEnergyStorageBlockEntity a, AbstractEnergyStorageBlockEntity b) {
-        Class<?> ka = a.bankKind(), kb = b.bankKind();
+        Object ka = a.bankKind(), kb = b.bankKind();
         return ka != null && ka == kb;
     }
 

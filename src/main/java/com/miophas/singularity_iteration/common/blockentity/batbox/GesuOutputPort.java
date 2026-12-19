@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.common.block.energycontainer.GesuPortBlock;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
@@ -29,7 +32,7 @@ import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
  * change republishes the port's topology.
  */
 @SuppressWarnings("null")
-public abstract class GesuOutputPort extends MultiblockEnergyPart implements IStorageMember {
+public class GesuOutputPort extends MultiblockEnergyPart implements IStorageMember {
 
     /** The formed GESU core this port relays for (terminal storage reading). */
     @Override
@@ -40,18 +43,31 @@ public abstract class GesuOutputPort extends MultiblockEnergyPart implements ISt
     }
 
     private final ICableTier tier;
+    private final String name;
     private final long rate;
     private boolean sourceRole;
 
-    protected GesuOutputPort(BlockEntityType<?> type, BlockPos pos, BlockState state, ICableTier tier) {
-        super(pos, state, type, tier.getPowerRating() * 2, 0, tier.getPowerRating(), tier);
-        this.tier = tier;
-        this.rate = tier.getPowerRating();
+    private GesuOutputPort(BlockEntityType<?> type, BlockPos pos, BlockState state, GesuPortBlock.Port port, String name) {
+        super(pos, state, type, port.voltage.powerRating * 2, 0, port.voltage.powerRating, port.voltage);
+        this.tier = port.voltage;
+        this.rate = port.voltage.powerRating;
+        this.name = name;
     }
+
+    public static GesuOutputPort iv(BlockPos pos, BlockState state) {
+        return new GesuOutputPort(mio_icif_block_entities.GESU_OUTPUT_IV.get(), pos, state, GesuPortBlock.Port.OUTPUT_IV, "container.mio_icif.gesu_output_iv");
+    }
+
+    public static GesuOutputPort luv(BlockPos pos, BlockState state) {
+        return new GesuOutputPort(mio_icif_block_entities.GESU_OUTPUT_LUV.get(), pos, state, GesuPortBlock.Port.OUTPUT_LUV, "container.mio_icif.gesu_output_luv");
+    }
+
+    @Override
+    public Component getDisplayName() { return Component.translatable(name); }
 
     public long rate() { return rate; }
 
-    protected static void tickPort(Level level, GesuOutputPort port) {
+    public static void tick(Level level, BlockPos pos, BlockState state, GesuOutputPort port) {
         if (level.isClientSide()) return;
         boolean formed = port.isStructureCompleted() && port.getCorePosition() != null && port.core() != null;
         if (formed != port.sourceRole) {

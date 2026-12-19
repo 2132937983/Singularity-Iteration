@@ -1,8 +1,8 @@
 package com.miophas.singularity_iteration.common.block;
 
-import com.miophas.singularity_iteration.common.block.generator.SolarFootprint;
+import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlock;
+import com.miophas.singularity_iteration.common.machine.solar.SolarFootprint;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_solar_distiller;
-import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -68,14 +68,6 @@ public final class ConnectedFaces {
 
     /** The battery tier of a box or its charge pad (0 BatBox to 5 EESU), or -1. */
     public static int batteryTier(Block block) {
-        Block[][] tiers = {
-            {mio_icif_blocks.BAT_BOX.get(), mio_icif_blocks.BATBOX_CHARGER.get()},
-            {mio_icif_blocks.CESU.get(), mio_icif_blocks.CESU_CHARGER.get()},
-            {mio_icif_blocks.MFE.get(), mio_icif_blocks.MFE_CHARGER.get()},
-            {mio_icif_blocks.MFSU.get(), mio_icif_blocks.MFSU_CHARGER.get()},
-            {mio_icif_blocks.LESU.get(), mio_icif_blocks.LESU_CHARGER.get()},
-            {mio_icif_blocks.EESU.get(), mio_icif_blocks.EESU_CHARGER.get()}};
-        for (int i = 0; i < tiers.length; i++) if (tiers[i][0] == block || tiers[i][1] == block) return i;
-        return -1;
+        return block instanceof StorageBoxBlock box ? box.tier().ordinal() : -1;
     }
 }

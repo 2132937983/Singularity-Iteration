@@ -667,10 +667,20 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     protected boolean joinsBank() { return false; }
 
     /**
-     * The tier a box banks with, or {@code null}: the highest class of its line that opts in itself (declares
-     * {@link #joinsBank()}), so a charge pad joins its plain box and LESU and EESU (both under the generic container) stay apart.
+     * The kind a box banks with, or {@code null} for none: boxes of the same kind beside each other are one bank. By default
+     * the highest class of its line that opts in itself (declares {@link #joinsBank()}), so a subclass joins its parent's boxes.
+     *
+     * <p>0.1.11.414: one class can serve several tiers: it overrides this with the tier, which must be the same object for
+     * every box of the tier.
+     *
+     * <p>ZH: 储能方块并组用的种类；同一种类且相邻的方块组成一个储能组，{@code null} 表示不并组。默认取声明了
+     * {@link #joinsBank()} 的最上层类。一个类包含多个等级时，重写本方法并返回等级对象（同一等级必须返回同一个对象）。
+     *
+     * <p>JA: バンクを組むときの種類。同じ種類で隣り合うブロックが一つのバンクになり、{@code null} は組まない。既定値は
+     * {@link #joinsBank()} を宣言した最上位のクラス。一つのクラスで複数の等級を扱う場合は、等級のオブジェクトを返すように
+     * オーバーライドする（同じ等級は必ず同じオブジェクト）。
      */
-    @org.jetbrains.annotations.Nullable Class<?> bankKind() {
+    protected @org.jetbrains.annotations.Nullable Object bankKind() {
         return joinsBank() ? BANK_KIND.get(getClass()) : null;
     }
 
@@ -734,15 +744,14 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     public long getBankIn() { StorageBank b = bank; return b != null ? b.inLast() : 0; }
     public long getBankOut() { StorageBank b = bank; return b != null ? b.outLast() : 0; }
 
-    /** 0.1.11.268: the tier for the screen: 0 BatBox, 1 CESU, 2 MFE, 3 MFSU, 4 LESU, 5 EESU, -1 another kind. */
-    public int bankTierCode() {
-        Class<?> k = bankKind();
-        if (k == null) return -1;
-        String n = k.getSimpleName();
-        String[] tiers = {"batbox", "cesu", "mfe", "mfsu", "lesu", "eesu"};
-        for (int i = 0; i < tiers.length; i++) if (n.equals("mio_icif_" + tiers[i] + "_entity")) return i;
-        return -1;
-    }
+    /**
+     * 0.1.11.268: the tier number the storage screen shows, -1 for a kind without one (0.1.11.414: the boxes give it themselves).
+     *
+     * <p>ZH: 储能界面显示的等级编号；没有编号的种类返回 -1。
+     *
+     * <p>JA: 蓄電画面に表示する等級番号。番号のない種類は -1。
+     */
+    public int bankTierCode() { return -1; }
 
     /** 0.1.11.268: the bank map: {@link #MAP_W} by {@link #MAP_H} columns seen from above, north up. */
     public static final int MAP_W = 16, MAP_H = 5, MAP_INTS = MAP_W * MAP_H / 4;

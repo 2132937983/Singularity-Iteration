@@ -51,7 +51,7 @@ public final class Round11514GameTests {
     /** The eight panels are one implementation; each keeps its rated output, night core and charge slots. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void solarPanelsShareOneImplementation(GameTestHelper h) {
-        Class<?> base = common("blockentity.generator.mio_icif_solar_generator");
+        Class<?> base = common("machine.solar.SolarPanelBlockEntity");
         Object[][] panels = {
             // 0.1.11.101: route A (concentrator) 12 / 96 / 768 / 7168 EU/t (the quantum 7168 since 0.1.11.106), nothing at night
             {"generator/block_solar_generator", 1, 0, 1}, {"generator/block_advanced_solar_panel", 12, 0, 4},

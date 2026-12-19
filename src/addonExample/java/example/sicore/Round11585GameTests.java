@@ -31,13 +31,7 @@ public final class Round11585GameTests {
     private static Object call(Object target, String name, Object... args) { return Round33GameTests.call(target, name, args); }
 
     private static double constant(String generator, String name) {
-        try {
-            var f = Round33GameTests.common("blockentity.generator.mio_icif_" + generator).getDeclaredField(name);
-            f.setAccessible(true);
-            return ((Number) f.get(null)).doubleValue();
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
+        return Round33GameTests.row("machine.generator.KineticGenerator", generator.startsWith("twin") ? "TWIN_TURBO" : "TURBO", name);
     }
 
     private static long stored(BlockEntity generator) {
@@ -60,7 +54,7 @@ public final class Round11585GameTests {
     private static BlockPos generatorPos(int i) { return new BlockPos(i % 2 == 0 ? 0 : 2, 1, 2 * (i / 2)); }
 
     private static void rates(GameTestHelper h, String generator) {
-        double full = constant(generator, "EU_PER_KU"), other = constant(generator, "ARTIFICIAL_EU_PER_KU");
+        double full = constant(generator, "euPerKu"), other = constant(generator, "otherEuPerKu");
         for (int i = 0; i < SOURCES.length; i++) {
             BlockPos at = generatorPos(i);
             h.setBlock(at.east(), BuiltInRegistries.BLOCK.get(id(SOURCES[i].block())));

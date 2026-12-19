@@ -73,7 +73,7 @@ import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_d
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_geo_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_rt_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_water_generator;
 import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_rt_heat_generator;
@@ -7723,9 +7723,9 @@ public final class CaptureDirector {
 
     /** Runs the panel's tick against the world clock from {@code from} to {@code to} (a shower 2500..3800), leaving the clock at {@code to}. */
     private static void solarDrive(ServerLevel level, BlockPos at, long from, long to) {
-        if (!(level.getBlockEntity(at) instanceof mio_icif_solar_generator panel)) return;
+        if (!(level.getBlockEntity(at) instanceof SolarPanelBlockEntity panel)) return;
         try {
-            var refresh = mio_icif_solar_generator.class.getDeclaredField("refreshIn");
+            var refresh = SolarPanelBlockEntity.class.getDeclaredField("refreshIn");
             refresh.setAccessible(true);
             for (long t = from; t <= to; t += 10) {
                 level.setDayTime(t);
@@ -7733,7 +7733,7 @@ public final class CaptureDirector {
                 level.setRainLevel(shower ? 1 : 0);
                 level.setThunderLevel(0);
                 refresh.setInt(panel, 0);
-                mio_icif_solar_generator.tick(level, at, level.getBlockState(at), panel);
+                SolarPanelBlockEntity.tick(level, at, level.getBlockState(at), panel);
                 panel.getEnergyStorageInternal().setStored(Math.max(0, panel.getEnergyStorageInternal().getAmount() - 600));
             }
             level.setRainLevel(0);

@@ -116,7 +116,8 @@ public final class Round11584GameTests {
 
                 if (!machine.equals("kinetic_generator")) {
                     // any source but a wind or water kinetic generator in front converts at the lower rate
-                    set(generator, "effectivePercent", constant(generator, "EFFECTIVE_PERCENT_ARTIFICIAL"));
+                    set(generator, "effectivePercent", Round33GameTests.row("machine.generator.KineticGenerator", machine.startsWith("twin") ? "TWIN_TURBO" : "TURBO", "otherEuPerKu")
+                        / Round33GameTests.row("machine.generator.KineticGenerator", machine.startsWith("twin") ? "TWIN_TURBO" : "TURBO", "euPerKu"));
                     if (tierAt(generator, maxKu) == floor) {
                         String always = "always stay at " + TIER[floor];
                         if (!en.contains(always)) wrong.add(machine + " en: other sources never leave " + TIER[floor] + ", no \"" + always + "\"");

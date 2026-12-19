@@ -19,7 +19,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 0.1.11.105 (solar overhaul S5): the balance of the two routes, measured through the panels' own reading of the sky
- * ({@code mio_icif_solar_generator.evaluate}, the code their tick runs) over a whole day, one reading every 10 ticks, for
+ * ({@code SolarPanelBlockEntity.evaluate}, the code their tick runs) over a whole day, one reading every 10 ticks, for
  * the plains (0.8) clear, in rain and in a thunderstorm, the desert (2.0, no rain) and the snowy plains (0.0). The daily
  * averages go to {@code solar_balance.json} in the game directory (build/addon-gametest). The test checks them against the
  * overhaul's draft (within 10 %) and checks what the routes are for: route A wins clear days and the desert, route B wins
@@ -71,7 +71,7 @@ public final class Round111105GameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void solarRouteBalance(GameTestHelper h) {
-        Class<?> solar = Round33GameTests.common("blockentity.generator.mio_icif_solar_generator");
+        Class<?> solar = Round33GameTests.common("machine.solar.SolarPanelBlockEntity");
         double[][] avg = new double[PANELS.length][SKIES.length];
         double[] nights = new double[PANELS.length];
         JsonObject root = new JsonObject();

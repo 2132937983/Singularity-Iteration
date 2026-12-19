@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.energy;
 import java.util.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanel;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeProfile;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
@@ -44,7 +45,7 @@ public final class BuiltinEnergyProfiles {
     private static final Set<ResourceLocation> GENERATORS = GENERATOR_PACKETS.keySet();
     private static Map<ResourceLocation, Long> generatorPackets() {
         var packets = new HashMap<ResourceLocation, Long>();
-        for (var type : List.of(GENERATOR, GEOTHERMAL, RTG, SOLAR)) packets.put(type, 32L);
+        for (var type : List.of(GENERATOR, GEOTHERMAL, RTG)) packets.put(type, 32L);
         // The kinetic conversion family is registered as dynamic-tier (see
         // DYNAMIC_TIER_GENERATORS), so the engine derives its packet from the live
         // source tier each refresh. These entries are only the static fallback and
@@ -61,8 +62,7 @@ public final class BuiltinEnergyProfiles {
         for (var type : AMBIENT_GENERATORS) packets.put(type, 32L);
         packets.putAll(FUEL_GENERATOR_PACKETS);
         packets.putAll(WORLD_FUEL_GENERATOR_PACKETS);
-        for (var profile : SolarGeneratorProfile.all())
-            packets.put(ResourceLocation.parse(profile.registryId()), profile.outputPacket());
+        for (SolarPanel panel : SolarPanel.values()) packets.put(id(panel.path), panel.voltage.powerRating);
         return Map.copyOf(packets);
     }
     private static final Set<ResourceLocation> TRANSFORMERS = Set.of(id("wiring/transformer_lv_mv"),

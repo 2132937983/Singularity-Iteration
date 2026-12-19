@@ -34,7 +34,7 @@ public final class OilRigAndFabricatorGameTests {
     }
 
     private static double chance(BlockState state) {
-        return (Double) call(type("blockentity.oilrig.mio_icif_oil_rig_core_entity"), "strikeChance", state);
+        return (Double) call(type("blockentity.oilrig.OilRigDrilling"), "strikeChance", state);
     }
 
     @GameTest(batch = "oil_rig", template = "empty", timeoutTicks = 20)

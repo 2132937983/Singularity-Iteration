@@ -16,15 +16,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import com.mojang.serialization.MapCodec;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -64,19 +61,6 @@ public class mio_icif_block_oil_rig_panel extends mio_icif_Block_OilRig_Multiblo
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new mio_icif_oil_rig_panel_entity(pos, state);
-    }
-
-    @Nullable
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {
-        if (level.isClientSide()) {
-            return null;
-        }
-        return (lvl, pos, blockState, blockEntity) -> {
-            if (blockEntity instanceof mio_icif_oil_rig_panel_entity entity) {
-                mio_icif_oil_rig_panel_entity.tick(lvl, pos, blockState, entity);
-            }
-        };
     }
 
     @Override

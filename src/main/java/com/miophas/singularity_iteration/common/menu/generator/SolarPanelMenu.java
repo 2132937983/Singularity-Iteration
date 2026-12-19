@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.common.menu.generator;
 
-import com.miophas.singularity_iteration.common.block.generator.SolarFootprint;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_solar_generator;
+import com.miophas.singularity_iteration.common.machine.solar.SolarFootprint;
+import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlockEntity;
 import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.energy.SolarRoutes;
 import net.minecraft.world.entity.player.Inventory;
@@ -9,7 +9,7 @@ import net.minecraft.world.inventory.MenuType;
 import org.jetbrains.annotations.Nullable;
 
 /** Every solar panel; each kind has its own menu type. */
-public class SolarPanelMenu extends GeneratorMenu<mio_icif_solar_generator> {
+public class SolarPanelMenu extends GeneratorMenu<SolarPanelBlockEntity> {
     /** 0.1.11.267: charge slot {@code i} of {@code count}, right of the sky: one, or four in a square. */
     public static int slotX(int i, int count) { return count == 1 ? 151 : 133 + i % 2 * 18; }
     public static int slotY(int i, int count) { return 18 + i / 2 * 18; }
@@ -24,29 +24,29 @@ public class SolarPanelMenu extends GeneratorMenu<mio_icif_solar_generator> {
         cloud = value(m -> Math.round(m.getCloud() * 1000)), cooling = value(m -> Math.round(SolarRoutes.cooling(m.getProfile()) * 1000)),
         nightSky = value(m -> Math.round(m.getNightSky() * 1000));
     /** What shades the panel ({@code OPEN} to {@code NO_SKY} of the panel), the time of the day, the sun's height in tenths of a degree. */
-    public final Value exposure = value(mio_icif_solar_generator::getExposure),
+    public final Value exposure = value(SolarPanelBlockEntity::getExposure),
         dayTime = value(m -> m.getLevel() == null ? 0 : Math.floorMod(m.getLevel().getDayTime(), 24000L)), elevation = value(m -> Math.round(m.getElevation() * 10));
-    public final Value today = value(m -> Math.round(m.getToday())), coreActive = flag(mio_icif_solar_generator::isCoreActive);
+    public final Value today = value(m -> Math.round(m.getToday())), coreActive = flag(SolarPanelBlockEntity::isCoreActive);
     /** The light that gives the full output, W/m²; direct light only; the cell keeps its temperature; photon resonance. */
     public final Value clip = value(m -> Math.round(m.getProfile().clip())), directOnly = flag(m -> m.getProfile().directOnly()),
         fixedCell = flag(m -> m.getProfile().fixedCell()), resonance = flag(m -> SolarRoutes.photonResonance(m.getProfile()));
     /** The panels joined to this one (1: alone) and what they store together; which edge of a wide panel this block is. */
-    public final Value panels = value(mio_icif_solar_generator::getGridSize), tie = value(m -> SolarFootprint.tie(m.getBlockState()).ordinal());
-    public final Wide stored = wide(mio_icif_solar_generator::gridStored), capacity = wide(mio_icif_solar_generator::gridCapacity);
+    public final Value panels = value(SolarPanelBlockEntity::getGridSize), tie = value(m -> SolarFootprint.tie(m.getBlockState()).ordinal());
+    public final Wide stored = wide(SolarPanelBlockEntity::gridStored), capacity = wide(SolarPanelBlockEntity::gridCapacity);
     /** Light and output through the day, see {@link Recorder#pack}. */
-    public final Values record = values(mio_icif_solar_generator.SAMPLES / 2, mio_icif_solar_generator::dayRecord);
-    private final Values map = values(1 + mio_icif_solar_generator.MAP_INTS, mio_icif_solar_generator::map);
+    public final Values record = values(SolarPanelBlockEntity.SAMPLES / 2, SolarPanelBlockEntity::dayRecord);
+    private final Values map = values(1 + SolarPanelBlockEntity.MAP_INTS, SolarPanelBlockEntity::map);
 
-    public SolarPanelMenu(MenuType<?> type, int id, Inventory inventory, @Nullable mio_icif_solar_generator machine, int count) {
-        super(type, id, inventory, machine, mio_icif_solar_generator::getItemHandler, count, mio_icif_solar_generator::getEnergyStorage);
+    public SolarPanelMenu(MenuType<?> type, int id, Inventory inventory, @Nullable SolarPanelBlockEntity machine, int count) {
+        super(type, id, inventory, machine, SolarPanelBlockEntity::getItemHandler, count, SolarPanelBlockEntity::getEnergyStorage);
         for (int i = 0; i < count; i++) charged(i, slotX(i, count), slotY(i, count));
         player(inventory);
     }
 
     /** 0.1.11.267: what is on the array map at (x, z), north up (see the block entity's CELL_ values; 0 none). */
     public int cell(int x, int z) {
-        if (x < 0 || z < 0 || x >= mio_icif_solar_generator.MAP_W || z >= mio_icif_solar_generator.MAP_H) return 0;
-        int i = x + mio_icif_solar_generator.MAP_W * z;
+        if (x < 0 || z < 0 || x >= SolarPanelBlockEntity.MAP_W || z >= SolarPanelBlockEntity.MAP_H) return 0;
+        int i = x + SolarPanelBlockEntity.MAP_W * z;
         return map.get(1 + i / 8) >>> 4 * (i % 8) & 15;
     }
 

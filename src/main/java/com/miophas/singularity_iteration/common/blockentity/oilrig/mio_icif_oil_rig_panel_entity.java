@@ -10,7 +10,6 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
@@ -23,10 +22,6 @@ public class mio_icif_oil_rig_panel_entity extends StatefulBlockEntity implement
 
     public mio_icif_oil_rig_panel_entity(BlockPos pos, BlockState state) {
         super(mio_icif_block_entities.OIL_RIG_PANEL.get(), pos, state);
-    }
-
-    public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_oil_rig_panel_entity blockEntity) {
-        if (level.isClientSide()) return;
     }
 
     public void updateInfo(BlockPos drillCoord, int coreState) {

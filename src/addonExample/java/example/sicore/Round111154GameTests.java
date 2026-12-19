@@ -42,7 +42,7 @@ public final class Round111154GameTests {
     private static final String CABLE = "wiring/cable/block_glass_cable";
 
     private static Block block(String path) { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", path)); }
-    private static Class<?> footprint() { return Round33GameTests.common("block.generator.SolarFootprint"); }
+    private static Class<?> footprint() { return Round33GameTests.common("machine.solar.SolarFootprint"); }
     private static BlockState panel(String path, Direction facing) {
         return block(path).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
     }

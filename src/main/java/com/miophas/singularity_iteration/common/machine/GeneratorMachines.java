@@ -1,11 +1,10 @@
 package com.miophas.singularity_iteration.common.machine;
 
+import com.miophas.singularity_iteration.common.machine.generator.KineticGenerator;
+import com.miophas.singularity_iteration.common.machine.generator.KineticGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_QuantumGenerator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_stirling_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_kinetic_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_turbo_kinetic_generator;
-import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_twin_turbo_kinetic_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_drop_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_experience_generator;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_semifluid_generator;
@@ -77,15 +76,15 @@ public final class GeneratorMachines {
     public static final MachineDefinition<mio_icif_advanced_stirling_generator> ADVANCED_STIRLING = MachineDefinition.of("generator/block_advanced_stirling_generator", 3.0f,
         mio_icif_block_entities.ADVANCED_STIRLING_GENERATOR_ENTITY_TYPE, mio_icif_advanced_stirling_generator::new,
         mio_icif_advanced_stirling_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
-    public static final MachineDefinition<mio_icif_kinetic_generator> KINETIC = MachineDefinition.of("generator/block_kinetic_generator", 3.0f,
-        mio_icif_block_entities.KINETIC_GENERATOR_ENTITY_TYPE, mio_icif_kinetic_generator::new,
-        mio_icif_kinetic_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
-    public static final MachineDefinition<mio_icif_turbo_kinetic_generator> TURBO_KINETIC = MachineDefinition.of("generator/block_turbo_kinetic_generator", 3.0f,
-        mio_icif_block_entities.TURBO_KINETIC_GENERATOR_ENTITY_TYPE, mio_icif_turbo_kinetic_generator::new,
-        mio_icif_turbo_kinetic_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
-    public static final MachineDefinition<mio_icif_twin_turbo_kinetic_generator> TWIN_TURBO_KINETIC = MachineDefinition.of("generator/block_twin_turbo_kinetic_generator", 3.0f,
-        mio_icif_block_entities.TWIN_TURBO_KINETIC_GENERATOR_ENTITY_TYPE, mio_icif_twin_turbo_kinetic_generator::new,
-        mio_icif_twin_turbo_kinetic_generator::tick).states(StandardMachineBlock.ACTIVE).sixWay();
+    public static final MachineDefinition<KineticGeneratorBlockEntity> KINETIC = MachineDefinition.of("generator/block_kinetic_generator", 3.0f,
+        mio_icif_block_entities.KINETIC_GENERATOR_ENTITY_TYPE, KineticGenerator.BASIC::create,
+        KineticGeneratorBlockEntity::tick).states(StandardMachineBlock.ACTIVE).sixWay();
+    public static final MachineDefinition<KineticGeneratorBlockEntity> TURBO_KINETIC = MachineDefinition.of("generator/block_turbo_kinetic_generator", 3.0f,
+        mio_icif_block_entities.TURBO_KINETIC_GENERATOR_ENTITY_TYPE, KineticGenerator.TURBO::create,
+        KineticGeneratorBlockEntity::tick).states(StandardMachineBlock.ACTIVE).sixWay();
+    public static final MachineDefinition<KineticGeneratorBlockEntity> TWIN_TURBO_KINETIC = MachineDefinition.of("generator/block_twin_turbo_kinetic_generator", 3.0f,
+        mio_icif_block_entities.TWIN_TURBO_KINETIC_GENERATOR_ENTITY_TYPE, KineticGenerator.TWIN_TURBO::create,
+        KineticGeneratorBlockEntity::tick).states(StandardMachineBlock.ACTIVE).sixWay();
 
     public static final List<MachineDefinition<?>> ALL = List.of(THERMAL, GEOTHERMAL, QUANTUM, WIND, WATER, GEOMAGNETIC, DIESEL, ADVANCED_SEMIFLUID, DROP, ADVANCED_DROP, EXPERIENCE, ADVANCED_EXPERIENCE, RTG,
         STIRLING, ADVANCED_STIRLING, KINETIC, TURBO_KINETIC, TWIN_TURBO_KINETIC);

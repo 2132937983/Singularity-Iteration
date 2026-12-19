@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.WingmanAnimation;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
@@ -77,7 +78,7 @@ public final class CommandWheelClient {
         static void setup(FMLClientSetupEvent event) {
             WingmanCommandPackets.SQUAD_HOOK = SquadClient::accept;
             WingmanCallouts.HOOK = CalloutHud::accept;   // 0.1.11.58 (P6)
-            WingmanEntity.CLASSIC_FX =
+            WingmanAnimation.CLASSIC_FX =
                 FcsClientConfig::classicFlightFx;   // 0.1.11.62 (Q1)
             // 0.1.11.319 (R4): your clicks pass through your own Wingmen unless you sneak
             WingmanEntity.PASS_THROUGH = w -> {

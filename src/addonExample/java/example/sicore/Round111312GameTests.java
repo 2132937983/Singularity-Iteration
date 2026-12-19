@@ -116,13 +116,7 @@ public final class Round111312GameTests {
         zombie.setPersistenceRequired();
         h.getLevel().addFreshEntity(zombie);
         h.runAfterDelay(1, () -> {
-            try {
-                var f = Round33GameTests.common("armory.WingmanEntity").getDeclaredField("target");
-                f.setAccessible(true);
-                f.set(w, zombie);
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError("target", e);
-            }
+            ArmoryServiceGameTests.set(w, "target", zombie);
             call(w, "leaveAfterFight", Component.literal("home"));
             h.assertTrue((Boolean) call(w, "departing"), "it left at once");
             h.assertTrue((Byte) call(w, "state") == 0, "it is not active while it finishes");

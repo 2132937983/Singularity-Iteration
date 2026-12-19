@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  * world. {@code LevelEntityTickGuardMixin} wraps the tick of every entity in
  * {@code Level#guardEntityTick} and calls {@link #handle} when one throws:
  * <ul>
- *   <li>a Wingman: on the server its suit goes home and it leaves ({@link WingmanEntity#fault});</li>
+ *   <li>a Wingman: on the server its suit goes home and it leaves ({@link WingmanHomeward#fault});</li>
  *   <li>an entity that a Wingman made (its owner chain leads to a Wingman, or it carries
  *       {@link #OWNED_TAG}): it is removed; an entity of SlashBlade also turns the SlashBlade
  *       bridge off ({@link SlashBladeCombat}), so the Wingman makes no more of them;</li>
@@ -54,7 +54,7 @@ public final class WingmanTickGuard {
         report(entity, error, wingman);
         try {
             if (entity instanceof WingmanEntity w) {
-                w.fault(error);
+                w.homeward.fault(error);
             } else {
                 if (isSlashBlade(entity)) SlashBladeCombat.failExternal(error);
                 entity.discard();

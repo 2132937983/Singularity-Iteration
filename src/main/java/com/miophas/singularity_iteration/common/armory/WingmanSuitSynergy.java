@@ -103,7 +103,7 @@ public final class WingmanSuitSynergy {
         long gen = w.modules().generate();
         if (gen > 0 && outOfCombatTicks < 40) {
             long cap = Math.round(WingmanConfig.reserveEu() * w.modules().reserve());
-            if (w.reserve() < cap) w.setReserve(Math.min(cap, w.reserve() + gen));
+            if (w.upkeep.reserve() < cap) w.upkeep.setReserve(Math.min(cap, w.upkeep.reserve() + gen));
         }
         if (outOfCombatTicks >= w.modules().repairDelay()) {
             tickSelfRepair(w, world);
@@ -136,8 +136,8 @@ public final class WingmanSuitSynergy {
         }
         if (generated > 0) {
             long cap = WingmanConfig.reserveEu();
-            if (cap > 0 && w.reserve() < cap) {
-                w.setReserve(Math.min(cap, w.reserve() + generated));
+            if (cap > 0 && w.upkeep.reserve() < cap) {
+                w.upkeep.setReserve(Math.min(cap, w.upkeep.reserve() + generated));
             }
         }
     }
@@ -170,7 +170,7 @@ public final class WingmanSuitSynergy {
         if (room <= 0) return false;
         // 0.1.11.308 (audit C12): the gun never takes the last WEAPON_FLOOR_SECONDS of upkeep (it drained the reserve and the
         // Wingman flew home "out of power" after a few rockets)
-        long spare = w.suitStored() + w.reserve() - weaponFloor();
+        long spare = w.upkeep.suitStored() + w.upkeep.reserve() - weaponFloor();
         long want = Math.min(Math.min(room, maxEu), spare);
         if (want <= 0) return false;
         long drawn = drawSuitOrReserve(w, want);
@@ -178,8 +178,8 @@ public final class WingmanSuitSynergy {
         long charged = ArmoryItemEnergy.charge(weapon, drawn, false);
         if (charged < drawn) {
             // Return any unused EU to reserve so nothing is wasted; 0.1.11.308 (audit C12): never above the full reserve
-            long cap = Math.max(WingmanConfig.reserveEu(), w.reserve());
-            w.setReserve(Math.min(cap, w.reserve() + (drawn - charged)));
+            long cap = Math.max(WingmanConfig.reserveEu(), w.upkeep.reserve());
+            w.upkeep.setReserve(Math.min(cap, w.upkeep.reserve() + (drawn - charged)));
         }
         return charged > 0;
     }
@@ -248,9 +248,9 @@ public final class WingmanSuitSynergy {
             if (piece.isEmpty() || !api.isElectricArmor(piece) || SuitEnergyPool.available(w, piece) <= 0) continue;
             drawn += SuitEnergyPool.payPart(w, piece, want - drawn);
         }
-        if (drawn < want && w.reserve() > 0) {
-            long take = Math.min(w.reserve(), want - drawn);
-            w.setReserve(w.reserve() - take);
+        if (drawn < want && w.upkeep.reserve() > 0) {
+            long take = Math.min(w.upkeep.reserve(), want - drawn);
+            w.upkeep.setReserve(w.upkeep.reserve() - take);
             drawn += take;
         }
         return drawn;
@@ -259,7 +259,7 @@ public final class WingmanSuitSynergy {
     /** Pays exactly {@code cost} EU if available across suit + reserve, returning true on success. */
     static boolean paySuitOrReserve(WingmanEntity w, long cost) {
         if (cost <= 0) return true;
-        if (w.suitStored() + w.reserve() < cost) return false;
+        if (w.upkeep.suitStored() + w.upkeep.reserve() < cost) return false;
         return drawSuitOrReserve(w, cost) >= cost;
     }
 }

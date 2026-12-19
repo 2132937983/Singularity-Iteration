@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -56,15 +55,7 @@ public final class Round11558GameTests {
         h.succeed();
     }
 
-    private static long lastCallout(Object w) {
-        try {
-            Field f = w.getClass().getDeclaredField("lastCallout");
-            f.setAccessible(true);
-            return f.getLong(w);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("lastCallout", e);
-        }
-    }
+    private static long lastCallout(Object w) { return (Long) ArmoryServiceGameTests.field(w, "lastCallout"); }
 
     /** A helmet worn from 30 % to 20 % is called once; worn further (still above the repair line) it is not called again. */
     @GameTest(template = "empty", batch = "round11558_damaged", timeoutTicks = 20)

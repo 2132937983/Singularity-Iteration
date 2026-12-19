@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -9,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -137,13 +135,5 @@ public final class Round11543GameTests {
         return m;
     }
 
-    private static void setLong(Object target, String name, long value) {
-        try {
-            Field f = target.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            f.setLong(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static void setLong(Object target, String name, long value) { ArmoryServiceGameTests.set(target, name, value); }
 }

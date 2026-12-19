@@ -76,15 +76,15 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         super.setupRotations(entity, pose, bob, bodyYaw, partialTick, scale);
         // 0.1.11.44 (motion audit M-4): the tilt follows the flight direction (pitch forward or back, roll to the side)
         // 0.1.11.47 (M4): the hover float and the dip of a touchdown
-        float air = 1 - entity.landBlend(partialTick);
+        float air = 1 - entity.anim.landBlend(partialTick);
         // 0.1.11.225 (A0): the keyframe landing has its own dip
-        float dip = WingmanKeyframes.active(entity, partialTick) ? 0 : 0.12F * WingmanPose.landingCrouch(entity.sinceLanding(partialTick));
+        float dip = WingmanKeyframes.active(entity, partialTick) ? 0 : 0.12F * WingmanPose.landingCrouch(entity.anim.sinceLanding(partialTick));
         // 0.1.11.323 (escort B2): the ready hover floats a little more, and a correction slides it aside and back
-        float ready = entity.ready(partialTick);
+        float ready = entity.anim.ready(partialTick);
         float hover = WingmanPose.hoverBob(entity.tickCount + partialTick + WingmanPose.phase(entity.getId()), air, flightFactor(entity, partialTick));
         float drop = hover * (1 + ready * (WingmanPoise.BOB / 0.035F - 1)) - dip;
         if (drop != 0) pose.translate(0, drop * scale, 0);
-        float slide = entity.jolt(partialTick)[1];
+        float slide = entity.anim.jolt(partialTick)[1];
         if (slide != 0) pose.translate(-slide * scale, 0, 0);   // the model's x points to its left
         // 0.1.11.61 (Q0, decision two A): on the ground a blade combo moves the whole body as it moves a player
         if (entity.onGround() && SlashBladeResharpedBridge.isBlade(entity.getMainHandItem())) {
@@ -99,13 +99,13 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         }
         if (entity.ground() && entity.onGround()) {   // 0.1.11.226 (G3): on foot no flight tilt
             // 0.1.11.324 (escort C2): the weight of a start and a stop: over the feet into a start, back out of a stop
-            float lean = WingmanPoise.footPitch(entity.footAccel());
+            float lean = WingmanPoise.footPitch(entity.anim.footAccel());
             if (Math.abs(lean) > 0.05F) pose.mulPose(Axis.XP.rotationDegrees(-lean));
             return;
         }
-        float[] lean = entity.lean(partialTick);
+        float[] lean = entity.anim.lean(partialTick);
         // 0.1.11.58 (P6): a badly damaged suit flies unsteadily
-        float[] shake = entity.damageShake(partialTick);
+        float[] shake = entity.anim.damageShake(partialTick);
         lean = new float[]{lean[0] + shake[0], lean[1] + shake[1]};
         if (Math.abs(lean[0]) + Math.abs(lean[1]) <= 0.01F) return;
         // pivot at the waist; negative x rotation tips the head forward, negative z rotation tips it to the right
@@ -117,7 +117,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
 
     /** 0 (hover or landed) .. 1 (full speed), smoothed by the entity and interpolated. */
     static float flightFactor(WingmanEntity entity, float partialTick) {
-        return entity.flight(partialTick) * (1 - entity.landBlend(partialTick));
+        return entity.anim.flight(partialTick) * (1 - entity.anim.landBlend(partialTick));
     }
 
     /**
@@ -164,24 +164,24 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             attackTime = attack;
             float partial = Mth.clamp(age - entity.tickCount, 0, 1);
             float f = entity.ground() ? 0 : flightFactor(entity, partial);
-            float landed = entity.ground() ? 1 : entity.landBlend(partial);
+            float landed = entity.ground() ? 1 : entity.anim.landBlend(partial);
             float air = 1 - landed;
             float sway = Mth.sin((age + WingmanPose.phase(entity.getId())) * 0.08F) * 0.05F * air;   // 0.1.11.317 (T8)
             boolean leftHanded = entity.getMainArm() == HumanoidArm.LEFT;
             boolean blade = SlashBladeResharpedBridge.isBlade(entity.getMainHandItem());
             WingmanPose.Hold hold = WingmanPose.holdOf(entity.getMainHandItem(), blade);
             float pitch = headPitch * Mth.DEG_TO_RAD, yaw = netHeadYaw * Mth.DEG_TO_RAD;
-            float leanPitch = entity.lean(partial)[0];
-            float combat = entity.combat(partial);
+            float leanPitch = entity.anim.lean(partial)[0];
+            float combat = entity.anim.combat(partial);
             // 0.1.11.46 (motion audit M2): the melee wind-up grows as the target comes within 5.5 blocks; a shield in the
             // off hand is raised in escort
-            float windup = hold == WingmanPose.Hold.HELD ? Mth.clamp((5.5F - entity.targetDistance()) / 3.0F, 0, 1) : 0;
+            float windup = hold == WingmanPose.Hold.HELD ? Mth.clamp((5.5F - entity.anim.targetDistance()) / 3.0F, 0, 1) : 0;
             float shield = entity.getOffhandItem().getItem() instanceof ShieldItem
                 && entity.mode() == WingmanMode.ESCORT ? 1 : 0;
             float[] pose = WingmanPose.base(hold, leftHanded, f, air, combat, sway, pitch, yaw,
                 Math.max(0, leanPitch) * Mth.DEG_TO_RAD, windup, shield);
             // 0.1.11.323 (escort B2): the ready hover: empty arms a little forward and out (they hung straight down)
-            float ready = entity.ready(partial);
+            float ready = entity.anim.ready(partial);
             if (ready > 0 && hold == WingmanPose.Hold.EMPTY) {
                 pose[WingmanPose.RX] = Mth.lerp(ready, pose[WingmanPose.RX], READY_ARM_X);
                 pose[WingmanPose.LX] = Mth.lerp(ready, pose[WingmanPose.LX], READY_ARM_X * 0.8F);
@@ -192,28 +192,28 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             boolean low = WingmanPose.lowReady(hold) && (foot || entity.landed());
             if (low) WingmanPose.lowReady(pose, hold, leftHanded, 1 - combat);
             WingmanPose.smooth(poses.getOrCreate(entity, () -> new float[7]), pose, age);
-            WingmanPose.proneArms(pose, entity.proneBlend(partial), combat);   // 0.1.11.51 (F2): arms along the body at speed
+            WingmanPose.proneArms(pose, entity.anim.proneBlend(partial), combat);   // 0.1.11.51 (F2): arms along the body at speed
             float twist = 0;
-            float shotAge = entity.shotAge(partial);
-            int cooldown = entity.shotCooldown();
+            float shotAge = entity.anim.shotAge(partial);
+            int cooldown = entity.anim.shotCooldown();
             int combo = updateCombo(entity, attack);
             boolean heavy = entity.getMainHandItem().getItem() instanceof AxeItem
                 || entity.getMainHandItem().getItem() instanceof MaceItem;
             switch (hold) {
-                case BLADE -> WingmanPose.slash(pose, entity.slashKind(), entity.slashProgress(partial));
+                case BLADE -> WingmanPose.slash(pose, entity.anim.slashKind(), entity.anim.slashProgress(partial));
                 case RANGED -> {
-                    WingmanPose.recoil(pose, leftHanded, entity.recoil(partial));
+                    WingmanPose.recoil(pose, leftHanded, entity.anim.recoil(partial));
                     WingmanPose.shotKick(pose, leftHanded, shotAge);
                     twist = WingmanPose.swing(pose, leftHanded, attack, pitch);
                 }
                 case BOW -> {   // the release at the shot, then the draw over the cooldown
                     WingmanPose.draw(pose, leftHanded, Mth.clamp((shotAge - 2) / Math.max(1, cooldown - 4), 0, 1), combat);
-                    WingmanPose.recoil(pose, leftHanded, entity.recoil(partial) * 0.4F);
+                    WingmanPose.recoil(pose, leftHanded, entity.anim.recoil(partial) * 0.4F);
                     WingmanPose.shotKick(pose, leftHanded, shotAge);
                 }
                 case CROSSBOW -> {
                     WingmanPose.reload(pose, leftHanded, shotAge / cooldown, combat);
-                    WingmanPose.recoil(pose, leftHanded, entity.recoil(partial));
+                    WingmanPose.recoil(pose, leftHanded, entity.anim.recoil(partial));
                     WingmanPose.shotKick(pose, leftHanded, shotAge);
                 }
                 case SPEAR -> WingmanPose.spearThrow(pose, leftHanded, shotAge, combat);
@@ -235,8 +235,8 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             leftArm.x = Mth.cos(twist) * 5.0F;
             // 0.1.11.45 (M1): the legs trail with speed, spread in a slide or bank, tuck in a boost; straight when landed
             float[] vanillaLegs = {rightLeg.xRot, rightLeg.zRot, leftLeg.xRot, leftLeg.zRot};
-            float[] legs = WingmanPose.proneLegs(WingmanPose.legs(f, air, sway, entity.lean(partial)[1], entity.boostAge(partial)),
-                entity.proneBlend(partial));
+            float[] legs = WingmanPose.proneLegs(WingmanPose.legs(f, air, sway, entity.anim.lean(partial)[1], entity.anim.boostAge(partial)),
+                entity.anim.proneBlend(partial));
             rightLeg.xRot = legs[WingmanPose.LEG_RX];
             leftLeg.xRot = legs[WingmanPose.LEG_LX];
             rightLeg.yRot = 0;
@@ -244,7 +244,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             rightLeg.zRot = legs[WingmanPose.LEG_RZ];
             leftLeg.zRot = legs[WingmanPose.LEG_LZ];
             // 0.1.11.323 (escort B1, B2): the ready hover bends one leg forward, the other back; a hard brake kicks both forward
-            float kick = Mth.clamp(-WingmanPoise.accelPitch(entity.accelF()) / WingmanPoise.FLARE_MAX, 0, 1) * air;
+            float kick = Mth.clamp(-WingmanPoise.accelPitch(entity.anim.accelF()) / WingmanPoise.FLARE_MAX, 0, 1) * air;
             rightLeg.xRot += READY_LEG_FRONT * ready - BRAKE_KICK * kick;
             leftLeg.xRot += READY_LEG_BACK * ready - BRAKE_KICK * 0.7F * kick;
             if (foot) {   // 0.1.11.226 (G3): the walking swing, not the flight legs
@@ -262,8 +262,8 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             head.xRot -= leanPitch * Mth.DEG_TO_RAD * 0.6F;   // 0.1.11.44: the head keeps looking ahead (forward and back)
             // 0.1.11.47 (M4): a crouch on touchdown, a push-off at take-off, a slow look around when idle
             // 0.1.11.323 (escort B4): the brace before a lift is a crouch too
-            float crouch = Math.max(WingmanPose.landingCrouch(entity.sinceLanding(partial)), entity.brace(partial));
-            float push = WingmanPose.takeoffPush(entity.sinceTakeoff(partial));
+            float crouch = Math.max(WingmanPose.landingCrouch(entity.anim.sinceLanding(partial)), entity.anim.brace(partial));
+            float push = WingmanPose.takeoffPush(entity.anim.sinceTakeoff(partial));
             if (crouch > 0 || push > 0) {
                 body.xRot += 0.35F * crouch - 0.08F * push;
                 rightArm.xRot += 0.25F * crouch - 0.35F * push;
@@ -293,7 +293,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             // 0.1.11.324 (escort C4): each part fades between its keyframe pose and its code pose over a few ticks (it popped)
             fade(entity, parts, code, posed && upper, posed && mask != WingmanKeyframes.Mask.UPPER, age);
             // 0.1.11.52 (P0): idle glances, each Wingman on its own (they replaced the age-driven waves, which a squad shared)
-            float[] look = entity.glance(partial);
+            float[] look = entity.anim.glance(partial);
             head.yRot += look[0];
             head.xRot += look[1];
             hat.copyFrom(head);

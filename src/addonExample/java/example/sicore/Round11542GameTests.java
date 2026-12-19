@@ -2,7 +2,6 @@ package example.sicore;
 
 import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
-import java.lang.reflect.Field;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -138,13 +137,5 @@ public final class Round11542GameTests {
         h.succeed();
     }
 
-    private static int intField(Object target, String name) {
-        try {
-            Field f = target.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            return f.getInt(target);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static int intField(Object target, String name) { return (Integer) ArmoryServiceGameTests.field(target, name); }
 }

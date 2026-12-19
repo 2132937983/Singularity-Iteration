@@ -31,15 +31,7 @@ public final class Round111303GameTests {
 
     private static Class<?> impact() { return Round33GameTests.common("armory.WingmanImpact"); }
 
-    private static Object field(Object o, String name) {
-        try {
-            var f = o.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            return f.get(o);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static Object field(Object o, String name) { return ArmoryServiceGameTests.field(o, name); }
 
     private static Zombie zombie(GameTestHelper h, double x, double z) {
         Zombie m = EntityType.ZOMBIE.create(h.getLevel());

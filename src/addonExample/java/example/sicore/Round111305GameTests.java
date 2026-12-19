@@ -44,15 +44,7 @@ public final class Round111305GameTests {
         }
     }
 
-    private static void setRole(Object w, String name) {
-        try {
-            var f = w.getClass().getDeclaredField("role");
-            f.setAccessible(true);
-            f.set(w, name == null ? null : role(name));
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
-    }
+    private static void setRole(Object w, String name) { ArmoryServiceGameTests.set(w, "role", name == null ? null : role(name)); }
 
     /** Sword, sword, axe, bow: the axe stays as the guard (last melee of four), the first sword leads, the bow suppresses. */
     @GameTest(template = "empty", batch = "round111305_rules", timeoutTicks = 5)

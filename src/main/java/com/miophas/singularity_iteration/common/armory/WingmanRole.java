@@ -30,7 +30,7 @@ public enum WingmanRole {
     /** A flanker's blow in the back of a mob; a suppressor's hit slows (ticks, Slowness I). */
     public static final float BACKSTAB = 1.25F;
     public static final int SUPPRESS_TICKS = 40;
-    /** Mobs that turn on a vanguard on their own (others: {@link WingmanEntity#AGGRO_CAP}). */
+    /** Mobs that turn on a vanguard on their own (others: {@link WingmanTargeting#AGGRO_CAP}). */
     public static final int VANGUARD_AGGRO = 5;
 
     public String key() { return "gui.mio_icif.wingman.role." + name().toLowerCase(Locale.ROOT); }

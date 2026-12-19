@@ -121,7 +121,7 @@ public final class QuantumVolley {
             WingmanEntity w = wingmen.get(i);
             long fireAt = impact - flight[i];
             // 0.1.11.303 (A5): each Wingman's bolts hit as hard as its weapon (before: the same for all)
-            Strike strike = new Strike(player.getUUID(), level.dimension(), w.getId(), aim[i].getId(), fireAt, impact, (float) (damage * w.volleyFactor()));
+            Strike strike = new Strike(player.getUUID(), level.dimension(), w.getId(), aim[i].getId(), fireAt, impact, (float) (damage * w.combat.volleyFactor()));
             strike.order = now;
             PENDING.add(strike);
             if (pairs.size() + 2 <= NanoPackets.Fx.MAX_TARGETS && timing.size() + 3 <= NanoPackets.Fx.MAX_POINTS) {

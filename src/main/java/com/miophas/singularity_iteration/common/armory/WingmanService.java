@@ -179,8 +179,8 @@ public final class WingmanService {
         for (WingmanEntity w : of(player)) {
             List<ItemStack> items = new ArrayList<>();
             for (ItemStack s : w.items()) items.add(s.copy());
-            out.add(new View(w.getId(), w.set(), w.mode().ordinal(), w.state(), w.getHealth() / Math.max(1, w.getMaxHealth()), w.energyFraction(),
-                w.enduranceSeconds(), items));
+            out.add(new View(w.getId(), w.set(), w.mode().ordinal(), w.state(), w.getHealth() / Math.max(1, w.getMaxHealth()), w.upkeep.energyFraction(),
+                w.upkeep.enduranceSeconds(), items));
         }
         // 0.1.11.309 (audit U5): the Wingmen in unloaded chunks too, with their dimension and last place
         WingmanRoster roster = WingmanRoster.get(player.server);
@@ -285,7 +285,7 @@ public final class WingmanService {
         // 0.1.11.42 (decision 2 C): a piece below the return threshold would send the Wingman home at its first wear
         List<ItemStack> suit = new ArrayList<>();
         for (ArmoryPiece p : ArmoryPiece.VALUES) suit.add(armory.piece(set, p));
-        ItemStack worn = WingmanEntity.wornPiece(suit);
+        ItemStack worn = WingmanUpkeep.wornPiece(suit);
         if (!worn.isEmpty()) return Component.translatable("message.mio_icif.wingman.needs_repair", worn.getHoverName());
         if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanDeploy(
                 player, armory.getBlockPos(), set, mode.name())).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
@@ -313,7 +313,7 @@ public final class WingmanService {
             w = WingmanEntity.create(level, player, GlobalPos.of(home.dimension(), armory.getBlockPos()), set, mode, items, at);
             if (!level.addFreshEntity(w)) {
                 // a different mod cancelled the spawn: the items go back and (0.1.11.39) the energy too
-                w.secure();
+                w.homeward.secure();
                 payment.cancel();
                 return Component.translatable("message.mio_icif.wingman.spawn_blocked");
             }
@@ -329,7 +329,7 @@ public final class WingmanService {
         w.setHealth(w.getMaxHealth());
         w.setAbsorptionAmount(w.modules().shield());
         long reserve = armory.getEnergyStorage().useEnergy(Math.round(WingmanConfig.reserveEu() * w.modules().reserve()), false);
-        w.setReserve(reserve);
+        w.upkeep.setReserve(reserve);
         armory.markStorageChanged();
         WingmanCallouts.say(w, WingmanCallouts.Kind.DEPLOYED);   // 0.1.11.58 (P6)
 
@@ -405,13 +405,13 @@ public final class WingmanService {
             ItemStack worn = player.getItemBySlot(p.slot);
             boolean bound = !player.isCreative() && EnchantmentHelper.has(worn,
                 EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
-            if (bound || !WingmanEntity.givesToWingman(worn, p)) continue;
+            if (bound || !WingmanSuitSwap.givesToWingman(worn, p)) continue;
             items[p.ordinal()] = worn;
             suit.add(worn);
             if (p.isArmor()) armour++;
         }
         if (armour < 2) return Component.translatable("message.mio_icif.wingman.eject.too_few");
-        ItemStack needsRepair = WingmanEntity.wornPiece(suit);
+        ItemStack needsRepair = WingmanUpkeep.wornPiece(suit);
         if (!needsRepair.isEmpty()) return Component.translatable("message.mio_icif.wingman.needs_repair", needsRepair.getHoverName());
         // 0.1.11.307 (audit S5): the repair after a shoot-down goes with the gear, worn or not
         int repair = Math.min(mio_icif_armory.MAX_REPAIR_TICKS, WingmanRepair.left(suit, level0(player)));
@@ -427,17 +427,17 @@ public final class WingmanService {
         WingmanEntity w = WingmanEntity.create(level, player, GlobalPos.of(home.dimension(), armory.getBlockPos()), set, WingmanMode.ESCORT, none, at);
         w.setMode(WingmanMode.ESCORT, true);
         if (!level.addFreshEntity(w)) {
-            w.secure();
+            w.homeward.secure();
             return Component.translatable("message.mio_icif.wingman.spawn_blocked");
         }
         // the pieces come off now and fly to the new Wingman, which holds them until they arrive (see the suit swap)
         for (ArmoryPiece p : ArmoryPiece.VALUES) if (!items[p.ordinal()].isEmpty()) ArmoryPieceEntity.equipSilently(player, p.slot, ItemStack.EMPTY);
         player.inventoryMenu.broadcastChanges();
-        w.receiveSuit(player, items);
+        w.swap.receiveSuit(player, items);
         armory.markDeployed(set, w.sortie());
         SiAdvancements.grant(player, "wingman", "summoned");   // 0.1.11.79
         long reserve = armory.getEnergyStorage().useEnergy(WingmanConfig.reserveEu(), false);
-        w.setReserve(reserve);
+        w.upkeep.setReserve(reserve);
         armory.markStorageChanged();
         level.playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.ARMORY_UNLOCK.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         return Component.translatable("message.mio_icif.wingman.eject.done", armory.setName(set));
@@ -456,7 +456,7 @@ public final class WingmanService {
         player.getData(SuitRegistry.WINGMAN_COMMAND).squadMode = mode.ordinal();
         List<WingmanEntity> list = of(player);
         if (list.isEmpty()) return Component.translatable("message.mio_icif.wingman.none");
-        for (WingmanEntity w : list) if (w.state() == WingmanEntity.ACTIVE && !w.individual()) w.setMode(mode);
+        for (WingmanEntity w : list) if (w.state() == WingmanEntity.ACTIVE && !w.duty.individual()) w.setMode(mode);
         return Component.translatable("message.mio_icif.wingman.mode", Component.translatable(mode.key()));
     }
 
@@ -468,7 +468,7 @@ public final class WingmanService {
     public static Component recall(ServerPlayer player, int index) {
         List<WingmanEntity> list = of(player);
         if (index >= 0 && index < list.size()) {
-            list.get(index).startReturn(null);
+            list.get(index).homeward.startReturn(null);
             return Component.translatable("message.mio_icif.wingman.recalled", 1);
         }
         WingmanRoster roster = WingmanRoster.get(player.server);
@@ -476,7 +476,7 @@ public final class WingmanService {
         int far = roster == null || !QuantumConfig.unloadedRecall() ? 0
             : WingmanCommands.recallUnloaded(player.server, player.getUUID(), roster.of(player.getUUID()));
         if (list.isEmpty() && far == 0) return Component.translatable("message.mio_icif.wingman.none");
-        for (WingmanEntity w : list) w.startReturn(null);
+        for (WingmanEntity w : list) w.homeward.startReturn(null);
         return Component.translatable("message.mio_icif.wingman.recalled", list.size() + far);
     }
 
@@ -486,7 +486,7 @@ public final class WingmanService {
     public static Component recallById(ServerPlayer player, int entityId) {
         for (WingmanEntity w : of(player)) {
             if (w.getId() != entityId) continue;
-            w.startReturn(null);
+            w.homeward.startReturn(null);
             return Component.translatable("message.mio_icif.wingman.recalled", 1);
         }
         return Component.translatable("message.mio_icif.wingman.none");
@@ -505,7 +505,7 @@ public final class WingmanService {
         MutableComponent stayed = null, noRoom = null;
         for (WingmanEntity w : of(player)) {
             if (w.level() == dest) continue;
-            if (w.state() != WingmanEntity.ACTIVE || w.order().anchored() || w.pilot() != null) { stayed = join(stayed, w.label()); continue; }
+            if (w.state() != WingmanEntity.ACTIVE || w.duty.order().anchored() || w.special.pilot() != null) { stayed = join(stayed, w.label()); continue; }
             Vec3 at = dropInPoint(player);
             if (at == null) { noRoom = join(noRoom, w.label()); continue; }
             untrack(w);
@@ -527,14 +527,14 @@ public final class WingmanService {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 7) return;
         List<WingmanEntity> squad = BY_OWNER.get(player.getUUID());
         if (squad == null || squad.isEmpty()) return;
-        for (WingmanEntity w : List.copyOf(squad)) if (!w.isRemoved()) w.pullUp(player);
+        for (WingmanEntity w : List.copyOf(squad)) if (!w.isRemoved()) w.helm.pullUp(player);
     }
 
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         for (WingmanEntity w : of(player)) {
-            w.secure();
+            w.homeward.secure();
             w.discard();
         }
         WingmanRoster roster = WingmanRoster.get(player.server);
@@ -546,7 +546,7 @@ public final class WingmanService {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof WingmanEntity w)) return;
-        if (!w.admit()) event.setCanceled(true);
+        if (!w.homeward.admit()) event.setCanceled(true);
     }
 
     /**

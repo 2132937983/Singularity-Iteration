@@ -162,7 +162,7 @@ public final class LightTrails {
             if (level <= 0 && f == null) continue;
             double yaw = Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot));
             Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)), ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-            double pitch = Math.toRadians(w.lean(partial)[0]);
+            double pitch = Math.toRadians(w.anim.lean(partial)[0]);
             Vec3 bodyUp = ahead.scale(Math.sin(pitch)).add(0, Math.cos(pitch), 0);
             Vec3 back = ahead.scale(-Math.cos(pitch)).add(0, Math.sin(pitch), 0);
             Vec3 base = w.getPosition(partial).add(0, 0.9, 0).add(bodyUp.scale(LightTrailRules.WINGMAN_UP)).add(back.scale(LightTrailRules.WINGMAN_BACK));

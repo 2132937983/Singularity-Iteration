@@ -3808,7 +3808,7 @@ public final class CaptureDirector {
         });
         server(60, sp -> {
             for (var w : WingmanService.of(sp)) {
-                if (w.set() == 2) w.order(WingmanOrder.HOLD, new Vec3(8.5, -60, 18.5), null);
+                if (w.set() == 2) w.duty.order(WingmanOrder.HOLD, new Vec3(8.5, -60, 18.5), null);
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.guiScale().set(3); mc.resizeDisplay(); });
@@ -4043,22 +4043,13 @@ public final class CaptureDirector {
             if (w != null) Singularity_Iteration.LOGGER.info("capture cave: Wingman at {} ground {} onGround {} hops {}", w.position(), w.ground(), w.onGround(), w.hops());
         });
         for (int f = 0; f < 10; f++) shot(10, String.format("wingman_cave/back_%02d", f));
-        // the command wheel, the control fan open on the stance entries
+        // the command wheel
         client(2, () -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.hideGui = false;
             mc.setCameraEntity(mc.player);
             var target = new CommandWheelClient.Target(mc.player.position(), false, -1, null, 8);
-            var screen = new CommandWheelScreen(target);
-            mc.setScreen(screen);
-            try {
-                Class<?> k = screen.getClass();
-                Class<?> entry = Class.forName(k.getName() + "$Entry");
-                Object control = Arrays.stream(entry.getEnumConstants()).filter(e -> ((Enum<?>) e).name().equals("CONTROL")).findFirst().orElseThrow();
-                var hover = k.getDeclaredField("hover"); hover.setAccessible(true); hover.setInt(screen, ((Enum<?>) control).ordinal());
-                var fan = k.getDeclaredField("fanOwner"); fan.setAccessible(true); fan.set(screen, control);
-                var sub = k.getDeclaredField("sub"); sub.setAccessible(true); sub.setInt(screen, 6);
-            } catch (ReflectiveOperationException e) { Singularity_Iteration.LOGGER.warn("capture cave: wheel fan", e); }
+            mc.setScreen(new CommandWheelScreen(target));
         });
         shot(15, "wingman_cave/wheel_stance");
         client(10, () -> Minecraft.getInstance().stop());
@@ -6021,13 +6012,13 @@ public final class CaptureDirector {
         shot(120, "wingman_swap/00_before");
         server(1, sp -> {
             for (var w : WingmanService.of(sp))
-                Singularity_Iteration.LOGGER.info("capture swap start: {}", w.suitUp(sp));
+                Singularity_Iteration.LOGGER.info("capture swap start: {}", w.swap.suitUp(sp));
         });
         for (int f = 0; f < 70; f++) shot(2, String.format("wingman_swap/f%02d", f));
         server(1, sp -> {
             for (var w : WingmanService.of(sp))
                 Singularity_Iteration.LOGGER.info("capture swap after: owner {} {} / Wingman {} {} phase {}", sp.getItemBySlot(EquipmentSlot.CHEST),
-                    sp.getMainHandItem(), w.getItemBySlot(EquipmentSlot.CHEST), w.getMainHandItem(), w.swapPhase());
+                    sp.getMainHandItem(), w.getItemBySlot(EquipmentSlot.CHEST), w.getMainHandItem(), w.swap.swapPhase());
         });
         client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         shot(40, "wingman_swap/90_after");

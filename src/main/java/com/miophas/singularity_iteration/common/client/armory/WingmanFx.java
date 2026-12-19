@@ -241,10 +241,10 @@ public final class WingmanFx {
             Vec3 v = w.getDeltaMovement();
             double yaw = Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot));
             Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)), ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-            double pitch = Math.toRadians(w.lean(partial)[0]);
+            double pitch = Math.toRadians(w.anim.lean(partial)[0]);
             Vec3 feet = pos.add(0, 0.9, 0).add(ahead.scale(-0.85 * Math.sin(pitch))).add(0, -0.85 * Math.cos(pitch), 0);
             Vec3 aft = ahead.scale(-Math.sin(pitch)).add(0, -Math.cos(pitch), 0);   // out of the soles
-            float prone = w.proneBlend(partial);
+            float prone = w.anim.proneBlend(partial);
             boolean cut = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3)
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 boot = feet.add(right.scale(0.13 * side));
@@ -297,10 +297,10 @@ public final class WingmanFx {
         float speed = (float) v.length(), seconds = (w.tickCount + partial) / 20F;
         double yaw = Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot));
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)), ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        double pitch = Math.toRadians(w.lean(partial)[0]);
+        double pitch = Math.toRadians(w.anim.lean(partial)[0]);
         Vec3 feet = pos.add(0, 0.9, 0).add(ahead.scale(-0.85 * Math.sin(pitch))).add(0, -0.85 * Math.cos(pitch), 0);
         Vec3 aft = ahead.scale(-Math.sin(pitch)).add(0, -Math.cos(pitch), 0);
-        float prone = w.proneBlend(partial);
+        float prone = w.anim.proneBlend(partial);
         float rate = PhaseRules.rate(Math.min(1F, speed));
         boolean cut = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3): the thrusters flicker
         if (!w.landed() && !w.onFoot() && !cut) electromagnetic(vc, w, s, pos, feet, aft, right, ahead, pitch, speed, partial, cam);   // 0.1.11.129 (E6); 0.1.11.322 (C10): not while walking
@@ -390,7 +390,7 @@ public final class WingmanFx {
                     w.getId() * 1_000_003L + (w.tickCount >> 1) * 31L + i);
         }
         // 0.1.11.323 (escort B2): a hover correction snaps back on a shoulder jet of the side it drifted to
-        float[] jolt = w.jolt(partial);
+        float[] jolt = w.anim.jolt(partial);
         if (jolt[2] > 0.05F) {
             Vec3 port = pos.add(right.scale(0.36 * jolt[3])).add(0, 1.38, 0);
             RcsPulse.draw(vc, frame(port.subtract(cam), right.scale(jolt[3])), jolt[2], 1 - jolt[2] + partial,
@@ -422,7 +422,7 @@ public final class WingmanFx {
      */
     static float swingOf(WingmanEntity w, float partial) {
         WingmanStrikes.Action a = w.action();
-        float since = w.sinceAction(partial);
+        float since = w.anim.sinceAction(partial);
         if (since < a.length && a != WingmanStrikes.Action.NONE) {
             float k = WingmanStrikes.sweep(a, since);
             return Float.isNaN(k) ? 0 : k;

@@ -96,14 +96,14 @@ public final class WingmanPilot {
     @Nullable
     public static Component start(ServerPlayer player, WingmanEntity w) {
         if (PILOTS.has(player)) stop(player, null);
-        if (w.state() != WingmanEntity.ACTIVE || w.swapPhase() != WingmanEntity.SWAP_NONE || w.rescuing() || w.cleaningSlate())
+        if (w.state() != WingmanEntity.ACTIVE || w.swap.swapPhase() != WingmanSuitSwap.SWAP_NONE || w.special.rescuing() || w.special.cleaningSlate())
             return Component.translatable("message.mio_icif.wingman.pilot.busy");
         if (w.level() != player.level() || w.distanceTo(player) > RANGE) return Component.translatable("message.mio_icif.wingman.pilot.range", (int) RANGE);
         PILOTS.put(player, w.getId());
-        w.setPilot(player.getUUID());
+        w.special.setPilot(player.getUUID());
         for (WingmanEntity other : WingmanService.of(player)) {
             if (other == w || other.state() != WingmanEntity.ACTIVE) continue;
-            SAVED.put(other.getUUID(), new int[]{other.mode().ordinal(), other.individual() ? 1 : 0});
+            SAVED.put(other.getUUID(), new int[]{other.mode().ordinal(), other.duty.individual() ? 1 : 0});
             other.setMode(WingmanMode.ESCORT, true);   // guard the body
         }
         send(player, w.getId());
@@ -114,7 +114,7 @@ public final class WingmanPilot {
     public static void stop(ServerPlayer player, @Nullable Component why) {
         Integer id = PILOTS.remove(player);
         if (id == null) return;
-        if (player.serverLevel().getEntity(id) instanceof WingmanEntity w) w.setPilot(null);
+        if (player.serverLevel().getEntity(id) instanceof WingmanEntity w) w.special.setPilot(null);
         for (WingmanEntity other : WingmanService.of(player)) {
             int[] saved = SAVED.remove(other.getUUID());
             if (saved != null && other.state() == WingmanEntity.ACTIVE) other.setMode(WingmanMode.byId(saved[0]), saved[1] != 0);
@@ -130,14 +130,14 @@ public final class WingmanPilot {
     /** The controls of one tick from the pilot's client. */
     public static void input(ServerPlayer player, Input input) {
         WingmanEntity w = piloted(player);
-        if (w != null) w.pilotInput(input.clean());
+        if (w != null) w.special.pilotInput(input.clean());
     }
 
     /** Ends the flight when the link breaks; null when it holds. */
     @Nullable
     static Component broken(ServerPlayer player, @Nullable WingmanEntity w) {
-        if (w == null || w.isRemoved() || w.state() != WingmanEntity.ACTIVE || w.swapPhase() != WingmanEntity.SWAP_NONE || w.rescuing()
-            || w.cleaningSlate()) return Component.translatable("message.mio_icif.wingman.pilot.lost");
+        if (w == null || w.isRemoved() || w.state() != WingmanEntity.ACTIVE || w.swap.swapPhase() != WingmanSuitSwap.SWAP_NONE || w.special.rescuing()
+            || w.special.cleaningSlate()) return Component.translatable("message.mio_icif.wingman.pilot.lost");
         if (!player.isAlive() || w.level() != player.level() || w.distanceTo(player) > RANGE)
             return Component.translatable("message.mio_icif.wingman.pilot.range", (int) RANGE);
         if (!WingmanCommands.commander(player)) return Component.translatable("message.mio_icif.command.no_relay");

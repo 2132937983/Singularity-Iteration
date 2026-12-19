@@ -43,13 +43,13 @@ public final class ArmoryPieceCall {
         WingmanEntity best = null;
         double bestD = WINGMAN_RANGE * WINGMAN_RANGE;
         for (WingmanEntity w : WingmanService.of(player)) {
-            if (w.level() != player.level() || w.state() != WingmanEntity.ACTIVE || w.rescuing() || w.swapPhase() != WingmanEntity.SWAP_NONE) continue;
+            if (w.level() != player.level() || w.state() != WingmanEntity.ACTIVE || w.special.rescuing() || w.swap.swapPhase() != WingmanSuitSwap.SWAP_NONE) continue;
             if (w.getItemBySlot(piece.slot).isEmpty()) continue;
             double d = w.distanceToSqr(player);
             if (d < bestD) { bestD = d; best = w; }
         }
         if (best == null) return Component.translatable("message.mio_icif.armory.piece_none", name);
-        String refused = best.suitUp(player, piece);
+        String refused = best.swap.suitUp(player, piece);
         return refused != null ? Component.translatable(refused, best.getName())
             : Component.translatable("message.mio_icif.wingman.piece_handover", best.getName(), name);
     }

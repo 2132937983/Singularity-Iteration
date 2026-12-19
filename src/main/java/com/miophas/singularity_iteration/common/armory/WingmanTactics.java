@@ -176,7 +176,7 @@ public final class WingmanTactics {
         score += 14 * wounded;
         if (e == current && keep) score += 22;
         // 0.1.11.305 (A2): the roles weigh the targets differently
-        WingmanRole role = self.role();
+        WingmanRole role = self.duty.role();
         boolean shared = !called && !fusing && squad.engages(e);
         if (role == WingmanRole.FLANKER) {
             score += 14 * wounded;                  // finish the wounded
@@ -218,14 +218,14 @@ public final class WingmanTactics {
      * creature, one riding a boat or cart, or one on a lead (farms, pets, displays).
      */
     static boolean leaveAlone(WingmanEntity self, LivingEntity e, boolean called, boolean attacker, boolean hunter) {
-        boolean ranged = self.weaponKind() == WingmanEntity.WeaponKind.RANGED;
+        boolean ranged = self.combat.weaponKind() == WingmanCombat.WeaponKind.RANGED;
         if (e instanceof Warden) return called;
         if (ranged && e instanceof EnderMan) return called;
         if (e instanceof WitherBoss wither && wither.isPowered()
             && self.getMainHandItem().getItem() instanceof ProjectileWeaponItem) return false;
         // 0.1.11.308 (audit C10): a rocket or plasma gun does not fire next to the owner, so it picks a target farther off
         ServerPlayer owner = self.ownerPlayer();
-        if (owner != null && WingmanEntity.heavyGun(self.getMainHandItem()) && e.distanceToSqr(owner) < WingmanEntity.SPLASH_CLEAR * WingmanEntity.SPLASH_CLEAR)
+        if (owner != null && WingmanGunnery.heavyGun(self.getMainHandItem()) && e.distanceToSqr(owner) < WingmanGunnery.SPLASH_CLEAR * WingmanGunnery.SPLASH_CLEAR)
             return false;
         if (called || attacker || hunter) return true;
         if (e.isInvulnerable() || e instanceof Mob m && m.isLeashed()) return false;

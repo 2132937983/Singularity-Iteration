@@ -107,13 +107,13 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
             if (!(state.getData(DataTickets.ENTITY) instanceof WingmanEntity w)) return PlayState.STOP;
             float pt = state.getPartialTick();
             if (w.ground() && !w.landed()) {   // 0.1.11.226 (G3): on foot
-                WingmanKeyframeChoice.Pick pick = WingmanKeyframeChoice.onFoot(w.onGround(), w.footSpeed(), w.getY() - w.yo, w.sinceHop(pt), w.hopThrust(),
-                    w.sinceTouch(pt), w.heavyTouch(), w.getId(), w.tickCount, w.bodyTurn(pt), w.sinceStep(pt), w.alert());
+                WingmanKeyframeChoice.Pick pick = WingmanKeyframeChoice.onFoot(w.onGround(), w.anim.footSpeed(), w.getY() - w.yo, w.anim.sinceHop(pt), w.anim.hopThrust(),
+                    w.anim.sinceTouch(pt), w.anim.heavyTouch(), w.getId(), w.tickCount, w.anim.bodyTurn(pt), w.anim.sinceStep(pt), w.anim.alert());
                 state.setControllerSpeed(pick.speed());
                 return state.setAndContinue(GeckoWingman.base(pick.name()));
             }
             state.setControllerSpeed(1);
-            String name = WingmanKeyframeChoice.base(w.landed(), w.sinceLanding(pt), w.getId(), w.tickCount, w.alert());
+            String name = WingmanKeyframeChoice.base(w.landed(), w.anim.sinceLanding(pt), w.getId(), w.tickCount, w.anim.alert());
             if (name == null) return PlayState.STOP;
             return state.setAndContinue(GeckoWingman.base(name));
         }
@@ -153,7 +153,7 @@ public final class GeckoWingman implements WingmanKeyframes.Driver {
         boolean upper = mask != WingmanKeyframes.Mask.LEGS, legs = mask != WingmanKeyframes.Mask.UPPER;
         model.getBakedModel(MODEL);
         AnimationState<Animatable> state = new AnimationState<>(animatable, 0, 0, partialTick, false);
-        state.setData(DataTickets.TICK, (double) (entity.animTime(partialTick) - partialTick));   // 0.1.11.302: a hit-stop holds the pose
+        state.setData(DataTickets.TICK, (double) (entity.anim.animTime(partialTick) - partialTick));   // 0.1.11.302: a hit-stop holds the pose
         state.setData(DataTickets.ENTITY, entity);
         model.handleAnimations(animatable, entity.getId(), state, partialTick);
         float[][] deg = new float[WingmanRig.BONES][3], px = new float[WingmanRig.BONES][3];

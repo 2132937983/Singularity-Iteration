@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,18 +82,12 @@ public final class Round111323GameTests {
         ServerPlayer owner = Round33GameTests.survivalPlayer(h);
         Entity w = Round1102GameTests.wingman(h, owner, new Vec3(2.5, 2, 2.5));
         try {
-            Field slot = w.getClass().getDeclaredField("slot");
-            slot.setAccessible(true);
-            slot.setInt(w, 3);
-            Field heading = w.getClass().getDeclaredField("formationYaw");
-            heading.setAccessible(true);
-            heading.setFloat(w, 0F);
+            ArmoryServiceGameTests.set(w, "slot", 3);
+            ArmoryServiceGameTests.set(w, "formationYaw", 0F);
             for (int i = 0; i < 30; i++) Round33GameTests.call(w, "watch", owner, 8F);
             float want = f("watchYaw", 0F, 3, h.getLevel().getGameTime());
             float off = Mth.wrapDegrees(w.getYHeadRot() - want);
             h.assertTrue(Math.abs(off) < 12F, "the Wingman looks " + off + " degrees off its watch");
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
         } finally {
             w.discard();
             Round33GameTests.remove(owner);

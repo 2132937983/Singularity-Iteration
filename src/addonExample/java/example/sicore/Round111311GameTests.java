@@ -50,25 +50,9 @@ public final class Round111311GameTests {
         }
     }
 
-    private static Object field(Object o, String name) {
-        try {
-            var f = o.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            return f.get(o);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static Object field(Object o, String name) { return ArmoryServiceGameTests.field(o, name); }
 
-    private static void set(Object o, String name, Object value) {
-        try {
-            var f = o.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            f.set(o, value);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static void set(Object o, String name, Object value) { ArmoryServiceGameTests.set(o, name, value); }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Enum<?> style(String name) {

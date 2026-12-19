@@ -24,9 +24,9 @@ import org.jetbrains.annotations.Nullable;
  * its equipment and then remove it. The removal of a Wingman sends its suit home, so the saved
  * copy carried a second set of the same items, and releasing it duplicated them. Every deployment
  * now gets a sortie token: the token opens at the deployment and closes when the suit goes home
- * ({@link WingmanEntity#secure()}). A Wingman that enters a level with a closed token, or with the
+ * ({@link WingmanHomeward#secure()}). A Wingman that enters a level with a closed token, or with the
  * token of a Wingman that is in a level already, is a copy: it is turned away with its items (the
- * real items are in the Armory, or on the first Wingman). See {@link WingmanEntity#admit()}.
+ * real items are in the Armory, or on the first Wingman). See {@link WingmanHomeward#admit()}.
  *
  * <p>A token that the ledger does not know (a Wingman saved before 0.1.10.5, or a ledger file that
  * was lost) is adopted as open: an unknown token never costs a player the items of a real Wingman.

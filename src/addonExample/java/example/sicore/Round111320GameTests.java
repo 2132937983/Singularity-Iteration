@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -25,15 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class Round111320GameTests {
     private Round111320GameTests() {}
 
-    private static Field field(Object target, String name) {
-        try {
-            Field f = target.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            return f;
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static int number(Object w, String name) { return (Integer) ArmoryServiceGameTests.field(w, name); }
 
     @GameTest(template = "empty", batch = "round111320_save", timeoutTicks = 20)
     public static void sortieStateSurvivesASave(GameTestHelper h) {
@@ -41,17 +32,15 @@ public final class Round111320GameTests {
         Entity a = Round1102GameTests.wingman(h, owner, new Vec3(2.5, 2, 2.5));
         Entity b = Round1102GameTests.wingman(h, owner, new Vec3(1.5, 2, 1.5));
         try {
-            field(a, "kills").setInt(a, 3);
-            field(a, "fallBackTicks").setInt(a, 40);
-            field(a, "cleanSlate").setInt(a, 25);
+            ArmoryServiceGameTests.set(a, "kills", 3);
+            ArmoryServiceGameTests.set(a, "fallBackTicks", 40);
+            ArmoryServiceGameTests.set(a, "cleanSlate", 25);
             CompoundTag tag = new CompoundTag();
             a.saveWithoutId(tag);
             b.load(tag);
-            h.assertTrue(field(b, "kills").getInt(b) == 3, "the sortie's kills were lost");
-            h.assertTrue(field(b, "fallBackTicks").getInt(b) == 40, "the retreat was lost");
-            h.assertTrue(field(b, "cleanSlate").getInt(b) == 25, "the Clean Slate climb was lost");
-        } catch (IllegalAccessException e) {
-            throw new AssertionError(e);
+            h.assertTrue(number(b, "kills") == 3, "the sortie's kills were lost");
+            h.assertTrue(number(b, "fallBackTicks") == 40, "the retreat was lost");
+            h.assertTrue(number(b, "cleanSlate") == 25, "the Clean Slate climb was lost");
         } finally {
             a.discard();
             b.discard();

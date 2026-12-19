@@ -127,16 +127,8 @@ public final class Round111304GameTests {
         Mob w = (Mob) Round1102GameTests.wingman(h, owner, new Vec3(2.5, 2.5, 2.5));
         h.runAfterDelay(1, () -> {
             h.assertTrue((Integer) call(w, "interceptMax") == 4 && (Integer) call(w, "interceptCharges") == 4, "4 charges");
-            try {
-                var f = w.getClass().getDeclaredField("interceptCharge");
-                f.setAccessible(true);
-                f.setFloat(w, 0F);
-                var r = w.getClass().getDeclaredField("interceptRest");
-                r.setAccessible(true);
-                r.setInt(w, 0);
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
-            }
+            ArmoryServiceGameTests.set(w, "interceptCharge", 0F);
+            ArmoryServiceGameTests.set(w, "interceptRest", 0);
             for (int i = 0; i < 20 + 29; i++) call(w, "tickInterceptCharge");
             h.assertTrue((Integer) call(w, "interceptCharges") == 0, "back too soon");
             for (int i = 0; i < 2; i++) call(w, "tickInterceptCharge");

@@ -284,13 +284,8 @@ public final class Round1111GameTests {
         call(wingman, "slash", 2);
         int after = (Integer) call(wingman, "slashData");
         h.assertTrue((after >>> 2) == (before >>> 2) + 1 && (after & 3) == 2, "slash data " + before + " -> " + after);
-        try {
-            var field = wingman.getClass().getDeclaredField("BLADE_COMBO_TICKS");
-            field.setAccessible(true);
-            h.assertTrue(field.getInt(null) == 8, "combo inputs every " + field.getInt(null) + " ticks");
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("BLADE_COMBO_TICKS", e);
-        }
+        Object ticks = ArmoryServiceGameTests.field(wingman, "BLADE_COMBO_TICKS");
+        h.assertTrue(ticks.equals(8), "combo inputs every " + ticks + " ticks");
         h.assertFalse((Boolean) call(wingman, "landed"), "a new Wingman stands on the ground");
         wingman.discard();
         h.succeed();

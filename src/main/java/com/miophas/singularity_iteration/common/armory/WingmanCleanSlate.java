@@ -72,7 +72,7 @@ public final class WingmanCleanSlate {
         List<WingmanEntity> squad = new ArrayList<>();
         for (WingmanEntity w : WingmanService.of(player)) if (w.state() == WingmanEntity.ACTIVE && !w.isRemoved()) squad.add(w);
         int n = squad.size();
-        for (int i = 0; i < n; i++) squad.get(i).cleanSlate(RISE_TICKS + i * STAGGER, ringSlot(player.position(), i, n), player.position().add(0, RING_HEIGHT, 0));
+        for (int i = 0; i < n; i++) squad.get(i).special.cleanSlate(RISE_TICKS + i * STAGGER, ringSlot(player.position(), i, n), player.position().add(0, RING_HEIGHT, 0));
         return n == 0 ? Component.translatable("message.mio_icif.command.no_unit")
             : Component.translatable("message.mio_icif.wingman.clean_slate.go", n);
     }

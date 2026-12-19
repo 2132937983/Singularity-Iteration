@@ -22,7 +22,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.lang.reflect.Method;
 import java.util.List;
 
 /**
@@ -40,21 +39,7 @@ public final class ArmoryGameTests {
     // slot = 1 + set * 6 + column; columns: head, chest, legs, feet, main hand, off hand
     private static final int HEAD_0 = 1, FEET_0 = 4, MAIN_0 = 5, HEAD_1 = 7;
 
-    private static Object call(Object target, String name, Object... args) {
-        Class<?> type = target instanceof Class<?> c ? c : target.getClass();
-        for (Class<?> k = type; k != null; k = k.getSuperclass()) {
-            for (Method m : k.getDeclaredMethods()) {
-                if (!m.getName().equals(name) || m.getParameterCount() != args.length) continue;
-                try {
-                    m.setAccessible(true);
-                    return m.invoke(target instanceof Class<?> ? null : target, args);
-                } catch (ReflectiveOperationException e) {
-                    throw new AssertionError(name, e.getCause() != null ? e.getCause() : e);
-                }
-            }
-        }
-        throw new AssertionError("no method " + name + "/" + args.length + " on " + type);
-    }
+    private static Object call(Object target, String name, Object... args) { return ArmoryServiceGameTests.call(target, name, args); }
 
     private static ItemStack si(String path) {
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", path)));

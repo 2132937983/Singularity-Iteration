@@ -46,9 +46,9 @@ public final class WingmanStatCard {
             } else if (p.slot == EquipmentSlot.MAINHAND) weapon = s;
         }
         WingmanModules.Profile m = WingmanModules.of(armor);
-        boolean ranged = !weapon.isEmpty() && WingmanEntity.kindOf(weapon) == WingmanEntity.WeaponKind.RANGED;
+        boolean ranged = !weapon.isEmpty() && WingmanCombat.kindOf(weapon) == WingmanCombat.WeaponKind.RANGED;
         float damage;
-        if (ranged) damage = WingmanEntity.RANGED_STRIKE;
+        if (ranged) damage = WingmanCombat.RANGED_STRIKE;
         else {
             double[] add = {1.0};
             weapon.getAttributeModifiers().forEach(EquipmentSlot.MAINHAND, (attr, mod) -> {

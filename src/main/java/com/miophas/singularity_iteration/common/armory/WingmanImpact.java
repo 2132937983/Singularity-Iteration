@@ -230,8 +230,8 @@ public final class WingmanImpact {
             && !m.isNoAi() && !w.modules().stealth()) m.setTarget(w);   // 0.1.11.312 (P6): optical camouflage stays unseen
         float amount = event.getAmount();
         boolean shot = shot(w, event.getSource());
-        if (shot && WingmanEntity.heavyGun(w.getMainHandItem())) amount *= WingmanConfig.heavyShotFactor();
-        if (w.role() == WingmanRole.FLANKER && !shot && direct == w && behind(w, victim)) amount *= WingmanConfig.backstabFactor();   // 0.1.11.305 (A2)
+        if (shot && WingmanGunnery.heavyGun(w.getMainHandItem())) amount *= WingmanConfig.heavyShotFactor();
+        if (w.duty.role() == WingmanRole.FLANKER && !shot && direct == w && behind(w, victim)) amount *= WingmanConfig.backstabFactor();   // 0.1.11.305 (A2)
         if (WingmanSkills.bursting(w)) amount *= WingmanSkills.BURST_FACTOR;
         // 0.1.11.312 (P6): the modules: myofiber and behaviour predictor (melee), ballistic (shots), compute core, phase modulator (bosses)
         WingmanModules.Profile mods = w.modules();
@@ -260,7 +260,7 @@ public final class WingmanImpact {
             send(w, victim, SHOT, 0, hitPoint(victim, from));
         }
         // 0.1.11.305 (A2): a suppressor's hit slows
-        if (w.role() == WingmanRole.SUPPRESSOR && victim.isAlive())
+        if (w.duty.role() == WingmanRole.SUPPRESSOR && victim.isAlive())
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                 WingmanRole.SUPPRESS_TICKS, 0, false, true, false));
     }
@@ -277,7 +277,7 @@ public final class WingmanImpact {
         Entity direct = source.getDirectEntity();
         if (direct == null) return false;
         if (direct != w) return true;
-        return source.is(DamageTypeTags.IS_EXPLOSION) && WingmanEntity.heavyGun(w.getMainHandItem());
+        return source.is(DamageTypeTags.IS_EXPLOSION) && WingmanGunnery.heavyGun(w.getMainHandItem());
     }
 
     /** 0.1.11.305 (A2): {@code w} is behind {@code victim} (more than 100 degrees off where it looks). */

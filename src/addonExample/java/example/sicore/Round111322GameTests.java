@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,23 +19,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class Round111322GameTests {
     private Round111322GameTests() {}
 
-    private static Field field(Object target, String name) {
-        try {
-            Field f = target.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            return f;
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
 
-    private static Object get(Object target, String name) {
-        try { return field(target, name).get(target); } catch (IllegalAccessException e) { throw new AssertionError(name, e); }
-    }
+    private static Object get(Object target, String name) { return ArmoryServiceGameTests.field(target, name); }
 
-    private static void set(Object target, String name, Object value) {
-        try { field(target, name).set(target, value); } catch (IllegalAccessException e) { throw new AssertionError(name, e); }
-    }
+    private static void set(Object target, String name, Object value) { ArmoryServiceGameTests.set(target, name, value); }
 
     @GameTest(template = "empty", batch = "round111322_foot", timeoutTicks = 20)
     public static void settlingOnFootKeepsTheOwnersPlace(GameTestHelper h) {
@@ -83,13 +69,13 @@ public final class Round111322GameTests {
             owner.setYRot(50F);
             for (int i = 0; i < 30; i++) {
                 set(w, "formationYawAt", -1 - i);
-                Round33GameTests.call(w, "formation", owner);
+                Round33GameTests.call(w, "place", owner);
             }
             h.assertTrue((Float) get(w, "formationYaw") == 0F, "a look 50 degrees off turned the standing formation");
             owner.setYRot(120F);
             for (int i = 0; i < 40; i++) {
                 set(w, "formationYawAt", -100 - i);
-                Round33GameTests.call(w, "formation", owner);
+                Round33GameTests.call(w, "place", owner);
             }
             float yaw = (Float) get(w, "formationYaw");
             h.assertTrue(Math.abs(yaw - 120F) < 1F, "a look far off for a second did not re-anchor it: " + yaw);

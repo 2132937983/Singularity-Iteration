@@ -41,6 +41,15 @@ public final class ArmoryServiceGameTests {
 
     static Object call(Object target, String name, Object... args) {
         Class<?> type = target instanceof Class<?> c ? c : target.getClass();
+        // 0.1.11.422: a Wingman's work is in its parts (helm, melee, swap, ...)
+        if (type.getSimpleName().equals("WingmanEntity") && !declares(type, name, args)) for (Field part : type.getFields()) {
+            if (!part.getType().getPackageName().equals(type.getPackageName()) || !declares(part.getType(), name, args)) continue;
+            try {
+                return call(target instanceof Class<?> ? part.getType() : part.get(target), name, args);
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(name, e);
+            }
+        }
         for (Class<?> k = type; k != null; k = k.getSuperclass()) {
             for (Method m : k.getDeclaredMethods()) {
                 if (!m.getName().equals(name) || m.getParameterCount() != args.length || !accepts(m, args)) continue;
@@ -72,6 +81,11 @@ public final class ArmoryServiceGameTests {
         throw new AssertionError("no method " + name + "/" + args.length + " on " + type);
     }
 
+    private static boolean declares(Class<?> type, String name, Object[] args) {
+        for (Method m : type.getDeclaredMethods()) if (m.getName().equals(name) && m.getParameterCount() == args.length && accepts(m, args)) return true;
+        return false;
+    }
+
     /** 0.1.8.5: picks the overload whose parameter types take the arguments (boxed primitives included). */
     private static boolean accepts(Method m, Object[] args) {
         Class<?>[] types = m.getParameterTypes();
@@ -92,19 +106,49 @@ public final class ArmoryServiceGameTests {
         return true;
     }
 
+    /** The field {@code name} of {@code target} (a class: a static one) or of a part of it, read. */
     static Object field(Object target, String name) {
-        for (Class<?> k = target.getClass(); k != null; k = k.getSuperclass()) {
+        Object in = holder(target, name);
+        try {
+            return find(in, name).get(in);
+        } catch (IllegalAccessException e) {
+            throw new AssertionError(name, e);
+        }
+    }
+
+    static void set(Object target, String name, Object value) {
+        Object in = holder(target, name);
+        try {
+            find(in, name).set(in, value);
+        } catch (IllegalAccessException e) {
+            throw new AssertionError(name, e);
+        }
+    }
+
+    /** {@code target}, or the part of a Wingman (0.1.11.422) that has the field. */
+    private static Object holder(Object target, String name) {
+        Class<?> type = target instanceof Class<?> c ? c : target.getClass();
+        if (!type.getSimpleName().equals("WingmanEntity") || find(target, name) != null) return target;
+        for (Field part : type.getFields()) {
+            if (!part.getType().getPackageName().equals(type.getPackageName()) || find(part.getType(), name) == null) continue;
             try {
-                Field f = k.getDeclaredField(name);
-                f.setAccessible(true);
-                return f.get(target);
-            } catch (NoSuchFieldException ignored) {
-                // superclass
+                return target instanceof Class<?> ? part.getType() : part.get(target);
             } catch (IllegalAccessException e) {
                 throw new AssertionError(name, e);
             }
         }
         throw new AssertionError("no field " + name);
+    }
+
+    private static Field find(Object target, String name) {
+        for (Class<?> k = target instanceof Class<?> c ? c : target.getClass(); k != null; k = k.getSuperclass()) try {
+            Field f = k.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (NoSuchFieldException ignored) {
+            // superclass
+        }
+        return null;
     }
 
     static ItemStack si(String path) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.WingmanTargeting;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
@@ -237,7 +238,7 @@ public final class SquadHud {
             }
             if (u.state() == WingmanEntity.DOWNED) {
                 g.fill(x + 2, ry, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, steady ? 0.22F : 0.18F + 0.12F * Mth.sin(t * 0.5F)));
-            } else if (hp < WingmanEntity.HELP_AT) {
+            } else if (hp < WingmanTargeting.HELP_AT) {
                 float pulse = steady ? 1F : 0.5F + 0.5F * Mth.sin(t * 0.4F);
                 g.fill(x, ry, x + 2, ry + cardH, FcsDraw.argb(0xFF3B30, 0.6F + 0.4F * pulse));
                 g.fill(x + 2, ry + cardH - 1, x + pw, ry + cardH, FcsDraw.argb(0xFF3B30, 0.35F + 0.4F * pulse));
@@ -316,7 +317,7 @@ public final class SquadHud {
         if (u.state() == WingmanEntity.DOWNED) return 0xFF3B30;
         float[] live = LIVE.get(u.id());
         float k = live != null && t - live[1] < HURT_FLASH_TICKS ? (1 - (t - live[1]) / HURT_FLASH_TICKS) * flash : 0;
-        if (shownHealth(u, t) < WingmanEntity.HELP_AT)
+        if (shownHealth(u, t) < WingmanTargeting.HELP_AT)
             k = Math.max(k, flash < 0.5F ? 0.7F : 0.5F + 0.5F * Mth.sin(t * 0.4F));
         return k <= 0 ? col : lerpRgb(col, 0xFF3B30, Mth.clamp(k, 0, 1));
     }

@@ -228,7 +228,7 @@ public final class WingmanCommands {
             }
             case A_FOCUS -> {
                 Entity e = player.serverLevel().getEntity(c.target());
-                if (!(e instanceof LivingEntity living) || !units.stream().anyMatch(w -> w.focusValid(living, player))) {
+                if (!(e instanceof LivingEntity living) || !units.stream().anyMatch(w -> w.duty.focusValid(living, player))) {
                     refuse(player, "message.mio_icif.command.bad_target");
                     return;
                 }
@@ -242,7 +242,7 @@ public final class WingmanCommands {
             }
             case A_SQUAD -> name = "SQUAD";
             case A_STANCE -> {   // 0.1.11.227 (G3b, decision three A): auto, in the air, or on foot
-                if (c.arg() < 0 || c.arg() > WingmanEntity.STANCE_GROUND) return;
+                if (c.arg() < 0 || c.arg() > WingmanFooting.STANCE_GROUND) return;
                 name = "STANCE";
             }
             case A_RETURN -> name = "RETURN";
@@ -278,15 +278,15 @@ public final class WingmanCommands {
         int done = 0;
         for (WingmanEntity w : units) {
             switch (c.action()) {
-                case A_MOVE -> w.order(WingmanOrder.MOVE, point, null);
-                case A_HOLD -> w.order(WingmanOrder.HOLD, point, null);
-                case A_SUPPRESS -> w.order(WingmanOrder.SUPPRESS, point, null);
+                case A_MOVE -> w.duty.order(WingmanOrder.MOVE, point, null);
+                case A_HOLD -> w.duty.order(WingmanOrder.HOLD, point, null);
+                case A_SUPPRESS -> w.duty.order(WingmanOrder.SUPPRESS, point, null);
                 case A_FOCUS -> {
-                    if (!w.focusValid(focus, player)) continue;
-                    w.order(WingmanOrder.FOCUS, null, focus);
+                    if (!w.duty.focusValid(focus, player)) continue;
+                    w.duty.order(WingmanOrder.FOCUS, null, focus);
                 }
-                case A_FORM_UP -> w.clearOrder();
-                case A_STANCE -> w.setStance(c.arg());
+                case A_FORM_UP -> w.duty.clearOrder();
+                case A_STANCE -> w.footing.setStance(c.arg());
                 case A_MODE -> {
                     // Setting a squad-wide stance unifies every Wingman (clears individual lock);
                     // setting a single Wingman's stance only changes that unit.
@@ -296,12 +296,12 @@ public final class WingmanCommands {
                     WingmanMode squad = state.squadMode >= 0 ? WingmanMode.byId(state.squadMode) : w.mode();
                     w.setMode(squad, false);
                 }
-                case A_RETURN -> w.startReturn(null);
-                case A_RETREAT -> w.retreat();
-                case A_CEASE -> w.setHoldFire(c.arg() == 1);
+                case A_RETURN -> w.homeward.startReturn(null);
+                case A_RETREAT -> w.duty.retreat();
+                case A_CEASE -> w.duty.setHoldFire(c.arg() == 1);
                 case A_ROLE -> {
                     if (c.arg() == -2) {
-                        WingmanRole now = w.cycleRoleLock();
+                        WingmanRole now = w.duty.cycleRoleLock();
                         player.displayClientMessage(Component.translatable("message.mio_icif.command.role", w.getName(),
                             Component.translatable(now == null ? "gui.mio_icif.wingman.role.auto" : now.key())), true);
                         player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.1F);
@@ -309,11 +309,11 @@ public final class WingmanCommands {
                         return;
                     }
                     WingmanRole r = WingmanRole.byId(c.arg());
-                    if (r != null && !WingmanEntity.fits(r, w.weaponKind() == WingmanEntity.WeaponKind.RANGED)) continue;
-                    w.setRoleLock(r);
+                    if (r != null && !WingmanDuty.fits(r, w.combat.weaponKind() == WingmanCombat.WeaponKind.RANGED)) continue;
+                    w.duty.setRoleLock(r);
                 }
                 case A_SUIT_UP -> {
-                    String refused = w.suitUp(player);
+                    String refused = w.swap.suitUp(player);
                     if (refused != null) { refuse(player, refused); return; }
                 }
                 default -> { }
@@ -455,7 +455,7 @@ public final class WingmanCommands {
         NanoPackets.broadcast(w, new NanoPackets.Fx(w.getId(), QuantumPackets.FX_RECALL, (float) w.getX(), (float) w.getY(), (float) w.getZ(),
             w.getBbHeight(), 0, 0, new int[0], new float[0]), 128);
         w.level().playSound(null, w.getX(), w.getY(), w.getZ(), mio_icif_sounds.QUANTUM_RECALL.get(), SoundSource.NEUTRAL, 1.0F, 1.1F);
-        w.secure();
+        w.homeward.secure();
         w.discard();
     }
 
@@ -566,13 +566,13 @@ public final class WingmanCommands {
         List<WingmanEntity> flying = WingmanService.of(player);
         for (WingmanEntity w : flying) {
             boolean here = w.level() == player.level();
-            Vec3 o = w.orderPos();
-            units.add(new WingmanCommandPackets.Unit(w.getUUID(), here ? w.getId() : -1, (byte) w.set(), (byte) w.mode().ordinal(), w.individual(),
-                (byte) w.order().ordinal(), o == null ? 0 : (float) o.x, o == null ? 0 : (float) o.y, o == null ? 0 : (float) o.z,
-                w.orderTargetId(), w.getHealth() / Math.max(1, w.getMaxHealth()), w.energyFraction(), w.state(), (byte) (here ? 0 : 1),
-                (float) w.getX(), (float) w.getY(), (float) w.getZ(), w.enduranceSeconds(), w.kills(),
-                (byte) (Math.min(15, w.interceptMax()) << 4 | Math.min(15, w.interceptCharges())), (byte) (w.role() == null ? -1 : w.role().ordinal()),
-                w.commandFlags()));
+            Vec3 o = w.duty.orderPos();
+            units.add(new WingmanCommandPackets.Unit(w.getUUID(), here ? w.getId() : -1, (byte) w.set(), (byte) w.mode().ordinal(), w.duty.individual(),
+                (byte) w.duty.order().ordinal(), o == null ? 0 : (float) o.x, o == null ? 0 : (float) o.y, o == null ? 0 : (float) o.z,
+                w.duty.orderTargetId(), w.getHealth() / Math.max(1, w.getMaxHealth()), w.upkeep.energyFraction(), w.state(), (byte) (here ? 0 : 1),
+                (float) w.getX(), (float) w.getY(), (float) w.getZ(), w.upkeep.enduranceSeconds(), w.kills(),
+                (byte) (Math.min(15, w.duty.interceptMax()) << 4 | Math.min(15, w.duty.interceptCharges())), (byte) (w.duty.role() == null ? -1 : w.duty.role().ordinal()),
+                w.duty.commandFlags()));
         }
         WingmanRoster roster = WingmanRoster.get(player.server);
         if (roster != null) {

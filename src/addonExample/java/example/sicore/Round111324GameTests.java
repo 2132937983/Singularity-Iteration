@@ -26,15 +26,7 @@ public final class Round111324GameTests {
 
     private static float speed(Object pick) { return (Float) Round33GameTests.call(pick, "speed"); }
 
-    private static float st(Class<?> c, String field) {
-        try {
-            var f = c.getDeclaredField(field);
-            f.setAccessible(true);
-            return ((Number) f.get(null)).floatValue();
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
-    }
+    private static float st(Class<?> c, String field) { return ((Number) ArmoryServiceGameTests.field(c, field)).floatValue(); }
 
     @GameTest(template = "empty", batch = "round111324_gait", timeoutTicks = 20)
     public static void theFeetDoNotSlide(GameTestHelper h) {

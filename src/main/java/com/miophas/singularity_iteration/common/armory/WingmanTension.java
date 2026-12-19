@@ -72,8 +72,8 @@ public final class WingmanTension {
     }
 
     /**
-     * The low-power state after a check: {@code seconds} of flight left ({@link WingmanEntity#ENDURANCE_FREE} and
-     * {@link WingmanEntity#ENDURANCE_ARMORY} are never low); it turns on at {@link #LOW_POWER_SECONDS} and off above
+     * The low-power state after a check: {@code seconds} of flight left ({@link WingmanUpkeep#ENDURANCE_FREE} and
+     * {@link WingmanUpkeep#ENDURANCE_ARMORY} are never low); it turns on at {@link #LOW_POWER_SECONDS} and off above
      * {@link #LOW_POWER_CLEAR}.
      */
     public static boolean lowPower(boolean was, int seconds) {

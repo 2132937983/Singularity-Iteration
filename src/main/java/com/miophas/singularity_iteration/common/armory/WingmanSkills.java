@@ -82,12 +82,12 @@ public final class WingmanSkills {
         if (shielded(w))   // 0.1.11.320 (review 4): called every 10 ticks already (a game-time check skipped most Wingmen)
             level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + w.getBbHeight() * 0.5, w.getZ(), 6, 0.5, 0.7, 0.5, 0.01);
         // 0.1.11.312 (P6): the recon cloud lights its target for the owner; the jammer spoils the draw of bows near it
-        if (w.modules().recon() && target != null && target.isAlive() && !w.holdFire())
+        if (w.modules().recon() && target != null && target.isAlive() && !w.duty.holdFire())
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, false, false, false));
         if (w.modules().jammer() && now % 60 < 10)
             for (Mob m : level.getEntitiesOfClass(Mob.class, w.getBoundingBox().inflate(JAM_RADIUS), m -> m instanceof Enemy && m.isUsingItem()))
                 m.stopUsingItem();
-        if (w.holdFire() || target == null || !target.isAlive()) return;
+        if (w.duty.holdFire() || target == null || !target.isAlive()) return;
         FrameCore core = FrameCores.core(w.getItemBySlot(EquipmentSlot.CHEST));
         if (core == FrameCore.PROPULSION && now >= c.arc) {
             List<LivingEntity> near = foes(w, w.position(), ARC_RADIUS);

@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -156,23 +155,7 @@ public final class Round11546GameTests {
         h.succeed();
     }
 
-    private static void setIntField(Object o, String name, int v) {
-        try {
-            java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            f.setInt(o, v);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static void setIntField(Object o, String name, int v) { ArmoryServiceGameTests.set(o, name, v); }
 
-    private static int intField(Object target, String name) {
-        try {
-            Field f = target.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            return f.getInt(target);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static int intField(Object target, String name) { return (Integer) ArmoryServiceGameTests.field(target, name); }
 }

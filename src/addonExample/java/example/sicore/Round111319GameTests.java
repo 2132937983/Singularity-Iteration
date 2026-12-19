@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,15 +21,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class Round111319GameTests {
     private Round111319GameTests() {}
 
-    private static void setLong(Object target, String name, long value) {
-        try {
-            Field f = target.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            f.setLong(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static void setLong(Object target, String name, long value) { ArmoryServiceGameTests.set(target, name, value); }
 
     @GameTest(template = "empty", batch = "round111319_left", timeoutTicks = 20)
     public static void aFrozenWingmanIsPulledBack(GameTestHelper h) {

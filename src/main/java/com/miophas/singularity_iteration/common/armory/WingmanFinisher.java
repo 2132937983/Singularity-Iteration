@@ -92,7 +92,7 @@ public final class WingmanFinisher {
             this.target = target;
             this.squad = squad;
             float p = 0;
-            for (WingmanEntity w : squad) p += w.strikePower();
+            for (WingmanEntity w : squad) p += w.combat.strikePower();
             this.power = p;
         }
     }
@@ -182,7 +182,7 @@ public final class WingmanFinisher {
         if (squad.size() <= MIN_SQUAD || flying(target)) return out;
         if (crowd(target) >= RING_CROWD && target.distanceTo(owner) > RING_OWNER_CLEAR) out.add(Style.RING);
         EnumSet<WingmanRole> roles = EnumSet.noneOf(WingmanRole.class);
-        for (WingmanEntity w : squad) if (w.role() != null) roles.add(w.role());
+        for (WingmanEntity w : squad) if (w.duty.role() != null) roles.add(w.duty.role());
         if (roles.size() >= 3 && (target.getMaxHealth() >= 40 || WingmanBoss.isBoss(target))) out.add(Style.RELAY);
         return out;
     }
@@ -213,8 +213,8 @@ public final class WingmanFinisher {
     static List<WingmanEntity> squad(ServerPlayer owner, @Nullable LivingEntity target) {
         List<WingmanEntity> out = new ArrayList<>();
         for (WingmanEntity w : WingmanService.of(owner)) {
-            if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE || w.pilot() != null || w.holdFire() || w.retreating()) continue;
-            if (w.order() != WingmanOrder.NONE && w.order() != WingmanOrder.HOLD) continue;
+            if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE || w.special.pilot() != null || w.duty.holdFire() || w.duty.retreating()) continue;
+            if (w.duty.order() != WingmanOrder.NONE && w.duty.order() != WingmanOrder.HOLD) continue;
             if (target != null && w.distanceToSqr(target) > REACH * REACH) continue;
             out.add(w);
         }
@@ -274,7 +274,7 @@ public final class WingmanFinisher {
         int n = r.squad.size();
         switch (r.style) {
             case SYNC -> {
-                if (t == 0) for (int i = 0; i < n; i++) r.squad.get(i).finisherMove(ring(c, i, n, 1.4, 0), r.target, WingmanTension.closeAt(SYNC_STRIKE, n) + 1);
+                if (t == 0) for (int i = 0; i < n; i++) r.squad.get(i).special.finisherMove(ring(c, i, n, 1.4, 0), r.target, WingmanTension.closeAt(SYNC_STRIKE, n) + 1);
                 // 0.1.11.318 (T1): the Wingmen strike one after the other, then the shared blow (the same damage in all)
                 if (stagedStrikes(r, t, SYNC_STRIKE, alive, boss)) {
                     if (alive) blow(r, r.squad.get(0), r.target, r.power * (SYNC_FACTOR - 1) * boss, 4);
@@ -284,7 +284,7 @@ public final class WingmanFinisher {
             }
             case RING -> {
                 double radius = t < 16 ? RING_OUT : RING_OUT + (RING_IN - RING_OUT) * Math.min(1, (t - 16) / 12.0);
-                for (int i = 0; i < r.squad.size(); i++) r.squad.get(i).finisherMove(ring(c, i, r.squad.size(), radius, t * 0.08), r.target, 2);
+                for (int i = 0; i < r.squad.size(); i++) r.squad.get(i).special.finisherMove(ring(c, i, r.squad.size(), radius, t * 0.08), r.target, 2);
                 if (t >= 16 && t < 28) pull(level, r.target, CROWD_RADIUS + 1, 0.3);
                 if (t % 4 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y + 1, c.z, 6, radius * 0.5, 0.2, radius * 0.5, 0.05);
                 if (stagedStrikes(r, t, RING_STRIKE, alive, boss)) {
@@ -298,22 +298,22 @@ public final class WingmanFinisher {
                 WingmanEntity v = role(r, WingmanRole.VANGUARD), f = role(r, WingmanRole.FLANKER), s = role(r, WingmanRole.SUPPRESSOR),
                     g = role(r, WingmanRole.GUARD);
                 if (t == 0) {
-                    if (v != null) v.finisherMove(c.add(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)).add(0, 0.4, 0), r.target, 9);
-                    if (g != null && owner != null) g.finisherMove(owner.position().add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(1.2)).add(0, 0.6, 0), r.target, 26);
+                    if (v != null) v.special.finisherMove(c.add(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)).add(0, 0.4, 0), r.target, 9);
+                    if (g != null && owner != null) g.special.finisherMove(owner.position().add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(1.2)).add(0, 0.6, 0), r.target, 26);
                 }
                 if (t == 8 && alive && v != null) {
-                    v.finisherStrike(r.target);   // 0.1.11.318 (T1): each role's own move
-                    blow(r, v, r.target, v.strikePower() * RELAY_SLAM * boss, 3);
+                    v.special.finisherStrike(r.target);   // 0.1.11.318 (T1): each role's own move
+                    blow(r, v, r.target, v.combat.strikePower() * RELAY_SLAM * boss, 3);
                     WingmanImpact.stagger(v, r.target, STAGGER);
                     WingmanImpact.send(v, r.target, WingmanImpact.SLAM, 3, c);
-                    if (f != null) f.finisherMove(c.subtract(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)).add(0, 0.4, 0), r.target, 9);
-                } else if (t == 8 && f != null) f.finisherMove(c.subtract(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)), r.target, 9);
-                if (t == 16 && alive && f != null) { f.finisherStrike(r.target); blow(r, f, r.target, f.strikePower() * RELAY_CUT * boss, 3); }
+                    if (f != null) f.special.finisherMove(c.subtract(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)).add(0, 0.4, 0), r.target, 9);
+                } else if (t == 8 && f != null) f.special.finisherMove(c.subtract(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)), r.target, 9);
+                if (t == 16 && alive && f != null) { f.special.finisherStrike(r.target); blow(r, f, r.target, f.combat.strikePower() * RELAY_CUT * boss, 3); }
                 if (t == 16 && s != null) {
-                    s.finisherStrike(r.target);
+                    s.special.finisherStrike(r.target);
                     for (LivingEntity e : around(level, r.target, CROWD_RADIUS + 2, true)) {
                         e.invulnerableTime = 0;
-                        e.hurt(s.damageSources().mobAttack(s), s.strikePower() * (e == r.target ? boss : 1));
+                        e.hurt(s.damageSources().mobAttack(s), s.combat.strikePower() * (e == r.target ? boss : 1));
                         e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STAGGER, 1, false, true, false));
                         WingmanImpact.send(s, e, WingmanImpact.SHOT, 0, WingmanImpact.hitPoint(e, s.position()));
                     }
@@ -327,7 +327,7 @@ public final class WingmanFinisher {
                     shock(r, level, c, SHOCK, r.power * SPLASH * 0.6F);
                     return false;
                 }
-                if (t == 0) for (WingmanEntity w : r.squad) if (w != v && w != g && w != f) w.finisherMove(ring(c, r.squad.indexOf(w), r.squad.size(), 5, 0).add(0, 2, 0), r.target, 26);
+                if (t == 0) for (WingmanEntity w : r.squad) if (w != v && w != g && w != f) w.special.finisherMove(ring(c, r.squad.indexOf(w), r.squad.size(), 5, 0).add(0, 2, 0), r.target, 26);
             }
         }
         return t < 80;
@@ -343,7 +343,7 @@ public final class WingmanFinisher {
     private static void gather(Run r, ServerLevel level, Vec3 c, int g) {
         int n = r.squad.size();
         for (int i = 0; i < n; i++)
-            r.squad.get(i).finisherMove(ring(c, i, n, WingmanTension.GATHER_RADIUS, 0).add(0, WingmanTension.GATHER_RISE - 0.8, 0), r.target, 2);
+            r.squad.get(i).special.finisherMove(ring(c, i, n, WingmanTension.GATHER_RADIUS, 0).add(0, WingmanTension.GATHER_RISE - 0.8, 0), r.target, 2);
         if (g == 0) {
             for (WingmanEntity w : r.squad) WingmanImpact.send(w, r.target, WingmanImpact.GATHER, WingmanTension.GATHER, c);
             level.playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.NEUTRAL, 0.8F, 0.8F);
@@ -362,10 +362,10 @@ public final class WingmanFinisher {
         for (int i = 0; i < n; i++) {
             if (t != WingmanTension.strikeAt(start, i)) continue;
             WingmanEntity w = r.squad.get(i);
-            w.finisherStrike(r.target);
+            w.special.finisherStrike(r.target);
             if (!alive) continue;
             r.target.invulnerableTime = 0;
-            r.target.hurt(w.damageSources().mobAttack(w), w.strikePower() * boss);
+            r.target.hurt(w.damageSources().mobAttack(w), w.combat.strikePower() * boss);
             WingmanImpact.send(w, r.target, WingmanImpact.HEAVY, 2, WingmanImpact.hitPoint(r.target, w.position()));
         }
         return t >= WingmanTension.closeAt(start, n);
@@ -373,7 +373,7 @@ public final class WingmanFinisher {
 
     @Nullable
     private static WingmanEntity role(Run r, WingmanRole role) {
-        for (WingmanEntity w : r.squad) if (w.role() == role) return w;
+        for (WingmanEntity w : r.squad) if (w.duty.role() == role) return w;
         return null;
     }
 

@@ -140,13 +140,7 @@ public final class Round11553GameTests {
         creeper.ignite();
         h.assertTrue(Round33GameTests.call(tactics, "fusingCreeper", w, 4.5) == creeper, "ignited Creeper must trigger fusing evasion");
 
-        try {
-            var f = w.getClass().getDeclaredField("target");
-            f.setAccessible(true);
-            f.set(w, creeper);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
+        ArmoryServiceGameTests.set(w, "target", creeper);
         Round33GameTests.call(w, "syncTarget", h.getLevel());
         h.assertTrue((Integer) Round33GameTests.call(w, "glareTicks") == 0, "fusing Creeper must bypass 6-tick glare");
 

@@ -75,8 +75,8 @@ public final class WingmanLinkage {
         WingmanEntity best = null;
         double bestD = SHOVE_REACH * SHOVE_REACH;
         for (WingmanEntity w : WingmanService.of(owner)) {
-            if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE || w.pilot() != null || w.holdFire()) continue;
-            if (w.role() != WingmanRole.GUARD && w.mode() != WingmanMode.ESCORT) continue;
+            if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE || w.special.pilot() != null || w.duty.holdFire()) continue;
+            if (w.duty.role() != WingmanRole.GUARD && w.mode() != WingmanMode.ESCORT) continue;
             if (!SHOVED.ready(w, now)) continue;
             double d = w.distanceToSqr(attacker);
             if (d < bestD) { bestD = d; best = w; }
@@ -89,7 +89,7 @@ public final class WingmanLinkage {
         SHOVED.start(w, now);
         Vec3 away = attacker.position().subtract(owner.position()).multiply(1, 0, 1);
         Vec3 dir = away.lengthSqr() < 1.0E-4 ? owner.getLookAngle().multiply(1, 0, 1).normalize() : away.normalize();
-        w.finisherMove(owner.position().add(dir.scale(1.2)).add(0, 0.6, 0), attacker, 6);
+        w.special.finisherMove(owner.position().add(dir.scale(1.2)).add(0, 0.6, 0), attacker, 6);
         if (!FrameCores.anchored(attacker)) {
             attacker.setDeltaMovement(dir.x * SHOVE * 0.4, 0.35, dir.z * SHOVE * 0.4);
             attacker.hurtMarked = true;

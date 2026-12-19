@@ -107,12 +107,12 @@ public final class WingmanRescue {
         double bestD = RANGE * RANGE;
         long now = p.level().getGameTime();
         for (WingmanEntity w : WingmanService.of(p)) {
-            if (w.rescuing() || w.swapPhase() != WingmanEntity.SWAP_NONE) return null;   // one is on the way (or swapping suits)
-            if (!w.canRescue(now, danger) || w.level() != p.level()) continue;
+            if (w.special.rescuing() || w.swap.swapPhase() != WingmanSuitSwap.SWAP_NONE) return null;   // one is on the way (or swapping suits)
+            if (!w.special.canRescue(now, danger) || w.level() != p.level()) continue;
             double d = w.distanceToSqr(p);
             if (d < bestD) { bestD = d; best = w; }
         }
-        if (best != null) best.startRescue(danger, p);
+        if (best != null) best.special.startRescue(danger, p);
         return best;
     }
 

@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -26,15 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class Round11552GameTests {
     private Round11552GameTests() {}
 
-    private static void setField(Object target, String name, Object value) {
-        try {
-            Field f = target.getClass().getDeclaredField(name);
-            f.setAccessible(true);
-            f.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(name, e);
-        }
-    }
+    private static void setField(Object target, String name, Object value) { ArmoryServiceGameTests.set(target, name, value); }
 
     /** The full AI step keeps the head on the enemy's eyes (yaw and pitch); the first 6 ticks are a stare without a hit. */
     @GameTest(template = "empty", batch = "round11552_gaze", timeoutTicks = 40)

@@ -1,6 +1,5 @@
 package example.sicore;
 
-import java.lang.reflect.Field;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -94,25 +93,9 @@ public final class Round11550GameTests {
         h.succeed();
     }
 
-    private static void setDouble(Object target, String field, double value) {
-        try {
-            Field fld = target.getClass().getDeclaredField(field);
-            fld.setAccessible(true);
-            fld.setDouble(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(field, e);
-        }
-    }
+    private static void setDouble(Object target, String field, double value) { ArmoryServiceGameTests.set(target, field, value); }
 
-    private static int intField(Object target, String field) {
-        try {
-            Field fld = target.getClass().getDeclaredField(field);
-            fld.setAccessible(true);
-            return fld.getInt(target);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(field, e);
-        }
-    }
+    private static int intField(Object target, String name) { return (Integer) ArmoryServiceGameTests.field(target, name); }
 
     /** The speed flown is paid with the upkeep; when only the speed cannot be paid, the Wingman slows but does not go home. */
     @GameTest(template = "empty", batch = "round11550_upkeep", timeoutTicks = 20)

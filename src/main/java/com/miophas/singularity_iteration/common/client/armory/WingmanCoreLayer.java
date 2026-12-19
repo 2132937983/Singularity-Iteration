@@ -61,7 +61,7 @@ public final class WingmanCoreLayer extends RenderLayer<WingmanEntity, WingmanRe
 
         // Breathing pulse + bright surge on combat/shot/swing
         float pulse = 0.78F + 0.22F * Mth.sin(age * 0.14F + entity.getId() * 0.7F);
-        float surge = Math.max(entity.recoil(partialTick) * 0.35F, entity.getAttackAnim(partialTick) > 0.02F ? 0.35F : 0F);
+        float surge = Math.max(entity.anim.recoil(partialTick) * 0.35F, entity.getAttackAnim(partialTick) > 0.02F ? 0.35F : 0F);
         float intensity = Mth.clamp(pulse + surge, 0.55F, 1.0F);
 
         int color = FastColor.ARGB32.color(

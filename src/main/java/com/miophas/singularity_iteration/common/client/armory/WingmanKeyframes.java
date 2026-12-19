@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.WingmanGunnery;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanKeyframeChoice;
 import com.miophas.singularity_iteration.common.armory.WingmanPose;
@@ -57,19 +58,19 @@ public final class WingmanKeyframes {
     /** True when a keyframe animation poses {@code entity} now (the renderer then skips its code-driven touch-down dip). */
     public static boolean active(WingmanEntity entity, float partialTick) {
         return driver != null && (entity.ground()
-            || WingmanKeyframeChoice.base(entity.landed(), entity.sinceLanding(partialTick), entity.getId(), entity.tickCount) != null);
+            || WingmanKeyframeChoice.base(entity.landed(), entity.anim.sinceLanding(partialTick), entity.getId(), entity.tickCount) != null);
     }
 
     /** Poses {@code model} from keyframes; false (nothing changed) without a driver or a keyframe animation. */
     /** 0.1.11.229: the action animation of {@code entity} now ({@link WingmanKeyframeChoice#action}), or null. */
     @Nullable
     public static WingmanKeyframeChoice.Act action(WingmanEntity entity, float partialTick) {
-        float shotAge = entity.shotAge(partialTick);
+        float shotAge = entity.anim.shotAge(partialTick);
         return WingmanKeyframeChoice.action(
             WingmanPose.holdOf(entity.getMainHandItem(), SlashBladeResharpedBridge.isBlade(entity.getMainHandItem())),
-            WingmanEntity.heavyGun(entity.getMainHandItem()), entity.combat(partialTick), shotAge, (int) (entity.tickCount - entity.shotAge(0)),
-            entity.shotCooldown(), entity.action(), entity.sinceAction(partialTick), entity.actionAt(), entity.sinceGlare(partialTick),
-            entity.glareAt(), entity.coverSide(), entity.onGround());
+            WingmanGunnery.heavyGun(entity.getMainHandItem()), entity.anim.combat(partialTick), shotAge, (int) (entity.tickCount - entity.anim.shotAge(0)),
+            entity.anim.shotCooldown(), entity.action(), entity.anim.sinceAction(partialTick), entity.anim.actionAt(), entity.anim.sinceGlare(partialTick),
+            entity.anim.glareAt(), entity.coverSide(), entity.onGround());
     }
 
     /** True when there is a driver and {@code entity} plays an action animation now. */

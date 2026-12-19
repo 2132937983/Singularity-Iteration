@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.WingmanGunnery;
+import com.miophas.singularity_iteration.common.armory.WingmanAnimation;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -36,7 +38,7 @@ import net.minecraft.core.particles.DustParticleOptions;
  * 0.1.11.302 (Wingman combat batch 1, the feel): the client side of {@link WingmanImpact} and the cues before a blow.
  *
  * <ul>
- *   <li><b>Hit-stop.</b> A melee blow that lands holds the Wingman's pose for 2 to 6 ticks ({@link WingmanEntity#hitStop}) and
+ *   <li><b>Hit-stop.</b> A melee blow that lands holds the Wingman's pose for 2 to 6 ticks ({@link WingmanAnimation#hitStop}) and
  *       shakes its target along the blow.</li>
  *   <li><b>Flashes.</b> A cut flashes in the colour of the weapon; a heavy blow flashes wider; the dive slam throws a ring along
  *       the ground; a shot that hits sparks; a kill bursts on the body with a ring round it.</li>
@@ -133,7 +135,7 @@ public final class WingmanImpactFx {
         boolean near = mc.player != null && mc.player.position().distanceToSqr(p.at()) < SHAKE_NEAR * SHAKE_NEAR;
         if (p.kind() == WingmanImpact.SLAM && (near || mine(p.wingman()))) BladeShake.add(p.at(), 1.3F, 8);
         if (p.kind() == WingmanImpact.FINISH && (near || mine(p.wingman()))) BladeShake.add(p.at(), 2.2F, 12);   // 0.1.11.311 (P8): the squad finisher   // 0.1.11.304 (B4): the slam lands near you
-        if (w != null && p.stop() > 0) w.hitStop(p.stop());
+        if (w != null && p.stop() > 0) w.anim.hitStop(p.stop());
         Entity victim = p.victim() >= 0 ? mc.level.getEntity(p.victim()) : null;
         if (p.kind() == WingmanImpact.STAGGER) {
             if (victim != null) STAGGERS.put(victim.getId(), new float[]{ticks, p.stop() & 0xFF});
@@ -394,7 +396,7 @@ public final class WingmanImpactFx {
         if (left <= 0) return;
         Entity t = w.lockedTargetId() >= 0 ? w.level().getEntity(w.lockedTargetId()) : null;
         if (!(t instanceof LivingEntity target) || !target.isAlive()) return;
-        int need = WingmanEntity.aimTicks(w.getMainHandItem());
+        int need = WingmanGunnery.aimTicks(w.getMainHandItem());
         // 0.1.11.317 (T10): your own Wingmen only, slow aims only, and only the last 40 % of it (four fast guns kept four
         // lasers on all the time); the brightness runs over that part
         Minecraft mc = Minecraft.getInstance();
@@ -413,7 +415,7 @@ public final class WingmanImpactFx {
     private static void cues(VertexConsumer vc, WingmanEntity w, float partial, Vec3 cam, float scale) {
         aimLaser(vc, w, partial, cam, scale);
         WingmanStrikes.Action a = w.action();
-        float since = w.sinceAction(partial);
+        float since = w.anim.sinceAction(partial);
         if (since < 0 || since >= a.length) return;
         if (a == WingmanStrikes.Action.SLAM_RISE || a == WingmanStrikes.Action.SLAM_FALL) {
             Entity t = w.lockedTargetId() >= 0 ? w.level().getEntity(w.lockedTargetId()) : null;

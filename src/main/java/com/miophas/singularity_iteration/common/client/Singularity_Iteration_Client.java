@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.client;
 
+import com.miophas.singularity_iteration.common.suit.SuitSensorData;
+import com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket;
+import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
+import com.miophas.singularity_iteration.common.energy.GridRulesPacket;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
@@ -57,16 +62,13 @@ import com.miophas.singularity_iteration.common.client.armory.WingmanKeyframes;
 import com.miophas.singularity_iteration.common.client.guide.GuideMeIntegration;
 import com.miophas.singularity_iteration.common.client.item.LaserGunPose;
 import com.miophas.singularity_iteration.common.client.item.NanoBowClient;
-import com.miophas.singularity_iteration.common.client.molecular.MolecularAtomCache;
 import com.miophas.singularity_iteration.common.client.molecular.MolecularTransformerRenderer;
 import com.miophas.singularity_iteration.common.client.ponder.PonderIntegration;
 import com.miophas.singularity_iteration.common.client.render.AdvancedMinerRenderer;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorItemRenderer;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
-import com.miophas.singularity_iteration.common.client.render.CoreAttachmentModel;
 import com.miophas.singularity_iteration.common.client.render.DisguiseModels;
 import com.miophas.singularity_iteration.common.client.render.FusionPlasmaRenderer;
-import com.miophas.singularity_iteration.common.client.render.GlowMasks;
 import com.miophas.singularity_iteration.common.client.render.MinerRigRenderer;
 import com.miophas.singularity_iteration.common.client.render.ResinCollectorRenderer;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
@@ -74,7 +76,6 @@ import com.miophas.singularity_iteration.common.client.render.TesuRelayRenderer;
 import com.miophas.singularity_iteration.common.client.render.WirelessTransmissionNodeRenderer;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screens;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
 import com.miophas.singularity_iteration.common.client.suit.SuitKeyframes;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors;
@@ -110,6 +111,11 @@ import net.neoforged.neoforge.registries.DeferredItem;
 public class Singularity_Iteration_Client {
     public Singularity_Iteration_Client(ModContainer container, IEventBus modEventBus) {
         mio_icif_screens.register(modEventBus);
+        // what the server told classes both sides have
+        ClientState.onSessionEnd(GridRulesPacket::forget);
+        ClientState.onSessionEnd(SuitSensorData::clear);
+        ClientState.onLevelEnd(PowerReasonPacket::forget);
+        ClientState.onLevelEnd(MeterHudPacket::forget);
         // 0.1.8.0: the manual is a code-built GuideME guide (reactor simulator tag); only with GuideME loaded
         if (ModList.get().isLoaded("guideme")) {
             GuideMeIntegration.register();
@@ -280,13 +286,7 @@ public class Singularity_Iteration_Client {
 
     @SubscribeEvent
     static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
-            BakedArmorModel.invalidate();
-            CoreAttachmentModel.invalidate();
-            QuantumWornMounts.invalidate();
-            GlowMasks.invalidate();
-            MolecularAtomCache.invalidate();
-        });
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> ClientState.reloaded());
     }
 
     /**

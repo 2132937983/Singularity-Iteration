@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
@@ -13,8 +14,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 /**
  * 0.1.11.73 (phase warp style phase W3, decision two: made, on by default, can be turned off): the screen effect of the
@@ -32,6 +31,10 @@ public final class WarpPost {
     private static PostChain chain;
     private static boolean failed;
     private static int width, height;
+
+    static {
+        ClientState.onReload(WarpPost::reset);
+    }
 
     @SubscribeEvent
     static void render(RenderLevelStageEvent event) {
@@ -69,20 +72,9 @@ public final class WarpPost {
     }
 
     /** Drops the chain (resources reloaded, or the option changed): it loads again when next needed. */
-    public static void reset() {
+    private static void reset() {
         if (chain != null) chain.close();
         chain = null;
         failed = false;
-    }
-
-    /** Drops the chain when the resources reload (its shaders and targets are rebuilt from the new ones). */
-    @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
-    static final class Reload {
-        private Reload() {}
-
-        @SubscribeEvent
-        static void register(RegisterClientReloadListenersEvent event) {
-            event.registerReloadListener((ResourceManagerReloadListener) manager -> reset());
-        }
     }
 }

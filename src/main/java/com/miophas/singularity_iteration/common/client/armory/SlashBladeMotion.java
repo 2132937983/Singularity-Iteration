@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.resources.ResourceLocation;
@@ -55,7 +55,7 @@ public final class SlashBladeMotion {
         int tick = Integer.MIN_VALUE;
     }
 
-    private static final Map<LivingEntity, Track> TRACKS = new WeakHashMap<>();
+    private static final EntityState<Track> TRACKS = EntityState.perLife();
 
     /** True when the bridge works (SlashBlade: Resharped and PlayerAnimator are there and match). */
     public static boolean available() {
@@ -78,7 +78,7 @@ public final class SlashBladeMotion {
             Map.Entry<?, ?> current = (Map.Entry<?, ?>) peek.invoke(bladeState, wielder);
             if (current == null || !(current.getValue() instanceof ResourceLocation combo)) return null;
             int ticks = current.getKey() instanceof Number n ? n.intValue() : 0;
-            Track track = TRACKS.computeIfAbsent(wielder, w -> new Track());
+            Track track = TRACKS.getOrCreate(wielder, () -> new Track());
             int now = wielder.tickCount;
             if (!combo.equals(track.combo) || track.tick == Integer.MIN_VALUE || now < track.tick || now - track.tick > 4) {
                 // a new combo (or the track was lost): start SlashBlade's animation of it at the combo's tick
@@ -220,7 +220,6 @@ public final class SlashBladeMotion {
     private static void turnOff(String step, Throwable t) {
         if (state == OFF) return;
         state = OFF;
-        TRACKS.clear();
         Singularity_Iteration.LOGGER.warn("Wingman: SlashBlade motion bridge {} failed, Wingmen use their own blade key frames ({})", step, t.toString());
     }
 }

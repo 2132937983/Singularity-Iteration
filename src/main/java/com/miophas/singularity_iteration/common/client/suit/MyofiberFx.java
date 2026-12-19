@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -35,7 +36,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -73,8 +73,7 @@ public final class MyofiberFx {
         boolean burst;
     }
 
-    private static final Int2ObjectOpenHashMap<Track> TRACKS = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel of;
+    private static final Int2ObjectOpenHashMap<Track> TRACKS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** True when a rise of {@code dy} on the ground (no air time between) is a step up. */
     public static boolean stepUp(double dy, boolean air) {
@@ -85,7 +84,6 @@ public final class MyofiberFx {
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level != of) { TRACKS.clear(); of = level; }
         if (level == null || mc.isPaused()) return;
         long now = level.getGameTime();
         TRACKS.int2ObjectEntrySet().removeIf(e -> !(level.getEntity(e.getIntKey()) instanceof Player));
@@ -142,12 +140,11 @@ public final class MyofiberFx {
     // ---- the world pass: speed lines and the step arc
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         float k = PassiveModuleFx.strength();
-        if (level == null || level != of || k <= 0 || TRACKS.isEmpty()) return;
+        if (level == null || k <= 0 || TRACKS.isEmpty()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double time = level.getGameTime() + partial;
         Vec3 cam = event.getCamera().getPosition();

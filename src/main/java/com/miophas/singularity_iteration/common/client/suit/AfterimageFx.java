@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.suit.LightTrailRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -25,7 +25,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -61,12 +60,7 @@ public final class AfterimageFx {
         int counter = 0;
     }
 
-    private static final Int2ObjectOpenHashMap<TrailHistory> HISTORIES = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel lastLevel;
-
-    public static void clear() {
-        HISTORIES.clear();
-    }
+    private static final Int2ObjectOpenHashMap<TrailHistory> HISTORIES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** Called from {@link ManeuverModeClient#applyLimbPose} right after all flight limb angles are computed. */
     public static void captureFromPose(Player player, float bodyPitchDeg, float bodyRollDeg,
@@ -102,10 +96,9 @@ public final class AfterimageFx {
     }
 
     @SubscribeEvent
-    static void render(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event) || FcsClientConfig.classicFlightFx() || !FcsClientConfig.photonFx()) return;
+    static void render(WorldFxEvent event) {
+        if (FcsClientConfig.classicFlightFx() || !FcsClientConfig.photonFx()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != lastLevel) { HISTORIES.clear(); lastLevel = mc.level; }
         if (mc.level == null || HISTORIES.isEmpty()) return;
 
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);

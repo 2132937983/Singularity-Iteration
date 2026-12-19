@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.ArmorShowcaseBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
@@ -19,7 +21,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -37,7 +38,7 @@ public final class GateFx {
     /** One gate: centre, normal (towards the flight), the game tick the piece passes it, returning (a homecoming gate). */
     private record Gate(Vec3 centre, Vec3 normal, long pass, boolean returning) { }
 
-    private static final Int2ObjectOpenHashMap<Gate> GATES = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<Gate> GATES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** True when no Armory or holo projector stands under {@code at} (a launch or home point in the sky). */
     static boolean sky(Level level, Vec3 at) {
@@ -76,7 +77,7 @@ public final class GateFx {
     }
 
     /** World pass (after particles): every open gate. */
-    public static void render(RenderLevelStageEvent event) {
+    public static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (GATES.isEmpty() || mc.level == null) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -203,10 +204,6 @@ public final class GateFx {
         @Override public VertexConsumer setUv1(int u, int v) { d.setUv1(u, v); return this; }
         @Override public VertexConsumer setUv2(int u, int v) { d.setUv2(u, v); return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) { d.setNormal(x, y, z); return this; }
-    }
-
-    public static void clear() {
-        GATES.clear();
     }
 
     /** Detail tier of the afterimages of a piece (none beyond {@link FxLodRules#NEAR}). */

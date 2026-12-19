@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.render.PhaseFx;
 import com.miophas.singularity_iteration.common.suit.PhaseRules;
 import com.miophas.singularity_iteration.common.suit.RcsPulseRules;
@@ -19,7 +20,7 @@ public final class RcsPulse {
     private static final float[] ARC = {0.78F, 0.72F, 1F};
 
     /** The last firing of each port: key (flyer, port) to {tick, power bits}. */
-    private static final HashMap<Long, long[]> FIRED = new HashMap<>();
+    private static final HashMap<Long, long[]> FIRED = ClientState.perLevel(new HashMap<>());
 
     /**
      * Notes the output of a port this tick and returns the age of its last pulse in ticks (NaN when it has none running)

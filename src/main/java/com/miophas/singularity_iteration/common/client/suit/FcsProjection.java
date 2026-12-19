@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -84,13 +85,9 @@ public final class FcsProjection {
     /** Camera position of the last capture, in world blocks. */
     public static Vec3 camera() { return camera; }
 
-    /**
-     * Forgets the last capture. Called when the client leaves a world, so the first frame of the
-     * next world does not project markers with the camera of the old world (0.1.7.36).
-     */
-    public static void reset() {
-        valid = false;
-        camera = Vec3.ZERO;
+    // the first frame of the next world does not project markers with the camera of the old one (0.1.7.36)
+    static {
+        ClientState.onLevelEnd(() -> { valid = false; camera = Vec3.ZERO; });
     }
 
     /**

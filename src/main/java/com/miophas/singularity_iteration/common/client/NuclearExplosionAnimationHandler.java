@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.core.runtime.reactor.NuclearCloudSimulation;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -8,7 +10,6 @@ import net.minecraft.world.level.material.FogType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -25,7 +26,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Vector3f;
@@ -39,11 +39,10 @@ import java.util.List;
  */
 public final class NuclearExplosionAnimationHandler {
     private static final int MAX_SCENES = 4;
-    private static final List<Scene> SCENES = new ArrayList<>();
-    private static final List<Billboard> SORTED = new ArrayList<>();
+    private static final List<Scene> SCENES = ClientState.perLevel(new ArrayList<>());
+    private static final List<Billboard> SORTED = ClientState.perLevel(new ArrayList<>());
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("mio_icif", "runtime/nuclear_cloud");
     private static final RenderType CLOUD = RenderType.entityTranslucentEmissive(TEXTURE, false);
-    private static ClientLevel boundLevel;
     private static boolean registered, textureRegistered;
     private record Billboard(Scene scene, NuclearCloudSimulation.Parcel parcel, double distance) {}
     private static final class Scene {
@@ -65,7 +64,6 @@ public final class NuclearExplosionAnimationHandler {
         register();
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
-        bind(mc.level);
         Vec3 center = new Vec3(x, y, z), eye = mc.gameRenderer.getMainCamera().getPosition();
         Vec3 view = center.subtract(eye);
         // Bound the one-time flash occlusion check; nearby solid shelter blocks the glare.
@@ -75,13 +73,9 @@ public final class NuclearExplosionAnimationHandler {
         if (SCENES.size() == MAX_SCENES) SCENES.remove(0);
         SCENES.add(new Scene(center, radius, Singularity_Iteration_Config.MUSHROOM_CLOUD_PARTICLE_MULTIPLIER.get(), visible));
     }
-    private static void bind(ClientLevel level) {
-        if (boundLevel != level) { SCENES.clear(); SORTED.clear(); boundLevel = level; }
-    }
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        bind(mc.level);
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         for (Scene scene : SCENES) {
@@ -115,10 +109,8 @@ public final class NuclearExplosionAnimationHandler {
         textureRegistered = true;
     }
     @SubscribeEvent
-    public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+    public static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        bind(mc.level);
         if (mc.level == null || SCENES.isEmpty()) return;
         texture(mc);
         Vec3 camera = event.getCamera().getPosition();
@@ -173,7 +165,6 @@ public final class NuclearExplosionAnimationHandler {
     @SubscribeEvent
     public static void flash(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        bind(mc.level);
         if (!Singularity_Iteration_Config.NUCLEAR_FLASH.get() || mc.player == null) return;
         double brightness = 0;
         for (Scene scene : SCENES) if (scene.flashVisible) {
@@ -188,7 +179,6 @@ public final class NuclearExplosionAnimationHandler {
     @SubscribeEvent
     public static void shake(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
-        bind(mc.level);
         if (!Singularity_Iteration_Config.NUCLEAR_CAMERA_SHAKE.get() || mc.player == null) return;
         double amplitude = 0;
         for (Scene scene : SCENES) if (scene.arrival >= 0) {

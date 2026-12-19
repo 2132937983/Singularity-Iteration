@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -42,6 +43,10 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     private static final Map<ResourceLocation, Map<String, float[][]>> CACHE = new HashMap<>();
     private static int generation;
 
+    static {
+        ClientState.onReload(BakedArmorModel::invalidate);
+    }
+
     private final ResourceLocation source;
     private Map<String, float[][]> geometry;
     private int loadedGeneration = -1;
@@ -52,7 +57,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     }
 
     /** Called by the client reload listener: the next frame reads the JSON again. */
-    public static synchronized void invalidate() {
+    private static synchronized void invalidate() {
         CACHE.clear();
         generation++;
     }

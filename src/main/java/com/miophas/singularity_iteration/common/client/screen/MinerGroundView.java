@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
 import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
@@ -28,7 +29,7 @@ public final class MinerGroundView {
 
     private MinerGroundView() {}
 
-    private static final Reference2IntOpenHashMap<Block> COLOURS = new Reference2IntOpenHashMap<>();
+    private static final Reference2IntOpenHashMap<Block> COLOURS = ClientState.perReload(new Reference2IntOpenHashMap<>());
 
     /** Forgets the colours (another resource pack may have other textures). */
     static void reset() { COLOURS.clear(); }

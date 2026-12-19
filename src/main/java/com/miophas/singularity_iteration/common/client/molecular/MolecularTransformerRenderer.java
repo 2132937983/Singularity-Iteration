@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.molecular;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_molecular_transformer;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -169,8 +170,8 @@ public class MolecularTransformerRenderer implements BlockEntityRenderer<mio_ici
         into[o + 8] = ax; into[o + 9] = ay; into[o + 10] = az;
         return into;
     }
-    private static final Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> IN = new IdentityHashMap<>(),
-        OUT = new IdentityHashMap<>();
+    private static final Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> IN = ClientState.perReload(new IdentityHashMap<>()),
+        OUT = ClientState.perReload(new IdentityHashMap<>());
 
     private static List<MolecularAtoms.Atom> shuffledIn(List<MolecularAtoms.Atom> atoms) {
         if (IN.size() > 64) IN.clear();

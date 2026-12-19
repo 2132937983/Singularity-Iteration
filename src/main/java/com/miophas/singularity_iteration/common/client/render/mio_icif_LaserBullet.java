@@ -43,7 +43,7 @@ public class mio_icif_LaserBullet extends EntityRenderer<mio_icif_laser_bullet> 
         if (tail == null) return;
         Vec3 toCam = BeamFx.toCamera(entity, this.entityRenderDispatcher.camera.getPosition(), partialTicks);
         float flicker = 0.9F + 0.1F * Mth.sin(age * 2.7F + entity.getId());
-        BeamFx.bolt(buffer.getBuffer(SiRenderTypes.ENERGY_BEAM), poseStack.last().pose(), Vec3.ZERO, tail, toCam, COLOR,
+        BeamFx.bolt(SiFxBuffers.beam(buffer), poseStack.last().pose(), Vec3.ZERO, tail, toCam, COLOR,
             0.014F * flicker, 0.55F + 0.45F * FcsClientConfig.flashScale());
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }

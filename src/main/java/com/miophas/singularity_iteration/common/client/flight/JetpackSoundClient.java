@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.flight;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -28,7 +29,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
  * <p><b>EN:</b> Jetpack thruster sounds on the client (0.1.8.1, reworked in 0.1.8.4).
@@ -97,9 +97,9 @@ public final class JetpackSoundClient {
     static final int FADE_TICKS = 10;
 
     /** EN: Remote thrust states by entity id (packed, see JetpackThrustSync#pack). ZH: 按实体 ID 的远程推力状态。JA: エンティティ ID ごとのリモート推力状態。 */
-    private static final Map<Integer, Integer> REMOTE = new HashMap<>();
+    private static final Map<Integer, Integer> REMOTE = ClientState.perLevel(new HashMap<>());
     /** EN: Sound state per flier. ZH: 每位飞行者的音效状态。JA: 飛行者ごとの音の状態。 */
-    private static final Map<Integer, Track> TRACKS = new HashMap<>();
+    private static final Map<Integer, Track> TRACKS = ClientState.perLevel(new HashMap<>(), t -> { if (t.loop != null) t.loop.fadeOut(); });
 
     /** EN: One flier: its loop, when thrust was last seen, when the flight started, the last cue. */
     private static final class Track {
@@ -138,10 +138,7 @@ public final class JetpackSoundClient {
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || mc.player == null) {
-            stopAll();
-            return;
-        }
+        if (level == null || mc.player == null) return;
         if (mc.isPaused()) return;
         long now = level.getGameTime();
 
@@ -214,11 +211,6 @@ public final class JetpackSoundClient {
         }
     }
 
-    @SubscribeEvent
-    static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel().isClientSide()) stopAll();
-    }
-
     private static void cue(Minecraft mc, Entity entity, SoundEvent sound, Profile profile, float volume) {
         // 0.1.8.3: client options jetpack_cues and jetpack_volume
         if (!FcsClientConfig.jetpackCues()) return;
@@ -235,12 +227,6 @@ public final class JetpackSoundClient {
             mc.getSoundManager().play(new SimpleSoundInstance(sound, SoundSource.PLAYERS, v,
                 profile.pitch, RandomSource.create(), entity.getX(), entity.getY() + 0.8, entity.getZ()));
         }
-    }
-
-    private static void stopAll() {
-        TRACKS.values().forEach(t -> { if (t.loop != null) t.loop.fadeOut(); });
-        TRACKS.clear();
-        REMOTE.clear();
     }
 
     /**

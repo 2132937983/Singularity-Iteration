@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.builder.RtsDroneAssist;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayDeque;
@@ -21,7 +23,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
  * RTS Building drone visuals (0.1.8.0). Up to {@link #MAX_DRONES} drones per player launch from
@@ -50,7 +51,7 @@ public final class RtsDroneVisuals {
         ItemStack cargo = ItemStack.EMPTY;
     }
 
-    private static final Map<Integer, Swarm> SWARMS = new HashMap<>();
+    private static final Map<Integer, Swarm> SWARMS = ClientState.perLevel(new HashMap<>());
 
     /** Installed by the client setup: called on the client thread for each received packet. */
     public static void accept() {
@@ -66,7 +67,7 @@ public final class RtsDroneVisuals {
 
     public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
-        if (mc.level == null || mc.isPaused()) { if (mc.level == null) SWARMS.clear(); return; }
+        if (mc.level == null || mc.isPaused()) return;
         Iterator<Map.Entry<Integer, Swarm>> it = SWARMS.entrySet().iterator();
         while (it.hasNext()) {
             var e = it.next();
@@ -103,8 +104,8 @@ public final class RtsDroneVisuals {
         }
     }
 
-    public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SWARMS.isEmpty()) return;
+    public static void render(WorldFxEvent event) {
+        if (SWARMS.isEmpty()) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Camera camera = event.getCamera();

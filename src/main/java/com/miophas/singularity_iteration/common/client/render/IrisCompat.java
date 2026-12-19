@@ -12,7 +12,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  *   <li>{@link #shaderPackInUse()}: whether an Iris shader pack is active (cached up to 1 s).</li>
  *   <li>{@link #isShadowPass()}: whether Iris is currently rendering the shadow map pass (queried live when a shader
  *       pack is active so pure light/energy FX never cast black shadows on the ground).</li>
- *   <li>{@link #isFxStage(RenderLevelStageEvent)}: aligns world FX to {@code AFTER_TRANSLUCENT_BLOCKS} while a shader
+ *   <li>{@link #fxStage} (for {@link WorldFxEvent} only): aligns world FX to {@code AFTER_TRANSLUCENT_BLOCKS} while a shader
  *       pack is active (so emissive FX enter the shader's HDR bloom &amp; depth pipeline cleanly) and keeps
  *       {@code AFTER_PARTICLES} in vanilla rendering.</li>
  * </ul>
@@ -62,15 +62,10 @@ public final class IrisCompat {
     }
 
     /** World render stage where 3D electromagnetic/energy FX should draw for the current pipeline. */
-    public static RenderLevelStageEvent.Stage fxStage() {
+    static RenderLevelStageEvent.Stage fxStage() {
         return shaderPackInUse()
             ? RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
             : RenderLevelStageEvent.Stage.AFTER_PARTICLES;
-    }
-
-    /** True when {@code event} is at the active FX world render stage (and never during a shadow pass). */
-    public static boolean isFxStage(RenderLevelStageEvent event) {
-        return event.getStage() == fxStage() && !isShadowPass();
     }
 
     private static void probe() {

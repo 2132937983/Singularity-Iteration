@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -46,9 +48,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -171,9 +173,9 @@ public final class ManeuverModeClient {
     private static Vec3 prevTickVel = Vec3.ZERO;
 
     private record TransitFlash(Vec3 pos, Vec3 axis, byte kind, long startMs, boolean own) { }
-    private static final List<TransitFlash> TRANSIT_FLASHES = new ArrayList<>();
+    private static final List<TransitFlash> TRANSIT_FLASHES = ClientState.perLevel(new ArrayList<>());
     private record PendingThunder(long dueGameTime, Vec3 pos, byte kind, double distance) { }
-    private static final List<PendingThunder> PENDING_THUNDERS = new ArrayList<>();
+    private static final List<PendingThunder> PENDING_THUNDERS = ClientState.perLevel(new ArrayList<>());
 
     static {
         SuitSensorData.MANEUVER_V2_HOOK = ManeuverModeClient::onManeuverV2Packet;
@@ -190,7 +192,7 @@ public final class ManeuverModeClient {
      */
     private record Boom(Vec3 pos, Vec3 axis, long start, boolean own, int entity) { }
     /** Live shock rings. At most 8. A ring lives 900 ms. */
-    private static final List<Boom> BOOMS = new ArrayList<>();
+    private static final List<Boom> BOOMS = ClientState.perLevel(new ArrayList<>());
 
     /**
      * Visual state of one flyer (local or remote player).
@@ -237,29 +239,18 @@ public final class ManeuverModeClient {
         int gatherTick = Integer.MIN_VALUE, crossTick = Integer.MIN_VALUE / 2;
         double lastMach;
     }
-    /**
-     * Visual state per entity id. {@link #pruneVisuals} removes the entries of players that are
-     * no longer in the client level (0.1.7.36; before, the map only grew).
-     */
-    static final Int2ObjectOpenHashMap<Visual> VISUALS = new Int2ObjectOpenHashMap<>();
+    /** Visual state per entity id. */
+    static final Int2ObjectOpenHashMap<Visual> VISUALS = ClientState.perSession(new Int2ObjectOpenHashMap<>());
 
-    /**
-     * Removes the visual state of entity ids that are not a player in {@code level}. With a
-     * null level (no world) it removes all entries. Called by {@code ClientSessionCleanup}.
-     */
-    public static void pruneVisuals(@org.jetbrains.annotations.Nullable ClientLevel level) {
-        if (level == null) {
-            VISUALS.clear();
-            BOOMS.clear();
-            TRANSIT_FLASHES.clear();
-            PENDING_THUNDERS.clear();
-            SkimmingWakeClient.clear();
-            AfterimageFx.clear();
-            POSED_RIG_ENTITIES.clear();
-            endLocalFlight();
-            return;
-        }
-        if (VISUALS.isEmpty()) return;
+    static {
+        ClientState.onSessionEnd(ManeuverModeClient::endLocalFlight);
+    }
+
+    /** Every 100 ticks: the visual state of players no longer in the level goes (0.1.7.36; before, the map only grew). */
+    @SubscribeEvent
+    static void pruneVisuals(ClientTickEvent.Post event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || VISUALS.isEmpty() || level.getGameTime() % 100 != 0) return;
         VISUALS.keySet().removeIf((int id) -> !(level.getEntity(id) instanceof Player));
     }
 
@@ -1455,7 +1446,7 @@ public final class ManeuverModeClient {
     }
 
     /** Entity ids of the players with a pushed pose. Each id is removed in the Post event. */
-    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet POSED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet POSED = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.IntOpenHashSet());
 
     /** Pops the pose that {@link #onRenderPlayerPre} pushed. It does nothing when no push was made. */
     @SubscribeEvent
@@ -1493,7 +1484,7 @@ public final class ManeuverModeClient {
     }
 
     /** Entity ids whose humanoid pivots were offset by maneuver/keyframe posing in the previous frame. */
-    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet POSED_RIG_ENTITIES = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet POSED_RIG_ENTITIES = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.IntOpenHashSet());
 
     /**
      * Restores initial rest pivots before vanilla {@code HumanoidModel.setupAnim} runs so non-vanilla pivot axes
@@ -1685,13 +1676,13 @@ public final class ManeuverModeClient {
     // ------------------------------------------------------------------ world pass
 
     /**
-     * World pass of the effects. {@code FcsClient} calls it at the {@code AFTER_PARTICLES} stage, so
+     * World pass of the effects. {@code FcsClient} calls it at {@link WorldFxEvent}, so
      * the effects draw over the particles. The pose matrix moves world coordinates to camera-relative
      * coordinates. Draw order: wake trails, vapour cones (additive glow), shock rings. The method
      * does not draw the cone of the local player in first person, because the cone would cover the
      * view.
      */
-    static void renderWorld(RenderLevelStageEvent event) {
+    static void renderWorld(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         boolean vapour = FcsClientConfig.vaporEffects() && FcsClientConfig.classicFlightFx();
@@ -1763,39 +1754,39 @@ public final class ManeuverModeClient {
             return;
         }
 
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.VAPOR);
+        VertexConsumer vc = SiFxBuffers.translucent(buffers);
         for (Player p : mc.level.players()) {
             Visual vis = VISUALS.get(p.getId());
             if (vis == null) continue;
             if (!vis.trail.isEmpty() && FxBudget.tier(p) != FxLodRules.FAR) wake(vc, m, vis, cam);     // 0.1.10.32 (P-3)
         }
-        buffers.endBatch(SiRenderTypes.VAPOR);
+        SiFxBuffers.endTranslucent(buffers);
         // 0.1.8.0: the condensation cone is an alpha-blended white veil, so it shows on a bright sky.
         // (0.1.7.x drew it as an additive glow at about 6 % alpha at full throttle: it was not visible.)
         // In first person the own cone fades near the camera and shows only at the edge of the view.
         // 0.1.10.4: the cone is a short burst at the barrier crossing, not a lasting cloud.
-        VertexConsumer veil = buffers.getBuffer(SiRenderTypes.VAPOR);
+        VertexConsumer veil = SiFxBuffers.translucent(buffers);
         for (Player p : mc.level.players()) {
             Visual vis = VISUALS.get(p.getId());
             if (vis == null) continue;
             float age = coneAge(vis, now);
             if (age < 1F && !(p == mc.player && firstPerson)) cone(veil, m, p, age, partial, now, null);   // 0.1.11.5: not over the own camera
         }
-        buffers.endBatch(SiRenderTypes.VAPOR);
+        SiFxBuffers.endTranslucent(buffers);
         // supersonic shock shell (additive) and the first-person rim of the deflection field
-        VertexConsumer glowCone = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+        VertexConsumer glowCone = SiFxBuffers.glow(buffers);
         for (Player p : mc.level.players()) {
             if (!VISUALS.containsKey(p.getId()) || p == mc.player && firstPerson) continue;
             if (supersonic(p)) machShell(glowCone, m, p, machOf(p), partial, now);
         }
         // 0.1.11.5: no first-person rim of the deflection field any more (a disc 1.5 blocks ahead of the eye that sat in the
         // middle of the view for the whole cruise); the field shows on the body in third person and for other players
-        buffers.endBatch(SiRenderTypes.FIELD_GLOW);
+        SiFxBuffers.endGlow(buffers);
 
         if (!BOOMS.isEmpty()) {
             // 0.1.11.5: the own boom is not drawn in the world in first person (the camera sits in the disc); the HUD
             // gives it a short edge flash instead
-            VertexConsumer veilRing = buffers.getBuffer(SiRenderTypes.VAPOR);
+            VertexConsumer veilRing = SiFxBuffers.translucent(buffers);
             for (Iterator<Boom> it = BOOMS.iterator(); it.hasNext(); ) {
                 Boom b = it.next();
                 float age = (now - b.start) / (float) BOOM_LIFE_MS;
@@ -1803,14 +1794,14 @@ public final class ManeuverModeClient {
                 if (b.own && firstPerson) continue;
                 shockRing(veilRing, m, b, age, boomCentre(mc, b, age, partial));
             }
-            buffers.endBatch(SiRenderTypes.VAPOR);
-            VertexConsumer front = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+            SiFxBuffers.endTranslucent(buffers);
+            VertexConsumer front = SiFxBuffers.glow(buffers);
             for (Boom b : BOOMS) {
                 if (b.own && firstPerson) continue;
                 float age = (now - b.start) / (float) BOOM_LIFE_MS;
                 shockFront(front, m, b, age, boomCentre(mc, b, age, partial));
             }
-            buffers.endBatch(SiRenderTypes.FIELD_GLOW);
+            SiFxBuffers.endGlow(buffers);
         }
         pose.popPose();
     }

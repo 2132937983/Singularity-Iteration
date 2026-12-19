@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.builder.BuilderAdjustPacket;
 import java.util.HashMap;
@@ -43,9 +44,13 @@ public final class BuilderAdjust {
     static final int CONFIRM_TICKS = 60;
 
     @Nullable private static BlockPos active;
-    private static final Map<BlockPos, int[]> EXPECTED = new HashMap<>();
-    private static final Map<BlockPos, Long> CHANGED = new HashMap<>();
+    private static final Map<BlockPos, int[]> EXPECTED = ClientState.perLevel(new HashMap<>());
+    private static final Map<BlockPos, Long> CHANGED = ClientState.perLevel(new HashMap<>());
     private static long ticks;
+
+    static {
+        ClientState.onLevelEnd(() -> { active = null; });
+    }
 
     public static boolean active() { return active != null; }
 
@@ -178,9 +183,4 @@ public final class BuilderAdjust {
         }
     }
 
-    public static void clear() {
-        active = null;
-        EXPECTED.clear();
-        CHANGED.clear();
-    }
 }

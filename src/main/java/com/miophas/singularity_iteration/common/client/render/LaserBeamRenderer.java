@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower;
 import com.miophas.singularity_iteration.common.network.LaserTowerBeamPacket;
@@ -17,7 +18,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -67,7 +67,9 @@ public final class LaserBeamRenderer {
     private static final long[] born = new long[CAPACITY];
     private static int head;       // next write slot
     private static int live;       // number of possibly-live slots (<= CAPACITY)
-    private static ClientLevel boundLevel;
+    static {
+        ClientState.onLevelEnd(() -> { head = live = 0; });
+    }
 
     // --- scratch geometry (reused every frame) --------------------------------
     private static final float[] px = new float[MAX_SEGMENTS + 1], py = new float[MAX_SEGMENTS + 1], pz = new float[MAX_SEGMENTS + 1];
@@ -84,7 +86,6 @@ public final class LaserBeamRenderer {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
-        bindLevel(level);
         long now = level.getGameTime();
         BlockPos pos = packet.pos();
         mio_icif_laser_tower tower = level.getBlockEntity(pos) instanceof mio_icif_laser_tower t ? t : null;
@@ -135,23 +136,12 @@ public final class LaserBeamRenderer {
         }
     }
 
-    private static void bindLevel(ClientLevel level) {
-        if (boundLevel != level) {
-            boundLevel = level;
-            head = 0;
-            live = 0;
-        }
-    }
-
     @SubscribeEvent
-    public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || live == 0) return;
+    public static void onRenderLevel(WorldFxEvent event) {
+        if (live == 0) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || level != boundLevel) {
-            live = 0;
-            return;
-        }
+        if (level == null) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         long tick = level.getGameTime();
         Camera camera = event.getCamera();
@@ -192,7 +182,7 @@ public final class LaserBeamRenderer {
             if (!event.getFrustum().isVisible(new AABB(Math.min(ox, ex), Math.min(oy, ey), Math.min(oz, ez),
                     Math.max(ox, ex), Math.max(oy, ey), Math.max(oz, ez)).inflate(1.0))) continue;
 
-            if (out == null) out = buffers.getBuffer(SiRenderTypes.ENERGY_BEAM);
+            if (out == null) out = SiFxBuffers.beam(buffers);
             // Flash on the first tick, full for two ticks, then fade out.
             float fade = age < 2 ? 1.0F : 1.0F - (age - 2) / (LIFETIME - 2);
             float flash = (age < 1.5F ? 1.0F - age / 1.5F : 0.0F) * FcsClientConfig.flashScale();
@@ -206,7 +196,7 @@ public final class LaserBeamRenderer {
             if (flash > 0) flare(out, pose, ax, ay, az, 0.18F + 0.25F * flash, c[0], c[1], c[2], 0.8F * flash);
         }
         if (alive == 0) live = 0;       // every beam expired: skip the loop until the next volley
-        if (out != null) buffers.endBatch(SiRenderTypes.ENERGY_BEAM);
+        if (out != null) SiFxBuffers.endBeam(buffers);
     }
 
     private static void drawBolt(VertexConsumer out, Matrix4f pose, int slot,

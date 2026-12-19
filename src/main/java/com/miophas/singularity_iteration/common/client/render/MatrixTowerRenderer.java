@@ -72,7 +72,7 @@ public class MatrixTowerRenderer implements BlockEntityRenderer<mio_icif_laser_t
         right.normalize();
         Vector3f up = new Vector3f(toCam).cross(right).normalize();
 
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.ENERGY_BEAM);
+        VertexConsumer vc = SiFxBuffers.beam(buffers);
         pose.pushPose();
         pose.translate(0.5, CORE_Y, 0.5);
         Matrix4f m = pose.last().pose();

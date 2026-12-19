@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.legacy.flight;
 
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.client.suit.NozzleDraw;
@@ -9,7 +10,6 @@ import com.miophas.singularity_iteration.common.client.suit.SuitMotionFx;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -90,7 +90,7 @@ public final class SuitThrustLayer extends RenderLayer<AbstractClientPlayer, Pla
         lodTier = FxBudget.tier(player);                    // 0.1.10.32 (P-3)
         strips.clear();
         flat = !FcsClientConfig.classicFlightFx();   // 0.1.11.70 (W0): phase cones instead of the glowing flames
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         // 0.1.11.66 (R0): the jets leave the back ports of the worn chestplate (pods, boosters; a graviton core shows rings)
         // and the soles of the boots (QuantumNozzles)
         float sole = Math.max(boots ? jet * 0.75F : 0F, burst);
@@ -151,7 +151,7 @@ public final class SuitThrustLayer extends RenderLayer<AbstractClientPlayer, Pla
         pose.translate((right ? -1.2F : 1.2F) / 16F, 10.4F / 16F, 0);   // 0.1.11.66: the palm port of QuantumNozzles
         PALM.clear();
         if (!FcsClientConfig.classicFlightFx()) {   // 0.1.11.70 (W0): the phase palm cone, short (it runs off the screen)
-            VertexConsumer glow = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+            VertexConsumer glow = SiFxBuffers.glow(buffers);
             PhaseFx.cone(glow, pose.last().pose(), 0.12F + 0.26F * power, 0.12F + 0.04F * power,
                 seconds, PhaseRules.rate(thr), 0F, 0.9F);
             NozzleDraw.flare(glow, pose.last().pose(), 0.1F, 0.5F + 0.4F * power);
@@ -160,7 +160,7 @@ public final class SuitThrustLayer extends RenderLayer<AbstractClientPlayer, Pla
         }
         float flicker = 0.88F + 0.12F * (float) Math.sin(seconds * 37) * (float) Math.sin(seconds * 23 + (right ? 1 : 0));
         // shorter than in third person: the flame runs past the bottom of the screen
-        ThrusterFlame.glow(buffers.getBuffer(SiRenderTypes.FIELD_GLOW), pose.last().pose(), 0.05F + 0.03F * power, 0.1F + 0.22F * power,
+        ThrusterFlame.glow(SiFxBuffers.glow(buffers), pose.last().pose(), 0.05F + 0.03F * power, 0.1F + 0.22F * power,
             power, Math.max(thr, 0.5F * power), flicker, seconds, right ? 0 : 1, PALM);
         PALM.draw(buffers);
         pose.popPose();

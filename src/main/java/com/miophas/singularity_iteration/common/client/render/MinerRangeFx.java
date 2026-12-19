@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
 import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
@@ -60,8 +61,7 @@ public final class MinerRangeFx {
         Entry() { heights.defaultReturnValue(Integer.MIN_VALUE); }
     }
 
-    private static final Map<BlockPos, Entry> ALL = new HashMap<>();
-    private static ClientLevel bound;
+    private static final Map<BlockPos, Entry> ALL = ClientState.perLevel(new HashMap<>());
     private static BlockPos previewAt;
     private static int previewRadius;
     private static long previewUntil;
@@ -98,7 +98,7 @@ public final class MinerRangeFx {
         if (!(be instanceof MinerStateProvider miner) || !(be.getLevel() instanceof ClientLevel level)
             || !Singularity_Iteration_Config.MINER_RANGE_DISPLAY_ENABLED.get()) return false;
         BlockPos at = be.getBlockPos();
-        Entry entry = bound == level ? ALL.get(at) : null;
+        Entry entry = ALL.get(at);
         if (entry != null && entry.visible > 0) return true;
         if (at.equals(previewAt) && Util.getMillis() < previewUntil) return true;
         int radius = miner.getMiningRangeRadius();
@@ -127,7 +127,6 @@ public final class MinerRangeFx {
     /** Draws the range of {@code be}; the pose is at its block. */
     public static void render(BlockEntity be, MinerStateProvider miner, float partial, PoseStack pose, MultiBufferSource buffers) {
         if (!(be.getLevel() instanceof ClientLevel level)) return;
-        if (bound != level) { ALL.clear(); bound = level; }
         BlockPos at = be.getBlockPos();
         long tick = level.getGameTime();
         if (tick % 100 == 0) ALL.entrySet().removeIf(e -> tick - e.getValue().seen > 100 || !(level.getBlockEntity(e.getKey()) instanceof MinerStateProvider));

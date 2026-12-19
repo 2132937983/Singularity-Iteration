@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
 import com.miophas.singularity_iteration.common.suit.TargetRating;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -175,7 +176,7 @@ public final class SensorTracker {
     }
 
     /** 0.1.10.23 (P6): the priority score of each tracked creature in the last tick. */
-    private static final it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap priorities = new it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap();
+    private static final it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap priorities = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap());
 
     /** 0.1.10.23 (P6): the priority score of a creature tracked in the last tick, or NaN. */
     public static double priority(int entityId) {
@@ -186,15 +187,16 @@ public final class SensorTracker {
      * The memory per entity id. The tracker keeps only the entities that it saw in the last tick. Thus the map has
      * at most 64 entries.
      */
-    private static final Int2ObjectOpenHashMap<Memory> memory = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<Memory> memory = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** 0.1.10.20 (P8): block answers of this tick per cell, shared by all paths (cleared every tick). */
     private static final LevelBlocks blocks = new LevelBlocks();
     private static final DeadReckoning.Cache blockCache = new DeadReckoning.Cache(blocks);
     private static long ticks;
     private static List<Track> tracks = List.of();
     private static List<Blast> blasts = List.of();
-    /** The level of the last tick. A new level clears all state, because entity ids are per level. */
-    private static ClientLevel boundLevel;
+    static {
+        ClientState.onLevelEnd(SensorTracker::clear);
+    }
 
     /** Tracked creatures of the last tick, nearest first. At most 64 entries. */
     public static List<Track> tracks() { return tracks; }
@@ -202,7 +204,7 @@ public final class SensorTracker {
     public static List<Blast> blasts() { return blasts; }
 
     /** Removes all tracks, explosives and position history. */
-    public static void clear() {
+    private static void clear() {
         memory.clear();
         priorities.clear();
         blockCache.clear();
@@ -247,7 +249,6 @@ public final class SensorTracker {
      * @param blast   true when the blast warning unit is on.
      */
     public static void tick(ClientLevel level, LocalPlayer player, boolean esp, boolean predict, boolean blast) {
-        if (level != boundLevel) { clear(); boundLevel = level; }
         ticks++;
         blocks.level = level;
         blockCache.clear();

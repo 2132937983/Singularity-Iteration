@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanOrder;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.FcsState;
 import com.miophas.singularity_iteration.common.client.suit.OreScanner;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
@@ -31,7 +32,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -40,7 +40,6 @@ import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.FcsProjection;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.world.level.Level;
 
 /**
  * 3D holo table (0.1.10.2, holomap Mk.II): a hologram of the terrain around the wearer, projected
@@ -113,6 +112,11 @@ public final class HoloTable {
         wantOpen = true;
         resample();
         mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.HOLO_OPEN.get(), 1.0F, 0.6F));
+    }
+
+    static {
+        ClientState.onSessionEnd(() -> close(true));
+        ClientState.onLevelEnd(() -> { creaturesAt = Long.MIN_VALUE; });
     }
 
     /** Folds the table away ({@code instant}: no animation). */
@@ -212,7 +216,7 @@ public final class HoloTable {
 
     // ------------------------------------------------------------------ render
 
-    public static void render(RenderLevelStageEvent event) {
+    public static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float d = Mth.lerp(partial, prevDeploy, deploy);
@@ -547,18 +551,16 @@ public final class HoloTable {
     }
 
     /** 0.1.11.309 (audit U13): the creatures on the table, looked up once a tick (it was every frame, 96 blocks round). */
-    private static final List<Entity> CREATURES = new ArrayList<>();
+    private static final List<Entity> CREATURES = ClientState.perLevel(new ArrayList<>());
     private static long creaturesAt = Long.MIN_VALUE;
-    private static Level creaturesLevel;
     private static AABB creaturesBox;
 
     private static List<Entity> creatures(Minecraft mc, AABB box, Player p) {
         long now = mc.level.getGameTime();
-        if (now != creaturesAt || mc.level != creaturesLevel || !box.equals(creaturesBox)) {
+        if (now != creaturesAt || !box.equals(creaturesBox)) {
             CREATURES.clear();
             CREATURES.addAll(mc.level.getEntities((Entity) null, box, e -> e instanceof LivingEntity && e != p && !(e instanceof WingmanEntity) && e.isAlive()));
             creaturesAt = now;
-            creaturesLevel = mc.level;
             creaturesBox = box;
         }
         return CREATURES;

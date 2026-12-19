@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import com.miophas.singularity_iteration.common.armory.blade.HorizonMath;
@@ -77,9 +78,9 @@ final class SingularityBladeFx {
     /** What the end of the own hole does to the own screen. */
     record End(Vec3 hole, float dark, float star, float flash, float ripple, float wave) {}
 
-    private static final List<Horizon> HORIZONS = new ArrayList<>();
-    private static final List<Burst> BURSTS = new ArrayList<>();
-    private static final List<Tidal> TIDALS = new ArrayList<>();
+    private static final List<Horizon> HORIZONS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Burst> BURSTS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Tidal> TIDALS = ClientState.perLevel(new ArrayList<>());
 
     static void accept(BladeFxPacket p, float now) {
         Minecraft mc = Minecraft.getInstance();
@@ -124,12 +125,6 @@ final class SingularityBladeFx {
     }
 
     static boolean isEmpty() { return HORIZONS.isEmpty() && BURSTS.isEmpty() && TIDALS.isEmpty(); }
-
-    static void clear() {
-        HORIZONS.clear();
-        BURSTS.clear();
-        TIDALS.clear();
-    }
 
     static void prune(int ticks) {
         HORIZONS.removeIf(h -> h.closing(ticks - h.start) >= 1);

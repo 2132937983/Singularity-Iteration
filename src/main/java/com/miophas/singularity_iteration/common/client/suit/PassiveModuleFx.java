@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -45,7 +46,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
@@ -85,7 +85,7 @@ public final class PassiveModuleFx {
     private record Mark(int kind, int entity, Vec3 at, Vec3 dir, long born, long seed, float power) { }
 
     static final int PUFF = 0, GLINT = 1, SPARK = 2;
-    private static final List<Mark> MARKS = new ArrayList<>();
+    private static final List<Mark> MARKS = ClientState.perLevel(new ArrayList<>());
 
     /** Per player: ticks in water, distance since the last step, the side of the next step, sprinting. */
     private static final class Track {
@@ -94,8 +94,7 @@ public final class PassiveModuleFx {
         boolean left;
     }
 
-    private static final Int2ObjectOpenHashMap<Track> TRACKS = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel of;
+    private static final Int2ObjectOpenHashMap<Track> TRACKS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     private static final RandomSource RANDOM = RandomSource.create();
 
     // own capacitor state: the coherence of the last tick, when it filled up, when it was spent
@@ -105,9 +104,8 @@ public final class PassiveModuleFx {
     private static Component note;
     private static long noteAt = Long.MIN_VALUE;
 
-    private static void level(ClientLevel level) {
-        if (level == of) return;
-        MARKS.clear(); TRACKS.clear(); of = level; lastCoherence = -1; note = null;
+    static {
+        ClientState.onLevelEnd(() -> { lastCoherence = -1; note = null; });
     }
 
     /** The unit is installed, switched on and (when it needs it) has power. */
@@ -132,7 +130,6 @@ public final class PassiveModuleFx {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || !(level.getEntity(fx.entityId()) instanceof Player p)) return;
-        level(level);
         long now = level.getGameTime();
         if (strength() > 0) MARKS.add(new Mark(PUFF, p.getId(), p.getEyePosition(), Vec3.ZERO, now, RANDOM.nextLong(), 1));
         level.playLocalSound(p.getX(), p.getEyeY(), p.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.15F, 1.8F, false);
@@ -240,7 +237,6 @@ public final class PassiveModuleFx {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || mc.isPaused()) return;
-        level(level);
         long now = level.getGameTime();
         MARKS.removeIf(m -> now - m.born > 16);
         if (MARKS.size() > 400) MARKS.subList(0, MARKS.size() - 400).clear();
@@ -320,11 +316,10 @@ public final class PassiveModuleFx {
     // ---- the world pass: puffs, glints, sparks, the spine
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || level != of || strength() <= 0) return;
+        if (level == null || strength() <= 0) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double time = level.getGameTime() + partial;
         Vec3 cam = event.getCamera().getPosition();
@@ -418,7 +413,7 @@ public final class PassiveModuleFx {
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
                            float partial, float ageInTicks, float headYaw, float headPitch) {
-            if (!(entity instanceof Player p) || strength() <= 0 || entity.level() != of || p.isInvisible()) return;
+            if (!(entity instanceof Player p) || strength() <= 0 || p.isInvisible()) return;
             float k = strength();
             boolean coils = p == Minecraft.getInstance().player && lastCoherence >= 0;
             boolean strip = p.isSprinting() && on(p, SuitModuleType.KINETIC_GENERATOR);
@@ -488,7 +483,7 @@ public final class PassiveModuleFx {
 
     private static void hud(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (note == null || mc.level == null || mc.level != of || mc.options.hideGui) return;
+        if (note == null || mc.level == null || mc.options.hideGui) return;
         float age = mc.level.getGameTime() - noteAt + delta.getGameTimeDeltaPartialTick(false);
         if (age < 0 || age > NOTE_TICKS) return;
         float a = age < 3 ? age / 3 : age > NOTE_TICKS - 8 ? (NOTE_TICKS - age) / 8 : 1;

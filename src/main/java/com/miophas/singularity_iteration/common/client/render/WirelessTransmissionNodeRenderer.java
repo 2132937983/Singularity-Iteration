@@ -71,7 +71,7 @@ public class WirelessTransmissionNodeRenderer implements BlockEntityRenderer<mio
         float tickCounter = level == null ? 0
             : (float) ((level.getGameTime() % 72000L) + partialTick) * 3.0f;
 
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.debugQuads());
+        VertexConsumer consumer = SiFxBuffers.plain(bufferSource, RenderType.debugQuads(), false);
 
         for (int i = 0; i < PARTICLES_PER_TICK; i++) {
             float progress = ((tickCounter + i * 7) % 60f) / 60.0f;

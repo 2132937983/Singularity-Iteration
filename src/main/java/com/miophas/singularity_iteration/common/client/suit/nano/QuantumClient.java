@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -15,7 +16,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -74,7 +74,7 @@ public final class QuantumClient {
     static int comboKind = -1, comboAt = -1000;
     /** Fleet Datalink: the marked creature and the creatures the Wingmen see (client tick of the last packet). */
     static int datalinkMarked = -1, datalinkAt = -1000;
-    static final it.unimi.dsi.fastutil.ints.IntOpenHashSet DATALINK = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    static final it.unimi.dsi.fastutil.ints.IntOpenHashSet DATALINK = ClientState.perSession(new it.unimi.dsi.fastutil.ints.IntOpenHashSet());
     /** Last link toggle answer for the editor screen (key, result code, client tick). */
     static String linkResultKey = "";
     static int linkResult = -1, linkResultAt = -1000;
@@ -114,11 +114,6 @@ public final class QuantumClient {
                 k *= 1 - 0.06F * Math.min(in, out) * f;
             }
             if (k != 1) event.setNewFovModifier(event.getNewFovModifier() * k);
-        }
-
-        @SubscribeEvent
-        static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-            clear();
         }
     }
 
@@ -299,13 +294,15 @@ public final class QuantumClient {
         return cooldown <= 0 && gate(key) == 0;
     }
 
-    static void clear() {
+    static {
+        ClientState.onSessionEnd(QuantumClient::clear);
+    }
+
+    private static void clear() {
         sync = null;
-        DATALINK.clear();
         datalinkMarked = -1;
         activeLinks = List.of();
         bandwidthLoad = 0;
-        QuantumActionFx.clear();
     }
 
     /** 0.1.10.2: the hostile creatures the Wingmen see (data link or Fleet Datalink), for the maps and the holo table. */

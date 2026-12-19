@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -13,10 +14,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector4f;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 /**
  * 0.1.11.241 (SlashBlade collab R2 to R4): the slash arts' effects on the wielder's own screen, post chains run over the
@@ -32,6 +31,10 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 final class BladeScreen {
     private static final BladeScreen STILL = new BladeScreen("nano_still"), SPLIT = new BladeScreen("quantum_split"),
         DARK = new BladeScreen("singularity_dark");
+
+    static {
+        ClientState.onReload(() -> { STILL.reset(); SPLIT.reset(); DARK.reset(); });
+    }
 
     private final String name;
     private PostChain chain;
@@ -103,19 +106,5 @@ final class BladeScreen {
         if (chain != null) chain.close();
         chain = null;
         failed = false;
-    }
-
-    @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
-    static final class Setup {
-        private Setup() {}
-
-        @SubscribeEvent
-        static void reload(RegisterClientReloadListenersEvent event) {
-            event.registerReloadListener((ResourceManagerReloadListener) manager -> {
-                STILL.reset();
-                SPLIT.reset();
-                DARK.reset();
-            });
-        }
     }
 }

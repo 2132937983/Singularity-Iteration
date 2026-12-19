@@ -213,8 +213,8 @@ public final class EmptyBlockItemGameTests {
                 try {
                     var drops = placeAndTakeDown(h, player, new ItemStack(block), wrench, ticks);
                     for (ItemStack drop : drops)
-                        // a solar panel that stood for two seconds has some charge, and that is worth keeping
-                        if (drop.is(block.asItem()) && !ItemStack.isSameItemSameComponents(drop, new ItemStack(block)) && (ticks == 0 || data(drop).getLong("energy") == 0))
+                        // a solar panel that stood for two seconds has some charge (in weak light less than 1 EU), and that is worth keeping
+                        if (drop.is(block.asItem()) && !ItemStack.isSameItemSameComponents(drop, new ItemStack(block)) && (ticks == 0 || data(drop).getLong("energy") == 0 && data(drop).getLong("scex_energy_fraction") == 0))
                             wrong.add(how + ": " + drop.getComponentsPatch());
                 } catch (RuntimeException e) {
                     wrong.add(how + ": " + e);

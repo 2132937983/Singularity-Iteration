@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -36,7 +37,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.suit.nano.NanoEvents;
@@ -68,24 +68,16 @@ public final class ShockGelFx {
 
     private record Trail(int entity, Vec3 from, long born, int tier) { }
 
-    private static final List<Ripple> RIPPLES = new ArrayList<>();
-    private static final List<Trail> TRAILS = new ArrayList<>();
-    private static final Int2LongOpenHashMap FLASHES = new Int2LongOpenHashMap();
-    private static ClientLevel of;
+    private static final List<Ripple> RIPPLES = ClientState.perLevel(new ArrayList<>());
+    private static final List<Trail> TRAILS = ClientState.perLevel(new ArrayList<>());
+    private static final Int2LongOpenHashMap FLASHES = ClientState.perLevel(new Int2LongOpenHashMap());
     /** The last saving the server reported: game time, EU paid, EU without the gel, tier. */
     private static long savedAt = Long.MIN_VALUE;
     private static float paid, full;
     private static int savedTier;
 
-    private static long now(ClientLevel level) {
-        if (level != of) {
-            RIPPLES.clear();
-            TRAILS.clear();
-            FLASHES.clear();
-            savedAt = Long.MIN_VALUE;
-            of = level;
-        }
-        return level.getGameTime();
+    static {
+        ClientState.onLevelEnd(() -> { savedAt = Long.MIN_VALUE; });
     }
 
     /** Ripple size for a fall: 0.7 blocks for 2 blocks, up to 1.4 for 12 or more. */
@@ -97,7 +89,7 @@ public final class ShockGelFx {
     public static void land(NanoPackets.Fx fx) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        long now = now(level);
+        long now = level.getGameTime();
         int tier = Math.max(1, (int) fx.a());
         Vec3 at = new Vec3(fx.x(), fx.y() + 0.03, fx.z());
         FLASHES.put(fx.entityId(), now);
@@ -118,14 +110,14 @@ public final class ShockGelFx {
     public static void rebound(NanoPackets.Fx fx) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || PassiveModuleFx.strength() <= 0) return;
-        TRAILS.add(new Trail(fx.entityId(), new Vec3(fx.x(), fx.y(), fx.z()), now(level), Math.max(1, (int) fx.a())));
+        TRAILS.add(new Trail(fx.entityId(), new Vec3(fx.x(), fx.y(), fx.z()), level.getGameTime(), Math.max(1, (int) fx.a())));
     }
 
     /** The fall protection the gel saved (to the wearer). */
     public static void saved(NanoPackets.Fx fx) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || fx.b() <= 0) return;
-        savedAt = now(mc.level);
+        savedAt = mc.level.getGameTime();
         paid = fx.a();
         full = fx.b();
         savedTier = SuitModules.tier(mc.player, SuitModuleType.SHOCK_GEL);
@@ -134,13 +126,12 @@ public final class ShockGelFx {
     // ---- the world pass
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        long now = now(level);
+        long now = level.getGameTime();
         RIPPLES.removeIf(r -> now - r.born() > RIPPLE + 3);
         TRAILS.removeIf(t -> now - t.born() > (t.tier() >= 2 ? TRAIL_MK2 : TRAIL));
         float window = NanoClient.gelWindowLeft(partial);
@@ -194,7 +185,7 @@ public final class ShockGelFx {
     /** Sole glow of this entity now (0 = none). */
     static float sole(LivingEntity e, float partial) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || level != of) return 0;
+        if (level == null) return 0;
         float glow = 0;
         long at = FLASHES.getOrDefault(e.getId(), Long.MIN_VALUE);
         if (at != Long.MIN_VALUE) {
@@ -256,7 +247,7 @@ public final class ShockGelFx {
      */
     public static void hud(GuiGraphics g, float cx, float y, float alpha, float partial) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || level != of || savedAt == Long.MIN_VALUE) return;
+        if (level == null || savedAt == Long.MIN_VALUE) return;
         float s = (level.getGameTime() - savedAt + partial) / 20F;
         if (s < 0 || s > GONE || full <= 0) return;
         float share = Mth.clamp(1 - paid / full, 0F, 1F);

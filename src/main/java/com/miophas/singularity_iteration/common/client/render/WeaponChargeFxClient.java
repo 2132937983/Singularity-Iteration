@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx;
@@ -20,7 +21,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -56,7 +56,7 @@ public final class WeaponChargeFxClient {
     private static final int MAX_FLASHES = 32;
 
     private record Flash(int entityId, boolean mainHand, int color, float power, long start) { }
-    private static final List<Flash> FLASHES = new ArrayList<>();
+    private static final List<Flash> FLASHES = ClientState.perLevel(new ArrayList<>());
 
     private static float kick, kickRoll;
     private static long kickStart;
@@ -132,10 +132,9 @@ public final class WeaponChargeFxClient {
 
     /** Muzzle flashes: a 4-point star and a bloom in the gun colour, additive, at the live muzzle position. */
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || FLASHES.isEmpty()) return;
+    static void onRenderLevel(WorldFxEvent event) {
+        if (FLASHES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) { FLASHES.clear(); return; }
         long now = System.nanoTime();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = event.getCamera().getPosition();
@@ -153,13 +152,13 @@ public final class WeaponChargeFxClient {
             float size = (0.10F + 0.16F * f.power) * (own ? 0.75F : 1.0F) * (1.0F + 0.35F * t);
             float a = (1 - t) * (1 - t) * scale;
             int r = f.color >> 16 & 255, g = f.color >> 8 & 255, b = f.color & 255;
-            if (vc == null) vc = buffers.getBuffer(SiRenderTypes.ENERGY_BEAM);
+            if (vc == null) vc = SiFxBuffers.beam(buffers);
             float spin = (f.entityId * 0.7F + f.start % 1000 * 0.0063F);
             star(vc, m, at, left, upv, size * 1.9F, spin, r, g, b, (int) (170 * a));
             glow(vc, m, at, left, upv, size, r, g, b, (int) (150 * a));
             glow(vc, m, at, left, upv, size * 0.42F, 255, 250, 240, (int) (255 * a));
         }
-        if (vc != null) buffers.endBatch(SiRenderTypes.ENERGY_BEAM);
+        if (vc != null) SiFxBuffers.endBeam(buffers);
     }
 
     /** Camera kick of the own shots: quick rise (20 ms), exponential settle (about 150 ms). */

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.block.fusion.mio_icif_block_fusion_controller;
 import com.miophas.singularity_iteration.common.block.fusion.mio_icif_block_fusion_part;
 import com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity;
@@ -11,10 +12,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -62,9 +61,8 @@ public class FusionPlasmaRenderer implements BlockEntityRenderer<FusionControlle
         long particleTick;
     }
 
-    private final Map<BlockPos, Channel> channels = new HashMap<>();
-    private final Map<BlockPos, Anim> anims = new HashMap<>();
-    private Level lastLevel;
+    private static final Map<BlockPos, Channel> channels = ClientState.perLevel(new HashMap<>());
+    private static final Map<BlockPos, Anim> anims = ClientState.perLevel(new HashMap<>());
 
     public FusionPlasmaRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -135,7 +133,6 @@ public class FusionPlasmaRenderer implements BlockEntityRenderer<FusionControlle
     public void render(FusionControllerBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = be.getLevel();
         if (level == null) return;
-        if (level != lastLevel) { channels.clear(); anims.clear(); lastLevel = level; }
         FusionControllerBlockEntity.Fx fx = be.fx();
         double time = level.getGameTime() + partialTick;
         Anim a = anims.computeIfAbsent(be.getBlockPos().immutable(), p -> new Anim());
@@ -172,7 +169,7 @@ public class FusionPlasmaRenderer implements BlockEntityRenderer<FusionControlle
         float[] c = heat(kev);
         double sinceElm = time - a.elmAt;
         float elm = fx.hMode() && sinceElm < ELM_TICKS ? (float) (1 - sinceElm / ELM_TICKS) : 0;
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         Matrix4f m = pose.last().pose();
 
         if (level01 > 0.01) {

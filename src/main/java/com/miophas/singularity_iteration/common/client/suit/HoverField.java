@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
 import com.miophas.singularity_iteration.common.client.render.PhaseFx;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.suit.HoverFieldRules;
 import com.miophas.singularity_iteration.common.suit.PhaseRules;
 import com.miophas.singularity_iteration.common.suit.QuantumNozzles;
@@ -22,7 +22,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 
@@ -61,8 +60,7 @@ public final class HoverField {
 
     /** The ground ripples under the hovering players. */
     @SubscribeEvent
-    static void render(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);

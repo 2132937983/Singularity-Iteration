@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -23,13 +24,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -37,7 +36,6 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
-import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer;
 import com.miophas.singularity_iteration.common.client.armory.CommandFx;
 import com.miophas.singularity_iteration.common.client.armory.GateFx;
@@ -45,7 +43,6 @@ import com.miophas.singularity_iteration.common.client.armory.HoloTable;
 import com.miophas.singularity_iteration.common.client.armory.WingmanFx;
 import com.miophas.singularity_iteration.common.client.armory.WingmanImpactFx;
 import com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents;
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.fcs.Intercept;
 import com.miophas.singularity_iteration.common.fcs.TargetTracker;
@@ -140,18 +137,6 @@ public final class FcsClient {
     }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        FcsState.clear();
-        SensorTracker.clear();
-        OreScanner.reset();
-        SuitSensorData.clear();
-        ShieldHud.clear();                                  // 0.1.11.288
-        SuitUpHud.clear();                                  // 0.1.11.289
-        SmartGuidanceClient.clear();
-        ProjectileWatch.clear();
-    }
-
-    @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -161,8 +146,6 @@ public final class FcsClient {
         BladeFxRenderer.tick(mc);
         if (player != null && mc.level != null) QuantumFx.tick(mc);
         if (player == null || mc.level == null) {
-            FcsState.clear();
-            HudMessages.clear();
             visorOn = false;
             return;
         }
@@ -405,19 +388,23 @@ public final class FcsClient {
                 event.getCamera().getPosition());
             if (FcsClientConfig.hudEnabled() && !FcsState.activeSet().isEmpty()) renderSensors(event, mc);
         }
-        if (IrisCompat.isFxStage(event)) {
-            ShieldFieldRenderer.render(event);
-            ManeuverModeClient.renderWorld(event);
-            SuitMotionFx.render(event);                                // 0.1.10.31 sprint streaks of the quantum leggings
-            GateFx.render(event);      // 0.1.10.32 transfer gates
-            QuantumFx.render(event);                                   // 0.1.9.1 photon barrier, active scan
-            WingmanFx.render(event);   // 0.1.9.1 Wingman lock-on, flashes, jets
-            WingmanImpactFx.render(event);   // 0.1.11.302 hits, kills, wind-ups
-            BladeFxRenderer.render(event); // collab SlashBlade 3D FX
-            CommandFx.render(event);   // 0.1.10.2 orders, markers, recall
-            HoloTable.render(event);   // 0.1.10.2 3D holo table
-        }
     }
+
+    /** The effects that keep an order among themselves. */
+    @SubscribeEvent
+    static void onWorldFx(WorldFxEvent event) {
+        ShieldFieldRenderer.render(event);
+        ManeuverModeClient.renderWorld(event);
+        SuitMotionFx.render(event);      // 0.1.10.31 sprint streaks of the quantum leggings
+        GateFx.render(event);            // 0.1.10.32 transfer gates
+        QuantumFx.render(event);         // 0.1.9.1 photon barrier, active scan
+        WingmanFx.render(event);         // 0.1.9.1 Wingman lock-on, flashes, jets
+        WingmanImpactFx.render(event);   // 0.1.11.302 hits, kills, wind-ups
+        BladeFxRenderer.render(event);   // collab SlashBlade 3D FX
+        CommandFx.render(event);         // 0.1.10.2 orders, markers, recall
+        HoloTable.render(event);         // 0.1.10.2 3D holo table
+    }
+
 
     private static void renderSensors(RenderLevelStageEvent event, Minecraft mc) {
         Vec3 cam = event.getCamera().getPosition();

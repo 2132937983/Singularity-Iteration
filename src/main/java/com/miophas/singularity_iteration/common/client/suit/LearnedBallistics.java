@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -63,7 +64,7 @@ public final class LearnedBallistics {
 
     /** A projectile of the local player, waiting for its first tick. */
     private record Watch(Projectile projectile, String item, int use, Vec3 v0, Vec3 shooter, int born) { }
-    private static final List<Watch> WATCH = new ArrayList<>();
+    private static final List<Watch> WATCH = ClientState.perLevel(new ArrayList<>());
 
     // ---- what the player fired: the item that was in use and released, else the hand item
     private static String usingItem = "";

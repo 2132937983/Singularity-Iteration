@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.model.HumanoidModel;
@@ -56,7 +57,7 @@ public final class SuitKeyframes {
 
     @Nullable private static Driver driver;
     private record Mark(Kind kind, int at) { }
-    private static final Int2ObjectOpenHashMap<Mark> MARKS = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<Mark> MARKS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** Client setup: the GeckoLib driver when GeckoLib is installed. */
     public static void init() {

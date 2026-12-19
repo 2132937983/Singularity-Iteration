@@ -473,7 +473,7 @@ tasks.named('check') { dependsOn 'checkClientReferences' }
 
 // 0.1.11.417: what the mod remembers about a player or a mob sits on the entity (core.runtime.state.EntityState), a table of the
 // running server in ServerState. A static map of one's own needs clean-up at logout, server stop and respawn, and a weak map
-// by entity mixes the client's and the server's player (Entity.equals compares the id). Client effects are not covered yet.
+// by entity mixes the client's and the server's player (Entity.equals compares the id). The client's own tables: checkClientState.
 tasks.register('checkEntityTables') {
     group = 'verification'
     description = 'Reject static tables by player or entity outside client packages.'
@@ -493,6 +493,41 @@ tasks.register('checkEntityTables') {
     }
 }
 tasks.named('check') { dependsOn 'checkEntityTables' }
+
+// 0.1.11.419: static state of the client names its life where it is declared (common.client.state.ClientState) and has no
+// clean-up of its own; light in the world is drawn at WorldFxEvent through SiFxBuffers, which know about shader packs.
+tasks.register('checkClientState') {
+    group = 'verification'
+    description = 'Reject client tables without a life, own level clean-up and effects bound to a render stage.'
+    inputs.files(sourceSets.main.allJava)
+    // constants filled once, scratch of one frame, caches by block or model class
+    def constants = ['TooltipInteractionHandler', 'compat/geckolib/GeckoSuit', 'compat/geckolib/GeckoWingman', 'armory/ArmoryPieceRenderer',
+        'render/CropModels', 'render/AdvancedMinerRenderer', 'integration/jei/ChargedInputs', 'render/BakedArmorModel', 'render/GlowMasks',
+        'render/MinerRigRenderer', 'molecular/MolecularAtomCache', 'machine/MachineRunState', 'machine/MachineSoundManager',
+        'render/CoreAttachmentModel', 'machine/MachinePartAnimator', 'screen/SlotSilhouettes', 'suit/VisorHudPrimitives', 'suit/QuantumFx',
+        'suit/BlastDetector', 'suit/LearnedBallistics', 'suit/FcsDraw', 'builder/BlueprintBuilderRenderer', 'state/ClientState'] as Set
+    doLast {
+        def table = ~/static (final )?(?!.*\bclass\b)[^=(]*= ?new (java\.util\.|it\.unimi\.dsi\.fastutil\.\w+\.)?\w*(Map|Set|List|Deque|Queue)\b[^(]*\(/
+        def rules = [
+            [~/ClientPlayerNetworkEvent\.LoggingOut|LevelEvent\.Unload/, ['state/ClientStateEvents'], 'Register the end with ClientState.onLevelEnd or onSessionEnd'],
+            [~/Stage\.AFTER_PARTICLES/, ['render/IrisCompat'], 'Draw effects at WorldFxEvent'],
+            [~/getBuffer\(SiRenderTypes\.(ENERGY_BEAM|FLAT|FIELD_GLOW|VAPOR)\)/, ['render/SiFxBuffers'], 'Take the buffer from SiFxBuffers']]
+        sourceSets.main.allJava.each { source ->
+            def path = source.path.replace('\\', '/')
+            int at = path.indexOf('/common/client/')
+            if (at < 0 || path.contains('/client/dev/')) return
+            def rel = path.substring(at + '/common/client/'.length()) - '.java'
+            source.readLines('UTF-8').eachWithIndex { line, i ->
+                if (line =~ table && !constants.contains(rel))
+                    throw new GradleException("Client table without a life at ${source}:${i + 1}. Wrap it in ClientState.perLevel, perSession or perReload.")
+                rules.each { rule ->
+                    if (line =~ rule[0] && !rule[1].contains(rel)) throw new GradleException("${rule[2]}: ${source}:${i + 1}")
+                }
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'checkClientState' }
 
 tasks.register('checkCoreDistribution') {
     group = 'verification'
@@ -804,3 +839,19 @@ tasks.named('test', Test) {
     useJUnitPlatform()
     testLogging { events 'failed'; exceptionFormat 'full' }
 }
+
+// 0.1.11.419: an ignore rule must not keep sources out of git. From 0.1.11.381 to 417 "build/" hid every folder of that name
+// under src: the local builds were complete, a clone did not compile.
+tasks.register('checkIgnoredSources') {
+    group = 'verification'
+    description = 'No file under src, tools, docs or libs is hidden from git by .gitignore.'
+    def root = projectDir
+    onlyIf { new File(root, '.git').exists() }
+    doLast {
+        def git = ['git', 'ls-files', '-o', '-i', '--exclude-standard', '--', 'src', 'tools', 'docs', 'libs'].execute(null, root)
+        def hidden = git.inputStream.readLines().findAll { !it.contains('/.cache/') && !it.contains('__pycache__') && !it.endsWith('.DS_Store') && !it.endsWith('.log') }
+        if (git.waitFor() != 0) throw new GradleException('git ls-files failed')
+        if (!hidden.isEmpty()) throw new GradleException("${hidden.size()} source files are ignored by git and would be missing in a clone: ${hidden.take(5)}")
+    }
+}
+tasks.named('check') { dependsOn 'checkIgnoredSources' }

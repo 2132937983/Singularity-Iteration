@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.ArmoryBlock;
 import com.miophas.singularity_iteration.common.armory.ArmoryMaintenance;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
@@ -193,7 +194,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         return open;
     }
 
-    private static final List<ArmoryPieceEntity> PIECES = new ArrayList<>();
+    private static final List<ArmoryPieceEntity> PIECES = ClientState.perLevel(new ArrayList<>());
     private static Level piecesIn;
     private static long piecesAt = Long.MIN_VALUE;
 

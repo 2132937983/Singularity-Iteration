@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -37,7 +38,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -61,11 +61,13 @@ public final class JammerFx {
 
     private record Lost(int mob, int wearer, int tier, long born) { }
 
-    private static final List<Lost> LOST = new ArrayList<>();
+    private static final List<Lost> LOST = ClientState.perLevel(new ArrayList<>());
     private static float range, ringAlpha;
     private static int tier;
     private static boolean hostilesNear;
-    private static ClientLevel of;
+    static {
+        ClientState.onLevelEnd(() -> { range = 0; ringAlpha = 0; });
+    }
 
     public static void range(NanoPackets.Fx fx) {
         range = fx.a();
@@ -90,7 +92,6 @@ public final class JammerFx {
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level != of) { LOST.clear(); range = 0; ringAlpha = 0; of = level; }
         if (level == null || mc.isPaused()) return;
         long now = level.getGameTime();
         LOST.removeIf(l -> now - l.born() > LOST_TICKS);
@@ -107,13 +108,12 @@ public final class JammerFx {
     // ---- the world pass: the ring, the static over lost creatures, the snapping line
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         LocalPlayer self = mc.player;
         float k = PassiveModuleFx.strength();
-        if (level == null || level != of || self == null || k <= 0) return;
+        if (level == null || self == null || k <= 0) return;
         if (ringAlpha <= 0 && LOST.isEmpty()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         long now = level.getGameTime();

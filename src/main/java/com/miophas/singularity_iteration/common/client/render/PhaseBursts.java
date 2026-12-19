@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.suit.FlightImpact;
 import com.miophas.singularity_iteration.common.suit.PhaseRules;
@@ -14,7 +15,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -38,7 +38,7 @@ public final class PhaseBursts {
 
     private record Burst(Kind kind, Vec3 at, Vec3 normal, float strength, long start, int life, long seed) { }
 
-    private static final List<Burst> BURSTS = new ArrayList<>();
+    private static final List<Burst> BURSTS = ClientState.perLevel(new ArrayList<>());
 
     private static long now() {
         var level = Minecraft.getInstance().level;
@@ -78,14 +78,14 @@ public final class PhaseBursts {
     }
 
     @SubscribeEvent
-    static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || BURSTS.isEmpty()) return;
+    static void render(WorldFxEvent event) {
+        if (BURSTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float t = now() + partial;
         Vec3 cam = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         for (Iterator<Burst> it = BURSTS.iterator(); it.hasNext(); ) {
             Burst b = it.next();
             float age = t - b.start;
@@ -127,7 +127,7 @@ public final class PhaseBursts {
                 case CLEAN_SLATE -> cleanSlate(vc, at, age, b.life, fade);
             }
         }
-        buffers.endBatch(SiRenderTypes.FIELD_GLOW);
+        SiFxBuffers.endGlow(buffers);
     }
 
     /** Fissures of light in the plane of {@code normal}: white near the centre, cyan out, grown to {@code grow}. */

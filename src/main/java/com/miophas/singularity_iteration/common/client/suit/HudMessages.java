@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
@@ -48,8 +49,8 @@ public final class HudMessages {
     /** A logged message for the detail view: the game time it first came up. */
     public record Logged(long gameTime, int level, Component label, Component detail) { }
 
-    private static final Map<String, Msg> LIVE = new LinkedHashMap<>();
-    private static final Deque<Logged> HISTORY = new ArrayDeque<>();
+    private static final Map<String, Msg> LIVE = ClientState.perSession(new LinkedHashMap<>());
+    private static final Deque<Logged> HISTORY = ClientState.perSession(new ArrayDeque<>());
     private static final int HISTORY_MAX = 6;
 
     /** Posts or refreshes the message {@code id}. */
@@ -74,7 +75,6 @@ public final class HudMessages {
 
     public static List<Logged> history() { return List.copyOf(HISTORY); }
 
-    public static void clear() { LIVE.clear(); HISTORY.clear(); }
 
     // ------------------------------------------------------------------ sources
 

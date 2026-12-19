@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.nano.NanoBursts;
@@ -20,7 +21,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -407,11 +407,6 @@ public final class NanoClient {
             float k = DASH_PROFILE[Math.min(DASH_PROFILE.length - 1, dashTick)];
             event.setNewFovModifier(event.getNewFovModifier() * (1.0F + 0.12F * k * NanoFxIntensity.get()));
         }
-
-        @SubscribeEvent
-        static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-            clear();
-        }
     }
 
     private static void press(Minecraft mc, LocalPlayer player, int slot) {
@@ -515,14 +510,16 @@ public final class NanoClient {
         else SHOWN_COHERENCE.tick(q.coherence(), q.max());
     }
 
-    static void clear() {
+    static {
+        ClientState.onSessionEnd(NanoClient::clear);
+    }
+
+    private static void clear() {
         sync = null;
         SHOWN_RESERVE.reset(); SHOWN_HEAT.reset(); SHOWN_COHERENCE.reset();
         dashTick = -1;
         hfSync = false;
         hfLevel = 0;
-        NanoFx.clear();
-        QuantumClient.clear();
     }
 
     /** Effect strength from the client config. */

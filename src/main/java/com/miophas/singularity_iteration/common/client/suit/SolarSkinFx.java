@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -62,8 +63,7 @@ public final class SolarSkinFx {
         long since = Long.MIN_VALUE, shadeSince = Long.MIN_VALUE;
     }
 
-    private static final Int2ObjectOpenHashMap<Track> TRACKS = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel of;
+    private static final Int2ObjectOpenHashMap<Track> TRACKS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** The server's rule: day, no rain at the eyes, open sky. */
     public static boolean inSun(Level level, Player p) {
@@ -83,7 +83,6 @@ public final class SolarSkinFx {
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level != of) { TRACKS.clear(); of = level; }
         if (level == null || mc.isPaused()) return;
         long now = level.getGameTime();
         TRACKS.int2ObjectEntrySet().removeIf(e -> !(level.getEntity(e.getIntKey()) instanceof Player));

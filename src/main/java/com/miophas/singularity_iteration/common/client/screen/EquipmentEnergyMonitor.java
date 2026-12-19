@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots;
 import com.miophas.singularity_iteration.common.network.EquipmentConsolePacket;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -46,10 +46,10 @@ public final class EquipmentEnergyMonitor {
 
     private record Sample(Item item, long energy) { }
 
-    private static final Map<String, Sample> last = new HashMap<>();
-    private static final Map<String, double[]> secondFlow = new LinkedHashMap<>();   // id -> {gain, loss} this second
-    private static final Map<String, ItemStack> stacks = new LinkedHashMap<>();
-    private static final List<Map<String, double[]>> seconds = new ArrayList<>();    // last WINDOW seconds per item
+    private static final Map<String, Sample> last = ClientState.perSession(new HashMap<>());
+    private static final Map<String, double[]> secondFlow = ClientState.perSession(new LinkedHashMap<>());   // id -> {gain, loss} this second
+    private static final Map<String, ItemStack> stacks = ClientState.perSession(new LinkedHashMap<>());
+    private static final List<Map<String, double[]>> seconds = ClientState.perSession(new ArrayList<>());    // last WINDOW seconds per item
     private static final float[] incomeHistory = new float[HISTORY], drainHistory = new float[HISTORY], storedHistory = new float[HISTORY];
     private static int head, filled, tick;
     private static long stored, capacity;

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.GlowMasks;
@@ -11,7 +13,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -65,10 +66,10 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
         "armor/item_armor_nano_leggings", "nano_leggings", "armor/item_armor_nano_boots", "nano_boots",
         "armor/item_armor_quantum_helmet", "quantum_helmet", "armor/item_armor_quantum_chestplate", "quantum_chestplate",
         "armor/item_armor_quantum_leggings", "quantum_leggings", "armor/item_armor_quantum_boots", "quantum_boots");
-    private static final Map<String, BakedArmorModel> MODELS = new HashMap<>();
-    private static final Map<LivingEntity, Power> POWER = new WeakHashMap<>();
+    private static final Map<String, BakedArmorModel> MODELS = ClientState.perReload(new HashMap<>());
+    private static final EntityState<Power> POWER = EntityState.kept();
     /** 0.1.10.31 (S-9): the last energy weapon shot per entity id: {right hand 1/0, colour, power x 1000, nano time}. */
-    private static final Map<Integer, long[]> SHOTS = new HashMap<>();
+    private static final Map<Integer, long[]> SHOTS = ClientState.perLevel(new HashMap<>());
     /** The chest core (model pixels): the power-on sweep starts here. */
     private static final float CORE_X = 0F, CORE_Y = 4F, CORE_Z = -2.5F;
 
@@ -148,7 +149,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
      * a charged glowing piece that was not there (or was empty) the frame before starts the power-on sweep.
      */
     private static float power(LivingEntity entity, EquipmentSlot slot, @Nullable Item on) {
-        Power p = POWER.computeIfAbsent(entity, e -> new Power());
+        Power p = POWER.getOrCreate(entity, () -> new Power());
         int i = slot.getIndex();
         long now = System.currentTimeMillis();
         if (p.item[i] != on) {

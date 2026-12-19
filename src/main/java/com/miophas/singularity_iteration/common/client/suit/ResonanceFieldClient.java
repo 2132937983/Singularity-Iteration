@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
@@ -42,7 +43,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -81,25 +81,16 @@ public final class ResonanceFieldClient {
 
     private record Ghost(BlockPos pos, BlockState state, int wearer, long start, long seed) { }
 
-    private static final Int2ObjectOpenHashMap<Field> FIELDS = new Int2ObjectOpenHashMap<>();
-    private static final List<Ghost> GHOSTS = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<Hum> HUMS = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<Field> FIELDS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    private static final List<Ghost> GHOSTS = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<Hum> HUMS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** Cracks waiting for the end of their afterimage: {game tick, state id}. */
-    private static final List<long[]> CRACKS = new ArrayList<>();
-    private static ClientLevel of;
-
-    private static boolean sameLevel(ClientLevel level) {
-        if (level == of) return true;
-        FIELDS.clear(); GHOSTS.clear(); CRACKS.clear();
-        of = level;
-        return false;
-    }
+    private static final List<long[]> CRACKS = ClientState.perLevel(new ArrayList<>());
 
     public static void play(ResonancePulse pulse) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
-        sameLevel(level);
         long now = level.getGameTime();
         FIELDS.put(pulse.wearer(), new Field(pulse.mk2(), now));
         int n = Math.min(pulse.blocks().length, pulse.states().length);
@@ -130,7 +121,7 @@ public final class ResonanceFieldClient {
         Minecraft mc = Minecraft.getInstance();
         HUMS.int2ObjectEntrySet().removeIf(e -> e.getValue().isStopped() || !LoopSounds.playing(e.getValue()) && e.getValue().age > 2);
         ClientLevel level = mc.level;
-        if (level == null || !sameLevel(level) && CRACKS.isEmpty()) return;
+        if (level == null) return;
         long now = level.getGameTime();
         for (Iterator<long[]> it = CRACKS.iterator(); it.hasNext(); ) {
             long[] c = it.next();
@@ -158,11 +149,10 @@ public final class ResonanceFieldClient {
     // ---- the shell, the afterimages and the shards
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || !sameLevel(level) || FIELDS.isEmpty() && GHOSTS.isEmpty()) return;
+        if (level == null || FIELDS.isEmpty() && GHOSTS.isEmpty()) return;
         float fx = FcsClientConfig.quantumFx();
         if (fx <= 0) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);

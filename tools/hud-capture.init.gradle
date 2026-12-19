@@ -1,13 +1,14 @@
 // Optional development capture of the in-game scenes of CaptureDirector (screenshots into build/hud-capture/screenshots).
 // ./gradlew --init-script tools/hud-capture.init.gradle runHudCapture -PsiCaptureScene=<scene>
 // Extra mods for a scene (for example SlashBlade: Resharped and Player Animator for wingman_blade) go into
-// build/hud-capture-game/mods; they are not part of the build.
+// build/hud-capture-game/mods; they are not part of the build. -PsiCaptureGame=<name> takes another game directory under build/
+// (for example one with Iris, Sodium and a shader pack).
 allprojects { project ->
     afterEvaluate {
         project.neoForge.runs.register('hudCapture') {
             client()
             loadedMods = [project.neoForge.mods[project.mod_id]]
-            gameDirectory = project.file('build/hud-capture-game')
+            gameDirectory = project.file("build/${project.findProperty('siCaptureGame') ?: 'hud-capture-game'}")
             systemProperty 'si.capture', project.file('build/hud-capture').absolutePath
             systemProperty 'si.capture.scene', project.findProperty('siCaptureScene') ?: 'wingman'
             // 0.1.11.225: -PsiWingmanKeyframe=calibrate makes landed Wingmen hold that keyframe animation (scene wingman_keyframes)

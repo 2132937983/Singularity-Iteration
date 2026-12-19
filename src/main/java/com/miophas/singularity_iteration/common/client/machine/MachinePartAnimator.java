@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.machine;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -181,7 +182,7 @@ public class MachinePartAnimator implements BlockEntityRenderer<BlockEntity> {
     }
 
     /** Flattened quads per part model, collected once after each resource reload. */
-    private static final Map<BakedModel, BakedQuad[]> QUADS = new IdentityHashMap<>();
+    private static final Map<BakedModel, BakedQuad[]> QUADS = ClientState.perReload(new IdentityHashMap<>());
 
     private static BakedQuad[] quads(BakedModel model) {
         return QUADS.computeIfAbsent(model, m -> {
@@ -201,11 +202,6 @@ public class MachinePartAnimator implements BlockEntityRenderer<BlockEntity> {
         }
     }
 
-    /** Drops cached quads when models are reloaded (resource packs, F3+T). */
-    public static void clearCache() {
-        QUADS.clear();
-    }
-
     @Override
     public AABB getRenderBoundingBox(BlockEntity be) {
         return new AABB(be.getBlockPos());                       // tight box: precise frustum culling
@@ -220,11 +216,6 @@ public class MachinePartAnimator implements BlockEntityRenderer<BlockEntity> {
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
     public static final class Registration {
         private Registration() {}
-
-        @SubscribeEvent
-        static void onBake(ModelEvent.BakingCompleted event) {
-            clearCache();
-        }
 
         @SubscribeEvent
         static void registerModels(ModelEvent.RegisterAdditional event) {

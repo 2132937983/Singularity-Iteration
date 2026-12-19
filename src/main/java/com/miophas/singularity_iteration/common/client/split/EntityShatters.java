@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.split;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -10,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
@@ -34,7 +37,7 @@ public final class EntityShatters {
     private EntityShatters() {}
 
     private static final int MAX = 12, MAX_TILES = 1400, HIDE = 60, REVIVE = 6;
-    private static final List<Shatter> SHATTERS = new ArrayList<>();
+    private static final List<Shatter> SHATTERS = ClientState.perLevel(new ArrayList<>());
     private static int ticks;
 
     static {
@@ -101,11 +104,7 @@ public final class EntityShatters {
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
-            SHATTERS.clear();
-            return;
-        }
-        if (mc.isPaused()) return;
+        if (mc.level == null || mc.isPaused()) return;
         ticks++;
         SHATTERS.removeIf(s -> {
             int age = ticks - s.start;
@@ -114,16 +113,20 @@ public final class EntityShatters {
     }
 
     @SubscribeEvent
-    static void onRender(RenderLevelStageEvent event) {
-        if (SHATTERS.isEmpty() || IrisCompat.isShadowPass()) return;
-        boolean solid = event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES, fx = IrisCompat.isFxStage(event);
-        if (!solid && !fx) return;
+    static void solid(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && !IrisCompat.isShadowPass())
+            draw(true, event.getCamera().getPosition(), event.getPoseStack(), event.getPartialTick());
+    }
+
+    @SubscribeEvent
+    static void light(WorldFxEvent event) { draw(false, event.getCamera().getPosition(), event.getPoseStack(), event.getPartialTick()); }
+
+    private static void draw(boolean solid, Vec3 cam, PoseStack pose, DeltaTracker time) {
+        if (SHATTERS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        float now = ticks + (mc.isPaused() ? 0 : event.getPartialTick().getGameTimeDeltaPartialTick(false));
-        Vec3 cam = event.getCamera().getPosition();
+        float now = ticks + (mc.isPaused() ? 0 : time.getGameTimeDeltaPartialTick(false));
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        PoseStack pose = event.getPoseStack();
-        VertexConsumer glow = fx ? SiFxBuffers.glow(buffers) : null;
+        VertexConsumer glow = solid ? null : SiFxBuffers.glow(buffers);
         for (Shatter s : SHATTERS) {
             float age = now - s.start;
             if (age > ShatterTiles.LIFE) continue;

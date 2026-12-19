@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import com.miophas.singularity_iteration.common.armory.blade.CutPlane;
@@ -43,9 +44,9 @@ final class NanoBladeFx {
     private record Click(int user, CutPlane plane, float start, long seed, List<Spray> sprays) {}
     private record Hit(Vec3 pos, Vec3 dir, float start, float life, long seed) {}
 
-    private static final List<Cut> CUTS = new ArrayList<>();
-    private static final List<Click> CLICKS = new ArrayList<>();
-    private static final List<Hit> HITS = new ArrayList<>();
+    private static final List<Cut> CUTS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Click> CLICKS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Hit> HITS = ClientState.perLevel(new ArrayList<>());
 
     static void accept(BladeFxPacket p, float now) {
         long seed = Double.doubleToLongBits(p.x() * 31.7 + p.y() * 17.3 + p.z() * 13.1) ^ ((long) Float.floatToIntBits(now) << 17);
@@ -95,12 +96,6 @@ final class NanoBladeFx {
 
     static boolean isEmpty() {
         return CUTS.isEmpty() && CLICKS.isEmpty() && HITS.isEmpty();
-    }
-
-    static void clear() {
-        CUTS.clear();
-        CLICKS.clear();
-        HITS.clear();
     }
 
     static void prune(int ticks) {

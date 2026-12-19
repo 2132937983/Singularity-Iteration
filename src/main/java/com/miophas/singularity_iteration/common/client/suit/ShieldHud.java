@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -321,11 +322,8 @@ public final class ShieldHud {
         }
     }
 
-    /** Clears the remembered events (logout). */
-    static void clear() {
-        breakAt = rechargeAt = -100_000;
-        trend = 0;
-        wasBroken = false;
+    static {
+        ClientState.onSessionEnd(() -> { breakAt = rechargeAt = -100_000; trend = 0; wasBroken = false; });
     }
 
     /** True while the own shield is down and not yet full again. */

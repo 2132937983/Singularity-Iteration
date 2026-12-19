@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
@@ -67,10 +68,9 @@ public final class HeatSinkFinsFx {
         boolean open, over;
     }
 
-    private static final Int2ObjectOpenHashMap<Fins> FINS = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<Fins> FINS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** Heat steps of other players from the server (see NanoSuit.finStep). */
-    private static final Int2IntOpenHashMap STEPS = new Int2IntOpenHashMap();
-    private static ClientLevel of;
+    private static final Int2IntOpenHashMap STEPS = ClientState.perLevel(new Int2IntOpenHashMap());
 
     /** The fins of this entity are drawn (its overheat shows as fin sparks, not back steam). */
     public static boolean has(Entity e) {
@@ -91,7 +91,6 @@ public final class HeatSinkFinsFx {
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level != of) { FINS.clear(); STEPS.clear(); of = level; }
         if (level == null || mc.isPaused()) return;
         boolean fx = PassiveModuleFx.strength() > 0;
         FINS.int2ObjectEntrySet().removeIf(e -> !(level.getEntity(e.getIntKey()) instanceof Player));
@@ -166,7 +165,7 @@ public final class HeatSinkFinsFx {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
                            float partial, float ageInTicks, float headYaw, float headPitch) {
             Fins f = FINS.get(entity.getId());
-            if (f == null || entity.isInvisible() || entity.level() != of) return;
+            if (f == null || entity.isInvisible()) return;
             float spread = Mth.lerp(partial, f.prevSpread, f.spread);
             float lit = (0.3F + 0.7F * Math.max(LightTexture.block(light), LightTexture.sky(light)) / 15F);
             float intensity = Math.max(0.35F, PassiveModuleFx.strength());

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
@@ -47,7 +48,7 @@ public final class SuitRippleLayer<T extends LivingEntity, M extends HumanoidMod
     /** One ripple: from the body centre along {@code dir} (or from the chest core), strength, game time it started. */
     record Ripple(Vec3 dir, boolean core, float strength, long born) { }
 
-    private static final Int2ObjectOpenHashMap<List<Ripple>> RIPPLES = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<List<Ripple>> RIPPLES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     private static final RippleVertex VERTEX = new RippleVertex();
 
     public SuitRippleLayer(RenderLayerParent<T, M> parent) {
@@ -92,10 +93,6 @@ public final class SuitRippleLayer<T extends LivingEntity, M extends HumanoidMod
             list.removeIf(r -> now - r.born >= SuitFxRules.RIPPLE_TICKS);
             return list.isEmpty();
         });
-    }
-
-    public static void clear() {
-        RIPPLES.clear();
     }
 
     @Override

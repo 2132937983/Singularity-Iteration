@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.block.reactor.mio_icif_Entity_IC_TNT_Primed;
 import com.miophas.singularity_iteration.common.entity.dynamite.mio_icif_dynamite_entity;
@@ -94,18 +95,21 @@ public final class BlastDetector {
 
     private static final Map<EntityType<?>, Probe> PROBES = new ConcurrentHashMap<>();
     /** The first fuse seen per entity id: the full fuse of a charge of unknown length. */
-    private static final Int2IntOpenHashMap FIRST_FUSE = new Int2IntOpenHashMap();
+    private static final Int2IntOpenHashMap FIRST_FUSE = ClientState.perLevel(new Int2IntOpenHashMap());
     /** Big charges of the last wide query. */
     private static List<Entity> far = List.of();
     private static int farAge;
-    @Nullable private static ClientLevel farLevel;
+
+    static {
+        ClientState.onLevelEnd(() -> { far = List.of(); farAge = 0; });
+    }
 
     /** Forgets the class facts (tags, data maps or the level changed). */
     static void invalidate() {
         PROBES.clear();
         FIRST_FUSE.clear();
         far = List.of();
-        farLevel = null;
+        farAge = 0;
     }
 
     @SubscribeEvent
@@ -121,8 +125,7 @@ public final class BlastDetector {
         Vec3 at = player.position();
         List<Entity> found = level.getEntities(player, player.getBoundingBox().inflate(SensorTracker.BLAST_RANGE), e -> probe(e).kind() != Kind.NONE);
         // big charges warn from farther away: a wide query every 10 ticks, the found ones read every tick
-        if (level != farLevel || --farAge <= 0) {
-            farLevel = level;
+        if (--farAge <= 0) {
             farAge = 10;
             far = level.getEntities(player, player.getBoundingBox().inflate(FAR_RANGE),
                 e -> probe(e).kind() != Kind.NONE && probe(e).radius() * 2.5 > SensorTracker.BLAST_RANGE);

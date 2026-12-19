@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
@@ -22,7 +23,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoFx;
@@ -62,14 +62,14 @@ public final class QuantumFx {
     private static final List<int[]> EDGES = new ArrayList<>();
     static { buildGeodesic(); }
 
-    private static final Set<Long> SEEN = new HashSet<>();
+    private static final Set<Long> SEEN = ClientState.perLevel(new HashSet<>());
     /** 0.1.11.5: minimum ticks between two sweeps, the sweep life, and the time a hostile stays known. */
     private static final int SCAN_COOLDOWN = 80, SCAN_TICKS = 30, HOSTILE_MEMORY = 200;
     private static final float SCAN_RADIUS = 24;
     private static int ticks, scanStart = -1000;
     private static boolean wasScanning, wasDetail;
     /** Hostile entity id → last tick it was in range. */
-    private static final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap KNOWN_HOSTILES = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+    private static final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap KNOWN_HOSTILES = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap());
 
     // ------------------------------------------------------------------ tick
 
@@ -137,7 +137,7 @@ public final class QuantumFx {
 
     // ------------------------------------------------------------------ render
 
-    public static void render(RenderLevelStageEvent event) {
+    public static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         boolean photon = FcsClientConfig.photonFx();
@@ -168,7 +168,7 @@ public final class QuantumFx {
 
     /** Geodesic photon barrier of one hit. */
     private static void barrier(VertexConsumer vc, Matrix4f m, Entity e, SuitSensorData.Hit hit, long now, Vec3 cam, float partial,
-                                RenderLevelStageEvent event) {
+                                WorldFxEvent event) {
         float age = hit.age(now);
         if (age >= 1) return;
         float flash = FcsClientConfig.flashScale();
@@ -363,7 +363,7 @@ public final class QuantumFx {
      * 0.1.11.5: the sweep, a thin horizontal radar ring at the feet. The front runs out to {@link #SCAN_RADIUS} with an
      * ease-out; a soft trail 1.2 blocks wide lies inside it. Brackets flash on hostile creatures the front passes.
      */
-    private static void scanSphere(VertexConsumer vc, Matrix4f m, Minecraft mc, float k, Vec3 cam, float partial, RenderLevelStageEvent event) {
+    private static void scanSphere(VertexConsumer vc, Matrix4f m, Minecraft mc, float k, Vec3 cam, float partial, WorldFxEvent event) {
         Player p = mc.player;
         Vec3 c = p.getPosition(partial).add(0, 0.08, 0);
         float r = 1.0F + SCAN_RADIUS * (1 - (1 - k) * (1 - k));   // ease out

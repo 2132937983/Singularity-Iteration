@@ -307,7 +307,7 @@ public final class CaptureDirector {
     }
 
     /** Waits (up to maxTicks) until the condition holds, then runs nothing. */
-    private static void until(int maxTicks, BooleanSupplier condition) {
+    static void until(int maxTicks, BooleanSupplier condition) {
         STEPS.add(new Step(maxTicks, () -> { }, condition));
     }
 
@@ -328,7 +328,7 @@ public final class CaptureDirector {
         }));
     }
 
-    private static void shot(int delay, String name) {
+    static void shot(int delay, String name) {
         client(delay, () -> {
             Minecraft mc = Minecraft.getInstance();
             File target = new File(OUT, "screenshots/" + name + ".png");
@@ -7040,6 +7040,10 @@ public final class CaptureDirector {
 
     static {
         if (OUT != null && "loop_sounds".equals(System.getProperty("si.capture.scene"))) LoopSoundScene.run();
+    }
+
+    static {
+        if (OUT != null && "fx_lifetime".equals(System.getProperty("si.capture.scene"))) FxScene.run();
     }
 
     /** Scene "resin" (-Dsi.capture.scene=resin), 0.1.11.26: the resin collector in its four facings, close, and as an item. */

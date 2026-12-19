@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.CoreAttachmentModel;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_items_armors;
@@ -13,8 +14,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -65,7 +64,7 @@ import com.miophas.singularity_iteration.common.suit.SuitPalette;
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 public final class CoreAttachmentLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST};
-    private static final Map<LivingEntity, Motion> MOTION = new WeakHashMap<>();
+    private static final EntityState<Motion> MOTION = EntityState.kept();
 
     public CoreAttachmentLayer(RenderLayerParent<T, M> parent) {
         super(parent);
@@ -235,7 +234,7 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
     // ------------------------------------------------------------------ motion state per wearer
 
     private static Motion motion(LivingEntity entity, float partial) {
-        Motion m = MOTION.computeIfAbsent(entity, e -> new Motion());
+        Motion m = MOTION.getOrCreate(entity, () -> new Motion());
         m.update(entity);
         return m;
     }

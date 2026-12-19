@@ -27,7 +27,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  *
  * <p>A player who dies or comes back from the End gets a new entity. A {@link #perLife} value ends there (where the body was,
  * shots still to fire); a {@link #kept} one moves over (what was sent to the client, limits on packets). A change of dimension
- * keeps the player's entity and both kinds.
+ * keeps the player's entity and both kinds on the server; the client makes a new player there too.
  */
 public final class EntityState<T> {
     private static final List<EntityState<?>> ALL = new CopyOnWriteArrayList<>();
@@ -101,7 +101,7 @@ public final class EntityState<T> {
     public T remove(Entity entity) { return put(entity, null); }
 
     /** The {@link #kept} values of {@code from} go to {@code to}, the new entity of the same player. */
-    static void carryOver(Entity from, Entity to) {
+    public static void carryOver(Entity from, Entity to) {
         for (EntityState<?> state : ALL) if (state.kept) state.move(from, to);
     }
 

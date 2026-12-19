@@ -14,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.suit.WarpRules;
 import net.minecraft.world.entity.Entity;
@@ -33,8 +32,8 @@ public final class StarStreams {
     private StarStreams() {}
 
     @SubscribeEvent
-    static void render(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event) || FcsClientConfig.classicFlightFx()) return;
+    static void render(WorldFxEvent event) {
+        if (FcsClientConfig.classicFlightFx()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);

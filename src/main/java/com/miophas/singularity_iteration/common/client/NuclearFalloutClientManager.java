@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.runtime.radiation.FalloutVisualRange;
@@ -34,7 +35,6 @@ public class NuclearFalloutClientManager {
 
     // 当前玩家是否在辐射区域
     private static boolean inRadiationZone = false;
-    private static ClientLevel sampledLevel;
     // 距离最近的辐射方块的距离
     @SuppressWarnings("unused")
     private static double distanceToRadiation = Double.MAX_VALUE;
@@ -42,6 +42,10 @@ public class NuclearFalloutClientManager {
     private static float radiationIntensity = 0.0f;
     // 目标辐射强度（用于平滑过渡）
     private static float targetRadiationIntensity = 0.0f;
+
+    static {
+        ClientState.onLevelEnd(() -> { inRadiationZone = false; distanceToRadiation = Double.MAX_VALUE; radiationIntensity = targetRadiationIntensity = 0; });
+    }
 
     /**
      * 客户端tick事件 - 检测玩家是否在辐射区域
@@ -51,10 +55,6 @@ public class NuclearFalloutClientManager {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
 
-        if(level!=sampledLevel){
-            sampledLevel=level;inRadiationZone=false;distanceToRadiation=Double.MAX_VALUE;
-            radiationIntensity=targetRadiationIntensity=0;
-        }
         if(level==null||minecraft.player==null){
             inRadiationZone=false;radiationIntensity=targetRadiationIntensity=0;return;
         }

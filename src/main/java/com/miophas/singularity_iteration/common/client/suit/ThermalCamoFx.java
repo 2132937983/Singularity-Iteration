@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -41,7 +42,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -72,14 +72,16 @@ public final class ThermalCamoFx {
     static final int SPOTTED_TICKS = 12;
 
     /** Per wearer: how far the seams have cooled (0..1) and the tier. */
-    private static final Int2FloatOpenHashMap COOL = new Int2FloatOpenHashMap();
-    private static final Int2IntOpenHashMap TIER = new Int2IntOpenHashMap();
+    private static final Int2FloatOpenHashMap COOL = ClientState.perLevel(new Int2FloatOpenHashMap());
+    private static final Int2IntOpenHashMap TIER = ClientState.perLevel(new Int2IntOpenHashMap());
     /** Own view: hostiles that have not noticed the wearer (id -> game time of the last scan naming them), spotted ones. */
-    private static final Int2LongOpenHashMap UNAWARE = new Int2LongOpenHashMap(), SPOTTED = new Int2LongOpenHashMap();
+    private static final Int2LongOpenHashMap UNAWARE = ClientState.perLevel(new Int2LongOpenHashMap()), SPOTTED = ClientState.perLevel(new Int2LongOpenHashMap());
     private static float longest, ringRadius, prevRadius, ringAlpha;
     private static int scanTier;
     private static long scanAt = Long.MIN_VALUE, spottedAt = Long.MIN_VALUE;
-    private static ClientLevel of;
+    static {
+        ClientState.onLevelEnd(() -> { scanAt = Long.MIN_VALUE; });
+    }
 
     public static void scan(NanoPackets.Fx fx) {
         Minecraft mc = Minecraft.getInstance();
@@ -143,7 +145,6 @@ public final class ThermalCamoFx {
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level != of) { COOL.clear(); TIER.clear(); UNAWARE.clear(); SPOTTED.clear(); of = level; scanAt = Long.MIN_VALUE; }
         if (level == null || mc.isPaused()) return;
         long now = level.getGameTime();
         boolean fx = PassiveModuleFx.strength() > 0;
@@ -182,13 +183,12 @@ public final class ThermalCamoFx {
     // ---- the world pass: the ring, the eyes, the "!"
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         LocalPlayer self = mc.player;
         float k = PassiveModuleFx.strength();
-        if (level == null || level != of || self == null || k <= 0) return;
+        if (level == null || self == null || k <= 0) return;
         if (ringAlpha <= 0 && UNAWARE.isEmpty() && SPOTTED.isEmpty()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double time = level.getGameTime() + partial;

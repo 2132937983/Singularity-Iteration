@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -36,7 +35,7 @@ public final class SuitGimmicks {
         float vent, ventO, shoulder, shoulderO;
     }
 
-    private static final Map<LivingEntity, State> STATES = new WeakHashMap<>();
+    private static final EntityState<State> STATES = EntityState.kept();
 
     static boolean quantumChest(LivingEntity e) {
         ItemStack chest = e.getItemBySlot(EquipmentSlot.CHEST);

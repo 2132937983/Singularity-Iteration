@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.legacy.flight;
 
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.client.suit.NozzleDraw;
 
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.suit.QuantumNozzles;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -13,14 +13,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.resources.PlayerSkin;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
@@ -86,7 +78,7 @@ public final class LegacyManeuverJets {
             phase(pose, buffers, player, model, output, partial);
             return;
         }
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         float time = ManeuverModeClient.visualTime(player);
         // 0.1.10.2: full burn (throttle above 0.72) lengthens the plume and lights the shock diamonds
         float thr = ManeuverModeClient.throttleOf(player, partial);
@@ -137,10 +129,10 @@ public final class LegacyManeuverJets {
         model.body.translateAndRotate(pose);
         org.joml.Vector3f chest = pose.last().pose().transformPosition(0, 0.45F, 0, new org.joml.Vector3f());
         pose.popPose();
-        PhaseFx.underlay(buffers.getBuffer(SiRenderTypes.FLAT),
+        PhaseFx.underlay(SiFxBuffers.flat(buffers),
             new Vec3(chest.x, chest.y, chest.z), 1.1F, 1F);
-        if (buffers instanceof MultiBufferSource.BufferSource bs) bs.endBatch(SiRenderTypes.FLAT);
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+        if (buffers instanceof MultiBufferSource.BufferSource bs) SiFxBuffers.endFlat(bs);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
         float[] outs = ManeuverModeClient.nozzleOutput(player, nozzles, partial);   // 0.1.11.67 (R1): the reaction control
         float kick = ManeuverModeClient.boostKick(player);

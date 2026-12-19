@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc;
 import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
@@ -266,7 +267,7 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<MinerBlockEnti
     }
 
     /** The quads of each part, collected once after a resource reload. */
-    private static final Map<BakedModel, BakedQuad[]> QUADS = new IdentityHashMap<>();
+    private static final Map<BakedModel, BakedQuad[]> QUADS = ClientState.perReload(new IdentityHashMap<>());
 
     private static void draw(String part, PoseStack pose, VertexConsumer buffer, int light) { draw(MODELS.get(part), pose, buffer, 1F, 1F, 1F, light); }
 
@@ -296,9 +297,6 @@ public class MinerRigRenderer extends mio_icif_MinerRangeRenderer<MinerBlockEnti
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
     public static final class Registration {
         private Registration() {}
-
-        @SubscribeEvent
-        static void onBake(ModelEvent.BakingCompleted event) { QUADS.clear(); }
 
         @SubscribeEvent
         static void registerModels(ModelEvent.RegisterAdditional event) { MODELS.values().forEach(event::register); }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanDeployFxPacket;
 import com.miophas.singularity_iteration.common.armory.WingmanDeployRules;
@@ -9,7 +11,6 @@ import com.miophas.singularity_iteration.common.armory.WingmanMode;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -19,7 +20,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -34,7 +34,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
@@ -62,14 +61,13 @@ public final class WingmanDeployFx {
     private record BodyScan(int entityId, float startTime, float[] accent, boolean living) {}
     private record PendingAirBrake(int entityId, float startTime, float[] accent, boolean living) {}
 
-    private static final List<QuantumGate> GATES = new ArrayList<>();
-    private static final List<Shockwave> SHOCKS = new ArrayList<>();
-    private static final List<BodyScan> SCANS = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<PendingAirBrake> PENDING_BRAKES = new Int2ObjectOpenHashMap<>();
-    private static final Map<BlockPos, Float> HATCH_PULSES = new HashMap<>();
-    private static final Map<BlockPos, Float> RETURN_HATCHES = new HashMap<>();
-    private static final IntOpenHashSet RECALL_GATED = new IntOpenHashSet();
-    private static ClientLevel lastLevel;
+    private static final List<QuantumGate> GATES = ClientState.perLevel(new ArrayList<>());
+    private static final List<Shockwave> SHOCKS = ClientState.perLevel(new ArrayList<>());
+    private static final List<BodyScan> SCANS = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<PendingAirBrake> PENDING_BRAKES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    private static final Map<BlockPos, Float> HATCH_PULSES = ClientState.perLevel(new HashMap<>());
+    private static final Map<BlockPos, Float> RETURN_HATCHES = ClientState.perLevel(new HashMap<>());
+    private static final IntOpenHashSet RECALL_GATED = ClientState.perLevel(new IntOpenHashSet());
 
     /** Called on the client main thread when {@link WingmanDeployFxPacket} arrives. */
     public static void onPacket(WingmanDeployFxPacket p) {
@@ -115,10 +113,6 @@ public final class WingmanDeployFx {
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != lastLevel) {
-            clear();
-            lastLevel = mc.level;
-        }
         if (mc.level == null || mc.player == null || !FcsClientConfig.armoryFx()) return;
         float now = mc.level.getGameTime();
 
@@ -170,7 +164,7 @@ public final class WingmanDeployFx {
     private record Found(BlockPos armory, long at) {}
 
     private static final int ARMORY_LOOK = 5;
-    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<Found> FOUND = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<Found> FOUND = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>());
 
     private static BlockPos nearbyArmory(ClientLevel level, WingmanEntity w, long now) {
         Found found = FOUND.get(w.getId());
@@ -205,8 +199,7 @@ public final class WingmanDeployFx {
     }
 
     @SubscribeEvent
-    static void render(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void render(WorldFxEvent event) {
         if (GATES.isEmpty() && SHOCKS.isEmpty() && SCANS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !FcsClientConfig.armoryFx()) return;
@@ -421,16 +414,5 @@ public final class WingmanDeployFx {
 
     private static void put(VertexConsumer vc, Matrix4f m, Vec3 p, float r, float g, float b, float a) {
         vc.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, Math.max(0F, Math.min(1F, a)));
-    }
-
-    static void clear() {
-        FOUND.clear();
-        GATES.clear();
-        SHOCKS.clear();
-        SCANS.clear();
-        PENDING_BRAKES.clear();
-        HATCH_PULSES.clear();
-        RETURN_HATCHES.clear();
-        RECALL_GATED.clear();
     }
 }

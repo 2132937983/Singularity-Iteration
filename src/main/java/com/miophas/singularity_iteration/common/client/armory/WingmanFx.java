@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
@@ -18,7 +20,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.armory.SlashBladeCombat;
@@ -36,9 +37,7 @@ import com.miophas.singularity_iteration.common.suit.ManeuverMode;
 import com.miophas.singularity_iteration.common.suit.PhaseRules;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.Level;
 
 /**
  * Wingman effects (0.1.9.1), drawn after the particles with additive light.
@@ -70,21 +69,22 @@ public final class WingmanFx {
         int seen;
     }
 
-    private static final Int2ObjectOpenHashMap<State> STATES = new Int2ObjectOpenHashMap<>();
-    @org.jetbrains.annotations.Nullable private static ClientLevel lastLevel;
+    private static final Int2ObjectOpenHashMap<State> STATES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
-    private static final List<WingmanEntity> NEAR = new ArrayList<>();
-    private static Level nearIn;
+    private static final List<WingmanEntity> NEAR = ClientState.perLevel(new ArrayList<>());
     private static long nearAt = Long.MIN_VALUE;
 
-    /** 0.1.11.298: the Wingmen within 96 blocks of the player, found once a tick for this and {@link WingmanDeployFx}. */
-    /** 0.1.11.317 (T10): the targets that got a marker this frame. */
-    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet MARKED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    static {
+        ClientState.onLevelEnd(() -> { nearAt = Long.MIN_VALUE; });
+    }
 
+    /** 0.1.11.317 (T10): the targets that got a marker this frame. */
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet MARKED = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.IntOpenHashSet());
+
+    /** 0.1.11.298: the Wingmen within 96 blocks of the player, found once a tick for this and {@link WingmanDeployFx}. */
     public static List<WingmanEntity> near(Minecraft mc) {
         long now = mc.level.getGameTime();
-        if (mc.level != nearIn || now != nearAt) {
-            nearIn = mc.level;
+        if (now != nearAt) {
             nearAt = now;
             NEAR.clear();
             NEAR.addAll(mc.level.getEntitiesOfClass(WingmanEntity.class, mc.player.getBoundingBox().inflate(96)));
@@ -95,11 +95,7 @@ public final class WingmanFx {
 
     /** Client tick: reads the synced counters, starts effects, spawns the particle parts. */
     public static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null || mc.level != lastLevel) {   // 0.1.11.307 (audit S13): ids of the old level
-            STATES.clear();
-            lastLevel = mc.level;
-            if (mc.level == null || mc.player == null) return;
-        }
+        if (mc.level == null || mc.player == null) return;
         ticks++;
         if (!FcsClientConfig.wingmanFx()) return;
         for (WingmanEntity w : near(mc)) {
@@ -155,8 +151,8 @@ public final class WingmanFx {
         };
     }
 
-    /** Render pass (AFTER_PARTICLES). */
-    public static void render(RenderLevelStageEvent event) {
+    /** The world pass. */
+    public static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || STATES.isEmpty() || !FcsClientConfig.wingmanFx()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);

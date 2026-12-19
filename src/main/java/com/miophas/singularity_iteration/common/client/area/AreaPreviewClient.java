@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.area;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.area.WorkArea;
 import com.miophas.singularity_iteration.common.client.render.MinerRangeFx;
@@ -59,8 +60,7 @@ public final class AreaPreviewClient {
     private static final int PARTICLE_PERIOD = 10;
 
     private record Shown(List<WorkArea> areas, long until) { }
-    private static final Map<BlockPos, Shown> SHOWN = new HashMap<>();
-    private static ClientLevel boundLevel;
+    private static final Map<BlockPos, Shown> SHOWN = ClientState.perLevel(new HashMap<>());
 
     // last machine the local player right-clicked (decides which GUIs get the button)
     private static BlockPos lastClicked;
@@ -70,7 +70,6 @@ public final class AreaPreviewClient {
     public static void accept(AreaPreviewPacket packet) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        bind(level);
         if (packet.entries().isEmpty() && packet.ticks() == 0) {
             SHOWN.clear();
             return;
@@ -86,18 +85,10 @@ public final class AreaPreviewClient {
         return SHOWN.containsKey(pos);
     }
 
-    private static void bind(ClientLevel level) {
-        if (boundLevel != level) {
-            SHOWN.clear();
-            boundLevel = level;
-        }
-    }
-
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) { SHOWN.clear(); boundLevel = null; return; }
-        bind(level);
+        if (level == null) return;
         if (SHOWN.isEmpty()) return;
         long now = level.getGameTime();
         SHOWN.values().removeIf(s -> s.until <= now);
@@ -130,7 +121,7 @@ public final class AreaPreviewClient {
     static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || SHOWN.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.level != boundLevel) return;
+        if (mc.level == null) return;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();

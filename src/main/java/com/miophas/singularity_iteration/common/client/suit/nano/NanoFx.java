@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.suit.nano.NanoBursts;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -112,42 +114,24 @@ public final class NanoFx {
     private record Queued(Player player, float partial, Matrix4f pose, Matrix3f normal, int light, float grid, float refract, boolean hideBody,
                           float mesh, boolean quantum) { }
 
-    private static final List<Ghost> GHOSTS = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<Dash> DASHES = new Int2ObjectOpenHashMap<>();
-    private static final List<Dash> TRAILS = new ArrayList<>();
-    private static final List<Emp> EMPS = new ArrayList<>();
-    private static final Int2IntOpenHashMap STUNNED = new Int2IntOpenHashMap();
-    private static final Int2ObjectOpenHashMap<Camo> CAMO = new Int2ObjectOpenHashMap<>();
-    private static final Int2IntOpenHashMap VENTS = new Int2IntOpenHashMap();
-    private static final List<Queued> QUEUE = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<Mesh> MESH = new Int2ObjectOpenHashMap<>();
-    private static final List<MeshHit> MESH_HITS = new ArrayList<>();
+    private static final List<Ghost> GHOSTS = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<Dash> DASHES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    private static final List<Dash> TRAILS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Emp> EMPS = ClientState.perLevel(new ArrayList<>());
+    private static final Int2IntOpenHashMap STUNNED = ClientState.perSession(new Int2IntOpenHashMap());
+    private static final Int2ObjectOpenHashMap<Camo> CAMO = ClientState.perSession(new Int2ObjectOpenHashMap<>());
+    private static final Int2IntOpenHashMap VENTS = ClientState.perSession(new Int2IntOpenHashMap());
+    private static final List<Queued> QUEUE = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<Mesh> MESH = ClientState.perSession(new Int2ObjectOpenHashMap<>());
+    private static final List<MeshHit> MESH_HITS = ClientState.perLevel(new ArrayList<>());
     /** Recon glow of the local player: entity id -> last tick of the glow. */
-    private static final Int2IntOpenHashMap RECON = new Int2IntOpenHashMap();
-    private static final List<Ping> PINGS = new ArrayList<>();
-    private static final List<Cloud> CLOUDS = new ArrayList<>();
-    private static final List<Rebound> REBOUNDS = new ArrayList<>();
+    private static final Int2IntOpenHashMap RECON = ClientState.perSession(new Int2IntOpenHashMap());
+    private static final List<Ping> PINGS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Cloud> CLOUDS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Rebound> REBOUNDS = ClientState.perLevel(new ArrayList<>());
     /** True while this class draws an entity itself (guards the render events). */
     private static boolean drawing;
     private static int now;
-
-    static void clear() {
-        GHOSTS.clear();
-        DASHES.clear();
-        TRAILS.clear();
-        EMPS.clear();
-        STUNNED.clear();
-        CAMO.clear();
-        VENTS.clear();
-        QUEUE.clear();
-        MESH.clear();
-        MESH_HITS.clear();
-        RECON.clear();
-        PINGS.clear();
-        CLOUDS.clear();
-        REBOUNDS.clear();
-        ThrusterFx.clear();
-    }
 
     static float fx() {
         return NanoClient.NanoFxIntensity.get();
@@ -548,8 +532,6 @@ public final class NanoFx {
             QUEUE.clear();
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             refractionPass(event, mc);
-        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            glowPass(event, mc);
         }
     }
 
@@ -638,7 +620,9 @@ public final class NanoFx {
     }
 
     /** Afterimages, speed smears, EMP waves and arcs: additive glow after the particles. */
-    private static void glowPass(RenderLevelStageEvent event, Minecraft mc) {
+    @SubscribeEvent
+    static void glowPass(WorldFxEvent event) {
+        Minecraft mc = Minecraft.getInstance();
         if (GHOSTS.isEmpty() && TRAILS.isEmpty() && EMPS.isEmpty() && STUNNED.isEmpty() && MESH_HITS.isEmpty() && PINGS.isEmpty()
             && REBOUNDS.isEmpty() && !QuantumActionFx.glowActive() && !ThrusterFx.glowActive()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -676,7 +660,7 @@ public final class NanoFx {
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = pose.last().pose();
-        VertexConsumer glow = buffers.getBuffer(SiRenderTypes.ENERGY_BEAM);
+        VertexConsumer glow = SiFxBuffers.beam(buffers);
         for (Dash d : TRAILS) dashGlow(glow, m, d, cam, partial, drop(mc, d.entity));
         for (Emp e : EMPS) empGlow(glow, m, e, cam, partial, mc);
         stunCrackle(glow, m, cam, partial, mc);
@@ -691,7 +675,7 @@ public final class NanoFx {
         }
         QuantumActionFx.glow(glow, m, cam, partial, mc, event);       // 0.1.10.0 quantum actions
         ThrusterFx.glow(glow, m, cam, partial);                         // 0.1.10.2 landing light ring
-        buffers.endBatch(SiRenderTypes.ENERGY_BEAM);
+        SiFxBuffers.endBeam(buffers);
         pose.popPose();
     }
 

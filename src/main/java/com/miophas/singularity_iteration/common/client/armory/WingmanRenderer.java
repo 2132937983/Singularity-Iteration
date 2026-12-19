@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.armory.WingmanPoise;
 
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
@@ -10,7 +11,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
@@ -18,14 +18,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
 import com.miophas.singularity_iteration.common.client.suit.CoreAttachmentLayer;
 import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.miophas.singularity_iteration.common.client.suit.SuitRippleLayer;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.AxeItem;
@@ -135,9 +132,9 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         /** 0.1.11.323 (escort B2): the ready hover's arms (x forward, z out) and legs (one forward, one back), and the brake kick, radians. */
         static final float READY_ARM_X = -0.25F, READY_ARM_Z = 0.18F, READY_LEG_FRONT = -0.30F, READY_LEG_BACK = 0.12F, BRAKE_KICK = 0.5F;
         /** Smoothed arm pose per Wingman (6 angles and the time), see {@link WingmanPose#smooth}. */
-        private final Map<WingmanEntity, float[]> poses = new WeakHashMap<>();
+        private static final EntityState<float[]> poses = EntityState.perLife();
         /** Client-side melee combo tracker per Wingman: [0] = last attackTime, [1] = combo step (0..2). */
-        private static final Map<WingmanEntity, float[]> COMBOS = new WeakHashMap<>();
+        private static final EntityState<float[]> COMBOS = EntityState.perLife();
 
         /** Returns the active melee combo step (0 = forehand, 1 = backhand, 2 = heavy cleave) for {@code entity}. */
         public static int comboOf(WingmanEntity entity) {
@@ -146,7 +143,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         }
 
         private static int updateCombo(WingmanEntity entity, float attack) {
-            float[] c = COMBOS.computeIfAbsent(entity, e -> new float[]{-1F, 0F});
+            float[] c = COMBOS.getOrCreate(entity, () -> new float[]{-1F, 0F});
             if (attack > 0.01F && (c[0] <= 0.01F || attack < c[0] - 0.35F)) {
                 c[1] = (c[1] + 1F) % 3F;
             }
@@ -194,7 +191,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             // 0.1.11.324 (escort C3): on foot or landed out of a fight a weapon is carried at the low ready
             boolean low = WingmanPose.lowReady(hold) && (foot || entity.landed());
             if (low) WingmanPose.lowReady(pose, hold, leftHanded, 1 - combat);
-            WingmanPose.smooth(poses.computeIfAbsent(entity, e -> new float[7]), pose, age);
+            WingmanPose.smooth(poses.getOrCreate(entity, () -> new float[7]), pose, age);
             WingmanPose.proneArms(pose, entity.proneBlend(partial), combat);   // 0.1.11.51 (F2): arms along the body at speed
             float twist = 0;
             float shotAge = entity.shotAge(partial);
@@ -303,7 +300,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         }
 
         /** Per Wingman: the last keyframe pose of the six parts (6 values each), their fade weights, the age of the last frame. */
-        private final Map<WingmanEntity, float[]> fades = new WeakHashMap<>();
+        private static final EntityState<float[]> fades = EntityState.perLife();
         private static final int PARTS = 6, LAST = PARTS * 6, MIX = LAST, AGE = MIX + PARTS;
 
         private static float[] read(ModelPart[] parts) {
@@ -318,7 +315,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
 
         /** 0.1.11.324 (C4): blends each part between {@code code} and its keyframe pose (this frame's, or the last one). */
         private void fade(WingmanEntity entity, ModelPart[] parts, float[] code, boolean upper, boolean legs, float age) {
-            float[] f = fades.computeIfAbsent(entity, e -> { float[] n = new float[AGE + 1]; n[AGE] = Float.NaN; return n; });
+            float[] f = fades.getOrCreate(entity, () -> { float[] n = new float[AGE + 1]; n[AGE] = Float.NaN; return n; });
             float dt = Float.isNaN(f[AGE]) ? 0 : age - f[AGE];
             f[AGE] = age;
             for (int i = 0; i < PARTS; i++) {

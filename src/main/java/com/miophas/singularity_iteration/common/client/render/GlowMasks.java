@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.InputStream;
@@ -34,8 +35,12 @@ public final class GlowMasks {
     // A moving quantum wearer and a stowed wearer can share the same texture in one frame.
     private static final Map<String, IdentityHashMap<Map<String, float[][]>, Mask>> CACHE = new HashMap<>();
 
+    static {
+        ClientState.onReload(GlowMasks::invalidate);
+    }
+
     /** Called by the client reload listener with the baked models. */
-    public static synchronized void invalidate() {
+    private static synchronized void invalidate() {
         CACHE.clear();
     }
 

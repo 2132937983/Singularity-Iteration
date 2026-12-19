@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -25,7 +26,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -68,16 +68,9 @@ public final class SmartGuidanceFx {
     private record Puff(Vec3 at, Vec3 side, long born) { }
     private record Hit(int entity, Vec3 at, int tier, long born) { }
 
-    private static final Int2ObjectOpenHashMap<Shot> SHOTS = new Int2ObjectOpenHashMap<>();
-    private static final List<Puff> PUFFS = new ArrayList<>();
-    private static final List<Hit> HITS = new ArrayList<>();
-    private static ClientLevel of;
-
-    private static boolean level(ClientLevel level) {
-        if (level == null) return false;
-        if (level != of) { SHOTS.clear(); PUFFS.clear(); HITS.clear(); of = level; }
-        return true;
-    }
+    private static final Int2ObjectOpenHashMap<Shot> SHOTS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    private static final List<Puff> PUFFS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Hit> HITS = ClientState.perLevel(new ArrayList<>());
 
     static float strength() {
         return FcsClientConfig.quantumFx();
@@ -86,7 +79,7 @@ public final class SmartGuidanceFx {
     /** {@code FX_GUIDED}: the projectile {@code fx.entityId()} is a guided shot. */
     public static void marked(NanoPackets.Fx fx) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (!level(level)) return;
+        if (level == null) return;
         if (SHOTS.size() > 256) SHOTS.clear();
         SHOTS.put(fx.entityId(), new Shot((int) fx.b(), (int) fx.a(), level.getGameTime()));
         // a short chirp: a high bit note over a faint launch hiss
@@ -97,7 +90,7 @@ public final class SmartGuidanceFx {
     /** {@code FX_GUIDE_HIT}: the own guided shot hit {@code fx.entityId()}. */
     public static void hit(NanoPackets.Fx fx) {
         Minecraft mc = Minecraft.getInstance();
-        if (!level(mc.level)) return;
+        if (mc.level == null) return;
         if (HITS.size() > 32) HITS.remove(0);
         HITS.add(new Hit(fx.entityId(), new Vec3(fx.x(), fx.y(), fx.z()), (int) fx.a(), mc.level.getGameTime()));
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), 1.75F, 0.3F));
@@ -106,7 +99,7 @@ public final class SmartGuidanceFx {
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || level != of) return;
+        if (level == null) return;
         long now = level.getGameTime();
         for (Iterator<Int2ObjectMap.Entry<Shot>> it = SHOTS.int2ObjectEntrySet().iterator(); it.hasNext(); ) {
             var en = it.next();
@@ -154,12 +147,11 @@ public final class SmartGuidanceFx {
     }
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         float k = strength();
-        if (level == null || level != of || k <= 0 || (SHOTS.isEmpty() && PUFFS.isEmpty() && HITS.isEmpty())) return;
+        if (level == null || k <= 0 || (SHOTS.isEmpty() && PUFFS.isEmpty() && HITS.isEmpty())) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double time = level.getGameTime() + partial;
         Vec3 cam = event.getCamera().getPosition();

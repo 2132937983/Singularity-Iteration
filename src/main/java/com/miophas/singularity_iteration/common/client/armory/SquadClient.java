@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
@@ -43,7 +44,11 @@ public final class SquadClient {
         if (!WingmanCommandPackets.ALL.equals(selected) && unit(selected) == null) selected = WingmanCommandPackets.ALL;
     }
 
-    static void clear() {
+    static {
+        ClientState.onSessionEnd(SquadClient::clear);
+    }
+
+    private static void clear() {
         squad = null;
         selected = WingmanCommandPackets.ALL;
     }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
@@ -26,7 +27,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -106,6 +106,10 @@ public final class CommandWheelClient {
 
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
     public static final class GameEvents {
+        static {
+            ClientState.onSessionEnd(() -> { waitRelease = false; holdTicks = 0; });
+        }
+
         @SubscribeEvent
         static void tick(ClientTickEvent.Post event) {
             SquadClient.ticks++;
@@ -145,16 +149,6 @@ public final class CommandWheelClient {
         @SubscribeEvent
         static void hideHud(RenderGuiEvent.Pre event) {
             if (Minecraft.getInstance().screen instanceof CommandWheelScreen) event.setCanceled(true);
-        }
-
-        @SubscribeEvent
-        static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-            SquadClient.clear();
-            CommandFx.clear();
-            HoloTable.close(true);
-            ArmoryToastOverlay.clear();   // 0.1.11.40 (U-9)
-            waitRelease = false;
-            holdTicks = 0;
         }
     }
 

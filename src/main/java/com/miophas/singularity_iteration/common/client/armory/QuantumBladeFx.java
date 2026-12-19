@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
@@ -119,9 +120,9 @@ final class QuantumBladeFx {
     private record Burst(int user, float start, long seed, List<Real> cuts, List<Vec3> hit, Fringes fringes) {}
     private record Echo(Vec3 pos, float start, float life) {}
 
-    private static final List<Cast> CASTS = new ArrayList<>();
-    private static final List<Burst> BURSTS = new ArrayList<>();
-    private static final List<Echo> ECHOES = new ArrayList<>();
+    private static final List<Cast> CASTS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Burst> BURSTS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Echo> ECHOES = ClientState.perLevel(new ArrayList<>());
     private static final DynamicTexture[] PICTURES = new DynamicTexture[SLOTS];
 
     static void accept(BladeFxPacket p, float now) {
@@ -332,12 +333,6 @@ final class QuantumBladeFx {
 
     static boolean isEmpty() {
         return CASTS.isEmpty() && BURSTS.isEmpty() && ECHOES.isEmpty();
-    }
-
-    static void clear() {
-        CASTS.clear();
-        BURSTS.clear();
-        ECHOES.clear();
     }
 
     static void prune(int ticks) {

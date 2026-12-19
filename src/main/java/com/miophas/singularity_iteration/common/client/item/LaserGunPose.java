@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.item;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.HumanoidModel;
@@ -35,7 +34,7 @@ public final class LaserGunPose implements IClientItemExtensions {
         true, (IArmPoseTransformer) LaserGunPose::transform);
 
     private static final int HOLD_AIM = 30, LOWER = 10;
-    private static final Map<LivingEntity, Long> LAST_SHOT = new WeakHashMap<>();
+    private static final EntityState<Long> LAST_SHOT = EntityState.perLife();
 
     public static final LaserGunPose INSTANCE = new LaserGunPose();
 

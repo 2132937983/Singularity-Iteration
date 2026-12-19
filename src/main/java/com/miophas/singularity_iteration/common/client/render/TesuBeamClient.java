@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayBlock;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessBeams;
@@ -8,7 +9,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -19,8 +19,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * 0.1.11.188: the TESU wireless field's streams to the machines it fills: a wireless output port or a relay that the server
@@ -37,8 +35,7 @@ public final class TesuBeamClient {
 
     private record Beam(boolean relay, long[] targets, long until) {}
 
-    private static final Map<BlockPos, Beam> BEAMS = new HashMap<>();
-    @Nullable private static ClientLevel lastLevel;
+    private static final Map<BlockPos, Beam> BEAMS = ClientState.perLevel(new HashMap<>());
     private static long ticks;
 
     static void accept(TesuWirelessBeams.Packet p) {
@@ -56,14 +53,12 @@ public final class TesuBeamClient {
         @SubscribeEvent
         static void tick(ClientTickEvent.Post event) {
             ticks++;
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.level != lastLevel) { BEAMS.clear(); lastLevel = mc.level; }
             if (!BEAMS.isEmpty()) BEAMS.values().removeIf(b -> b.until < ticks);
         }
 
         @SubscribeEvent
-        static void render(RenderLevelStageEvent event) {
-            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || BEAMS.isEmpty()) return;
+        static void render(WorldFxEvent event) {
+            if (BEAMS.isEmpty()) return;
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null) return;
             Vec3 cam = event.getCamera().getPosition();
@@ -84,7 +79,7 @@ public final class TesuBeamClient {
                 }
                 pose.popPose();
             }
-            buffers.endBatch(RenderType.debugQuads());
+            SiFxBuffers.endPlain(buffers, RenderType.debugQuads(), false);
         }
     }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.fcs.ProjectileWarning;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,21 +51,20 @@ public final class ProjectileWatch {
     }
 
     private static List<Alert> alerts = List.of();
-    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet warnedHits = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet warnedHits = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.IntOpenHashSet());
     private static int beepCooldown;
 
     /** The warnings of the last tick, soonest first. */
     public static List<Alert> alerts() { return alerts; }
 
-    public static void clear() {
-        alerts = List.of();
-        warnedHits.clear();
+    static {
+        ClientState.onLevelEnd(() -> { alerts = List.of(); });
     }
 
     /** One client tick ({@code on}: the Threat Sensor is active on the HUD). */
     public static void tick(Minecraft mc, ClientLevel level, LocalPlayer player, boolean on) {
         if (beepCooldown > 0) beepCooldown--;
-        if (!on) { if (!alerts.isEmpty()) clear(); return; }
+        if (!on) { alerts = List.of(); warnedHits.clear(); return; }
         List<Alert> out = new ArrayList<>();
         Vec3 own = player.getDeltaMovement();
         double[] feet = {player.getX(), player.getY(), player.getZ()};

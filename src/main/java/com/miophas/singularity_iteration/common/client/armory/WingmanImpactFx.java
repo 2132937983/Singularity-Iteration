@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanImpact;
@@ -24,12 +26,10 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import com.miophas.singularity_iteration.common.armory.WingmanTension;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.Arrays;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 
 /**
@@ -54,14 +54,13 @@ public final class WingmanImpactFx {
 
     private record Shake(float start, float length, Vec3 dir, float amplitude) { }
 
-    private static final List<Flash> FLASHES = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<Shake> SHAKES = new Int2ObjectOpenHashMap<>();
+    private static final List<Flash> FLASHES = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<Shake> SHAKES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** 0.1.11.303: staggered mobs, the tick their stagger began and its length. */
-    private static final Int2ObjectOpenHashMap<float[]> STAGGERS = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<float[]> STAGGERS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** 0.1.11.318 (T1): finisher targets gathering (by target: the tick it began, its length), and the Wingmen whose blade glows. */
-    private static final Int2ObjectOpenHashMap<float[]> GATHERS = new Int2ObjectOpenHashMap<>();
-    private static final Int2ObjectOpenHashMap<float[]> GLINTS = new Int2ObjectOpenHashMap<>();
-    @org.jetbrains.annotations.Nullable private static ClientLevel lastLevel;
+    private static final Int2ObjectOpenHashMap<float[]> GATHERS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    private static final Int2ObjectOpenHashMap<float[]> GLINTS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     private static int ticks, lastShotTone = -100, lastComboTone = -100, lastKillTone = -100, killStreak;
     /** 0.1.11.309 (audit U8): ticks between two kill tones; kills closer than the streak gap are a streak; its pitch steps. */
     static final int KILL_TONE_GAP = 3, KILL_STREAK_GAP = 40, KILL_STREAK_STEPS = 6;
@@ -209,12 +208,9 @@ public final class WingmanImpactFx {
     }
 
     public static void tick(Minecraft mc) {
-        // 0.1.11.307 (audit S13): a new level (portal, respawn) reuses entity ids: drop what was keyed by the old ones
-        if (mc.level == null || mc.level != lastLevel) {
-            FLASHES.clear(); SHAKES.clear(); STAGGERS.clear(); GATHERS.clear(); GLINTS.clear();
-            lastLevel = mc.level;
+        if (mc.level == null) {
             WingmanHeat.tick(mc);
-            if (mc.level == null) return;
+            return;
         }
         ticks++;
         WingmanHeat.tick(mc);   // 0.1.11.318 (T6)
@@ -253,7 +249,7 @@ public final class WingmanImpactFx {
     // ---- light
 
     /** Render pass (after the particles, with {@link WingmanFx}). */
-    public static void render(RenderLevelStageEvent event) {
+    public static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !FcsClientConfig.wingmanFx()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);

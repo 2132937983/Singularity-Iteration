@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 public final class WingmanEngineSound extends AbstractTickableSoundInstance {
     /** Blocks within which a Wingman's engine plays. */
     static final double RANGE = 48;
-    private static final Int2ObjectOpenHashMap<WingmanEngineSound> PLAYING = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<WingmanEngineSound> PLAYING = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     private final WingmanEntity wingman;
     private float level;

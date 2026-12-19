@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -19,7 +20,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import java.util.Random;
 
@@ -37,14 +37,12 @@ public final class HoloViewFx {
     static final int GROW = 5, FOLD = 4, STALE = 60;
 
     private static final class View { long on, off = -1, seen; }
-    private static final Int2ObjectOpenHashMap<View> VIEWS = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel of;
+    private static final Int2ObjectOpenHashMap<View> VIEWS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** Packet entry. */
     public static void accept(NanoPackets.Fx fx) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        if (mc.level != of) { VIEWS.clear(); of = mc.level; }
         long now = mc.level.getGameTime();
         View v = VIEWS.get(fx.entityId());
         if (fx.a() > 0.5F) {
@@ -60,12 +58,12 @@ public final class HoloViewFx {
     }
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event) || VIEWS.isEmpty()) return;
+    static void onRenderLevel(WorldFxEvent event) {
+        if (VIEWS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         float k = FcsClientConfig.quantumFx();
-        if (level == null || level != of) { VIEWS.clear(); return; }
+        if (level == null) return;
         long now = level.getGameTime();
         VIEWS.int2ObjectEntrySet().removeIf(e -> {
             View v = e.getValue();

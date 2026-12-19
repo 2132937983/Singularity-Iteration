@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.builder.BuilderPlanPackets;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -48,7 +49,6 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.builder.Blueprint;
 import net.minecraft.network.chat.Component;
 
@@ -98,9 +98,8 @@ public final class BuilderGhosts {
     /** 0.1.11.187: what a block of a plan costs this client (positions, states, the index, the sections). */
     static final long BYTES_PER_BLOCK = 96;
 
-    private static final Map<BlockPos, Ghost> GHOSTS = new HashMap<>();
-    private static final Map<BlockPos, Long> ASKED = new HashMap<>();
-    @Nullable private static ClientLevel lastLevel;
+    private static final Map<BlockPos, Ghost> GHOSTS = ClientState.perLevel(new HashMap<>(), Ghost::free);
+    private static final Map<BlockPos, Long> ASKED = ClientState.perLevel(new HashMap<>());
     private static long ticks;
 
     /**
@@ -249,7 +248,6 @@ public final class BuilderGhosts {
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
         ticks++;
-        if (mc.level != lastLevel) { clear(); lastLevel = mc.level; }
         if (mc.level == null || GHOSTS.isEmpty()) return;
         // forget the builders not drawn for a while (out of range, gone, area hidden)
         for (Iterator<Ghost> it = GHOSTS.values().iterator(); it.hasNext(); ) {
@@ -284,12 +282,6 @@ public final class BuilderGhosts {
             }
             if (budget <= 0) break;
         }
-    }
-
-    public static void clear() {
-        for (Ghost g : GHOSTS.values()) g.free();
-        GHOSTS.clear();
-        ASKED.clear();
     }
 
     // ------------------------------------------------------------------ drawing

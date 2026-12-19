@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -13,7 +14,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -61,7 +61,7 @@ public final class SuitHandRenderer {
         id("armor/item_armor_quantum_chestplate"), "quantum_chestplate",
         id("armor/item_armor_advanced_quantum_chestplate"), "advanced_quantum_chestplate",
         id("armor/item_armor_heavy_quantum_chestplate"), "heavy_quantum_chestplate");
-    private static final Map<String, BakedArmorModel> MODELS = new HashMap<>();
+    private static final Map<String, BakedArmorModel> MODELS = ClientState.perReload(new HashMap<>());
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path);

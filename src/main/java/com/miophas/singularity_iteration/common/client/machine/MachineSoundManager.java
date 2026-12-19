@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.machine;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.client.terminal.EnergyTerminalClient;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
@@ -27,7 +28,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -206,8 +206,8 @@ public final class MachineSoundManager {
         return be instanceof ClientRunState flag && flag.clientRunning();
     }
 
-    private static final Map<BlockPos, MachineLoopSound> PLAYING = new HashMap<>();
-    private static final Map<BlockPos, Profile> PENDING = new HashMap<>();
+    private static final Map<BlockPos, MachineLoopSound> PLAYING = ClientState.perLevel(new HashMap<>(), MachineLoopSound::fadeOut);
+    private static final Map<BlockPos, Profile> PENDING = ClientState.perLevel(new HashMap<>());
     private static int tick;
     private static long lastScanNanos;
 
@@ -224,10 +224,7 @@ public final class MachineSoundManager {
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || mc.player == null || mc.isPaused()) {
-            if (level == null) stopAll();
-            return;
-        }
+        if (level == null || mc.player == null || mc.isPaused()) return;
         if (muted()) {
             if (!PLAYING.isEmpty() || !PENDING.isEmpty()) stopAll();
             return;
@@ -261,11 +258,6 @@ public final class MachineSoundManager {
     static void onPlaySound(PlaySoundEvent event) {
         SoundInstance sound = event.getSound();
         if (sound != null && isMachineNoise(sound.getLocation()) && muted()) event.setSound(null);
-    }
-
-    @SubscribeEvent
-    static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel().isClientSide()) stopAll();
     }
 
     private static void scan(Minecraft mc, ClientLevel level) {

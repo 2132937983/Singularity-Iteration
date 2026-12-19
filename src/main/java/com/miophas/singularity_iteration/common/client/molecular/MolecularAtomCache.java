@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.molecular;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.InputStream;
@@ -27,7 +28,11 @@ public final class MolecularAtomCache {
     /** 0.1.11.298: the "Fast" lists, so they are the same list each frame (and the shuffles made of them are kept). */
     private static final Map<List<MolecularAtoms.Atom>, List<MolecularAtoms.Atom>> THIN = new IdentityHashMap<>();
 
-    public static synchronized void invalidate() {
+    static {
+        ClientState.onReload(MolecularAtomCache::invalidate);
+    }
+
+    private static synchronized void invalidate() {
         CACHE.clear();
         STACKS.clear();
         THIN.clear();

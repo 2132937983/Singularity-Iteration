@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -40,7 +41,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -70,7 +70,7 @@ public final class GeckoFx {
     private record Mark(int kind, Vec3 at, Direction face, long born, float size, boolean bright) { }
 
     static final int PRINT_HEX = 0, SCRAPE = 1, LOCK = 2, STOP = 3, SNOW_PRINT = 4;
-    private static final List<Mark> MARKS = new ArrayList<>();
+    private static final List<Mark> MARKS = ClientState.perLevel(new ArrayList<>());
 
     /** Per player: the last position, the step clock, the cling state, the walk since the last step. */
     private static final class Track {
@@ -80,8 +80,7 @@ public final class GeckoFx {
         long clingSince = Long.MIN_VALUE, lastScrapeSound;
     }
 
-    private static final Int2ObjectOpenHashMap<Track> TRACKS = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel of;
+    private static final Int2ObjectOpenHashMap<Track> TRACKS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** The wall the player leans on: the side whose neighbour blocks collide (null when none). */
     static Direction wallSide(Player p) {
@@ -97,7 +96,6 @@ public final class GeckoFx {
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level != of) { MARKS.clear(); TRACKS.clear(); of = level; }
         if (level == null || mc.isPaused()) return;
         long now = level.getGameTime();
         MARKS.removeIf(m -> now - m.born() > (m.kind() == SNOW_PRINT ? SNOW : m.kind() == PRINT_HEX || m.kind() == SCRAPE ? PRINT : RING));
@@ -205,12 +203,11 @@ public final class GeckoFx {
     // ---- the world pass
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         float k = PassiveModuleFx.strength();
-        if (level == null || level != of || k <= 0 || MARKS.isEmpty()) return;
+        if (level == null || k <= 0 || MARKS.isEmpty()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double time = level.getGameTime() + partial;
         Vec3 cam = event.getCamera().getPosition();

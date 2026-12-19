@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.ArmoryToastPacket;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
@@ -33,7 +34,7 @@ import net.minecraft.Util;
 public final class ArmoryToastOverlay {
     private static final int STRIPE = 0xFF3C9A52, HEAD = 0x303438, DETAIL = 0xFF80868D;
     private static final int W = 176, H = 38, SLIDE = 250, HOLD = 5000;
-    private static final Deque<Entry> QUEUE = new ArrayDeque<>();
+    private static final Deque<Entry> QUEUE = ClientState.perSession(new ArrayDeque<>());
 
     private record Entry(ArmoryToastPacket packet, long[] shownAt) { }
 
@@ -45,10 +46,6 @@ public final class ArmoryToastOverlay {
     }
 
     /** 0.1.11.40 (U-9): the queue empties at logout (a notice of one world must not show in the next; see CommandWheelClient). */
-    static void clear() {
-        QUEUE.clear();
-    }
-
     public static void push(ArmoryToastPacket packet) {
         QUEUE.addLast(new Entry(packet, new long[]{-1}));
         if (QUEUE.size() > 4) QUEUE.removeFirst();

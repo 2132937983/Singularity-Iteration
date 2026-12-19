@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
@@ -19,7 +20,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
@@ -30,7 +30,6 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -51,6 +50,10 @@ public final class PilotClient {
     public static KeyMapping KEY;
     private static int piloted = -1, missing;
     private static boolean useQueued;
+
+    static {
+        ClientState.onSessionEnd(() -> { piloted = -1; restore(); });
+    }
 
     public static boolean piloting() { return piloted >= 0; }
 
@@ -149,12 +152,6 @@ public final class PilotClient {
         @SubscribeEvent
         static void hand(RenderHandEvent event) {
             if (piloting()) event.setCanceled(true);
-        }
-
-        @SubscribeEvent
-        static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-            piloted = -1;
-            restore();
         }
     }
 

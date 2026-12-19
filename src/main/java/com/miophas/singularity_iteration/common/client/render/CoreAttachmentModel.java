@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -28,6 +29,10 @@ import org.jetbrains.annotations.Nullable;
 public final class CoreAttachmentModel {
     private static final Map<String, CoreAttachmentModel> CACHE = new HashMap<>();
     private static final CoreAttachmentModel EMPTY = new CoreAttachmentModel(null, List.of());
+
+    static {
+        ClientState.onReload(CoreAttachmentModel::invalidate);
+    }
 
     public enum Part { HEAD, BODY, LEFT_ARM, RIGHT_ARM }
 
@@ -59,7 +64,7 @@ public final class CoreAttachmentModel {
     }
 
     /** Resource reload: read the files again on next use. */
-    public static synchronized void invalidate() {
+    private static synchronized void invalidate() {
         CACHE.clear();
     }
 

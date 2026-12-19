@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.split;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.blade.HorizonMath;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
@@ -42,9 +43,9 @@ public final class EntityTides {
 
     private record Tide(Vec3 hole, Set<Entity> entities, Strength strength) {}
 
-    private static final List<Tide> TIDES = new ArrayList<>();
+    private static final List<Tide> TIDES = ClientState.perLevel(new ArrayList<>());
     /** The entities drawn here this frame. */
-    private static final Set<Entity> HIDDEN = new HashSet<>();
+    private static final Set<Entity> HIDDEN = ClientState.perLevel(new HashSet<>());
 
     /** An entity cut into tiles at one tick: the tiles as recorded, and the faces drawn, whose corners each frame moves. */
     private static final class Cut {
@@ -53,7 +54,7 @@ public final class EntityTides {
         final List<SplitMesh.Face> faces = new ArrayList<>();
     }
 
-    private static final Map<Entity, Cut> CUTS = new IdentityHashMap<>();
+    private static final Map<Entity, Cut> CUTS = ClientState.perLevel(new IdentityHashMap<>());
 
     public static boolean hides(Entity entity) { return !HIDDEN.isEmpty() && HIDDEN.contains(entity); }
 

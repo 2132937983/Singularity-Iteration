@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -19,7 +20,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -71,7 +71,7 @@ public class BlueprintBuilderRenderer implements BlockEntityRenderer<BlueprintBu
             line(lines, pose, m, box.maxX, box.minY + y, box.minZ, box.maxX, box.minY + y, box.maxZ, a);
         }
         // faint faces (additive glow of the suit field effects)
-        VertexConsumer glow = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+        VertexConsumer glow = SiFxBuffers.glow(buffers);
         int fa = (int) (26 * pulse);
         face(glow, m, box.minX, box.minY, box.minZ, box.maxX, box.minY, box.maxZ, fa, true);
         face(glow, m, box.minX, box.maxY, box.minZ, box.maxX, box.maxY, box.maxZ, fa, true);

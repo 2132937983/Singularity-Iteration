@@ -71,7 +71,7 @@ public class mio_icif_PlasmaBullet extends EntityRenderer<mio_icif_plasma_bullet
         float alpha = 0.6F + 0.4F * FcsClientConfig.flashScale();
         float pulse = 0.85F + 0.15F * Mth.sin(age * 3.1F + entity.getId());
         Matrix4f m = poseStack.last().pose();
-        VertexConsumer vc = buffer.getBuffer(SiRenderTypes.ENERGY_BEAM);
+        VertexConsumer vc = SiFxBuffers.beam(buffer);
 
         // sheath, then the violet lance with its white core and head bloom
         BeamFx.bolt(vc, m, head, tail, toCam, SHEATH, 0.06F * pulse, 0.45F * alpha);

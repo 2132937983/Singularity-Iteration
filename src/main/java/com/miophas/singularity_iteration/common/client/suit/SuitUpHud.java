@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -65,7 +66,7 @@ public final class SuitUpHud {
     private static Item[] prev;
     private static boolean prevFull;
     private static long tick, lastHurt = -10_000;
-    private static final List<Impact> IMPACTS = new ArrayList<>();
+    private static final List<Impact> IMPACTS = ClientState.perLevel(new ArrayList<>());
     private static Seq seq;
 
     @SubscribeEvent
@@ -172,12 +173,8 @@ public final class SuitUpHud {
         return true;
     }
 
-    static void clear() {
-        prev = null;
-        prevFull = false;
-        seq = null;
-        IMPACTS.clear();
-        lastHurt = -10_000;
+    static {
+        ClientState.onSessionEnd(() -> { prev = null; prevFull = false; seq = null; lastHurt = -10_000; });
     }
 
     // ------------------------------------------------------------------ camera

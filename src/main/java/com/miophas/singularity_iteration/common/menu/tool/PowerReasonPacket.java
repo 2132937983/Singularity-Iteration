@@ -74,6 +74,9 @@ public final class PowerReasonPacket {
         });
     }
 
+    /** Client: the world is gone; the positions mean other blocks in the next one. */
+    public static void forget() { ANSWERS.clear(); }
+
     /** Client: the last answer for {@code pos} (null before the first). */
     public static Answer answer(BlockPos pos) { return ANSWERS.get(pos.asLong()); }
 }

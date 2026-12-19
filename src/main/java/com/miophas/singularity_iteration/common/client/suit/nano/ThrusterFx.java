@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -49,8 +50,8 @@ public final class ThrusterFx {
     private record Jet(Vec3 a, Vec3 b, float power, float throttle, long at) { }
     private record Landing(Vec3 pos, float strength, int born) { }
 
-    private static final Long2ObjectOpenHashMap<Jet> JETS = new Long2ObjectOpenHashMap<>();
-    private static final List<Landing> LANDINGS = new ArrayList<>();
+    private static final Long2ObjectOpenHashMap<Jet> JETS = ClientState.perLevel(new Long2ObjectOpenHashMap<>());
+    private static final List<Landing> LANDINGS = ClientState.perLevel(new ArrayList<>());
     private static final long LIFE_MS = 150;
 
     /** Records a flame from {@code a} (the nozzle) to {@code b} (the flame tip) for this frame; {@code key} is unique per nozzle. */
@@ -178,10 +179,5 @@ public final class ThrusterFx {
             float k = Mth.clamp(age / 12F, 0, 1);
             NanoFx.ringFlat(vc, m, l.pos.add(0, 0.05, 0), 0.3F + 2.4F * k * l.strength, 0.14F, 0.45F, 0.8F, 1F, 0.6F * (1 - k), 48, false);
         }
-    }
-
-    static void clear() {
-        JETS.clear();
-        LANDINGS.clear();
     }
 }

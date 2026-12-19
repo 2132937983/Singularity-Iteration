@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
@@ -34,7 +35,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -70,18 +70,16 @@ public final class GridTelemetryFx {
 
     private record Scan(int entity, BlockPos pos, long born) { }
 
-    private static final List<Cell> CELLS = new ArrayList<>();
-    private static final List<Long> PULSES = new ArrayList<>();
-    private static final List<Scan> SCANS = new ArrayList<>();
+    private static final List<Cell> CELLS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Long> PULSES = ClientState.perLevel(new ArrayList<>());
+    private static final List<Scan> SCANS = ClientState.perLevel(new ArrayList<>());
     private static BlockPos walkedFor, beepedFor;
     private static long walkedAt;
     private static MeterHudPacket.Reply seen;
-    private static ClientLevel of;
     private static final RandomSource RANDOM = RandomSource.create();
 
-    private static void level(ClientLevel level) {
-        if (level == of) return;
-        CELLS.clear(); PULSES.clear(); SCANS.clear(); walkedFor = beepedFor = null; seen = null; of = level;
+    static {
+        ClientState.onLevelEnd(() -> { walkedFor = beepedFor = null; seen = null; });
     }
 
     static float strength() {
@@ -109,7 +107,6 @@ public final class GridTelemetryFx {
     public static void scan(NanoPackets.Fx fx, boolean self) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        level(level);
         if (SCANS.size() > 32) SCANS.remove(0);
         SCANS.add(new Scan(fx.entityId(), BlockPos.containing(fx.x(), fx.y(), fx.z()), level.getGameTime()));
     }
@@ -131,7 +128,6 @@ public final class GridTelemetryFx {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
-        level(level);
         long now = level.getGameTime();
         SCANS.removeIf(s -> now - s.born > SCAN_TICKS || s.born > now);
         BlockPos pos = FcsClient.telemetryPos();
@@ -215,12 +211,11 @@ public final class GridTelemetryFx {
     // ------------------------------------------------------------------ render
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         float k = strength();
-        if (level == null || level != of || k <= 0) return;
+        if (level == null || k <= 0) return;
         BlockPos pos = FcsClient.telemetryPos();
         if (pos == null && SCANS.isEmpty()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);

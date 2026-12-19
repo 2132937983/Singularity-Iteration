@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -11,7 +12,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import java.util.ArrayList;
@@ -36,9 +36,9 @@ public final class ShieldFieldRenderer {
             for (int r = Math.max(-RINGS, -q - RINGS); r <= Math.min(RINGS, -q + RINGS); r++) cells.add(new int[]{q, r});
         AXIAL = cells.toArray(new int[0][]);
     }
-    private static final Set<Long> sparked = new HashSet<>();
+    private static final Set<Long> sparked = ClientState.perLevel(new HashSet<>());
 
-    public static void render(RenderLevelStageEvent event) {
+    public static void render(WorldFxEvent event) {
         List<SuitSensorData.Hit> hits = SuitSensorData.shieldHits();
         if (hits.isEmpty()) { sparked.clear(); return; }
         Minecraft mc = Minecraft.getInstance();

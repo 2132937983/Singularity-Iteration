@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -25,8 +26,8 @@ public final class FcsState {
     @Nullable static Entity leadTarget;
     @Nullable static Vec3 leadPoint;
     /** ESP outline set (entity ids) and their outline colours. */
-    static final IntOpenHashSet GLOW = new IntOpenHashSet();
-    static final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap GLOW_COLOR = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+    static final IntOpenHashSet GLOW = ClientState.perLevel(new IntOpenHashSet());
+    static final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap GLOW_COLOR = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap());
 
     static void update(@Nullable LocalPlayer player) {
         ACTIVE.clear();
@@ -65,12 +66,12 @@ public final class FcsState {
         return color;
     }
 
-    static void clear() {
-        ACTIVE.clear();
-        GLOW.clear();
-        GLOW_COLOR.clear();
-        ballistic = null;
-        leadTarget = null;
-        leadPoint = null;
+    static {
+        ClientState.onLevelEnd(() -> {
+            ACTIVE.clear();
+            ballistic = null;
+            leadTarget = null;
+            leadPoint = null;
+        });
     }
 }

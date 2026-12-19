@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -42,7 +43,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.suit.HoverFieldRules;
-import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
  * Worn quantum equipment. Item renders and idle pieces use the ordinary stowed bake.
@@ -71,19 +71,20 @@ public final class QuantumWornMounts {
     private record Mount(String kind, String id, EquipmentSlot slot, String part, float[][] faces) {}
     private record Geometry(List<Mount> mounts, Set<Integer> movingFaces) {}
     private static Geometry data;
-    private static final Map<Map<String,float[][]>, Map<String,float[][]>> STATIONARY = new IdentityHashMap<>();
+    private static final Map<Map<String,float[][]>, Map<String,float[][]>> STATIONARY = ClientState.perReload(new IdentityHashMap<>());
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path); }
     private static ResourceLocation tex(String piece, String suffix) { return id("textures/models/armor/quantum_" + piece + suffix + ".png"); }
-    public static void invalidate() { data = null; STATIONARY.clear(); clips = null; pivots = null; }
+    static {
+        ClientState.onReload(() -> { data = null; clips = null; pivots = null; });
+    }
 
     // ---- 0.1.11.125 (E2): the animation clips, the bone pivots and one flight state per flyer
     private static final ResourceLocation ANIMATIONS = id("animations/quantum_armor.animation.json");
     private static final ResourceLocation GEO = id("geo/quantum_armor.geo.json");
     private static Map<String, SuitAnimation.Clip> clips;
     private static Map<String, float[]> pivots;
-    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<FlightVisual> STATES = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
-    private static ClientLevel statesLevel;
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<FlightVisual> STATES = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>());
 
     static Map<String, SuitAnimation.Clip> clips() {
         if (clips != null) return clips;
@@ -120,8 +121,6 @@ public final class QuantumWornMounts {
     @Nullable
     static FlightVisual state(@Nullable LivingEntity e, float partial) {
         if (!(e instanceof Player p) || !SuitModules.isQuantumPiece(p.getItemBySlot(EquipmentSlot.CHEST))) return null;
-        var level = Minecraft.getInstance().level;
-        if (level != statesLevel) { STATES.clear(); statesLevel = level; }
         FlightVisual s = STATES.computeIfAbsent(p.getId(), k -> new FlightVisual());
         boolean flying = flying(e) && FcsClientConfig.suitGimmicks();
         float throttle = flying ? ManeuverModeClient.throttleOf(p, partial) : 0;

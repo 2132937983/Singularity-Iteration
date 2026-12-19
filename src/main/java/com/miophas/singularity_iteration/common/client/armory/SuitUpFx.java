@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -14,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -26,7 +26,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.client.suit.SuitUpHud;
@@ -50,12 +49,14 @@ public final class SuitUpFx {
     private record BladeCatch(int entityId, Vec3 fallbackPos, float startTime, float[] color) {}
     private record FullBoot(int entityId, long startMs, SuitUpFxRules.Tier tier) {}
 
-    private static final List<LockRing> RINGS = new ArrayList<>();
-    private static final List<BladeCatch> BLADES = new ArrayList<>();
-    private static final List<FullBoot> BOOTS = new ArrayList<>();
+    private static final List<LockRing> RINGS = ClientState.perLevel(new ArrayList<>());
+    private static final List<BladeCatch> BLADES = ClientState.perLevel(new ArrayList<>());
+    private static final List<FullBoot> BOOTS = ClientState.perLevel(new ArrayList<>());
     private static long localVisorBootMs;
     private static SuitUpFxRules.Tier localVisorTier = SuitUpFxRules.Tier.QUANTUM;
-    private static ClientLevel lastLevel;
+    static {
+        ClientState.onLevelEnd(() -> { localVisorBootMs = 0L; });
+    }
 
     /** Spawns an inward-contracting magnetic lock-in ring at {@code at}. */
     public static void lockRing(Vec3 at, SuitUpFxRules.Tier tier) {
@@ -106,10 +107,8 @@ public final class SuitUpFx {
     // ------------------------------------------------------------------ 3D world pass
 
     @SubscribeEvent
-    static void renderWorld(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event)) return;
+    static void renderWorld(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != lastLevel) { clear(); lastLevel = mc.level; }
         if (mc.level == null || (RINGS.isEmpty() && BLADES.isEmpty() && BOOTS.isEmpty())) return;
 
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -409,12 +408,5 @@ public final class SuitUpFx {
 
     private static void put(VertexConsumer vc, Matrix4f m, Vec3 p, float r, float g, float b, float a) {
         vc.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, Math.max(0F, Math.min(1F, a)));
-    }
-
-    static void clear() {
-        RINGS.clear();
-        BLADES.clear();
-        BOOTS.clear();
-        localVisorBootMs = 0L;
     }
 }

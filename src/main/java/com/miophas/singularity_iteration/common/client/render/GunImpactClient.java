@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.tools.GunImpact;
@@ -39,7 +40,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -81,10 +81,10 @@ public final class GunImpactClient {
     private record Burst(GunImpact.Hit hit, double start, int hold, Vec3 normal) { }
     private record Scorch(Vec3 at, Vec3 normal, double start, float size) { }
 
-    private static final Map<Integer, Stop> STOPS = new HashMap<>();
-    private static final List<Burst> BURSTS = new ArrayList<>();
-    private static final List<Scorch> SCORCHES = new ArrayList<>();
-    private static final Set<Integer> PUSHED = new HashSet<>();
+    private static final Map<Integer, Stop> STOPS = ClientState.perLevel(new HashMap<>());
+    private static final List<Burst> BURSTS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Scorch> SCORCHES = ClientState.perLevel(new ArrayList<>());
+    private static final Set<Integer> PUSHED = ClientState.perLevel(new HashSet<>());
 
     private static float shake;
     private static long shakeStart, freezeUntil;
@@ -178,12 +178,9 @@ public final class GunImpactClient {
         }
     }
 
-    private static ClientLevel seen;
-
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != seen) { seen = level; STOPS.clear(); BURSTS.clear(); SCORCHES.clear(); }   // 0.1.11.412: also on a change of dimension
         if (level == null) return;
         long time = level.getGameTime();
         for (Burst b : BURSTS) if (b.hold > 0 && time - (long) b.start == b.hold) release(level, b.hit, b.normal);
@@ -309,8 +306,8 @@ public final class GunImpactClient {
     // ---- the burst and the scorch marks in the world
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || BURSTS.isEmpty() && SCORCHES.isEmpty()) return;
+    static void onRenderLevel(WorldFxEvent event) {
+        if (BURSTS.isEmpty() && SCORCHES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -319,15 +316,15 @@ public final class GunImpactClient {
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         if (!SCORCHES.isEmpty()) {
-            VertexConsumer flat = buffers.getBuffer(SiRenderTypes.FLAT);
+            VertexConsumer flat = SiFxBuffers.flat(buffers);
             for (Scorch s : SCORCHES) {
                 float age = (float) (time - s.start);
                 float a = age < SCORCH_TICKS - 40 ? 1 : Mth.clamp((SCORCH_TICKS - age) / 40F, 0, 1);
                 disc(flat, m, s.at.subtract(cam), s.normal, s.size, 0, 0, 0, (int) (200 * a), 0);
             }
-            buffers.endBatch(SiRenderTypes.FLAT);
+            SiFxBuffers.endFlat(buffers);
         }
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.ENERGY_BEAM);
+        VertexConsumer vc = SiFxBuffers.beam(buffers);
         Vector3f left = new Vector3f(event.getCamera().getLeftVector()), up = new Vector3f(event.getCamera().getUpVector());
         float scale = FcsClientConfig.flashScale();
         for (Scorch s : SCORCHES) {
@@ -359,7 +356,7 @@ public final class GunImpactClient {
             }
             if (dt < 0.6F) billboard(vc, m, at, left, up, CORE[t] * k, cr, cg, cb, (int) (140 * (1 - dt / 0.6F) * scale));
         }
-        buffers.endBatch(SiRenderTypes.ENERGY_BEAM);
+        SiFxBuffers.endBeam(buffers);
     }
 
     private static void billboard(VertexConsumer vc, Matrix4f m, Vec3 c, Vector3f l, Vector3f u, float w, int r, int g, int b, int a) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.fcs.MobTrack;
 import com.miophas.singularity_iteration.common.suit.SmartGuidance;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -65,10 +66,10 @@ public final class SmartGuidanceClient {
     static final int LOCK_TICKS = 12, DECAY_TICKS = 6, MAX_CANDIDATES = 24;
     private static final int RED = 0xFF4D6D, WHITE = 0xFFFFFF;
 
-    private static final Map<Integer, Float> PROGRESS = new HashMap<>();
-    private static final List<Integer> LOCKED = new ArrayList<>();
+    private static final Map<Integer, Float> PROGRESS = ClientState.perLevel(new HashMap<>());
+    private static final List<Integer> LOCKED = ClientState.perLevel(new ArrayList<>());
     /** 0.1.10.23 (P5): the track of each full lock. */
-    private static final Map<Integer, MobTrack> TRACKS = new HashMap<>();
+    private static final Map<Integer, MobTrack> TRACKS = ClientState.perLevel(new HashMap<>());
     private static int[] sent = new int[0];
     private static boolean active;
 
@@ -223,12 +224,8 @@ public final class SmartGuidanceClient {
         if (connection != null && connection.hasChannel(payload.type())) PacketDistributor.sendToServer(payload);
     }
 
-    public static void clear() {
-        PROGRESS.clear();
-        LOCKED.clear();
-        TRACKS.clear();
-        sent = new int[0];
-        active = false;
+    static {
+        ClientState.onSessionEnd(() -> { sent = new int[0]; active = false; });
     }
 
     // ------------------------------------------------------------------ HUD

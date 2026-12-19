@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
@@ -54,7 +55,7 @@ public final class SquadHud {
     }
 
     /** 0.1.11.302: the tick of each Wingman's last kill (by squad id), for the flash of its card. */
-    private static final Map<UUID, Float> KILL_FLASH = new HashMap<>();
+    private static final Map<UUID, Float> KILL_FLASH = ClientState.perSession(new HashMap<>());
     /** Ticks a card flashes after a kill. */
     static final float KILL_FLASH_TICKS = 12;
 
@@ -65,9 +66,9 @@ public final class SquadHud {
     }
 
     /** 0.1.11.304 (C5): the health each Wingman showed after its last hit and when ({@code {health, tick}}), by squad id. */
-    private static final Map<UUID, float[]> LIVE = new HashMap<>();
+    private static final Map<UUID, float[]> LIVE = ClientState.perSession(new HashMap<>());
     /** 0.1.11.304 (C5): the health a Wingman had before its hits (the bar that drains after them) and the last hit ({@code {health, tick}}). */
-    private static final Map<UUID, float[]> CHIP = new HashMap<>();
+    private static final Map<UUID, float[]> CHIP = ClientState.perSession(new HashMap<>());
     /** Ticks a card flashes red after a hit; ticks the lost health stays before it drains, and how fast it drains (per tick). */
     static final float HURT_FLASH_TICKS = 8, CHIP_HOLD = 8, CHIP_DRAIN = 0.03F;
 
@@ -136,7 +137,7 @@ public final class SquadHud {
 
     /** 0.1.11.309 (audit U13): the texts of a card, made once a tick (they were translated and formatted every frame). */
     private record Texts(String label, String order, int orderCol, String dist, String left, String where) { }
-    private static final Map<UUID, Texts> TEXTS = new HashMap<>();
+    private static final Map<UUID, Texts> TEXTS = ClientState.perSession(new HashMap<>());
     private static int textsTick = Integer.MIN_VALUE;
 
     private static Texts texts(Unit u, LocalPlayer player, float partial) {

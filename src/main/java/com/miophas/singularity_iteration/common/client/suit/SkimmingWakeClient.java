@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.suit.FlightVfxRules;
@@ -30,7 +31,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -68,12 +68,7 @@ public final class SkimmingWakeClient {
         float cumulativeDist;
     }
 
-    private static final Int2ObjectOpenHashMap<SkimTrack> TRACKS = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel lastLevel;
-
-    public static void clear() {
-        TRACKS.clear();
-    }
+    private static final Int2ObjectOpenHashMap<SkimTrack> TRACKS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** Current skimming shock intensity (0..1) of the local player for chase-camera aerodynamic buffet. */
     public static float localIntensity() {
@@ -172,10 +167,9 @@ public final class SkimmingWakeClient {
     }
 
     @SubscribeEvent
-    static void render(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event) || FcsClientConfig.classicFlightFx()) return;
+    static void render(WorldFxEvent event) {
+        if (FcsClientConfig.classicFlightFx()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != lastLevel) { TRACKS.clear(); lastLevel = mc.level; }
         if (mc.level == null || TRACKS.isEmpty()) return;
 
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);

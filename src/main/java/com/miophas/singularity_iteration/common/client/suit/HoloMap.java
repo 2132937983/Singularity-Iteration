@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
 import java.util.ArrayList;
 import java.util.List;
@@ -102,15 +103,15 @@ public final class HoloMap {
     public static float build = 1F;
     public static boolean mk2;
     /** 0.1.11.338: when each hostile was first seen (entity id, wall ms), the ping ring; forgotten 10 s after it was last seen. */
-    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap SEEN = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap(),
-        FIRST = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap SEEN = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap()),
+        FIRST = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap());
     private static long lastPingMs = Long.MIN_VALUE / 2;
     public static final long PING_MS = 600, KILL_MS = 550, FORGET_MS = 10000;
     /** 0.1.11.338: hostiles killed on the map: world x, y, z and wall ms (a white X). */
     private record Kill(double x, double y, double z, long at) { }
-    private static final List<Kill> KILLS = new ArrayList<>();
+    private static final List<Kill> KILLS = ClientState.perLevel(new ArrayList<>());
     /** 0.1.11.338: the hostiles of the last tick: id and world position. */
-    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<double[]> LAST_HOSTILES = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<double[]> LAST_HOSTILES = ClientState.perLevel(new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>());
     private static double wearerX, wearerY, wearerZ;
     private static boolean yawKnown;
     /** 0.1.11.5 (H4): how long the small map stays after the last hostile or sonar result, in milliseconds. */
@@ -165,7 +166,7 @@ public final class HoloMap {
     public record Contact(double dx, double dy, double dz, int color, int kind, int threat, boolean visible, double dist, int id) { }
     private static List<Contact> contacts = List.of();
     /** 0.1.11.5: line of sight per entity id, refreshed every {@link #LOS_TICKS} ticks (a ray per creature). */
-    private static final Map<Integer, Boolean> LOS = new HashMap<>();
+    private static final Map<Integer, Boolean> LOS = ClientState.perLevel(new HashMap<>());
     private static final int LOS_TICKS = 5;
 
     /** Number of valid faces in the last sample. */
@@ -798,7 +799,7 @@ public final class HoloMap {
     }
 
     /** 0.1.11.5: label boxes placed in this frame {x, y, w, h}, so labels do not cover each other. */
-    private static final List<float[]> labels = new ArrayList<>();
+    private static final List<float[]> labels = ClientState.perLevel(new ArrayList<>());
 
     /** 0.1.11.5: a free spot for a label of size (w, h) at (x, y), moved down up to 3 lines; null when there is none. */
     private static float[] place(float x, float y, float w, float h) {

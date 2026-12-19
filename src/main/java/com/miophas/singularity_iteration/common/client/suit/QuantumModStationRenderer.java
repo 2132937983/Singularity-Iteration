@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import net.minecraft.client.Minecraft;
@@ -45,7 +45,7 @@ public class QuantumModStationRenderer implements BlockEntityRenderer<QuantumMod
             OverlayTexture.NO_OVERLAY, pose, buffers, station.getLevel(), 0);
         pose.popPose();
 
-        VertexConsumer vc = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+        VertexConsumer vc = SiFxBuffers.glow(buffers);
         Matrix4f m = pose.last().pose();
         boolean working = station.isClientWorking();
         // lattice ring on the pad: segmented, slowly turning; brighter while working

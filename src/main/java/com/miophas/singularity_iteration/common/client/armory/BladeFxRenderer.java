@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -18,7 +18,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
@@ -26,7 +25,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Unified world-space 3D geometry renderer for the three SlashBlade collab blades (Nano, Quantum, Singularity).
- * Renders on {@link IrisCompat#isFxStage(RenderLevelStageEvent)} via {@link SiFxBuffers}, so every blade looks crisp
+ * Renders on {@link WorldFxEvent} via {@link SiFxBuffers}, so every blade looks crisp
  * both in vanilla and under Iris shader packs.
  */
 public final class BladeFxRenderer {
@@ -64,19 +63,14 @@ public final class BladeFxRenderer {
     public static String echoes() { return QuantumBladeFx.lastEchoes(); }
 
     public static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) {
-            NanoBladeFx.clear();
-            QuantumBladeFx.clear();
-            SingularityBladeFx.clear();
-            return;
-        }
+        if (mc.level == null || mc.player == null) return;
         ticks++;
         NanoBladeFx.prune(ticks);
         QuantumBladeFx.prune(ticks);
         SingularityBladeFx.prune(ticks);
     }
 
-    public static void render(RenderLevelStageEvent event) {
+    public static void render(WorldFxEvent event) {
         if (IrisCompat.isShadowPass()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
@@ -101,12 +95,9 @@ public final class BladeFxRenderer {
 
         // Pass 1: opaque/dark matte (e.g. singularity event horizon black core)
         if (!SingularityBladeFx.isEmpty()) {
-            VertexConsumer dark = IrisCompat.shaderPackInUse()
-                ? SiFxBuffers.translucent(buffers)
-                : buffers.getBuffer(SiRenderTypes.FLAT);
+            VertexConsumer dark = SiFxBuffers.flat(buffers);
             SingularityBladeFx.renderDark(dark, m, cam, now);
-            if (IrisCompat.shaderPackInUse()) SiFxBuffers.endTranslucent(buffers);
-            else buffers.endBatch(SiRenderTypes.FLAT);
+            SiFxBuffers.endFlat(buffers);
         }
 
         // Pass 2: alpha-blended translucent backing (accretion base)

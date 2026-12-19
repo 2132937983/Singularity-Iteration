@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.item;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.BeamFx;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.tools.NanoBowMode;
 import com.miophas.singularity_iteration.common.item.tools.NanoBowPackets;
@@ -34,7 +36,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.joml.Matrix4f;
 import java.util.Random;
@@ -73,19 +74,13 @@ public final class NanoBowClient implements IClientItemExtensions {
     private record Mark(boolean over, NanoBowMode mode) { }
     private record Arc(int from, int to, long at) { }
 
-    private static final Map<Integer, Mark> MARKS = new HashMap<>();
-    private static final Map<Integer, Trail> TRAILS = new HashMap<>();
-    private static final List<Arc> ARCS = new ArrayList<>();
-    private static final Map<Integer, Long> CHAIN_MARKS = new HashMap<>();
-    private static ClientLevel marksOf;
-
-    private static void check(ClientLevel level) {
-        if (level != marksOf) { MARKS.clear(); TRAILS.clear(); ARCS.clear(); CHAIN_MARKS.clear(); marksOf = level; }
-    }
+    private static final Map<Integer, Mark> MARKS = ClientState.perLevel(new HashMap<>());
+    private static final Map<Integer, Trail> TRAILS = ClientState.perLevel(new HashMap<>());
+    private static final List<Arc> ARCS = ClientState.perLevel(new ArrayList<>());
+    private static final Map<Integer, Long> CHAIN_MARKS = ClientState.perLevel(new HashMap<>());
 
     /** A nano arrow came into view ({@code NanoArrowMark}). */
     public static void mark(int entity, boolean over, byte mode) {
-        check(Minecraft.getInstance().level);
         MARKS.put(entity, new Mark(over, NanoBowMode.byId(mode)));
     }
 
@@ -93,7 +88,6 @@ public final class NanoBowClient implements IClientItemExtensions {
     public static void fx(byte kind, int a, int b) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        check(level);
         long now = level.getGameTime();
         switch (kind) {
             case NanoBowPackets.ARC -> { ARCS.add(new Arc(a, b, now)); CHAIN_MARKS.put(b, now); }
@@ -180,12 +174,10 @@ public final class NanoBowClient implements IClientItemExtensions {
     }
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+    static void onRenderLevel(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
-        check(level);
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
@@ -223,7 +215,7 @@ public final class NanoBowClient implements IClientItemExtensions {
             Vec3 tail = head.subtract(dir.scale(back));
             Vec3 toCam = cam.subtract(head);
             toCam = toCam.lengthSqr() < 1.0E-8 ? new Vec3(0, 0, 1) : toCam.normalize();
-            if (vc == null) vc = buffers.getBuffer(SiRenderTypes.ENERGY_BEAM);
+            if (vc == null) vc = SiFxBuffers.beam(buffers);
             float width = switch (mode) {
                 case RAPID -> 0.014F;
                 case SNIPER -> 0.045F;
@@ -242,7 +234,7 @@ public final class NanoBowClient implements IClientItemExtensions {
                 strong ? 0xBFFBFF : color, width * 1.8F, scale);
         }
         vc = chainFx(level, m, cam, buffers, vc, time, partial, scale);
-        if (vc != null) buffers.endBatch(SiRenderTypes.ENERGY_BEAM);
+        if (vc != null) SiFxBuffers.endBeam(buffers);
         if (TRAILS.size() > 256) TRAILS.keySet().removeIf(id -> level.getEntity(id) == null);
         if (MARKS.size() > 256) MARKS.keySet().removeIf(id -> level.getEntity(id) == null);
     }
@@ -253,7 +245,7 @@ public final class NanoBowClient implements IClientItemExtensions {
         ARCS.removeIf(a -> time - a.at > ARC_TICKS);
         CHAIN_MARKS.values().removeIf(at -> time - at > MARK_TICKS);
         if (ARCS.isEmpty() && CHAIN_MARKS.isEmpty()) return vc;
-        if (vc == null) vc = buffers.getBuffer(SiRenderTypes.ENERGY_BEAM);
+        if (vc == null) vc = SiFxBuffers.beam(buffers);
         int violet = NanoBowMode.CHAIN.color;
         Random rnd = new Random(time * 31);
         for (Arc arc : ARCS) {

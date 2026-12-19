@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
@@ -9,8 +10,6 @@ import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -42,12 +41,12 @@ public final class PieceFx {
         float glow;
     }
 
-    private static final Map<ArmoryPieceEntity, Trail> TRAILS = new WeakHashMap<>();
+    private static final EntityState<Trail> TRAILS = EntityState.perLife();
     private static final int CAP_RINGS = 5, CAP_SEGMENTS = 14;
 
     /** Once a client tick per piece: a new trail point while the piece flies fast, else the trail shortens. */
     static void record(ArmoryPieceEntity piece) {
-        Trail t = TRAILS.computeIfAbsent(piece, k -> new Trail());
+        Trail t = TRAILS.getOrCreate(piece, () -> new Trail());
         float age = piece.age(0);
         boolean flying = piece.isReturn() ? age >= ArmoryFlight.PURGE_TICKS : age >= 0 && age < piece.duration();
         Vec3 now = piece.flightPosition(0), next = piece.flightPosition(1);
@@ -338,9 +337,5 @@ public final class PieceFx {
 
     private static void put(VertexConsumer vc, Matrix4f m, float x, float y, float z, float[] col, float light) {
         vc.addVertex(m, x / 16F, y / 16F, z / 16F).setColor(col[0], col[1], col[2], Math.min(1F, light));
-    }
-
-    public static void clear() {
-        TRAILS.clear();
     }
 }

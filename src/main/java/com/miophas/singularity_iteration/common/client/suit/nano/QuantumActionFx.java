@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
@@ -21,7 +23,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.armory.BladeShake;
 import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
@@ -86,22 +87,22 @@ final class QuantumActionFx {
         final int entity, projectile, born; final Vec3 at, dir; final List<Vec3> path = new ArrayList<>();
         Pass(int entity, int projectile, int born, Vec3 at, Vec3 dir) { this.entity = entity; this.projectile = projectile; this.born = born; this.at = at; this.dir = dir; }
     }
-    private static final List<Pass> PASSES = new ArrayList<>();
+    private static final List<Pass> PASSES = ClientState.perLevel(new ArrayList<>());
     /** 0.1.11.335: the own blink landing point (null: none), and the own blocked blinks (eye, direction, distance, born). */
     private static Vec3 landing;
     private record Blocked(Vec3 eye, Vec3 dir, double dist, int born) { }
-    private static final List<Blocked> BLOCKED = new ArrayList<>();
+    private static final List<Blocked> BLOCKED = ClientState.perLevel(new ArrayList<>());
     static final float[] GOLD_EDGE = {1.0F, 0.79F, 0.3F};
     /** 0.1.11.334: the phase shifts whose end warning already sounded. */
-    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet WARNED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet WARNED = ClientState.perSession(new it.unimi.dsi.fastutil.ints.IntOpenHashSet());
     /** 0.1.11.334: ticks of the end warning (the body flickers back, a ring pulls in). */
     static final int WARN_TICKS = 6, PASS_TICKS = 9;
     private static final class Field { int on, off = -1, refresh, tier, low; float radius; }
     /** 0.1.11.339: a creature pushed out (hex patch on the dome) and a self-propelled shot burst on it (orange). */
     private record Patch(int entity, Vec3 normal, int born) { }
     private record Flare(int entity, Vec3 normal, Vec3 at, int born) { }
-    private static final List<Patch> PATCHES = new ArrayList<>();
-    private static final List<Flare> FLARES = new ArrayList<>();
+    private static final List<Patch> PATCHES = ClientState.perLevel(new ArrayList<>());
+    private static final List<Flare> FLARES = ClientState.perLevel(new ArrayList<>());
     static final float[] AMBER = {1.0F, 0.7F, 0.28F}, ORANGE = {1.0F, 0.48F, 0.18F};
     private record Ripple(int entity, Vec3 normal, int born) { }
     private record Held(Vec3 at, int born, int owner) { }
@@ -109,8 +110,8 @@ final class QuantumActionFx {
     /** 0.1.11.337: a projectile crossing into a dilation (rim ripple), one let go when a dilation ends (white streak). */
     private record Entry(Vec3 at, Vec3 normal, int born) { }
     private record Released(int id, int born) { }
-    private static final List<Entry> ENTRIES = new ArrayList<>();
-    private static final List<Released> RELEASED = new ArrayList<>();
+    private static final List<Entry> ENTRIES = ClientState.perLevel(new ArrayList<>());
+    private static final List<Released> RELEASED = ClientState.perLevel(new ArrayList<>());
     /** 0.1.11.337: the last 24 ticks of a dilation flicker; the own last 3 s tick (at these ticks left). */
     static final int FLICKER = 24;
     private static final int[] TOCKS = {60, 40, 20, 10, 5};
@@ -131,10 +132,10 @@ final class QuantumActionFx {
     }
     /** 0.1.11.336: the moment a volley lands, all its targets together. */
     private record Landing(List<Vec3> at, int born, boolean frozen) { }
-    private static final List<Landing> LANDINGS = new ArrayList<>();
+    private static final List<Landing> LANDINGS = ClientState.perLevel(new ArrayList<>());
     /** 0.1.11.336: an own volley refused: 0 = no target (scan fan), 1 = no Wingman (thread breaks). */
     private record Refused(int kind, Vec3 eye, Vec3 dir, int born) { }
-    private static final List<Refused> REFUSED = new ArrayList<>();
+    private static final List<Refused> REFUSED = ClientState.perLevel(new ArrayList<>());
     static final float[] RELAY = {0.44F, 0.95F, 0.84F}, PALE_GOLD = {1.0F, 0.92F, 0.66F};
     /** 0.1.11.336: thread timing per Wingman slot: starts at 1 + 2 * slot ticks, grows over 3 ticks. */
     static final int LINK_START = 1, LINK_STEP = 2, LINK_GROW = 3;
@@ -146,52 +147,27 @@ final class QuantumActionFx {
     private static final class Decoy { Vec3 pos; int born, until; int[] drawn; boolean ended; int endAt; }
     private static final class Reflected { final int id; final int born; final ArrayDeque<Vec3> path = new ArrayDeque<>(); Reflected(int id, int born) { this.id = id; this.born = born; } }
 
-    private static final List<Blink> BLINKS = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<Phase> PHASES = new Int2ObjectOpenHashMap<>();
-    private static final List<Shock> SHOCKS = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<Field> FIELDS = new Int2ObjectOpenHashMap<>();
-    private static final List<Ripple> RIPPLES = new ArrayList<>();
-    private static final List<Held> HELD = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<Dilation> DILATIONS = new Int2ObjectOpenHashMap<>();
+    private static final List<Blink> BLINKS = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<Phase> PHASES = ClientState.perSession(new Int2ObjectOpenHashMap<>());
+    private static final List<Shock> SHOCKS = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<Field> FIELDS = ClientState.perSession(new Int2ObjectOpenHashMap<>());
+    private static final List<Ripple> RIPPLES = ClientState.perLevel(new ArrayList<>());
+    private static final List<Held> HELD = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<Dilation> DILATIONS = ClientState.perSession(new Int2ObjectOpenHashMap<>());
     /** Recent positions of projectiles inside a dilation field (violet trails). */
-    private static final Int2ObjectOpenHashMap<ArrayDeque<Vec3>> TRAILS = new Int2ObjectOpenHashMap<>();
-    private static final List<Volley> VOLLEYS = new ArrayList<>();
-    private static final List<Impact> IMPACTS = new ArrayList<>();
-    private static final List<Static> STATICS = new ArrayList<>();
-    private static final List<Combo> COMBOS = new ArrayList<>();
-    private static final List<Burst> BURSTS = new ArrayList<>();
-    private static final Int2ObjectOpenHashMap<Decoy> DECOYS = new Int2ObjectOpenHashMap<>();
-    private static final List<Reflected> REFLECTED = new ArrayList<>();
-    private static final List<Vec3> PENDING_REFLECT = new ArrayList<>();
+    private static final Int2ObjectOpenHashMap<ArrayDeque<Vec3>> TRAILS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    private static final List<Volley> VOLLEYS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Impact> IMPACTS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Static> STATICS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Combo> COMBOS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Burst> BURSTS = ClientState.perLevel(new ArrayList<>());
+    private static final Int2ObjectOpenHashMap<Decoy> DECOYS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    private static final List<Reflected> REFLECTED = ClientState.perLevel(new ArrayList<>());
+    private static final List<Vec3> PENDING_REFLECT = ClientState.perLevel(new ArrayList<>());
     private static int now;
 
-    static void clear() {
-        BLINKS.clear();
-        PHASES.clear();
-        SHOCKS.clear();
-        PASSES.clear();
-        BLOCKED.clear();
-        landing = null;
-        WARNED.clear();
-        FIELDS.clear();
-        RIPPLES.clear();
-        PATCHES.clear();
-        FLARES.clear();
-        HELD.clear();
-        DILATIONS.clear();
-        ENTRIES.clear();
-        RELEASED.clear();
-        TRAILS.clear();
-        VOLLEYS.clear();
-        IMPACTS.clear();
-        LANDINGS.clear();
-        REFUSED.clear();
-        STATICS.clear();
-        COMBOS.clear();
-        BURSTS.clear();
-        DECOYS.clear();
-        REFLECTED.clear();
-        PENDING_REFLECT.clear();
+    static {
+        ClientState.onLevelEnd(() -> { landing = null; });
     }
 
     static float fx() {
@@ -687,7 +663,7 @@ final class QuantumActionFx {
 
     /** Link threads on a body: the heights (share of the body height) of the two linked pieces and the synergy colour. */
     private record LinkThread(float h0, float h1, int color, int index) { }
-    private static final Int2ObjectOpenHashMap<List<LinkThread>> THREADS = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<List<LinkThread>> THREADS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     private static void tickSynergies(Minecraft mc) {
         COMBOS.removeIf(c -> now - c.born > 18);
@@ -886,7 +862,7 @@ final class QuantumActionFx {
 
     // ------------------------------------------------------------------ glow pass (additive light)
 
-    static void glow(VertexConsumer vc, Matrix4f m, Vec3 cam, float partial, Minecraft mc, RenderLevelStageEvent event) {
+    static void glow(VertexConsumer vc, Matrix4f m, Vec3 cam, float partial, Minecraft mc, WorldFxEvent event) {
         float t = now + partial;
         for (Blink b : BLINKS) blinkGlow(vc, m, b, cam, t, event);
         for (var e : PHASES.int2ObjectEntrySet()) {
@@ -924,7 +900,7 @@ final class QuantumActionFx {
         guidedPathsGlow(vc, m, cam, t, partial, mc);
     }
 
-    private static void blinkGlow(VertexConsumer vc, Matrix4f m, Blink b, Vec3 cam, float t, RenderLevelStageEvent event) {
+    private static void blinkGlow(VertexConsumer vc, Matrix4f m, Blink b, Vec3 cam, float t, WorldFxEvent event) {
         float age = t - b.born;
         float f = fx(), fl = flash();
         float s = Mth.clamp(1 - age / 10F, 0, 1);
@@ -965,7 +941,7 @@ final class QuantumActionFx {
     }
 
     /** 0.1.11.335: the landing preview: a faint violet ring on the ground and a small diamond at head height. */
-    private static void landingGlow(VertexConsumer vc, Matrix4f m, Vec3 at, Vec3 cam, float t, Minecraft mc, RenderLevelStageEvent event) {
+    private static void landingGlow(VertexConsumer vc, Matrix4f m, Vec3 at, Vec3 cam, float t, Minecraft mc, WorldFxEvent event) {
         float f = fx(), pulse = 0.5F + 0.5F * (float) Math.sin(t * 0.25F);
         NanoFx.ringFlat(vc, m, at.add(0, 0.03, 0), 0.42F, 0.035F, VIOLET[0], VIOLET[1], VIOLET[2], (0.35F + 0.15F * pulse) * f, 28, false);
         double head = mc.player == null ? 1.9 : mc.player.getBbHeight() + 0.15;
@@ -1208,7 +1184,7 @@ final class QuantumActionFx {
         }
     }
 
-    private static void heldGlow(VertexConsumer vc, Matrix4f m, Held h, Vec3 cam, float t, RenderLevelStageEvent event) {
+    private static void heldGlow(VertexConsumer vc, Matrix4f m, Held h, Vec3 cam, float t, WorldFxEvent event) {
         float f = fx();
         float pulse = 0.6F + 0.4F * (float) Math.sin(t * 0.5F + h.born);
         Vec3 view = h.at.subtract(cam);
@@ -1445,7 +1421,7 @@ final class QuantumActionFx {
      * 0.1.11.336: a volley lands: links between all its targets flash (cyan, white core; gold for the Frozen Volley), each
      * target gets a big cross star and a violet ring.
      */
-    private static void landingGlow(VertexConsumer vc, Matrix4f m, Landing l, Vec3 cam, float t, RenderLevelStageEvent event) {
+    private static void landingGlow(VertexConsumer vc, Matrix4f m, Landing l, Vec3 cam, float t, WorldFxEvent event) {
         float age = t - l.born, f = fx(), fl = flash();
         if (age < 0) return;
         float[] link = l.frozen ? GOLD : CYAN;
@@ -1509,7 +1485,7 @@ final class QuantumActionFx {
         }
     }
 
-    private static void impactGlow(VertexConsumer vc, Matrix4f m, Impact i, Vec3 cam, float t, RenderLevelStageEvent event) {
+    private static void impactGlow(VertexConsumer vc, Matrix4f m, Impact i, Vec3 cam, float t, WorldFxEvent event) {
         float age = t - i.born;
         float k = Mth.clamp(age / 12F, 0, 1);
         float fl = flash();
@@ -1541,7 +1517,7 @@ final class QuantumActionFx {
      * Frozen Volley = a gold "time-stop" sphere flash with clock ticks; Static Barrage = a blue
      * burst ring and radial sparks.
      */
-    private static void comboGlow(VertexConsumer vc, Matrix4f m, Combo c, Vec3 cam, float t, float partial, Minecraft mc, RenderLevelStageEvent event) {
+    private static void comboGlow(VertexConsumer vc, Matrix4f m, Combo c, Vec3 cam, float t, float partial, Minecraft mc, WorldFxEvent event) {
         Entity e = mc.level.getEntity(c.entity);
         if (e == null) return;
         float age = t - c.born, k = Mth.clamp(age / 18F, 0, 1), a = (1 - k) * fx();

@@ -48,7 +48,7 @@ public class mio_icif_EnergyBulletRenderer extends EntityRenderer<mio_icif_energ
         float flicker = 0.9F + 0.1F * Mth.sin(age * 2.7F + entity.getId());
         float width = (0.012F + 0.016F * power) * flicker;
         float alpha = 0.55F + 0.45F * FcsClientConfig.flashScale();   // reduced flashes dims the beam a little
-        BeamFx.bolt(buffer.getBuffer(SiRenderTypes.ENERGY_BEAM), poseStack.last().pose(), head, tail, toCam, entity.beamColor(), width, alpha);
+        BeamFx.bolt(SiFxBuffers.beam(buffer), poseStack.last().pose(), head, tail, toCam, entity.beamColor(), width, alpha);
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.armory.WingmanOrder;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -21,7 +22,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -48,13 +48,8 @@ public final class CommandFx {
     private record Order(int action, Vec3 point, int[] wingmen, int focus, int born) { }
     private record Recall(Vec3 pos, float height, int born) { }
 
-    private static final List<Order> ORDERS = new ArrayList<>();
-    private static final List<Recall> RECALLS = new ArrayList<>();
-
-    static void clear() {
-        ORDERS.clear();
-        RECALLS.clear();
-    }
+    private static final List<Order> ORDERS = ClientState.perLevel(new ArrayList<>());
+    private static final List<Recall> RECALLS = ClientState.perLevel(new ArrayList<>());
 
     /** FX_ORDER (the owner only). */
     public static void order(NanoPackets.Fx fx) {
@@ -104,8 +99,8 @@ public final class CommandFx {
         };
     }
 
-    /** Render pass (AFTER_PARTICLES). */
-    public static void render(RenderLevelStageEvent event) {
+    /** The world pass. */
+    public static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         boolean markers = FcsClientConfig.orderMarkers() && SquadClient.commander() && !SquadClient.units().isEmpty();

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.render.IrisCompat;
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
@@ -42,7 +43,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -74,14 +74,13 @@ public final class SelfRepairClient {
     /** The repair state of a wearer: under way, Mk.II, game time of the last step (-1: none). */
     private record State(boolean on, boolean mk2, long step) { }
 
-    private static final Int2ObjectOpenHashMap<State> STATES = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel of;
+    private static final Int2ObjectOpenHashMap<State> STATES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** Own HUD: the heart index to flash and when (game time). */
     private static int flashHeart = -1;
     private static long flashAt = Long.MIN_VALUE;
 
-    private static void level(ClientLevel level) {
-        if (level != of) { STATES.clear(); of = level; flashHeart = -1; }
+    static {
+        ClientState.onLevelEnd(() -> { flashHeart = -1; });
     }
 
     /** An {@code FX_REPAIR} event of {@code fx.entityId()}; {@code self}: of this client's player. */
@@ -89,7 +88,6 @@ public final class SelfRepairClient {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
-        level(level);
         int phase = (int) fx.a();
         boolean mk2 = fx.b() >= 2;
         long now = level.getGameTime();
@@ -115,13 +113,13 @@ public final class SelfRepairClient {
     /** The repair of {@code e} is under way (the soft lamp, the HUD cross). */
     public static boolean repairing(LivingEntity e) {
         State s = STATES.get(e.getId());
-        return s != null && s.on && e.level() == of;
+        return s != null && s.on;
     }
 
     /** Ticks since the last step of {@code e}, or a negative number when there is none. */
     static float scanAge(LivingEntity e, float partial) {
         State s = STATES.get(e.getId());
-        if (s == null || s.step < 0 || e.level() != of) return -1;
+        if (s == null || s.step < 0) return -1;
         float age = e.level().getGameTime() - s.step + partial;
         return age <= SCAN + LINGER ? age : -1;
     }
@@ -296,11 +294,11 @@ public final class SelfRepairClient {
     // ---- the ring round the body at the band, and the flash over the head
 
     @SubscribeEvent
-    static void onRenderLevel(RenderLevelStageEvent event) {
-        if (!IrisCompat.isFxStage(event) || STATES.isEmpty()) return;
+    static void onRenderLevel(WorldFxEvent event) {
+        if (STATES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || level != of || FcsClientConfig.quantumFx() <= 0) return;
+        if (level == null || FcsClientConfig.quantumFx() <= 0) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = event.getCamera().getPosition();
         var m = event.getPoseStack().last().pose();
@@ -342,7 +340,7 @@ public final class SelfRepairClient {
     private static void hud(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         Player p = mc.player;
-        if (p == null || mc.options.hideGui || mc.gameMode == null || !mc.gameMode.canHurtPlayer() || mc.level != of) return;
+        if (p == null || mc.options.hideGui || mc.gameMode == null || !mc.gameMode.canHurtPlayer() || mc.level == null) return;
         int left = g.guiWidth() / 2 - 91, top = g.guiHeight() - 39;
         if (repairing(p)) {
             int cx = left - 7, cy = top + 4;

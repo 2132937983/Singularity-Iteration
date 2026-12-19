@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -11,8 +9,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
@@ -131,21 +127,22 @@ public final class OreScanner {
     public record Hit(BlockPos pos, int color, String label) { }
 
     /** Colour per block type. One entry per block type, so the size has a limit. */
-    private static final Map<Block, Integer> COLORS = new IdentityHashMap<>();
+    private static final Map<Block, Integer> COLORS = ClientState.perReload(new IdentityHashMap<>());
     /** Label per block type. One entry per block type, so the size has a limit. */
-    private static final Map<Block, String> LABELS = new IdentityHashMap<>();
+    private static final Map<Block, String> LABELS = ClientState.perReload(new IdentityHashMap<>());
     /** Result of the last full sweep. Immutable. Sorted by distance to the sweep centre. */
     private static List<Hit> shown = List.of();
     /** Hits of the sweep that runs now. They go to {@link #shown} when the sweep ends. */
-    private static final List<Hit> pending = new ArrayList<>();
+    private static final List<Hit> pending = ClientState.perLevel(new ArrayList<>());
     /** Centre of the sweep that runs now, in world block coordinates. */
     private static BlockPos centre = BlockPos.ZERO;
     /** Index of the next cube cell to test, 0 .. 35 936. 0 means that a new sweep starts. */
     private static int cursor;
     /** Wall-clock start time of the sweep that runs now, in milliseconds. */
     private static long sweepStart;
-    /** The level of the last tick. A new level resets the scanner. */
-    private static ClientLevel boundLevel;
+    static {
+        ClientState.onLevelEnd(OreScanner::reset);
+    }
 
     /** Echo wavefront: time in milliseconds that the sonar pulse needs to reach {@link #RADIUS}. */
     public static final long ECHO_MS = 1600;
@@ -182,7 +179,6 @@ public final class OreScanner {
         shown = List.of();
         pending.clear();
         cursor = 0;
-        boundLevel = null;
     }
 
     /**
@@ -192,7 +188,6 @@ public final class OreScanner {
      * @param playerPos the block position of the player. The next sweep uses it as the centre.
      */
     public static void tick(ClientLevel level, BlockPos playerPos) {
-        if (level != boundLevel) { reset(); boundLevel = level; }
         if (!wasActive) {
             // switched on: scan the whole sphere in this tick. Thus the first pulse has hits to show.
             wasActive = true;

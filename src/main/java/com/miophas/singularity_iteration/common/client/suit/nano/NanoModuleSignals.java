@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.SensorTracker;
 import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
@@ -11,8 +12,6 @@ import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 import java.util.EnumMap;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -29,13 +28,13 @@ import com.miophas.singularity_iteration.common.client.suit.SelfRepairClient;
 /** Maps the suit's synced actions and local sensor readings to indicator intensities. */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 final class NanoModuleSignals {
-    private static final Map<LivingEntity, EnumMap<SuitModuleType, Long>> PULSES = new WeakHashMap<>();
+    private static final EntityState<EnumMap<SuitModuleType, Long>> PULSES = EntityState.perLife();
     private static final ResourceLocation REPAIR = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "nano.repair");
 
     private NanoModuleSignals() {}
 
     private static void pulse(LivingEntity entity, SuitModuleType type, int ticks) {
-        PULSES.computeIfAbsent(entity, key -> new EnumMap<>(SuitModuleType.class)).put(type, entity.level().getGameTime() + ticks);
+        PULSES.getOrCreate(entity, () -> new EnumMap<>(SuitModuleType.class)).put(type, entity.level().getGameTime() + ticks);
     }
 
     static void onFx(NanoPackets.Fx fx) {

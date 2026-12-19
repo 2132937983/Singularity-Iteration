@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -74,7 +74,7 @@ final class ShowcaseCradle {
         }
         // status lights on the back of the mast
         if (ext[0] >= 1F) {
-            VertexConsumer glow = buffers.getBuffer(SiRenderTypes.FIELD_GLOW);
+            VertexConsumer glow = SiFxBuffers.glow(buffers);
             float breath = 0.55F + 0.45F * (float) Math.sin(time * 0.15F);
             light(glow, last, 0.30F, breath);
             light(glow, last, 0.95F, 0.55F + 0.45F * (float) Math.sin(time * 0.15F + 1.7F));

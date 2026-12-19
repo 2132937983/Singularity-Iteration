@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,7 +28,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
@@ -55,9 +56,8 @@ public final class LaserBlastFx {
     private static final int MAX_BLASTS = 6, LIFE = 100;
     private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath("mio_icif", "runtime/laser_blast_glow");
     private static final ResourceLocation RING = ResourceLocation.fromNamespaceAndPath("mio_icif", "runtime/laser_blast_ring");
-    private static final List<Blast> BLASTS = new ArrayList<>();
+    private static final List<Blast> BLASTS = ClientState.perLevel(new ArrayList<>());
     private static boolean registered, textures;
-    private static ClientLevel boundLevel;
 
     private static final class Blast {
         final Vec3 center;
@@ -86,7 +86,6 @@ public final class LaserBlastFx {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         if (!registered) { NeoForge.EVENT_BUS.register(LaserBlastFx.class); registered = true; }
-        bind(mc.level);
         Vec3 center = new Vec3(x, y, z), eye = mc.gameRenderer.getMainCamera().getPosition();
         Vec3 view = center.subtract(eye);
         Vec3 end = view.length() > 160 ? eye.add(view.normalize().scale(160)) : center;
@@ -97,10 +96,6 @@ public final class LaserBlastFx {
             Double.doubleToLongBits(x) ^ Double.doubleToLongBits(z) * 31 ^ mc.level.getGameTime());
         BLASTS.add(blast);
         burst(mc, blast);
-    }
-
-    private static void bind(ClientLevel level) {
-        if (boundLevel != level) { BLASTS.clear(); boundLevel = level; }
     }
 
     private static float particleScale(Minecraft mc) {
@@ -144,7 +139,6 @@ public final class LaserBlastFx {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        bind(mc.level);
         if (mc.level == null || BLASTS.isEmpty() || mc.isPaused()) return;
         float k = particleScale(mc);
         for (Blast b : BLASTS) {
@@ -194,10 +188,8 @@ public final class LaserBlastFx {
     }
 
     @SubscribeEvent
-    public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+    public static void render(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        bind(mc.level);
         if (mc.level == null || BLASTS.isEmpty()) return;
         textures(mc);
         Vec3 camera = event.getCamera().getPosition();
@@ -317,7 +309,6 @@ public final class LaserBlastFx {
     @SubscribeEvent
     public static void flash(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        bind(mc.level);
         if (BLASTS.isEmpty() || mc.player == null || !Singularity_Iteration_Config.NUCLEAR_FLASH.get()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double brightness = 0;
@@ -335,7 +326,6 @@ public final class LaserBlastFx {
     @SubscribeEvent
     public static void shake(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
-        bind(mc.level);
         if (BLASTS.isEmpty() || mc.player == null || !Singularity_Iteration_Config.NUCLEAR_CAMERA_SHAKE.get()) return;
         double amplitude = 0;
         for (Blast b : BLASTS) {

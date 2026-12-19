@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.builder.BuilderRegistry;
 import com.miophas.singularity_iteration.common.builder.RtsDroneAssist;
@@ -16,7 +17,6 @@ import com.miophas.singularity_iteration.common.builder.BuilderUploadPackets;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -69,8 +69,10 @@ public final class BuilderClient {
         }
 
         @SubscribeEvent
+        static void fx(WorldFxEvent event) { RtsDroneVisuals.render(event); }
+
+        @SubscribeEvent
         static void render(RenderLevelStageEvent event) {
-            RtsDroneVisuals.render(event);
             BuilderGhosts.render(event);   // 0.1.11.184: the builder's block hologram
         }
 
@@ -85,8 +87,5 @@ public final class BuilderClient {
 
         @SubscribeEvent
         static void opening(ScreenEvent.Opening event) { BuilderAdjust.opening(event); }   // 0.1.11.186
-
-        @SubscribeEvent
-        static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) { BuilderAdjust.clear(); }
     }
 }

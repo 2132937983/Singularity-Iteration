@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCallouts;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import net.minecraft.client.DeltaTracker;
@@ -30,7 +30,7 @@ public final class CalloutHud {
     /** 0.1.11.317 (T5): {@code who} the squad label number and {@code kills} the kills merged into a kill line (0: no kill line). */
     private record Shown(String text, boolean urgent, int start, int who, int kills) { }
 
-    private static final Deque<Shown> LINES = new ArrayDeque<>();
+    private static final Deque<Shown> LINES = ClientState.perSession(new ArrayDeque<>());
 
     /** A callout from the server. */
     public static void accept(WingmanCallouts.Line line) {
@@ -73,7 +73,6 @@ public final class CalloutHud {
         }
     }
 
-    public static void clear() { LINES.clear(); }
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();

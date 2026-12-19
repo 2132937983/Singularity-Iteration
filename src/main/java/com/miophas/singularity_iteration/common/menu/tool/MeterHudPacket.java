@@ -72,6 +72,9 @@ public final class MeterHudPacket {
     /** Client: last reply (null before the first). */
     public static Reply latest() { return latest; }
 
+    /** Client: the world is gone; the position means another block in the next one. */
+    public static void forget() { latest = null; }
+
     public static void handleRequest(Request request, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) return;

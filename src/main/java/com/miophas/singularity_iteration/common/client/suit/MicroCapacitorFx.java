@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -78,8 +79,7 @@ public final class MicroCapacitorFx {
         long chargingUntil = Long.MIN_VALUE, fullAt = Long.MIN_VALUE, drainAt = Long.MIN_VALUE;
     }
 
-    private static final Int2ObjectOpenHashMap<Cell[]> CELLS = new Int2ObjectOpenHashMap<>();
-    private static ClientLevel of;
+    private static final Int2ObjectOpenHashMap<Cell[]> CELLS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
     /** The capacitor share of a piece's capacity (0 without one). */
     public static float share(ItemStack piece) {
@@ -97,7 +97,6 @@ public final class MicroCapacitorFx {
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level != of) { CELLS.clear(); of = level; }
         if (level == null || mc.isPaused()) return;
         long now = level.getGameTime();
         CELLS.int2ObjectEntrySet().removeIf(e -> !(level.getEntity(e.getIntKey()) instanceof Player));
@@ -151,7 +150,7 @@ public final class MicroCapacitorFx {
     private static final Face BOOT = new Face(-0.1875F, 0.1875F, 0.5F, 0.8125F, -0.192F, 0.192F);
 
     /** Hexagon edges (x0, y0, x1, y1, centre height share from the bottom) inside a face, cached per face and cell size. */
-    private static final Map<String, float[][]> GRIDS = new HashMap<>();
+    private static final Map<String, float[][]> GRIDS = ClientState.perReload(new HashMap<>());
 
     private static float[][] grid(Face f, float r) {
         return GRIDS.computeIfAbsent(f.hashCode() + ":" + r, k -> {
@@ -183,7 +182,7 @@ public final class MicroCapacitorFx {
                            float partial, float ageInTicks, float headYaw, float headPitch) {
             Cell[] cells = CELLS.get(entity.getId());
             float k = PassiveModuleFx.strength();
-            if (cells == null || k <= 0 || entity.isInvisible() || entity.level() != of) return;
+            if (cells == null || k <= 0 || entity.isInvisible()) return;
             double time = entity.level().getGameTime() + partial;
             VertexConsumer vc = SiFxBuffers.glow(buffers);
             M model = getParentModel();

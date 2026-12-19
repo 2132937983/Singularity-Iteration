@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx;
 import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureToggle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -24,7 +23,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -52,7 +50,7 @@ public final class SuitMotionFx {
     static final int BURST_TICKS = 8;
     private static final int STREAK_POINTS = 9;
     private static final ResourceLocation BOOTS = id("armor/item_armor_quantum_boots"), LEGGINGS = id("armor/item_armor_quantum_leggings");
-    private static final Map<Player, State> STATES = new WeakHashMap<>();
+    private static final EntityState<State> STATES = EntityState.perLife();
 
     static {
         mio_icif_boots_quantum.BOOST_JUMP = SuitMotionFx::ownBoostJump;
@@ -81,7 +79,7 @@ public final class SuitMotionFx {
     /** Hook of the quantum boots (client): the own player starts a boost jump now. */
     public static void ownBoostJump(Player player) {
         if (!(player instanceof LocalPlayer) || !FcsClientConfig.motionFx()) return;
-        State s = STATES.computeIfAbsent(player, k -> new State());
+        State s = STATES.getOrCreate(player, () -> new State());
         if (!s.ownJumpPending) {
             s.ownJumpPending = true;               // the tracker must not raise it again
             boostJump(player, s, player.position(), 0.85F);
@@ -166,8 +164,8 @@ public final class SuitMotionFx {
     }
 
     /** World pass (after particles): the calf streaks, an alpha veil that thins out behind the runner. */
-    public static void render(RenderLevelStageEvent event) {
-        if (STATES.isEmpty() || !FcsClientConfig.motionFx()) return;
+    public static void render(WorldFxEvent event) {
+        if (!FcsClientConfig.motionFx()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Vec3 cam = event.getCamera().getPosition();
@@ -180,9 +178,9 @@ public final class SuitMotionFx {
         VertexConsumer vc = null;
         if (!FcsClientConfig.classicFlightFx()) {
             // 0.1.11.74 (W4): the phase sprint: one streak of light per calf line, bright now and gone at the oldest point
-            for (Map.Entry<Player, State> e : STATES.entrySet()) {
-                State s = e.getValue();
-                if (s.streakCount < 2 || s.streakAlpha <= 0.3F || e.getKey() == mc.player && firstPerson) continue;
+            for (Player p : mc.level.players()) {
+                State s = STATES.get(p);
+                if (s == null || s.streakCount < 2 || s.streakAlpha <= 0.3F || p == mc.player && firstPerson) continue;
                 if (vc == null) vc = SiFxBuffers.glow(buffers);
                 double[] a = s.streak[0], b = s.streak[s.streakCount - 1];
                 for (int k = 0; k < 4; k += 2)
@@ -194,9 +192,9 @@ public final class SuitMotionFx {
             pose.popPose();
             return;
         }
-        for (Map.Entry<Player, State> e : STATES.entrySet()) {
-            State s = e.getValue();
-            if (s.streakCount < 2 || s.streakAlpha <= 0F || e.getKey() == mc.player && firstPerson) continue;
+        for (Player p : mc.level.players()) {
+            State s = STATES.get(p);
+            if (s == null || s.streakCount < 2 || s.streakAlpha <= 0F || p == mc.player && firstPerson) continue;
             if (vc == null) vc = SiFxBuffers.translucent(buffers);
             for (int k = 0; k < 4; k++) {
                 for (int i = 0; i + 1 < s.streakCount; i++) {

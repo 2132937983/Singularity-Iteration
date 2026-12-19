@@ -43,6 +43,26 @@ public final class SiFxBuffers {
         return new EntityEmissiveAdapter(buffers.getBuffer(SiRenderTypes.SHADER_TRANSLUCENT), false);
     }
 
+    /** Additive light in the particle layer ({@link SiRenderTypes#ENERGY_BEAM}: beams, bolts, flashes). */
+    public static VertexConsumer beam(MultiBufferSource buffers) { return plain(buffers, SiRenderTypes.ENERGY_BEAM, true); }
+
+    public static void endBeam(MultiBufferSource.BufferSource buffers) { endPlain(buffers, SiRenderTypes.ENERGY_BEAM, true); }
+
+    /** Flat colours that can be dark, in the order they are drawn ({@link SiRenderTypes#FLAT}). */
+    public static VertexConsumer flat(MultiBufferSource buffers) { return plain(buffers, SiRenderTypes.FLAT, false); }
+
+    public static void endFlat(MultiBufferSource.BufferSource buffers) { endPlain(buffers, SiRenderTypes.FLAT, false); }
+
+    /** A {@code POSITION_COLOR} quad type of its own without a shader pack, the shared shader-safe one with one. */
+    public static VertexConsumer plain(MultiBufferSource buffers, RenderType type, boolean additive) {
+        if (!IrisCompat.shaderPackInUse()) return buffers.getBuffer(type);
+        return additive ? glow(buffers) : translucent(buffers);
+    }
+
+    public static void endPlain(MultiBufferSource.BufferSource buffers, RenderType type, boolean additive) {
+        buffers.endBatch(!IrisCompat.shaderPackInUse() ? type : additive ? SiRenderTypes.SHADER_GLOW : SiRenderTypes.SHADER_TRANSLUCENT);
+    }
+
     /** Flushes the active additive glow batch. */
     public static void endGlow(MultiBufferSource.BufferSource buffers) {
         buffers.endBatch(glowType());

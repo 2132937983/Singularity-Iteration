@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,7 +22,7 @@ public final class SuitBoot {
     private SuitBoot() {}
 
     /** Wall time (ms) the visor light-up of an entity starts. */
-    private static final Map<LivingEntity, Long> VISOR = new WeakHashMap<>();
+    private static final EntityState<Long> VISOR = EntityState.kept();
 
     /** The full boot of the suit of {@code e}. */
     public static void start(LivingEntity e) {

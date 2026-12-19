@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
@@ -99,7 +101,7 @@ public final class QuantumFx {
             // buried the flyer in afterimages in third person)
             if (ticks % 12 == 0 && FcsClientConfig.classicFlightFx()) {   // 0.1.11.63 (Q2): no afterimages in the constructivist style
                 for (Player p : mc.level.getEntitiesOfClass(Player.class, mc.player.getBoundingBox().inflate(128))) {
-                    if (!ManeuverModeClient.inManeuver(p) || !ManeuverModeClient.supersonic(p)) continue;
+                    if (!Flyers.inManeuver(p) || !Flyers.supersonic(p)) continue;
                     Vec3 v = p.position().subtract(p.xo, p.yo, p.zo);
                     NanoFx.photonWake(p.getId(), p.position(), v.normalize());
                 }
@@ -126,7 +128,7 @@ public final class QuantumFx {
             if (KNOWN_HOSTILES.size() > 64) KNOWN_HOSTILES.int2IntEntrySet().removeIf(en -> ticks - en.getIntValue() > HOSTILE_MEMORY);
         }
         if (!on) KNOWN_HOSTILES.clear();
-        if (want && FcsClientConfig.scanFx() && !ManeuverModeClient.isFlying() && ticks - scanStart >= SCAN_COOLDOWN) scanStart = ticks;
+        if (want && FcsClientConfig.scanFx() && !LocalFlight.isFlying() && ticks - scanStart >= SCAN_COOLDOWN) scanStart = ticks;
     }
 
     private static boolean scanning() {

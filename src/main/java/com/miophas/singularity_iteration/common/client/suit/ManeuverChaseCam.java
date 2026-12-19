@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.suit.FlightVfxRules;
 import com.miophas.singularity_iteration.common.suit.ManeuverRules;
@@ -63,8 +65,8 @@ public final class ManeuverChaseCam {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         float scale = FcsClientConfig.dynamicChaseCam();
-        float slamCrouch = ManeuverModeClient.localSlamCrouch();
-        if (player == null || event.isCameraFlipped() || (!ManeuverModeClient.isFlying() && slamCrouch <= 0.01F) || scale <= 0.001F) {
+        float slamCrouch = Flyers.localSlamCrouch();
+        if (player == null || event.isCameraFlipped() || (!LocalFlight.isFlying() && slamCrouch <= 0.01F) || scale <= 0.001F) {
             springDist = 4.0F;
             catapultKick = 0.0F;
             return;
@@ -75,11 +77,11 @@ public final class ManeuverChaseCam {
         lastFrameNs = nowNs;
 
         float partial = event.getCamera().getPartialTickTime();
-        double mach = ManeuverModeClient.machOf(player);
-        float gather = ManeuverModeClient.warpGather(player, partial);
-        float slip = ManeuverModeClient.slipBlendOf(player);
-        float brake = ManeuverModeClient.brakeOf(player);
-        boolean slamming = ManeuverModeClient.isGravitonSlamming();
+        double mach = Flyers.machOf(player);
+        float gather = Flyers.warpGather(player, partial);
+        float slip = Flyers.slipBlendOf(player);
+        float brake = Flyers.brakeOf(player);
+        boolean slamming = LocalFlight.isGravitonSlamming();
 
         catapultKick *= (1.0F - ManeuverRules.expAlpha(3.4F, dt));
         if (brake > 0.25F) catapultKick *= (1.0F - ManeuverRules.expAlpha(9.0F, dt));
@@ -93,7 +95,7 @@ public final class ManeuverChaseCam {
         event.setDistance(springDist);
 
         // Smooth lateral banking & slight low-angle heroic framing offsets for CameraChaseMixin
-        float targetLat = FlightVfxRules.chaseCamLateralOffset(ManeuverModeClient.camYawRate(), mach, scale);
+        float targetLat = FlightVfxRules.chaseCamLateralOffset(LocalFlight.camYawRate(), mach, scale);
         float targetVert = (0.24F * FlightVfxRules.smoothstep(0.75F, 1.45F, (float) mach)
             + 0.14F * slip - 0.14F * brake + 0.32F * slamCrouch)
             * (0.65F + 0.35F * scale);
@@ -106,10 +108,10 @@ public final class ManeuverChaseCam {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         float scale = FcsClientConfig.dynamicChaseCam();
-        if (player == null || !ManeuverModeClient.isFlying() || scale <= 0.001F) return;
+        if (player == null || !LocalFlight.isFlying() || scale <= 0.001F) return;
 
-        double mach = ManeuverModeClient.machOf(player);
-        float slip = ManeuverModeClient.slipBlendOf(player);
+        double mach = Flyers.machOf(player);
+        float slip = Flyers.slipBlendOf(player);
         float skim = SkimmingWakeClient.localIntensity();
         float amp = FlightVfxRules.machBuffetAmplitudeDeg(mach, slip, skim, scale);
         if (mc.options.getCameraType().isFirstPerson()) amp *= 0.35F; // keep cockpit HUD crisp
@@ -130,7 +132,7 @@ public final class ManeuverChaseCam {
      */
     public static Vec3 computeSafeFramingShift(Camera camera, BlockGetter levelGetter) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !ManeuverModeClient.isFlying() || FcsClientConfig.dynamicChaseCam() <= 0.001F) {
+        if (mc.player == null || !LocalFlight.isFlying() || FcsClientConfig.dynamicChaseCam() <= 0.001F) {
             return Vec3.ZERO;
         }
         if (Math.abs(lateralOffset) < 0.005F && Math.abs(verticalOffset) < 0.005F) {

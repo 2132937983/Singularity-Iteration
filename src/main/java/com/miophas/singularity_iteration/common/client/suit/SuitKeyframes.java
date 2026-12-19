@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -91,11 +93,11 @@ public final class SuitKeyframes {
     /** What {@code p} plays now with sub-tick fade-in/fade-out blend weight, yielding cleanly to Cobra Air-Brake &amp; Graviton Slam. */
     @Nullable
     public static Pick pick(Player p, float partialTick) {
-        if (ManeuverModeClient.slamPoseActive(p)) return null;
-        float cobra = ManeuverModeClient.brakeOf(p);
+        if (Flyers.slamPoseActive(p)) return null;
+        float cobra = Flyers.brakeOf(p);
         Mark m = MARKS.get(p.getId());
         if (m != null && p.tickCount - m.at >= 0 && p.tickCount - m.at < m.kind.ticks) {
-            if ((m.kind == Kind.BRAKE || m.kind == Kind.BOOST) && (cobra > 0.12F || ManeuverModeClient.throttleOf(p, partialTick) > 0.35F)) {
+            if ((m.kind == Kind.BRAKE || m.kind == Kind.BOOST) && (cobra > 0.12F || Flyers.throttleOf(p, partialTick) > 0.35F)) {
                 // In horizontal cruise or Cobra reverse-thrust flare, keep full-body flight kinematics unbroken (no 1-frame head snap!)
                 return null;
             }
@@ -106,8 +108,8 @@ public final class SuitKeyframes {
             return w > 0.01F ? new Pick(m.kind.animation, m.at, m.kind.upper, w) : null;
         }
         if (m != null && (p.tickCount - m.at >= m.kind.ticks || p.tickCount < m.at)) MARKS.remove(p.getId());
-        if (ManeuverModeClient.hovering(p) && cobra < 0.08F) {
-            float hoverFade = Math.max(0F, Math.min(1F, (float) ((0.16 - ManeuverModeClient.speed()) / 0.10))) * (1.0F - cobra);
+        if (Flyers.hovering(p) && cobra < 0.08F) {
+            float hoverFade = Math.max(0F, Math.min(1F, (float) ((0.16 - LocalFlight.speed()) / 0.10))) * (1.0F - cobra);
             if (p != Minecraft.getInstance().player) hoverFade = 1.0F - cobra;
             return hoverFade > 0.02F ? new Pick("hover", 0, false, hoverFade * 0.65F) : null;
         }

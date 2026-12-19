@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
 import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.client.suit.VisorHudPrimitives;
-import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
@@ -200,7 +199,7 @@ public final class QuantumHud {
             if (accent == VIOLET) accent = TIME;
         }
         if (line == null) return;
-        float topY = (ManeuverModeClient.isFlying() ? 26F : 7F) + (NanoHud.nanoTopBrowDrawn ? 13F : 0F);
+        float topY = (LocalFlight.isFlying() ? 26F : 7F) + (NanoHud.nanoTopBrowDrawn ? 13F : 0F);
         VisorHudPrimitives.topBrowPill(g, cx, topY, w, line, accent, a);
     }
 

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.suit.WarpRules;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -42,8 +42,8 @@ public final class WarpPost {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !FcsClientConfig.warpPost() || FcsClientConfig.classicFlightFx() || IrisCompat.shaderPackInUse()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        float strength = WarpRules.postStrength(ManeuverModeClient.warpSince(mc.player, partial));
-        float gather = ManeuverModeClient.warpGather(mc.player, partial);
+        float strength = WarpRules.postStrength(Flyers.warpSince(mc.player, partial));
+        float gather = Flyers.warpGather(mc.player, partial);
         if (strength <= 0.005F && gather <= 0.005F) return;
         if (chain == null) {
             try {

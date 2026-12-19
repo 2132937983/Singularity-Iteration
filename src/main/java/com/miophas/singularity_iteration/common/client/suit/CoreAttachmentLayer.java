@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.CoreAttachmentModel;
@@ -275,7 +276,7 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
 
         private static float thrustOf(LivingEntity entity) {
             if (entity instanceof Player player) {
-                if (JetpackFlightController.isFlying(player) || ManeuverModeClient.inManeuver(player)) return 1F;
+                if (JetpackFlightController.isFlying(player) || Flyers.inManeuver(player)) return 1F;
                 if (player.getAbilities().flying) return 0.5F;
             }
             if (entity.onGround() || entity.isPassenger() || entity.isInWater()) return 0F;

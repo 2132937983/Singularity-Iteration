@@ -34,7 +34,7 @@ import net.minecraft.world.phys.HitResult;
  *
  * <p><b>Server and client split.</b>
  * <ul>
- *   <li>The client half ({@code ManeuverModeClient}) owns the motion. It calculates the velocity
+ *   <li>The client half ({@code LocalFlight}) owns the motion. It calculates the velocity
  *       and sets it on the local player. Vanilla sends the position to the server, as for all
  *       player movement. This class does not check the speed.</li>
  *   <li>This class gives flight permission (creative flight attribute and {@code mayfly}). It

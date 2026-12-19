@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
@@ -68,7 +69,7 @@ public final class HoverField {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer vc = null;
         for (Player p : mc.level.players()) {
-            if (!ManeuverModeClient.inManeuver(p) || FxBudget.tier(p) == FxLodRules.FAR) continue;
+            if (!Flyers.inManeuver(p) || FxBudget.tier(p) == FxLodRules.FAR) continue;
             float weight = QuantumWornMounts.hoverWeight(p, partial);
             if (weight <= 0.02F) continue;
             Vec3 feet = p.getPosition(partial);

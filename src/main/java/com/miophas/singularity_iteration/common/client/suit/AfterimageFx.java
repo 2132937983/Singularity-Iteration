@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -62,16 +63,16 @@ public final class AfterimageFx {
 
     private static final Int2ObjectOpenHashMap<TrailHistory> HISTORIES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
-    /** Called from {@link ManeuverModeClient#applyLimbPose} right after all flight limb angles are computed. */
+    /** Called from {@link com.miophas.singularity_iteration.common.client.suit.flight.FlightPose#applyLimbPose} right after all flight limb angles are computed. */
     public static void captureFromPose(Player player, float bodyPitchDeg, float bodyRollDeg,
                                        float giantWing, float slipBlend, float turnSpeedDegPerSec,
                                        HumanoidModel<?> model) {
         if (!(player.level() instanceof ClientLevel level) || !FcsClientConfig.photonFx()) return;
         if (FxBudget.tier(player) == FxLodRules.FAR) return;
 
-        float sinceBreach = ManeuverModeClient.warpSince(player, 0F);
-        boolean cobraBraking = ManeuverModeClient.brakeOf(player) > 0.42F && ManeuverModeClient.machOf(player) > 0.55;
-        boolean slamming = ManeuverModeClient.isSlammingOf(player);
+        float sinceBreach = Flyers.warpSince(player, 0F);
+        boolean cobraBraking = Flyers.brakeOf(player) > 0.42F && Flyers.machOf(player) > 0.55;
+        boolean slamming = Flyers.isSlammingOf(player);
         boolean active = (giantWing > 0.30F && (Math.abs(turnSpeedDegPerSec) > 22.0F || (sinceBreach >= 0F && sinceBreach < 24F)))
             || slipBlend > 0.20F || cobraBraking || slamming;
         if (!active) return;
@@ -157,7 +158,7 @@ public final class AfterimageFx {
         pose.pushPose();
         pose.translate(rel.x, rel.y, rel.z);
 
-        // Exact body-space maneuver transform matching ManeuverModeClient.onRenderPlayerPre
+        // Exact body-space maneuver transform matching FlightPose.onRenderPlayerPre
         float mid = g.bbHeight * 0.55F;
         pose.translate(0, mid, 0);
         float bodyYaw = (float) Math.toRadians(-g.bodyYawDeg);

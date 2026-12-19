@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -123,9 +124,9 @@ public final class QuantumWornMounts {
         if (!(e instanceof Player p) || !SuitModules.isQuantumPiece(p.getItemBySlot(EquipmentSlot.CHEST))) return null;
         FlightVisual s = STATES.computeIfAbsent(p.getId(), k -> new FlightVisual());
         boolean flying = flying(e) && FcsClientConfig.suitGimmicks();
-        float throttle = flying ? ManeuverModeClient.throttleOf(p, partial) : 0;
+        float throttle = flying ? Flyers.throttleOf(p, partial) : 0;
         boolean pods = NozzleDraw.variant(e) != QuantumNozzles.Variant.GRAVITON;
-        s.update(FlightVisual.mode(flying, throttle, flying && ManeuverModeClient.supersonic(p), pods), now(e, partial));
+        s.update(FlightVisual.mode(flying, throttle, flying && Flyers.supersonic(p), pods), now(e, partial));
         if (STATES.size() > 256) STATES.clear();
         return s;
     }
@@ -166,7 +167,7 @@ public final class QuantumWornMounts {
         return y * 128 + x;
     }
     private static boolean flying(@Nullable LivingEntity e) {
-        return e instanceof Player p && ManeuverModeClient.inManeuver(p)
+        return e instanceof Player p && Flyers.inManeuver(p)
             && SuitModules.isQuantumPiece(p.getItemBySlot(EquipmentSlot.CHEST));
     }
 
@@ -235,7 +236,7 @@ public final class QuantumWornMounts {
         Map<String, Float> jets = Map.of();
         if (flying && FcsClientConfig.suitGlow()) {
             List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(entity, partial);
-            float[] powers = ManeuverModeClient.nozzleOutput((Player)entity, nozzles, partial);
+            float[] powers = Flyers.nozzleOutput((Player)entity, nozzles, partial);
             if (powers != null) {
                 jets = new HashMap<>();
                 for (int i=0; i<powers.length; i++) if (powers[i] > .02F) jets.put(nozzles.get(i).name(), powers[i]);

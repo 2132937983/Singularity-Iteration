@@ -78,7 +78,7 @@ public final class SkimmingWakeClient {
         return tr == null ? 0F : tr.activeIntensity;
     }
 
-    /** Ticked once per client tick for each active maneuver flyer from {@link ManeuverModeClient#onPlayerTick}. */
+    /** Ticked once per client tick for each active maneuver flyer from {@link com.miophas.singularity_iteration.common.client.suit.flight.Flyers#onPlayerTick}. */
     public static void tickPlayer(Player player, Vec3 moved, double mach) {
         if (!(player.level() instanceof ClientLevel level) || FxBudget.tier(player) == FxLodRules.FAR) return;
         double speed = moved.length();

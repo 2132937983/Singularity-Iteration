@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
 import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.client.suit.VisorHudPrimitives;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.nano.NanoBursts;
@@ -210,7 +210,7 @@ public final class NanoHud {
             line = appendSep(line, gen);
         }
         if (line == null) return;
-        float topY = ManeuverModeClient.isFlying() ? 26F : 7F;
+        float topY = LocalFlight.isFlying() ? 26F : 7F;
         VisorHudPrimitives.topBrowPill(g, cx, topY, w, line, accent, a);
         nanoTopBrowDrawn = true;
     }

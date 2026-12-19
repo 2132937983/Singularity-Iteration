@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.BreachFx;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -394,7 +395,7 @@ public final class FcsClient {
     @SubscribeEvent
     static void onWorldFx(WorldFxEvent event) {
         ShieldFieldRenderer.render(event);
-        ManeuverModeClient.renderWorld(event);
+        BreachFx.render(event);
         SuitMotionFx.render(event);      // 0.1.10.31 sprint streaks of the quantum leggings
         GateFx.render(event);            // 0.1.10.32 transfer gates
         QuantumFx.render(event);         // 0.1.9.1 photon barrier, active scan

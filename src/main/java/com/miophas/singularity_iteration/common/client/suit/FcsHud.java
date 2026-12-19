@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightHud;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -46,7 +48,7 @@ public final class FcsHud {
         if (mc.screen instanceof HudLayoutScreen) return;   // the editor draws its own preview
         float partial = delta.getGameTimeDeltaPartialTick(false);
         boolean hud = FcsState.anyHud();
-        boolean flight = ManeuverModeClient.isFlying();
+        boolean flight = LocalFlight.isFlying();
         if (!hud && !flight) return;
         int w = g.guiWidth(), h = g.guiHeight();
         int primary = FcsClientConfig.primary();
@@ -93,7 +95,7 @@ public final class FcsHud {
             else HudMessages.status(g, h, 0.85F);
             HudMessages.render(g, w, flight || detail ? 46 : 16, 0.9F);
         }
-        if (flight) ManeuverModeClient.renderHud(g, w, h, primary, partial);
+        if (flight) FlightHud.render(g, w, h, primary, partial);
         if (transformed) {
             g.flush();
             g.pose().popPose();
@@ -175,7 +177,7 @@ public final class FcsHud {
         // 0.1.11.5 passive HUD: the heading tape in flight and in the detail view; the range read-out while there is a
         // ballistic solution or in the detail view (they were always on)
         boolean detail = FcsClient.detailHeld();
-        if (FcsClientConfig.showCompass() && detail && !ManeuverModeClient.isFlying()) heading(g, player, cx, top, w, primary, partial);
+        if (FcsClientConfig.showCompass() && detail && !LocalFlight.isFlying()) heading(g, player, cx, top, w, primary, partial);
         if (FcsState.ballistic != null || detail) rangeFinder(g, player, cx, h, primary, partial);
     }
 
@@ -670,8 +672,8 @@ public final class FcsHud {
         rows.add(new Object[] {Component.translatable("hud.mio_icif.detail.energy"), AsciiHud.bar(f, 10) + " " + Math.round(f * 100) + "%",
             f < 0.2F ? AsciiHud.WARN : AsciiHud.TEXT, "-" + FcsDraw.si(FcsState.drain()) + " EU/t",
             MicroCapacitorFx.goldFrom(MicroCapacitorFx.share(helmet), 10)});
-        rows.add(new Object[] {Component.translatable("hud.mio_icif.detail.flight"), ManeuverModeClient.isFlying()
-            ? Math.round(ManeuverModeClient.speed() * 3.6) + " km/h" : Component.translatable("hud.mio_icif.detail.idle").getString(), AsciiHud.TEXT, ""});
+        rows.add(new Object[] {Component.translatable("hud.mio_icif.detail.flight"), LocalFlight.isFlying()
+            ? Math.round(LocalFlight.speed() * 3.6) + " km/h" : Component.translatable("hud.mio_icif.detail.idle").getString(), AsciiHud.TEXT, ""});
         rows.add(null);
         rows.add(new Object[] {Component.translatable("hud.mio_icif.detail.units"), "", AsciiHud.DIM, "EU/t"});
         for (SuitModuleType type : FcsState.activeSet()) {

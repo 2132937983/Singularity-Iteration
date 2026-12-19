@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.particle.PlasmaMistParticle;
 import com.miophas.singularity_iteration.common.particle.mio_icif_Particles;
 import com.miophas.singularity_iteration.common.suit.LightTrailRules;
@@ -54,7 +55,7 @@ public final class FlightParticles {
     public static void spawnBreachCloudRing(ClientLevel level, Vec3 pos, Vec3 axis, boolean slipstream, boolean ownFirstPerson) {
         if (!FcsClientConfig.vaporEffects()) return;
         Vec3 dir = axis.lengthSqr() > 1.0E-4 ? axis.normalize() : new Vec3(0, 0, 1);
-        Vec3 t = ManeuverModeClient.perp(dir);
+        Vec3 t = FxDraw.perp(dir);
         Vec3 b = dir.cross(t).normalize();
         RandomSource rnd = level.random;
 
@@ -115,7 +116,7 @@ public final class FlightParticles {
         double spd = velocity.length();
         if (spd < 0.45) return;
         Vec3 dir = velocity.scale(1.0 / spd);
-        Vec3 right = ManeuverModeClient.perp(dir);
+        Vec3 right = FxDraw.perp(dir);
         Vec3 up = dir.cross(right).normalize();
         RandomSource rnd = level.random;
 
@@ -161,7 +162,7 @@ public final class FlightParticles {
         double spd = velocity.length();
         if (spd < 0.8) return;
         Vec3 dir = velocity.scale(1.0 / spd);
-        Vec3 right = ManeuverModeClient.perp(dir);
+        Vec3 right = FxDraw.perp(dir);
         Vec3 up = dir.cross(right).normalize();
         RandomSource rnd = level.random;
 

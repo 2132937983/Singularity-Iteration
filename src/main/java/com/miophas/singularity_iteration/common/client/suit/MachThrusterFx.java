@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
@@ -41,13 +42,13 @@ public final class MachThrusterFx {
         // Graviton Bulwark Core flies via pure reactionless gravity-field rings (no dorsal jet exhaust)
         if (FrameCores.core(player.getItemBySlot(EquipmentSlot.CHEST)) == FrameCore.GRAVITON) return;
 
-        float trans = ManeuverModeClient.transitionOf(player);
+        float trans = Flyers.transitionOf(player);
         if (trans <= 0.01F) return;
-        float thr = ManeuverModeClient.throttleOf(player, partial);
-        float slip = ManeuverModeClient.slipBlendOf(player);
-        float kick = ManeuverModeClient.boostKick(player);
-        double mach = ManeuverModeClient.machOf(player);
-        float brake = ManeuverModeClient.brakeOf(player);
+        float thr = Flyers.throttleOf(player, partial);
+        float slip = Flyers.slipBlendOf(player);
+        float kick = Flyers.boostKick(player);
+        double mach = Flyers.machOf(player);
+        float brake = Flyers.brakeOf(player);
 
         float lanceLen = FlightVfxRules.machLanceLength(thr, mach, kick, slip) * trans * (1.0F - 0.65F * brake);
         if (lanceLen <= 0.12F && kick <= 0.02F) return;
@@ -96,7 +97,7 @@ public final class MachThrusterFx {
         }
 
         // Pass 4: AC6 / Trigger Anamorphic Cross-Star Nozzle Flare (explodes huge on Boost kick, Breach, & Slipstream!)
-        float sinceBreach = ManeuverModeClient.warpSince(player, partial);
+        float sinceBreach = Flyers.warpSince(player, partial);
         float breachFlash = (sinceBreach >= 0F && sinceBreach < 12F) ? (1.0F - sinceBreach / 12F) : 0F;
         float starPower = Math.max(Math.max(kick, breachFlash * 1.25F), 0.28F * thr + 0.52F * slip) * trans;
         if (starPower > 0.05F) {

@@ -16,7 +16,7 @@ package com.miophas.singularity_iteration.common.client.legacy.flight;
  * </ul>
  * Switched off where they stay (their code behind this flag or behind {@code FcsClientConfig.classicFlightFx()}, which now
  * returns this flag): the classic wake ribbons, vapour cone, Mach shell, shock rings and condensation puffs of
- * {@code ManeuverModeClient}; the take-off and landing dust and clouds; the heat haze, sparks and dust of
+ * {@code LocalFlight}; the take-off and landing dust and clouds; the heat haze, sparks and dust of
  * {@code nano.ThrusterFx}; the Wingmen's thruster cones, nozzle flares and attitude jets of {@code WingmanFx}; the
  * ignition and shutdown cues of the quantum chestplate's jetpack sound. The options {@code classic_flight_fx} and
  * {@code thruster_fx} were removed (a value left in a config file is ignored).

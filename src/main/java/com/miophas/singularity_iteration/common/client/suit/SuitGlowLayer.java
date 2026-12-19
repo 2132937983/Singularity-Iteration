@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -140,7 +141,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
     /** Thrust 0..1 of the wearer (Special Maneuver throttle, jetpack flight). */
     private static float boost(LivingEntity entity, float partial) {
         if (!(entity instanceof Player player)) return 0F;
-        if (ManeuverModeClient.inManeuver(player)) return ManeuverModeClient.throttleOf(player, partial);
+        if (Flyers.inManeuver(player)) return Flyers.throttleOf(player, partial);
         return JetpackFlightController.isFlying(player) ? 0.5F : 0F;
     }
 

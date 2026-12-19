@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
@@ -50,7 +51,7 @@ public final class SuitGimmicks {
         boolean worn = FcsClientConfig.suitGimmicks() && quantumChest(p);
         if (!worn && s == null) return;
         if (s == null) STATES.put(p, s = new State());
-        boolean flying = worn && (JetpackSoundClient.throttle(p) > 0F || ManeuverModeClient.inManeuver(p));
+        boolean flying = worn && (JetpackSoundClient.throttle(p) > 0F || Flyers.inManeuver(p));
         boolean sprint = worn && p.isSprinting() && p.onGround();
         s.ventO = s.vent;
         s.shoulderO = s.shoulder;

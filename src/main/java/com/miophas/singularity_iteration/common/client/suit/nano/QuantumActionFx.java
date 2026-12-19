@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
@@ -25,7 +27,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.armory.BladeShake;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.client.suit.SmartGuidanceClient;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
@@ -202,7 +203,7 @@ final class QuantumActionFx {
         BLINKS.add(new Blink(fx.entityId(), from, to, now, tier));
         if (self && fx.points().length >= 3) {
             Vec3 pv = new Vec3(fx.points()[0], fx.points()[1], fx.points()[2]);
-            ManeuverModeClient.preserveMomentum(pv);
+            LocalFlight.preserveMomentum(pv);
             var me = Minecraft.getInstance().player;
             if (me != null) me.setDeltaMovement(pv);
         }
@@ -231,9 +232,9 @@ final class QuantumActionFx {
             || q.decoherent() > 0 || q.coherence() < q.blinkCost() || p.isPassenger() || p.isSleeping() || p.isFallFlying() || p.isSpectator())
             return null;
         if (now - QuantumClient.blinkAt < 4) return null;                    // not while the last one plays
-        boolean momentum = ManeuverModeClient.isFlying()
-            && (ManeuverModeClient.supersonic(p)
-                || ManeuverModeClient.isSlipstream());
+        boolean momentum = LocalFlight.isFlying()
+            && (Flyers.supersonic(p)
+                || LocalFlight.isSlipstream());
         double range = q.blinkRange() * (momentum ? 1.35 : 1.0);
         return QuantumActions.blinkSpot(mc.level, p, range);
     }

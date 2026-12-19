@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.suit.ArcNetRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -25,7 +25,7 @@ public final class ArcNet {
 
     static void draw(PoseStack pose, MultiBufferSource buffers, HumanoidModel<?> model, Player player) {
         if (IrisCompat.isShadowPass()) return;
-        float level = ArcNetRules.level(ManeuverModeClient.machOf(player));
+        float level = ArcNetRules.level(Flyers.machOf(player));
         if (level <= 0.02F || FxBudget.tier(player) == FxLodRules.FAR || !model.body.visible) return;
         long tick = player.tickCount, seed = player.getId() * 0x5851F42D4C957F2DL + ArcNetRules.generation(tick);
         VertexConsumer vc = SiFxBuffers.glow(buffers);

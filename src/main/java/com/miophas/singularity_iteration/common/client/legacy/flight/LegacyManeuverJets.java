@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.legacy.flight;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.client.suit.NozzleDraw;
 
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
@@ -39,8 +39,8 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li><b>Thrusters.</b> A glow disc and a short flame at each palm and sole. The layer reads the
  *       posed limbs of the player model, so each flame points along its limb, as the thrust vector
- *       of {@link ManeuverModeClient#applyLimbPose}. The output of each limb comes from
- *       {@link ManeuverModeClient#thrusterOutput}.</li>
+ *       of {@link com.miophas.singularity_iteration.common.client.suit.flight.FlightPose#applyLimbPose}. The output of each limb comes from
+ *       {@link Flyers#thrusterOutput}.</li>
  *   <li><b>Nozzles</b> (0.1.11.66, quantum flight phase R0): the flames leave the ports of the worn suit, from
  *       {@link QuantumNozzles} (back pods or propulsion boosters, crown and tail ports, forearm fins, palms, soles and heels),
  *       each along its own exhaust; a graviton core shows field rings instead of flames. 0.1.11.67 (R1): the outputs come
@@ -79,17 +79,17 @@ public final class LegacyManeuverJets {
             return;
         }
         VertexConsumer vc = SiFxBuffers.glow(buffers);
-        float time = ManeuverModeClient.visualTime(player);
+        float time = Flyers.visualTime(player);
         // 0.1.10.2: full burn (throttle above 0.72) lengthens the plume and lights the shock diamonds
-        float thr = ManeuverModeClient.throttleOf(player, partial);
+        float thr = Flyers.throttleOf(player, partial);
         lodTier = FxBudget.tier(player);                    // 0.1.10.32 (P-3)
         float burn = Mth.clamp((thr - 0.72F) / 0.2F, 0, 1);
         int id = player.getId();
         strips.clear();
         // 0.1.11.66 (R0): every flame leaves a port of the worn suit (QuantumNozzles), the way the port looks
         List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
-        float[] outs = ManeuverModeClient.nozzleOutput(player, nozzles, partial);   // 0.1.11.67 (R1): the reaction control
-        float kickClassic = ManeuverModeClient.boostKick(player);                       // 0.1.11.68 (R2)
+        float[] outs = Flyers.nozzleOutput(player, nozzles, partial);   // 0.1.11.67 (R1): the reaction control
+        float kickClassic = Flyers.boostKick(player);                       // 0.1.11.68 (R2)
         for (int i = 0; outs != null && i < outs.length; i++) {
             QuantumNozzles.Nozzle n = nozzles.get(i);
             float p = outs[i];
@@ -100,7 +100,7 @@ public final class LegacyManeuverJets {
                 n.name().hashCode() & 7, burn, id, thr, strips);
             pose.popPose();
         }
-        float field = ManeuverModeClient.deflectionField(player, partial);
+        float field = Flyers.deflectionField(player, partial);
         if (field > 0.02F) {
             pose.pushPose();
             model.body.translateAndRotate(pose);
@@ -121,7 +121,7 @@ public final class LegacyManeuverJets {
      */
     private static void phase(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model,
                        float[] output, float partial) {
-        float thr = ManeuverModeClient.throttleOf(player, partial);
+        float thr = Flyers.throttleOf(player, partial);
         float burn = Mth.clamp((thr - 0.72F) / 0.2F, 0, 1);
         float seconds = (player.tickCount + partial) / 20F, rate = PhaseRules.rate(thr);
         // the day bed first, flushed, so the light lies on it
@@ -134,9 +134,9 @@ public final class LegacyManeuverJets {
         if (buffers instanceof MultiBufferSource.BufferSource bs) SiFxBuffers.endFlat(bs);
         VertexConsumer vc = SiFxBuffers.glow(buffers);
         List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
-        float[] outs = ManeuverModeClient.nozzleOutput(player, nozzles, partial);   // 0.1.11.67 (R1): the reaction control
-        float kick = ManeuverModeClient.boostKick(player);
-        boolean hardBrake = ManeuverModeClient.brake(player) >= RcsAllocator.HARD_BRAKE;
+        float[] outs = Flyers.nozzleOutput(player, nozzles, partial);   // 0.1.11.67 (R1): the reaction control
+        float kick = Flyers.boostKick(player);
+        boolean hardBrake = Flyers.brake(player) >= RcsAllocator.HARD_BRAKE;
         for (int i = 0; outs != null && i < outs.length; i++) {
             QuantumNozzles.Nozzle n = nozzles.get(i);
             float p = outs[i];

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.legacy.flight;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.client.suit.NozzleDraw;
 import com.miophas.singularity_iteration.common.client.suit.SuitGlowLayer;
 import com.miophas.singularity_iteration.common.client.suit.SuitMotionFx;
@@ -79,7 +79,7 @@ public final class SuitThrustLayer extends RenderLayer<AbstractClientPlayer, Pla
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                        float partial, float age, float headYaw, float headPitch) {
-        if (!FcsClientConfig.motionFx() || ManeuverModeClient.inManeuver(player)) return;
+        if (!FcsClientConfig.motionFx() || Flyers.inManeuver(player)) return;
         float jet = worn(player, EquipmentSlot.CHEST, CHEST) ? JetpackSoundClient.throttle(player) : 0F;
         boolean boots = worn(player, EquipmentSlot.FEET, BOOTS);
         float burst = boots ? SuitMotionFx.soleBurst(player, partial) : 0F;
@@ -138,13 +138,13 @@ public final class SuitThrustLayer extends RenderLayer<AbstractClientPlayer, Pla
      * flight layer does not run in first person). The pose is the posed arm of {@code SuitHandRenderer}.
      */
     public static void drawPalm(PoseStack pose, MultiBufferSource buffers, Player player, ModelPart arm, boolean right) {
-        if (!LegacyFlightFx.ENABLED || !ManeuverModeClient.inManeuver(player)) return;
-        float[] output = ManeuverModeClient.thrusterOutput(player);
+        if (!LegacyFlightFx.ENABLED || !Flyers.inManeuver(player)) return;
+        float[] output = Flyers.thrusterOutput(player);
         if (output == null) return;
         float power = output[right ? 0 : 1];
         if (power <= 0.02F) return;
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        float thr = ManeuverModeClient.throttleOf(player, partial);
+        float thr = Flyers.throttleOf(player, partial);
         float seconds = (player.tickCount + partial) / 20F;
         pose.pushPose();
         arm.translateAndRotate(pose);

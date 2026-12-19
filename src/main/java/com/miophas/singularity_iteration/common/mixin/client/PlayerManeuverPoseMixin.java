@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.mixin.client;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightPose;
 import com.miophas.singularity_iteration.common.client.suit.FirstPersonArm;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -28,7 +28,7 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
         if (FirstPersonArm.isHandSetup(limbSwing, limbSwingAmount, age, headYaw, headPitch)) {
             FirstPersonArm.enter();
         } else if (!FirstPersonArm.active() && entity instanceof Player player) {
-            ManeuverModeClient.prepareModelForSetup((HumanoidModel<?>) (Object) this, player);
+            FlightPose.prepareModelForSetup((HumanoidModel<?>) (Object) this, player);
         }
     }
 
@@ -37,13 +37,13 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
         boolean hand = FirstPersonArm.isHandSetup(limbSwing, limbSwingAmount, age, headYaw, headPitch);
         if (!hand && !FirstPersonArm.active() && entity instanceof Player player) {
             HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
-            ManeuverModeClient.applyLimbPose(model, player);
+            FlightPose.applyLimbPose(model, player);
             // 0.1.11.229 (AN1 part 3): the suit's keyframe moments (third person; GeckoLib only), smoothly blended
             if (SuitKeyframes.pose(player, model,
                     Mth.clamp(age - player.tickCount, 0, 1))) {
-                ManeuverModeClient.markRigTouched(player);
+                FlightPose.markRigTouched(player);
             }
-            ManeuverModeClient.finishPoseAndCaptureAfterimage(model, player);
+            FlightPose.finishPoseAndCaptureAfterimage(model, player);
         }
         if (hand) FirstPersonArm.exit();
     }

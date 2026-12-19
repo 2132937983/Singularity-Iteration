@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -97,8 +98,8 @@ public final class LightTrails {
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Vec3 chest = player.getPosition(partial).add(0, 1, 0);
         double time = player.level().getGameTime() + partial;
-        double mach = ManeuverModeClient.machOf(player);
-        float slip = ManeuverModeClient.slipBlendOf(player);
+        double mach = Flyers.machOf(player);
+        float slip = Flyers.slipBlendOf(player);
         double effMach = Math.max(mach, slip > 0.25F ? 2.45 : mach);
         float level = LightTrailRules.level(effMach);
         Flyer f = null;
@@ -131,8 +132,8 @@ public final class LightTrails {
 
         // Sample outer 10-block Giant Wing-of-Light tips (or shoulder ports before breach) for sweeping vortex streamers!
         if (f != null && f.vortices.length == 2) {
-            float giantWing = ManeuverModeClient.giantWingOf(player) * ManeuverModeClient.transitionOf(player);
-            float vLevel = FlightVfxRules.vortexLevel(effMach, ManeuverModeClient.turnSpeedOf(player), slip);
+            float giantWing = Flyers.giantWingOf(player) * Flyers.transitionOf(player);
+            float vLevel = FlightVfxRules.vortexLevel(effMach, Flyers.turnSpeedOf(player), slip);
             float span = giantWing > 0.05F ? (4.45F * (0.35F + 0.65F * giantWing)) : 0.46F;
             float aftY = giantWing > 0.05F ? (1.10F * giantWing) : 0.14F;
             float archZ = giantWing > 0.05F ? (0.26F + 0.65F * giantWing) : 0.24F;

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.suit.FlightVfxRules;
 import com.miophas.singularity_iteration.common.suit.LightTrailRules;
 import com.miophas.singularity_iteration.common.suit.PhaseRules;
@@ -53,15 +53,15 @@ public final class WarpFx {
 
         List<ActiveFlyer> flyers = new ArrayList<>();
         for (Player p : mc.level.players()) {
-            if (p.distanceToSqr(cam) > 144 * 144 || !ManeuverModeClient.inManeuver(p)) continue;
-            float gather = ManeuverModeClient.warpGather(p, partial);
-            float since = ManeuverModeClient.warpSince(p, partial);
-            double mach = ManeuverModeClient.machOf(p);
-            float slip = ManeuverModeClient.slipBlendOf(p);
+            if (p.distanceToSqr(cam) > 144 * 144 || !Flyers.inManeuver(p)) continue;
+            float gather = Flyers.warpGather(p, partial);
+            float since = Flyers.warpSince(p, partial);
+            double mach = Flyers.machOf(p);
+            float slip = Flyers.slipBlendOf(p);
             float bowAlpha = FlightVfxRules.bowShockAlpha(gather, since, mach, slip);
             if (bowAlpha <= 0.01F && WarpRules.phase(since) == WarpRules.Phase.NONE) continue;
 
-            Vec3 flow = ManeuverModeClient.flow(p);
+            Vec3 flow = Flyers.flow(p);
             Vec3 axis = flow.lengthSqr() > 1.0E-4 ? flow.normalize() : p.getViewVector(partial);
             Vec3 centre = p.getPosition(partial).add(0, p.getBbHeight() * 0.52, 0).subtract(cam);
             boolean ownFp = (p == mc.player) && firstPerson;

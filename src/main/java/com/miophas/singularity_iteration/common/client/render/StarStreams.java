@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.suit.PhaseRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -44,12 +44,12 @@ public final class StarStreams {
         pose.pushPose();
         Matrix4f m = pose.last().pose();
         for (Player p : mc.level.players()) {
-            if (p.distanceToSqr(cam) > 64 * 64 || !ManeuverModeClient.inManeuver(p)) continue;
-            Vec3 flow = ManeuverModeClient.flow(p);
+            if (p.distanceToSqr(cam) > 64 * 64 || !Flyers.inManeuver(p)) continue;
+            Vec3 flow = Flyers.flow(p);
             float speed = (float) flow.length(), alpha = PhaseRules.streamAlpha(speed);
             // 0.1.11.72 (W2): the gather pulls the streams in and dims them; the warp stretches them and heats them
-            float gather = ManeuverModeClient.warpGather(p, partial);
-            float boost = WarpRules.streamBoost(ManeuverModeClient.warpSince(p, partial));
+            float gather = Flyers.warpGather(p, partial);
+            float boost = WarpRules.streamBoost(Flyers.warpSince(p, partial));
             alpha = Math.min(1F, alpha * boost * (1 - 0.4F * gather));
             if (alpha <= 0.01F) continue;
             if (vc == null) vc = SiFxBuffers.glow(buffers);

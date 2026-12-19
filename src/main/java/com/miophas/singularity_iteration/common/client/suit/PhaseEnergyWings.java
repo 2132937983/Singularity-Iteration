@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
@@ -35,16 +36,16 @@ public final class PhaseEnergyWings {
     public static void drawWings(PoseStack pose, MultiBufferSource buffers, PlayerModel<?> model,
                                  AbstractClientPlayer player, float partial) {
         if (IrisCompat.isShadowPass() || FxBudget.tier(player) == FxLodRules.FAR) return;
-        float trans = ManeuverModeClient.transitionOf(player);
+        float trans = Flyers.transitionOf(player);
         if (trans <= 0.01F) return;
 
         // Strictly gated on Phase Breach (> 230 km/h) / Metric Slipstream per design!
-        float unfurl = ManeuverModeClient.giantWingOf(player) * trans;
+        float unfurl = Flyers.giantWingOf(player) * trans;
         if (unfurl <= 0.01F) return;
 
-        double mach = Math.max(1.02, ManeuverModeClient.machOf(player));
-        float slip = ManeuverModeClient.slipBlendOf(player);
-        float sinceBreach = ManeuverModeClient.warpSince(player, partial);
+        double mach = Math.max(1.02, Flyers.machOf(player));
+        float slip = Flyers.slipBlendOf(player);
+        float sinceBreach = Flyers.warpSince(player, partial);
         float breachSurge = (sinceBreach >= 0F && sinceBreach < 16F) ? (1.0F - sinceBreach / 16F) : 0F;
 
         float time = (player.tickCount + partial) * 0.05F;
@@ -292,13 +293,13 @@ public final class PhaseEnergyWings {
     public static void drawBrakePalms(PoseStack pose, MultiBufferSource buffers, PlayerModel<?> model,
                                       AbstractClientPlayer player, float partial) {
         if (IrisCompat.isShadowPass() || FxBudget.tier(player) == FxLodRules.FAR) return;
-        float trans = ManeuverModeClient.transitionOf(player);
-        float brake = ManeuverModeClient.brakeOf(player);
+        float trans = Flyers.transitionOf(player);
+        float brake = Flyers.brakeOf(player);
         float alpha = PhaseWingRules.brakeRingAlpha(brake) * trans;
         if (alpha <= 0.01F) return;
 
         float phase = ((player.tickCount + partial) * 0.18F) % 1.0F;
-        double mach = ManeuverModeClient.machOf(player);
+        double mach = Flyers.machOf(player);
         float[] tint = LightTrailRules.playerLineColor(mach);
         VertexConsumer vc = SiFxBuffers.texturedGlow(buffers, SiRenderTypes.SHOCK_HALO_TEX);
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -53,8 +54,8 @@ public final class ManeuverFlightLayer extends RenderLayer<AbstractClientPlayer,
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partial, float age, float headYaw, float headPitch) {
-        if (IrisCompat.isShadowPass() || !ManeuverModeClient.inManeuver(player)) return;
-        float[] output = ManeuverModeClient.thrusterOutput(player);
+        if (IrisCompat.isShadowPass() || !Flyers.inManeuver(player)) return;
+        float[] output = Flyers.thrusterOutput(player);
         if (output == null) return;
         PlayerModel<AbstractClientPlayer> model = getParentModel();
         LightTrails.samplePlayer(pose, model, player, partial);   // 0.1.11.122: the light trails leave the back nozzles
@@ -69,7 +70,7 @@ public final class ManeuverFlightLayer extends RenderLayer<AbstractClientPlayer,
         PhaseEnergyWings.drawBrakePalms(pose, buffers, model, player, partial);  // Air-Brake palm reverse-thrust rings
         // a graviton core has no nozzles: its field rings stay (a field, not an exhaust)
         List<QuantumNozzles.Nozzle> nozzles = NozzleDraw.worn(player, partial);
-        float[] outs = ManeuverModeClient.nozzleOutput(player, nozzles, partial);
+        float[] outs = Flyers.nozzleOutput(player, nozzles, partial);
         float seconds = (player.tickCount + partial) / 20F;
         VertexConsumer vc = null;
         boolean near = FxBudget.tier(player)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -86,7 +87,7 @@ public final class HudMessages {
         if (FcsState.active(SuitModuleType.BLAST_WARNING)) blasts(player);
         energy(player);
         if (FcsState.active(SuitModuleType.ORE_SCANNER)) sonar();
-        if (ManeuverModeClient.isFlying()) flight(mc, player);
+        if (LocalFlight.isFlying()) flight(mc, player);
     }
 
     /** 0.1.11.5: in flight: the ground coming up fast (less than 3 s to impact), and a low chest charge. */

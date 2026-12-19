@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.dev;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.area.AreaPreviewService;
 import com.miophas.singularity_iteration.common.armory.ArmoryComponents;
@@ -123,7 +125,6 @@ import com.miophas.singularity_iteration.common.client.suit.FlightImpactClient;
 import com.miophas.singularity_iteration.common.client.suit.HoloMap;
 import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
 import com.miophas.singularity_iteration.common.client.suit.LightTrails;
-import com.miophas.singularity_iteration.common.client.suit.ManeuverModeClient;
 import com.miophas.singularity_iteration.common.client.suit.NozzleDraw;
 import com.miophas.singularity_iteration.common.client.suit.OreScanner;
 import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
@@ -1742,8 +1743,8 @@ public final class CaptureDirector {
         });
         client(20, () -> { var pl = Minecraft.getInstance().player;
             Singularity_Iteration.LOGGER.warn("[scene13] flight: pos={} abilitiesFlying={} maneuver={} speed={}", pl.position(), pl.getAbilities().flying,
-                ManeuverModeClient.isFlying(),
-                ManeuverModeClient.speed()); });
+                LocalFlight.isFlying(),
+                LocalFlight.speed()); });
         shot(2, "scene13/maneuver_flight_back");
         client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
         shot(6, "scene13/maneuver_flight_hud");
@@ -1918,26 +1919,26 @@ public final class CaptureDirector {
         });
         shot(22, "scene14/maneuver_cruise");
         client(1, () -> Singularity_Iteration.LOGGER.warn("[scene14] cruise: flying={} throttle={} speed={}",
-            ManeuverModeClient.isFlying(),
-            ManeuverModeClient.throttle(),
-            ManeuverModeClient.speed()));
+            LocalFlight.isFlying(),
+            LocalFlight.throttle(),
+            LocalFlight.speed()));
         // a gentle turn while the throttle passes the shock barrier: drift, bank and vapour cone
         client(8, () -> { var pl = Minecraft.getInstance().player; pl.setYRot(pl.getYRot() + 6); });
         client(2, () -> { var pl = Minecraft.getInstance().player; pl.setYRot(pl.getYRot() + 6); });
         // 0.1.11.5: the barrier is the measured speed, so wait for it instead of a fixed tick
-        until(120, () -> ManeuverModeClient.supersonic(Minecraft.getInstance().player));
+        until(120, () -> Flyers.supersonic(Minecraft.getInstance().player));
         shot(3, "scene14/maneuver_shock_barrier");
         shot(10, "scene14/maneuver_supersonic");
         // drop below M 0.9 and cross again in first person: the edge flash of the own boom
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.keySprint.setDown(false); });
-        until(120, () -> !ManeuverModeClient.supersonic(Minecraft.getInstance().player));
+        until(120, () -> !Flyers.supersonic(Minecraft.getInstance().player));
         client(1, () -> Minecraft.getInstance().options.keySprint.setDown(true));
-        until(160, () -> ManeuverModeClient.supersonic(Minecraft.getInstance().player));
+        until(160, () -> Flyers.supersonic(Minecraft.getInstance().player));
         shot(2, "scene14/maneuver_boom_first_person");
         shot(12, "scene14/maneuver_flight_hud");
         client(1, () -> Singularity_Iteration.LOGGER.warn("[scene14] supersonic: throttle={} speed={}",
-            ManeuverModeClient.throttle(),
-            ManeuverModeClient.speed()));
+            LocalFlight.throttle(),
+            LocalFlight.speed()));
         client(2, () -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.keyUp.setDown(false);
@@ -6590,7 +6591,7 @@ public final class CaptureDirector {
         client(0, () -> { var pl = Minecraft.getInstance().player;   // 0.1.11.127 (E4): which ports fire at the shot
             var nz = NozzleDraw.worn(pl, 0F);
             Singularity_Iteration.LOGGER.info("capture rcs outputs {}", Arrays.toString(
-                ManeuverModeClient.nozzleOutput(pl, nz, 0F))); });
+                Flyers.nozzleOutput(pl, nz, 0F))); });
         // hover, strafing left
         client(10, () -> { releaseKeys(); Minecraft.getInstance().options.keyLeft.setDown(true); });
         shot(6, "rcs/2_hover_strafe_left");
@@ -6715,8 +6716,8 @@ public final class CaptureDirector {
             sp.setGameMode(GameType.SURVIVAL);
             quantumFlyer(sp, null, 0.5, -40, -200.5);
         });
-        Supplier<Float> gather = () -> ManeuverModeClient.warpGather(Minecraft.getInstance().player, 1F);
-        Supplier<Float> since = () -> ManeuverModeClient.warpSince(Minecraft.getInstance().player, 0F);
+        Supplier<Float> gather = () -> Flyers.warpGather(Minecraft.getInstance().player, 1F);
+        Supplier<Float> since = () -> Flyers.warpSince(Minecraft.getInstance().player, 0F);
         for (String view : new String[]{"back", "first"}) {
             client(20, () -> { releaseKeys(); Minecraft mc = Minecraft.getInstance();
                 mc.options.setCameraType(view.equals("back") ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON); mc.player.setXRot(-2); });
@@ -6765,7 +6766,7 @@ public final class CaptureDirector {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
             sp.setGameMode(GameType.SURVIVAL);
         });
-        DoubleSupplier speed = ManeuverModeClient::speed;
+        DoubleSupplier speed = LocalFlight::speed;
         Runnable go = () -> { Minecraft mc = Minecraft.getInstance(); mc.setScreen(null); mc.options.keyUp.setDown(true); mc.options.keySprint.setDown(true); };
         // {side offset (x), height offset, ahead (z), name, day time}
         Object[][] passes = {{9.0, 0.5, 34.0, "1_side_day", 6000L}, {6.0, 1.5, 44.0, "2_ahead_day", 6000L}, {9.0, 0.5, 34.0, "3_side_night", 18000L}};

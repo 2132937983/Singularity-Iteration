@@ -201,7 +201,7 @@ public final class SuitPackets {
     /**
      * Client to server: the throttle and stick of the local flyer in Special Maneuver Mode.
      *
-     * <p>When: {@code ManeuverModeClient.sendState} sends it when a value changes, at most
+     * <p>When: {@code LocalFlight} sends it when a value changes, at most
      * once per 2 client ticks. It also sends it once per 20 client ticks without a change, and
      * immediately when the flight stops. The client sends nothing when the server has no channel.
      *

@@ -18,13 +18,13 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * 0.1.11.68 (quantum flight phase R2): the weight of the quantum flight on the client. The events come from
- * {@link ManeuverModeClient}; the rules from {@link FlightImpact}.
+ * {@link com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight}; the rules from {@link FlightImpact}.
  * <ul>
  *   <li><b>Hard landing</b>: the ground cracks (a star of black wedges with red cores) under a heavy double ring, a deep
  *       smash, and the camera shakes (also for a viewer nearby, less with the distance).</li>
  *   <li><b>Take-off</b>: a short star of white wedges blasted into the ground, a light shake.</li>
  *   <li><b>Boost</b>: the view widens at once and settles; the main wedges of the flyer stretch for a moment (flight
- *       layer, {@link ManeuverModeClient#boostKick}).</li>
+ *       layer, {@link com.miophas.singularity_iteration.common.client.suit.flight.Flyers#boostKick}).</li>
  *   <li><b>Hard brake</b>: the camera nods forward and the view narrows; the brake jets fire together.</li>
  *   <li><b>Wall hit</b> at speed: cracks in the wall, a ring out of it, a blast and a heavy shake.</li>
  * </ul>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -117,7 +118,7 @@ public final class SuitMotionFx {
         if (s == null) STATES.put(p, s = new State());
         boolean local = p instanceof LocalPlayer;
         if (boots) {
-            boolean flight = p.isFallFlying() || p.isInWater() || p.isPassenger() || p.isSpectator() || ManeuverModeClient.inManeuver(p)
+            boolean flight = p.isFallFlying() || p.isInWater() || p.isPassenger() || p.isSpectator() || Flyers.inManeuver(p)
                 || JetpackSoundClient.throttle(p) > 0F || local && p.getAbilities().flying;
             double target = local ? p.getY() : p.lerpTargetY();
             int e = s.tracker.tick(p.getY(), p.getY() - p.yo, target, p.onGround(), flight);

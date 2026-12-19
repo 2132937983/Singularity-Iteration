@@ -31,7 +31,6 @@ import com.miophas.singularity_iteration.common.client.input.SharedGKeyContext;
 import com.miophas.singularity_iteration.common.network.mio_icif_Network;
 import com.miophas.singularity_iteration.core.api.block.IChargepadBlock;
 import com.miophas.singularity_iteration.core.api.util.IItemHudInfo;
-import com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler;
 import java.util.List;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -157,7 +156,6 @@ public class mio_icif_ClientEvents {
         Player player = minecraft.player;
 
         if (player != lastInputPlayer) {
-            JetpackKeyHandler.clearClientStates();
             lastInputPlayer = player;
             lastKeyState = -1;
             modeKeyWasDown = false;

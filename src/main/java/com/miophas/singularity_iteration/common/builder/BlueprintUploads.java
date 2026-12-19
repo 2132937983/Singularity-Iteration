@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import java.io.ByteArrayOutputStream;
@@ -12,7 +13,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,9 +27,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -83,7 +80,7 @@ public final class BlueprintUploads {
         }
     }
 
-    private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final Map<UUID, Session> SESSIONS = ServerState.byPlayer();
 
     public static Path root() { return BlueprintReader.folder().resolve("uploads"); }
 
@@ -236,14 +233,4 @@ public final class BlueprintUploads {
 
     /** Whether {@code player} has an upload under way (the tests; the screen asks its client side). */
     public static boolean uploading(UUID player) { return SESSIONS.containsKey(player); }
-
-    @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
-    public static final class Events {
-        private Events() {}
-
-        @SubscribeEvent
-        static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-            SESSIONS.remove(event.getEntity().getUUID());
-        }
-    }
 }

@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_chestplate_quantum;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -124,11 +122,11 @@ public final class ManeuverMode {
     private static final AttributeModifier MODIFIER = new AttributeModifier(MODIFIER_ID, 1.0, AttributeModifier.Operation.ADD_VALUE);
 
     /** Position of each player at the last server tick. The bill uses it to measure the speed. */
-    private static final Map<UUID, Vec3> lastPos = new HashMap<>();
+    private static final EntityState<Vec3> lastPos = EntityState.perLife();
     /** Energy owed by each flyer since the last extraction, in EU. */
-    private static final Map<UUID, Double> bill = new HashMap<>();
+    private static final EntityState<Double> bill = EntityState.perLife();
     /** Validated server-side V2 flight state per player. */
-    private static final Map<UUID, ServerFlight> serverStates = new HashMap<>();
+    private static final EntityState<ServerFlight> serverStates = EntityState.perLife();
 
     private static final class ServerFlight {
         byte flags;
@@ -244,8 +242,8 @@ public final class ManeuverMode {
             }
         }
         Vec3 now = player.position();
-        Vec3 before = lastPos.put(player.getUUID(), now);
-        ServerFlight st = serverStates.get(player.getUUID());
+        Vec3 before = lastPos.put(player, now);
+        ServerFlight st = serverStates.get(player);
         boolean activeFlight = use && player.getAbilities().flying && !player.isPassenger();
         if (!activeFlight) {
             endServerSlipstream(player, st);
@@ -261,10 +259,10 @@ public final class ManeuverMode {
         }
         // 0.1.10.3: no bill while riding (a mount moves the player, not the thrusters)
         if (!activeFlight || before == null) {
-            bill.remove(player.getUUID());
+            bill.remove(player);
             return;
         }
-        if (st == null) serverStates.put(player.getUUID(), st = new ServerFlight());
+        if (st == null) serverStates.put(player, st = new ServerFlight());
         Vec3 delta = now.subtract(before);
         double rawDist = delta.length();
         double speed = Math.min(ManeuverRules.SLIPSTREAM_TOP_SPEED * 1.5, rawDist);
@@ -296,15 +294,15 @@ public final class ManeuverMode {
         }
 
         if (creative) {
-            bill.remove(player.getUUID());
+            bill.remove(player);
             return;
         }
-        double owed = bill.getOrDefault(player.getUUID(), 0.0) + costPerTick(speed);
+        double owed = bill.getOrDefault(player, 0.0) + costPerTick(speed);
         if (player.tickCount % BILL_INTERVAL == 0) {
             SuitModules.extract(player, player.getItemBySlot(EquipmentSlot.CHEST), (long) Math.ceil(owed));
             owed = 0;
         }
-        bill.put(player.getUUID(), owed);
+        bill.put(player, owed);
     }
 
     /** Eliminates the vanilla 5x airborne mining speed penalty while hovering or flying in Special Maneuver Mode. */
@@ -320,7 +318,7 @@ public final class ManeuverMode {
      * Validates and relays Special Maneuver V2 control flags (slipstream, air-brake, speed lock, autopilot, graviton slam).
      */
     public static void handleControl(ServerPlayer player, byte rawFlags, float clientSpeed, float bankRoll) {
-        ServerFlight st = serverStates.computeIfAbsent(player.getUUID(), k -> new ServerFlight());
+        ServerFlight st = serverStates.getOrCreate(player, () -> new ServerFlight());
         boolean allowed = canUse(player) && player.getAbilities().flying && !player.isPassenger();
         byte cleanFlags = allowed ? rawFlags : 0;
         boolean graviton = allowed && FrameCores.active(
@@ -406,7 +404,7 @@ public final class ManeuverMode {
 
     /** Called by {@code QuantumCore.decohere} when Metric Slipstream burns coherence down to zero. */
     public static void onSlipstreamCollapsed(ServerPlayer player) {
-        ServerFlight st = serverStates.get(player.getUUID());
+        ServerFlight st = serverStates.get(player);
         Vec3 dir = st != null ? st.lastDir : player.getViewVector(1.0F);
         if (st != null) {
             st.flags &= ~ManeuverRules.FLAG_SLIPSTREAM;
@@ -446,26 +444,26 @@ public final class ManeuverMode {
 
     /** True while {@code player} flies fast enough to generate a drag-reducing phase wake for escorting Wingmen. */
     public static boolean inPhaseWake(ServerPlayer player) {
-        ServerFlight st = serverStates.get(player.getUUID());
+        ServerFlight st = serverStates.get(player);
         if (st == null) return inSlipstream(player);
         return inSlipstream(player) || st.wasBreach || Math.max(st.measuredSpeed, st.clientSpeed) >= ManeuverRules.PHASE_BREACH_REARM;
     }
 
     /** True while {@code player} is actively firing palm electromagnetic air-brakes. */
     public static boolean airBraking(ServerPlayer player) {
-        ServerFlight st = serverStates.get(player.getUUID());
+        ServerFlight st = serverStates.get(player);
         return st != null && (st.flags & ManeuverRules.FLAG_AIR_BRAKE) != 0;
     }
 
     /** Smoothed bank roll angle (degrees) reported by {@code player} in flight, 0 at rest. */
     public static float bankRollOf(ServerPlayer player) {
-        ServerFlight st = serverStates.get(player.getUUID());
+        ServerFlight st = serverStates.get(player);
         return st == null ? 0F : st.bankRoll;
     }
 
     /** Last server-measured maneuver speed (blocks/tick) of {@code player}. */
     public static double measuredSpeed(ServerPlayer player) {
-        ServerFlight st = serverStates.get(player.getUUID());
+        ServerFlight st = serverStates.get(player);
         return st == null ? 0.0 : Math.max(st.measuredSpeed, st.clientSpeed);
     }
 
@@ -474,7 +472,7 @@ public final class ManeuverMode {
      * or 0 when no slam was armed or the drop was too shallow.
      */
     public static double consumeGravitonSlamTouchdown(ServerPlayer player) {
-        ServerFlight st = serverStates.get(player.getUUID());
+        ServerFlight st = serverStates.get(player);
         if (st == null || !st.slamArmed) return 0.0;
         st.slamArmed = false;
         st.flags &= ~ManeuverRules.FLAG_GRAVITON_SLAM;
@@ -525,13 +523,4 @@ public final class ManeuverMode {
 
     private static float clamp(float v) { return Math.max(0, Math.min(1, v)); }
     private static float clamp(float v, float min) { return Math.max(min, Math.min(1, v)); }
-
-    /** Removes the per-player state when a player logs out. This bounds the memory of the maps. */
-    @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        UUID id = event.getEntity().getUUID();
-        lastPos.remove(id);
-        bill.remove(id);
-        serverStates.remove(id);
-    }
 }

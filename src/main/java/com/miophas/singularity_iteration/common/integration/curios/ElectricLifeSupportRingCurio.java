@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.integration.curios;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -11,9 +12,6 @@ import net.minecraft.world.effect.MobEffects;
 import top.theillusivec4.curios.api.SlotContext;
 import com.miophas.singularity_iteration.common.item.tuning.ITunableItem;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -32,7 +30,7 @@ public class ElectricLifeSupportRingCurio extends MioIcifTrinketBase implements 
 
     // ---- efficiency slider: 500% = the original every-tick behaviour, 100% (default) = one fifth of it
     private static final List<Spec> SPECS = List.of(new Spec("efficiency", 100, 500, 25, 100, "%"));
-    private static final Map<UUID, Float> PULSE = new ConcurrentHashMap<>();
+    private static final EntityState<Float> PULSE = EntityState.perLife();
 
     @Override public List<Spec> tuningSpecs(ItemStack stack) { return SPECS; }
 
@@ -71,13 +69,12 @@ public class ElectricLifeSupportRingCurio extends MioIcifTrinketBase implements 
         }
         // rate limiter: accumulate the per-tick share and run one pulse whenever it reaches 1
         int efficiency = tuning(stack, "efficiency");
-        if (PULSE.size() > 512) PULSE.clear();   // players who logged out wearing the ring; losing a sub-tick fraction is harmless
-        float pulse = PULSE.getOrDefault(player.getUUID(), 0F) + rate(efficiency);
+        float pulse = PULSE.getOrDefault(player, 0F) + rate(efficiency);
         if (pulse < 1F) {
-            PULSE.put(player.getUUID(), pulse);
+            PULSE.put(player, pulse);
             return;
         }
-        PULSE.put(player.getUUID(), Math.min(1F, pulse - 1F));
+        PULSE.put(player, Math.min(1F, pulse - 1F));
 
         boolean updated = false;
 
@@ -121,7 +118,7 @@ public class ElectricLifeSupportRingCurio extends MioIcifTrinketBase implements 
     @Override
     protected void onTrinketUnequipped(ItemStack stack, LivingEntity entity) {
         if (entity.level().isClientSide()) return;
-        PULSE.remove(entity.getUUID());
+        PULSE.remove(entity);
         if (entity instanceof Player player) {
             player.removeEffect(MobEffects.ABSORPTION);
             player.setAbsorptionAmount(0.0f);

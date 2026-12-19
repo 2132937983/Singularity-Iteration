@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,7 +17,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -40,7 +39,7 @@ public final class TesuWirelessBeams {
     public static volatile Consumer<Packet> CLIENT_HOOK = p -> { };
 
     /** By dimension: node -> machine -> the game time it was last fed. */
-    private static final Map<ResourceKey<Level>, Map<BlockPos, Map<BlockPos, Long>>> FED = new ConcurrentHashMap<>();
+    private static final Map<ResourceKey<Level>, Map<BlockPos, Map<BlockPos, Long>>> FED = ServerState.map();
 
     /** The node at {@code node} has just filled the machine at {@code machine}. */
     static void fed(ServerLevel level, BlockPos node, BlockPos machine) {
@@ -67,9 +66,6 @@ public final class TesuWirelessBeams {
             if (dimension.getValue().isEmpty()) d.remove();
         }
     }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) { FED.clear(); }
 
     /** The node at {@code node} (a relay, or a wireless port) is filling the machines at {@code targets} ({@link BlockPos#asLong}). */
     public record Packet(BlockPos node, boolean relay, long[] targets) implements CustomPacketPayload {

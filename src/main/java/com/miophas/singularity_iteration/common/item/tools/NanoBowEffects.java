@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +25,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -50,7 +50,7 @@ public final class NanoBowEffects {
 
     private record Job(ServerLevel level, long at, Runnable run) { }
 
-    private static final List<Job> JOBS = new ArrayList<>();
+    private static final List<Job> JOBS = ServerState.list();
     /** Persistent-data flag of a chain arrow whose mark has started (a piercing arrow starts one chain). */
     static final String CHAINED = "mio_icif_nano_chained";
 
@@ -69,11 +69,6 @@ public final class NanoBowEffects {
             return true;
         });
         for (Job j : due) j.run.run();
-    }
-
-    @SubscribeEvent
-    static void stopped(ServerStoppedEvent event) {
-        JOBS.clear();
     }
 
     /** The mode of a nano arrow, or null for any other projectile. */

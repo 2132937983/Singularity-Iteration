@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
@@ -46,15 +47,9 @@ public final class WingmanPilot {
     public static final double RANGE = 128;
 
     /** Piloted Wingman entity id by owner. */
-    private static final Map<UUID, Integer> PILOTS = new HashMap<>();
+    private static final EntityState<Integer> PILOTS = EntityState.kept();
     /** Modes of the other Wingmen while they escort the body: Wingman UUID -> {mode ordinal, individual}. */
-    private static final Map<UUID, int[]> SAVED = new HashMap<>();
-
-    /** 0.1.11.307 (audit S13): the server stopped. */
-    static void forgetAll() {
-        PILOTS.clear();
-        SAVED.clear();
-    }
+    private static final Map<UUID, int[]> SAVED = ServerState.map();
 
     /** Client -> server: the pilot's controls of one tick. */
     public record Input(float forward, float strafe, float vertical, boolean sprint, float yaw, float pitch, boolean attack, boolean use)
@@ -91,7 +86,7 @@ public final class WingmanPilot {
     /** The Wingman {@code player} pilots, or null. */
     @Nullable
     public static WingmanEntity piloted(ServerPlayer player) {
-        Integer id = PILOTS.get(player.getUUID());
+        Integer id = PILOTS.get(player);
         if (id == null) return null;
         Entity e = player.serverLevel().getEntity(id);
         return e instanceof WingmanEntity w ? w : null;
@@ -100,11 +95,11 @@ public final class WingmanPilot {
     /** Starts piloting {@code w}; null when it started, else the reason (a message). */
     @Nullable
     public static Component start(ServerPlayer player, WingmanEntity w) {
-        if (PILOTS.containsKey(player.getUUID())) stop(player, null);
+        if (PILOTS.has(player)) stop(player, null);
         if (w.state() != WingmanEntity.ACTIVE || w.swapPhase() != WingmanEntity.SWAP_NONE || w.rescuing() || w.cleaningSlate())
             return Component.translatable("message.mio_icif.wingman.pilot.busy");
         if (w.level() != player.level() || w.distanceTo(player) > RANGE) return Component.translatable("message.mio_icif.wingman.pilot.range", (int) RANGE);
-        PILOTS.put(player.getUUID(), w.getId());
+        PILOTS.put(player, w.getId());
         w.setPilot(player.getUUID());
         for (WingmanEntity other : WingmanService.of(player)) {
             if (other == w || other.state() != WingmanEntity.ACTIVE) continue;
@@ -117,7 +112,7 @@ public final class WingmanPilot {
 
     /** Ends the flight of {@code player} (with a message, or none). */
     public static void stop(ServerPlayer player, @Nullable Component why) {
-        Integer id = PILOTS.remove(player.getUUID());
+        Integer id = PILOTS.remove(player);
         if (id == null) return;
         if (player.serverLevel().getEntity(id) instanceof WingmanEntity w) w.setPilot(null);
         for (WingmanEntity other : WingmanService.of(player)) {
@@ -151,7 +146,7 @@ public final class WingmanPilot {
 
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !PILOTS.containsKey(p.getUUID())) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || !PILOTS.has(p)) return;
         Component why = broken(p, piloted(p));
         if (why != null) stop(p, why);
     }
@@ -159,7 +154,7 @@ public final class WingmanPilot {
     /** The body is hurt: back into it at once. */
     @SubscribeEvent
     static void onBodyHurt(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !PILOTS.containsKey(p.getUUID())) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || !PILOTS.has(p)) return;
         WingmanEntity w = piloted(p);
         stop(p, Component.translatable("message.mio_icif.wingman.pilot.hurt"));
         if (w != null) WingmanCallouts.say(w, WingmanCallouts.Kind.OWNER_HURT);
@@ -171,5 +166,5 @@ public final class WingmanPilot {
     }
 
     /** True while {@code player} pilots a Wingman (server). */
-    public static boolean piloting(ServerPlayer player) { return PILOTS.containsKey(player.getUUID()); }
+    public static boolean piloting(ServerPlayer player) { return PILOTS.has(player); }
 }

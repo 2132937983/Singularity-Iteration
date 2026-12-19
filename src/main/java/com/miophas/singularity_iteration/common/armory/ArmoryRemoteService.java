@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -18,17 +19,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.tuning.SiTuningValues;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.server.level.TicketType;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Server side of the Armory section of the Equipment Console.
@@ -40,7 +34,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * bursts off and flies to where the new one came from (an Armory suit slot, or the showcase
  * mannequin - a two-way exchange). A "return" action sends the worn suit home.
  */
-@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 public final class ArmoryRemoteService {
     private ArmoryRemoteService() {}
 
@@ -105,9 +98,7 @@ public final class ArmoryRemoteService {
         // Allow one forced load per player per LOAD_COOLDOWN ticks; loaded chunks are always free.
         if (!level.hasChunk(target.pos().getX() >> 4, target.pos().getZ() >> 4)) {
             long now = player.server.getTickCount();
-            Long last = LAST_FORCED_LOAD.get(player.getUUID());
-            if (last != null && now - last < LOAD_COOLDOWN && now >= last) return null;
-            LAST_FORCED_LOAD.put(player.getUUID(), now);
+            if (!FORCED_LOAD.take(player, now)) return null;
         }
         mio_icif_armory found = level.getBlockEntity(target.pos()) instanceof mio_icif_armory a ? a : null;
         // 0.1.10.19: keep the chunk loaded while the console uses it. A synchronous load only gets the
@@ -131,12 +122,7 @@ public final class ArmoryRemoteService {
         TicketType.create("mio_icif_armory_remote",
             Comparator.comparingLong(ChunkPos::toLong), REMOTE_TICKET_TICKS);
     /** Server thread only (packet handlers run on the main thread). Pruned on logout. */
-    private static final Map<UUID, Long> LAST_FORCED_LOAD = new HashMap<>();
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_FORCED_LOAD.remove(event.getEntity().getUUID());
-    }
+    private static final Cooldown FORCED_LOAD = new Cooldown(LOAD_COOLDOWN);
 
     // ------------------------------------------------------------------ showcases of the network
     /** Own-outfit showcases near the player (same dimension) and near the paired Armory. */

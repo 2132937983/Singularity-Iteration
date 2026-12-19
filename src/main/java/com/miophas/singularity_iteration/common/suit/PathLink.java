@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.fcs.TargetPriority;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
@@ -34,12 +32,12 @@ public final class PathLink {
     public static final int MAX_MOBS = 8, MAX_NODES = 6, REFRESH = 20;
 
     /** Per wearer: the hash of the last list and the game time it was sent. */
-    private static final Map<UUID, long[]> SENT = new HashMap<>();
+    private static final EntityState<long[]> SENT = EntityState.kept();
 
     static void tick(ServerPlayer player) {
         boolean on = SuitModules.isActive(player, SuitModuleType.BEHAVIOR_PREDICTOR) && SuitModules.tier(player, SuitModuleType.BEHAVIOR_PREDICTOR) >= 2;
         if (!on) {
-            if (SENT.remove(player.getUUID()) != null) SuitPackets.send(player, new SuitPackets.PathNodes(new int[0], new int[0][]));
+            if (SENT.remove(player) != null) SuitPackets.send(player, new SuitPackets.PathNodes(new int[0], new int[0][]));
             return;
         }
         record Entry(Mob mob, double score, int[] nodes) { }
@@ -71,15 +69,11 @@ public final class PathLink {
             hash = 31 * hash + Arrays.hashCode(nodes[i]);
         }
         long now = player.serverLevel().getGameTime();
-        long[] last = SENT.get(player.getUUID());
+        long[] last = SENT.get(player);
         boolean changed = last == null || last[0] != hash;
         boolean refresh = n > 0 && last != null && now - last[1] >= REFRESH;
         if (!changed && !refresh) return;
-        SENT.put(player.getUUID(), new long[] {hash, now});
+        SENT.put(player, new long[] {hash, now});
         SuitPackets.send(player, new SuitPackets.PathNodes(ids, nodes));
-    }
-
-    static void forget(UUID player) {
-        SENT.remove(player);
     }
 }

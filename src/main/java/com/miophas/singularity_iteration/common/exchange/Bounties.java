@@ -208,8 +208,6 @@ public final class Bounties {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        ExchangePackets.SHOP_QUERY.remove(event.getEntity().getUUID());   // 0.1.10.35: the shop page the player looked at
-        ExchangePackets.RANKING_QUERY.remove(event.getEntity().getUUID());
         // 0.1.10.42: the coins the player carries count for them while they are away
         if (event.getEntity() instanceof ServerPlayer p && FutureMarketData.get(p.server.overworld()).isInitialized()) WealthRanking.onLogout(p);
     }

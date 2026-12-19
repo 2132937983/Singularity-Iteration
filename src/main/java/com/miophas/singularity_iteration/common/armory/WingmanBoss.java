@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
-import java.util.HashMap;
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import java.util.Map;
-import java.util.UUID;
-import java.util.WeakHashMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,12 +18,7 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.lang.ref.WeakReference;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * 0.1.11.311 (Wingman audit P9): the squad in a boss fight. With a boss within {@link #RADIUS} of the owner the leash grows to
@@ -32,7 +26,6 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * melee Wingmen go in only while the boss is open (the dragon perched, the Wither before its armour) and else stay by the
  * owner. The Warden is no boss here: the Wingmen leave it alone unless the owner names it.
  */
-@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 public final class WingmanBoss {
     private WingmanBoss() {}
 
@@ -43,8 +36,8 @@ public final class WingmanBoss {
     /** 0.1.11.320 (review 4): the boss weakly held (a strong one kept a boss, and its whole level, after the world was left). */
     private record Seen(long at, WeakReference<LivingEntity> boss) {}
 
-    private static final Map<UUID, Seen> NEAR = new HashMap<>();
-    private static final Map<EndCrystal, WingmanEntity> CLAIMS = new WeakHashMap<>();
+    private static final EntityState<Seen> NEAR = EntityState.kept();
+    private static final Map<EndCrystal, WingmanEntity> CLAIMS = ServerState.map();
 
     /** A boss: the dragon, the Wither, an elder guardian, or a creature of the bosses tag; never the Warden. */
     public static boolean isBoss(@Nullable LivingEntity e) {
@@ -57,7 +50,7 @@ public final class WingmanBoss {
     public static LivingEntity near(@Nullable ServerPlayer owner) {
         if (owner == null) return null;
         long now = owner.serverLevel().getGameTime();
-        Seen seen = NEAR.get(owner.getUUID());
+        Seen seen = NEAR.get(owner);
         if (seen != null && now - seen.at < 20 && now >= seen.at) {
             LivingEntity b = seen.boss.get();
             return b != null && b.isAlive() && b.level() == owner.level() ? b : null;
@@ -69,16 +62,9 @@ public final class WingmanBoss {
             double d = e.distanceToSqr(owner);
             if (d < bestD) { bestD = d; best = e; }
         }
-        if (NEAR.size() > 256) NEAR.clear();
-        NEAR.put(owner.getUUID(), new Seen(now, new WeakReference<>(best)));
+        NEAR.put(owner, new Seen(now, new WeakReference<>(best)));
         return best;
     }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { NEAR.remove(event.getEntity().getUUID()); }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) { NEAR.clear(); CLAIMS.clear(); }
 
     /** The owner leash: {@link #LEASH} in a boss fight, else the configured one. */
     public static double leash(@Nullable ServerPlayer owner) {

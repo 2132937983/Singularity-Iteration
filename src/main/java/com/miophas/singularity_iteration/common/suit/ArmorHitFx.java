@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
@@ -24,7 +23,7 @@ public final class ArmorHitFx {
 
     static final int GAP = 4;
     static final double RANGE = 64;
-    private static final Map<LivingEntity, Long> LAST = new WeakHashMap<>();
+    private static final Cooldown SHOWN = new Cooldown(GAP);
 
     /** True when the item is a quantum suit piece (also the advanced and heavy quantum chestplates). */
     public static boolean quantum(ItemStack stack) {
@@ -42,11 +41,10 @@ public final class ArmorHitFx {
         for (EquipmentSlot slot : SuitEnergyPool.ARMOR_SLOTS) quantum |= quantum(entity.getItemBySlot(slot));
         if (!quantum) return;
         long now = entity.level().getGameTime();
-        Long last = LAST.get(entity);
-        if (last != null && now - last < GAP) return;
+        if (!SHOWN.ready(entity, now)) return;
         Vec3 dir = direction(entity, source);
         if (dir == null) return;
-        LAST.put(entity, now);
+        SHOWN.start(entity, now);
         NanoPackets.broadcast(entity, new NanoPackets.Fx(entity.getId(), NanoPackets.FX_ARMOR_HIT, Math.min(1F, absorbed / damage), 0F, 0F,
             (float) dir.x, (float) dir.y, (float) dir.z, new int[0], new float[0]), RANGE);
     }

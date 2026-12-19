@@ -1,6 +1,8 @@
 package com.miophas.singularity_iteration.common.menu.tool;
 
-import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
@@ -16,9 +18,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
@@ -53,8 +53,8 @@ public final class MeterHudPacket {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    private static final Map<UUID, Long> LAST = new HashMap<>();
-    private static final Map<String, CachedWalk> WALK_CACHE = new HashMap<>();
+    private static final Cooldown READ = new Cooldown(8);
+    private static final Map<String, CachedWalk> WALK_CACHE = ServerState.map();
     private static volatile Reply latest;
 
     private record CachedWalk(long tick, NetworkWalker.Result result) {}
@@ -72,17 +72,11 @@ public final class MeterHudPacket {
     /** Client: last reply (null before the first). */
     public static Reply latest() { return latest; }
 
-    /** One request in 8 ticks. 0.1.11.412: a younger world of the same session has an earlier clock, which refused every request. */
-    public static boolean tooSoon(@Nullable Long last, long now) { return last != null && last <= now && now - last < 8; }
-
     public static void handleRequest(Request request, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) return;
             long now = level.getGameTime();
-            Long last = LAST.get(player.getUUID());
-            if (tooSoon(last, now)) return;
-            if (LAST.size() > 256) LAST.values().removeIf(t -> now - t > 1200 || t > now);   // players who left
-            LAST.put(player.getUUID(), now);
+            if (!READ.take(player, now)) return;
             BlockPos pos = request.pos();
             // 0.1.11.3: only with a meter in hand (reach 16) or the suit's grid telemetry (24, Mk.II 36). Any client could
             // read the grids of other players through walls, within 64 blocks, without the tool.
@@ -109,7 +103,7 @@ public final class MeterHudPacket {
         });
     }
 
-    private static final Map<UUID, long[]> SCANNED = new HashMap<>();
+    private static final EntityState<long[]> SCANNED = EntityState.kept();
 
     /**
      * 0.1.11.333: a grid telemetry wearer read a block other than the last one: the players near see a scan from the visor
@@ -121,10 +115,9 @@ public final class MeterHudPacket {
         if (tier <= 0 || !SuitModules.isActive(player,
             SuitModuleType.GRID_TELEMETRY)) return false;
         long now = player.level().getGameTime();
-        long[] last = SCANNED.put(player.getUUID(), new long[] {pos.asLong(), now});
+        long[] last = SCANNED.put(player, new long[] {pos.asLong(), now});
         // the same block read again within a second (the requests come every half second while it is in view) is no new scan
         if (last != null && last[0] == pos.asLong() && now - last[1] <= 20 && now >= last[1]) return false;
-        if (SCANNED.size() > 256) SCANNED.clear();
         NanoPackets.broadcast(player, new NanoPackets.Fx(
             player.getId(), NanoPackets.FX_TELEMETRY_SCAN, pos.getX(), pos.getY(), pos.getZ(),
             tier, 0, 0, new int[0], new float[0]), 32);

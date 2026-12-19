@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -15,7 +13,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import com.miophas.singularity_iteration.common.armory.WingmanLinkage;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -38,7 +35,7 @@ public final class LandingShockwave {
     /** The last tick of a player: height, on the ground, the fall of that tick (blocks, + down), the tick of the last flight. */
     private record Last(double y, boolean ground, double fall, int flewAt) { }
 
-    private static final Map<UUID, Last> LAST = new HashMap<>();
+    private static final EntityState<Last> LAST = EntityState.perLife();
 
     /** Ticks after the last tick of flight in which a touchdown still counts (the end of the flight reaches the server first). */
     public static final int GRACE = 3;
@@ -46,11 +43,11 @@ public final class LandingShockwave {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        Last last = LAST.get(player.getUUID());
+        Last last = LAST.get(player);
         boolean flying = ManeuverMode.isArmed(player) && player.getAbilities().flying && !player.onGround() && !player.isSpectator();
         double fall = last == null ? 0 : last.y() - player.getY();
         int flewAt = flying ? player.tickCount : last == null ? Integer.MIN_VALUE / 2 : last.flewAt();
-        LAST.put(player.getUUID(), new Last(player.getY(), player.onGround(), fall, flewAt));
+        LAST.put(player, new Last(player.getY(), player.onGround(), fall, flewAt));
         if (player.onGround() && (last == null || !last.ground())) {
             double slamDrop = ManeuverMode.consumeGravitonSlamTouchdown(player);
             if (slamDrop > 0) {
@@ -131,10 +128,5 @@ public final class LandingShockwave {
             mio_icif_sounds.RESONANCE_BURST.get(),
             SoundSource.PLAYERS, 1.3F, 0.65F);
         return moved;
-    }
-
-    @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST.remove(event.getEntity().getUUID());
     }
 }

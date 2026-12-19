@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.fcs.Guidance;
 import com.miophas.singularity_iteration.common.fcs.TargetPriority;
@@ -8,11 +10,8 @@ import com.miophas.singularity_iteration.common.fcs.TargetTracker;
 import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -28,8 +27,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.fcs.MobTrack;
@@ -95,7 +92,7 @@ public final class SmartGuidance {
     /** 0.1.10.1: most locks any wearer can hold (Mk.II 10 + Predictive Guidance 2): the packet limit. */
     public static final int LOCK_LIMIT = 12;
 
-    private static final Map<UUID, int[]> LOCKS = new HashMap<>();
+    private static final EntityState<int[]> LOCKS = EntityState.kept();
 
     /**
      * One guided projectile. 0.1.10.23: {@code law} and {@code gravity} for P4, {@code expected} = hit chance x damage
@@ -103,7 +100,7 @@ public final class SmartGuidance {
      */
     private record Guided(Projectile projectile, int target, int born, double turn, boolean predictive,
                           Guidance.Law law, double gravity, double expected, boolean mk2) { }
-    private static final List<Guided> GUIDED = new ArrayList<>();
+    private static final List<Guided> GUIDED = ServerState.list();
 
     /** 0.1.10.23 (P4): the motion estimate of each target of a PN / APN shot, fed once per tick. */
     private static final class Track {
@@ -111,10 +108,11 @@ public final class SmartGuidance {
         long tick;
     }
     private static final Int2ObjectOpenHashMap<Track> TRACKS = new Int2ObjectOpenHashMap<>();
+    static { ServerState.onStop(TRACKS::clear); }
 
     static void setLocks(ServerPlayer player, int[] ids) {
-        if (ids.length == 0) LOCKS.remove(player.getUUID());
-        else LOCKS.put(player.getUUID(), ids.length > maxLocks(player) ? Arrays.copyOf(ids, maxLocks(player)) : ids);
+        if (ids.length == 0) LOCKS.remove(player);
+        else LOCKS.put(player, ids.length > maxLocks(player) ? Arrays.copyOf(ids, maxLocks(player)) : ids);
     }
 
     /**
@@ -145,7 +143,7 @@ public final class SmartGuidance {
 
     /** 0.1.10.0: the entity ids the client of {@code player} has locked (a copy; may hold stale ids: check each with {@link #valid}). */
     public static int[] locks(ServerPlayer player) {
-        int[] ids = LOCKS.get(player.getUUID());
+        int[] ids = LOCKS.get(player);
         return ids == null ? new int[0] : ids.clone();
     }
 
@@ -170,7 +168,7 @@ public final class SmartGuidance {
     static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || event.loadedFromDisk() || !(event.getEntity() instanceof Projectile p)) return;
         if (!(p.getOwner() instanceof ServerPlayer player)) return;
-        int[] locks = LOCKS.get(player.getUUID());
+        int[] locks = LOCKS.get(player);
         if (locks == null || locks.length == 0 || !SuitModules.isActive(player, SuitModuleType.SMART_GUIDANCE)) return;
         // 0.1.8.5: a nano EMP in range scrambles the guidance of other players for a few seconds
         if (NanoSuit.guidanceJammed(player)) return;
@@ -395,18 +393,6 @@ public final class SmartGuidance {
         }
         if (target.onGround()) vel = new Vec3(vel.x, 0, vel.z);
         return target.position().add(vel.scale(ticks));
-    }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LOCKS.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onStopped(ServerStoppedEvent event) {
-        LOCKS.clear();
-        GUIDED.clear();
-        TRACKS.clear();
     }
 
     // ------------------------------------------------------------------ packet

@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.menu.tool;
 
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.crop.CropDiagnosis;
 import com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem;
 import com.miophas.singularity_iteration.core.api.crop.IPlanter;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -75,7 +73,7 @@ public final class CropScannerPacket {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    private static final Map<UUID, Long> LAST = new HashMap<>();
+    private static final Cooldown READ = new Cooldown(8);
     private static volatile HudReply latest;
 
     /** EN: Client: last reply (null before the first). ZH: 客户端：最近一次回复（首次之前为 null）。JA: クライアント：最後の返信（最初の受信前は null）。 */
@@ -94,10 +92,7 @@ public final class CropScannerPacket {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) return;
             long now = level.getGameTime();
-            Long last = LAST.get(player.getUUID());
-            if (last != null && now - last < 8 && last <= now) return;
-            if (LAST.size() > 256) LAST.values().removeIf(t -> now - t > 1200 || t > now);
-            LAST.put(player.getUUID(), now);
+            if (!READ.take(player, now)) return;
             BlockPos pos = request.pos();
             if (!level.isLoaded(pos) || player.distanceToSqr(pos.getCenter()) > 10 * 10) return;
             if (!(level.getBlockEntity(pos) instanceof IPlanter planter)) return;

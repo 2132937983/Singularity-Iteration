@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.event;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_Block_Nuclear_Reactor_Generator;
 import com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_Reactor_Chamber;
 import com.miophas.singularity_iteration.common.blockentity.reactor.NukeExplosionScheduler;
@@ -9,7 +10,6 @@ import com.miophas.singularity_iteration.core.api.item.IJetpackItem;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_boots_nano;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_boots_quantum;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.network.mio_icif_KeyboardManager;
 import com.miophas.singularity_iteration.common.util.NuclearRadiationHandler;
 import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
 import net.minecraft.core.BlockPos;
@@ -32,7 +32,6 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import com.miophas.singularity_iteration.common.reactor.ChamberTopology;
 import com.miophas.singularity_iteration.common.suit.ArmorHitFx;
@@ -42,7 +41,6 @@ import com.miophas.singularity_iteration.core.api.item.EnergySaving;
 import com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController;
 import java.util.Collections;
 import java.util.Iterator;
-import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
@@ -248,7 +246,7 @@ public class mio_icif_events {
      * reduced. Vanilla adds the food exhaustion of the damage type after the
      * Pre event. A powered suit carries that load, so the Post event restores it.
      */
-    private static final Map<Player, Float> HIT_EXHAUSTION = new WeakHashMap<>();
+    private static final EntityState<Float> HIT_EXHAUSTION = EntityState.perLife();
 
     /** Runs after the armor handler and the deflector (LOW): records the exhaustion of a reduced hit. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -314,16 +312,6 @@ public class mio_icif_events {
         ChamberTopology.checkAndDrop(level,chamberPos);
     }
 
-    /**
-     * 玩家退出时清理按键状态引用
-     * 对应IC2：Keyboard.removePlayerReferences()
-     */
-    @SubscribeEvent
-    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        mio_icif_KeyboardManager.removePlayerReferences(event.getEntity());
-        JetpackFlightController.removePlayer(event.getEntity());
-    }
-
     /** Drop per-dimension explosion work as soon as a level unloads. */
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
@@ -335,11 +323,6 @@ public class mio_icif_events {
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         // Held key snapshots remain valid; only activity in the old dimension expires.
-        JetpackFlightController.removePlayer(event.getEntity());
-    }
-
-    @SubscribeEvent
-    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         JetpackFlightController.removePlayer(event.getEntity());
     }
 

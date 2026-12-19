@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,7 +30,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig;
@@ -69,9 +69,9 @@ public final class WingmanService {
     static final double LAUNCH_RANGE = 128;
 
     /** Server thread only. */
-    private static final Map<UUID, List<WingmanEntity>> BY_OWNER = new HashMap<>();
+    private static final Map<UUID, List<WingmanEntity>> BY_OWNER = ServerState.map();
     /** Tracks rapid consecutive deployments per owner: {lastGameTime, salvoCount}. */
-    private static final Map<UUID, long[]> DEPLOY_SALVO = new HashMap<>();
+    private static final EntityState<long[]> DEPLOY_SALVO = EntityState.kept();
 
     /**
      * One Wingman row of the console. {@code energy} is -1 without electric pieces. 0.1.11.39: {@code entityId} names the
@@ -248,8 +248,8 @@ public final class WingmanService {
         return base;
     }
 
-    private static int nextSalvoIndex(UUID owner, long gameTime) {
-        long[] state = DEPLOY_SALVO.computeIfAbsent(owner, k -> new long[]{Long.MIN_VALUE / 2, 0});
+    private static int nextSalvoIndex(ServerPlayer owner, long gameTime) {
+        long[] state = DEPLOY_SALVO.getOrCreate(owner, () -> new long[]{Long.MIN_VALUE / 2, 0});
         if (gameTime - state[0] <= WingmanDeployRules.STAGGER_WINDOW_TICKS) {
             state[1] = Math.min(3, state[1] + 1);
         } else {
@@ -334,7 +334,7 @@ public final class WingmanService {
         WingmanCallouts.say(w, WingmanCallouts.Kind.DEPLOYED);   // 0.1.11.58 (P6)
 
         // Salvo stagger, catapult/orbital-drop impulse, harmonic audio pitch & S2C deploy FX spectacle
-        int salvoIdx = nextSalvoIndex(player.getUUID(), player.serverLevel().getGameTime());
+        int salvoIdx = nextSalvoIndex(player, player.serverLevel().getGameTime());
         float pitch = WingmanDeployRules.staggerPitch(salvoIdx);
         float dropHeight = launch ? 0F : (float) Math.max(0.0, at.y - player.getY());
         // 0.1.11.317 (T11): each launch sounds on its salvo delay, as the clients show it (a salvo rang as one chord)
@@ -533,8 +533,6 @@ public final class WingmanService {
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        DEPLOY_SALVO.remove(player.getUUID());   // 0.1.11.297: kept until the server stopped
-        WingmanCleanSlate.forget(player.getUUID());   // 0.1.11.307 (audit S13)
         for (WingmanEntity w : of(player)) {
             w.secure();
             w.discard();
@@ -542,14 +540,6 @@ public final class WingmanService {
         WingmanRoster roster = WingmanRoster.get(player.server);
         if (roster != null && player.server.isRunning() && QuantumConfig.unloadedRecall())
             WingmanCommands.recallUnloaded(player.server, player.getUUID(), roster.of(player.getUUID()));
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        BY_OWNER.clear();
-        DEPLOY_SALVO.clear();
-        WingmanCleanSlate.forget(null);   // 0.1.11.307 (audit S13)
-        WingmanPilot.forgetAll();
     }
 
     /** 0.1.10.5: a copy of a Wingman does not enter a level (see {@link WingmanSorties}). */

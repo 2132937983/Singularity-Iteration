@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.area;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.network.AreaPreviewPacket;
 import net.minecraft.core.BlockPos;
@@ -8,15 +9,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Server side of the Area Preview. Work areas are always computed from the authoritative
@@ -34,7 +31,7 @@ public final class AreaPreviewService {
     private static final double MAX_REQUEST_DISTANCE_SQ = 12.0 * 12.0;
 
     private record Interaction(BlockPos pos, long time) { }
-    private static final Map<UUID, Interaction> LAST_INTERACTION = new ConcurrentHashMap<>();
+    private static final EntityState<Interaction> LAST_INTERACTION = EntityState.kept();
 
     private AreaPreviewService() {}
 
@@ -42,13 +39,8 @@ public final class AreaPreviewService {
     static void rememberInteraction(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().isClientSide()) return;
         if (event.getLevel().getBlockEntity(event.getPos()) instanceof WorkAreaProvider) {
-            LAST_INTERACTION.put(event.getEntity().getUUID(), new Interaction(event.getPos().immutable(), event.getLevel().getGameTime()));
+            LAST_INTERACTION.put(event.getEntity(), new Interaction(event.getPos().immutable(), event.getLevel().getGameTime()));
         }
-    }
-
-    @SubscribeEvent
-    static void forget(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_INTERACTION.remove(event.getEntity().getUUID());
     }
 
     /** Areas of one machine, or an empty list when it has none. Never throws. */
@@ -66,7 +58,7 @@ public final class AreaPreviewService {
     /** GUI button: toggle the preview for the machine whose menu the player has open. */
     public static void requestFromMenu(ServerPlayer player, int containerId) {
         if (player.containerMenu == null || player.containerMenu.containerId != containerId) return;
-        Interaction last = LAST_INTERACTION.get(player.getUUID());
+        Interaction last = LAST_INTERACTION.get(player);
         if (last == null) return;
         BlockPos pos = last.pos();
         if (player.distanceToSqr(pos.getCenter()) > MAX_REQUEST_DISTANCE_SQ) return;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.armor;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo;
 import com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler;
 import java.util.List;
@@ -12,9 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 @SuppressWarnings("deprecation")
@@ -75,8 +73,7 @@ public class mio_icif_boots_quantum extends mio_icif_armor_elc {
         }
     }
 
-    private static final Map<Player, Boolean> WAS_ON_GROUND =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    private static final EntityState<Boolean> WAS_ON_GROUND = EntityState.perLife();
 
     private void handleQuantumJump(Player player, ItemStack stack, Level level) {
         if (!ArmorFeatureToggle.isEnabled(stack, "quantum_jump")) {

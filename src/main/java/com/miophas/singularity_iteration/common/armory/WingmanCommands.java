@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -18,7 +19,6 @@ import com.miophas.singularity_iteration.common.suit.quantum.QuantumCoreState;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +39,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
@@ -91,10 +90,10 @@ public final class WingmanCommands {
 
     private record Pending(ResourceKey<Level> dimension, UUID owner, long deadline, Vec3 pos) { }
     /** 0.1.11.307 (audit S9): recalls that found no Wingman, per Wingman; the roster forgets it after {@link #RECALL_TRIES}. */
-    private static final Map<UUID, Integer> FAILED = new HashMap<>();
+    private static final Map<UUID, Integer> FAILED = ServerState.map();
     static final int RECALL_TRIES = 3;
     /** Recalls that wait for an unloaded Wingman to appear, by Wingman UUID. Server thread only. */
-    private static final Map<UUID, Pending> PENDING = new HashMap<>();
+    private static final Map<UUID, Pending> PENDING = ServerState.map();
 
     // ------------------------------------------------------------------ queries
 
@@ -494,7 +493,7 @@ public final class WingmanCommands {
 
     /** 0.1.11.309 (audit U4): a Wingman of the owner shot down, until its suit's repair ends (server; for the squad view). */
     record Down(UUID wingman, int set, @Nullable GlobalPos armory, long until) { }
-    private static final Map<UUID, List<Down>> DOWN = new HashMap<>();
+    private static final Map<UUID, List<Down>> DOWN = ServerState.map();
 
     static void noteDown(UUID owner, UUID wingman, int set, @Nullable GlobalPos armory, long until) {
         List<Down> list = DOWN.computeIfAbsent(owner, k -> new ArrayList<>());
@@ -524,13 +523,6 @@ public final class WingmanCommands {
         list.removeIf(d -> d.until() <= now || flying.stream().anyMatch(w -> w.set() == d.set() && Objects.equals(w.armory(), d.armory())));
         if (list.isEmpty()) DOWN.remove(owner.getUUID());
         return list;
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        PENDING.clear();
-        FAILED.clear();
-        DOWN.clear();
     }
 
     // ------------------------------------------------------------------ squad view

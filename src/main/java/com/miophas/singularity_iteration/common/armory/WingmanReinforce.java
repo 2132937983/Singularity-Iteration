@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -34,7 +32,7 @@ public final class WingmanReinforce {
 
     private record Pending(UUID owner, GlobalPos armory, long at) {}
 
-    private static final List<Pending> PENDING = new ArrayList<>();
+    private static final List<Pending> PENDING = ServerState.list();
     private static MinecraftServer server;
 
     /** A Wingman of {@code owner} from {@code armory} was shot down: a reserve suit may fly in a moment later. */
@@ -93,7 +91,6 @@ public final class WingmanReinforce {
 
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
-        PENDING.clear();
         server = null;
     }
 }

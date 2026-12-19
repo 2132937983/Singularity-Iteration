@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
@@ -8,8 +9,6 @@ import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -48,9 +47,9 @@ public final class WingmanSkills {
         long arc, well, burst, field, burstUntil, fieldUntil;
     }
 
-    private static final Map<WingmanEntity, Clock> CLOCKS = new WeakHashMap<>();
+    private static final EntityState<Clock> CLOCKS = EntityState.perLife();
 
-    private static Clock clock(WingmanEntity w) { return CLOCKS.computeIfAbsent(w, k -> new Clock()); }
+    private static Clock clock(WingmanEntity w) { return CLOCKS.getOrCreate(w, Clock::new); }
 
     /** True while the Wingman's nano burst lasts. */
     public static boolean bursting(WingmanEntity w) {

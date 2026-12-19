@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -2216,34 +2217,20 @@ public class WingmanEntity extends Mob {
     static final int SQUAD_SLAM_GAP = 60;
     /** Ticks in which a second Wingman of the squad drops the body layer of its hit sound. */
     static final int SQUAD_THUD_GAP = 2;
-    private static final it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<UUID> SQUAD_SLAM = new it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<>();
-    private static final it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<UUID> SQUAD_THUD = new it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<>();
+    private static final Cooldown SQUAD_SLAM = new Cooldown(SQUAD_SLAM_GAP);
+    private static final Cooldown SQUAD_THUD = new Cooldown(SQUAD_THUD_GAP);
 
     /** True when the squad of {@code player} may start a dive slam now; takes the turn. */
-    private boolean squadSlamReady(ServerPlayer player) {
-        long now = level().getGameTime(), last = SQUAD_SLAM.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2);
-        if (now - last < SQUAD_SLAM_GAP && now >= last) return false;
-        SQUAD_SLAM.put(player.getUUID(), now);
-        return true;
-    }
+    private boolean squadSlamReady(ServerPlayer player) { return SQUAD_SLAM.take(player, level().getGameTime()); }
 
     /** True when this Wingman's hit may sound its body layer (no squadmate's in the last {@link #SQUAD_THUD_GAP} ticks). */
     private boolean squadThud() {
-        if (owner == null) return true;
-        long now = level().getGameTime(), last = SQUAD_THUD.getOrDefault(owner, Long.MIN_VALUE / 2);
-        if (now - last < SQUAD_THUD_GAP && now >= last) return false;
-        SQUAD_THUD.put(owner, now);
-        return true;
+        ServerPlayer player = ownerPlayer();
+        return player == null || SQUAD_THUD.take(player, level().getGameTime());
     }
 
     /** The voice of this Wingman: a fixed pitch factor by its place in the squad, so four Wingmen do not sound as one. */
     float voice() { return 0.94F + Math.floorMod(slot, 4) * 0.04F; }
-
-    /** Drops the squad timings of a player who left. */
-    static void forgetSquad(UUID player) {
-        SQUAD_SLAM.removeLong(player);
-        SQUAD_THUD.removeLong(player);
-    }
 
     /** Ways to peel off after a finisher: aside and up, back and high (a flip), aside and low (under). */
     static final int RETREAT_ASIDE = 0, RETREAT_BACK = 1, RETREAT_UNDER = 2;

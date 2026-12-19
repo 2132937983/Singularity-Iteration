@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -8,7 +9,6 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.mojang.serialization.JsonOps;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,7 +38,6 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -148,7 +147,7 @@ public final class TacticalScan {
     }
 
     // ------------------------------------------------------------------ loot tables
-    private static final Map<String, List<LootItem>> CACHE = new HashMap<>();
+    private static final Map<String, List<LootItem>> CACHE = ServerState.map();
 
     static List<LootItem> loot(ServerLevel level, String table) {
         return CACHE.computeIfAbsent(table, t -> {
@@ -217,9 +216,6 @@ public final class TacticalScan {
 
     @SubscribeEvent
     static void onTags(TagsUpdatedEvent event) { CACHE.clear(); }
-
-    @SubscribeEvent
-    static void onStopped(ServerStoppedEvent event) { CACHE.clear(); }
 
     // ------------------------------------------------------------------ packets
     /** Client to server: scan request (no data). */

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
@@ -21,11 +22,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
@@ -98,7 +97,7 @@ public final class WingmanFinisher {
         }
     }
 
-    private static final Map<UUID, Run> RUNS = new HashMap<>();
+    private static final Map<UUID, Run> RUNS = ServerState.map();
 
     // ------------------------------------------------------------------ charge
 
@@ -258,9 +257,6 @@ public final class WingmanFinisher {
         if (RUNS.isEmpty()) return;
         RUNS.entrySet().removeIf(e -> !step(e.getValue()));
     }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) { RUNS.clear(); }
 
     /** One tick of a run; false when it is over. */
     private static boolean step(Run r) {

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -54,14 +52,11 @@ public record GunTrigger(Kind kind, int rounds, int gap, int cooldown, float sha
     /** A round still to come, tied to the hand and inventory slot that started the trigger. */
     record Pending(InteractionHand hand, ItemStack gun, int selectedSlot, long at, int left, int gap, boolean spooled) { }
 
-    private static final Map<Player, Pending> SERVER = Collections.synchronizedMap(new WeakHashMap<>()),
-        CLIENT = Collections.synchronizedMap(new WeakHashMap<>());
-
-    private static Map<Player, Pending> queue(Level level) { return level.isClientSide ? CLIENT : SERVER; }
+    private static final EntityState<Pending> QUEUE = EntityState.perLife();
 
     static void schedule(Player player, InteractionHand hand, ItemStack gun, long at, int left, int gap, boolean spooled) {
-        if (left <= 0) { queue(player.level()).remove(player); return; }
-        queue(player.level()).put(player, new Pending(hand, gun, player.getInventory().selected, at, left, gap, spooled));
+        if (left <= 0) { QUEUE.remove(player); return; }
+        QUEUE.put(player, new Pending(hand, gun, player.getInventory().selected, at, left, gap, spooled));
     }
 
     /**
@@ -70,8 +65,7 @@ public record GunTrigger(Kind kind, int rounds, int gap, int cooldown, float sha
      */
     static Pending due(Player player, ItemStack stack) {
         Level level = player.level();
-        Map<Player, Pending> q = queue(level);
-        Pending p = q.get(player);
+        Pending p = QUEUE.get(player);
         if (p == null || !stack.is(p.gun.getItem())) return null;
 
         ItemStack held = player.getItemInHand(p.hand);
@@ -79,15 +73,15 @@ public record GunTrigger(Kind kind, int rounds, int gap, int cooldown, float sha
         // Inventory synchronization on the client can replace the stack in place after a shot spends EU.
         boolean switchedGun = level.isClientSide ? !held.is(p.gun.getItem()) : held != p.gun;
         if (switchedSlot || switchedGun) {
-            q.remove(player);
+            QUEUE.remove(player);
             return null;
         }
         if (stack != held || level.getGameTime() < p.at) return null;
-        if (p.left <= 1) q.remove(player);
-        else q.put(player, new Pending(p.hand, p.gun, p.selectedSlot, p.at + p.gap, p.left - 1, p.gap, p.spooled));
+        if (p.left <= 1) QUEUE.remove(player);
+        else QUEUE.put(player, new Pending(p.hand, p.gun, p.selectedSlot, p.at + p.gap, p.left - 1, p.gap, p.spooled));
         return p;
     }
 
     /** Drops the rounds still to come of {@code player} (no energy left). */
-    static void cancel(Player player) { queue(player.level()).remove(player); }
+    static void cancel(Player player) { QUEUE.remove(player); }
 }

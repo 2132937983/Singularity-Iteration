@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -14,11 +15,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jetbrains.annotations.Nullable;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * 0.1.11.56 (gaze and Iron Man phase P4, decisions A / A / A): emergency rescue. Every tick the server checks each owner
@@ -70,12 +66,12 @@ public final class WingmanRescue {
     }
 
     /** Last position of each owner, and the vertical move of the last tick (the server does not keep a player's velocity). */
-    private static final Map<UUID, Vec3> LAST = new HashMap<>();
-    private static final Map<UUID, Double> MOVED_Y = new HashMap<>();
+    private static final EntityState<Vec3> LAST = EntityState.perLife();
+    private static final EntityState<Double> MOVED_Y = EntityState.perLife();
 
     /** The owner's vertical speed: the measured move of the last tick, or the server velocity when that is lower (tests). */
     static double sinkSpeed(ServerPlayer p) {
-        return Math.min(MOVED_Y.getOrDefault(p.getUUID(), 0.0), p.getDeltaMovement().y);
+        return Math.min(MOVED_Y.getOrDefault(p, 0.0), p.getDeltaMovement().y);
     }
 
     static boolean lethalFall(ServerPlayer p) {
@@ -123,22 +119,10 @@ public final class WingmanRescue {
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
-        if (!WingmanService.hasAny(p)) { LAST.remove(p.getUUID()); MOVED_Y.remove(p.getUUID()); return; }
-        Vec3 now = p.position(), last = LAST.put(p.getUUID(), now);
+        if (!WingmanService.hasAny(p)) { LAST.remove(p); MOVED_Y.remove(p); return; }
+        Vec3 now = p.position(), last = LAST.put(p, now);
         double dy = last == null ? 0 : now.y - last.y;
-        MOVED_Y.put(p.getUUID(), Math.abs(dy) > 12 ? 0 : dy);   // a teleport is no fall
+        MOVED_Y.put(p, Math.abs(dy) > 12 ? 0 : dy);   // a teleport is no fall
         check(p);
-    }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST.remove(event.getEntity().getUUID());
-        MOVED_Y.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        LAST.clear();
-        MOVED_Y.clear();
     }
 }

@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -28,7 +27,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
@@ -49,8 +47,7 @@ public final class SuitServer {
     /** cos(15 deg): a creature whose view axis is this close to the wearer "looks at" the wearer. */
     public static final double LOOK_COS = 0.966;
 
-    private static final Map<UUID, Boolean> threatSent = new HashMap<>();
-    private static final Map<UUID, Long> gridAsked = new HashMap<>();
+    private static final Cooldown GRID_READ = new Cooldown(15);
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -66,27 +63,12 @@ public final class SuitServer {
         QuantumCore.tick(player);  // 0.1.10.0: coherence and quantum actions
     }
 
-    @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        threatSent.remove(event.getEntity().getUUID());
-        threatLast.remove(event.getEntity().getUUID());
-        gridAsked.remove(event.getEntity().getUUID());
-        PathLink.forget(event.getEntity().getUUID());
-        SuitShield.forget(event.getEntity().getUUID());
-    }
-
-    /** 0.1.11.288: a respawned wearer charges the shield again. */
-    @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        SuitShield.forget(event.getEntity().getUUID());
-    }
-
     // ------------------------------------------------------------------ threat sensor
 
     private static void tickThreats(ServerPlayer player) {
         boolean active = SuitModules.isActive(player, SuitModuleType.THREAT_SENSOR);
         if (!active) {
-            if (threatSent.remove(player.getUUID()) != null) SuitPackets.send(player, new SuitPackets.Threats(new int[0], new byte[0]));
+            if (threatLast.remove(player) != null) SuitPackets.send(player, new SuitPackets.Threats(new int[0], new byte[0]));
             return;
         }
         IntArrayList ids = new IntArrayList();
@@ -103,19 +85,18 @@ public final class SuitServer {
         byte[] levelArray = levels.toByteArray();
         long hash = 31L * Arrays.hashCode(idArray) + Arrays.hashCode(levelArray);
         long now = player.serverLevel().getGameTime();
-        long[] last = threatLast.get(player.getUUID());
-        boolean changed = last == null || last[0] != hash || threatSent.get(player.getUUID()) == null;
+        long[] last = threatLast.get(player);
+        boolean changed = last == null || last[0] != hash;
         boolean refresh = idArray.length > 0 && last != null && now - last[1] >= THREAT_REFRESH;
         if (!changed && !refresh) return;
-        threatSent.put(player.getUUID(), Boolean.TRUE);
-        threatLast.put(player.getUUID(), new long[]{hash, now});
+        threatLast.put(player, new long[]{hash, now});
         SuitPackets.send(player, new SuitPackets.Threats(idArray, levelArray));
     }
 
     /** 0.1.10.7: ticks after which an unchanged, non-empty threat list is sent again. */
     public static final int THREAT_REFRESH = 20;
     /** 0.1.10.7: per player, the hash of the last threat list sent and the game time it was sent. */
-    private static final Map<UUID, long[]> threatLast = new HashMap<>();
+    private static final EntityState<long[]> threatLast = EntityState.kept();
 
     /**
      * 2 (red): a mob targets the wearer, or a hostile mob looks at the wearer.
@@ -204,9 +185,7 @@ public final class SuitServer {
     public static void answerChunkGrid(ServerPlayer player) {
         if (!SuitModules.isActive(player, SuitModuleType.GRID_TELEMETRY)) return;
         long now = player.serverLevel().getGameTime();
-        Long last = gridAsked.get(player.getUUID());
-        if (last != null && now - last < 15 && now >= last) return;
-        gridAsked.put(player.getUUID(), now);
+        if (!GRID_READ.take(player, now)) return;
         SuitPackets.send(player, chunkGrid(player.serverLevel(), player.chunkPosition()));
     }
 

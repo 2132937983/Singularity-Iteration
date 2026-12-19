@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.util.Map;
 import java.util.UUID;
@@ -35,7 +36,7 @@ public final class WingmanLinkage {
     private record Mark(UUID owner, long until) {}
 
     private static final Map<LivingEntity, Mark> MARKS = new WeakHashMap<>();
-    private static final Map<WingmanEntity, Long> SHOVED = new WeakHashMap<>();
+    private static final Cooldown SHOVED = new Cooldown(SHOVE_GAP);
 
     /** {@code owner}'s shockwave or EMP hit {@code e}. */
     public static void mark(ServerPlayer owner, LivingEntity e) {
@@ -76,8 +77,7 @@ public final class WingmanLinkage {
         for (WingmanEntity w : WingmanService.of(owner)) {
             if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE || w.pilot() != null || w.holdFire()) continue;
             if (w.role() != WingmanRole.GUARD && w.mode() != WingmanMode.ESCORT) continue;
-            Long last = SHOVED.get(w);
-            if (last != null && now - last < SHOVE_GAP && now >= last) continue;
+            if (!SHOVED.ready(w, now)) continue;
             double d = w.distanceToSqr(attacker);
             if (d < bestD) { bestD = d; best = w; }
         }
@@ -86,7 +86,7 @@ public final class WingmanLinkage {
 
     /** {@code w} throws {@code attacker} off {@code owner}: a dash to it, a shove of {@link #SHOVE} blocks, a stagger. */
     static void shove(WingmanEntity w, ServerPlayer owner, LivingEntity attacker, long now) {
-        SHOVED.put(w, now);
+        SHOVED.start(w, now);
         Vec3 away = attacker.position().subtract(owner.position()).multiply(1, 0, 1);
         Vec3 dir = away.lengthSqr() < 1.0E-4 ? owner.getLookAngle().multiply(1, 0, 1).normalize() : away.normalize();
         w.finisherMove(owner.position().add(dir.scale(1.2)).add(0, 0.6, 0), attacker, 6);

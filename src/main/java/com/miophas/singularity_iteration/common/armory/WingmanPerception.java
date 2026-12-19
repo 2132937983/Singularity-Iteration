@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -13,8 +14,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 /**
  * 0.1.11.223 (cave overhaul G4, decisions four A and five A): what a Wingman knows about the creatures round its owner.
@@ -117,7 +116,7 @@ public final class WingmanPerception {
      * rays a tick per player).
      */
     private static boolean ownerSees(Level level, ServerPlayer owner, Vec3 ownerEye, LivingEntity e, long now) {
-        var sight = OWNER_SIGHT.computeIfAbsent(owner, o -> new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap());
+        var sight = OWNER_SIGHT.getOrCreate(owner, Int2LongOpenHashMap::new);
         if (sight.size() > 1024) sight.clear();
         long known = sight.getOrDefault(e.getId(), Long.MIN_VALUE);
         if (known != Long.MIN_VALUE) {
@@ -129,7 +128,7 @@ public final class WingmanPerception {
         return seen;
     }
 
-    private static final Map<ServerPlayer, it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap> OWNER_SIGHT = new WeakHashMap<>();
+    private static final EntityState<Int2LongOpenHashMap> OWNER_SIGHT = EntityState.perLife();
 
     /** True when {@code e} is tracked: it hunts the owner or one of the owner's Wingmen, fought the owner, or is marked. */
     static boolean tracked(LivingEntity e, ServerPlayer owner) {

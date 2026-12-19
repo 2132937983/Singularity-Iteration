@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.flight;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.item.IJetpackItem;
 import com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -37,7 +34,7 @@ public final class JetpackThrustSync {
     public static final int GRACE_TICKS = 2;
     private static final String[] PROFILES = {IJetpackItem.THRUSTER_ELECTRIC, IJetpackItem.THRUSTER_ADVANCED, IJetpackItem.THRUSTER_IONIC,
         IJetpackItem.THRUSTER_ELECTROMAGNETIC};   // 0.1.11.129: appended
-    private static final Map<UUID, Integer> SENT = new HashMap<>();
+    private static final EntityState<Integer> SENT = EntityState.kept();
 
     private JetpackThrustSync() {}
 
@@ -69,10 +66,10 @@ public final class JetpackThrustSync {
     static void onServerTick(ServerTickEvent.Post event) {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             int state = pack(JetpackFlightController.lastThrust(player), player.level().getGameTime());
-            Integer sent = SENT.get(player.getUUID());
+            Integer sent = SENT.get(player);
             if (sent == null ? state == 0 : sent == state) continue;
-            if (state == 0) SENT.remove(player.getUUID());
-            else SENT.put(player.getUUID(), state);
+            if (state == 0) SENT.remove(player);
+            else SENT.put(player, state);
             PacketDistributor.sendToPlayersTrackingEntity(player, new JetpackThrustPacket(player.getId(), state));
         }
     }
@@ -80,17 +77,7 @@ public final class JetpackThrustSync {
     @SubscribeEvent
     static void onStartTracking(PlayerEvent.StartTracking event) {
         if (!(event.getTarget() instanceof ServerPlayer flier) || !(event.getEntity() instanceof ServerPlayer tracker)) return;
-        Integer state = SENT.get(flier.getUUID());
+        Integer state = SENT.get(flier);
         if (state != null) PacketDistributor.sendToPlayer(tracker, new JetpackThrustPacket(flier.getId(), state));
-    }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        SENT.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        SENT.clear();
     }
 }

@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.util;
 
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Token-bucket rate limit for client-to-server payloads (0.1.7.36).
@@ -27,7 +23,6 @@ import java.util.UUID;
  * A player's entries are removed at logout, so the map size is bounded by the online players
  * times the bucket count.
  */
-@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 public final class PacketRateLimit {
     private PacketRateLimit() {}
 
@@ -75,12 +70,12 @@ public final class PacketRateLimit {
         long lastTick;
     }
 
-    private static final Map<UUID, Map<String, State>> STATES = new HashMap<>();
+    private static final EntityState<Map<String, State>> STATES = EntityState.kept();
 
     /** Takes one token of {@code bucket} for {@code player}. Returns false when the bucket is empty. */
     public static boolean allow(ServerPlayer player, Bucket bucket) {
         long now = player.server == null ? player.tickCount : player.server.getTickCount();
-        State s = STATES.computeIfAbsent(player.getUUID(), k -> new HashMap<>(4))
+        State s = STATES.getOrCreate(player, () -> new HashMap<>(4))
             .computeIfAbsent(bucket.name(), k -> {
                 State n = new State();
                 n.tokens = bucket.burst();
@@ -93,10 +88,5 @@ public final class PacketRateLimit {
         if (s.tokens < 1) return false;
         s.tokens -= 1;
         return true;
-    }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        STATES.remove(event.getEntity().getUUID());
     }
 }

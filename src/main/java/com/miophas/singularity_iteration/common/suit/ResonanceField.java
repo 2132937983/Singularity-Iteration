@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -23,9 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.minecraft.world.level.block.LiquidBlock;
 
@@ -67,7 +63,7 @@ public final class ResonanceField {
     public static final double RADIUS_MK2 = RADIUS * 1.5;
     public static final int MAX_PER_TICK_MK2 = 9;
 
-    private static final Map<UUID, Vec3> LAST = new HashMap<>();
+    private static final EntityState<Vec3> LAST = EntityState.perLife();
     private static final List<BlockPos> OFFSETS = offsets(RADIUS), OFFSETS_MK2 = offsets(RADIUS_MK2);
 
     private static List<BlockPos> offsets(double radius) {
@@ -86,7 +82,7 @@ public final class ResonanceField {
     static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) return;
         Vec3 now = player.position();
-        Vec3 last = LAST.put(player.getUUID(), now);
+        Vec3 last = LAST.put(player, now);
         if (last == null || player.isShiftKeyDown() || player.isSpectator() || !player.mayBuild()) return;
         double moved = Math.hypot(now.x - last.x, now.z - last.z);
         if (moved < 0.02 || moved > 4) return;                                // standing, or a teleport
@@ -140,15 +136,5 @@ public final class ResonanceField {
         if (state.is(BlockTags.MINEABLE_WITH_AXE)) return new ItemStack(Items.NETHERITE_AXE);
         if (state.is(BlockTags.MINEABLE_WITH_HOE)) return new ItemStack(Items.NETHERITE_HOE);
         return ItemStack.EMPTY;
-    }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
-    static void onStopped(ServerStoppedEvent event) {
-        LAST.clear();
     }
 }

@@ -1,10 +1,10 @@
 package com.miophas.singularity_iteration.common.menu.tool;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -41,14 +41,13 @@ public final class PowerReasonPacket {
 
     /** Requests a player may send a second (a screen and the meter at once, with room to spare). */
     static final int PER_SECOND = 4;
-    private static final Map<UUID, long[]> LAST = new HashMap<>();
+    private static final EntityState<long[]> LAST = EntityState.kept();
 
     public static void handleRequest(Request request, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) return;
             long now = level.getGameTime();
-            long[] window = LAST.computeIfAbsent(player.getUUID(), u -> new long[] {Long.MIN_VALUE, 0});
-            if (LAST.size() > 256) LAST.values().removeIf(t -> t[0] != Long.MIN_VALUE && (now - t[0] > 1200 || t[0] > now));
+            long[] window = LAST.getOrCreate(player, () -> new long[] {Long.MIN_VALUE, 0});
             if (window[0] == Long.MIN_VALUE || now - window[0] >= 20 || now < window[0]) { window[0] = now; window[1] = 0; }
             if (++window[1] > PER_SECOND) return;
             BlockPos pos = request.pos();

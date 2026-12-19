@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -56,7 +54,7 @@ public final class SuitShield {
         long owed;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final EntityState<State> STATES = EntityState.perLife();
 
     /** Shield points of a deflector of {@code tier} (0: none). */
     public static int maxFor(int tier) {
@@ -80,19 +78,19 @@ public final class SuitShield {
 
     /** Current shield points of {@code player} (0 without an online deflector). Server side. */
     public static float points(Player player) {
-        State s = STATES.get(player.getUUID());
+        State s = STATES.get(player);
         return s == null ? 0F : s.points;
     }
 
     /** Pool size of {@code player} (0 without an online deflector). Server side. */
     public static int max(Player player) {
-        State s = STATES.get(player.getUUID());
+        State s = STATES.get(player);
         return s == null ? 0 : s.max;
     }
 
     /** Test hook: sets the pool of {@code player} (the deflector must be online for the next tick to keep it). */
     public static void set(Player player, float points) {
-        State s = STATES.get(player.getUUID());
+        State s = STATES.get(player);
         if (s != null) {
             s.points = Math.max(0, Math.min(s.max, points));
             s.booting = false;
@@ -102,10 +100,10 @@ public final class SuitShield {
     /** Once a tick for each server player ({@code SuitServer.onPlayerTick}). */
     static void tick(ServerPlayer player) {
         boolean online = SuitModules.isActive(player, SuitModuleType.DEFLECTOR);
-        State s = STATES.get(player.getUUID());
+        State s = STATES.get(player);
         if (!online) {
             if (s != null) {
-                STATES.remove(player.getUUID());
+                STATES.remove(player);
                 SuitPackets.send(player, new SuitPackets.ShieldState(0F, 0, false));
             }
             return;
@@ -116,7 +114,7 @@ public final class SuitShield {
         if (s == null) {
             s = new State();
             s.max = max;
-            STATES.put(player.getUUID(), s);
+            STATES.put(player, s);
         }
         if (s.max != max) {
             s.max = max;
@@ -144,7 +142,7 @@ public final class SuitShield {
      * offline or the pool is empty). Any hit, also one that finds the pool empty, restarts the refill delay.
      */
     static float absorb(ServerPlayer player, float damage) {
-        State s = STATES.get(player.getUUID());
+        State s = STATES.get(player);
         if (s == null || damage <= 0) return 0F;
         float taken = Math.min(damage, s.points);
         boolean had = s.points > 0.01F;
@@ -168,7 +166,7 @@ public final class SuitShield {
 
     /** Share 0..1 of the pool of {@code player}. */
     static float share(Player player) {
-        State s = STATES.get(player.getUUID());
+        State s = STATES.get(player);
         return s == null || s.max <= 0 ? 0F : s.points / s.max;
     }
 
@@ -184,10 +182,5 @@ public final class SuitShield {
         s.sentPoints = shown;
         s.sentMax = s.max;
         SuitPackets.send(player, new SuitPackets.ShieldState(s.points, s.max, s.booting));
-    }
-
-    /** Forgets {@code player} (logout, respawn). */
-    static void forget(UUID id) {
-        STATES.remove(id);
     }
 }

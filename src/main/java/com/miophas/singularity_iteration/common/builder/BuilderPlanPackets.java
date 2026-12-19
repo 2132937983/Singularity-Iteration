@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,7 +22,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -56,9 +57,9 @@ public final class BuilderPlanPackets {
     /** Client side: a received part (set by the client setup; the server never calls it). */
     public static volatile Consumer<Part> CLIENT_HOOK = p -> { };
 
-    private static final Map<UUID, Long> LAST = new HashMap<>();
+    private static final Cooldown ASK = new Cooldown(GAP);
     /** 0.1.11.187: the plans still being sent, by player and builder. */
-    private static final Map<UUID, Map<BlockPos, Sending>> SENDING = new HashMap<>();
+    private static final Map<UUID, Map<BlockPos, Sending>> SENDING = ServerState.byPlayer();
 
     public record Request(BlockPos builder, int version) implements CustomPacketPayload {
         public static final Type<Request> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "builder_plan_request"));
@@ -73,11 +74,10 @@ public final class BuilderPlanPackets {
                 if (!(context.player() instanceof ServerPlayer player)) return;
                 var level = player.serverLevel();
                 long now = level.getGameTime();
-                Long last = LAST.get(player.getUUID());
-                if (last != null && now - last < GAP && now >= last) return;
+                if (!ASK.ready(player, now)) return;
                 if (!level.isLoaded(p.builder) || player.distanceToSqr(p.builder.getCenter()) > REACH * REACH) return;
                 if (!(level.getBlockEntity(p.builder) instanceof BlueprintBuilderBlockEntity builder)) return;
-                LAST.put(player.getUUID(), now);
+                ASK.start(player, now);
                 send(player, builder);
             });
         }
@@ -172,12 +172,6 @@ public final class BuilderPlanPackets {
             }
             if (en.getValue().isEmpty()) it.remove();
         }
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        SENDING.clear();
-        LAST.clear();
     }
 
     /** The number of parts of {@code plan}. */

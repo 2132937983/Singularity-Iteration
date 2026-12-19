@@ -22,7 +22,6 @@ import com.miophas.singularity_iteration.common.network.mio_icif_Network;
 import com.miophas.singularity_iteration.common.particle.mio_icif_Particles;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_IngredientTypes;
-import com.miophas.singularity_iteration.common.world.feature.WorldGeneration;
 import com.miophas.singularity_iteration.common.world.feature.mio_icif_foliage_placers;
 import com.miophas.singularity_iteration.common.world.feature.mio_icif_tree_decorators;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_electric_hoe;
@@ -37,7 +36,6 @@ import org.slf4j.Logger;
 import com.miophas.singularity_iteration.common.registry.mio_icif_items;
 import com.mojang.logging.LogUtils;
 
-import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -50,7 +48,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
-import java.util.Set;
 import com.miophas.singularity_iteration.common.advancement.CleanEnergy;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
 import com.miophas.singularity_iteration.common.bootstrap.CommonCoreBootstrap;
@@ -86,8 +83,6 @@ import com.miophas.singularity_iteration.common.logistics.LogisticsRegistry;
 import com.miophas.singularity_iteration.common.processing.PipeRecoveryCommand;
 import com.miophas.singularity_iteration.common.processing.UuPricingLifecycle;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
-import com.miophas.singularity_iteration.core.prefab.flight.JetpackFlightController;
-import com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler;
 import com.miophas.singularity_iteration.core.runtime.crop.CropGrowthMath;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
@@ -372,12 +367,6 @@ public class Singularity_Iteration {
 
         // Authoritative UU initialization belongs to UuPricingLifecycle after recipes are ready.
         // The quarantined predecessor graph is no longer initialized as an alternate authority.
-    }
-
-    @SubscribeEvent
-    public void onServerStopping(ServerStoppingEvent event) {
-        JetpackKeyHandler.clearServerStates();
-        JetpackFlightController.clearServerStates();
     }
 
     @SubscribeEvent

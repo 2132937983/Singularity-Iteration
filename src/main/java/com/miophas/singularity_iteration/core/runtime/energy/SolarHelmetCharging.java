@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.runtime.energy;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.core.api.item.BatteryTransfer;
 
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import com.miophas.singularity_iteration.core.api.item.IElectricArmorItem;
-import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -28,17 +28,17 @@ public final class SolarHelmetCharging {
     private static final EquipmentSlot[] WORN_ARMOR_SLOTS = {
         EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
-    private static final WeakHashMap<Player, Cursor> PLAYERS = new WeakHashMap<>();
-    private static final WeakHashMap<Player, Long> CHEST_TICKS = new WeakHashMap<>();
-    private static final WeakHashMap<Player, Long> ARMOR_TICKS = new WeakHashMap<>();
+    private static final EntityState<Cursor> PLAYERS = EntityState.perLife();
+    private static final EntityState<Long> CHEST_TICKS = EntityState.perLife();
+    private static final EntityState<Long> ARMOR_TICKS = EntityState.perLife();
     /** Sub-EU sky-light output carried between ticks for the base solar helmet. */
-    private static final WeakHashMap<Player, Double> CHEST_CARRY = new WeakHashMap<>();
+    private static final EntityState<Double> CHEST_CARRY = EntityState.perLife();
     private SolarHelmetCharging() { }
 
     public static void tick(ItemStack source, IBatteryItem battery, Level level, Player player, int generation, int limit) {
         if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()
                 || player.level() != level || player.getItemBySlot(EquipmentSlot.HEAD) != source || source.getCount() != 1) return;
-        long moved = PLAYERS.computeIfAbsent(player, ignored -> new Cursor()).step(player.getInventory(), source, battery, level.getGameTime(), generation, limit);
+        long moved = PLAYERS.getOrCreate(player, Cursor::new).step(player.getInventory(), source, battery, level.getGameTime(), generation, limit);
         chargeAccessories(player, source, battery, Math.max(0, limit - moved));
     }
 

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.bootstrap;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.integration.CommonEnergyCompatibility;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactor;
@@ -43,6 +45,8 @@ public final class CommonCoreBootstrap {
         ExchangeApi.install(new ExchangeApiImpl());
         CoreDataComponents.DATA_COMPONENTS.register(modEventBus);
         CoreSounds.register(modEventBus);
+        EntityState.register(modEventBus);
+        ServerState.register();
         EnergyCompatibility.install(new CommonEnergyCompatibility());
         // Host machines get their running sound from the client-side loop manager
         // (common.client.sound.MachineSoundManager, driven by the ACTIVE block state), so the

@@ -95,8 +95,8 @@ public final class TerminalPackets {
             TradeTerminalMenu menu = menu(player);
             if (menu == null || !PacketRateLimit.allow(player, PacketRateLimit.EXCHANGE_VIEW)) return;
             // 0.1.10.42: the ranking category (the exchange panel and the terminal share the entry: one screen is open at a time)
-            if (packet.ranking() >= 0) ExchangePackets.RANKING_QUERY.put(player.getUUID(), packet.ranking());
-            else ExchangePackets.RANKING_QUERY.remove(player.getUUID());
+            if (packet.ranking() >= 0) ExchangePackets.RANKING_QUERY.put(player, packet.ranking());
+            else ExchangePackets.RANKING_QUERY.remove(player);
             send(player, menu);
         });
     }
@@ -268,7 +268,7 @@ public final class TerminalPackets {
         for (ExchangeView.BoxLine l : settle.lines()) ExchangeViews.addCurve(curves, server, d, player.getUUID(), l.id(), day);
         return new TerminalView(t.ownerName(), t.ownerOnline(server), level, t.energy(), t.maxEnergy(), t.hasEnoughEnergy(), t.outputMode(),
             t.teamLevel(), coins, day, orders, access, log, settle, cards, curves,
-            WealthRanking.view(server, player.getUUID(), ExchangePackets.RANKING_QUERY.getOrDefault(player.getUUID(), -1)));
+            WealthRanking.view(server, player.getUUID(), ExchangePackets.RANKING_QUERY.getOrDefault(player, -1)));
     }
 
     /**

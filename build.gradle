@@ -471,6 +471,29 @@ tasks.register('checkClientReferences') {
 }
 tasks.named('check') { dependsOn 'checkClientReferences' }
 
+// 0.1.11.417: what the mod remembers about a player or a mob sits on the entity (core.runtime.state.EntityState), a table of the
+// running server in ServerState. A static map of one's own needs clean-up at logout, server stop and respawn, and a weak map
+// by entity mixes the client's and the server's player (Entity.equals compares the id). Client effects are not covered yet.
+tasks.register('checkEntityTables') {
+    group = 'verification'
+    description = 'Reject static tables by player or entity outside client packages.'
+    inputs.files(sourceSets.main.allJava)
+    // gone through as a whole, and weak: the marked mobs of a squad, the wearers of radioactive items
+    def allowed = ['armory/WingmanLinkage', 'event/mio_icif_events'] as Set
+    doLast {
+        def pattern = ~/static (final )?[^=(]*(Map|Set)<\s*(UUID|Player|ServerPlayer|LivingEntity|Entity|Mob|WingmanEntity)\b.*=.*(new |synchronized|newKeySet|newSetFromMap)/
+        sourceSets.main.allJava.each { source ->
+            def path = source.path.replace('\\', '/')
+            def rel = path.substring(path.indexOf('/singularity_iteration/') + '/singularity_iteration/'.length()) - 'common/' - '.java'
+            if (path.contains('/client/') || allowed.contains(rel)) return
+            source.readLines('UTF-8').eachWithIndex { line, i ->
+                if (line =~ pattern) throw new GradleException("Static table by player or entity at ${source}:${i + 1}. Use EntityState, Cooldown or ServerState.")
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'checkEntityTables' }
+
 tasks.register('checkCoreDistribution') {
     group = 'verification'
     dependsOn tasks.named('jar'), coreJar

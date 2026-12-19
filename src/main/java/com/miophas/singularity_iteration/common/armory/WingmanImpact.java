@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.util.function.Consumer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -20,8 +22,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -150,16 +150,16 @@ public final class WingmanImpact {
     }
 
     /** Staggered mobs and the game tick their stagger ends (server). */
-    private static final Map<LivingEntity, Long> STAGGERED = new WeakHashMap<>();
+    private static final EntityState<Long> STAGGERED = EntityState.perLife();
     /** 0.1.11.308 (audit C6): mobs that cannot be staggered before the game tick given (the stagger and a grace after it). */
-    private static final Map<LivingEntity, Long> IMMUNE = new WeakHashMap<>();
+    private static final EntityState<Long> IMMUNE = EntityState.perLife();
     /** Ticks after a stagger ends in which the mob cannot be staggered again. */
     public static final int STAGGER_GRACE = 50;
 
     /** 0.1.11.308 (audit C7): a staggered creeper's fuse keeps going back every tick (its AI would light it again). */
     @SubscribeEvent
     static void onCreeperTick(EntityTickEvent.Post event) {
-        if (STAGGERED.isEmpty() || !(event.getEntity() instanceof Creeper c) || c.level().isClientSide) return;
+        if (!(event.getEntity() instanceof Creeper c) || c.level().isClientSide) return;
         if (!c.isIgnited() && staggered(c)) c.setSwellDir(-1);
     }
 
@@ -254,9 +254,7 @@ public final class WingmanImpact {
         LivingEntity victim = event.getEntity();
         // 0.1.11.308 (audit C19): one spark and tone per Wingman per SHOT_GAP ticks (many-part hits, damage over time, a blast)
         long now = w.level().getGameTime();
-        Long last = LAST_SHOT.get(w);
-        if (last == null || now - last >= SHOT_GAP || now < last) {
-            LAST_SHOT.put(w, now);
+        if (SHOT_FX.take(w, now)) {
             Vec3 from = direct != w ? direct.position().subtract(direct.getDeltaMovement().scale(4))
                 : event.getSource().getSourcePosition() != null ? event.getSource().getSourcePosition() : w.position();
             send(w, victim, SHOT, 0, hitPoint(victim, from));
@@ -269,7 +267,7 @@ public final class WingmanImpact {
 
     /** 0.1.11.308 (audit C19): ticks between two hit sparks of one Wingman's shots. */
     public static final int SHOT_GAP = 4;
-    private static final Map<WingmanEntity, Long> LAST_SHOT = new WeakHashMap<>();
+    private static final Cooldown SHOT_FX = new Cooldown(SHOT_GAP);
 
     /**
      * 0.1.11.308 (audit C11): a hit by a Wingman's shot: a projectile, or the blast of its heavy gun (a rocket explodes in the

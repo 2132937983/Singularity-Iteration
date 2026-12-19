@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.prefab.flight;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import net.minecraft.world.entity.player.Player;
 
 /** Side-local input snapshots. The two existing packet layouts retain their own bit-four meaning. */
@@ -14,14 +12,9 @@ public class JetpackKeyHandler {
     private static final int SNEAK = 1 << 3;
     private static final int MODE = 1 << 4;
     private static final int VALID_MASK = JUMP | BOOST | FORWARD | SNEAK | MODE;
-    private static final Map<UUID, Snapshot> STATES = new ConcurrentHashMap<>();
-    private static final Map<UUID, Snapshot> CLIENT_STATES = new ConcurrentHashMap<>();
+    private static final EntityState<Snapshot> KEYS = EntityState.kept();
     private static final Snapshot EMPTY = new Snapshot(0, false);
     private record Snapshot(int bits, boolean safety) {}
-
-    private static Map<UUID, Snapshot> states(Player player) {
-        return player.level().isClientSide ? CLIENT_STATES : STATES;
-    }
 
     /**
      * @deprecated since 0.1.11.359: its only caller, the separate jetpack key packet, is removed. The keys arrive through
@@ -43,20 +36,12 @@ public class JetpackKeyHandler {
     }
 
     private static void update(Player player, int bits, boolean safety) {
-        Map<UUID, Snapshot> states = states(player);
-        UUID id = player.getUUID();
-        if (bits == 0 && !safety) {
-            states.remove(id);
-        } else {
-            Snapshot previous = states.get(id);
-            if (previous == null || previous.bits != bits || previous.safety != safety) {
-                states.put(id, new Snapshot(bits, safety));
-            }
-        }
+        if (bits == 0 && !safety) KEYS.remove(player);
+        else KEYS.put(player, new Snapshot(bits, safety));
     }
 
     private static Snapshot state(Player player) {
-        return player == null ? EMPTY : states(player).getOrDefault(player.getUUID(), EMPTY);
+        return player == null ? EMPTY : KEYS.getOrDefault(player, EMPTY);
     }
 
     public static boolean isJumpKeyDown(Player player) { return (state(player).bits & JUMP) != 0; }
@@ -68,11 +53,15 @@ public class JetpackKeyHandler {
     public static boolean isSafetyKeyDown(Player player) { return state(player).safety; }
 
     public static void removePlayer(Player player) {
-        if (player != null) states(player).remove(player.getUUID());
+        if (player != null) KEYS.remove(player);
     }
 
-    public static void clearServerStates() { STATES.clear(); }
-    public static void clearClientStates() { CLIENT_STATES.clear(); }
+    /** @deprecated since 0.1.11.417: the keys are kept on the player and end with it. Does nothing; kept until the next API major version. */
+    @Deprecated(since = "0.1.11.417")
+    public static void clearServerStates() { }
+    /** @deprecated since 0.1.11.417: see {@link #clearServerStates}. */
+    @Deprecated(since = "0.1.11.417")
+    public static void clearClientStates() { }
 
     public static class KeyState {
         public boolean jump;

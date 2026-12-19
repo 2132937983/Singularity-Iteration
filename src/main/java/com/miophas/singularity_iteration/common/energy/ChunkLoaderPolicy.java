@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.energy;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -106,7 +106,7 @@ public final class ChunkLoaderPolicy {
 
     private static final Map<GlobalPos, Entry> LOADERS = new LinkedHashMap<>();
     /** Per owner: {active loaders, granted chunks}. */
-    private static final Map<UUID, int[]> USAGE = new HashMap<>();
+    private static final Map<UUID, int[]> USAGE = ServerState.map();
 
     /** Records the state of a loader (server thread; called when something changed). */
     public static void report(Entry entry) {
@@ -259,6 +259,6 @@ public final class ChunkLoaderPolicy {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             if (enabled) wakeParked(event.getServer(), p -> p.reason() == Reason.CONFIG);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> { LOADERS.clear(); USAGE.clear(); });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> { LOADERS.clear(); });
     }
 }

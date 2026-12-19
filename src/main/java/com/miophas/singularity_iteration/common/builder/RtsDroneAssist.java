@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.ArmoryRemoteService;
 import java.lang.invoke.MethodHandle;
@@ -8,7 +9,6 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,7 +23,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -70,7 +69,7 @@ public final class RtsDroneAssist {
         Watch(ResourceKey<Level> dimension) { this.dimension = dimension; }
     }
 
-    private static final Map<UUID, Watch> WATCH = new HashMap<>();
+    private static final Map<UUID, Watch> WATCH = ServerState.byPlayer();
 
     // ------------------------------------------------------------------ RTS API (reflection, cached)
     private static boolean ready() {
@@ -159,13 +158,7 @@ public final class RtsDroneAssist {
     }
 
     @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        WATCH.remove(event.getEntity().getUUID());
-    }
-
-    @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
-        WATCH.clear();
         state = UNKNOWN;
     }
 

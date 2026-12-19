@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import it.unimi.dsi.fastutil.ints.IntList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -54,13 +52,7 @@ public final class WingmanCleanSlate {
         return owner.add(Math.cos(a) * r, RING_HEIGHT, Math.sin(a) * r);
     }
 
-    private static final Map<UUID, Long> ASKED = new HashMap<>();
-
-    /** 0.1.11.307 (audit S13): forgets a pending confirmation (logout); {@code null}: all (server stop). */
-    static void forget(@org.jetbrains.annotations.Nullable UUID player) {
-        if (player == null) ASKED.clear();
-        else ASKED.remove(player);
-    }
+    private static final EntityState<Long> ASKED = EntityState.kept();
 
     /** True when a request at {@code now} confirms one asked at {@code asked} (null: none). */
     public static boolean confirms(Long asked, long now) {
@@ -70,12 +62,12 @@ public final class WingmanCleanSlate {
     /** The owner asks for the protocol: the first request asks to confirm, the second runs it. */
     public static Component request(ServerPlayer player) {
         long now = player.serverLevel().getGameTime();
-        Long asked = ASKED.get(player.getUUID());
+        Long asked = ASKED.get(player);
         if (!confirms(asked, now)) {
-            ASKED.put(player.getUUID(), now);
+            ASKED.put(player, now);
             return Component.translatable("message.mio_icif.wingman.clean_slate.confirm", CONFIRM_TICKS / 20);
         }
-        ASKED.remove(player.getUUID());
+        ASKED.remove(player);
         // 0.1.11.64 (decision five A): the squad climbs into a ring above the owner, then bursts one after another
         List<WingmanEntity> squad = new ArrayList<>();
         for (WingmanEntity w : WingmanService.of(player)) if (w.state() == WingmanEntity.ACTIVE && !w.isRemoved()) squad.add(w);

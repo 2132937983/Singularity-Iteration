@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -21,7 +19,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import java.util.function.Consumer;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * 0.1.11.58 (gaze and Iron Man phase P6, decisions A / all four groups): short J.A.R.V.I.S.-style callouts of the
@@ -63,7 +60,7 @@ public final class WingmanCallouts {
     /** 0.1.11.317 (T5): damage without an attacker (fire, a fall, drowning) said as "owner hurt" from this much on. */
     public static final float OWNER_HURT_MIN = 6;
 
-    private static final Map<UUID, Long> LAST_SQUAD = new HashMap<>();
+    private static final EntityState<Long> LAST_SQUAD = EntityState.kept();
 
     /** True when a line may be said now. */
     public static boolean allow(long now, long lastWingman, long lastSquad, boolean urgent) {
@@ -93,7 +90,7 @@ public final class WingmanCallouts {
         ServerPlayer owner = w.ownerPlayer();
         if (owner == null) return false;
         long now = w.level().getGameTime();
-        if (!allow(now, w.lastCallout, LAST_SQUAD.getOrDefault(owner.getUUID(), Long.MIN_VALUE / 2), kind.urgent)) return false;
+        if (!allow(now, w.lastCallout, LAST_SQUAD.getOrDefault(owner, Long.MIN_VALUE / 2), kind.urgent)) return false;
         return send(w, owner, kind, now, args);
     }
 
@@ -112,7 +109,7 @@ public final class WingmanCallouts {
 
     private static boolean send(WingmanEntity w, ServerPlayer owner, Kind kind, long now, Object... args) {
         w.lastCallout = now;
-        LAST_SQUAD.put(owner.getUUID(), now);
+        LAST_SQUAD.put(owner, now);
         Object[] all = new Object[args.length + 1];
         int who = Math.floorMod(w.set(), 32) + 1;
         all[0] = Component.literal("W" + who);   // as the squad HUD labels it
@@ -138,11 +135,5 @@ public final class WingmanCallouts {
         if (attacker != null && attacker != owner) say(nearest, Kind.OWNER_HIT, attacker.getName());
         // 0.1.11.317 (T5): a burn, a fall or a drowning tick is not called unless it hurts (standing in fire it was said every 1.5 s)
         else if (event.getNewDamage() >= OWNER_HURT_MIN) say(nearest, Kind.OWNER_HURT);
-    }
-
-    @SubscribeEvent
-    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_SQUAD.remove(event.getEntity().getUUID());
-        WingmanEntity.forgetSquad(event.getEntity().getUUID());   // 0.1.11.317
     }
 }

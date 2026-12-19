@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.armory.blade.BladeCore;
 import com.miophas.singularity_iteration.common.armory.blade.BladeFxPacket;
 import com.miophas.singularity_iteration.common.armory.blade.BladeResources;
@@ -9,8 +11,6 @@ import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
 import mods.flammpfeil.slashblade.entity.IShootable;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +29,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -56,9 +55,9 @@ final class SiBladePassives {
     /** Damage still to come: a quantum echo, or ({@code tide}) the target of a tide torn by it. */
     private record Echo(LivingEntity user, LivingEntity target, float damage, int at, boolean tide) {}
 
-    private static final List<Echo> ECHOES = new ArrayList<>();
+    private static final List<Echo> ECHOES = ServerState.list();
     /** Server tick of each wielder's last tide. */
-    private static final Map<LivingEntity, Integer> TIDES = new WeakHashMap<>();
+    private static final EntityState<Integer> TIDES = EntityState.perLife();
 
     /** While the event horizon bursts: it pulls in the others, but does not tear the one it hits as well (the art is for crowds). */
     static boolean bursting;
@@ -186,11 +185,5 @@ final class SiBladePassives {
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.5F, 1.8F);
             }
         }
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        ECHOES.clear();
-        TIDES.clear();
     }
 }

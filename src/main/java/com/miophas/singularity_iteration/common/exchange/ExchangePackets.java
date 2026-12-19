@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.exchange;
 
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_future_elc;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.menu.producer.FutureElcMenu;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import net.minecraft.network.FriendlyByteBuf;
@@ -12,9 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -82,9 +80,9 @@ public final class ExchangePackets {
     }
 
     /** 0.1.10.35: the last shop query of each player (the views after an action use it too). */
-    static final Map<UUID, String> SHOP_QUERY = new ConcurrentHashMap<>();
+    static final EntityState<String> SHOP_QUERY = EntityState.kept();
     /** 0.1.10.42: the ranking category each player's panel shows (absent = none). */
-    static final Map<UUID, Integer> RANKING_QUERY = new ConcurrentHashMap<>();
+    static final EntityState<Integer> RANKING_QUERY = EntityState.kept();
 
     /**
      * One action. Fields by kind: PLACE (id = market, flag = buy, c = 1 to rest, a = limit, d = quantity); CANCEL (a = order);
@@ -129,8 +127,8 @@ public final class ExchangePackets {
             // 0.1.10.29: the views have their own bucket, so refreshes never use up the actions'
             if (machine == null || !PacketRateLimit.allow(player, PacketRateLimit.EXCHANGE_VIEW)) return;
             Bounties.seen(player);   // 0.1.10.34: an active player
-            SHOP_QUERY.put(player.getUUID(), packet.shop == null ? "" : packet.shop);
-            if (packet.ranking >= 0) RANKING_QUERY.put(player.getUUID(), packet.ranking); else RANKING_QUERY.remove(player.getUUID());
+            SHOP_QUERY.put(player, packet.shop == null ? "" : packet.shop);
+            if (packet.ranking >= 0) RANKING_QUERY.put(player, packet.ranking); else RANKING_QUERY.remove(player);
             send(player, packet.selected, machine);
         });
     }
@@ -225,6 +223,6 @@ public final class ExchangePackets {
 
     static void send(ServerPlayer player, String selected, ExchangeHost machine) {
         PacketDistributor.sendToPlayer(player, new View(ExchangeViews.build(player, selected, machine.hasEnoughEnergy(),
-            SHOP_QUERY.getOrDefault(player.getUUID(), ""), RANKING_QUERY.getOrDefault(player.getUUID(), -1))));
+            SHOP_QUERY.getOrDefault(player, ""), RANKING_QUERY.getOrDefault(player, -1))));
     }
 }

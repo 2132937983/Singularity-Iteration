@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.exchange;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.exchange.ExchangeData.Currency;
 import com.miophas.singularity_iteration.common.future.FutureCommodity;
 import com.miophas.singularity_iteration.common.future.FutureCommodityManager;
@@ -36,6 +37,8 @@ public final class WealthRanking {
     private static MinecraftServer cachedServer;
     private static long cachedAt = Long.MIN_VALUE;
     private static Map<UUID, long[]> cached = Map.of();
+    /** 0.1.11.417: the last server was held, with its worlds, until the next one asked. */
+    static { ServerState.onStop(() -> { cachedServer = null; cached = Map.of(); }); }
 
     /** The assets by part of every known player (cached for {@link #CACHE_TICKS} ticks). */
     public static synchronized Map<UUID, long[]> assets(MinecraftServer server) {

@@ -3,7 +3,6 @@ package sitest.content;
 import com.google.gson.JsonObject;
 import com.miophas.singularity_iteration.common.machine.generator.KineticGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
-import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
@@ -51,14 +50,6 @@ public final class DriftedCopyGameTests {
         }
         h.assertTrue(wrong.isEmpty(), wrong.size() + ": " + wrong.subList(0, Math.min(5, wrong.size())));
         h.assertTrue(types.size() >= 4, "only seen in " + types);
-        h.succeed();
-    }
-
-    /** The meter answers again after a change to a world with an earlier clock. */
-    @GameTest(template = "empty", timeoutTicks = 20)
-    public static void theMeterAnswersInAYoungerWorld(GameTestHelper h) {
-        h.assertTrue(!MeterHudPacket.tooSoon(null, 5) && MeterHudPacket.tooSoon(100L, 104) && !MeterHudPacket.tooSoon(100L, 108), "the interval");
-        h.assertFalse(MeterHudPacket.tooSoon(720_000L, 40), "refused until the new world is as old as the last one");
         h.succeed();
     }
 

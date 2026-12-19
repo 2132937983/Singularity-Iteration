@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanService;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -26,9 +27,6 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import java.util.Arrays;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Server side of the entanglement synergies and the chain combos (0.1.10.1). The client-only
@@ -158,8 +156,7 @@ public final class QuantumSynergies {
      * ticks). 0.1.10.2: the sightings also flow with the data link of the quantum command (an active
      * entanglement relay and the data link setting on), without the mark.
      */
-    private static final Map<UUID, Integer> LAST_DATALINK_HASH =
-        new ConcurrentHashMap<>();
+    private static final EntityState<Integer> LAST_DATALINK_HASH = EntityState.kept();
 
     static void tickDatalink(ServerPlayer player, QuantumCoreState s) {
         if (player.tickCount % 5 != 0 && s.markedTarget == -1) return;
@@ -167,7 +164,7 @@ public final class QuantumSynergies {
         boolean on = fdl || WingmanCommands.datalink(player);
         if (!fdl && s.markedTarget != -1) s.markedTarget = -1;
         if (!on) {
-            Integer prev = LAST_DATALINK_HASH.remove(player.getUUID());
+            Integer prev = LAST_DATALINK_HASH.remove(player);
             if (s.markedTarget != -1 || (prev != null && prev != -1)) {
                 s.markedTarget = -1;
                 SuitPackets.send(player, new QuantumPackets.DataLink(-1, new int[0]));
@@ -192,7 +189,7 @@ public final class QuantumSynergies {
         }
         int[] ids = seen.toIntArray();
         int hash = 31 * s.markedTarget + Arrays.hashCode(ids);
-        Integer prev = LAST_DATALINK_HASH.put(player.getUUID(), hash);
+        Integer prev = LAST_DATALINK_HASH.put(player, hash);
         if (prev == null || prev.intValue() != hash) {
             SuitPackets.send(player, new QuantumPackets.DataLink(s.markedTarget, ids));
         }

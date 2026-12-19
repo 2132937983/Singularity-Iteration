@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.prefab.flight;
 
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.core.api.item.IJetpackItem;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -28,17 +26,7 @@ import java.util.function.ToDoubleFunction;
  * 記録し、スラスター音に使う。クライアントとサーバーは別々のマップを持つ。
  */
 public final class JetpackFlightController {
-    /*
-     * Last game tick in which each player's jetpack produced thrust, kept per logical side.
-     * In singleplayer the client and server Player share a UUID but tick on different threads
-     * against different game clocks; one shared map let each side overwrite the other.
-     */
-    private static final Map<UUID, Thrust> SERVER_ACTIVE_TICKS = new ConcurrentHashMap<>();
-    private static final Map<UUID, Thrust> CLIENT_ACTIVE_TICKS = new ConcurrentHashMap<>();
-
-    private static Map<UUID, Thrust> activeTicks(Player player) {
-        return player.level().isClientSide ? CLIENT_ACTIVE_TICKS : SERVER_ACTIVE_TICKS;
-    }
+    private static final EntityState<Thrust> LAST_THRUST = EntityState.perLife();
 
     /**
      * <p><b>EN:</b> Last thrust of a player (since 0.1.8.1): game tick, throttle (0..1) and the
@@ -54,7 +42,7 @@ public final class JetpackFlightController {
      * <p><b>JA:</b> この側でのプレイヤーの最新推力サンプル。なければ null。
      */
     public static Thrust lastThrust(Player player) {
-        return player == null ? null : activeTicks(player).get(player.getUUID());
+        return player == null ? null : LAST_THRUST.get(player);
     }
 
     /**
@@ -89,13 +77,13 @@ public final class JetpackFlightController {
         // flight: hover mode used to treat "in the air" as hovering and drained the chestplate
         // while the ring was the one keeping the player up.
         if (player.getAbilities().flying) {
-            activeTicks(player).remove(player.getUUID());
+            LAST_THRUST.remove(player);
             return;
         }
         // 0.1.10.3: riding (boat, minecart, horse, a seat of another mod) the jetpack cannot lift the
         // player; hover mode took the rider for airborne and spent energy, thrust sound and effects
         if (player.isPassenger()) {
-            activeTicks(player).remove(player.getUUID());
+            LAST_THRUST.remove(player);
             return;
         }
 
@@ -110,7 +98,7 @@ public final class JetpackFlightController {
 
         int requiredEnergy = (currentMode == MODE_HOVER) ? (int) hoverCost : (int) flightCost;
         if (currentEnergy < requiredEnergy) {
-            activeTicks(player).remove(player.getUUID());
+            LAST_THRUST.remove(player);
             return;
         }
 
@@ -135,11 +123,11 @@ public final class JetpackFlightController {
             player.fallDistance = 0.0F;
             float ratio = jetpackPower <= 0F ? 0F : calculatePower((int) currentEnergy, maxEnergy, jetpackPower) / jetpackPower;
             boolean boostForward = JetpackKeyHandler.isBoostKeyDown(player) && (player.zza != 0F || JetpackKeyHandler.isForwardKeyDown(player));
-            activeTicks(player).put(player.getUUID(), new Thrust(player.level().getGameTime(),
+            LAST_THRUST.put(player, new Thrust(player.level().getGameTime(),
                 throttle(currentMode == MODE_HOVER, isJumping, JetpackKeyHandler.isSneakKeyDown(player), boostForward, ratio),
                 jetpack.getThrusterSound()));
         } else {
-            activeTicks(player).remove(player.getUUID());
+            LAST_THRUST.remove(player);
         }
 
         // Former WeakHashMap "flyingPlayers" was written and read back in this same call, so it
@@ -340,18 +328,17 @@ public final class JetpackFlightController {
 
     public static boolean isFlying(Player player) {
         if (player == null) return false;
-        Thrust thrust = activeTicks(player).get(player.getUUID());
+        Thrust thrust = LAST_THRUST.get(player);
         return thrust != null && thrust.tick() == player.level().getGameTime();
     }
 
     public static void removePlayer(Player player) {
         if (player != null && !player.level().isClientSide) {
-            SERVER_ACTIVE_TICKS.remove(player.getUUID());
+            LAST_THRUST.remove(player);
         }
     }
 
-    public static void clearServerStates() {
-        SERVER_ACTIVE_TICKS.clear();
-        CLIENT_ACTIVE_TICKS.clear();
-    }
+    /** @deprecated since 0.1.11.417: the thrust is kept on the player and ends with it. Does nothing; kept until the next API major version. */
+    @Deprecated(since = "0.1.11.417")
+    public static void clearServerStates() { }
 }

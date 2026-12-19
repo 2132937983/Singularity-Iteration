@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.network;
 
+import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.core.prefab.flight.JetpackKeyHandler;
 import net.minecraft.world.entity.player.Player;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,11 +27,9 @@ public class mio_icif_KeyboardManager {
     public static boolean isSafetyKeyDown(Player player) { return JetpackKeyHandler.isSafetyKeyDown(player); }
     public static void removePlayerReferences(Player player) {
         JetpackKeyHandler.removePlayer(player);
-        LOCK_NOTICES.remove(player.getUUID());
     }
 
-    /** Game time of the last "hold the Safety Key" notice per player. */
-    private static final Map<UUID, Long> LOCK_NOTICES = new ConcurrentHashMap<>();
+    private static final Cooldown LOCK_NOTICE = new Cooldown(20);
 
     /**
      * 0.1.10.14: whether {@code player} may take a Transformer Upgrade out of a slot. It stays put
@@ -43,9 +39,7 @@ public class mio_icif_KeyboardManager {
         if (isSafetyKeyDown(player)) return true;
         if (player instanceof ServerPlayer server) {
             long now = server.serverLevel().getGameTime();
-            Long last = LOCK_NOTICES.get(server.getUUID());
-            if (last == null || now - last >= 20 || now < last) {
-                LOCK_NOTICES.put(server.getUUID(), now);
+            if (LOCK_NOTICE.take(server, now)) {
                 server.sendSystemMessage(Component.translatable("message.mio_icif.transformer_upgrade_locked",
                     Component.keybind("key.mio_icif.safety")).withStyle(ChatFormatting.YELLOW));
             }

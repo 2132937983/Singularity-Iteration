@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.compat.slashblade;
 
+import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -20,7 +20,7 @@ final class SiArtClock {
 
     private record Due(LivingEntity user, ServerLevel level, CollabBlade kind, int at, Runnable action) {}
 
-    private static final List<Due> WAITING = new ArrayList<>();
+    private static final List<Due> WAITING = ServerState.list();
 
     /** Runs {@code action} after {@code ticks}, if {@code user} is still there with a {@code kind} blade in the hand. */
     static void after(int ticks, LivingEntity user, ServerLevel level, CollabBlade kind, Runnable action) {
@@ -36,10 +36,5 @@ final class SiArtClock {
         for (Due d : due)
             if (d.user.isAlive() && !d.user.isRemoved() && d.user.level() == d.level && CollabBlade.of(d.user.getMainHandItem()) == d.kind)
                 d.action.run();
-    }
-
-    @SubscribeEvent
-    static void onServerStopped(ServerStoppedEvent event) {
-        WAITING.clear();
     }
 }

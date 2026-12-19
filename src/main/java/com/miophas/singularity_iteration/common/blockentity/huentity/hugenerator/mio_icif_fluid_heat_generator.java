@@ -8,12 +8,9 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,7 +22,6 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.huentity.FluidHeatGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
@@ -367,15 +363,4 @@ public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity imple
         setChanged();
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.fluid_heat_generator");
-    }
-
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new FluidHeatGeneratorMenu(containerId, playerInventory, this);
-    }
 }

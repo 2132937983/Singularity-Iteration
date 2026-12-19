@@ -12,21 +12,14 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
-import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
-import com.miophas.singularity_iteration.common.menu.producer.BlockCutterMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
@@ -65,25 +58,12 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
     public static final int MAX_PROGRESS = 900;
 
     public mio_icif_block_cutter(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.BLOCK_CUTTER_ENTITY_TYPE.get());
+        super(pos, state, mio_icif_block_entities.BLOCK_CUTTER_ENTITY_TYPE.get(), ENERGY_CAPACITY, MAX_RECEIVE, 0, MAX_PROGRESS, LAYOUT, ENERGY_PER_TICK, CableTier.MV);
     }
-
-    public mio_icif_block_cutter(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type, ENERGY_CAPACITY, MAX_RECEIVE, 0, MAX_PROGRESS, LAYOUT, ENERGY_PER_TICK, CableTier.MV);
-    }
-
-
 
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return switch (slot) {
-            case INPUT_SLOT -> isCuttable(stack);
-        case BLADE_SLOT -> isValidBlade(stack);
-            case OUTPUT_SLOT -> false;
-            case BATTERY_SLOT -> isBattery(stack);
-            case UPGRADE_SLOT_1, UPGRADE_SLOT_2, UPGRADE_SLOT_3, UPGRADE_SLOT_4 -> stack.getItem() instanceof mio_icif_upgrade;
-            default -> true;
-        };
+        return slot == INPUT_SLOT ? isCuttable(stack) : slot == BLADE_SLOT ? isValidBlade(stack) : acceptsCommonSlot(slot, stack);
     }
 
     private boolean isValidBlade(ItemStack stack) {
@@ -137,26 +117,6 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
     @Override
     protected int[] getSlotsForDirection(Direction side) {
         return new int[]{INPUT_SLOT, BLADE_SLOT, OUTPUT_SLOT, BATTERY_SLOT};
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        return new int[]{INPUT_SLOT};
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return new int[]{OUTPUT_SLOT};
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot == OUTPUT_SLOT;
     }
 
     @Override
@@ -302,7 +262,6 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         return n;
     }
 
-
     /**
      * 判断当前输入是否有有效的配方
      * 用于判断当前物品是否更该设置进度
@@ -365,14 +324,4 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         }
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.block_cutter");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new BlockCutterMenu(id, playerInventory, this);
-    }
 }

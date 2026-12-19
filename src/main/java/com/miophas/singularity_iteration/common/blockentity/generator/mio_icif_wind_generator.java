@@ -7,10 +7,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -20,7 +16,6 @@ import com.miophas.singularity_iteration.common.area.WorkArea;
 import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.generator.WindGeneratorMenu;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
@@ -79,14 +74,7 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
      * 构造函数（用于 BlockEntityType.Builder）
      */
     public mio_icif_wind_generator(BlockPos pos, BlockState state) {
-        this(pos, state, null);
-    }
-
-    /**
-     * 构造函数（LV 级基础风力发电机）
-     */
-    public mio_icif_wind_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type != null ? type : mio_icif_block_entities.WIND_GENERATOR_ENTITY_TYPE.get(),
+        super(pos, state, mio_icif_block_entities.WIND_GENERATOR_ENTITY_TYPE.get(),
               SlotLayout.builder().battery().build(), 0L, ENERGY_CAPACITY, MAX_RECEIVE, MAX_EXTRACT, CableTier.LV);
     }
 
@@ -391,19 +379,6 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
             ticksUntilUpdate = 0;
             if (!s.receiving()) currentEnergyOutput = 0;
         }
-    }
-
-    // ==================== MenuProvider 接口实现 ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.wind_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new WindGeneratorMenu(containerId, playerInventory, this);
     }
 
     @Override

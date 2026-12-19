@@ -1,8 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
 import com.miophas.singularity_iteration.common.energy.EngineMachine;
-import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.menu.generator.EngineMenu;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -11,11 +9,8 @@ import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -72,11 +67,7 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity imple
     private long scexFuelCredit;
 
     public mio_icif_diesel_generator(BlockPos pos, BlockState state) {
-        this(pos, state, resolveEntityType());
-    }
-
-    public mio_icif_diesel_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, resolveEntityType(),
             SlotLayout.builder().extra(2).battery().build(), ENERGY_GENERATION_RATE, ENERGY_CAPACITY, MAX_RECEIVE, MAX_EXTRACT,
             MioIcifAPI.instance().getEnergyNetAPI().getCableTier("ev"));
 
@@ -269,17 +260,6 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity imple
         // that never empties (a creative tank of another mod) stayed in the fuel slot for ever; pipes and hoppers still only take
         // the emptied containers and the battery.
         return slot == EMPTY_BUCKET_SLOT || slot == BATTERY_SLOT || slot == FUEL_BUCKET_SLOT && direction == null;
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.diesel_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-        return new EngineMenu<>(mio_icif_menus.DIESEL_GENERATOR_MENU_TYPE.get(), containerId, inventory, this, mio_icif_menus.DIESEL);   // 0.1.11.15
     }
 
     private void scexFillFuelContainer() {

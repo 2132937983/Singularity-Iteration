@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -24,10 +23,6 @@ import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.prefab.fluid.SidedFluidHandler;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.items.IItemHandler;
 
 @SuppressWarnings("null")
@@ -54,11 +49,7 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
     private List<Direction> priority = new ArrayList<>();
 
     public mio_icif_weighted_fluid_distributor_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.WEIGHTED_FLUID_DISTRIBUTOR_ELC.get());
-    }
-
-    public mio_icif_weighted_fluid_distributor_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.WEIGHTED_FLUID_DISTRIBUTOR_ELC.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -186,17 +177,6 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_weighted_fluid_distributor_elc blockEntity) {
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.weighted_fluid_distributor_elc");
-    }
-
-    @org.jetbrains.annotations.Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new WeightedFluidDistributorElcMenu(containerId, playerInventory, this);
     }
 
 }

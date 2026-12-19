@@ -74,7 +74,6 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     /** Closed energy faces of the last check (-1 before the first one). */
     private int closedFaces = -1;
 
-
     /**
      * @param coolant     the block item it consumes (IC2 RSH: redstone block, LZH: lapis block)
      * @param condensator the condensator it refills
@@ -108,34 +107,6 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     @Override
     public Set<UpgradableProperty> getUpgradableProperties() {
         return EnumSet.of(UpgradableProperty.ITEM_CONSUMING);
-    }
-
-    @Override
-    protected int[] getSlotsForDirection(Direction side) {
-        return getInputSlots();
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        int[] slots = new int[INPUT_SLOT_COUNT];
-        for (int i = 0; i < INPUT_SLOT_COUNT; i++) slots[i] = i;
-        return slots;
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return new int[0];
-    }
-
-    /** IC2 input slots are {@code Access.I}: automation inserts coolant but does not take it out. */
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return false;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return -1;
     }
 
     // ==================== work ====================

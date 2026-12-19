@@ -431,16 +431,6 @@ public class MinerBlockEntity extends AbstractMinerBlockEntity {
     }
 
     @Override
-    protected int getBatterySlot() {
-        return SLOT_BATTERY;
-    }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot >= SLOT_STORAGE_START && slot < SLOT_STORAGE_END;
-    }
-
-    @Override
     protected boolean canWork() {
         if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()
                 || !actionOwner.canAct()

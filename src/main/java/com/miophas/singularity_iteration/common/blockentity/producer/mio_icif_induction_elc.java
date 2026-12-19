@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -11,9 +12,6 @@ import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
@@ -24,7 +22,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.producer.InductionElcMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.common.processing.StoredExperience;
 import com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting;
@@ -33,7 +30,6 @@ import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -104,17 +100,11 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      */
     private boolean heatHold;
 
-
-
     /**
      * Constructor for BlockEntityType.Builder.
      */
     public mio_icif_induction_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.INDUCTION_ELC_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_induction_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.INDUCTION_ELC_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -132,8 +122,6 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
             HEAT_LOSS_FACTOR
         );
     }
-
-
 
     /**
      * Returns the heat storage.
@@ -155,22 +143,12 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      */
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return switch (slot) {
-            case INPUT_SLOT_1, INPUT_SLOT_2 -> isSmeltable(stack);
-            case BATTERY_SLOT -> isBattery(stack);
-            case OUTPUT_SLOT_1, OUTPUT_SLOT_2 -> false;
-            case UPGRADE_SLOT_1, UPGRADE_SLOT_2 -> isUpgrade(stack);
-            default -> false;
-        };
+        return slotLayout.isType(slot, SlotType.INPUT) ? isSmeltable(stack) : acceptsCommonSlot(slot, stack);
     }
 
     /**
      * 判断物品是否是升级件
      */
-    private boolean isUpgrade(ItemStack stack) {
-        return stack.getItem() instanceof mio_icif_upgrade;
-    }
-
     /**
      * 判断物品是否可以冶炼
      */
@@ -194,30 +172,6 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         }
         // 0.1.11.300: each lane its own memo (with different items in the two lanes they pushed each other out every tick)
         return (inputSlot == INPUT_SLOT_1 ? recipeCache1 : recipeCache2).find(level, input);
-    }
-
-    // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
-    private static final int[] SIDE_SLOTS = {INPUT_SLOT_1, INPUT_SLOT_2, BATTERY_SLOT, OUTPUT_SLOT_1, OUTPUT_SLOT_2};
-
-    /**
-     * 指定方向可访问的槽位
-     */
-    @Override
-    protected int[] getSlotsForDirection(Direction side) {
-        return SIDE_SLOTS;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
-    /**
-     * 判断指定槽位是否可以从指定方向提取物品
-     */
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot == OUTPUT_SLOT_1 || slot == OUTPUT_SLOT_2;
     }
 
     /**
@@ -431,7 +385,6 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
      * 完成单个槽位的冶炼
      */
 
-
     /**
      * Runs the machine logic on each tick.
      */
@@ -580,15 +533,4 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         return (isWorking ? (pastOneTick() ? parallelEnergyPerOperation() : scaledCost(WORK_ENERGY_COST)) : 0) + heaterDraw;   // 0.1.11.294
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.induction_elc");
-    }
-
-    @Override
-    @Nullable
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new InductionElcMenu(
-            containerId, playerInventory, this);
-    }
 }

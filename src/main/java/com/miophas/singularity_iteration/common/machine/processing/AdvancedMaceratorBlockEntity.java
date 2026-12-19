@@ -5,32 +5,14 @@ import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.machine.processing.AdvancedMaceratorMenu;
 import com.miophas.singularity_iteration.common.processing.Comminution;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.Nullable;
-import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.processing.SiMaterials;
-import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
-import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 
 /**
  * 进阶旋风打粉机 (advanced cyclone macerator). 0.1.11.109 (processing overhaul M2): a dry air-swept mill with a cyclone
@@ -60,7 +42,6 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
     /** Stock buffer (EU), as before; the hardest operation is added on top. */
     public static final long DEFAULT_CAPACITY = 750L;
     public static final long DEFAULT_MAX_RECEIVE = 128L;
-    public static final long DEFAULT_MAX_EXTRACT = 0L;
     /** Power at full rotor speed (EU/t). */
     public static final long DEFAULT_ENERGY_PER_TICK = 12L;
     /** Closed-circuit energy factor: the cyclone returns the coarse part, nothing is overground. */
@@ -76,11 +57,7 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
     /** Cyclone at full speed: cut size d50 (μm) and circulating load (%). */
     public static final double FULL_SPEED_D50 = 75, FULL_SPEED_CIRCULATING_LOAD = 250;
 
-    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> recipeCache =
-        RecipeLookupCache.of(ItemRecipes.POWDER.type());
-    /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final SingleInputRecipe<ItemRecipe> recipeLogic = new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
-        (lvl, input) -> recipeCache.find(lvl, new mio_icif_SingleItemRecipeInput(input)), ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
+    private final SingleInputRecipe<ItemRecipe> recipeLogic = SingleInputRecipe.of(ItemRecipes.POWDER, INPUT_SLOT, OUTPUT_SLOT);
 
     @Override
     protected SingleInputRecipe<ItemRecipe> recipeLogic() {
@@ -96,38 +73,9 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
     /** The rotor is held this tick (for the screen). */
     private boolean holding;
 
-    private static ISlotLayout menuLayout;
-
     public AdvancedMaceratorBlockEntity(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.POWDER_ADVANCED_ELC_ENTITY_TYPE.get());
-    }
-
-    public AdvancedMaceratorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type, DEFAULT_CAPACITY, DEFAULT_MAX_RECEIVE, DEFAULT_MAX_EXTRACT, DEFAULT_WORK_TIME, LAYOUT,
+        super(pos, state, mio_icif_block_entities.POWDER_ADVANCED_ELC_ENTITY_TYPE.get(), DEFAULT_CAPACITY, DEFAULT_MAX_RECEIVE, DEFAULT_WORK_TIME, LAYOUT,
             DEFAULT_ENERGY_PER_TICK, CableTier.MV);
-    }
-
-    /** The slot layout for the menu (input 0, output 1, battery 2, upgrades 3 to 6), the same as the machine's. */
-    public static ISlotLayout getOrCreateLayout() {
-        if (menuLayout == null) menuLayout = MioIcifAPI.instance().getMachineBuilderAPI().createStandardLayout(1, 1, true, 4);
-        return menuLayout;
-    }
-
-    // ---- recipe ------------------------------------------------------------------------------------------------------
-
-    private Optional<RecipeHolder<ItemRecipe>> findRecipe() {
-        return currentOperation().map(SingleInputRecipe.Operation::recipe);
-    }
-
-    private boolean isCrushable(ItemStack stack) {
-        if (level == null || stack.isEmpty()) return false;
-        // the count is ignored here, so a recipe that takes several items accepts fewer while they are put in
-        return RecipeProbe.has(level, ItemRecipes.POWDER.type(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
-    }
-
-    @Override
-    protected boolean hasValidRecipe() {
-        return isCrushable(itemHandler.getStackInSlot(INPUT_SLOT));
     }
 
     // ---- cost --------------------------------------------------------------------------------------------------------
@@ -137,16 +85,13 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
     public ProcessCost processCost() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || level == null) return ProcessCost.fixed(DEFAULT_WORK_TIME, DEFAULT_ENERGY_PER_TICK);
-        return Comminution.maceratorCost(input, findRecipe().map(RecipeHolder::value).orElse(null), DEFAULT_ENERGY_PER_TICK, EFFICIENCY);
+        return Comminution.maceratorCost(input, currentRecipe(), DEFAULT_ENERGY_PER_TICK, EFFICIENCY);
     }
 
     /** The stock 750 EU plus the hardest operation at the current overclock; it does not change with the input. */
     @Override
     protected long getProcessingCapacity() {
-        double perOperation = frozenOperationEnergy(   // 0.1.11.294: no larger past one operation a tick
-            MAX_OPERATION_ENERGY * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());
-        return baseCapacity + upgradeStats.getEnergyStorageCount() * MachineUpgradeStats.ENERGY_STORAGE_BONUS
-            + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());   // 0.1.11.286: or one tick of parallel operations
+        return capacityFor(MAX_OPERATION_ENERGY);
     }
 
     // ---- rotor -------------------------------------------------------------------------------------------------------
@@ -165,8 +110,9 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
         return false;
     }
 
-    /** Once a tick after production (from {@link #tick}): the rotor speeds up while the mill works, is held, or coasts down. */
-    private void turnRotor() {
+    /** The rotor speeds up while the mill works, is held, or coasts down. */
+    @Override
+    protected void afterWork() {
         double before = speed;
         holding = false;
         if (isWorking) {
@@ -196,34 +142,6 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
         setChanged();
     }
 
-    // ---- slots -------------------------------------------------------------------------------------------------------
-
-    @Override
-    public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        if (slot == INPUT_SLOT) return isCrushable(stack);
-        if (slot == BATTERY_SLOT) return isBattery(stack);
-        if (slot == OUTPUT_SLOT) return false;
-        if (slot >= UPGRADE_SLOT_START && slot < UPGRADE_SLOT_START + 4) return getItemAPI().isUpgrade(stack);
-        return false;
-    }
-
-    private static final int[] SIDE_SLOTS = {INPUT_SLOT, BATTERY_SLOT, OUTPUT_SLOT}, INPUT_SLOTS = {INPUT_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT};
-
-    @Override
-    protected int[] getSlotsForDirection(Direction side) { return SIDE_SLOTS; }
-
-    @Override
-    protected int[] getInputSlots() { return INPUT_SLOTS; }
-
-    @Override
-    protected int[] getOutputSlots() { return OUTPUT_SLOTS; }
-
-    @Override
-    protected int getBatterySlot() { return BATTERY_SLOT; }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) { return slot == OUTPUT_SLOT; }
-
     // ---- save --------------------------------------------------------------------------------------------------------
 
     @Override
@@ -238,22 +156,4 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
         }
     }
 
-    // ---- tick --------------------------------------------------------------------------------------------------------
-
-    public static void tick(Level level, BlockPos pos, BlockState state, AdvancedMaceratorBlockEntity blockEntity) {
-        if (level.isClientSide()) return;
-        AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
-        blockEntity.turnRotor();
-        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.powder_advanced_elc");
-    }
-
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new AdvancedMaceratorMenu(containerId, playerInventory, this);
-    }
 }

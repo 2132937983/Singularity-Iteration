@@ -16,7 +16,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
@@ -52,11 +51,7 @@ public class mio_icif_checker extends AbstractEnergyBlockEntity {
     private static final String NBT_INPUT_ENERGY = "InputEnergy";
 
     public mio_icif_checker(BlockPos pos, BlockState state) {
-        this(pos, state, null);
-    }
-
-    public mio_icif_checker(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type != null ? type : mio_icif_block_entities.CHECKER_ENTITY_TYPE.get(),
+        super(pos, state, mio_icif_block_entities.CHECKER_ENTITY_TYPE.get(),
               CAPACITY, MAX_RECEIVE, MAX_EXTRACT, TIER);
     }
 

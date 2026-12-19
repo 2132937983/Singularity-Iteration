@@ -16,14 +16,9 @@ import com.miophas.singularity_iteration.core.runtime.processing.OwnedFluidConve
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -33,7 +28,6 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
-import com.miophas.singularity_iteration.common.menu.producer.OilRefineryElcMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
 import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
@@ -96,11 +90,7 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
 
 
     public mio_icif_oil_refinery_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.OIL_REFINERY_ELC_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_oil_refinery_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.OIL_REFINERY_ELC_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -437,18 +427,6 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
         blockEntity.syncLit();   // 0.1.11.361: off 20 ticks after the work
         blockEntity.setChanged();
     }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.oil_refinery_elc");
-    }
-
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new OilRefineryElcMenu(containerId, playerInventory, this);
-    }
-
-
 
     /** 0.1.11.111: keeps its own progress model (not the processing machines' exact 0.7^n) for the work cycle time. */
     @Override

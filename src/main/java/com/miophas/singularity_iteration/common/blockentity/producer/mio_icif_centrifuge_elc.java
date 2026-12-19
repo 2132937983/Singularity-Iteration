@@ -26,7 +26,6 @@ import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCac
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import java.util.Collections;
-import net.minecraft.network.chat.Component;
 
 /**
  * Block entity for the electric centrifuge.
@@ -86,11 +85,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
      * Constructor for the BlockEntityType.Builder.
      */
     public mio_icif_centrifuge_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.CENTRIFUGE_ELC_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_centrifuge_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.CENTRIFUGE_ELC_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -102,29 +97,9 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         this.heatStorage = 0;
     }
 
-
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.centrifuge_elc");
-    }
-
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        if (slot == INPUT_SLOT) {
-            // Input slot: accept only items that have a centrifuge recipe.
-            return isProcessable(stack);
-        } else if (slot >= OUTPUT_SLOT_1 && slot <= OUTPUT_SLOT_3) {
-            // Output slots: players cannot put items here.
-            return false;
-        } else if (slot == BATTERY_SLOT) {
-            // Battery slot: accept only batteries.
-            return isBattery(stack);
-        } else if (slot >= UPGRADE_SLOT_START && slot < UPGRADE_SLOT_START + 4) {
-            // Upgrade slots: accept only upgrade items.
-            return getItemAPI().isUpgrade(stack);
-        }
-        return false;
+        return slot == INPUT_SLOT ? isProcessable(stack) : acceptsCommonSlot(slot, stack);
     }
 
     /**
@@ -149,36 +124,6 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         mio_icif_SingleItemRecipeInput recipeInput = new mio_icif_SingleItemRecipeInput(input);
         return recipeCache2.find(level, recipeInput)
             .map(RecipeHolder::value);
-    }
-
-
-
-    // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
-    private static final int[] SIDE_SLOTS = {INPUT_SLOT, BATTERY_SLOT, OUTPUT_SLOT_1, OUTPUT_SLOT_2, OUTPUT_SLOT_3}, INPUT_SLOTS = {INPUT_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT_1, OUTPUT_SLOT_2, OUTPUT_SLOT_3};
-
-    /**
-     * Gets the slots that hoppers can access from a side.
-     * All sides can access the same slots.
-     */
-    @Override
-    protected int[] getSlotsForDirection(Direction side) {
-        // All sides can access the same slots.
-        return SIDE_SLOTS;
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        return INPUT_SLOTS;
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return OUTPUT_SLOTS;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
     }
 
     /**
@@ -206,15 +151,6 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     }
 
     /**
-     * Checks if automation can extract the item from the slot.
-     * Automation can extract from the 3 output slots on all sides.
-     */
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot >= OUTPUT_SLOT_1 && slot <= OUTPUT_SLOT_3;
-    }
-
-    /**
      * Checks if the progress must go back to zero.
      * This occurs when the input slot is empty or the input has no recipe.
      */
@@ -234,7 +170,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         var input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || !hasEnoughEnergy() || heatStorage < requiredHeat()) return false;   // 0.1.11.114: the recipe's own minimum heat
         return RecipeSlots.fits(itemHandler, INPUT_SLOT, 1,
-            OUTPUT_SLOTS, getProcessingResults(input));
+            getOutputSlots(), getProcessingResults(input));
     }
 
     /**
@@ -280,7 +216,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     private void finishProcessing() {
         var input = itemHandler.getStackInSlot(INPUT_SLOT);
         var plan = RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
-            OUTPUT_SLOTS, getProcessingResults(input));
+            getOutputSlots(), getProcessingResults(input));
         if (plan.isEmpty()) { stopWork(); return; }
         int completedProgress = progress;
         progress = 0; // An inventory observer must never save completed work against the next input.
@@ -355,7 +291,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         if (level == null || !canWorkRedstone()) return false;
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         return !input.isEmpty() && getRecipe(input).isPresent()
-            && RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getProcessingResults(input));
+            && RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, getOutputSlots(), getProcessingResults(input));
     }
 
     public double getRotorSpeed() { return rotorSpeed; }
@@ -373,7 +309,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         if (input.isEmpty()) return 0;
         List<ItemStack> results = getProcessingResults(input);
         if (results.isEmpty()) return 0;
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, 1, OUTPUT_SLOTS, results);
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, 1, getOutputSlots(), results);
     }
 
     @Override
@@ -412,7 +348,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty()) return ProcessStatus.NO_INPUT;
         if (getRecipe(input).isEmpty()) return ProcessStatus.NO_RECIPE;
-        if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getProcessingResults(input)))
+        if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, getOutputSlots(), getProcessingResults(input)))
             return ProcessStatus.OUTPUT_FULL;
         if (heatStorage < requiredHeat()) return hasEnoughEnergy()
             ? ProcessStatus.HEATING : ProcessStatus.NO_POWER;
@@ -420,7 +356,6 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
         return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
-
 
     /**
      * 0.1.10.38: a heat change is saved with a light mark. The full setChanged() (comparators; it also wakes the idle machine)
@@ -447,8 +382,6 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     protected boolean idleSleepAllowed() {
         return rotorSpeed <= 0;   // 0.1.11.114: a turning rotor keeps it awake (the heat is updated every tick, asleep too)
     }
-
-
 
     /**
      * Gets the current stored heat in HU.

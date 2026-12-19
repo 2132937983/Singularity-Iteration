@@ -8,10 +8,7 @@ import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,7 +18,6 @@ import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.energy.RtgPhysics;
 import com.miophas.singularity_iteration.common.energy.TickPhase;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.generator.RTGeneratorMenu;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
@@ -69,14 +65,7 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
      * 构造函数（用于 BlockEntityType.Builder）
      */
     public mio_icif_rt_generator(BlockPos pos, BlockState state) {
-        this(pos, state, null);
-    }
-
-    /**
-     * 构造函数
-     */
-    public mio_icif_rt_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type != null ? type : mio_icif_block_entities.RT_GENERATOR_ENTITY_TYPE.get(),
+        super(pos, state, mio_icif_block_entities.RT_GENERATOR_ENTITY_TYPE.get(),
               SlotLayout.builder().rtgPellet(6).build(), BASE_GENERATION_RATE,
               IndependentSiEnergy.controls(state) ? INDEPENDENT_CAPACITY : ENERGY_CAPACITY,
               MAX_RECEIVE, MAX_EXTRACT, CableTier.LV);
@@ -240,19 +229,6 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
             this.cachedPelletCount = -1;
             this.currentGenerationRate = 0;
         }
-    }
-
-    // ==================== MenuProvider 接口实现 ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.rt_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new RTGeneratorMenu(containerId, playerInventory, this);
     }
 
     /** 0.1.11.13: rated output = the rate of the pellets in it (the nameplate rate is 0). */

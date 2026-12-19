@@ -577,10 +577,11 @@ IMachineAPI.MachineTypeRegistry.register(new IMachineAPI.MachineTypeInfo(
 若不想用构建器，可继承 `AbstractProcessingMachineBlockEntity`（构造器 `(pos, state, type, capacity, maxReceive, maxExtract, maxProgress, slotLayout, energyPerTick, cableTier)`），**必须覆写**：
 
 ```java
-protected abstract int[] getSlotsForDirection(Direction side);
 protected abstract boolean canWork();
 protected abstract void doWork();
 ```
+
+`getSlotsForDirection(side)` 从 0.1.11.415 起有默认实现（每个面都是输入槽、电池槽、输出槽，按这个顺序），需要别的槽位或顺序时再覆写。
 
 加工/发电逻辑需由方块的**服务端 ticker** 调用相应基类 tick 方法：
 
@@ -592,7 +593,7 @@ public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, Block
 }
 ```
 
-菜单由附属覆盖 `createMenu`，工作音效可覆盖生产机的 `getWorkSound`。
+菜单由附属覆盖 `createMenu`，或者让方块实现 `MachineMenuBlock`（0.1.11.415，方块给出标题和菜单，方块实体就不用写）；工作音效可覆盖生产机的 `getWorkSound`。
 
 ### 6.6 机器聚合 API 的查询与控制
 

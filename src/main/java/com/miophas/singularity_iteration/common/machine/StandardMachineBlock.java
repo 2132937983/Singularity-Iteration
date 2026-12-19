@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.machine;
 
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.entity.player.Inventory;
+import com.miophas.singularity_iteration.core.prefab.blockentity.MachineMenuBlock;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -30,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * ticker from the definition. Replaces the per-machine block classes that were copies of each other.
  */
 @SuppressWarnings("null")
-public class StandardMachineBlock extends mio_icif_entity_block {
+public class StandardMachineBlock extends mio_icif_entity_block implements MachineMenuBlock {
     /** Shown while the machine works (block state {@code lit}, unchanged from the old block classes). */
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
     /**
@@ -86,7 +89,8 @@ public class StandardMachineBlock extends mio_icif_entity_block {
     @Nullable
     @Override
     protected IItemHandler spilledInventory(BlockEntity blockEntity) {
-        return definition.spills() == null ? super.spilledInventory(blockEntity) : definition.spillsOf(blockEntity);
+        IItemHandler named = definition.spillsOf(blockEntity);
+        return named == null ? super.spilledInventory(blockEntity) : named;
     }
 
     @Override
@@ -102,7 +106,7 @@ public class StandardMachineBlock extends mio_icif_entity_block {
     /** Opens the definition's menu (0.1.11.376: a machine with no menu ignores the click, as its old block did). */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (definition.menu() == null) return super.useWithoutItem(state, level, pos, player, hit);
+        if (!definition.opens()) return super.useWithoutItem(state, level, pos, player, hit);
         if (!level.isClientSide()) {
             MenuProvider menu = definition.menuOf(level.getBlockEntity(pos));
             if (menu == null) player.sendSystemMessage(Component.literal("This block does not have a GUI!"));
@@ -110,6 +114,16 @@ public class StandardMachineBlock extends mio_icif_entity_block {
             else player.openMenu(menu);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    @Override
+    public @Nullable Component machineTitle(BlockEntity machine) {
+        return definition.title();
+    }
+
+    @Override
+    public @Nullable AbstractContainerMenu machineMenu(int id, Inventory inventory, BlockEntity machine) {
+        return definition.create(id, inventory, machine);
     }
 
     @Override
@@ -127,7 +141,7 @@ public class StandardMachineBlock extends mio_icif_entity_block {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return definition.factory().create(pos, state);
+        return definition.type().get().create(pos, state);
     }
 
     @Nullable

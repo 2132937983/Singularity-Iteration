@@ -2,11 +2,9 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
 import com.miophas.singularity_iteration.common.energy.StirlingMachine;
-import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.common.menu.generator.StirlingGeneratorMenu;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
@@ -21,11 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -224,10 +218,6 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     @Override public ItemStack getChargeSlotItem(){return ItemStack.EMPTY;}
     @Override public int getDefaultBurnTime(){return 0;}
     @Override public void setBurnTime(int ticks){}
-    @Override public Component getDisplayName(){return Component.translatable("block.mio_icif.generator.block_stirling_generator");}
-    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){
-        return new StirlingGeneratorMenu<>(mio_icif_menus.STIRLING_GENERATOR_MENU_TYPE.get(),id,inventory,this);
-    }
     @Override
     protected void state(StateIO s) {
         super.state(s);

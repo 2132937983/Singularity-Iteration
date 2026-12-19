@@ -11,9 +11,6 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -29,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.producer.WasherElcMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
@@ -38,7 +34,6 @@ import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCac
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import java.util.Collections;
-import net.minecraft.network.chat.Component;
 
 /**
  * 洗矿机方块实体类
@@ -94,11 +89,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
      * 构造 BlockEntityType.Builder 注册用参数构造函数
      */
     public mio_icif_washer_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.WASHER_ELC_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_washer_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.WASHER_ELC_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -114,51 +105,9 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
             };
     }
 
-    public mio_icif_washer_elc(BlockPos pos, BlockState state, BlockEntityType<?> type,
-                                long capacity, long maxReceive, long maxExtract,
-                                int workTime, long energyPerTick) {
-        super(pos, state, type, capacity, maxReceive, maxExtract, workTime, LAYOUT, energyPerTick, CableTier.MV);
-
-        // 创建流体槽只接受水
-        this.fluidTank = new FluidTank(FLUID_CAPACITY, fluidStack ->
-            fluidStack.getFluid() == Fluids.WATER) {
-                @Override protected void onContentsChanged() { ContainerToTank.markUnsaved(mio_icif_washer_elc.this); mio_icif_washer_elc.this.wakeFromIdleSleep(); }
-            };
-    }
-
-
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.washer_elc");
-    }
-
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new WasherElcMenu(containerId, playerInventory, this);
-    }
-
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        if (slot == INPUT_SLOT) {
-            // 输入槽：只接受可以洗矿的物品
-            return isWashable(stack);
-        } else if (slot >= OUTPUT_SLOT_1 && slot <= OUTPUT_SLOT_3) {
-            // 输出槽位不允许自动化插入
-            return false;
-        } else if (slot == BATTERY_SLOT) {
-            // 电池槽：接受电池类物品
-            return isBattery(stack);
-        } else if (slot == WATER_BUCKET_SLOT) {
-            // 水桶输入槽：只接受水
-            return isWaterBucket(stack);
-        } else if (slot == EMPTY_BUCKET_SLOT) {
-            // 空桶输出槽位不允许自动化插入
-            return false;
-        } else if (slot >= UPGRADE_SLOT_START && slot < UPGRADE_SLOT_START + 4) {
-            return getItemAPI().isUpgrade(stack);
-        }
-        return false;
+        return slot == INPUT_SLOT ? isWashable(stack) : slot == WATER_BUCKET_SLOT ? isWaterBucket(stack) : acceptsCommonSlot(slot, stack);
     }
 
     /**
@@ -198,7 +147,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     }
 
     // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
-    private static final int[] SIDE_SLOTS = {INPUT_SLOT, BATTERY_SLOT, OUTPUT_SLOT_1, OUTPUT_SLOT_2, OUTPUT_SLOT_3, WATER_BUCKET_SLOT, EMPTY_BUCKET_SLOT}, INPUT_SLOTS = {INPUT_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT_1, OUTPUT_SLOT_2, OUTPUT_SLOT_3};
+    private static final int[] SIDE_SLOTS = {INPUT_SLOT, BATTERY_SLOT, OUTPUT_SLOT_1, OUTPUT_SLOT_2, OUTPUT_SLOT_3, WATER_BUCKET_SLOT, EMPTY_BUCKET_SLOT};
 
     /**
      * 默认返回可访问的槽位方法
@@ -208,16 +157,6 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     protected int[] getSlotsForDirection(Direction side) {
         // 任何方向都可以访问所有功能槽位
         return SIDE_SLOTS;
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        return INPUT_SLOTS;
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return OUTPUT_SLOTS;
     }
 
     /**
@@ -253,11 +192,6 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
 
         // 其他槽位为升级件槽位，只接受升级件不允许放入其他
         return false;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
     }
 
     /**
@@ -340,7 +274,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
             cap = Math.min(cap, have / need);
             if (cap <= 0) { waterShort = true; return 0; }
         }
-        int n = settleBatch(cap, energyPerOperation, INPUT_SLOT, 1, OUTPUT_SLOTS, results);
+        int n = settleBatch(cap, energyPerOperation, INPUT_SLOT, 1, getOutputSlots(), results);
         if (n > 0 && need > 0) fluidTank.drain(need * n, IFluidHandler.FluidAction.EXECUTE);
         if (need > 0) waterShort = waterLimits && n == cap;   // the next washing would have found no water
         return n;
@@ -364,7 +298,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty()) return ProcessStatus.NO_INPUT;
         if (getRecipe(input).isEmpty()) return ProcessStatus.NO_RECIPE;
-        if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS, getWashingResults(input)))
+        if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, getOutputSlots(), getWashingResults(input)))
             return ProcessStatus.OUTPUT_FULL;
         if (!hasEnoughWater() || waterShort) return ProcessStatus.NO_WATER;
         if (isWorking()) return ProcessStatus.RUNNING;
@@ -409,7 +343,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         var input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty() || !hasEnoughEnergy() || !hasEnoughWater()) return false;
         return RecipeSlots.fits(itemHandler, INPUT_SLOT, 1,
-            OUTPUT_SLOTS, getWashingResults(input));
+            getOutputSlots(), getWashingResults(input));
     }
 
     /**
@@ -486,7 +420,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     private void finishWashing() {
         var input = itemHandler.getStackInSlot(INPUT_SLOT);
         var plan = RecipeSlots.prepare(itemHandler, INPUT_SLOT, 1,
-            OUTPUT_SLOTS, getWashingResults(input));
+            getOutputSlots(), getWashingResults(input));
         if (plan.isEmpty()) { stopWork(); return; }
         int completedProgress = progress;
         progress = 0; // An inventory observer must never save completed work against the next input.

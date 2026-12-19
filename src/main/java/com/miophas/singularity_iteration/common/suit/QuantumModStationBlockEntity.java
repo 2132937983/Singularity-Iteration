@@ -64,7 +64,6 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     private boolean placing;
     private boolean clientWorking;
 
-
     public QuantumModStationBlockEntity(BlockPos pos, BlockState state) {
         this(SuitRegistry.STATION_ENTITY.get(), pos, state);
     }
@@ -113,7 +112,6 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     private static final int[] AUTOMATION = {BATTERY_SLOT, SUIT_SLOT, MODULE_SLOT};
 
     @Override protected int[] getSlotsForDirection(Direction side) { return AUTOMATION; }
-    @Override protected int getBatterySlot() { return BATTERY_SLOT; }
     /** Pipes may take the finished piece out; units stay unless the player takes them. */
     @Override protected boolean canExtractItem(int slot, @Nullable Direction side) { return slot == SUIT_SLOT; }
     @Override protected boolean canWork() { return false; }

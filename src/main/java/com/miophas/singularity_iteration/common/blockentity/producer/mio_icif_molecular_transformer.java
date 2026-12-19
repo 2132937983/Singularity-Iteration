@@ -62,7 +62,6 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
     // 累计消耗的 EU，用于追踪配方进度值
     private long consumedEU = 0;
 
-
     private Long currentRecipeEU = null;
     private Long lastEnergyPerTick = null;
 
@@ -82,21 +81,11 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
     }
 
     @Override
-    protected int[] getSlotsForDirection(Direction side) {
-        return new int[]{INPUT_SLOT, OUTPUT_SLOT};
-    }
-
-    @Override
     protected boolean canInsertItem(int slot, ItemStack stack, @Nullable Direction side) {
         if (slot == INPUT_SLOT) {
             return itemHandler.isItemValid(slot, stack);
         }
         return false;
-    }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot == OUTPUT_SLOT;
     }
 
     @Override
@@ -107,16 +96,6 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
             return RecipeProbe.has(level, mio_icif_ModRecipes.MOLECULAR_TRANSFORMER.type(), stack, mio_icif_MolecularTransformerRecipeInput::new);
         }
         return false;
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        return new int[]{INPUT_SLOT};
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return new int[]{OUTPUT_SLOT};
     }
 
     /**
@@ -365,7 +344,6 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
     public Component getDisplayName() {
         return Component.translatable("container.mio_icif.molecular_transformer");
     }
-
 
     @Nullable
     @Override

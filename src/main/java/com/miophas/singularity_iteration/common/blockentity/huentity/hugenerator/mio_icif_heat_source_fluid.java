@@ -15,12 +15,9 @@ import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -36,7 +33,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.huentity.HeatSourceFluidMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
@@ -708,20 +704,6 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
             itemHandler.setStackInSlot(i, ItemStack.EMPTY);
         }
         setChanged();
-    }
-
-    // ==================== MenuProvider implementation ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.heat_source_fluid");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new HeatSourceFluidMenu(
-                containerId, playerInventory, this);
     }
 
     // ==================== IHeatGeneratorBlock implementation ====================

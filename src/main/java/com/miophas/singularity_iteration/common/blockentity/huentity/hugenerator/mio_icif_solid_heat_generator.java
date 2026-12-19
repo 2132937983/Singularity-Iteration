@@ -8,11 +8,8 @@ import com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -21,7 +18,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.huentity.SolidHeatGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
@@ -409,20 +405,6 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
             return slot == ASH_SLOT;
         }
     }
-
-    // ==================== MenuProvider 接口实现 ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.solid_heat_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new SolidHeatGeneratorMenu(containerId, playerInventory, this);
-    }
-
 
     // ==================== IHeatGeneratorBlock 接口实现 ====================
 

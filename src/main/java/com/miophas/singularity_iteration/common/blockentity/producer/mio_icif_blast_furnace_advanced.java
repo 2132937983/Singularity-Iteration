@@ -12,13 +12,8 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -27,7 +22,6 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
-import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceAdvancedMenu;
 import com.miophas.singularity_iteration.common.recipe.blast_furnace.mio_icif_BlastFurnaceRecipeInput;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
@@ -83,11 +77,7 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
 
 
     public mio_icif_blast_furnace_advanced(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.BLAST_FURNACE_ADVANCED_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_blast_furnace_advanced(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(type, pos, state, HEAT_STORAGE_CAPACITY, MAX_HEAT_RECEIVE, MAX_HEAT_EXTRACT,
+        super(mio_icif_block_entities.BLAST_FURNACE_ADVANCED_ENTITY_TYPE.get(), pos, state, HEAT_STORAGE_CAPACITY, MAX_HEAT_RECEIVE, MAX_HEAT_EXTRACT,
               20, MAX_TEMP, HEAT_LOSS_FACTOR);
 
         this.progress = 0;
@@ -433,15 +423,4 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         isWorking = s.io("isWorking", isWorking);
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.blast_furnace_advanced");
-    }
-
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new BlastFurnaceAdvancedMenu(containerId, playerInventory, this);
-    }
 }

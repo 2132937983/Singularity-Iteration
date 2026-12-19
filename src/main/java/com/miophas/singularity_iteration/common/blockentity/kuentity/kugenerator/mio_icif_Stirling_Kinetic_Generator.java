@@ -17,14 +17,9 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
@@ -40,7 +35,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.generator.StirlingKineticGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
@@ -167,11 +161,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
     public int maxProgress = 1;
 
     public mio_icif_Stirling_Kinetic_Generator(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.STIRLING_KINETIC_GENERATOR_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_Stirling_Kinetic_Generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(type, pos, state, MAX_KU_BUFFER, 0, MAX_KU_BUFFER, 10000, 0.0f);
+        super(mio_icif_block_entities.STIRLING_KINETIC_GENERATOR_ENTITY_TYPE.get(), pos, state, MAX_KU_BUFFER, 0, MAX_KU_BUFFER, 10000, 0.0f);
 
         // 水槽：对齐 IC2，仅接受普通水（liquidHeatupManager 的单向液热管理器只注册了 water → ic2hotwater）
         this.waterTank = new FluidTank(FLUID_CAPACITY, fluidStack ->
@@ -888,18 +878,6 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
     }
 
     // ==================== Menu / IKineticGeneratorBlock / IBurnControl ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.stirling_kinetic_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new StirlingKineticGeneratorMenu(
-            containerId, playerInventory, this);
-    }
 
     @Override
     public int getKineticOutput() {

@@ -17,13 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
 import com.miophas.singularity_iteration.common.energy.ElectricMotorKinetics;
-import com.miophas.singularity_iteration.common.menu.kuentity.KineticGeneratorElcMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.items.IItemHandler;
 
@@ -134,7 +129,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
         return true; // The paid source buffer exists even with zero motors.
     }
 
-
     @Override
     protected void doWork() {
         scexConvertKinetic();
@@ -213,16 +207,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
         return slots;
     }
 
-    /**
-     * 检查指定槽位是否可以从指定方向提取物品
-     * - 电池槽可以提取（用于取出放完电的电池
-     * - 马达槽不能提
-     */
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
         // 只有电池槽可以提
@@ -249,7 +233,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
      */
     /** 0.1.11.11: KU paid for but not yet handed out (0..3, from rounding up to whole EU). */
     private long prepaidKu;
-
 
     protected void outputKinetic(int kineticAmount) {
         if (level == null) return;
@@ -339,7 +322,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
         return getMotorCount() * KINETIC_PER_MOTOR;
     }
 
-
     /**
      * 获取最大动能产生速率
      */
@@ -352,16 +334,6 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
         super.state(s);
         prepaidKu = Math.clamp(s.io("PrepaidKu", prepaidKu), 0, 3);
         s.beside(scexMotor::save, scexMotor::load, StateIO.SYNC);
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.kinetic_generator_elc");
-    }
-
-    @Override
-    public @org.jetbrains.annotations.Nullable AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new KineticGeneratorElcMenu(id, playerInventory, this);
     }
 
     /**

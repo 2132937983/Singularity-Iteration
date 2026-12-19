@@ -2,33 +2,14 @@ package com.miophas.singularity_iteration.common.machine.processing;
 
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
-import com.miophas.singularity_iteration.common.machine.processing.AdvancedCompressorMenu;
 import com.miophas.singularity_iteration.common.processing.Pressing;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.Nullable;
-import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 
 /**
@@ -54,18 +35,13 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
 
     public static final long DEFAULT_MAX_RECEIVE = 128L;
-    public static final long DEFAULT_MAX_EXTRACT = 0L;
     /** The stroke takes this share of the recipe's time (and four times its power). */
     public static final int STROKE_SPEED = 4;
     /** Stock stroke (a recipe without its own time): 300 / 4 = 75 ticks at 8 EU/t. */
     public static final int DEFAULT_WORK_TIME = Pressing.STOCK_TICKS / STROKE_SPEED;
     public static final long DEFAULT_ENERGY_PER_TICK = Pressing.STOCK_POWER * STROKE_SPEED;
 
-    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> recipeCache =
-        RecipeLookupCache.of(ItemRecipes.COMPRESSOR.type());
-    /** 0.1.11.372: the shared recipe step (find, fit, status, settle). */
-    private final SingleInputRecipe<ItemRecipe> recipeLogic = new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
-        (lvl, input) -> recipeCache.find(lvl, new mio_icif_SingleItemRecipeInput(input)), ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
+    private final SingleInputRecipe<ItemRecipe> recipeLogic = SingleInputRecipe.of(ItemRecipes.COMPRESSOR, INPUT_SLOT, OUTPUT_SLOT);
 
     @Override
     protected SingleInputRecipe<ItemRecipe> recipeLogic() {
@@ -75,37 +51,9 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
     /** The press is waiting for the accumulator this tick (for the screen). */
     private boolean charging;
 
-    private static ISlotLayout menuLayout;
-
     public AdvancedCompressorBlockEntity(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE.get());
-    }
-
-    public AdvancedCompressorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type, Pressing.ACCUMULATOR_ENERGY, DEFAULT_MAX_RECEIVE, DEFAULT_MAX_EXTRACT, DEFAULT_WORK_TIME, LAYOUT,
+        super(pos, state, mio_icif_block_entities.COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE.get(), Pressing.ACCUMULATOR_ENERGY, DEFAULT_MAX_RECEIVE, DEFAULT_WORK_TIME, LAYOUT,
             DEFAULT_ENERGY_PER_TICK, CableTier.MV);
-    }
-
-    /** The slot layout for the menu (input 0, output 1, battery 2, upgrades 3 to 6), the same as the machine's. */
-    public static ISlotLayout getOrCreateLayout() {
-        if (menuLayout == null) menuLayout = MioIcifAPI.instance().getMachineBuilderAPI().createStandardLayout(1, 1, true, 4);
-        return menuLayout;
-    }
-
-    // ---- recipe ------------------------------------------------------------------------------------------------------
-
-    private Optional<RecipeHolder<ItemRecipe>> findRecipe() {
-        return currentOperation().map(SingleInputRecipe.Operation::recipe);
-    }
-
-    private boolean isCompressible(ItemStack stack) {
-        if (level == null || stack.isEmpty()) return false;
-        return RecipeProbe.has(level, ItemRecipes.COMPRESSOR.type(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared
-    }
-
-    @Override
-    protected boolean hasValidRecipe() {
-        return isCompressible(itemHandler.getStackInSlot(INPUT_SLOT));
     }
 
     // ---- cost and accumulator ----------------------------------------------------------------------------------------
@@ -113,7 +61,7 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
     /** The recipe's work in a quarter of its time: the same energy at four times the power. */
     @Override
     public ProcessCost processCost() {
-        ProcessCost press = Pressing.cost(findRecipe().map(RecipeHolder::value).orElse(null));
+        ProcessCost press = Pressing.cost(currentRecipe());
         int ticks = Math.max(1, (press.ticks() + STROKE_SPEED - 1) / STROKE_SPEED);
         long power = Math.max(1L, (press.energy() + ticks - 1) / ticks);
         return new ProcessCost(power * ticks, power);
@@ -172,50 +120,9 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
         return Pressing.FULL_PRESSURE_MPA * Math.min(1.0, (double) strokeEnergy() / cap);
     }
 
-    // ---- slots -------------------------------------------------------------------------------------------------------
-
     @Override
-    public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        if (slot == INPUT_SLOT) return isCompressible(stack);
-        if (slot == BATTERY_SLOT) return isBattery(stack);
-        if (slot == OUTPUT_SLOT) return false;
-        if (slot >= UPGRADE_SLOT_START && slot < UPGRADE_SLOT_START + 4) return getItemAPI().isUpgrade(stack);
-        return false;
+    protected void afterWork() {
+        if (!isWorking()) charging = false;
     }
 
-    private static final int[] SIDE_SLOTS = {INPUT_SLOT, BATTERY_SLOT, OUTPUT_SLOT}, INPUT_SLOTS = {INPUT_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT};
-
-    @Override
-    protected int[] getSlotsForDirection(Direction side) { return SIDE_SLOTS; }
-
-    @Override
-    protected int[] getInputSlots() { return INPUT_SLOTS; }
-
-    @Override
-    protected int[] getOutputSlots() { return OUTPUT_SLOTS; }
-
-    @Override
-    protected int getBatterySlot() { return BATTERY_SLOT; }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) { return slot == OUTPUT_SLOT; }
-
-    // ---- tick --------------------------------------------------------------------------------------------------------
-
-    public static void tick(Level level, BlockPos pos, BlockState state, AdvancedCompressorBlockEntity blockEntity) {
-        if (level.isClientSide()) return;
-        AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
-        if (!blockEntity.isWorking()) blockEntity.charging = false;
-        blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.compressor_advanced_elc");
-    }
-
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new AdvancedCompressorMenu(containerId, playerInventory, this);
-    }
 }

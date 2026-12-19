@@ -105,6 +105,7 @@ com/miophas/singularity_iteration/core/api/exchange/BountyCompletedEvent.java  a
 com/miophas/singularity_iteration/core/api/item/BatteryTransfer.java
 com/miophas/singularity_iteration/core/api/recipe/IRecipeAPI.java
 com/miophas/singularity_iteration/core/prefab/blockentity/LitLamp.java  all
+com/miophas/singularity_iteration/core/prefab/blockentity/MachineMenuBlock.java
 com/miophas/singularity_iteration/core/prefab/blockentity/StatefulBlockEntity.java
 com/miophas/singularity_iteration/core/prefab/state/StateIO.java
 

@@ -169,7 +169,6 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         if(item.isEmpty())return false;
         return slot==SCANNER_SLOT?item.getCount()==1:slot==MEMORY_SLOT?item.getCount()==1&&item.getItem() instanceof mio_icif_memory:slot==BATTERY_SLOT&&apiIsBattery(item);
     }
-    @Override protected int getBatterySlot(){return BATTERY_SLOT;}
     @Override protected int[] getSlotsForDirection(Direction side){return new int[]{SCANNER_SLOT};}
     @Override protected boolean canInsertItem(int slot,ItemStack stack,@Nullable Direction side){return !locked(slot)&&super.canInsertItem(slot,stack,side);}
     @Override protected boolean canExtractItem(int slot,@Nullable Direction side){return !locked(slot)&&!active()&&slot==SCANNER_SLOT;}

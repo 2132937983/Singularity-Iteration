@@ -14,7 +14,6 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
-import com.miophas.singularity_iteration.common.menu.producer.MatterElcMenu;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
@@ -23,15 +22,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -71,9 +65,8 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
     private boolean changing,amplifying,ready;
     private double legacyLastEnergy;
 
-    public mio_icif_matter_elc(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.MATTER_ELC_ENTITY_TYPE.get());}
-    public mio_icif_matter_elc(BlockPos pos,BlockState state,BlockEntityType<?> type){
-        super(pos,state,type,DEFAULT_CAPACITY,DEFAULT_CAPACITY,0,DEFAULT_WORK_TIME,LAYOUT,0,CableTier.EV);
+    public mio_icif_matter_elc(BlockPos pos, BlockState state) {
+        super(pos,state,mio_icif_block_entities.MATTER_ELC_ENTITY_TYPE.get(),DEFAULT_CAPACITY,DEFAULT_CAPACITY,0,DEFAULT_WORK_TIME,LAYOUT,0,CableTier.EV);
         matter=new FluidTank(UUMATTER_CAPACITY,f->f.getFluid()==mio_icif_fluids.UUMATTER.get()){
             @Override protected void onContentsChanged(){dirty();}
         };
@@ -146,7 +139,6 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
         if(slot==CONTAINER_SLOT)return stack.is(Items.BUCKET)||mio_icif_cells.isEmptyCell(stack);
         return slot>=UPGRADE_SLOT_START&&slot<SLOT_COUNT&&MioIcifAPI.instance().getItemAPI().isUpgrade(stack);
     }
-    @Override protected int getBatterySlot(){return -1;}
     @Override protected int[] getSlotsForDirection(Direction side){return side==Direction.DOWN?new int[]{OUTPUT_SLOT}:new int[]{AMPLIFIER_SLOT,CONTAINER_SLOT};}
     @Override protected boolean canWork(){return !hasUnmappedState()&&canWorkRedstone();}
     @Override protected void doWork(){} // The exact ledger below owns production.
@@ -282,6 +274,4 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
         }
     }
 
-    @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.matter_elc");}
-    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new MatterElcMenu(id,inventory,this);}
 }

@@ -8,15 +8,10 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGenerat
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import com.miophas.singularity_iteration.common.energy.Recorder;
-import com.miophas.singularity_iteration.common.menu.generator.ThermalGeneratorMenu;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -67,27 +62,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         return burnTime > 0 ? burnTime : 0;
     }
     
-    /**
-     * 获取发电机的显示名称
-     * @return 显示名称
-     */
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.thermal_generator");
-    }
     
-    /**
-     * Creates the menu.
-     * @param id the menu ID
-     * @param playerInventory the player inventory
-     * @param player the player
-     * @return the menu instance
-     */
-    @Override
-    public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new ThermalGeneratorMenu(id, playerInventory, this);
-    }
-
     // ---- 0.1.11.10: furnace temperature, the damper, the chart recorder, the comparator ----------------------------
 
     /** Ticks from cold to full temperature while firing, and from full to cold without fuel. */

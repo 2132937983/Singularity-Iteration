@@ -1,9 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
-import net.minecraft.nbt.CompoundTag;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.common.menu.producer.NeutronPolymerizerMenu;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.GenericMachineBlockEntity;
@@ -14,13 +12,8 @@ import com.miophas.singularity_iteration.core.api.machine.builder.IElectricMachi
 import com.miophas.singularity_iteration.core.api.machine.builder.IMachineBuilderAPI;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Optional;
@@ -60,11 +53,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     private final int[] outputSlots;
 
     public mio_icif_neutron_polymerizer(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.NEUTRON_POLYMERIZER_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_neutron_polymerizer(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.NEUTRON_POLYMERIZER_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -323,16 +312,6 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         blockEntity.syncLit();   // 0.1.11.361: off 20 ticks after the work
         // 0.1.11.8: the accelerator cools when it does not work
         if (!blockEntity.isWorking() && blockEntity.ramp > 0) blockEntity.ramp = Math.max(0F, blockEntity.ramp - 1F / (2 * WARMUP_TICKS));
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.neutron_polymerizer");
-    }
-
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new NeutronPolymerizerMenu(containerId, playerInventory, this);
     }
 
     /** 0.1.11.111: keeps its own progress model (not the processing machines' exact 0.7^n) for the work cycle time. */

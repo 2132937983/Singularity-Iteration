@@ -7,10 +7,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -21,7 +17,6 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics;
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.generator.WaterGeneratorMenu;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
@@ -88,14 +83,7 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
      * 构造函数（用于 BlockEntityType.Builder）
      */
     public mio_icif_water_generator(BlockPos pos, BlockState state) {
-        this(pos, state, null);
-    }
-
-    /**
-     * 构造函数
-     */
-    public mio_icif_water_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type != null ? type : mio_icif_block_entities.WATER_GENERATOR_ENTITY_TYPE.get(),
+        super(pos, state, mio_icif_block_entities.WATER_GENERATOR_ENTITY_TYPE.get(),
               SlotLayout.builder().extra(1).battery().build(), 0L, ENERGY_CAPACITY, MAX_RECEIVE, MAX_EXTRACT, CableTier.LV);
     }
 
@@ -363,19 +351,6 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
             scexBufferedWaterEnergy = Math.clamp(scexBufferedWaterEnergy, 0, 3);
             waterAmount = Math.clamp(waterAmount, 0, WATER_CAPACITY);
         }
-    }
-
-    // ==================== MenuProvider 接口实现 ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.water_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new WaterGeneratorMenu(containerId, playerInventory, this);
     }
 
     // ---- 0.1.11.13: pipes can fill the water tank (it took water buckets only) ----------------------------------------

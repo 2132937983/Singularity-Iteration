@@ -133,7 +133,6 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
         machine.syncLit();   // 0.1.11.361: off 20 ticks after the work
     }
     @Override protected int[] getSlotsForDirection(Direction side) { return new int[]{INPUT_BUCKET_SLOT, EMPTY_BUCKET_SLOT}; }
-    @Override protected int getBatterySlot() { return BATTERY_SLOT; }
     @Override protected boolean canExtractItem(int slot, @Nullable Direction side) { return slot == EMPTY_BUCKET_SLOT; }
     @Override public boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;

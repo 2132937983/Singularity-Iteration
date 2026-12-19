@@ -7,16 +7,9 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
-import com.miophas.singularity_iteration.common.menu.generator.QuantumGeneratorMenu;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -47,12 +40,8 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
     private long lastGenerated;
 
     public mio_icif_QuantumGenerator(BlockPos pos, BlockState state) {
-        this(pos, state, null);
-    }
-
-    public mio_icif_QuantumGenerator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, 
-              type != null ? type : mio_icif_block_entities.QUANTUM_GENERATOR_ENTITY_TYPE.get(),
+              mio_icif_block_entities.QUANTUM_GENERATOR_ENTITY_TYPE.get(),
               DEFAULT_CAPACITY, 0, getCableTierFromIndexStatic(DEFAULT_TIER - 1).powerRating,
               getCableTierFromIndexStatic(DEFAULT_TIER - 1));
         this.production = DEFAULT_PRODUCTION;
@@ -175,19 +164,6 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
             energyStorage.setMaxExtract(getCableTierFromIndex(tier - 1).powerRating);   // 0.1.11.11: the saved tier's output limit
             if (!s.receiving()) active = true;   // 0.1.11.11: saves before it say false (it could never be switched on)
         }
-    }
-
-    // ==================== MenuProvider 接口实现 ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.quantum_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new QuantumGeneratorMenu(containerId, playerInventory, this);
     }
 
     // ==================== IGeneratorBlock ?𦻖?藁摰䂿緵 ====================

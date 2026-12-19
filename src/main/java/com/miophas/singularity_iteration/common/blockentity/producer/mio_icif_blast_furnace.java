@@ -9,7 +9,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandle
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
-import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceMenu;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.common.recipe.blast_furnace.*;
@@ -20,15 +19,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -70,9 +64,8 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
     private ItemStack cachedInput=ItemStack.EMPTY;
     private long recipeChecked=Long.MIN_VALUE;
 
-    public mio_icif_blast_furnace(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.BLAST_FURNACE_ENTITY_TYPE.get());}
-    public mio_icif_blast_furnace(BlockPos pos,BlockState state,BlockEntityType<?> type){
-        super(type,pos,state,LAYOUT,new PlatformHeatStorage(HEAT_STORAGE_CAPACITY,MAX_HEAT_RECEIVE,0,20,MAX_TEMP,0));
+    public mio_icif_blast_furnace(BlockPos pos, BlockState state) {
+        super(mio_icif_block_entities.BLAST_FURNACE_ENTITY_TYPE.get(),pos,state,LAYOUT,new PlatformHeatStorage(HEAT_STORAGE_CAPACITY,MAX_HEAT_RECEIVE,0,20,MAX_TEMP,0));
         air=new FluidTank(AIR_TANK_CAPACITY,f->f.getFluid()==mio_icif_fluids.AIR.get()){
             @Override protected void onContentsChanged(){dirty();}
         };
@@ -208,7 +201,6 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         public FluidStack drain(FluidStack f,FluidAction a){return !live()||held()||changing?FluidStack.EMPTY:air.drain(f,a);}
         public FluidStack drain(int n,FluidAction a){return !live()||held()||changing?FluidStack.EMPTY:air.drain(n,a);}
     };}
-    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new BlastFurnaceMenu(id,inventory,this);}
     @Override
     protected void state(StateIO io) {
         super.state(io);
@@ -251,5 +243,4 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         public long getMaxExtract(){return 0;}
     }
 
-    @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.blast_furnace");}
 }

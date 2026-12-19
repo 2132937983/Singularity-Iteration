@@ -12,20 +12,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 import javax.annotation.Nullable;
 import com.miophas.singularity_iteration.common.machine.ClientRunState;
-import com.miophas.singularity_iteration.common.menu.generator.WaterKineticGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -87,14 +81,10 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
     private boolean lastVisualGenerating;
 
     public mio_icif_Water_Kinetic_Generator(BlockPos pos, BlockState state) {
-        this(pos, state, null);
-    }
-
-
-    public mio_icif_Water_Kinetic_Generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(type != null ? type : mio_icif_block_entities.WATER_KINETIC_GENERATOR_ENTITY_TYPE.get(),
+        super(mio_icif_block_entities.WATER_KINETIC_GENERATOR_ENTITY_TYPE.get(),
               pos, state, SlotLayout.builder().rotor().build(), 0, 0, MAX_RPM);
     }
+
 
 
     public ItemStack getRotorStack() {
@@ -337,17 +327,6 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
         lastVisualOutput = currentKineticOutput;
         lastVisualGenerating = isGenerating;
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.water_kinetic_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new WaterKineticGeneratorMenu(containerId, playerInventory, this);
     }
 
     @Override

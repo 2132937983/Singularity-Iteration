@@ -173,16 +173,6 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
     }
 
     @Override
-    protected int getBatterySlot() {
-        return SLOT_BATTERY;
-    }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot >= SLOT_STORAGE_START && slot < SLOT_STORAGE_START + SLOT_STORAGE_COUNT;
-    }
-
-    @Override
     protected boolean canInsertItem(int slot, ItemStack stack, @Nullable Direction side) {
         if (slot >= SLOT_STORAGE_START && slot < SLOT_STORAGE_START + SLOT_STORAGE_COUNT) {
             // 0.1.10.42：此分支不会生效。存储槽是 OUTPUT，MachineItemHandler 先拒绝插入

@@ -220,7 +220,6 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         return new Vec3(t.getDouble(key + "X"), t.getDouble(key + "Y"), t.getDouble(key + "Z"));
     }
 
-
     public BlueprintBuilderBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state, BuilderRegistry.BUILDER_ENTITY.get(), CAPACITY, MAX_RECEIVE, 0L, 100, LAYOUT, 0L, CableTier.MV);
         for (int i = 0; i < DRONES; i++) {
@@ -1072,7 +1071,6 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
     private static final int[] BATTERY_ONLY = {BATTERY_SLOT};
 
     @Override protected int[] getSlotsForDirection(Direction side) { return BATTERY_ONLY; }
-    @Override protected int getBatterySlot() { return BATTERY_SLOT; }
     @Override protected boolean canWork() { return false; }
     @Override protected void doWork() { }
 

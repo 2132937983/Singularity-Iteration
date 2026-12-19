@@ -17,7 +17,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -115,11 +114,7 @@ public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider,
     protected boolean active = false;
 
     public mio_icif_lathe(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.LATHE_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_lathe(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(type, pos, state);
+        super(mio_icif_block_entities.LATHE_ENTITY_TYPE.get(), pos, state);
         this.itemHandler = new MachineItemHandler(LAYOUT) {
             @Override
             protected void onContentsChanged(int slot) {

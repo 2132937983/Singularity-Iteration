@@ -10,21 +10,16 @@ import com.miophas.singularity_iteration.common.util.RadiationProtectionUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
@@ -95,11 +90,7 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
     private int workTimer = 0;
 
     public mio_icif_tesla(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.TESLA_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_tesla(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.TESLA_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -107,18 +98,6 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
             LAYOUT,
             ENERGY_PER_ATTACK,
             CableTier.MV); // MV等级，最大输入128EU/t
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.tesla");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        // 特斯拉线圈没有GUI界面
-        return null;
     }
 
     /**
@@ -137,11 +116,6 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
     protected int[] getSlotsForDirection(Direction side) {
         // 任何方向都只能访问电池槽
         return new int[]{BATTERY_SLOT};
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
     }
 
     /**

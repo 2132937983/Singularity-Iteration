@@ -10,10 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -22,7 +18,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import javax.annotation.Nullable;
 import com.miophas.singularity_iteration.common.energy.TickPhase;
 import com.miophas.singularity_iteration.common.machine.ClientRunState;
-import com.miophas.singularity_iteration.common.menu.generator.WindKineticGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -130,14 +125,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
      * 构造函数（用于 BlockEntityType.Builder）
      */
     public mio_icif_Wind_Kinetic_Generator(BlockPos pos, BlockState state) {
-        this(pos, state, null);
-    }
-
-    /**
-     * 完整构造函数
-     */
-    public mio_icif_Wind_Kinetic_Generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(type != null ? type : mio_icif_block_entities.WIND_KINETIC_GENERATOR_ENTITY_TYPE.get(),
+        super(mio_icif_block_entities.WIND_KINETIC_GENERATOR_ENTITY_TYPE.get(),
               pos, state, SlotLayout.builder().rotor().build(), 0, 0, MAX_RPM);
     }
 
@@ -641,14 +629,4 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         return createItemHandler();
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.wind_kinetic_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new WindKineticGeneratorMenu(containerId, playerInventory, this);
-    }
 }

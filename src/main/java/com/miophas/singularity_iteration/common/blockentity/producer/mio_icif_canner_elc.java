@@ -400,11 +400,6 @@ public final FluidTank inputFluidTank;
         return INPUT_SLOTS;
     }
 
-    @Override
-    protected int[] getOutputSlots() {
-        return OUTPUT_SLOTS;
-    }
-
     /**
      * 覆盖默认的插入检查方
  */
@@ -435,20 +430,6 @@ public final FluidTank inputFluidTank;
         }
 
         return false;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
-    /**
-     * 覆盖默认的提取检查方
- */
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        // 只有输出槽可以提
-    return slot == OUTPUT_SLOT;
     }
 
     /**

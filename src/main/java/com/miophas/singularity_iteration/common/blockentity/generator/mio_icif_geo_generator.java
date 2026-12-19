@@ -8,10 +8,6 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -25,7 +21,6 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.energy.GeoPhysics;
 import com.miophas.singularity_iteration.common.energy.TickPhase;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.generator.GeoGeneratorMenu;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
@@ -86,14 +81,7 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
      * 构造函数（用于 BlockEntityType.Builder）
      */
     public mio_icif_geo_generator(BlockPos pos, BlockState state) {
-        this(pos, state, null);
-    }
-
-    /**
-     * 构造函数
-     */
-    public mio_icif_geo_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type != null ? type : mio_icif_block_entities.GEO_GENERATOR_ENTITY_TYPE.get(),
+        super(pos, state, mio_icif_block_entities.GEO_GENERATOR_ENTITY_TYPE.get(),
             SlotLayout.builder().extra(2).battery().build(), ENERGY_GENERATION_RATE, ENERGY_CAPACITY, MAX_RECEIVE, MAX_EXTRACT, CableTier.LV);
 
         // 初始化岩浆存储，只接受岩浆
@@ -489,19 +477,6 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
         s.tank("LavaTank", lavaTank, StateIO.SYNC);
         currentLavaBurning = s.io("CurrentLavaBurning", currentLavaBurning, StateIO.SYNC);
         currentLavaEnergyGenerated = s.io("CurrentLavaEnergyGenerated", currentLavaEnergyGenerated, StateIO.SYNC);
-    }
-
-    // ==================== MenuProvider 接口实现 ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.geo_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new GeoGeneratorMenu(containerId, playerInventory, this);
     }
 
     /** 0.1.11.13: comparator by the fuel in the tank. */

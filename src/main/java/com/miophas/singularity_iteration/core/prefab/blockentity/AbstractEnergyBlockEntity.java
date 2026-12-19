@@ -520,13 +520,13 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.energy_block");
+        return MachineMenuBlock.titleOf(this, "container.mio_icif.energy_block");   // 0.1.11.415: the block's table first
     }
 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return null;
+        return MachineMenuBlock.menuOf(id, playerInventory, this);
     }
 
     /** Public transfer port sharing direction checks and the native/FE ledger. */

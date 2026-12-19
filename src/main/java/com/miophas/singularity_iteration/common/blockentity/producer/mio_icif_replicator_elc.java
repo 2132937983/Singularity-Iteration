@@ -188,7 +188,6 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         return false;
     }
     @Override protected int[] getSlotsForDirection(Direction side){return new int[]{UU_CELL_SLOT,EMPTY_CELL_SLOT,OUTPUT_SLOT,9,10,11,12,13};}
-    @Override protected int getBatterySlot(){return BATTERY_SLOT;}
     @Override protected boolean canExtractItem(int slot,@Nullable Direction side){return !changing&&!hasHeldReplicationData()&&(slot==EMPTY_CELL_SLOT||isOutput(slot));}
     @Override protected boolean canInsertItem(int slot,ItemStack stack,@Nullable Direction side){return !changing&&!hasHeldReplicationData()&&super.canInsertItem(slot,stack,side);}
     @Override public IFluidHandler getFluidHandlerCapability(@Nullable Direction side){return fluidPort;}

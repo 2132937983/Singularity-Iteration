@@ -7,7 +7,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcess
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
-import com.miophas.singularity_iteration.common.menu.huentity.HeatGeneratorElcMenu;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.item.electric.IElectricItem;
 import com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock;
@@ -17,11 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -214,8 +209,6 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     public float getEfficiency(){return getCoilCount()/10.0f;}
     public long getHeatCapacity(){return getMaxHeatStored();}
     public float getHeatProgress(){long max=getMaxHeatStored();return max<=0?0:(float)Math.min(1.0,(double)heat/max);}
-    @Override public Component getDisplayName(){return Component.translatable("block.mio_icif.hugenerator.block_heat_generator_elc");}
-    @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new HeatGeneratorElcMenu(id,inventory,this);}
     /** 当前发热能力（对齐液体热交换机的 getHeatOutput()，供 Jade 的“产生”一行使用）。 */
     @Override public int getHeatOutput(){return getHeatGeneration();}
     @Override public boolean isGenerating(){return isWorking;}

@@ -5,21 +5,16 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
-import com.miophas.singularity_iteration.common.menu.producer.MagnetizerMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -82,11 +77,7 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
     private int scexLastFenceScanPositions;
 
     public mio_icif_megnetizer(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.MAGNETIZER_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_megnetizer(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.MAGNETIZER_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -94,17 +85,6 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
             LAYOUT,
             DEFAULT_ENERGY_PER_TICK,
             CableTier.LV);
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.magnetizer");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new MagnetizerMenu(containerId, playerInventory, this);
     }
 
     /**
@@ -127,11 +107,6 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
     protected int[] getSlotsForDirection(Direction side) {
         // 任何方向都只能访问电池槽
         return new int[]{BATTERY_SLOT};
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
     }
 
     /**

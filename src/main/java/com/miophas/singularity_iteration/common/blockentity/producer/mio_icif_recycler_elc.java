@@ -14,21 +14,13 @@ import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.producer.RecyclerElcMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
@@ -76,13 +68,8 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     private double yieldCarry;
     private String yieldProduct = "";
 
-
     public mio_icif_recycler_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.RECYCLER_ELC_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_recycler_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.RECYCLER_ELC_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -92,49 +79,9 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
             CableTier.LV);
     }
 
-    public mio_icif_recycler_elc(BlockPos pos, BlockState state, BlockEntityType<?> type,
-                                  long capacity, long maxReceive, long maxExtract,
-                                  int workTime, long energyPerTick) {
-        super(pos, state, type, capacity, maxReceive, maxExtract, workTime, LAYOUT, energyPerTick, CableTier.LV);
-    }
-
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return switch (slot) {
-            case INPUT_SLOT -> true;
-            case BATTERY_SLOT -> isBattery(stack);
-            case OUTPUT_SLOT -> false;
-            case UPGRADE_SLOT_1, UPGRADE_SLOT_2, UPGRADE_SLOT_3, UPGRADE_SLOT_4 -> stack.getItem() instanceof mio_icif_upgrade;
-            default -> false;
-        };
-    }
-
-    // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
-    private static final int[] SIDE_SLOTS = {INPUT_SLOT, BATTERY_SLOT, OUTPUT_SLOT}, INPUT_SLOTS = {INPUT_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT};
-
-    @Override
-    protected int[] getSlotsForDirection(Direction side) {
-        return SIDE_SLOTS;
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        return INPUT_SLOTS;
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return OUTPUT_SLOTS;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot == OUTPUT_SLOT;
+        return slot == INPUT_SLOT || acceptsCommonSlot(slot, stack);   // anything can be recycled
     }
 
     /**
@@ -167,7 +114,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
 
     private boolean hasOutputSpace() {
         ItemStack product = product();
-        return product.isEmpty() || RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, OUTPUT_SLOTS,
+        return product.isEmpty() || RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, getOutputSlots(),
             List.of(product));
     }
 
@@ -309,7 +256,6 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         return done;
     }
 
-
     private void finishRecycling() {
         if (level == null || !hasOutputSpace()) { stopWork(); return; }
         ItemStack product = product();
@@ -332,20 +278,6 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         if (canWork()) isWorking = true;
         setChanged();
     }
-
-
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.recycler");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new RecyclerElcMenu(containerId, playerInventory, this);
-    }
-
 
     @Override
     protected void state(StateIO s) {

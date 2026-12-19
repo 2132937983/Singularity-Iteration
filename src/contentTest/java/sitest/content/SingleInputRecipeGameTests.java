@@ -134,7 +134,7 @@ public final class SingleInputRecipeGameTests {
         var cache = RecipeLookupCache.of(ItemRecipes.POWDER.type());
         var logic = new SingleInputRecipe<ItemRecipe>(machine.inputSlot(), machine.outputSlot(),
             (level, input) -> cache.find(level, new mio_icif_SingleItemRecipeInput(input)),
-            ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
+            (level, stack) -> true, ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResultItem(registries));
         var level = h.getLevel();
 
         ItemStack input = someInput(machine);

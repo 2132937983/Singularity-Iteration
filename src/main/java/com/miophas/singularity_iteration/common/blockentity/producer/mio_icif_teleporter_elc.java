@@ -115,11 +115,6 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
     }
 
     @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
-    @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
         return slot == BATTERY_SLOT;
     }

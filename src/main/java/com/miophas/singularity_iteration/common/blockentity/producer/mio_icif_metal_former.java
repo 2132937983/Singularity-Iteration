@@ -102,16 +102,9 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
             CableTier.LV);
     }
 
-
-
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return switch (slot) {
-            case INPUT_SLOT -> isValidMetalFormerInput(stack);
-            case BATTERY_SLOT -> isBattery(stack);
-            case OUTPUT_SLOT -> false;
-            default -> getItemAPI().isUpgrade(stack);
-        };
+        return slot == INPUT_SLOT ? isValidMetalFormerInput(stack) : acceptsCommonSlot(slot, stack);
     }
 
     /**
@@ -137,34 +130,6 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
     public static boolean formable(Level level, ItemStack stack) {
         return RecipeProbe.test(level, FORMABLE, stack, (l, s) -> Arrays.stream(MetalFormerMode.values()).anyMatch(mode ->
             l.getRecipeManager().getRecipeFor(mode.kind.type(), new mio_icif_SingleItemRecipeInput(s), l).isPresent()));
-    }
-
-    // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
-    private static final int[] SIDE_SLOTS = {INPUT_SLOT, BATTERY_SLOT, OUTPUT_SLOT}, INPUT_SLOTS = {INPUT_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT};
-
-    @Override
-    protected int[] getSlotsForDirection(Direction side) {
-        return SIDE_SLOTS;
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        return INPUT_SLOTS;
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return OUTPUT_SLOTS;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot == OUTPUT_SLOT;
     }
 
     @Override
@@ -203,7 +168,7 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
 
     /** The input has the items one operation takes and the output slot has room for what it makes. */
     private boolean hasRoom(ItemRecipe recipe) {
-        return RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUT_SLOTS, List.of(recipe.getResult()));
+        return RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), getOutputSlots(), List.of(recipe.getResult()));
     }
 
     @Override
@@ -228,9 +193,8 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
     protected int runParallelOperations(int operations, long energyPerOperation) {
         ItemRecipe recipe = currentRecipe();
         if (recipe == null) return 0;
-        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(), OUTPUT_SLOTS, List.of(recipe.getResult()));
+        return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(), getOutputSlots(), List.of(recipe.getResult()));
     }
-
 
     /**
      * 更新工作进度 - 覆盖父类以使用配方相关的时间（超频时减少时间/增加频率）
@@ -256,7 +220,7 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
     private void finishProcessing() {
         ItemRecipe recipe = currentRecipe();
         if (recipe == null) { stopWork(); return; }
-        var operation = RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUT_SLOTS, List.of(recipe.getResult()));
+        var operation = RecipeSlots.prepare(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), getOutputSlots(), List.of(recipe.getResult()));
         if (operation.isEmpty()) { stopWork(); return; }
         int completed = progress;
         progress = 0;

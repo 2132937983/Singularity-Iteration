@@ -25,18 +25,18 @@ public final class ProcessingMachines {
         return machine -> MachineDefinition.filledSlots(machine.getItemHandler(), 15);
     }
 
-    public static final MachineDefinition<MaceratorBlockEntity> MACERATOR = MachineDefinition.of("producer/block_powder_elc", 3.0f, mio_icif_block_entities.POWDER_ELC_ENTITY_TYPE,
-        MaceratorBlockEntity::new, MaceratorBlockEntity::tick).comparator(byFill()).sound(mio_icif_sounds.LOOP_MACERATOR);
-    public static final MachineDefinition<CompressorBlockEntity> COMPRESSOR = MachineDefinition.of("producer/block_compressor_elc", 3.0f, mio_icif_block_entities.COMPRESSOR_ELC_ENTITY_TYPE,
-        CompressorBlockEntity::new, CompressorBlockEntity::tick).comparator(byFill()).sound(mio_icif_sounds.LOOP_COMPRESSOR);
-    public static final MachineDefinition<ExtractorBlockEntity> EXTRACTOR = MachineDefinition.of("producer/block_extractor_elc", 3.0f, mio_icif_block_entities.EXTRACTOR_ELC_ENTITY_TYPE,
-        ExtractorBlockEntity::new, ExtractorBlockEntity::tick).comparator(byFill()).sound(mio_icif_sounds.LOOP_EXTRACTOR);
-    public static final MachineDefinition<ElectricFurnaceBlockEntity> ELECTRIC_FURNACE = MachineDefinition.of("producer/block_furnace_elc", 3.0f, mio_icif_block_entities.FURNACE_ELC_ENTITY_TYPE,
-        ElectricFurnaceBlockEntity::new, ElectricFurnaceBlockEntity::tick).comparator(byFill()).sound(mio_icif_sounds.LOOP_ELECTRIC_FURNACE);
-    public static final MachineDefinition<AdvancedMaceratorBlockEntity> ADVANCED_MACERATOR = MachineDefinition.of("producer/block_powder_advanced_elc", 5.0f, mio_icif_block_entities.POWDER_ADVANCED_ELC_ENTITY_TYPE,
-        AdvancedMaceratorBlockEntity::new, AdvancedMaceratorBlockEntity::tick).sound(mio_icif_sounds.LOOP_MACERATOR);
-    public static final MachineDefinition<AdvancedCompressorBlockEntity> ADVANCED_COMPRESSOR = MachineDefinition.of("producer/block_compressor_advanced_elc", 5.0f, mio_icif_block_entities.COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE,
-        AdvancedCompressorBlockEntity::new, AdvancedCompressorBlockEntity::tick).sound(mio_icif_sounds.LOOP_COMPRESSOR);
+    public static final MachineDefinition<MaceratorBlockEntity> MACERATOR = MachineDefinition.of(mio_icif_block_entities.POWDER_ELC_ENTITY_TYPE, MaceratorBlockEntity::tick)
+        .menu("container.mio_icif.powder_elc", MaceratorMenu::new).comparator(byFill()).sound(mio_icif_sounds.LOOP_MACERATOR);
+    public static final MachineDefinition<CompressorBlockEntity> COMPRESSOR = MachineDefinition.of(mio_icif_block_entities.COMPRESSOR_ELC_ENTITY_TYPE, CompressorBlockEntity::tick)
+        .menu("container.mio_icif.compressor_elc", CompressorMenu::new).comparator(byFill()).sound(mio_icif_sounds.LOOP_COMPRESSOR);
+    public static final MachineDefinition<ExtractorBlockEntity> EXTRACTOR = MachineDefinition.of(mio_icif_block_entities.EXTRACTOR_ELC_ENTITY_TYPE, ExtractorBlockEntity::tick)
+        .menu("container.mio_icif.extrator_elc", ExtractorMenu::new).comparator(byFill()).sound(mio_icif_sounds.LOOP_EXTRACTOR);
+    public static final MachineDefinition<ElectricFurnaceBlockEntity> ELECTRIC_FURNACE = MachineDefinition.of(mio_icif_block_entities.FURNACE_ELC_ENTITY_TYPE, ElectricFurnaceBlockEntity::tick)
+        .menu("container.mio_icif.furnace_elc", ElectricFurnaceMenu::new).comparator(byFill()).sound(mio_icif_sounds.LOOP_ELECTRIC_FURNACE);
+    public static final MachineDefinition<AdvancedMaceratorBlockEntity> ADVANCED_MACERATOR = MachineDefinition.of(mio_icif_block_entities.POWDER_ADVANCED_ELC_ENTITY_TYPE, AdvancedMaceratorBlockEntity::tick)
+        .menu("container.mio_icif.powder_advanced_elc", AdvancedMaceratorMenu::new).sound(mio_icif_sounds.LOOP_MACERATOR);
+    public static final MachineDefinition<AdvancedCompressorBlockEntity> ADVANCED_COMPRESSOR = MachineDefinition.of(mio_icif_block_entities.COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE, AdvancedCompressorBlockEntity::tick)
+        .menu("container.mio_icif.compressor_advanced_elc", AdvancedCompressorMenu::new).sound(mio_icif_sounds.LOOP_COMPRESSOR);
 
     public static final List<MachineDefinition<?>> ALL =
         List.of(MACERATOR, COMPRESSOR, EXTRACTOR, ELECTRIC_FURNACE, ADVANCED_MACERATOR, ADVANCED_COMPRESSOR);

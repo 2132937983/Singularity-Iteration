@@ -9,11 +9,8 @@ import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,7 +18,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.huentity.RTHeatGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -246,19 +242,6 @@ private int currentHeatRate = 0;
             currentHeatRate = 0;
         }
         if (s.has("RTGItems") && !s.has("Items")) itemHandler.deserializeNBT(s.registries(), s.tag().getCompound("RTGItems"));
-    }
-
-    // ==================== MenuProvider 实现 ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.rt_heat_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new RTHeatGeneratorMenu(containerId, playerInventory, this);
     }
 
     // ==================== IHeatGeneratorBlock 接口实现 ====================

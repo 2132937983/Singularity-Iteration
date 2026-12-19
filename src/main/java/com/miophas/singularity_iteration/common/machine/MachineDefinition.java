@@ -1,71 +1,45 @@
 package com.miophas.singularity_iteration.common.machine;
 
+import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
-import java.util.List;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * 0.1.11.371 (architecture audit P3): everything about one machine block in one place, so a new machine is one entry
- * instead of a block class plus lines in several central lists. {@link StandardMachineBlock} reads it; the block,
- * the machine sound and the menu check come from it. Registry IDs, block states and saved keys are as before.
+ * 0.1.11.371 (architecture audit P3): what one machine is, in one place: its block entity, server tick, title, menu,
+ * states, comparator signal and sound. {@link StandardMachineBlock} reads it. The registry path and the hardness are only
+ * in the block registration (0.1.11.415; they were here a second time).
  *
- * <p>Start with {@link #of} and add what the machine needs: {@link #comparator}, {@link #sound}, {@link #menu},
- * {@link #noMenu}, {@link #openedWithPos}, {@link #states}, {@link #noStates}, {@link #sixWay}, {@link #spilling}. 0.1.11.376: the comparator is a formula per machine (was: filled slots or none),
- * and the menu can be built by the definition, be absent, or be opened with the block position.
+ * <p>Start with {@link #of} and add what the machine needs. The methods change this definition and return it: call them
+ * only where the machine tables are written.
  *
- * @param id         the block's registry path, e.g. {@code producer/block_powder_elc}
- * @param strength   hardness (the registry entry gives the blast resistance)
- * @param type       the block entity type (a supplier: the type is registered after the block)
- * @param factory    creates the block entity
- * @param ticker     the server tick of the block entity (machines do not tick on the client)
- * @param comparator the comparator signal 0..15, or null for none
- * @param loopSound  the running sound, or null when the machine sound table gives it (or the machine is silent)
- * @param menu       the menu a click opens, or null when a click does nothing
- * @param sendsPos   the menu is opened with the block position (menus whose client side reads it)
- * @param states     the on/off block states besides facing, all off at first (0.1.11.377; default {@code lit})
- * @param facing     the facing state: horizontal, or all six directions (0.1.11.379, {@link #sixWay})
- * @param spills     the items dropped when the block is removed, or null for what the base block finds (0.1.11.379)
+ * <p>0.1.11.415: the title and the menu are here ({@link #menu}), and the block entity asks its block for them
+ * ({@code MachineMenuBlock}); a machine that names none here answers with its block entity's own ones.
  */
-public record MachineDefinition<E extends BlockEntity>(
-    String id,
-    float strength,
-    Supplier<? extends BlockEntityType<E>> type,
-    Factory<E> factory,
-    BlockEntityTicker<E> ticker,
-    @Nullable Comparator<E> comparator,
-    @Nullable Supplier<SoundEvent> loopSound,
-    @Nullable Menu<E> menu,
-    boolean sendsPos,
-    List<BooleanProperty> states,
-    DirectionProperty facing,
-    @Nullable Spill<E> spills) {
-
-    @FunctionalInterface
-    public interface Factory<E extends BlockEntity> {
-        E create(BlockPos pos, BlockState state);
-    }
-
+public final class MachineDefinition<E extends BlockEntity> {
     /** The comparator signal of a placed machine, 0..15. */
     @FunctionalInterface
     public interface Comparator<E extends BlockEntity> {
         int signal(E machine);
     }
 
-    /** The menu of a placed machine, or null when it has none now. */
+    /** Makes the menu of a placed machine on the server; normally the menu's constructor. */
     @FunctionalInterface
     public interface Menu<E extends BlockEntity> {
-        @Nullable MenuProvider provider(E machine);
+        AbstractContainerMenu create(int id, Inventory inventory, E machine);
     }
 
     /** The items of a machine that drop when its block is removed. */
@@ -74,52 +48,105 @@ public record MachineDefinition<E extends BlockEntity>(
         IItemHandler items(E machine);
     }
 
-    /** A machine whose block entity is its own menu, with no comparator signal and no loop sound of its own. */
-    public static <E extends BlockEntity> MachineDefinition<E> of(String id, float strength,
-            Supplier<? extends BlockEntityType<E>> type, Factory<E> factory, BlockEntityTicker<E> ticker) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, null, null,
-            machine -> machine instanceof MenuProvider provider ? provider : null, false, List.of(StandardMachineBlock.LIT),
-            StandardMachineBlock.FACING, null);
+    private final Supplier<? extends BlockEntityType<E>> type;
+    private final BlockEntityTicker<E> ticker;
+    private @Nullable String title;
+    private @Nullable Menu<E> menu;
+    private boolean opens = true, sendsPos;
+    private @Nullable Comparator<E> comparator;
+    private @Nullable Supplier<SoundEvent> loopSound;
+    private List<BooleanProperty> states = List.of(StandardMachineBlock.LIT);
+    private DirectionProperty facing = StandardMachineBlock.FACING;
+    private @Nullable Spill<E> spills;
+
+    private MachineDefinition(Supplier<? extends BlockEntityType<E>> type, BlockEntityTicker<E> ticker) {
+        this.type = type;
+        this.ticker = ticker;
+    }
+
+    /** A machine with a {@code lit} state that faces four ways; its tick runs on the server only. */
+    public static <E extends BlockEntity> MachineDefinition<E> of(Supplier<? extends BlockEntityType<E>> type, BlockEntityTicker<E> ticker) {
+        return new MachineDefinition<>(type, ticker);
+    }
+
+    /** Its screen title (a translation key) and the menu a click opens. */
+    public MachineDefinition<E> menu(String titleKey, Menu<E> opened) {
+        title = titleKey;
+        menu = opened;
+        return this;
+    }
+
+    /** A title, but no menu. */
+    public MachineDefinition<E> title(String titleKey) {
+        title = titleKey;
+        return this;
+    }
+
+    /** A click does nothing. */
+    public MachineDefinition<E> noMenu() {
+        opens = false;
+        return this;
+    }
+
+    /** The menu is opened with the block position: for menus whose client side reads it. */
+    public MachineDefinition<E> openedWithPos() {
+        sendsPos = true;
+        return this;
     }
 
     public MachineDefinition<E> comparator(Comparator<E> signal) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, signal, loopSound, menu, sendsPos, states, facing, spills);
+        comparator = signal;
+        return this;
     }
 
+    /** The running sound; without it the machine sound table gives one, or the machine is silent. */
     public MachineDefinition<E> sound(Supplier<SoundEvent> loop) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loop, menu, sendsPos, states, facing, spills);
-    }
-
-    public MachineDefinition<E> menu(Menu<E> opens) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, opens, sendsPos, states, facing, spills);
-    }
-
-    public MachineDefinition<E> noMenu() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, null, sendsPos, states, facing, spills);
-    }
-
-    public MachineDefinition<E> openedWithPos() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, true, states, facing, spills);
+        loopSound = loop;
+        return this;
     }
 
     /** No on/off state: the block has only its facing. */
     public MachineDefinition<E> noStates() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, List.of(), facing, spills);
+        states = List.of();
+        return this;
     }
 
-    /** Uses these on/off states instead of {@code lit}. */
+    /** Uses these on/off states, all off at first, instead of {@code lit}. */
     public MachineDefinition<E> states(BooleanProperty... on) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, List.of(on), facing, spills);
+        states = List.of(on);
+        return this;
     }
 
     /** The machine can face up and down too; placed, its front is toward the player's look. */
     public MachineDefinition<E> sixWay() {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, states, BlockStateProperties.FACING, spills);
+        facing = BlockStateProperties.FACING;
+        return this;
     }
 
     /** Drops these items on removal: for a block entity whose inventory the base block does not find by its kind. */
     public MachineDefinition<E> spilling(Spill<E> items) {
-        return new MachineDefinition<>(id, strength, type, factory, ticker, comparator, loopSound, menu, sendsPos, states, facing, items);
+        spills = items;
+        return this;
+    }
+
+    public Supplier<? extends BlockEntityType<E>> type() { return type; }
+    public BlockEntityTicker<E> ticker() { return ticker; }
+    /** False when a click does nothing. */
+    public boolean opens() { return opens; }
+    public boolean sendsPos() { return sendsPos; }
+    public @Nullable Comparator<E> comparator() { return comparator; }
+    public @Nullable Supplier<SoundEvent> loopSound() { return loopSound; }
+    public List<BooleanProperty> states() { return states; }
+    public DirectionProperty facing() { return facing; }
+
+    /** The block registered for this machine (0.1.11.415: looked up from its block entity type). */
+    public Block block() {
+        return type.get().getValidBlocks().iterator().next();
+    }
+
+    /** The registry path of {@link #block}, e.g. {@code producer/block_powder_elc}. */
+    public String id() {
+        return BuiltInRegistries.BLOCK.getKey(block()).getPath();
     }
 
     /** The items {@code entity} drops on removal when this definition names them, else null. */
@@ -134,10 +161,20 @@ public record MachineDefinition<E extends BlockEntity>(
         return machine == null || comparator == null ? 0 : comparator.signal(machine);
     }
 
-    /** The menu of {@code entity} when it is this machine's block entity, else null. */
+    /** What a click on {@code entity} opens when it is this machine's block entity, else null. */
     public @Nullable MenuProvider menuOf(@Nullable BlockEntity entity) {
+        return opens && machine(entity) instanceof MenuProvider provider ? provider : null;
+    }
+
+    /** The title named here, or null. */
+    @Nullable Component title() {
+        return title == null ? null : Component.translatable(title);
+    }
+
+    /** A new menu for {@code entity}, or null when this definition makes none for it. */
+    @Nullable AbstractContainerMenu create(int id, Inventory inventory, BlockEntity entity) {
         E machine = machine(entity);
-        return machine == null || menu == null ? null : menu.provider(machine);
+        return machine == null || menu == null ? null : menu.create(id, inventory, machine);
     }
 
     @SuppressWarnings("unchecked")

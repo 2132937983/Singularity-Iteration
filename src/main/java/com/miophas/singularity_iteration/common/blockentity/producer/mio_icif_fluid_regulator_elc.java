@@ -4,13 +4,11 @@ import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
-import com.miophas.singularity_iteration.common.menu.producer.FluidRegulatorElcMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -21,10 +19,6 @@ import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.prefab.fluid.SidedFluidHandler;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 
 @SuppressWarnings("null")
 public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlockEntity implements BlockEntityCapabilities.FluidOwner {
@@ -98,11 +92,7 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
     }
 
     public mio_icif_fluid_regulator_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.FLUID_REGULATOR_ELC.get());
-    }
-
-    public mio_icif_fluid_regulator_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.FLUID_REGULATOR_ELC.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -206,17 +196,6 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_fluid_regulator_elc blockEntity) {
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.fluid_regulator_elc");
-    }
-
-    @org.jetbrains.annotations.Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new FluidRegulatorElcMenu(containerId, playerInventory, this);
     }
 
 }

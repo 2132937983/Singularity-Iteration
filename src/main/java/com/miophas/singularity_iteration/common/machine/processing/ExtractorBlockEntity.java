@@ -2,27 +2,14 @@ package com.miophas.singularity_iteration.common.machine.processing;
 
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
-import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
-import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
-import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
-
 
 /**
  * 提取机方块实体类
@@ -33,146 +20,31 @@ import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
  */
 @SuppressWarnings("null")
 public class ExtractorBlockEntity extends SingleInputMachineBlockEntity<ItemRecipe> {
-    // Per-call-site recipe memo: canWork() runs every tick, getRecipeFor is a linear scan.
-    private final RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> recipeCache2 = RecipeLookupCache.of(ItemRecipes.EXTRACTOR.type());
-    /** 0.1.11.372: the shared recipe step (find, fit, status, settle); one item per operation. */
-    private final SingleInputRecipe<ItemRecipe> recipeLogic =
-        new SingleInputRecipe<>(INPUT_SLOT, OUTPUT_SLOT,
-            (lvl, input) -> recipeCache2.find(lvl, new mio_icif_SingleItemRecipeInput(input)),
-            recipe -> 1, (recipe, registries) -> recipe.getResultItem(registries));
+    private final SingleInputRecipe<ItemRecipe> recipeLogic = SingleInputRecipe.of(ItemRecipes.EXTRACTOR, INPUT_SLOT, OUTPUT_SLOT);
 
     @Override
     protected SingleInputRecipe<ItemRecipe> recipeLogic() {
         return recipeLogic;
     }
 
-    private static final SlotLayout LAYOUT = SlotLayout.builder()
-        .input(1)
-        .output(1)
-        .battery()
-        .upgrade(4)
-        .build();
+    public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, BATTERY_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
+    private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).battery().upgrade(4).build();
+    /** The output before the battery: this machine's own order for hoppers. */
+    private static final int[] SIDE_SLOTS = {INPUT_SLOT, OUTPUT_SLOT, BATTERY_SLOT};
 
-    // 槽位数量
-public static final int SLOT_COUNT = 7;
-    // 输入槽索
-public static final int INPUT_SLOT = 0;
-    // 输出槽索
-public static final int OUTPUT_SLOT = 1;
-    // 电池槽索
-public static final int BATTERY_SLOT = 2;
-    // 升级槽起始索引（4个升级槽
-public static final int UPGRADE_SLOT_START = 3;
+    /** The stock operation, as in IC2: 300 ticks at 2 EU/t. */
+    public static final int DEFAULT_WORK_TIME = 300;
+    public static final long DEFAULT_ENERGY_PER_TICK = 2L;
+    public static final long DEFAULT_CAPACITY = 600L, DEFAULT_MAX_RECEIVE = 32L;
 
-    // 默认配置（对
-public static final long DEFAULT_CAPACITY = 600L;   // 2 EU/t × 300 ticks = 600 EU
-    public static final long DEFAULT_MAX_RECEIVE = 32L;  // LV级最大输
-public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 300; // 15秒（300 ticks
-public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
-
-    /**
-     * 用于 BlockEntityType.Builder 的构造函
- */
     public ExtractorBlockEntity(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.EXTRACTOR_ELC_ENTITY_TYPE.get());
+        super(pos, state, mio_icif_block_entities.EXTRACTOR_ELC_ENTITY_TYPE.get(), DEFAULT_CAPACITY, DEFAULT_MAX_RECEIVE, DEFAULT_WORK_TIME, LAYOUT,
+            DEFAULT_ENERGY_PER_TICK, CableTier.LV);
     }
 
-    public ExtractorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
-            DEFAULT_CAPACITY,
-            DEFAULT_MAX_RECEIVE,
-            DEFAULT_MAX_EXTRACT,
-            DEFAULT_WORK_TIME,
-            LAYOUT,
-            DEFAULT_ENERGY_PER_TICK,
-            CableTier.LV);
-    }
-
-    public ExtractorBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type,
-                                  long capacity, long maxReceive, long maxExtract,
-                                  int workTime, long energyPerTick) {
-        super(pos, state, type, capacity, maxReceive, maxExtract, workTime, LAYOUT, energyPerTick, CableTier.LV);
-    }
-
-
-
-    @Override
-    public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        if (slot == INPUT_SLOT) {
-            return isExtractable(stack);
-        } else if (slot == OUTPUT_SLOT) {
-            return false;
-        } else if (slot == BATTERY_SLOT) {
-            return isBattery(stack);
-        } else if (slot >= UPGRADE_SLOT_START && slot < UPGRADE_SLOT_START + 4) {
-            return getItemAPI().isUpgrade(stack);
-        }
-        return false;
-    }
-
-    /**
-     * 检查物品是否可以被提取机加
-     */
-    private boolean isExtractable(ItemStack stack) {
-        if (stack.isEmpty()) return true;
-        if (getItemAPI().isUpgrade(stack)) return false;
-        if (level == null) return true;
-
-        return RecipeProbe.has(level, ItemRecipes.EXTRACTOR.type(), stack, mio_icif_SingleItemRecipeInput::new);   // 0.1.11.300: shared, any count
-    }
-
-    // 0.1.10.38: constant slot lists (they were new arrays on every call, several per tick); never modify them.
-    private static final int[] SIDE_SLOTS = {INPUT_SLOT, OUTPUT_SLOT, BATTERY_SLOT}, INPUT_SLOTS = {INPUT_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT};
-
-    /**
-     * 获取指定方向可访问的槽位
-     * 提取机槽位结构：0=输入, 1=输出, 2=电池, 3-6=升级
- * @param side 方向
-     * @return 可访问的槽位数组
-     */
     @Override
     protected int[] getSlotsForDirection(Direction side) {
         return SIDE_SLOTS;
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        return INPUT_SLOTS;
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return OUTPUT_SLOTS;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
-    /**
-     * 检查指定槽位是否可以从指定方向提取物品
-     * @param slot 槽位
-     * @param side 方向
-     * @return 是否可以提取
-     */
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot == OUTPUT_SLOT;
-    }
-
-    /**
-     * 检查当前输入物品是否有有效的提取配
-     * 用于判断当输入物品变更时是否应该重置进度
-     */
-    private @Nullable ItemRecipe findRecipe() {
-        return currentOperation().map(operation -> operation.recipe().value()).orElse(null);
-    }
-
-    @Override
-    protected boolean hasValidRecipe() {
-        return findRecipe() != null;
     }
 
     // ---- 0.1.11.116 (processing overhaul M9): the recipe's own time and power ----
@@ -190,47 +62,12 @@ public static final long DEFAULT_ENERGY_PER_TICK = 2L; // 每tick消
 
     @Override
     public ProcessCost processCost() {
-        return costOf(findRecipe());
+        return costOf(currentRecipe());
     }
 
-    /**
-     * 获取电池槽物
- * @return 电池槽物
- */
-    public ItemStack getBatteryItem() {
-        return itemHandler.getStackInSlot(BATTERY_SLOT);
-    }
-
-    /**
-     * 
-tick 更新逻辑
-     */
     /** 0.1.10.8: canWork depends only on the inventory, the saved state and the stored energy. */
     @Override
     protected boolean idleSleepAllowed() {
         return true;
-    }
-
-    public static void tick(Level level, BlockPos pos, BlockState state, ExtractorBlockEntity blockEntity) {
-        if (level.isClientSide()) {
-            return;
-        }
-
-        // 先调用父类的 tick 逻辑（消耗能量进行工作，包含电池槽放电）
-        AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
-
-        // 更新方块状态（运行/停止
-    blockEntity.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.extrator_elc");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new ExtractorMenu(containerId, playerInventory, this);
     }
 }

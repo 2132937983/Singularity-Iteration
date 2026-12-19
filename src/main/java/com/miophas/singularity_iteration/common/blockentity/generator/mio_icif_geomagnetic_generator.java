@@ -9,11 +9,8 @@ import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -25,7 +22,6 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
 import com.miophas.singularity_iteration.common.energy.GeomagPhysics;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
-import com.miophas.singularity_iteration.common.menu.generator.GeomagneticGeneratorMenu;
 import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.world.level.block.Block;
@@ -66,11 +62,7 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
     private int phase = -1;
 
     public mio_icif_geomagnetic_generator(BlockPos pos, BlockState state) {
-        this(pos, state, resolveEntityType());
-    }
-
-    public mio_icif_geomagnetic_generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, resolveEntityType(),
             SlotLayout.builder().battery().build(), ENERGY_GENERATION_RATE, ENERGY_CAPACITY, MAX_RECEIVE, MAX_EXTRACT,
             MioIcifAPI.instance().getEnergyNetAPI().getCableTier("zpmv"));
     }
@@ -378,17 +370,6 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction direction) {
         return slot == BATTERY_SLOT;
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.geomagnetic_generator");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-        return new GeomagneticGeneratorMenu(containerId, inventory, this);
     }
 
     public boolean isStructureComplete() {

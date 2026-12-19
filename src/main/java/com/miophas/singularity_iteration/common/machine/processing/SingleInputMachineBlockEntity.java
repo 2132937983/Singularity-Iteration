@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import net.minecraft.world.level.Level;
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity;
@@ -23,9 +28,9 @@ import net.minecraft.world.item.crafting.Recipe;
  */
 public abstract class SingleInputMachineBlockEntity<R extends Recipe<?>> extends AbstractStandardMachineBlockEntity {
     protected SingleInputMachineBlockEntity(BlockPos pos, BlockState state, BlockEntityType<?> type,
-            long capacity, long maxReceive, long maxExtract, int duration, SlotLayout layout,
+            long capacity, long maxReceive, int duration, SlotLayout layout,
             long energyPerTick, CableTier tier) {
-        super(pos, state, type, capacity, maxReceive, maxExtract, duration, layout, energyPerTick, tier);
+        super(pos, state, type, capacity, maxReceive, 0, duration, layout, energyPerTick, tier);
     }
 
     /** The recipe step of this machine; one instance per block entity (it holds the recipe memo). */
@@ -33,11 +38,50 @@ public abstract class SingleInputMachineBlockEntity<R extends Recipe<?>> extends
 
     /** The operation for the current input, if there is a recipe with a result. */
     protected final Optional<SingleInputRecipe.Operation<R>> currentOperation() {
-        return recipeLogic().operation(level, itemHandler);
+        return level == null ? Optional.empty() : recipeLogic().operation(level, itemHandler);
     }
 
     /** Called after {@code count} operations of {@code operation} were settled (for experience and the like). */
     protected void onOperationsFinished(SingleInputRecipe.Operation<R> operation, int count) {
+    }
+
+    /** The recipe of the current input, or null. */
+    public final @Nullable R currentRecipe() {
+        return currentOperation().map(operation -> operation.recipe().value()).orElse(null);
+    }
+
+    /** The input slot takes what a recipe takes; a recipe that needs several items accepts fewer while they are put in. */
+    @Override
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return slotLayout.isType(slot, SlotType.INPUT) ? recipeLogic().accepts(level, stack) : acceptsCommonSlot(slot, stack);
+    }
+
+    @Override
+    protected boolean hasValidRecipe() {
+        return recipeLogic().accepts(level, getInputItem());
+    }
+
+    /** 0.1.11.415: the server tick of these machines: work, what is special ({@link #afterWork}), the lamp. */
+    public static void tick(Level level, BlockPos pos, BlockState state, SingleInputMachineBlockEntity<?> machine) {
+        if (level.isClientSide()) return;
+        AbstractProcessingMachineBlockEntity.tick(level, pos, state, machine);
+        machine.afterWork();
+        machine.syncLit(level, pos, state, StandardMachineBlock.LIT);   // 0.1.10.38: off after LIT_OFF_DELAY idle ticks
+    }
+
+    /** Once a tick, after the work (heat, rotor, accumulator). */
+    protected void afterWork() {
+    }
+
+    /**
+     * 0.1.11.108: the stock buffer plus {@code hardest} EU, the hardest common operation, at the current overclock: it does
+     * not change (and lose stored energy) with the input. 0.1.11.286: or one tick of parallel operations; 0.1.11.294: no
+     * larger past one operation a tick.
+     */
+    protected final long capacityFor(double hardest) {
+        double perOperation = frozenOperationEnergy(hardest * upgradeStats.getEnergyUsageMultiplier() * upgradeStats.getProcessTimeMultiplier());
+        return baseCapacity + upgradeStats.getEnergyStorageCount() * MachineUpgradeStats.ENERGY_STORAGE_BONUS
+            + Math.max((long) Math.ceil(perOperation), parallelBufferExtra());
     }
 
     @Override

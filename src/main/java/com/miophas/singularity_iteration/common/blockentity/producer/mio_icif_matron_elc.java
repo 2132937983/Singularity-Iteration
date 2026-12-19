@@ -10,13 +10,8 @@ import com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradablePropert
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -33,7 +28,6 @@ import com.miophas.singularity_iteration.common.item.resource.MatronFertilizerIt
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.machine.StandardMachines;
-import com.miophas.singularity_iteration.common.menu.producer.MatronElcMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.api.crop.IPlanter;
 import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
@@ -100,14 +94,8 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     public FluidTank getWaterTank() { return waterTank; }
     public FluidTank getWeedExTank() { return weedExTank; }
 
-
-
     public mio_icif_matron_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.MATRON_ELC_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_matron_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.MATRON_ELC_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -127,19 +115,6 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         this.fluidPorts = new FluidTankGroup(List.of(
             new FluidTankGroup.Tank(waterTank, FluidTankGroup.Role.INPUT_ONLY),
             new FluidTankGroup.Tank(weedExTank, FluidTankGroup.Role.INPUT_ONLY)));
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.matron");
-    }
-
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new MatronElcMenu(
-            containerId, playerInventory, this);
     }
 
     @Override
@@ -203,11 +178,6 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
         return slot == SLOT_WATER_CELL_OUTPUT;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return SLOT_BATTERY;
     }
 
     @Override

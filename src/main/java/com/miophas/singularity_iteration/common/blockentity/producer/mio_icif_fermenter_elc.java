@@ -18,13 +18,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -32,7 +27,6 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
-import com.miophas.singularity_iteration.common.menu.producer.FermenterElcMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty;
@@ -134,11 +128,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements B
      * Creates the fermenter with the registered block entity type.
      */
     public mio_icif_fermenter_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.FERMENTER_ELC_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_fermenter_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(type, pos, state, HEAT_CAPACITY, MAX_HEAT_RECEIVE, MAX_HEAT_EXTRACT,
+        super(mio_icif_block_entities.FERMENTER_ELC_ENTITY_TYPE.get(), pos, state, HEAT_CAPACITY, MAX_HEAT_RECEIVE, MAX_HEAT_EXTRACT,
               20, MAX_TEMP, HEAT_LOSS_FACTOR);
 
         this.workCredit = 0;
@@ -658,19 +648,5 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements B
         // gets those from its menu data, and nothing else reads them on the client.
         return new CompoundTag();
     }
-
-    // ==================== MenuProvider ====================
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.fermenter_elc");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new FermenterElcMenu(containerId, playerInventory, this);
-    }
-
 
 }

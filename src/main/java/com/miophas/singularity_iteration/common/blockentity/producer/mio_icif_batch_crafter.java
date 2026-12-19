@@ -8,9 +8,7 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
@@ -19,13 +17,11 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
-import com.miophas.singularity_iteration.common.menu.producer.BatchCrafterMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.api.upgrade.tile.UpgradableProperty;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -87,13 +83,8 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     private boolean rowSnapshotValid = false;
     private boolean canCraftResult = false;
 
-
     public mio_icif_batch_crafter(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.BATCH_CRAFTER.get());
-    }
-
-    public mio_icif_batch_crafter(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.BATCH_CRAFTER.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -557,11 +548,6 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
-    }
-
-    @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
         return slot == CRAFTING_OUTPUT_SLOT;
     }
@@ -635,17 +621,6 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
             };
         handler.setValidator(this);
         return handler;
-    }
-
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new BatchCrafterMenu(containerId, playerInventory, this);
-    }
-
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.batch_crafter");
     }
 
     @Override

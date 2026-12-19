@@ -410,15 +410,6 @@ private int currentDepth = 0;           // 当前挖掘深度
         return new int[0];
     }
 
-    /**
-     * 检查指定槽位是否可以从指定方向提取物品
-     */
-    @Override
-    protected int getBatterySlot() {
-        // 高级采矿机有电池
-       return SLOT_BATTERY;
-    }
-
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
         // 没有可提取的槽位（过滤槽是幽灵槽

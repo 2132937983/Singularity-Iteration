@@ -531,12 +531,12 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.heat_block");
+        return MachineMenuBlock.titleOf(this, "container.mio_icif.heat_block");   // 0.1.11.415: the block's table first
     }
 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return null;
+        return MachineMenuBlock.menuOf(containerId, playerInventory, this);
     }
 }

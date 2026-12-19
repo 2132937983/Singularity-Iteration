@@ -1,7 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
-import com.miophas.singularity_iteration.common.menu.producer.BlastFurnaceElcMenu;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.GenericMachineBlockEntity;
@@ -13,14 +12,9 @@ import com.miophas.singularity_iteration.core.api.machine.builder.IMachineBuilde
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeAPI;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Optional;
@@ -45,11 +39,7 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
     private final int outputSlot;
 
     public mio_icif_blast_furnace_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.BLAST_FURNACE_ELC_ENTITY_TYPE.get());
-    }
-
-    public mio_icif_blast_furnace_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.BLAST_FURNACE_ELC_ENTITY_TYPE.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -245,13 +235,4 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
         if (blockEntity.scexLiveWorkOwner()) blockEntity.syncLit();   // 0.1.11.361: off 20 ticks after the work
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.blast_furnace_elc");
-    }
-
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new BlastFurnaceElcMenu(containerId, playerInventory, this);
-    }
 }

@@ -31,7 +31,6 @@ import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
 import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
 import net.minecraft.util.RandomSource;
 
-
 /**
  * 地形转换机方块实体类
  * 大规模地形机器，以使用地形工具来使用生态改变方块状态
@@ -137,11 +136,6 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
     protected int[] getSlotsForDirection(Direction side) {
         // 任何方向只能访问电池槽，模板槽只能通过GUI交互来交换物品
         return new int[]{BATTERY_SLOT};
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
     }
 
     /**

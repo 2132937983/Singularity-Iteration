@@ -18,16 +18,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import com.miophas.singularity_iteration.common.menu.producer.ElectrolyzerElcMenu;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
@@ -76,16 +70,7 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     private boolean scexProcessing, scexOutputting;
 
     public mio_icif_electrolyzer_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.ELECTROLYZER.get());
-    }
-
-    private static final SlotLayout LAYOUT = SlotLayout.builder()
-        .input(1)
-        .output(1)
-        .build();
-
-    public mio_icif_electrolyzer_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.ELECTROLYZER.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -95,16 +80,10 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
             CableTier.LV);
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.electrolyzer");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new ElectrolyzerElcMenu(containerId, playerInventory, this);
-    }
+    private static final SlotLayout LAYOUT = SlotLayout.builder()
+        .input(1)
+        .output(1)
+        .build();
 
     private static final Object ELECTROLYZABLE = new Object();
 
@@ -124,39 +103,12 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     }
 
     @Override
-    protected int[] getSlotsForDirection(Direction side) {
-        // All sides can access all slots.
-        return new int[]{INPUT_SLOT, OUTPUT_SLOT};
-    }
-
-    @Override
-    protected int[] getInputSlots() {
-        return new int[]{INPUT_SLOT};
-    }
-
-    @Override
-    protected int[] getOutputSlots() {
-        return new int[]{OUTPUT_SLOT};
-    }
-
-    @Override
     protected boolean canInsertItem(int slot, ItemStack stack, @Nullable Direction side) {
         if (!isItemValidForSlot(slot, stack)) {
             return false;
         }
         // Automation can insert only into the input slot.
         return slot == INPUT_SLOT;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return -1; // The electrolyzer has no battery slot
-    }
-
-    @Override
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        // Automation can extract only from the output slot.
-        return slot == OUTPUT_SLOT;
     }
 
     /**
@@ -257,7 +209,6 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
 
         // Send chemical energy to adjacent machines.
         blockEntity.outputChemicalEnergy();
-
 
     }
 

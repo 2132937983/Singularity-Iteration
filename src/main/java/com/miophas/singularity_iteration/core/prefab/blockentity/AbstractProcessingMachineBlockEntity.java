@@ -45,8 +45,10 @@ import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -114,6 +116,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     // of allocating a new int[] for every recipe and automation check.
     private final int[] inputSlotIndices;
     private final int[] outputSlotIndices;
+    private final int[] sideSlotIndices;
 
     protected IMachineUpgradeStats upgradeStats = MachineUpgradeStats.empty();
     /** 0.1.11.158: wireless upgrades in the upgrade slots (see {@link #chargeWirelessly()}). */
@@ -299,6 +302,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         this.slotCount = slotLayout.getTotalSlots();
         this.inputSlotIndices = slotLayout.getSlotsOfType(SlotType.INPUT);
         this.outputSlotIndices = slotLayout.getSlotsOfType(SlotType.OUTPUT);
+        this.sideSlotIndices = Stream.of(inputSlotIndices, slotLayout.getSlotsOfType(SlotType.BATTERY), outputSlotIndices)
+            .flatMapToInt(Arrays::stream).toArray();
         this.progress = 0;
         this.isWorking = false;
         this.workSoundTick = 0;
@@ -378,11 +383,24 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /**
      * Gets the slots that are accessible from the given side.
-     * Subclasses must implement this method to define the accessible slots for each side.
+     * The default (0.1.11.415) is the same for all sides: the input slots, the battery slot and the output slots of the
+     * layout, in this order. Hoppers try the slots in the order of the array.
      * @param side the side
-     * @return the array of accessible slots
+     * @return the array of accessible slots; never modify it
      */
-    protected abstract int[] getSlotsForDirection(Direction side);
+    protected int[] getSlotsForDirection(Direction side) {
+        return sideSlotIndices;
+    }
+
+    /**
+     * 0.1.11.415: the rule of the slots that mean the same in every machine: the battery slot takes batteries, the upgrade
+     * slots take upgrades, and all the others refuse. A machine's {@link #isItemValidForSlot} answers for its own slots
+     * and leaves the rest to this.
+     */
+    protected final boolean acceptsCommonSlot(int slot, ItemStack stack) {
+        SlotType type = slotLayout.getInternalSlotType(slot);
+        return type == SlotType.BATTERY ? isBattery(stack) : type == SlotType.UPGRADE && getItemAPI().isUpgrade(stack);
+    }
 
     /**
      * Checks if an item can be inserted into the given slot from the given side.

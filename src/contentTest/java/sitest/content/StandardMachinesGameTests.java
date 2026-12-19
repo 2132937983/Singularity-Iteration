@@ -14,7 +14,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -58,7 +57,8 @@ public final class StandardMachinesGameTests {
             Set<String> states = b.getStateDefinition().getProperties().stream().map(Property::getName).collect(Collectors.toSet());
             if (!states.equals(STATES.getOrDefault(d, Set.of("facing", "lit")))) wrong.add(d.id() + " states " + states);
             for (var on : d.states()) if (b.defaultBlockState().getValue(on)) wrong.add(d.id() + " starts " + on.getName());
-            if (b.defaultDestroyTime() != d.strength()) wrong.add(d.id() + " hardness " + b.defaultDestroyTime());
+            float hard = d == StandardMachines.CHECKER ? 0.5f : d == StandardMachines.BATCH_CRAFTER ? 2 : d == StandardMachines.ADVANCED_BLAST_FURNACE ? 5 : 3;
+            if (b.defaultDestroyTime() != hard) wrong.add(d.id() + " hardness " + b.defaultDestroyTime());
         }
         h.assertTrue(wrong.isEmpty(), "blocks: " + wrong);
         h.succeed();

@@ -6,13 +6,11 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
-import com.miophas.singularity_iteration.common.menu.producer.SorterElcMenu;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
@@ -27,10 +25,6 @@ import com.miophas.singularity_iteration.core.api.upgrade.IUpgradeAPI;
 import com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents;
 import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
 
 @SuppressWarnings("null")
@@ -67,11 +61,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
     private Direction defaultOutputDirection = Direction.DOWN;
 
     public mio_icif_sorter_elc(BlockPos pos, BlockState state) {
-        this(pos, state, mio_icif_block_entities.SORTER_ELC.get());
-    }
-
-    public mio_icif_sorter_elc(BlockPos pos, BlockState state, BlockEntityType<?> type) {
-        super(pos, state, type,
+        super(pos, state, mio_icif_block_entities.SORTER_ELC.get(),
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
@@ -369,14 +359,4 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.sorter_elc");
-    }
-
-    @org.jetbrains.annotations.Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new SorterElcMenu(containerId, playerInventory, this);
-    }
 }

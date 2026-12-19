@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
+import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipeKind;
+import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
@@ -52,18 +57,42 @@ public final class SingleInputRecipe<R extends Recipe<?>> {
         }
     }
 
+    /** Whether any recipe takes the item, whatever its count: what the input slot lets in. */
+    @FunctionalInterface
+    public interface Accepts {
+        boolean test(Level level, ItemStack stack);
+    }
+
+    /**
+     * 0.1.11.415: the step of a machine that runs one kind of {@link ItemRecipe}. It remembers the recipe of the last
+     * input; the input check is shared by all machines ({@link RecipeProbe}).
+     */
+    public static SingleInputRecipe<ItemRecipe> of(ItemRecipeKind<ItemRecipe> kind, int inputSlot, int outputSlot) {
+        RecipeLookupCache<mio_icif_SingleItemRecipeInput, ItemRecipe> memo = RecipeLookupCache.of(kind.type());
+        return new SingleInputRecipe<>(inputSlot, outputSlot, (level, input) -> memo.find(level, new mio_icif_SingleItemRecipeInput(input)),
+            (level, stack) -> RecipeProbe.has(level, kind.type(), stack, mio_icif_SingleItemRecipeInput::new),
+            ItemRecipe::getIngredientCount, (recipe, registries) -> recipe.getResult());
+    }
+
     private final int inputSlot;
     private final int[] outputSlots;
+    private final Accepts accepts;
     private final Lookup<R> lookup;
     private final Consumed<R> consumed;
     private final Result<R> result;
 
-    public SingleInputRecipe(int inputSlot, int outputSlot, Lookup<R> lookup, Consumed<R> consumed, Result<R> result) {
+    public SingleInputRecipe(int inputSlot, int outputSlot, Lookup<R> lookup, Accepts accepts, Consumed<R> consumed, Result<R> result) {
+        this.accepts = accepts;
         this.inputSlot = inputSlot;
         this.outputSlots = new int[]{outputSlot};
         this.lookup = lookup;
         this.consumed = consumed;
         this.result = result;
+    }
+
+    /** True when the input slot takes {@code stack}. */
+    public boolean accepts(@Nullable Level level, ItemStack stack) {
+        return level != null && !stack.isEmpty() && accepts.test(level, stack);
     }
 
     public int inputSlot() {

@@ -83,7 +83,7 @@ CoreCapabilityRegistration.registerEntity(event, MY_ENTITY.get());
 
 基础实体默认不会向所有设备发布 FE。自定义普通能源实体可以覆盖 `supportsFeCapability()` 返回 `true`；储能箱及生产机保持原有规则。EU、long EU 和 FE 能力都由同一实体提供。继承发电源时调用 `setAsPowerSource`，不要只注册 generator 描述却让实体维持消费端角色。
 
-加工/发电逻辑需要由方块的服务端 ticker 调用相应基类 tick 方法。示例能源源只用于测试注入电量，不代表自动产电配方。菜单应由附属覆盖 `createMenu`，工作音效可以覆盖生产机的 `getWorkSound`。
+加工/发电逻辑需要由方块的服务端 ticker 调用相应基类 tick 方法。示例能源源只用于测试注入电量，不代表自动产电配方。菜单应由附属覆盖 `createMenu`，或者由实现 `MachineMenuBlock` 的方块给出标题和菜单（0.1.11.415），工作音效可以覆盖生产机的 `getWorkSound`。
 
 ## 3.1 多方块
 

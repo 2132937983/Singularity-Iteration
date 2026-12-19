@@ -1,16 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
-import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.menu.generator.DropGeneratorMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.grid.*;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -29,13 +23,4 @@ public class mio_icif_advanced_drop_generator extends mio_icif_drop_generator {
         mio_icif_drop_generator.tick(level, pos, state, blockEntity);
     }
 
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.mio_icif.advanced_drop_generator");
-    }
-
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new DropGeneratorMenu(mio_icif_menus.ADVANCED_DROP_GENERATOR_MENU_TYPE.get(), containerId, playerInventory, this);
-    }
 }

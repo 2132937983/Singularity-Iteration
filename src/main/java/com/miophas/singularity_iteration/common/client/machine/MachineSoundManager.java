@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.machine;
 
+import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.common.client.terminal.EnergyTerminalClient;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.machine.ClientRunState;
@@ -36,7 +38,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_soundproof_earmuffs;
-import com.miophas.singularity_iteration.common.machine.processing.ProcessingMachines;
 
 /**
  * <p><b>EN:</b> Running-machine sound loops, entirely client side.
@@ -92,9 +93,6 @@ public final class MachineSoundManager {
     private static final Profile SILENT = new Profile(() -> null, 0, 1, false);
 
     static {
-        // 0.1.11.371: machines with a MachineDefinition bring their own loop.
-        for (var d : ProcessingMachines.ALL)
-            if (d.loopSound() != null) map(p(d.loopSound()), d.id());
         // 0.1.11.353: one loop per machine family, picked by the player from ElevenLabs takes in the old IC2 style.
         // Every file is leveled so that volume 0.6 gives the target loudness (IC2 counterpart + 2 dB(A)).
         // Industrial machines: a low motor drone under a regular mechanism cycle; high-tech machines: warm synthetic pulses.
@@ -191,6 +189,8 @@ public final class MachineSoundManager {
         return CACHE.computeIfAbsent(block, b -> {
             var key = BuiltInRegistries.BLOCK.getKey(b);
             if (!key.getNamespace().equals(Singularity_Iteration.MOD_ID)) return SILENT;
+            // 0.1.11.371: a machine whose definition names a loop brings its own
+            if (b instanceof StandardMachineBlock machine && machine.definition().loopSound() != null) return p(machine.definition().loopSound());
             return BY_PATH.getOrDefault(key.getPath(), SILENT);
         });
     }

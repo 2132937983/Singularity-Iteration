@@ -103,7 +103,6 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     private boolean engaged;      // locked on / firing (client turret tracks targets)
     private boolean firing;
 
-
     public mio_icif_laser_tower(BlockEntityType<?> type, BlockPos pos, BlockState state, Spec spec) {
         super(pos, state, type, spec.capacity(), spec.maxReceive(), 0L, 100, LAYOUT, spec.energyPerTarget(), spec.tier());
         this.spec = spec;
@@ -211,11 +210,6 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     @Override
     protected int[] getSlotsForDirection(Direction side) {
         return new int[]{BATTERY_SLOT};
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
     }
 
     @Override

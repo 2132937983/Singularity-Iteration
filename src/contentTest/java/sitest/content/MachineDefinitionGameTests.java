@@ -46,7 +46,8 @@ public final class MachineDefinitionGameTests {
             Set<String> states = b.getStateDefinition().getProperties().stream().map(Property::getName).collect(Collectors.toSet());
             if (!states.equals(Set.of("facing", "lit"))) wrong.add(d.id() + " states " + states);
             if (b.defaultBlockState().getValue(StandardMachineBlock.LIT)) wrong.add(d.id() + " starts lit");
-            if (b.defaultDestroyTime() != d.strength()) wrong.add(d.id() + " hardness " + b.defaultDestroyTime());
+            float hard = d == ProcessingMachines.ADVANCED_MACERATOR || d == ProcessingMachines.ADVANCED_COMPRESSOR ? 5 : 3;
+            if (b.defaultDestroyTime() != hard) wrong.add(d.id() + " hardness " + b.defaultDestroyTime());
         }
         h.assertTrue(wrong.isEmpty(), "pilot blocks: " + wrong);
         h.succeed();

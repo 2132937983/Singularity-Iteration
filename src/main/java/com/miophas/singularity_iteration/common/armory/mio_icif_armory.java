@@ -141,7 +141,6 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** 0.1.11.308 (audit C20): the longest repair the config allows (synced counts are clamped to it). */
     public static final int MAX_REPAIR_TICKS = 600 * 20;
 
-
     public mio_icif_armory(BlockPos pos, BlockState state) {
         this(ArmoryRegistry.ARMORY_ENTITY.get(), pos, state);
     }
@@ -1098,11 +1097,6 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
         return automation == Automation.OPEN && slot >= FIRST_SUIT_SLOT && slot < SUIT_SLOT_END;
-    }
-
-    @Override
-    protected int getBatterySlot() {
-        return BATTERY_SLOT;
     }
 
     @Override

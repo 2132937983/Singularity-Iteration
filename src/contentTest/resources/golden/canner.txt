@@ -1,0 +1,1748 @@
+can 64 normal/item_tin_empty_can + 1 cooked_beef -> - | - -> -
+    56 normal/item_tin_empty_can + - -> 8 normal/item_tin_filled_can | - -> - | 505 EU, 101 ticks, stands
+can 64 normal/item_tin_empty_can + 1 cooked_beef -> 40 normal/item_tin_filled_can | - -> -
+    56 normal/item_tin_empty_can + - -> 48 normal/item_tin_filled_can | - -> - | 505 EU, 101 ticks, stands
+can 64 normal/item_tin_empty_can + 3 bread -> - | - -> -
+    49 normal/item_tin_empty_can + - -> 15 normal/item_tin_filled_can | - -> - | 1505 EU, 301 ticks, stands
+can 64 normal/item_tin_empty_can + 3 bread -> 40 normal/item_tin_filled_can | - -> -
+    49 normal/item_tin_empty_can + - -> 55 normal/item_tin_filled_can | - -> - | 1505 EU, 301 ticks, stands
+can fast 64 normal/item_tin_empty_can + 1 cooked_beef -> - | - -> -
+    56 normal/item_tin_empty_can + - -> 8 normal/item_tin_filled_can | - -> - | 2160 EU, 1 ticks, stands
+can fast 64 normal/item_tin_empty_can + 3 bread -> - | - -> -
+    49 normal/item_tin_empty_can + - -> 15 normal/item_tin_filled_can | - -> - | 6480 EU, 1 ticks, stands
+empty 1 cell/item_cell_coolant + - -> - | - -> -
+    - + - -> 1 cell/item_cell_empty | - -> 1000 coolant | 804 EU, 201 ticks, stands
+empty 1 cell/item_cell_coolant + - -> 5 cell/item_cell_empty | - -> -
+    - + - -> 6 cell/item_cell_empty | - -> 1000 coolant | 804 EU, 201 ticks, stands
+empty 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | - -> -
+    - + - -> 1 cell/item_cell_empty | - -> 300 water | 804 EU, 201 ticks, stands
+empty 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> 5 cell/item_cell_empty | - -> -
+    - + - -> 6 cell/item_cell_empty | - -> 300 water | 804 EU, 201 ticks, stands
+empty 1 lava_bucket + - -> - | - -> -
+    - + - -> 1 bucket | - -> 1000 lava | 804 EU, 201 ticks, stands
+empty 1 lava_bucket + - -> 15 bucket | - -> -
+    - + - -> 16 bucket | - -> 1000 lava | 804 EU, 201 ticks, stands
+empty 1 water_bucket + - -> - | - -> -
+    - + - -> 1 bucket | - -> 1000 water | 804 EU, 201 ticks, stands
+empty 1 water_bucket + - -> 15 bucket | - -> -
+    - + - -> 16 bucket | - -> 1000 water | 804 EU, 201 ticks, stands
+empty 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | - -> -
+    - + - -> 2 cell/item_cell_empty | - -> 800 lava | 1604 EU, 401 ticks, stands
+empty 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> 5 cell/item_cell_empty | - -> -
+    - + - -> 7 cell/item_cell_empty | - -> 800 lava | 1604 EU, 401 ticks, stands
+empty 2 cell/item_cell_water + - -> - | - -> -
+    - + - -> 2 cell/item_cell_empty | - -> 2000 water | 1604 EU, 401 ticks, stands
+empty 2 cell/item_cell_water + - -> 5 cell/item_cell_empty | - -> -
+    - + - -> 7 cell/item_cell_empty | - -> 2000 water | 1604 EU, 401 ticks, stands
+empty fast 1 cell/item_cell_coolant + - -> - | - -> -
+    - + - -> 1 cell/item_cell_empty | - -> 1000 coolant | 4308 EU, 1 ticks, stands
+empty fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | - -> -
+    - + - -> 1 cell/item_cell_empty | - -> 300 water | 4308 EU, 1 ticks, stands
+empty fast 1 lava_bucket + - -> - | - -> -
+    - + - -> 1 bucket | - -> 1000 lava | 4308 EU, 1 ticks, stands
+empty fast 1 water_bucket + - -> - | - -> -
+    - + - -> 1 bucket | - -> 1000 water | 4308 EU, 1 ticks, stands
+empty fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | - -> -
+    - + - -> 2 cell/item_cell_empty | - -> 800 lava | 8616 EU, 1 ticks, stands
+empty fast 2 cell/item_cell_water + - -> - | - -> -
+    - + - -> 2 cell/item_cell_empty | - -> 2000 water | 8616 EU, 1 ticks, stands
+fill 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 2300 water -> -
+    - + - -> 1 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:water"}} | 1600 water -> - | 804 EU, 201 ticks, stands
+fill 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 500 water -> -
+    - + - -> 1 cell/item_cell_empty{minecraft:custom_data=>{amount:800,fluid:"minecraft:water"}} | - -> - | 804 EU, 201 ticks, stands
+fill 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 8000 water -> -
+    - + - -> 1 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:water"}} | 7300 water -> - | 804 EU, 201 ticks, stands
+fill 2 bucket + - -> - | 2300 water -> -
+    1 bucket + - -> 1 water_bucket | 1300 water -> - | 804 EU, 201 ticks, stands
+fill 2 bucket + - -> - | 2500 constructionfoam -> -
+    1 bucket + - -> 1 constructionfoam_bucket | 1500 constructionfoam -> - | 804 EU, 201 ticks, stands
+fill 2 bucket + - -> - | 3000 lava -> -
+    1 bucket + - -> 1 lava_bucket | 2000 lava -> - | 804 EU, 201 ticks, stands
+fill 2 bucket + - -> - | 8000 water -> -
+    1 bucket + - -> 1 water_bucket | 7000 water -> - | 804 EU, 201 ticks, stands
+fill 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 3000 lava -> -
+    - + - -> 2 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:lava"}} | 1800 lava -> - | 1604 EU, 401 ticks, stands
+fill 3 cell/item_cell_empty + - -> - | 2300 water -> -
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:water"}} | 300 water -> - | 1604 EU, 401 ticks, stands
+fill 3 cell/item_cell_empty + - -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"mio_icif:constructionfoam"}} | 500 constructionfoam -> - | 1604 EU, 401 ticks, stands
+fill 3 cell/item_cell_empty + - -> - | 3000 lava -> -
+    - + - -> 3 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:lava"}} | - -> - | 2404 EU, 601 ticks, stands
+fill 3 cell/item_cell_empty + - -> - | 500 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_empty{minecraft:custom_data=>{amount:500,fluid:"minecraft:water"}} | - -> - | 804 EU, 201 ticks, stands
+fill 3 cell/item_cell_empty + - -> - | 8000 water -> -
+    - + - -> 3 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:water"}} | 5000 water -> - | 2404 EU, 601 ticks, stands
+fill fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 2300 water -> -
+    - + - -> 1 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:water"}} | 1600 water -> - | 4308 EU, 1 ticks, stands
+fill fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 500 water -> -
+    - + - -> 1 cell/item_cell_empty{minecraft:custom_data=>{amount:800,fluid:"minecraft:water"}} | - -> - | 4308 EU, 1 ticks, stands
+fill fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 8000 water -> -
+    - + - -> 1 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:water"}} | 7300 water -> - | 4308 EU, 1 ticks, stands
+fill fast 2 bucket + - -> - | 2300 water -> -
+    1 bucket + - -> 1 water_bucket | 1300 water -> - | 4308 EU, 1 ticks, stands
+fill fast 2 bucket + - -> - | 2500 constructionfoam -> -
+    1 bucket + - -> 1 constructionfoam_bucket | 1500 constructionfoam -> - | 4308 EU, 1 ticks, stands
+fill fast 2 bucket + - -> - | 3000 lava -> -
+    1 bucket + - -> 1 lava_bucket | 2000 lava -> - | 4308 EU, 1 ticks, stands
+fill fast 2 bucket + - -> - | 8000 water -> -
+    1 bucket + - -> 1 water_bucket | 7000 water -> - | 4308 EU, 1 ticks, stands
+fill fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 3000 lava -> -
+    - + - -> 2 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:lava"}} | 1800 lava -> - | 8616 EU, 1 ticks, stands
+fill fast 3 cell/item_cell_empty + - -> - | 2300 water -> -
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:water"}} | 300 water -> - | 8616 EU, 1 ticks, stands
+fill fast 3 cell/item_cell_empty + - -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"mio_icif:constructionfoam"}} | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+fill fast 3 cell/item_cell_empty + - -> - | 3000 lava -> -
+    - + - -> 3 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:lava"}} | - -> - | 12924 EU, 1 ticks, stands
+fill fast 3 cell/item_cell_empty + - -> - | 500 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_empty{minecraft:custom_data=>{amount:500,fluid:"minecraft:water"}} | - -> - | 4308 EU, 1 ticks, stands
+fill fast 3 cell/item_cell_empty + - -> - | 8000 water -> -
+    - + - -> 3 cell/item_cell_empty{minecraft:custom_data=>{amount:1000,fluid:"minecraft:water"}} | 5000 water -> - | 12924 EU, 1 ticks, stands
+mix - + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix - + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix - + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix - + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix - + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix - + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix - + 1 normal/item_biochaff -> - | 2300 water -> -
+    - + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix - + 1 normal/item_biochaff -> - | 8000 water -> -
+    - + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix - + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    - + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix - + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    - + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix - + 1 resource/item_cf_dust -> - | 2300 water -> -
+    - + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix - + 1 resource/item_cf_dust -> - | 8000 water -> -
+    - + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix - + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    - + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix - + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    - + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix - + 1 stick -> - | 8000 water -> -
+    - + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix - + 1 stick -> 1 stone | 8000 water -> -
+    - + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix - + 16 normal/item_biochaff -> - | 2300 water -> -
+    - + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix - + 16 normal/item_biochaff -> - | 8000 water -> -
+    - + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix - + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    - + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix - + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    - + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix - + 16 resource/item_cf_dust -> - | 2300 water -> -
+    - + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix - + 16 resource/item_cf_dust -> - | 8000 water -> -
+    - + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix - + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    - + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix - + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    - + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix - + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    - + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix - + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    - + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix - + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    - + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix - + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    - + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix - + 16 stick -> - | 8000 water -> -
+    - + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix - + 16 stick -> 1 stone | 8000 water -> -
+    - + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix - + 2 stick -> - | 8000 water -> -
+    - + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix - + 2 stick -> 1 stone | 8000 water -> -
+    - + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_coolant + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_coolant + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_coolant + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 cell/item_cell_coolant + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 cell/item_cell_coolant + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_coolant + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_coolant + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 cell/item_cell_coolant + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 cell/item_cell_coolant + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 stick -> - | 8000 water -> -
+    1 cell/item_cell_coolant + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 1 stick -> 1 stone | 8000 water -> -
+    1 cell/item_cell_coolant + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_coolant + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_coolant + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_coolant + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 cell/item_cell_coolant + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 cell/item_cell_coolant + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_coolant + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 cell/item_cell_coolant + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 cell/item_cell_coolant + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_coolant + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_coolant + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_coolant + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 cell/item_cell_coolant + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 cell/item_cell_coolant + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_coolant + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 cell/item_cell_coolant + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 cell/item_cell_coolant + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 cell/item_cell_coolant + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_coolant + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 cell/item_cell_coolant + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_coolant + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    1 cell/item_cell_coolant + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_coolant + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    1 cell/item_cell_coolant + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_coolant + 16 stick -> - | 8000 water -> -
+    1 cell/item_cell_coolant + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 16 stick -> 1 stone | 8000 water -> -
+    1 cell/item_cell_coolant + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 2 stick -> - | 8000 water -> -
+    1 cell/item_cell_coolant + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_coolant + 2 stick -> 1 stone | 8000 water -> -
+    1 cell/item_cell_coolant + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 stick -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 stick -> 1 stone | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 stick -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 stick -> 1 stone | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 2 stick -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 2 stick -> 1 stone | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 lava_bucket + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 lava_bucket + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 lava_bucket + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 lava_bucket + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 lava_bucket + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 lava_bucket + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 lava_bucket + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 lava_bucket + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 lava_bucket + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 stick -> - | 8000 water -> -
+    1 lava_bucket + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 1 stick -> 1 stone | 8000 water -> -
+    1 lava_bucket + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 lava_bucket + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 lava_bucket + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 lava_bucket + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 lava_bucket + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 lava_bucket + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 lava_bucket + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 lava_bucket + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 lava_bucket + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 lava_bucket + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 lava_bucket + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 lava_bucket + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 lava_bucket + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 lava_bucket + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 lava_bucket + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 lava_bucket + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 lava_bucket + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 lava_bucket + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 lava_bucket + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 lava_bucket + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 lava_bucket + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    1 lava_bucket + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 lava_bucket + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    1 lava_bucket + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 lava_bucket + 16 stick -> - | 8000 water -> -
+    1 lava_bucket + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 16 stick -> 1 stone | 8000 water -> -
+    1 lava_bucket + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 2 stick -> - | 8000 water -> -
+    1 lava_bucket + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 lava_bucket + 2 stick -> 1 stone | 8000 water -> -
+    1 lava_bucket + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 milk_bucket + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 milk_bucket + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 milk_bucket + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 milk_bucket + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 milk_bucket + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 milk_bucket + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 milk_bucket + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 milk_bucket + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 milk_bucket + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 stick -> - | 8000 water -> -
+    1 milk_bucket + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 1 stick -> 1 stone | 8000 water -> -
+    1 milk_bucket + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 milk_bucket + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 milk_bucket + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 milk_bucket + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 milk_bucket + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 milk_bucket + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 milk_bucket + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 milk_bucket + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 milk_bucket + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 milk_bucket + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 milk_bucket + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 milk_bucket + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 milk_bucket + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 milk_bucket + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 milk_bucket + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 milk_bucket + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 milk_bucket + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 milk_bucket + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 milk_bucket + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 milk_bucket + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 milk_bucket + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    1 milk_bucket + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 milk_bucket + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    1 milk_bucket + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 milk_bucket + 16 stick -> - | 8000 water -> -
+    1 milk_bucket + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 16 stick -> 1 stone | 8000 water -> -
+    1 milk_bucket + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 2 stick -> - | 8000 water -> -
+    1 milk_bucket + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 milk_bucket + 2 stick -> 1 stone | 8000 water -> -
+    1 milk_bucket + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 potion + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 potion + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 potion + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 potion + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 potion + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 potion + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 potion + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 potion + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 potion + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 stick -> - | 8000 water -> -
+    1 potion + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 potion + 1 stick -> 1 stone | 8000 water -> -
+    1 potion + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 potion + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 potion + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 potion + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 potion + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 potion + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 potion + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 potion + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 potion + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 potion + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 potion + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 potion + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 potion + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 potion + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 potion + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 potion + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 potion + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 potion + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 potion + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 potion + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 potion + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 potion + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    1 potion + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 potion + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    1 potion + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 potion + 16 stick -> - | 8000 water -> -
+    1 potion + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 potion + 16 stick -> 1 stone | 8000 water -> -
+    1 potion + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 potion + 2 stick -> - | 8000 water -> -
+    1 potion + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 potion + 2 stick -> 1 stone | 8000 water -> -
+    1 potion + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 1 water_bucket + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 water_bucket + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 water_bucket + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 water_bucket + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 water_bucket + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 water_bucket + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 water_bucket + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 water_bucket + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 water_bucket + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 stick -> - | 8000 water -> -
+    1 water_bucket + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 1 stick -> 1 stone | 8000 water -> -
+    1 water_bucket + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 water_bucket + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 water_bucket + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 water_bucket + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 water_bucket + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    1 water_bucket + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 1 water_bucket + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    1 water_bucket + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 1 water_bucket + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 water_bucket + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 water_bucket + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 water_bucket + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 water_bucket + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    1 water_bucket + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 1 water_bucket + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    1 water_bucket + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 1 water_bucket + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 water_bucket + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 water_bucket + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 water_bucket + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 water_bucket + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    1 water_bucket + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 water_bucket + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    1 water_bucket + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 1 water_bucket + 16 stick -> - | 8000 water -> -
+    1 water_bucket + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 16 stick -> 1 stone | 8000 water -> -
+    1 water_bucket + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 2 stick -> - | 8000 water -> -
+    1 water_bucket + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 1 water_bucket + 2 stick -> 1 stone | 8000 water -> -
+    1 water_bucket + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 2 bucket + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 bucket + - -> 1 biomass_bucket | 1300 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 normal/item_biochaff -> - | 2300 water -> 7400 coolant
+    1 bucket + - -> 1 biomass_bucket | 1300 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 normal/item_biochaff -> - | 2300 water -> 8000 water
+    1 bucket + - -> 1 biomass_bucket | 1300 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 bucket + - -> 1 biomass_bucket | 7000 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 normal/item_biochaff -> - | 8000 water -> 7400 coolant
+    1 bucket + - -> 1 biomass_bucket | 7000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 normal/item_biochaff -> - | 8000 water -> 8000 water
+    1 bucket + - -> 1 biomass_bucket | 7000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 bucket + - -> 1 constructionfoam_bucket | 1300 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 resource/item_cf_dust -> - | 2300 water -> 7400 coolant
+    1 bucket + - -> 1 constructionfoam_bucket | 1300 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 resource/item_cf_dust -> - | 2300 water -> 8000 water
+    1 bucket + - -> 1 constructionfoam_bucket | 1300 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 bucket + - -> 1 constructionfoam_bucket | 7000 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 resource/item_cf_dust -> - | 8000 water -> 7400 coolant
+    1 bucket + - -> 1 constructionfoam_bucket | 7000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 resource/item_cf_dust -> - | 8000 water -> 8000 water
+    1 bucket + - -> 1 constructionfoam_bucket | 7000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 stick -> - | 8000 water -> -
+    1 bucket + - -> 1 hotwater_bucket | 2000 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 stick -> - | 8000 water -> 7400 coolant
+    1 bucket + - -> 1 hotwater_bucket | 2000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 1 stick -> - | 8000 water -> 8000 water
+    1 bucket + - -> 1 hotwater_bucket | 2000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 bucket + 15 normal/item_biochaff -> 1 biomass_bucket | 1300 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 normal/item_biochaff -> - | 2300 water -> 7400 coolant
+    1 bucket + 15 normal/item_biochaff -> 1 biomass_bucket | 1300 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 normal/item_biochaff -> - | 2300 water -> 8000 water
+    1 bucket + 15 normal/item_biochaff -> 1 biomass_bucket | 1300 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 bucket + 15 normal/item_biochaff -> 1 biomass_bucket | 7000 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 normal/item_biochaff -> - | 8000 water -> 7400 coolant
+    1 bucket + 15 normal/item_biochaff -> 1 biomass_bucket | 7000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 normal/item_biochaff -> - | 8000 water -> 8000 water
+    1 bucket + 15 normal/item_biochaff -> 1 biomass_bucket | 7000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 bucket + 15 resource/item_cf_dust -> 1 constructionfoam_bucket | 1300 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_cf_dust -> - | 2300 water -> 7400 coolant
+    1 bucket + 15 resource/item_cf_dust -> 1 constructionfoam_bucket | 1300 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_cf_dust -> - | 2300 water -> 8000 water
+    1 bucket + 15 resource/item_cf_dust -> 1 constructionfoam_bucket | 1300 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 bucket + 15 resource/item_cf_dust -> 1 constructionfoam_bucket | 7000 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_cf_dust -> - | 8000 water -> 7400 coolant
+    1 bucket + 15 resource/item_cf_dust -> 1 constructionfoam_bucket | 7000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_cf_dust -> - | 8000 water -> 8000 water
+    1 bucket + 15 resource/item_cf_dust -> 1 constructionfoam_bucket | 7000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 bucket + 8 resource/item_lapi_dust -> 1 coolant_bucket | 1300 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_lapi_dust -> - | 2300 water -> 7400 coolant
+    1 bucket + 8 resource/item_lapi_dust -> 1 coolant_bucket | 1300 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_lapi_dust -> - | 2300 water -> 8000 water
+    1 bucket + 8 resource/item_lapi_dust -> 1 coolant_bucket | 1300 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 bucket + 8 resource/item_lapi_dust -> 1 coolant_bucket | 7000 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_lapi_dust -> - | 8000 water -> 7400 coolant
+    1 bucket + 8 resource/item_lapi_dust -> 1 coolant_bucket | 7000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 resource/item_lapi_dust -> - | 8000 water -> 8000 water
+    1 bucket + 8 resource/item_lapi_dust -> 1 coolant_bucket | 7000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 stick -> - | 8000 water -> -
+    1 bucket + 15 stick -> 1 hotwater_bucket | 2000 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 stick -> - | 8000 water -> 7400 coolant
+    1 bucket + 15 stick -> 1 hotwater_bucket | 2000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 16 stick -> - | 8000 water -> 8000 water
+    1 bucket + 15 stick -> 1 hotwater_bucket | 2000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 bucket + 2 stick -> - | 8000 water -> -
+    1 bucket + 1 stick -> 1 hotwater_bucket | 2000 water -> - | 4515 EU, 301 ticks, stands
+mix 2 bucket + 2 stick -> - | 8000 water -> 7400 coolant
+    1 bucket + 1 stick -> 1 hotwater_bucket | 2000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 2 bucket + 2 stick -> - | 8000 water -> 8000 water
+    1 bucket + 1 stick -> 1 hotwater_bucket | 2000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 stick -> 1 stone | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 stick -> 1 stone | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 2 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 2 stick -> 1 stone | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 2 cell/item_cell_water + 1 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_water + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_water + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    2 cell/item_cell_water + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    2 cell/item_cell_water + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_water + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_water + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    2 cell/item_cell_water + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    2 cell/item_cell_water + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 stick -> - | 8000 water -> -
+    2 cell/item_cell_water + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 1 stick -> 1 stone | 8000 water -> -
+    2 cell/item_cell_water + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 16 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_water + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_water + 16 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_water + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 2 cell/item_cell_water + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    2 cell/item_cell_water + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_water + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    2 cell/item_cell_water + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 2 cell/item_cell_water + 16 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_water + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_water + 16 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_water + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 2 cell/item_cell_water + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    2 cell/item_cell_water + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_water + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    2 cell/item_cell_water + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 2 cell/item_cell_water + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    2 cell/item_cell_water + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_water + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    2 cell/item_cell_water + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_water + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    2 cell/item_cell_water + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_water + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    2 cell/item_cell_water + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 2 cell/item_cell_water + 16 stick -> - | 8000 water -> -
+    2 cell/item_cell_water + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 16 stick -> 1 stone | 8000 water -> -
+    2 cell/item_cell_water + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 2 stick -> - | 8000 water -> -
+    2 cell/item_cell_water + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 2 cell/item_cell_water + 2 stick -> 1 stone | 8000 water -> -
+    2 cell/item_cell_water + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 3 cell/item_cell_empty + 1 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_biomass | 1300 water -> - | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 normal/item_biochaff -> - | 2300 water -> 7400 coolant
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_biomass | 1300 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 normal/item_biochaff -> - | 2300 water -> 8000 water
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_biomass | 1300 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_biomass | 7000 water -> - | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 normal/item_biochaff -> - | 8000 water -> 7400 coolant
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_biomass | 7000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 normal/item_biochaff -> - | 8000 water -> 8000 water
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_biomass | 7000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_constructionfoam | 1300 water -> - | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 resource/item_cf_dust -> - | 2300 water -> 7400 coolant
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_constructionfoam | 1300 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 resource/item_cf_dust -> - | 2300 water -> 8000 water
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_constructionfoam | 1300 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_constructionfoam | 7000 water -> - | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 resource/item_cf_dust -> - | 8000 water -> 7400 coolant
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_constructionfoam | 7000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 resource/item_cf_dust -> - | 8000 water -> 8000 water
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_constructionfoam | 7000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_hotwater | 2000 water -> - | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 stick -> - | 8000 water -> 7400 coolant
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_hotwater | 2000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 1 stick -> - | 8000 water -> 8000 water
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_hotwater | 2000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_empty + 14 normal/item_biochaff -> 2 cell/item_cell_biomass | 300 water -> - | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 normal/item_biochaff -> - | 2300 water -> 7400 coolant
+    1 cell/item_cell_empty + 14 normal/item_biochaff -> 2 cell/item_cell_biomass | 300 water -> 7400 coolant | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 normal/item_biochaff -> - | 2300 water -> 8000 water
+    1 cell/item_cell_empty + 14 normal/item_biochaff -> 2 cell/item_cell_biomass | 300 water -> 8000 water | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_empty + 14 normal/item_biochaff -> 2 cell/item_cell_biomass | 6000 water -> - | 13500 EU, 900 ticks, goes on
+mix 3 cell/item_cell_empty + 16 normal/item_biochaff -> - | 8000 water -> 7400 coolant
+    1 cell/item_cell_empty + 14 normal/item_biochaff -> 2 cell/item_cell_biomass | 6000 water -> 7400 coolant | 13500 EU, 900 ticks, goes on
+mix 3 cell/item_cell_empty + 16 normal/item_biochaff -> - | 8000 water -> 8000 water
+    1 cell/item_cell_empty + 14 normal/item_biochaff -> 2 cell/item_cell_biomass | 6000 water -> 8000 water | 13500 EU, 900 ticks, goes on
+mix 3 cell/item_cell_empty + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty + 14 resource/item_cf_dust -> 2 cell/item_cell_constructionfoam | 300 water -> - | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 resource/item_cf_dust -> - | 2300 water -> 7400 coolant
+    1 cell/item_cell_empty + 14 resource/item_cf_dust -> 2 cell/item_cell_constructionfoam | 300 water -> 7400 coolant | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 resource/item_cf_dust -> - | 2300 water -> 8000 water
+    1 cell/item_cell_empty + 14 resource/item_cf_dust -> 2 cell/item_cell_constructionfoam | 300 water -> 8000 water | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty + 14 resource/item_cf_dust -> 2 cell/item_cell_constructionfoam | 6000 water -> - | 13500 EU, 900 ticks, goes on
+mix 3 cell/item_cell_empty + 16 resource/item_cf_dust -> - | 8000 water -> 7400 coolant
+    1 cell/item_cell_empty + 14 resource/item_cf_dust -> 2 cell/item_cell_constructionfoam | 6000 water -> 7400 coolant | 13500 EU, 900 ticks, goes on
+mix 3 cell/item_cell_empty + 16 resource/item_cf_dust -> - | 8000 water -> 8000 water
+    1 cell/item_cell_empty + 14 resource/item_cf_dust -> 2 cell/item_cell_constructionfoam | 6000 water -> 8000 water | 13500 EU, 900 ticks, goes on
+mix 3 cell/item_cell_empty + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_coolant | 300 water -> - | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 resource/item_lapi_dust -> - | 2300 water -> 7400 coolant
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_coolant | 300 water -> 7400 coolant | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 resource/item_lapi_dust -> - | 2300 water -> 8000 water
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_coolant | 300 water -> 8000 water | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_coolant | 6000 water -> - | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 resource/item_lapi_dust -> - | 8000 water -> 7400 coolant
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_coolant | 6000 water -> 7400 coolant | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 resource/item_lapi_dust -> - | 8000 water -> 8000 water
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_coolant | 6000 water -> 8000 water | 9015 EU, 601 ticks, stands
+mix 3 cell/item_cell_empty + 16 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty + 15 stick -> 1 cell/item_cell_hotwater | 2000 water -> - | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 16 stick -> - | 8000 water -> 7400 coolant
+    2 cell/item_cell_empty + 15 stick -> 1 cell/item_cell_hotwater | 2000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 16 stick -> - | 8000 water -> 8000 water
+    2 cell/item_cell_empty + 15 stick -> 1 cell/item_cell_hotwater | 2000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 2 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty + 1 stick -> 1 cell/item_cell_hotwater | 2000 water -> - | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 2 stick -> - | 8000 water -> 7400 coolant
+    2 cell/item_cell_empty + 1 stick -> 1 cell/item_cell_hotwater | 2000 water -> 7400 coolant | 4515 EU, 301 ticks, stands
+mix 3 cell/item_cell_empty + 2 stick -> - | 8000 water -> 8000 water
+    2 cell/item_cell_empty + 1 stick -> 1 cell/item_cell_hotwater | 2000 water -> 8000 water | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 normal/item_biochaff -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 normal/item_biochaff -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 resource/item_cf_dust -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 resource/item_cf_dust -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 stick -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 1 stick -> 1 stone | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 normal/item_biochaff -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 normal/item_biochaff -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 3 normal/item_tin_empty_can + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    3 normal/item_tin_empty_can + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    3 normal/item_tin_empty_can + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 3 normal/item_tin_empty_can + 16 resource/item_cf_dust -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 resource/item_cf_dust -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 3 normal/item_tin_empty_can + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    3 normal/item_tin_empty_can + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    3 normal/item_tin_empty_can + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 3 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 stick -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 16 stick -> 1 stone | 8000 water -> -
+    3 normal/item_tin_empty_can + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 2 stick -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 3 normal/item_tin_empty_can + 2 stick -> 1 stone | 8000 water -> -
+    3 normal/item_tin_empty_can + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 4 stone + 1 normal/item_biochaff -> - | 2300 water -> -
+    4 stone + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 normal/item_biochaff -> - | 8000 water -> -
+    4 stone + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    4 stone + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    4 stone + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 resource/item_cf_dust -> - | 2300 water -> -
+    4 stone + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 resource/item_cf_dust -> - | 8000 water -> -
+    4 stone + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    4 stone + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    4 stone + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 stick -> - | 8000 water -> -
+    4 stone + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 4 stone + 1 stick -> 1 stone | 8000 water -> -
+    4 stone + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 4 stone + 16 normal/item_biochaff -> - | 2300 water -> -
+    4 stone + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 4 stone + 16 normal/item_biochaff -> - | 8000 water -> -
+    4 stone + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 4 stone + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    4 stone + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 4 stone + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    4 stone + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 4 stone + 16 resource/item_cf_dust -> - | 2300 water -> -
+    4 stone + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 4 stone + 16 resource/item_cf_dust -> - | 8000 water -> -
+    4 stone + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 4 stone + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    4 stone + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 4 stone + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    4 stone + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 4 stone + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    4 stone + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 4 stone + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    4 stone + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 4 stone + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    4 stone + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 4 stone + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    4 stone + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 4 stone + 16 stick -> - | 8000 water -> -
+    4 stone + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 4 stone + 16 stick -> 1 stone | 8000 water -> -
+    4 stone + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 4 stone + 2 stick -> - | 8000 water -> -
+    4 stone + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 4 stone + 2 stick -> 1 stone | 8000 water -> -
+    4 stone + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 7400 coolant
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> 8000 water
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> -
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> - | 1608 EU, 402 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 7400 coolant | 1608 EU, 402 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> 1 stone | 2500 constructionfoam -> 8000 water
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 500 constructionfoam -> 8000 water | 1608 EU, 402 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 7400 coolant
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> 8000 water
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> -
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> - | 804 EU, 201 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 7400 coolant
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 7400 coolant | 804 EU, 201 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2500 constructionfoam -> 8000 water
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> 1 stone | 2200 constructionfoam -> 8000 water | 804 EU, 201 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 normal/item_biochaff -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> - | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 normal/item_biochaff -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> - | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 normal/item_biochaff -> 1 stone | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> 1 stone | 1300 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 normal/item_biochaff -> 1 stone | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> 1 stone | 7000 water -> 1000 biomass | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 resource/item_cf_dust -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> - | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 resource/item_cf_dust -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> - | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> 1 stone | 1300 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> 1 stone | 7000 water -> 1000 constructionfoam | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 stick -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 1 stick -> 1 stone | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 normal/item_biochaff -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 normal/item_biochaff -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + 14 normal/item_biochaff -> - | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 64 normal/item_tin_empty_can + 16 normal/item_biochaff -> 1 stone | 2300 water -> -
+    64 normal/item_tin_empty_can + 14 normal/item_biochaff -> 1 stone | 300 water -> 2000 biomass | 9015 EU, 601 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 normal/item_biochaff -> 1 stone | 8000 water -> -
+    64 normal/item_tin_empty_can + 14 normal/item_biochaff -> 1 stone | 6000 water -> 2000 biomass | 13500 EU, 900 ticks, goes on
+mix 64 normal/item_tin_empty_can + 16 resource/item_cf_dust -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 resource/item_cf_dust -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + 14 resource/item_cf_dust -> - | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 64 normal/item_tin_empty_can + 16 resource/item_cf_dust -> 1 stone | 2300 water -> -
+    64 normal/item_tin_empty_can + 14 resource/item_cf_dust -> 1 stone | 300 water -> 2000 constructionfoam | 9015 EU, 601 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 resource/item_cf_dust -> 1 stone | 8000 water -> -
+    64 normal/item_tin_empty_can + 14 resource/item_cf_dust -> 1 stone | 6000 water -> 2000 constructionfoam | 13500 EU, 900 ticks, goes on
+mix 64 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> - | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> - | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> 1 stone | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> 1 stone | 300 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> 1 stone | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> 1 stone | 6000 water -> 2000 coolant | 9015 EU, 601 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 stick -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + 15 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 16 stick -> 1 stone | 8000 water -> -
+    64 normal/item_tin_empty_can + 15 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 2 stick -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + 1 stick -> - | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix 64 normal/item_tin_empty_can + 2 stick -> 1 stone | 8000 water -> -
+    64 normal/item_tin_empty_can + 1 stick -> 1 stone | 2000 water -> 1000 hotwater | 4515 EU, 301 ticks, stands
+mix fast - + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    - + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast - + 1 normal/item_biochaff -> - | 2300 water -> -
+    - + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast - + 1 normal/item_biochaff -> - | 8000 water -> -
+    - + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast - + 1 resource/item_cf_dust -> - | 2300 water -> -
+    - + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast - + 1 resource/item_cf_dust -> - | 8000 water -> -
+    - + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast - + 1 stick -> - | 8000 water -> -
+    - + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast - + 16 normal/item_biochaff -> - | 2300 water -> -
+    - + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast - + 16 normal/item_biochaff -> - | 8000 water -> -
+    - + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast - + 16 resource/item_cf_dust -> - | 2300 water -> -
+    - + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast - + 16 resource/item_cf_dust -> - | 8000 water -> -
+    - + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast - + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    - + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast - + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    - + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast - + 16 stick -> - | 8000 water -> -
+    - + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast - + 2 stick -> - | 8000 water -> -
+    - + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_coolant + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_coolant + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_coolant + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_coolant + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_coolant + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 1 stick -> - | 8000 water -> -
+    1 cell/item_cell_coolant + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_coolant + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_coolant + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_coolant + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_coolant + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 cell/item_cell_coolant + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 cell/item_cell_coolant + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 16 stick -> - | 8000 water -> -
+    1 cell/item_cell_coolant + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_coolant + 2 stick -> - | 8000 water -> -
+    1 cell/item_cell_coolant + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 stick -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 16 stick -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 2 stick -> - | 8000 water -> -
+    1 cell/item_cell_empty{minecraft:custom_data=>{amount:300,fluid:"minecraft:water"}} + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 lava_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 lava_bucket + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 lava_bucket + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 lava_bucket + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 lava_bucket + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 1 stick -> - | 8000 water -> -
+    1 lava_bucket + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 lava_bucket + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 lava_bucket + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 lava_bucket + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 lava_bucket + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 lava_bucket + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 lava_bucket + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 16 stick -> - | 8000 water -> -
+    1 lava_bucket + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 lava_bucket + 2 stick -> - | 8000 water -> -
+    1 lava_bucket + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 milk_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 milk_bucket + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 milk_bucket + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 milk_bucket + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 milk_bucket + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 1 stick -> - | 8000 water -> -
+    1 milk_bucket + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 milk_bucket + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 milk_bucket + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 milk_bucket + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 milk_bucket + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 milk_bucket + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 milk_bucket + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 16 stick -> - | 8000 water -> -
+    1 milk_bucket + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 milk_bucket + 2 stick -> - | 8000 water -> -
+    1 milk_bucket + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 potion + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 potion + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 1 potion + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 potion + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 potion + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 potion + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 potion + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 potion + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 potion + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 potion + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 potion + 1 stick -> - | 8000 water -> -
+    1 potion + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 potion + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 potion + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 1 potion + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 potion + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 1 potion + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 potion + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 1 potion + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 potion + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 1 potion + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 potion + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 potion + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 potion + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 potion + 16 stick -> - | 8000 water -> -
+    1 potion + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 potion + 2 stick -> - | 8000 water -> -
+    1 potion + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 water_bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    1 water_bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 1 water_bucket + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 water_bucket + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 water_bucket + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 water_bucket + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 1 water_bucket + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 water_bucket + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 water_bucket + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 water_bucket + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 1 water_bucket + 1 stick -> - | 8000 water -> -
+    1 water_bucket + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 water_bucket + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 water_bucket + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 1 water_bucket + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 water_bucket + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 1 water_bucket + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 water_bucket + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 1 water_bucket + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 water_bucket + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 1 water_bucket + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 water_bucket + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 water_bucket + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 water_bucket + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 1 water_bucket + 16 stick -> - | 8000 water -> -
+    1 water_bucket + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 1 water_bucket + 2 stick -> - | 8000 water -> -
+    1 water_bucket + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    2 bucket + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 2 bucket + 1 normal/item_biochaff -> - | 2300 water -> -
+    1 bucket + - -> 1 biomass_bucket | 1300 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 1 normal/item_biochaff -> - | 8000 water -> -
+    1 bucket + - -> 1 biomass_bucket | 7000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 1 resource/item_cf_dust -> - | 2300 water -> -
+    1 bucket + - -> 1 constructionfoam_bucket | 1300 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 1 resource/item_cf_dust -> - | 8000 water -> -
+    1 bucket + - -> 1 constructionfoam_bucket | 7000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 1 stick -> - | 8000 water -> -
+    1 bucket + - -> 1 hotwater_bucket | 2000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 bucket + 15 normal/item_biochaff -> 1 biomass_bucket | 1300 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 16 normal/item_biochaff -> - | 8000 water -> -
+    1 bucket + 15 normal/item_biochaff -> 1 biomass_bucket | 7000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 bucket + 15 resource/item_cf_dust -> 1 constructionfoam_bucket | 1300 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 16 resource/item_cf_dust -> - | 8000 water -> -
+    1 bucket + 15 resource/item_cf_dust -> 1 constructionfoam_bucket | 7000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 bucket + 8 resource/item_lapi_dust -> 1 coolant_bucket | 1300 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 bucket + 8 resource/item_lapi_dust -> 1 coolant_bucket | 7000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 16 stick -> - | 8000 water -> -
+    1 bucket + 15 stick -> 1 hotwater_bucket | 2000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 bucket + 2 stick -> - | 8000 water -> -
+    1 bucket + 1 stick -> 1 hotwater_bucket | 2000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 16 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 2 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty{minecraft:custom_data=>{amount:400,fluid:"minecraft:lava"}} + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    2 cell/item_cell_water + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 1 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_water + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 1 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_water + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 1 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_water + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 1 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_water + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 1 stick -> - | 8000 water -> -
+    2 cell/item_cell_water + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 16 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_water + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 16 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_water + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 16 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_water + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 16 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_water + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    2 cell/item_cell_water + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    2 cell/item_cell_water + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 16 stick -> - | 8000 water -> -
+    2 cell/item_cell_water + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 2 cell/item_cell_water + 2 stick -> - | 8000 water -> -
+    2 cell/item_cell_water + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    3 cell/item_cell_empty + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 1 normal/item_biochaff -> - | 2300 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_biomass | 1300 water -> - | 27561 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 1 normal/item_biochaff -> - | 8000 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_biomass | 7000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 1 resource/item_cf_dust -> - | 2300 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_constructionfoam | 1300 water -> - | 27561 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 1 resource/item_cf_dust -> - | 8000 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_constructionfoam | 7000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 1 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty + - -> 1 cell/item_cell_hotwater | 2000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 16 normal/item_biochaff -> - | 2300 water -> -
+    1 cell/item_cell_empty + 14 normal/item_biochaff -> 2 cell/item_cell_biomass | 300 water -> - | 55122 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 16 normal/item_biochaff -> - | 8000 water -> -
+    - + 8 normal/item_biochaff -> 3 cell/item_cell_biomass | - -> 5000 biomass | 220488 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 16 resource/item_cf_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty + 14 resource/item_cf_dust -> 2 cell/item_cell_constructionfoam | 300 water -> - | 55122 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 16 resource/item_cf_dust -> - | 8000 water -> -
+    - + 8 resource/item_cf_dust -> 3 cell/item_cell_constructionfoam | - -> 5000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_coolant | 300 water -> - | 55122 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    1 cell/item_cell_empty + - -> 2 cell/item_cell_coolant | 6000 water -> - | 55122 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 16 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty + 15 stick -> 1 cell/item_cell_hotwater | 2000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 3 cell/item_cell_empty + 2 stick -> - | 8000 water -> -
+    2 cell/item_cell_empty + 1 stick -> 1 cell/item_cell_hotwater | 2000 water -> - | 27561 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    3 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 1 normal/item_biochaff -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 1 normal/item_biochaff -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 1 resource/item_cf_dust -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 1 resource/item_cf_dust -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 1 stick -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 16 normal/item_biochaff -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 16 normal/item_biochaff -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 16 resource/item_cf_dust -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 16 resource/item_cf_dust -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    3 normal/item_tin_empty_can + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 16 stick -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 3 normal/item_tin_empty_can + 2 stick -> - | 8000 water -> -
+    3 normal/item_tin_empty_can + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 4 stone + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    4 stone + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 4 stone + 1 normal/item_biochaff -> - | 2300 water -> -
+    4 stone + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 4 stone + 1 normal/item_biochaff -> - | 8000 water -> -
+    4 stone + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 4 stone + 1 resource/item_cf_dust -> - | 2300 water -> -
+    4 stone + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 4 stone + 1 resource/item_cf_dust -> - | 8000 water -> -
+    4 stone + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 4 stone + 1 stick -> - | 8000 water -> -
+    4 stone + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 4 stone + 16 normal/item_biochaff -> - | 2300 water -> -
+    4 stone + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 4 stone + 16 normal/item_biochaff -> - | 8000 water -> -
+    4 stone + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 4 stone + 16 resource/item_cf_dust -> - | 2300 water -> -
+    4 stone + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 4 stone + 16 resource/item_cf_dust -> - | 8000 water -> -
+    4 stone + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 4 stone + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    4 stone + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 4 stone + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    4 stone + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 4 stone + 16 stick -> - | 8000 water -> -
+    4 stone + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 4 stone + 2 stick -> - | 8000 water -> -
+    4 stone + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer -> - | 2500 constructionfoam -> -
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:2000,FluidId:"mio_icif:constructionfoam"}} -> - | 500 constructionfoam -> - | 8616 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:7700,FluidId:"mio_icif:constructionfoam"}} -> - | 2500 constructionfoam -> -
+    64 normal/item_tin_empty_can + 1 build/item_cf_sprayer{minecraft:custom_data=>{FluidAmount:8000,FluidId:"mio_icif:constructionfoam"}} -> - | 2200 constructionfoam -> - | 4308 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 1 normal/item_biochaff -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> - | 1300 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 1 normal/item_biochaff -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> - | 7000 water -> 1000 biomass | 27561 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 1 resource/item_cf_dust -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> - | 1300 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 1 resource/item_cf_dust -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> - | 7000 water -> 1000 constructionfoam | 27561 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 1 stick -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 16 normal/item_biochaff -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + 14 normal/item_biochaff -> - | 300 water -> 2000 biomass | 55122 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 16 normal/item_biochaff -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + 8 normal/item_biochaff -> - | - -> 8000 biomass | 220488 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 16 resource/item_cf_dust -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + 14 resource/item_cf_dust -> - | 300 water -> 2000 constructionfoam | 55122 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 16 resource/item_cf_dust -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + 8 resource/item_cf_dust -> - | - -> 8000 constructionfoam | 220488 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> - | 2300 water -> -
+    64 normal/item_tin_empty_can + - -> - | 300 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 16 resource/item_lapi_dust -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + - -> - | 6000 water -> 2000 coolant | 55122 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 16 stick -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + 15 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+mix fast 64 normal/item_tin_empty_can + 2 stick -> - | 8000 water -> -
+    64 normal/item_tin_empty_can + 1 stick -> - | 2000 water -> 1000 hotwater | 27561 EU, 1 ticks, stands
+recipe canning/isotope_rod -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_isotope_rod | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/isotope_rod -> 1 reactor/item_reactor_isotope_rod
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_isotope_rod | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/isotope_rod -> 1 stone
+    null
+recipe canning/isotope_rod -> 64 reactor/item_reactor_isotope_rod
+    null
+recipe canning/isotope_rod fast -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_isotope_rod | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/isotope_rod fast -> 1 reactor/item_reactor_isotope_rod
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_isotope_rod | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/isotope_rod fast -> 1 stone
+    null
+recipe canning/isotope_rod fast -> 64 reactor/item_reactor_isotope_rod
+    null
+recipe canning/lithium_cell -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_lithium_cell | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/lithium_cell -> 1 reactor/item_reactor_lithium_cell
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_lithium_cell | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/lithium_cell -> 1 stone
+    null
+recipe canning/lithium_cell -> 64 reactor/item_reactor_lithium_cell
+    null
+recipe canning/lithium_cell fast -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_lithium_cell | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/lithium_cell fast -> 1 reactor/item_reactor_lithium_cell
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_lithium_cell | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/lithium_cell fast -> 1 stone
+    null
+recipe canning/lithium_cell fast -> 64 reactor/item_reactor_lithium_cell
+    null
+recipe canning/mox_fuel_rod -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_mox_simple | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/mox_fuel_rod -> 1 reactor/item_reactor_mox_simple
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_mox_simple | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/mox_fuel_rod -> 1 stone
+    null
+recipe canning/mox_fuel_rod -> 64 reactor/item_reactor_mox_simple
+    null
+recipe canning/mox_fuel_rod fast -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_mox_simple | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/mox_fuel_rod fast -> 1 reactor/item_reactor_mox_simple
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_mox_simple | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/mox_fuel_rod fast -> 1 stone
+    null
+recipe canning/mox_fuel_rod fast -> 64 reactor/item_reactor_mox_simple
+    null
+recipe canning/proton_fuel_rod -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_proton_simple | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/proton_fuel_rod -> 1 reactor/item_reactor_proton_simple
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_proton_simple | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/proton_fuel_rod -> 1 stone
+    null
+recipe canning/proton_fuel_rod -> 64 reactor/item_reactor_proton_simple
+    null
+recipe canning/proton_fuel_rod fast -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_proton_simple | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/proton_fuel_rod fast -> 1 reactor/item_reactor_proton_simple
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_proton_simple | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/proton_fuel_rod fast -> 1 stone
+    null
+recipe canning/proton_fuel_rod fast -> 64 reactor/item_reactor_proton_simple
+    null
+recipe canning/uranium_fuel_rod -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_uranium_simple | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/uranium_fuel_rod -> 1 reactor/item_reactor_uranium_simple
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_uranium_simple | - -> - | 4010 EU, 401 ticks, stands
+recipe canning/uranium_fuel_rod -> 1 stone
+    null
+recipe canning/uranium_fuel_rod -> 64 reactor/item_reactor_uranium_simple
+    null
+recipe canning/uranium_fuel_rod fast -> -
+    1 normal/item_fuel_rod + - -> 2 reactor/item_reactor_uranium_simple | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/uranium_fuel_rod fast -> 1 reactor/item_reactor_uranium_simple
+    1 normal/item_fuel_rod + - -> 3 reactor/item_reactor_uranium_simple | - -> - | 21538 EU, 1 ticks, stands
+recipe canning/uranium_fuel_rod fast -> 1 stone
+    null
+recipe canning/uranium_fuel_rod fast -> 64 reactor/item_reactor_uranium_simple
+    null
+recipe fusion/deuterium_fuel_rod -> -
+    1 cell/item_cell_unstable_hotwater + - -> 2 normal/item_deuterium_cell | - -> - | 4010 EU, 401 ticks, stands
+recipe fusion/deuterium_fuel_rod -> 1 normal/item_deuterium_cell
+    1 cell/item_cell_unstable_hotwater + - -> 3 normal/item_deuterium_cell | - -> - | 4010 EU, 401 ticks, stands
+recipe fusion/deuterium_fuel_rod -> 1 stone
+    null
+recipe fusion/deuterium_fuel_rod -> 64 normal/item_deuterium_cell
+    null
+recipe fusion/deuterium_fuel_rod fast -> -
+    1 cell/item_cell_unstable_hotwater + - -> 2 normal/item_deuterium_cell | - -> - | 21538 EU, 1 ticks, stands
+recipe fusion/deuterium_fuel_rod fast -> 1 normal/item_deuterium_cell
+    1 cell/item_cell_unstable_hotwater + - -> 3 normal/item_deuterium_cell | - -> - | 21538 EU, 1 ticks, stands
+recipe fusion/deuterium_fuel_rod fast -> 1 stone
+    null
+recipe fusion/deuterium_fuel_rod fast -> 64 normal/item_deuterium_cell
+    null
+recipe gametest_can_dead_bush -> -
+    1 cell/item_cell_empty + - -> 2 stick | - -> - | 2010 EU, 201 ticks, stands
+recipe gametest_can_dead_bush -> 1 stick
+    1 cell/item_cell_empty + - -> 3 stick | - -> - | 2010 EU, 201 ticks, stands
+recipe gametest_can_dead_bush -> 1 stone
+    null
+recipe gametest_can_dead_bush -> 64 stick
+    null
+recipe gametest_can_dead_bush fast -> -
+    1 cell/item_cell_empty + - -> 2 stick | - -> - | 8640 EU, 1 ticks, stands
+recipe gametest_can_dead_bush fast -> 1 stick
+    1 cell/item_cell_empty + - -> 3 stick | - -> - | 8640 EU, 1 ticks, stands
+recipe gametest_can_dead_bush fast -> 1 stone
+    null
+recipe gametest_can_dead_bush fast -> 64 stick
+    null

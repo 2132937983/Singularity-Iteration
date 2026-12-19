@@ -78,7 +78,7 @@ import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_st
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_solar_distiller;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_condenser;
 import com.miophas.singularity_iteration.common.block.kugenerator.mio_icif_block_steam_kinetic_generator;
-import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_canner_elc;
+import com.miophas.singularity_iteration.common.machine.canner.CannerBlock;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_miner_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_advanced_miner_elc;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_mining_pipe;
@@ -450,7 +450,7 @@ public class mio_icif_blocks {
     public static final DeferredBlock<StandardMachineBlock> EXTRACTOR_ELC = registerMachine("producer/block_extractor_elc", () -> ProcessingMachines.EXTRACTOR);   // 0.1.11.371: from its definition
     public static final DeferredBlock<StandardMachineBlock> COMPRESSOR_ELC = registerMachine("producer/block_compressor_elc", () -> ProcessingMachines.COMPRESSOR);   // 0.1.11.371: from its definition
     public static final DeferredBlock<StandardMachineBlock> COMPRESSOR_ADVANCED_ELC = registerBlock("producer/block_compressor_advanced_elc", () -> new StandardMachineBlock(ProcessingMachines.ADVANCED_COMPRESSOR, machine(5.0f, 5.0f)));   // 0.1.11.371: from its definition
-    public static final DeferredBlock<mio_icif_block_canner_elc> CANNER_ELC = registerBlock("producer/block_canner_elc", () -> new mio_icif_block_canner_elc(machine(3.0f, 3.0f)));
+    public static final DeferredBlock<CannerBlock> CANNER_ELC = registerBlock("producer/block_canner_elc", () -> new CannerBlock(machine(3.0f, 3.0f)));
     public static final DeferredBlock<mio_icif_block_miner_elc> MINER_ELC = registerBlock("producer/block_miner_elc", () -> new mio_icif_block_miner_elc(machine(3.0f, 3.0f)));
     public static final DeferredBlock<mio_icif_block_advanced_miner_elc> ADVANCED_MINER_ELC = registerBlock("producer/block_advanced_miner_elc", () -> new mio_icif_block_advanced_miner_elc(machine(3.0f, 3.0f)));
     public static final DeferredBlock<mio_icif_block_pump_elc> PUMP_ELC = registerBlock("producer/block_pump_elc", () -> new mio_icif_block_pump_elc(machine(3.0f, 3.0f)));

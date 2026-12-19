@@ -1,7 +1,7 @@
 package com.miophas.singularity_iteration.common.client.integration.jei.category;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_canner_elc;
+import com.miophas.singularity_iteration.common.machine.canner.CannerBlockEntity;
 import com.miophas.singularity_iteration.common.client.integration.RecipeViews;
 import com.miophas.singularity_iteration.common.client.integration.RecipeViews.CellFill;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -15,7 +15,6 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -86,13 +85,13 @@ public class mio_icif_CannerTankCategory implements IRecipeCategory<CellFill> {
 
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, CellFill recipe, IFocusGroup focuses) {
-        int ticks = mio_icif_canner_elc.DEFAULT_WORK_TIME;
+        int ticks = CannerBlockEntity.DEFAULT_WORK_TIME;
         if (toTank) {
             SiJei.arrow(builder, DRAIN_ARROW_X, ROW_Y, ticks);
         } else {
             builder.addRecipePlusSign().setPosition(PLUS_X, ROW_Y + 2);
             SiJei.arrow(builder, FILL_ARROW_X, ROW_Y, ticks);
         }
-        SiJei.line(builder, SiJei.cost(ticks, mio_icif_canner_elc.DEFAULT_ENERGY_PER_TICK), WIDTH, LINES_Y);
+        SiJei.line(builder, SiJei.cost(ticks, CannerBlockEntity.DEFAULT_ENERGY_PER_TICK), WIDTH, LINES_Y);
     }
 }

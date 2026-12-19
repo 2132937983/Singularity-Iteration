@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.machine.canner;
+
+import com.miophas.singularity_iteration.common.item.build.CFSprayerItem;
+import com.miophas.singularity_iteration.common.processing.ProcessStatus;
+import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipe;
+import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
+import com.miophas.singularity_iteration.core.api.fluid.ISeparateFluidPorts;
+import com.miophas.singularity_iteration.core.api.recipe.IRecipeProcessingInfo;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The canner: four modes ({@link CannerMode}), two slots to take from, one to give to, a tank for each side. It looks for the
+ * recipe of its mode, which gives the time and the power, and works while there is a {@link CannerOperation} that fits;
+ * emptying and filling need no recipe and take the machine's own values.
+ */
+@SuppressWarnings("null")
+public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntity implements ISeparateFluidPorts, BlockEntityCapabilities.FluidOwner {
+    public static final int INPUT_SLOT = 0, OUTPUT_SLOT = 1, MATERIAL_SLOT = 2, BATTERY_SLOT = 3, UPGRADE_SLOT_START = 4, SLOT_COUNT = 10;
+    /** The last two slots have no use; they stay so that saved machines keep their items. */
+    private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).output(1).extra(1).battery().upgrade(4).fluidInput(1).fluidOutput(1).build();
+    private static final int[] INPUT_SLOTS = {INPUT_SLOT, MATERIAL_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT}, TOP_SLOTS = {INPUT_SLOT},
+        SIDE_SLOTS = {INPUT_SLOT, OUTPUT_SLOT, MATERIAL_SLOT, BATTERY_SLOT};
+
+    /** The stock operation, as in IC2: 200 ticks at 4 EU/t. */
+    public static final int DEFAULT_WORK_TIME = 200;
+    public static final long DEFAULT_ENERGY_PER_TICK = 4L;
+    public static final long DEFAULT_CAPACITY = 800L, DEFAULT_MAX_RECEIVE = 32L;
+    public static final int FLUID_CAPACITY = 8000;
+
+    private final FluidTank inputTank = tank(), outputTank = tank();
+    private final IFluidHandler tanks = FluidTankGroup.inputOutput(inputTank, outputTank);
+    private final CannerRecipes recipes = new CannerRecipes();
+    private CannerMode mode = CannerMode.CANNING;
+
+    /** The recipe of this tick, its time and its power. */
+    private @Nullable RecipeHolder<?> recipe;
+    private int recipeTicks = DEFAULT_WORK_TIME;
+    private long recipePower = DEFAULT_ENERGY_PER_TICK;
+
+    public CannerBlockEntity(BlockPos pos, BlockState state) {
+        super(pos, state, mio_icif_block_entities.CANNER_ELC_ENTITY_TYPE.get(), DEFAULT_CAPACITY, DEFAULT_MAX_RECEIVE, 0, DEFAULT_WORK_TIME, LAYOUT,
+            DEFAULT_ENERGY_PER_TICK, CableTier.LV);
+    }
+
+    /** The block state waits for the end of the tick, when all tanks and slots have changed. */
+    private FluidTank tank() {
+        return new FluidTank(FLUID_CAPACITY) {
+            @Override
+            protected void onContentsChanged() {
+                setChanged();
+                ContainerToTank.markUnsaved(CannerBlockEntity.this);
+            }
+        };
+    }
+
+    // ------------------------------------------------------------------ slots
+
+    private ItemStack in(int slot) { return itemHandler.getStackInSlot(slot); }
+
+    @Override
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return switch (slot) {
+            case INPUT_SLOT -> CannerRecipes.acceptsInput(level, mode, stack);
+            case MATERIAL_SLOT -> CannerRecipes.acceptsMaterial(level, mode, in(INPUT_SLOT), stack);
+            default -> acceptsCommonSlot(slot, stack);
+        };
+    }
+
+    @Override
+    protected boolean canInsertItem(int slot, ItemStack stack, @Nullable Direction side) { return isItemValidForSlot(slot, stack); }
+
+    @Override
+    protected int[] getSlotsForDirection(Direction side) {
+        return side == Direction.UP ? TOP_SLOTS : side == Direction.DOWN ? OUTPUT_SLOTS : SIDE_SLOTS;
+    }
+
+    @Override
+    protected int[] getInputSlots() { return INPUT_SLOTS; }
+
+    // ------------------------------------------------------------------ work
+
+    private @Nullable RecipeHolder<?> findRecipe() {
+        if (level == null) return null;
+        return switch (mode) {
+            case CANNING -> recipes.canning(level, in(INPUT_SLOT), in(MATERIAL_SLOT));
+            case MIX -> recipes.mixing(level, inputTank.getFluid(), in(MATERIAL_SLOT));
+            case EMPTY_TO_TANK, FILL_FROM_TANK -> null;
+        };
+    }
+
+    /** What the machine would do now, or null when something is missing or has no room. */
+    private @Nullable CannerOperation operation(@Nullable RecipeHolder<?> recipe) {
+        ItemStack container = in(INPUT_SLOT), material = in(MATERIAL_SLOT);
+        CannerOperation next = switch (mode) {
+            case CANNING -> recipe == null ? null : CannerOperation.canning(recipe.value(), recipes.input(container, material), level.registryAccess());
+            case EMPTY_TO_TANK -> CannerOperation.emptying(container);
+            case FILL_FROM_TANK -> CannerOperation.filling(container, inputTank.getFluid());
+            case MIX -> material.getItem() instanceof CFSprayerItem sprayer ? CannerOperation.refilling(sprayer, material, inputTank.getFluid())
+                : recipe != null && recipe.value() instanceof MixRecipe mix ? CannerOperation.mixing(mix, container) : null;
+        };
+        return next != null && next.fits(in(OUTPUT_SLOT), inputTank, outputTank) ? next : null;
+    }
+
+    @Override
+    protected boolean hasValidRecipe() {
+        return mode == CannerMode.EMPTY_TO_TANK || mode == CannerMode.FILL_FROM_TANK || findRecipe() != null;
+    }
+
+    @Override
+    protected boolean canWork() {
+        use(findRecipe());
+        return hasEnoughEnergy() && operation(recipe) != null;
+    }
+
+    /** Takes the time and the power of {@code next}. Another recipe starts from the beginning. */
+    private void use(@Nullable RecipeHolder<?> next) {
+        if (next != recipe) {
+            recipe = next;
+            progress = 0;
+        }
+        IRecipeProcessingInfo info = next != null && next.value() instanceof IRecipeProcessingInfo i ? i : null;
+        recipeTicks = info == null ? DEFAULT_WORK_TIME : Math.max(1, info.getProcessingTime());
+        recipePower = info == null ? DEFAULT_ENERGY_PER_TICK : Math.max(0L, info.getEnergyPerTick());
+        updateProcessingParameters();
+    }
+
+    /** The recipe gives the time, not the base class; overclockers work through the progress of a tick. */
+    @Override
+    protected void updateProcessingParameters() {
+        maxProgress = recipeTicks;
+        progress = Math.min(progress, maxProgress);
+    }
+
+    @Override
+    public long getEffectiveEnergyPerTick() { return upgradeStats.getEnergyPerTick(recipePower); }
+
+    /** 0.1.11.286: past one operation a tick it runs several in the same tick (overclock parallel). */
+    @Override
+    protected boolean parallelCapable() { return true; }
+
+    @Override
+    protected void doWork() {
+        if (!consumeEnergy()) {
+            stopWork();
+            return;
+        }
+        isWorking = true;
+        if (progress < maxProgress) return;
+        if (finish()) {
+            finishWork();
+            isWorking = canWork();
+        } else {   // something changed since the question: start again, or it would pay for nothing at the end
+            progress = 0;
+            stopWork();
+        }
+    }
+
+    private boolean finish() {
+        CannerOperation done = operation(findRecipe());
+        if (done == null || !done.commit(inputTank, outputTank, in(MATERIAL_SLOT))) return false;
+        in(INPUT_SLOT).shrink(done.containers());
+        in(MATERIAL_SLOT).shrink(done.materials());
+        ItemStack output = in(OUTPUT_SLOT);
+        if (output.isEmpty()) {
+            if (!done.made().isEmpty()) itemHandler.setStackInSlot(OUTPUT_SLOT, done.made());
+        } else {
+            output.grow(done.made().getCount());
+        }
+        return true;
+    }
+
+    /**
+     * 0.1.11.116 (processing overhaul M9): why the canner runs or stands (a {@link ProcessStatus} code): a stand with an input
+     * and power is "no recipe" (nothing to can, fill, empty or mix with what is there, or no room).
+     */
+    public int processStatus() {
+        if (level == null) return ProcessStatus.NO_INPUT;
+        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (isWorking) return ProcessStatus.RUNNING;
+        if (in(INPUT_SLOT).isEmpty() && mode != CannerMode.MIX) return ProcessStatus.NO_INPUT;
+        return hasEnoughEnergy() ? ProcessStatus.NO_RECIPE : ProcessStatus.NO_POWER;
+    }
+
+    public static void tick(Level level, BlockPos pos, BlockState state, CannerBlockEntity canner) {
+        if (level.isClientSide()) return;
+        AbstractProcessingMachineBlockEntity.tick(level, pos, state, canner);
+        if (canner.isRemoved()) return;
+        // once, after the work: also right for old saves and for the changes that no tank reports (set, swap, clear)
+        BlockState now = canner.getBlockState(), next = now.setValue(CannerBlock.LIT, canner.isWorking())
+            .setValue(CannerBlock.HAS_FLUID, !canner.inputTank.isEmpty() || !canner.outputTank.isEmpty());
+        if (next != now) level.setBlock(pos, next, Block.UPDATE_CLIENTS);
+    }
+
+    @Override
+    protected void state(StateIO s) {
+        super.state(s);
+        s.tank("InputFluidTank", inputTank);
+        s.tank("OutputFluidTank", outputTank);
+        mode = CannerMode.fromId(s.io("Mode", mode.getId()));
+    }
+
+    // ------------------------------------------------------------------ the buttons of the screen
+
+    public CannerMode getMode() { return mode; }
+
+    public int getModeId() { return mode.getId(); }
+
+    public void setMode(int id) {
+        CannerMode next = CannerMode.fromId(id);
+        if (next == mode) return;
+        mode = next;
+        setChanged();
+    }
+
+    public void nextMode() { setMode(mode.next().getId()); }
+
+    /** Swaps the fluids of the two tanks; not during an operation, as in IC2. */
+    public void swapFluids() {
+        if (level == null || level.isClientSide() || isWorking || progress != 0) return;
+        FluidStack left = inputTank.getFluid();
+        inputTank.setFluid(outputTank.getFluid());
+        outputTank.setFluid(left);
+        setChanged();
+    }
+
+    public void clearFluidTank(boolean input) {
+        FluidTank tank = input ? inputTank : outputTank;
+        if (level == null || level.isClientSide() || tank.isEmpty()) return;
+        // another fluid can come in before the next tick: it starts an operation of its own
+        if (input && (mode == CannerMode.FILL_FROM_TANK || mode == CannerMode.MIX)) forceStopWork();
+        tank.drain(tank.getFluidAmount(), IFluidHandler.FluidAction.EXECUTE);
+    }
+
+    // ------------------------------------------------------------------ fluids
+
+    @Override
+    public FluidTank getInputFluidTank() { return inputTank; }
+
+    @Override
+    public FluidTank getOutputFluidTank() { return outputTank; }
+
+    public FluidStack getInputFluid() { return inputTank.getFluid(); }
+
+    public FluidStack getOutputFluid() { return outputTank.getFluid(); }
+
+    /** The registry number of the fluid for the screen, -1 for none. */
+    public static int fluidId(FluidStack fluid) { return fluid.isEmpty() ? -1 : BuiltInRegistries.FLUID.getId(fluid.getFluid()); }
+
+    @Override
+    public IFluidHandler getFluidHandlerCapability(@Nullable Direction side) { return tanks; }
+}

@@ -71,7 +71,7 @@ import com.miophas.singularity_iteration.common.machine.processing.ExtractorBloc
 import com.miophas.singularity_iteration.common.machine.processing.CompressorBlockEntity;
 import com.miophas.singularity_iteration.common.machine.processing.AdvancedCompressorBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_metal_former_advanced;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_canner_elc;
+import com.miophas.singularity_iteration.common.machine.canner.CannerBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_electrolyzer_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_metal_former;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_redstone_reactor_coolant_injector;
@@ -328,7 +328,7 @@ public class mio_icif_block_entities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_heat_source_fluid>> HEAT_SOURCE_FLUID = type("heat_source_fluid", mio_icif_heat_source_fluid::new, mio_icif_blocks.HEAT_SOURCE_FLUID);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompressorBlockEntity>> COMPRESSOR_ELC_ENTITY_TYPE = type("compressor_elc", CompressorBlockEntity::new, mio_icif_blocks.COMPRESSOR_ELC);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AdvancedCompressorBlockEntity>> COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE = type("compressor_advanced_elc", AdvancedCompressorBlockEntity::new, mio_icif_blocks.COMPRESSOR_ADVANCED_ELC);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_canner_elc>> CANNER_ELC_ENTITY_TYPE = type("canner_elc", mio_icif_canner_elc::new, mio_icif_blocks.CANNER_ELC);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CannerBlockEntity>> CANNER_ELC_ENTITY_TYPE = type("canner_elc", CannerBlockEntity::new, mio_icif_blocks.CANNER_ELC);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MinerBlockEntity>> MINER_ELC_ENTITY_TYPE = type("miner_elc", MinerBlockEntity::new, mio_icif_blocks.MINER_ELC);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AdvancedMinerBlockEntity>> ADVANCED_MINER_ELC_ENTITY_TYPE = type("advanced_miner_elc", AdvancedMinerBlockEntity::new, mio_icif_blocks.ADVANCED_MINER_ELC);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_pump_elc>> PUMP_ELC_ENTITY_TYPE = type("pump_elc", mio_icif_pump_elc::new, mio_icif_blocks.PUMP_ELC);

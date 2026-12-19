@@ -46,6 +46,9 @@ import com.miophas.singularity_iteration.common.menu.producer.CentrifugeElcMenu;
 import com.miophas.singularity_iteration.common.menu.producer.MatterElcMenu;
 import com.miophas.singularity_iteration.common.menu.producer.WasherElcMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.common.machine.canner.CannerBlock;
+import com.miophas.singularity_iteration.common.machine.canner.CannerBlockEntity;
+import com.miophas.singularity_iteration.common.menu.producer.CannerElcMenu;
 import java.util.List;
 
 /**
@@ -148,8 +151,14 @@ public final class StandardMachines {
             + machine.getInputTank().getFluidAmount() * 4 / machine.getInputTank().getCapacity()
             + machine.getOutputTank().getFluidAmount() * 4 / machine.getOutputTank().getCapacity()));
 
+    /** 0.1.11.420: its block class adds the fluid transfer by hand. The comparator gives the fluid in both tanks. */
+    public static final MachineDefinition<CannerBlockEntity> CANNER = MachineDefinition.of(mio_icif_block_entities.CANNER_ELC_ENTITY_TYPE, CannerBlockEntity::tick)
+        .menu("container.mio_icif.canner_elc", CannerElcMenu::new)
+        .states(StandardMachineBlock.LIT, CannerBlock.HAS_FLUID)
+        .comparator(canner -> (canner.getInputFluid().getAmount() + canner.getOutputFluid().getAmount()) * 15 / (2 * CannerBlockEntity.FLUID_CAPACITY));
+
     public static final List<MachineDefinition<?>> ALL = List.of(SORTER, FLUID_DISTRIBUTOR, WEIGHTED_FLUID_DISTRIBUTOR,
         FLUID_REGULATOR, BATCH_CRAFTER, ITEM_BUFFER, RECYCLER, INDUCTION_FURNACE, BLAST_FURNACE, NEUTRON_POLYMERIZER, CENTRIFUGE,
         ORE_WASHER, BLOCK_CUTTER, LATHE, MATTER_GENERATOR, WIRELESS_NODE, MAGNETIZER, TESLA_COIL, CROP_MATRON, ELECTROLYZER, CHECKER,
-        STEAM_BLAST_FURNACE, ADVANCED_BLAST_FURNACE, FERMENTER, OIL_REFINERY);
+        STEAM_BLAST_FURNACE, ADVANCED_BLAST_FURNACE, FERMENTER, OIL_REFINERY, CANNER);
 }

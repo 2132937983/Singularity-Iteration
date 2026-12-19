@@ -2709,6 +2709,54 @@
       working: "1"
     }
   },
+  "producer/block_canner_elc": {
+    buttons: {
+      b0: "true {Mode:2}",
+      b1: "true {}",
+      b2: "true {InputFluidTank:{}}",
+      b3: "true {OutputFluidTank:{}}"
+    },
+    moves: {
+      own: "{0=4, 2=15, 3=65, 4=9}",
+      potato: "2",
+      redstone: "3"
+    },
+    slots: [
+      "80,54 machine 0 takes  +4",
+      "126,55 machine 1 takes nothing",
+      "80,20 machine 2 takes potato +16",
+      "11,74 machine 3 takes redstone +65",
+      "-21,8 machine 4 takes  +9",
+      "-21,26 machine 5 takes  +9",
+      "-21,44 machine 6 takes  +9",
+      "-21,62 machine 7 takes  +9",
+      "8,160 player 9",
+      "8,178 player 18",
+      "8,196 player 27",
+      "8,218 player 0"
+    ],
+    type: "mio_icif:canner_elc_menu",
+    values: {
+      dockedUpgradeSlots: "4",
+      energy: "3",
+      energyPermille: "4",
+      hasUpgradeHint: "1",
+      inputFluidAmount: "123",
+      inputFluidCapacity: "8000",
+      maxEnergy: "800",
+      maxProgress: "200",
+      mode: "1",
+      outputFluidAmount: "123",
+      outputFluidCapacity: "8000",
+      overclockInfo: "null",
+      parallelLastTick: "0",
+      parallelPerSecond: "0",
+      power: "4",
+      progress: "1",
+      status: "0",
+      working: "1"
+    }
+  },
   "producer/block_centrifuge_elc": {
     moves: {
       cobblestone: "0",

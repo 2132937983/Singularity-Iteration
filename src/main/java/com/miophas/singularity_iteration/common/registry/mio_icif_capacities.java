@@ -109,7 +109,6 @@ public class mio_icif_capacities {
         // A live port: cached capability users must observe the actual buffer, not a detached heat snapshot which can become
         // stale or be drawn twice.
         special(event, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, mio_icif_block_entities.HEAT_SOURCE_FLUID, (be, side) -> be.getHeatStorageCapability(side));
-        special(event, Capabilities.FluidHandler.BLOCK, mio_icif_block_entities.CANNER_ELC_ENTITY_TYPE, (be, side) -> be.getCombinedFluidHandler());
         special(event, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, mio_icif_block_entities.INDUCTION_ELC_ENTITY_TYPE,
             (be, side) -> MioIcifAPI.instance().getCapabilities().adaptHeatStorage(be.getHeatStorageCapability(side)));
         special(event, Capabilities.ItemHandler.BLOCK, mio_icif_block_entities.LARGE_FABRICATOR_SCRAP, (be, side) -> be.getItemHandler());

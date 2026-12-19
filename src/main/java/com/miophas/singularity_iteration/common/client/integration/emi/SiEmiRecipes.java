@@ -6,7 +6,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversions;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.mio_icif_lathe;
-import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_canner_elc;
+import com.miophas.singularity_iteration.common.machine.canner.CannerBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_fermenter_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_oil_refinery_elc;
 import com.miophas.singularity_iteration.common.client.integration.RecipeViews;
@@ -230,10 +230,10 @@ public final class SiEmiRecipes {
         EmiStack fluid = SiEmi.fluid(fill.fluid());
         EmiStack empty = EmiStack.of(fill.empty());
         EmiStack filled = EmiStack.of(fill.filled());
-        int ticks = mio_icif_canner_elc.DEFAULT_WORK_TIME;
+        int ticks = CannerBlockEntity.DEFAULT_WORK_TIME;
         ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(fill.fluid().getFluid());
         String path = (toTank ? "empty_to_tank/" : "fill_from_tank/") + fluidId.getNamespace() + "/" + fluidId.getPath();
-        Component cost = RecipeViews.cost(ticks, mio_icif_canner_elc.DEFAULT_ENERGY_PER_TICK);
+        Component cost = RecipeViews.cost(ticks, CannerBlockEntity.DEFAULT_ENERGY_PER_TICK);
         // plain fluid slots: the cell is already a visible ingredient here (see the JEI page)
         if (toTank) return new SiEmiRecipe(EMPTY_TO_TANK, id(Singularity_Iteration.MOD_ID, path), WIDTH, 41,
             List.of(filled), List.of(fluid, empty), (w, r) -> {

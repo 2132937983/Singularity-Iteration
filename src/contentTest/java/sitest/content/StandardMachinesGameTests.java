@@ -40,7 +40,8 @@ public final class StandardMachinesGameTests {
     private static final Map<MachineDefinition<?>, Set<String>> STATES = Map.of(
         StandardMachines.MAGNETIZER, Set.of("facing", "active"), StandardMachines.TESLA_COIL, Set.of("facing", "active"),
         StandardMachines.CROP_MATRON, Set.of("facing", "working"),
-        StandardMachines.ELECTROLYZER, Set.of("facing", "charging", "discharging"), StandardMachines.CHECKER, Set.of("facing"));
+        StandardMachines.ELECTROLYZER, Set.of("facing", "charging", "discharging"), StandardMachines.CHECKER, Set.of("facing"),
+        StandardMachines.CANNER, Set.of("facing", "lit", "has_fluid"));
     private static final Set<MachineDefinition<?>> NO_MENU = Set.of(StandardMachines.WIRELESS_NODE, StandardMachines.CHECKER);
 
     private static Block block(MachineDefinition<?> d) {
@@ -49,7 +50,7 @@ public final class StandardMachinesGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void rolledOutBlocksKeepTheirStates(GameTestHelper h) {
-        h.assertTrue(StandardMachines.ALL.size() == 25, "25 machines, got " + StandardMachines.ALL.size());
+        h.assertTrue(StandardMachines.ALL.size() == 26, "26 machines, got " + StandardMachines.ALL.size());
         List<String> wrong = new ArrayList<>();
         for (MachineDefinition<?> d : StandardMachines.ALL) {
             Block b = block(d);
@@ -107,6 +108,8 @@ public final class StandardMachinesGameTests {
             StandardMachines.CENTRIFUGE, 0, StandardMachines.ORE_WASHER, 0, StandardMachines.MATTER_GENERATOR, 0,
             StandardMachines.BATCH_CRAFTER, 0, StandardMachines.ITEM_BUFFER, 0, StandardMachines.ELECTROLYZER, 0,
             StandardMachines.FERMENTER, 0, StandardMachines.OIL_REFINERY, 0);
+        empty = new java.util.HashMap<>(empty);
+        empty.put(StandardMachines.CANNER, 0);   // Map.of ends at ten
         List<String> wrong = new ArrayList<>();
         int x = 0;
         for (MachineDefinition<?> d : StandardMachines.ALL) {

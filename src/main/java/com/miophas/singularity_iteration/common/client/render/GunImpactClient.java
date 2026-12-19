@@ -178,10 +178,13 @@ public final class GunImpactClient {
         }
     }
 
+    private static ClientLevel seen;
+
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) { STOPS.clear(); BURSTS.clear(); SCORCHES.clear(); return; }
+        if (level != seen) { seen = level; STOPS.clear(); BURSTS.clear(); SCORCHES.clear(); }   // 0.1.11.412: also on a change of dimension
+        if (level == null) return;
         long time = level.getGameTime();
         for (Burst b : BURSTS) if (b.hold > 0 && time - (long) b.start == b.hold) release(level, b.hit, b.normal);
         BURSTS.removeIf(b -> time - b.start > b.hold + 20);

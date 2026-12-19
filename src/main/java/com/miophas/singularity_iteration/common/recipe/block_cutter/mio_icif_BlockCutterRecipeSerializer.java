@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.block_cutter;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -26,7 +27,7 @@ public class mio_icif_BlockCutterRecipeSerializer implements RecipeSerializer<mi
             ItemStack.CODEC.fieldOf("result").forGetter(mio_icif_BlockCutterRecipe::getResult),
             // 0.1.11.115: absent is -1 (the block cutter then runs its own 900 t at 48 EU/t)
             Codec.INT.optionalFieldOf("processingtime", -1).forGetter(mio_icif_BlockCutterRecipe::getProcessingTimeRaw),
-            Codec.INT.optionalFieldOf("energypertick", -1).forGetter(mio_icif_BlockCutterRecipe::getEnergyPerTickRaw),
+            EnergyPerTickField.lower(-1).forGetter(mio_icif_BlockCutterRecipe::getEnergyPerTickRaw),
             Codec.INT.optionalFieldOf("count", DEFAULT_INGREDIENT_COUNT).forGetter(mio_icif_BlockCutterRecipe::getIngredientCount),
             Codec.INT.optionalFieldOf("hardness", DEFAULT_HARDNESS).forGetter(mio_icif_BlockCutterRecipe::getHardness),
             Codec.BOOL.optionalFieldOf("wood", false).forGetter(mio_icif_BlockCutterRecipe::isWood)

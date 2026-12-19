@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.machine;
 
+import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.machine.ClientRunState;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -302,7 +303,7 @@ public final class MachineSoundManager {
 
         for (Iterator<Map.Entry<BlockPos, MachineLoopSound>> it = PLAYING.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
-            if (!wanted.contains(e.getKey()) || e.getValue().isStopped()) {
+            if (!wanted.contains(e.getKey()) || !LoopSounds.playing(e.getValue())) {
                 e.getValue().fadeOut();
                 it.remove();
             }

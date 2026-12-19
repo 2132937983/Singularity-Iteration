@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.generic;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.miophas.singularity_iteration.core.prefab.recipe.AbstractSingleInputRecipe;
 
 import com.mojang.serialization.Codec;
@@ -49,7 +50,7 @@ public class GenericSingleInputRecipeSerializer implements RecipeSerializer<Abst
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(r -> r.getIngredient()),
                 ItemStack.CODEC.fieldOf("result").forGetter(r -> r.getResult()),
                 Codec.INT.optionalFieldOf("processingtime", 200).forGetter(r -> r.getProcessingTime()),
-                Codec.INT.optionalFieldOf("energyPerTick", 10).forGetter(r -> r.getEnergyPerTick()),
+                EnergyPerTickField.camel(10).forGetter(r -> r.getEnergyPerTick()),
                 Codec.FLOAT.optionalFieldOf(extraField, extraDefault).forGetter(extra)
             ).apply(instance, factory::create)
         );

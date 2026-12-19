@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.compressor;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -32,7 +33,7 @@ public static final MapCodec<mio_icif_CompressorRecipe> CODEC = RecordCodecBuild
             ItemStack.CODEC.fieldOf("result").forGetter(mio_icif_CompressorRecipe::getResult),
             // 0.1.11.112: absent is -1 (the compressor then runs its stock 300 t at 2 EU/t)
             Codec.INT.optionalFieldOf("processingtime", -1).forGetter(mio_icif_CompressorRecipe::getProcessingTimeRaw),
-            Codec.INT.optionalFieldOf("energypertick", -1).forGetter(mio_icif_CompressorRecipe::getEnergyPerTickRaw),
+            EnergyPerTickField.lower(-1).forGetter(mio_icif_CompressorRecipe::getEnergyPerTickRaw),
             Codec.INT.optionalFieldOf("count", DEFAULT_INGREDIENT_COUNT).forGetter(mio_icif_CompressorRecipe::getIngredientCount)
         ).apply(instance, mio_icif_CompressorRecipe::new)
     );

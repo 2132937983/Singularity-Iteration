@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.flight;
 
+import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.flight.JetpackThrustSync;
@@ -165,7 +166,12 @@ public final class JetpackSoundClient {
                 if (thrust != null) throttle = thrust.throttle();
             }
             Track track = TRACKS.computeIfAbsent(e.getKey(), k -> new Track());
-            boolean wasSilent = track.loop == null || track.loop.isStopped();
+            // 0.1.11.412: a loop that the sound engine dropped in flight starts again, without an ignition cue
+            if (track.loop != null && !track.loop.fading && !track.loop.isStopped() && !LoopSounds.playing(track.loop)) {
+                track.loop = new ThrusterLoop(profile, entity, entity == mc.player);
+                mc.getSoundManager().play(track.loop);
+            }
+            boolean wasSilent = track.loop == null || track.loop.isStopped() || track.loop.fading && !LoopSounds.playing(track.loop);
             if (track.loop != null && !track.loop.isStopped() && track.loop.profile != profile) {
                 track.loop.fadeOut();        // the flier changed jetpacks in flight
                 track.loop = null;
@@ -204,7 +210,7 @@ public final class JetpackSoundClient {
             } else if (loop != null && !loop.fading && !loop.isStopped()) {
                 loop.idle();                 // short gap: dip toward the idle level, keep playing
             }
-            if ((loop == null || loop.isStopped()) && now - track.lastThrust > 200) it.remove();
+            if (!LoopSounds.playing(loop) && now - track.lastThrust > 200) it.remove();
         }
     }
 

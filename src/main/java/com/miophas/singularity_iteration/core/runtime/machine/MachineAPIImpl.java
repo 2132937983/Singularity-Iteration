@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.runtime.machine;
 
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import com.miophas.singularity_iteration.core.api.machine.IEnergyBlock;
 import com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock;
@@ -23,7 +24,6 @@ import com.miophas.singularity_iteration.core.runtime.machine.MachineInfoImpl;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.reactor.IReactorController;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -32,7 +32,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import com.miophas.singularity_iteration.core.api.energy.tile.IEnergyConductor;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -327,12 +326,15 @@ public class MachineAPIImpl implements IMachineAPI {
         if (be instanceof IProducerBlock producer) {
             IItemHandler handler = producer.getItemHandler();
             if (slot >= 0 && slot < handler.getSlots()) {
-                ItemStack existing = handler.getStackInSlot(slot);
-                if (!existing.isEmpty()) {
-                    handler.extractItem(slot, existing.getCount(), false);
-                }
+                // 0.1.11.412: nothing is taken out before the slot is known to accept the new stack (the old one was lost)
+                if (!stack.isEmpty() && !handler.isItemValid(slot, stack)) return false;
+                int count = handler.getStackInSlot(slot).getCount();
+                if (count > 0 && handler.extractItem(slot, count, true).getCount() != count) return false;
+                ItemStack old = handler.extractItem(slot, count, false);
                 ItemStack remainder = handler.insertItem(slot, stack, false);
-                return remainder.isEmpty() || remainder.getCount() < stack.getCount();
+                if (remainder.isEmpty() || remainder.getCount() < stack.getCount()) return true;
+                handler.insertItem(slot, old, false);
+                return false;
             }
         }
         return false;
@@ -434,8 +436,10 @@ public class MachineAPIImpl implements IMachineAPI {
         if (world.isClientSide || mode < 0 || mode >= 8) return false;
         BlockEntity be = world.getBlockEntity(pos);
         if (be instanceof IProducerBlock producer) {
-            producer.setRedstoneMode(IMachineAPI.RedstoneMode.fromId(mode));
-            return true;
+            // 0.1.11.412: the machines of the mod have no such setting (an upgrade inverts their signal); it returned true
+            IMachineAPI.RedstoneMode wanted = IMachineAPI.RedstoneMode.fromId(mode);
+            producer.setRedstoneMode(wanted);
+            return producer.getRedstoneMode() == wanted;
         }
         if (be instanceof IEnergyContainerBlock container) {
             container.setRedstoneMode((byte) mode);
@@ -626,11 +630,7 @@ public class MachineAPIImpl implements IMachineAPI {
     @Override
     public boolean isWorking(Level world, BlockPos pos) {
         if (world.isClientSide) return false;
-        BlockEntity be = world.getBlockEntity(pos);
-        if (be instanceof IProducerBlock producer) {
-            return producer.isWorking();
-        }
-        return false;
+        return MachineInfoImpl.working(world.getBlockEntity(pos));
     }
 
     @Override
@@ -732,6 +732,7 @@ public class MachineAPIImpl implements IMachineAPI {
         // Check for a redstone signal.
         boolean hasSignal = world.hasNeighborSignal(pos);
         BlockEntity be = world.getBlockEntity(pos);
+        if (be instanceof AbstractProcessingMachineBlockEntity machine) return machine.redstoneAllowsWork();   // 0.1.11.412: always true before
         if (be instanceof IProducerBlock) {
             // Use the redstone mode to find if work is allowed.
             RedstoneMode mode = getRedstoneModeEnum(world, pos);

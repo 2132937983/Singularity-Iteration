@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.integration.gt;
 
+import net.neoforged.fml.ModList;
+import java.lang.reflect.InvocationTargetException;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
@@ -63,7 +65,10 @@ public class GTCompat {
             Singularity_Iteration.LOGGER.info("[GTCompat] GregTech Modern compatibility layer initialized successfully");
         } catch (Exception e) {
             isGTLoaded = false;
-            Singularity_Iteration.LOGGER.info("[GTCompat] GregTech Modern not loaded, compatibility layer disabled: {}", e.getMessage());
+            // 0.1.11.412: an installed mod with another API looked as if it was not there
+            if (ModList.get() != null && ModList.get().isLoaded("gtceu"))
+                Singularity_Iteration.LOGGER.error("[GTCompat] GregTech Modern is installed, but its energy API is not the known one; no EU goes to or from its machines", e);
+            else Singularity_Iteration.LOGGER.info("[GTCompat] GregTech Modern not loaded, compatibility layer disabled: {}", e.getMessage());
         }
     }
 
@@ -111,6 +116,8 @@ public class GTCompat {
 
         try {
             return (long) acceptEnergyFromNetworkMethod.invoke(gtContainer, side, voltage, amperage);
+        } catch (InvocationTargetException e) {
+            throw new IllegalStateException("GT energy insert failed; transfer outcome is unknown", e.getCause());   // as for MI
         } catch (Exception e) {
             Singularity_Iteration.LOGGER.error("[GTCompat] Failed to accept energy from network: {}", e.getMessage());
             return 0;

@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.core.runtime.machine;
 
+import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
+import com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock;
+import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import com.miophas.singularity_iteration.core.api.machine.IEnergyBlock;
 import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
 import com.miophas.singularity_iteration.core.api.machine.IMachineConfigurable;
@@ -189,10 +192,18 @@ public class MachineInfoImpl implements IMachineInfo {
 
     @Override
     public boolean isWorking() {
-        if (energyBlock instanceof IProducerBlock producer) {
-            return producer.isWorking();
-        }
-        return false;
+        return working(energyBlock);
+    }
+
+    /** True when the machine works or the generator generates now. 0.1.11.412: a generator was never "working". */
+    static boolean working(@Nullable Object block) {
+        return switch (block) {
+            case IProducerBlock producer -> producer.isWorking();
+            case IGeneratorBlock generator -> generator.isGenerating();
+            case IHeatGeneratorBlock generator -> generator.isGenerating();
+            case IKineticGeneratorBlock generator -> generator.isGenerating();
+            case null, default -> false;
+        };
     }
 
     @Override

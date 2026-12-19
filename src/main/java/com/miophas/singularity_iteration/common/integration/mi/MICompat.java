@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.integration.mi;
 
+import net.neoforged.fml.ModList;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
@@ -75,7 +76,9 @@ public class MICompat {
         } catch (Exception e) {
             // MI is not loaded. This is a normal condition.
             isMILoaded = false;
-            Singularity_Iteration.LOGGER.info("[MICompat] MI not loaded, compatibility layer disabled: {}", e.getMessage());
+            if (ModList.get() != null && ModList.get().isLoaded("modern_industrialization"))   // 0.1.11.412: said "not loaded" before
+                Singularity_Iteration.LOGGER.error("[MICompat] MI is installed, but its energy API is not the known one; no EU goes to or from its machines", e);
+            else Singularity_Iteration.LOGGER.info("[MICompat] MI not loaded, compatibility layer disabled: {}", e.getMessage());
         }
     }
     

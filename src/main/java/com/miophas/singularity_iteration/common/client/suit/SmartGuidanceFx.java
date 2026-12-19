@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
@@ -154,7 +155,7 @@ public final class SmartGuidanceFx {
 
     @SubscribeEvent
     static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (!IrisCompat.isFxStage(event)) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         float k = strength();

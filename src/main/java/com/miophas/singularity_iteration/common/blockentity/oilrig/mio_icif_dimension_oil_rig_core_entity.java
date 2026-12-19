@@ -81,7 +81,7 @@ public class mio_icif_dimension_oil_rig_core_entity extends MultiblockEnergyCore
         }
 
         blockEntity.tickCounter++;
-        if (blockEntity.tickCounter % 30 == 0) {
+        if (blockEntity.tickCounter % 25 == 0) {
             blockEntity.checkStructureComplete(level, pos);
         }
 

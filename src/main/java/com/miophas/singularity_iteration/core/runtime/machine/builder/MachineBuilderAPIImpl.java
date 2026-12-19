@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.runtime.machine.builder;
 
+import java.util.Set;
 import com.miophas.singularity_iteration.core.api.machine.builder.IElectricMachineBuilder;
 import com.miophas.singularity_iteration.core.api.machine.builder.IEnergyContainerBuilder;
 import com.miophas.singularity_iteration.core.api.machine.builder.IGeneratorBuilder;
@@ -35,6 +36,14 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MachineBuilderAPIImpl.class);
+
+    /** The builder settings that were used and that no machine reads, so each is named once. */
+    private static final Set<String> NO_EFFECT = ConcurrentHashMap.newKeySet();
+
+    /** 0.1.11.412: these settings were kept and never read, without a word. The block entity of the add-on has to do it. */
+    private static void noEffect(String setting) {
+        if (NO_EFFECT.add(setting)) LOGGER.warn("{} has no effect: nothing reads it. Do it in your own block entity.", setting);
+    }
     private final Map<String, Map<String, IMachineDefinition>> registeredMachines = new ConcurrentHashMap<>();
 
     private static final Map<String, String> customMachineTypeRegistry = new ConcurrentHashMap<>();
@@ -948,25 +957,13 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
         private long energyCapacity = 10000;
         private long maxExtract = 32;
         private ICableTier cableTier = IEnergyConductor.LV_TIER;
-        private GeneratorType generatorType = GeneratorType.THERMAL;
-        private boolean requiresSky = false;
-        private boolean dayOnly = false;
-        private boolean nightOnly = false;
-        private boolean weatherDependent = false;
-        private boolean requiresFuel = true;
         private boolean requiresFluidFuel = false;
-        private boolean requiresRotor = false;
-        private double baseEfficiency = 100.0;
-        private boolean heightEfficiency = false;
-        private boolean biomeEfficiency = false;
 
-        private int fuelSlots = 1;
+        private boolean energyCapacitySet, maxExtractSet;   // set by hand: setCableTier leaves them
         private boolean hasBatterySlot = false;
         private int fluidTanks = 0;
         private int tankCapacity = 0;
 
-        private boolean energyCapacitySet = false;
-        private boolean maxExtractSet = false;
 
         private GenerationCallback onGenerationStart;
         private GenerationCallback onGenerate;
@@ -1074,39 +1071,37 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (type == null) {
                 throw new IllegalArgumentException("type cannot be null");
             }
-            this.generatorType = type;
+            noEffect("IGeneratorBuilder.setGeneratorType");
             return this;
         }
 
         @Override
         public IGeneratorBuilder setRequiresSky(boolean requiresSky) {
-            this.requiresSky = requiresSky;
+            noEffect("IGeneratorBuilder.setRequiresSky");
             return this;
         }
 
         @Override
         public IGeneratorBuilder setDayOnly(boolean dayOnly) {
-            this.dayOnly = dayOnly;
-            this.nightOnly = false;
+            noEffect("IGeneratorBuilder.setDayOnly");
             return this;
         }
 
         @Override
         public IGeneratorBuilder setNightOnly(boolean nightOnly) {
-            this.nightOnly = nightOnly;
-            this.dayOnly = false;
+            noEffect("IGeneratorBuilder.setNightOnly");
             return this;
         }
 
         @Override
         public IGeneratorBuilder setWeatherDependent(boolean weatherDependent) {
-            this.weatherDependent = weatherDependent;
+            noEffect("IGeneratorBuilder.setWeatherDependent");
             return this;
         }
 
         @Override
         public IGeneratorBuilder setRequiresFuel(boolean requiresFuel) {
-            this.requiresFuel = requiresFuel;
+            noEffect("IGeneratorBuilder.setRequiresFuel");
             return this;
         }
 
@@ -1118,7 +1113,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
 
         @Override
         public IGeneratorBuilder setRequiresRotor(boolean requiresRotor) {
-            this.requiresRotor = requiresRotor;
+            noEffect("IGeneratorBuilder.setRequiresRotor");
             return this;
         }
 
@@ -1127,7 +1122,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (index < 0) {
                 throw new IllegalArgumentException("slot index cannot be negative");
             }
-            this.fuelSlots = Math.max(this.fuelSlots, index + 1);
+            noEffect("IGeneratorBuilder.addFuelSlot");
             return this;
         }
 
@@ -1152,19 +1147,19 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (efficiency <= 0 || efficiency > 100) {
                 throw new IllegalArgumentException("efficiency must be between 0 and 100");
             }
-            this.baseEfficiency = efficiency;
+            noEffect("IGeneratorBuilder.setBaseEfficiency");
             return this;
         }
 
         @Override
         public IGeneratorBuilder setHeightEfficiency(boolean heightEfficiency) {
-            this.heightEfficiency = heightEfficiency;
+            noEffect("IGeneratorBuilder.setHeightEfficiency");
             return this;
         }
 
         @Override
         public IGeneratorBuilder setBiomeEfficiency(boolean biomeEfficiency) {
-            this.biomeEfficiency = biomeEfficiency;
+            noEffect("IGeneratorBuilder.setBiomeEfficiency");
             return this;
         }
 
@@ -1264,18 +1259,11 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
                 .requiresCorrectToolForDrops();
 
         private long heatCapacity = 10000;
-        private long heatOutput = 10;
-        private long heatTransferRate = 10;
-        private long heatInputRate = 10;
         private long operatingTemperature = 100;
         private long maxTemperature = 1000;
-        private boolean requiresFuel = true;
-        private boolean requiresCooling = false;
-        private String coolantType = "water";
 
         private int inputSlots = 1;
         private int outputSlots = 1;
-        private int fuelSlots = 1;
         private int fluidTanks = 0;
         private int tankCapacity = 0;
 
@@ -1337,7 +1325,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (heatOutput <= 0) {
                 throw new IllegalArgumentException("heatOutput must be positive");
             }
-            this.heatOutput = heatOutput;
+            noEffect("IHeatMachineBuilder.setHeatOutput");
             return this;
         }
 
@@ -1346,7 +1334,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (transferRate <= 0) {
                 throw new IllegalArgumentException("transferRate must be positive");
             }
-            this.heatTransferRate = transferRate;
+            noEffect("IHeatMachineBuilder.setHeatTransferRate");
             return this;
         }
 
@@ -1355,7 +1343,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (inputRate <= 0) {
                 throw new IllegalArgumentException("inputRate must be positive");
             }
-            this.heatInputRate = inputRate;
+            noEffect("IHeatMachineBuilder.setHeatInputRate");
             return this;
         }
 
@@ -1379,13 +1367,13 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
 
         @Override
         public IHeatMachineBuilder setRequiresFuel(boolean requiresFuel) {
-            this.requiresFuel = requiresFuel;
+            noEffect("IHeatMachineBuilder.setRequiresFuel");
             return this;
         }
 
         @Override
         public IHeatMachineBuilder setRequiresCooling(boolean requiresCooling) {
-            this.requiresCooling = requiresCooling;
+            noEffect("IHeatMachineBuilder.setRequiresCooling");
             return this;
         }
 
@@ -1394,7 +1382,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (fluidId == null || fluidId.isEmpty()) {
                 throw new IllegalArgumentException("fluidId cannot be null or empty");
             }
-            this.coolantType = fluidId;
+            noEffect("IHeatMachineBuilder.setCoolantType");
             return this;
         }
 
@@ -1421,7 +1409,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (index < 0) {
                 throw new IllegalArgumentException("slot index cannot be negative");
             }
-            this.fuelSlots = Math.max(this.fuelSlots, index + 1);
+            noEffect("IHeatMachineBuilder.addFuelSlot");
             return this;
         }
 
@@ -1526,14 +1514,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
                 .requiresCorrectToolForDrops();
 
         private long kineticCapacity = 10000;
-        private long kineticOutput = 10;
-        private long kineticTransferRate = 10;
-        private long kineticInputRate = 10;
-        private boolean requiresRotor = false;
-        private RotorType rotorType = RotorType.WIND;
-        private int rotorWearRate = 1;
 
-        private int rotorSlots = 0;
         private boolean hasBatterySlot = false;
         private int inputSlots = 0;
         private int outputSlots = 0;
@@ -1596,7 +1577,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (kineticOutput <= 0) {
                 throw new IllegalArgumentException("kineticOutput must be positive");
             }
-            this.kineticOutput = kineticOutput;
+            noEffect("IKineticMachineBuilder.setKineticOutput");
             return this;
         }
 
@@ -1605,7 +1586,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (transferRate <= 0) {
                 throw new IllegalArgumentException("transferRate must be positive");
             }
-            this.kineticTransferRate = transferRate;
+            noEffect("IKineticMachineBuilder.setKineticTransferRate");
             return this;
         }
 
@@ -1614,13 +1595,13 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (inputRate <= 0) {
                 throw new IllegalArgumentException("inputRate must be positive");
             }
-            this.kineticInputRate = inputRate;
+            noEffect("IKineticMachineBuilder.setKineticInputRate");
             return this;
         }
 
         @Override
         public IKineticMachineBuilder setRequiresRotor(boolean requiresRotor) {
-            this.requiresRotor = requiresRotor;
+            noEffect("IKineticMachineBuilder.setRequiresRotor");
             return this;
         }
 
@@ -1629,7 +1610,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (rotorType == null) {
                 throw new IllegalArgumentException("rotorType cannot be null");
             }
-            this.rotorType = rotorType;
+            noEffect("IKineticMachineBuilder.setRotorType");
             return this;
         }
 
@@ -1638,7 +1619,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (wearRate < 0) {
                 throw new IllegalArgumentException("wearRate cannot be negative");
             }
-            this.rotorWearRate = wearRate;
+            noEffect("IKineticMachineBuilder.setRotorWearRate");
             return this;
         }
 
@@ -1647,8 +1628,7 @@ public class MachineBuilderAPIImpl implements IMachineBuilderAPI {
             if (index < 0) {
                 throw new IllegalArgumentException("slot index cannot be negative");
             }
-            this.requiresRotor = true;
-            this.rotorSlots = Math.max(this.rotorSlots, index + 1);
+            noEffect("IKineticMachineBuilder.addRotorSlot");
             return this;
         }
 

@@ -313,9 +313,9 @@ public final class CaptureDirector {
 
     private CaptureDirector() {}
 
-    private static void client(int delay, Runnable r) { STEPS.add(new Step(delay, r)); }
+    static void client(int delay, Runnable r) { STEPS.add(new Step(delay, r)); }
 
-    private static void server(int delay, Consumer<ServerPlayer> r) {
+    static void server(int delay, Consumer<ServerPlayer> r) {
         STEPS.add(new Step(delay, () -> {
             Minecraft mc = Minecraft.getInstance();
             var server = mc.getSingleplayerServer();
@@ -7036,6 +7036,10 @@ public final class CaptureDirector {
             new File(OUT).mkdirs();
             sceneTextureSweep();
         }
+    }
+
+    static {
+        if (OUT != null && "loop_sounds".equals(System.getProperty("si.capture.scene"))) LoopSoundScene.run();
     }
 
     /** Scene "resin" (-Dsi.capture.scene=resin), 0.1.11.26: the resin collector in its four facings, close, and as an item. */

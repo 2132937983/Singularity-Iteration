@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.metal_former.cutting;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -22,7 +23,7 @@ public class mio_icif_CuttingRecipeSerializer implements RecipeSerializer<mio_ic
             Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(mio_icif_CuttingRecipe::getIngredient),
             ItemStack.CODEC.fieldOf("result").forGetter(mio_icif_CuttingRecipe::getResult),
             Codec.INT.optionalFieldOf("processingtime", DEFAULT_PROCESSING_TIME).forGetter(mio_icif_CuttingRecipe::getProcessingTime),
-            Codec.INT.optionalFieldOf("energypertick", DEFAULT_ENERGY_PER_TICK).forGetter(mio_icif_CuttingRecipe::getEnergyPerTick),
+            EnergyPerTickField.lower(DEFAULT_ENERGY_PER_TICK).forGetter(mio_icif_CuttingRecipe::getEnergyPerTick),
             Codec.INT.optionalFieldOf("count", DEFAULT_INGREDIENT_COUNT).forGetter(mio_icif_CuttingRecipe::getIngredientCount)
         ).apply(instance, mio_icif_CuttingRecipe::new)
     );

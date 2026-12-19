@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import org.jetbrains.annotations.ApiStatus;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.ISlotValidator;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
@@ -1265,6 +1266,10 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     public int getUpgradeSlotCount() {
         return slotLayout.getCount(SlotType.UPGRADE);
     }
+
+    /** For the machine API: what {@link #canWorkRedstone()} says now. */
+    @ApiStatus.Internal
+    public final boolean redstoneAllowsWork() { return canWorkRedstone(); }
 
     /**
      * Checks if the machine can work under redstone control.

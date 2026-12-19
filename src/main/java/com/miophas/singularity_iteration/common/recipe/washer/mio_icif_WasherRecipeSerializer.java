@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.washer;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -43,7 +44,7 @@ public static final MapCodec<mio_icif_WasherRecipe> CODEC = RecordCodecBuilder.m
             // Other parameters
             // 0.1.11.117: absent is -1 (the washer then runs its stock 400 t at 16 EU/t)
             Codec.INT.optionalFieldOf("processingtime", -1).forGetter(mio_icif_WasherRecipe::getProcessingTimeRaw),
-            Codec.INT.optionalFieldOf("energypertick", -1).forGetter(mio_icif_WasherRecipe::getEnergyPerTickRaw),
+            EnergyPerTickField.lower(-1).forGetter(mio_icif_WasherRecipe::getEnergyPerTickRaw),
             Codec.INT.optionalFieldOf("wateramount", DEFAULT_WATER_AMOUNT).forGetter(mio_icif_WasherRecipe::getWaterAmount)
         ).apply(instance, mio_icif_WasherRecipe::new)
     );

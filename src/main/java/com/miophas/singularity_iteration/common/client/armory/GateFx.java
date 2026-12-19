@@ -16,7 +16,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -206,7 +205,7 @@ public final class GateFx {
         @Override public VertexConsumer setNormal(float x, float y, float z) { d.setNormal(x, y, z); return this; }
     }
 
-    static void clear() {
+    public static void clear() {
         GATES.clear();
     }
 

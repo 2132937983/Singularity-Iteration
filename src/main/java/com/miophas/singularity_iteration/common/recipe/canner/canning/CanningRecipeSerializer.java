@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.canner.canning;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -25,7 +26,7 @@ public class CanningRecipeSerializer implements RecipeSerializer<CanningRecipe> 
             Ingredient.CODEC_NONEMPTY.fieldOf("food").forGetter(CanningRecipe::getFoodIngredient),
             ItemStack.CODEC.fieldOf("result").forGetter(CanningRecipe::getResult),
             Codec.INT.optionalFieldOf("processingtime", DEFAULT_PROCESSING_TIME).forGetter(CanningRecipe::getProcessingTime),
-            Codec.INT.optionalFieldOf("energypertick", DEFAULT_ENERGY_PER_TICK).forGetter(CanningRecipe::getEnergyPerTick)
+            EnergyPerTickField.lower(DEFAULT_ENERGY_PER_TICK).forGetter(CanningRecipe::getEnergyPerTick)
         ).apply(instance, CanningRecipe::new)
     );
 

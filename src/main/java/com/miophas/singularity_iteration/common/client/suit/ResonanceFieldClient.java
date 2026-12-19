@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.LoopSounds;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
@@ -126,7 +128,7 @@ public final class ResonanceFieldClient {
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        HUMS.int2ObjectEntrySet().removeIf(e -> e.getValue().isStopped() || !mc.getSoundManager().isActive(e.getValue()) && e.getValue().age > 2);
+        HUMS.int2ObjectEntrySet().removeIf(e -> e.getValue().isStopped() || !LoopSounds.playing(e.getValue()) && e.getValue().age > 2);
         ClientLevel level = mc.level;
         if (level == null || !sameLevel(level) && CRACKS.isEmpty()) return;
         long now = level.getGameTime();
@@ -157,7 +159,7 @@ public final class ResonanceFieldClient {
 
     @SubscribeEvent
     static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (!IrisCompat.isFxStage(event)) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || !sameLevel(level) || FIELDS.isEmpty() && GHOSTS.isEmpty()) return;

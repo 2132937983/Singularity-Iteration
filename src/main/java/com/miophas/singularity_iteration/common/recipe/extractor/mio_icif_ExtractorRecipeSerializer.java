@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.extractor;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -28,7 +29,7 @@ public static final MapCodec<mio_icif_ExtractorRecipe> CODEC = RecordCodecBuilde
             ItemStack.CODEC.fieldOf("result").forGetter(mio_icif_ExtractorRecipe::getResult),
             // 0.1.11.116: absent is -1 (the extractor then runs its stock 300 t at 2 EU/t)
             Codec.INT.optionalFieldOf("processingtime", -1).forGetter(mio_icif_ExtractorRecipe::getProcessingTimeRaw),
-            Codec.INT.optionalFieldOf("energypertick", -1).forGetter(mio_icif_ExtractorRecipe::getEnergyPerTickRaw)
+            EnergyPerTickField.lower(-1).forGetter(mio_icif_ExtractorRecipe::getEnergyPerTickRaw)
         ).apply(instance, mio_icif_ExtractorRecipe::new)
     );
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.recipe.generic;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.prefab.recipe.AbstractSingleInputRecipe;
 import com.mojang.serialization.Codec;
@@ -23,7 +24,7 @@ public final class NeutronPolymerizerSerializer implements RecipeSerializer<Abst
         Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(AbstractSingleInputRecipe::getIngredient),
         ItemStack.CODEC.fieldOf("result").forGetter(AbstractSingleInputRecipe::getResult),
         Codec.INT.optionalFieldOf("processingtime", 200).forGetter(AbstractSingleInputRecipe::getProcessingTime),
-        Codec.INT.optionalFieldOf("energyPerTick", 10).forGetter(AbstractSingleInputRecipe::getEnergyPerTick),
+        EnergyPerTickField.camel(10).forGetter(AbstractSingleInputRecipe::getEnergyPerTick),
         Codec.FLOAT.optionalFieldOf("experience", 0F).forGetter(r -> 0F),
         PolymerizerProcess.CODEC.optionalFieldOf("process", PolymerizerProcess.UNKNOWN).forGetter(NeutronPolymerizerSerializer::processOf)
     ).apply(i, (group, ingredient, result, time, eut, xp, process) -> new NeutronPolymerizerRecipe(group, ingredient, result, time, eut, xp, process)));

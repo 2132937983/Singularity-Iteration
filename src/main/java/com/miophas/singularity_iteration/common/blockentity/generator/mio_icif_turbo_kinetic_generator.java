@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.common.energy.ShaftMachine;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
@@ -223,8 +224,9 @@ public class mio_icif_turbo_kinetic_generator extends AbstractGeneratorBlockEnti
         return effectivePercent;
     }
 
+    /** 0.1.11.412: with the output multiplier, as the generator really gives. */
     public double getEuPerKu() {
-        return EU_PER_KU * effectivePercent;
+        return EU_PER_KU * effectivePercent * GeneratorOutput.multiplier(this);
     }
 
     /**

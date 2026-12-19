@@ -10,15 +10,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * 核爆辐射尘客户端管理器
@@ -191,51 +188,6 @@ public class NuclearFalloutClientManager {
         event.setRed(Mth.lerp(blendFactor, originalR, baseR));
         event.setGreen(Mth.lerp(blendFactor, originalG, baseG));
         event.setBlue(Mth.lerp(blendFactor, originalB, baseB));
-    }
-
-    /**
-     * 渲染天空后事件 - 添加辐射尘天空覆盖层
-     * 通过渲染一个覆盖层来让天空变暗
-     */
-    @SubscribeEvent
-    public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) {
-            return;
-        }
-
-        if (radiationIntensity <= 0.01f) {
-            return;
-        }
-
-        // 渲染辐射尘天空覆盖层
-        renderFalloutSkyOverlay(event);
-    }
-
-    /**
-     * 渲染辐射尘天空覆盖层
-     * 在天空渲染后添加一个变暗的覆盖层
-     */
-    private static void renderFalloutSkyOverlay(RenderLevelStageEvent event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null) return;
-
-        // 获取渲染系统
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-
-        // 计算天空变暗程度
-        float darkenFactor = radiationIntensity * 0.7f;
-
-        // 辐射尘天空颜色 - 灰暗的棕灰色
-        @SuppressWarnings("unused") float r = 0.25f;
-        @SuppressWarnings("unused") float g = 0.22f;
-        @SuppressWarnings("unused") float b = 0.18f;
-        @SuppressWarnings("unused") float a = darkenFactor * 0.5f;
-
-        // 这里我们使用一个简化的方法
-        // 实际的天空渲染修改比较复杂，我们主要通过迷雾颜色和粒子效果来实现氛围
-
-        RenderSystem.disableBlend();
     }
 
     /**

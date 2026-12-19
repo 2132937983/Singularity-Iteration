@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.centrifuge;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -42,7 +43,7 @@ public static final MapCodec<mio_icif_CentrifugeRecipe> CODEC = RecordCodecBuild
             Codec.INT.optionalFieldOf("tertiaryCount", 0).forGetter(mio_icif_CentrifugeRecipe::getTertiaryCount),
             // Other parameters.
             Codec.INT.optionalFieldOf("processingtime", DEFAULT_PROCESSING_TIME).forGetter(mio_icif_CentrifugeRecipe::getProcessingTime),
-            Codec.INT.optionalFieldOf("energypertick", DEFAULT_ENERGY_PER_TICK).forGetter(mio_icif_CentrifugeRecipe::getEnergyPerTick),
+            EnergyPerTickField.lower(DEFAULT_ENERGY_PER_TICK).forGetter(mio_icif_CentrifugeRecipe::getEnergyPerTick),
             Codec.INT.optionalFieldOf("minheat", DEFAULT_MIN_HEAT).forGetter(mio_icif_CentrifugeRecipe::getMinHeatRequired)
         ).apply(instance, mio_icif_CentrifugeRecipe::new)
     );

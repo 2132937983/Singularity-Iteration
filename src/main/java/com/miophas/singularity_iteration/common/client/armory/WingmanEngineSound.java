@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -79,8 +80,8 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
     public static void tick(Minecraft mc) {
         // 0.1.11.307 (audit S13): a sound the engine dropped (logout, world change) never stops itself: let it go too,
         // else it keeps the old world and mutes a new Wingman with the same entity id
-        PLAYING.int2ObjectEntrySet().removeIf(e -> e.getValue().isStopped() || e.getValue().wingman.isRemoved()
-            || e.getValue().wingman.level() != mc.level || !mc.getSoundManager().isActive(e.getValue()));
+        PLAYING.int2ObjectEntrySet().removeIf(e -> !LoopSounds.playing(e.getValue()) || e.getValue().wingman.isRemoved()
+            || e.getValue().wingman.level() != mc.level);
         if (mc.level == null || mc.player == null || !FcsClientConfig.wingmanEngineSound()) return;
         for (WingmanEntity w : mc.level.getEntitiesOfClass(WingmanEntity.class, mc.player.getBoundingBox().inflate(RANGE))) {
             if (w.landed() || w.onFoot() || PLAYING.containsKey(w.getId())) continue;   // 0.1.11.322 (C10)

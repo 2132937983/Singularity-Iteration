@@ -21,13 +21,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  *     .setGenerationRate(128)
  *     .setEnergyCapacity(100000)
  *     .setCableTier(ICableTier tier)
- *     .setGeneratorType(GeneratorType.SOLAR)
- *     .setRequiresSky(true)
- *     .setDayOnly(true)
  *     .addBatterySlot(0)
  *     .setBlockProperties(BlockBehaviour.Properties.of().strength(2.0f))
  *     .build();
  * }</pre>
+ *
+ * <p>0.1.11.412: {@code setGeneratorType}, {@code setRequires...} (except {@code setRequiresFluidFuel}), {@code setDayOnly}, {@code setNightOnly},
+ * {@code setWeatherDependent}, {@code addFuelSlot} and the three efficiency settings are accepted, but nothing reads them; each logs a warning once. Do this in your own block entity.
  */
 public interface IGeneratorBuilder {
 

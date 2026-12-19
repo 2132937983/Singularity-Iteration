@@ -18,14 +18,12 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  * CustomKineticMachine machine = builder
  *     .setName("advanced_kinetic_generator")
  *     .setKineticCapacity(10000)
- *     .setKineticOutput(100)
- *     .setRequiresRotor(true)
- *     .setRotorType(RotorType.WIND)
- *     .addRotorSlot(0)
  *     .addBatterySlot(1)
  *     .setBlockProperties(BlockBehaviour.Properties.of().strength(3.0f))
  *     .build();
  * }</pre>
+ *
+ * <p>0.1.11.412: {@code setKineticOutput}, the two kinetic rates and all rotor settings are accepted, but nothing reads them; each logs a warning once. Do this in your own block entity.
  */
 public interface IKineticMachineBuilder {
 

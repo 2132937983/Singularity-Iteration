@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.fluid_refining;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -26,7 +27,7 @@ public class FluidRefiningRecipeSerializer implements RecipeSerializer<FluidRefi
             ResourceLocation.CODEC.optionalFieldOf("input_fluid_tag").forGetter(r -> Optional.ofNullable(r.getInputFluidTag() != null ? r.getInputFluidTag().location() : null)),
             FluidStack.CODEC.fieldOf("output_fluid").forGetter(FluidRefiningRecipe::getOutputFluid),
             Codec.INT.optionalFieldOf("processingtime", FluidRefiningRecipes.DEFAULT_PROCESSING_TIME).forGetter(FluidRefiningRecipe::getProcessingTime),
-            Codec.INT.optionalFieldOf("energypertick", FluidRefiningRecipes.DEFAULT_ENERGY_PER_TICK).forGetter(FluidRefiningRecipe::getEnergyPerTick)
+            EnergyPerTickField.lower(FluidRefiningRecipes.DEFAULT_ENERGY_PER_TICK).forGetter(FluidRefiningRecipe::getEnergyPerTick)
         ).apply(instance, FluidRefiningRecipeSerializer::createRecipe)
     );
 

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.recipe.canner.mix;
 
+import com.miophas.singularity_iteration.common.recipe.EnergyPerTickField;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -28,7 +29,7 @@ public class MixRecipeSerializer implements RecipeSerializer<MixRecipe> {
             FluidStack.CODEC.fieldOf("result_fluid").forGetter(MixRecipe::getResultFluid),
             ItemStack.CODEC.fieldOf("result_cell").forGetter(MixRecipe::getResultCell),
             Codec.INT.optionalFieldOf("processingtime", DEFAULT_PROCESSING_TIME).forGetter(MixRecipe::getProcessingTime),
-            Codec.INT.optionalFieldOf("energypertick", DEFAULT_ENERGY_PER_TICK).forGetter(MixRecipe::getEnergyPerTick)
+            EnergyPerTickField.lower(DEFAULT_ENERGY_PER_TICK).forGetter(MixRecipe::getEnergyPerTick)
         ).apply(instance, MixRecipe::new)
     );
 

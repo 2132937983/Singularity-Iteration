@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.menu.tool;
 
+import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
@@ -71,12 +72,15 @@ public final class MeterHudPacket {
     /** Client: last reply (null before the first). */
     public static Reply latest() { return latest; }
 
+    /** One request in 8 ticks. 0.1.11.412: a younger world of the same session has an earlier clock, which refused every request. */
+    public static boolean tooSoon(@Nullable Long last, long now) { return last != null && last <= now && now - last < 8; }
+
     public static void handleRequest(Request request, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) return;
             long now = level.getGameTime();
             Long last = LAST.get(player.getUUID());
-            if (last != null && now - last < 8) return;
+            if (tooSoon(last, now)) return;
             if (LAST.size() > 256) LAST.values().removeIf(t -> now - t > 1200 || t > now);   // players who left
             LAST.put(player.getUUID(), now);
             BlockPos pos = request.pos();

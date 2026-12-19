@@ -31,7 +31,7 @@ public static final MapCodec<mio_icif_PowderRecipe> CODEC = RecordCodecBuilder.m
             ItemStack.CODEC.fieldOf("result").forGetter(mio_icif_PowderRecipe::getResult),
             // 0.1.11.108: absent is -1 (the macerator times the recipe by the material's work index)
             Codec.INT.optionalFieldOf("processingtime", -1).forGetter(mio_icif_PowderRecipe::getProcessingTimeRaw),
-            Codec.INT.optionalFieldOf("energypertick", DEFAULT_ENERGY_PER_TICK).forGetter(mio_icif_PowderRecipe::getEnergyPerTick),
+            EnergyPerTickField.lower(DEFAULT_ENERGY_PER_TICK).forGetter(mio_icif_PowderRecipe::getEnergyPerTick),
             Codec.INT.optionalFieldOf("count", DEFAULT_INGREDIENT_COUNT).forGetter(mio_icif_PowderRecipe::getIngredientCount)
         ).apply(instance, mio_icif_PowderRecipe::new)
     );

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -255,11 +256,25 @@ public final class ManeuverModeClient {
             SkimmingWakeClient.clear();
             AfterimageFx.clear();
             POSED_RIG_ENTITIES.clear();
-            resetV2Local();
+            endLocalFlight();
             return;
         }
         if (VISUALS.isEmpty()) return;
         VISUALS.keySet().removeIf((int id) -> !(level.getEntity(id) instanceof Player));
+    }
+
+    /** 0.1.11.412: no world, no flight: a player who left in flight came back with the old velocity and a locked throttle. */
+    private static void endLocalFlight() {
+        flying = locked = sneakWasDown = boostWasDown = apIgnoreForwardUntilRelease = false;
+        velocity = Vec3.ZERO;
+        throttle = prevThrottle = stickForward = stickSideways = 0;
+        takeoffTicks = groundTicks = 0;
+        speed = prevSpeed = 0;
+        roll = fovBlend = 0;
+        lastYaw = Float.NaN;
+        lastSent = null;
+        stopWind();
+        resetV2Local();
     }
 
     private static void resetV2Local() {
@@ -1188,11 +1203,11 @@ public final class ManeuverModeClient {
     // ------------------------------------------------------------------ sound
 
     private static void startWind(LocalPlayer p) {
-        if (wind == null || wind.isStopped()) {
+        if (!LoopSounds.playing(wind)) {
             wind = new WindSound(p);
             Minecraft.getInstance().getSoundManager().play(wind);
         }
-        if (emHum == null || emHum.isStopped()) {
+        if (!LoopSounds.playing(emHum)) {
             emHum = new EmHumSound(p);
             Minecraft.getInstance().getSoundManager().play(emHum);
         }

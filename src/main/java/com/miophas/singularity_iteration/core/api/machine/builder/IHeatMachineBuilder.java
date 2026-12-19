@@ -17,13 +17,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  * CustomHeatMachine machine = builder
  *     .setName("advanced_heat_exchanger")
  *     .setHeatCapacity(10000)
- *     .setHeatOutput(100)
- *     .setHeatTransferRate(50)
  *     .addInputSlot(0, 64)
  *     .addOutputSlot(1, 64)
  *     .setBlockProperties(BlockBehaviour.Properties.of().strength(3.0f))
  *     .build();
  * }</pre>
+ *
+ * <p>0.1.11.412: {@code setHeatOutput}, the two heat rates, {@code setRequiresFuel}, {@code setRequiresCooling}, {@code setCoolantType} and
+ * {@code addFuelSlot} are accepted, but nothing reads them; each logs a warning once. Do this in your own block entity.
  */
 public interface IHeatMachineBuilder {
 

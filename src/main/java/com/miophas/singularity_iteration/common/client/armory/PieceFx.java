@@ -340,7 +340,7 @@ public final class PieceFx {
         vc.addVertex(m, x / 16F, y / 16F, z / 16F).setColor(col[0], col[1], col[2], Math.min(1F, light));
     }
 
-    static void clear() {
+    public static void clear() {
         TRAILS.clear();
     }
 }

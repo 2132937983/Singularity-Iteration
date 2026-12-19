@@ -534,6 +534,8 @@ builder.buildAndRegister("your_addon");
 | `createKineticMachineBuilder()` | `IKineticMachineBuilder` | KU 动能机器 |
 | `createEnergyContainerBuilder()` | `IEnergyContainerBuilder` | 储能方块 |
 
+> 0.1.11.412 起：发电机、热能和动能构建器中有 25 个设置只会被接受，没有任何代码读取（例如 `setRequiresSky`、`setDayOnly`、`setHeatOutput`、`setKineticOutput`、`setRotorType`）。使用时日志会警告一次；这些行为请写在自己的方块实体里。完整列表见各构建器接口的说明。
+
 辅助方法与布局：
 - `createStandardLayout(inputSlots, outputSlots, hasBatterySlot, upgradeSlots)`
 - `createLayoutWithSpecialSlots(..., ISlotLayout.SlotType[] specialSlots)`

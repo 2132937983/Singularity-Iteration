@@ -1,6 +1,6 @@
 .gradle/
-build/
-run/
+/build/
+/run/
 *.log
 __pycache__/
 *.py[cod]

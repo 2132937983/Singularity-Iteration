@@ -23,21 +23,22 @@ import com.miophas.singularity_iteration.common.item.LargeStackContainer;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 
 @SuppressWarnings("null")
 public class mio_icif_storage_box_entity extends StatefulBlockEntity implements Container, MenuProvider, IStorageBlock,
         LargeStackContainer {
 
-    private MachineItemHandler itemHandler;
+    private final String storageType;
     private int slotCount;
-    private String storageType = "wood"; // 存储箱类型缓存
+    private MachineItemHandler itemHandler;
 
-    public mio_icif_storage_box_entity(BlockPos pos, BlockState state, int slotCount) {
+    /** The material and the size come from the block. */
+    public mio_icif_storage_box_entity(BlockPos pos, BlockState state) {
         super(mio_icif_block_entities.STORAGE_BOX_ENTITY_TYPE.get(), pos, state);
-        this.slotCount = slotCount;
-        this.storageType = getStorageTypeFromBlockState(state);
+        var block = (mio_icif_storage_box) state.getBlock();
+        this.storageType = block.getStorageType();
+        this.slotCount = block.getSlotCount();
         this.itemHandler = newHandler(slotCount);
     }
 
@@ -53,43 +54,6 @@ public class mio_icif_storage_box_entity extends StatefulBlockEntity implements 
                 return acceptsStack(stack) && super.isItemValid(slot, stack);
             }
         };
-    }
-
-    public mio_icif_storage_box_entity(BlockPos pos, BlockState state) {
-        this(pos, state, getSlotCountFromBlock(state));
-    }
-
-    /**
-     * 从方块状态获取存储箱类型（根据方块注册名称）
-     */
-    private static String getStorageTypeFromBlockState(BlockState state) {
-        if (state.getBlock() instanceof mio_icif_storage_box box) {
-            // 首先尝试从方块实例获取类型
-            String type = box.getStorageType();
-            if (!type.isEmpty()) {
-                return type;
-            }
-            
-            // 回退：从注册名称解析
-            var key = BuiltInRegistries.BLOCK.getKey(box);
-            if (key != null) {
-                String path = key.getPath();
-                if (path.contains("wood")) return "wood";
-                if (path.contains("bronze")) return "bronze";
-                if (path.contains("iron")) return "iron";
-                if (path.contains("adviron")) return "adviron";
-                if (path.contains("iridium")) return "iridium";
-                if (path.contains("titanium")) return "titanium";
-            }
-        }
-        return "wood";
-    }
-
-    private static int getSlotCountFromBlock(BlockState state) {
-        if (state.getBlock() instanceof mio_icif_storage_box box) {
-            return box.getSlotCount();
-        }
-        return 27;
     }
 
     @Override
@@ -173,7 +137,7 @@ public class mio_icif_storage_box_entity extends StatefulBlockEntity implements 
     @Override
     protected void state(StateIO s) {
         super.state(s);
-        storageType = s.io("StorageType", storageType);
+        s.io("StorageType", storageType);   // for older versions; the block knows it
         int count = s.io("SlotCount", slotCount);
         if (count != slotCount) {
             slotCount = count;
@@ -184,13 +148,9 @@ public class mio_icif_storage_box_entity extends StatefulBlockEntity implements 
 
     @Override
     public Component getDisplayName() {
- // 优先使用存的存储箱类型
         return Component.translatable("container.mio_icif.storage_box." + this.storageType);
     }
 
-    /**
-     * 获取存储箱类型标识
-     */
     public String getStorageType() {
         return this.storageType;
     }

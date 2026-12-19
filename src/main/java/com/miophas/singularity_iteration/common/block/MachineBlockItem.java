@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 
 /**
@@ -49,8 +50,8 @@ public class MachineBlockItem extends BlockItem {
             tag.remove("energy");
             if (tag.contains("CableColor")) stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
             else stack.remove(DataComponents.BLOCK_ENTITY_DATA);
-        } else if (getBlock() instanceof mio_icif_entity_block machine) {
-            MachineItemData.normalizeLoaded(stack, machine, data);
+        } else if (getBlock() instanceof EntityBlock block) {
+            MachineItemData.normalizeLoaded(stack, getBlock(), block, data);
         }
     }
 

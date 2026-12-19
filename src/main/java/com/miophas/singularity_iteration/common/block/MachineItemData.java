@@ -17,6 +17,7 @@ import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.google.common.collect.MapMaker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -27,12 +28,17 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import net.minecraft.world.Container;
@@ -82,25 +88,44 @@ public final class MachineItemData {
         return omitDefaults(tag, fresh, registries);
     }
 
-    /** Normalizes machine items already serialized in inventories, storage keys, or patterns. */
-    static void normalizeLoaded(ItemStack stack, mio_icif_entity_block block, CustomData data) {
-        if (!data.contains("id")) return;
+    /**
+     * The drop of a block that always keeps its contents (storage boxes, tanks): {@code block} as an item, with the data of its
+     * block entity; a plain item when there is nothing in it (0.1.11.410).
+     */
+    public static ItemStack filled(Block block, LootParams.Builder params) {
+        BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        return apply(new ItemStack(block), be == null ? null : capture(be, params.getLevel().registryAccess(), true));
+    }
+
+    /**
+     * Data that {@link #normalizeLoaded} has seen, by identity, with the block it belongs to. The game verifies an item each
+     * time it copies one, and the copies share this unchanging object; without the memory each copy of a filled box or a
+     * charged machine copied its whole data and built a block entity to compare it with.
+     */
+    private static final Map<CustomData, Block> CLEAN = new MapMaker().weakKeys().makeMap();
+
+    /** Normalizes block items already serialized in inventories, storage keys, or patterns. */
+    static void normalizeLoaded(ItemStack stack, Block block, EntityBlock entities, CustomData data) {
+        if (CLEAN.get(data) == block || !data.contains("id")) return;
         CompoundTag tag = data.copyTag();
-        BlockEntity fresh = block.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
+        BlockEntity fresh = entities.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
         if (fresh == null) return;
         var type = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(fresh.getType());
         if (type == null || !type.toString().equals(tag.getString("id"))) return;
 
         // Old special-purpose drops may contain full transfer or recovery ledgers from saveWithId.
         HolderLookup.Provider registries = MachineContents.lookup();
-        if (registries == null) registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        boolean complete = registries != null;
+        if (!complete) registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         if (fresh instanceof StatefulBlockEntity stateful) stateful.cleanItem(tag, registries, false);
         stripItemBookkeeping(tag, fresh);
         CompoundTag normalized = omitDefaults(tag, fresh, registries);
         if (normalized == null) stack.remove(DataComponents.BLOCK_ENTITY_DATA);
         else {
             CustomData updated = CustomData.of(normalized);
-            if (!data.equals(updated)) stack.set(DataComponents.BLOCK_ENTITY_DATA, updated);
+            if (data.equals(updated)) updated = data;
+            else stack.set(DataComponents.BLOCK_ENTITY_DATA, updated);
+            if (complete) CLEAN.put(updated, block);
         }
     }
 

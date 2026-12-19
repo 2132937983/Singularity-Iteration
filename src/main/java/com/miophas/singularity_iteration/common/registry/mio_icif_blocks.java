@@ -49,11 +49,7 @@ import com.miophas.singularity_iteration.common.block.build.mio_icif_block_rubbe
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_rubber_wall_sign;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_rubber_hanging_sign;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_rubber_wall_hanging_sign;
-import com.miophas.singularity_iteration.common.block.build.mio_icif_bronze_tank;
-import com.miophas.singularity_iteration.common.block.build.mio_icif_iron_tank;
-import com.miophas.singularity_iteration.common.block.build.mio_icif_titanium_tank;
-import com.miophas.singularity_iteration.common.block.build.mio_icif_adviron_tank;
-import com.miophas.singularity_iteration.common.block.build.mio_icif_iridium_tank;
+import com.miophas.singularity_iteration.common.block.build.mio_icif_tank;
 import com.miophas.singularity_iteration.common.block.crop.enriched.CopperRichCrop;
 import com.miophas.singularity_iteration.common.block.crop.enriched.IronRichCrop;
 import com.miophas.singularity_iteration.common.block.crop.enriched.LeadRichCrop;
@@ -638,47 +634,27 @@ public class mio_icif_blocks {
 
     // 注册储物箱方块（IC2风格Storage Box）
     // 木质储物箱：27组，可用斧头采集
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_WOOD = registerBlock("build/block_wood_storage", () -> new mio_icif_storage_box(Block.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD), 27, true));
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_WOOD = registerBlock("build/block_wood_storage", () -> new mio_icif_storage_box(Block.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD), 27, "wood"));
     // 青铜储物箱：45组，需扳手采集
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_BRONZE =
-        registerBlock("build/block_bronze_storage", () -> new mio_icif_storage_box(solid(MapColor.COLOR_BROWN, SoundType.METAL, 5.0f, 6.0f), 45, false) {
-            @Override
-            public String getStorageType() { return "bronze"; }
-        });
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_BRONZE = registerBlock("build/block_bronze_storage", () -> new mio_icif_storage_box(solid(MapColor.COLOR_BROWN, SoundType.METAL, 5.0f, 6.0f), 45, "bronze"));
     // 铁质储物箱：45组，需扳手采集
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_IRON =
-        registerBlock("build/block_iron_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 5.0f, 6.0f), 45, false) {
-            @Override
-            public String getStorageType() { return "iron"; }
-        });
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_IRON = registerBlock("build/block_iron_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 5.0f, 6.0f), 45, "iron"));
     // 钢制储物箱：63组，需扳手采集
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_ADVIRON =
-        registerBlock("build/block_adviron_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 7.0f, 8.0f), 63, false) {
-            @Override
-            public String getStorageType() { return "adviron"; }
-        });
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_ADVIRON = registerBlock("build/block_adviron_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 7.0f, 8.0f), 63, "adviron"));
     // 铱制存储箱：126组，需扳手采集 2列4行（可滚动）
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_IRIDIUM =
-        registerBlock("build/block_iridium_storage", () -> new mio_icif_storage_box(solid(MapColor.DIAMOND, SoundType.METAL, 10.0f, 1200.0f), 126, false) {
-            @Override
-            public String getStorageType() { return "iridium"; }
-        });
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_IRIDIUM = registerBlock("build/block_iridium_storage", () -> new mio_icif_storage_box(solid(MapColor.DIAMOND, SoundType.METAL, 10.0f, 1200.0f), 126, "iridium"));
     // 钛制储物箱：84组（对齐METS），需扳手采集 2列4行（可滚动）
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_TITANIUM =
-        registerBlock("build/block_titanium_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 8.0f, 12.0f), 84, false) {
-            @Override
-            public String getStorageType() { return "titanium"; }
-        });
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_TITANIUM = registerBlock("build/block_titanium_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 8.0f, 12.0f), 84, "titanium"));
     // 青铜储罐：16000 mB (16桶)
-    public static final DeferredBlock<mio_icif_bronze_tank> BRONZE_TANK = registerBlock("build/block_bronze_tank", () -> new mio_icif_bronze_tank(solid(MapColor.METAL, SoundType.METAL, 5.0f, 6.0f)));
+    public static final DeferredBlock<mio_icif_tank> BRONZE_TANK = registerBlock("build/block_bronze_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 5.0f, 6.0f), 16_000, () -> mio_icif_block_entities.BRONZE_TANK.get()));
     // 铁储罐：32000 mB (32桶)
-    public static final DeferredBlock<mio_icif_iron_tank> IRON_TANK = registerBlock("build/block_iron_tank", () -> new mio_icif_iron_tank(solid(MapColor.METAL, SoundType.METAL, 5.0f, 8.0f)));
+    public static final DeferredBlock<mio_icif_tank> IRON_TANK = registerBlock("build/block_iron_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 5.0f, 8.0f), 32_000, () -> mio_icif_block_entities.IRON_TANK.get()));
     // 钛储罐：64000 mB (64桶)
-    public static final DeferredBlock<mio_icif_titanium_tank> TITANIUM_TANK = registerBlock("build/block_titanium_tank", () -> new mio_icif_titanium_tank(solid(MapColor.METAL, SoundType.METAL, 8.0f, 12.0f)));
+    public static final DeferredBlock<mio_icif_tank> TITANIUM_TANK = registerBlock("build/block_titanium_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 8.0f, 12.0f), 64_000, () -> mio_icif_block_entities.TITANIUM_TANK.get()));
     // 精炼铁(adviron)储罐：128000 mB (128桶)
-    public static final DeferredBlock<mio_icif_adviron_tank> ADVIRON_TANK = registerBlock("build/block_adviron_tank", () -> new mio_icif_adviron_tank(solid(MapColor.METAL, SoundType.METAL, 8.0f, 10.0f)));
+    public static final DeferredBlock<mio_icif_tank> ADVIRON_TANK = registerBlock("build/block_adviron_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 8.0f, 10.0f), 128_000, () -> mio_icif_block_entities.ADVIRON_TANK.get()));
     // 铱储罐：1024000 mB (1024桶)
-    public static final DeferredBlock<mio_icif_iridium_tank> IRIDIUM_TANK = registerBlock("build/block_iridium_tank", () -> new mio_icif_iridium_tank(solid(MapColor.METAL, SoundType.METAL, 10.0f, 20.0f)));
+    public static final DeferredBlock<mio_icif_tank> IRIDIUM_TANK = registerBlock("build/block_iridium_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 10.0f, 20.0f), 1_024_000, () -> mio_icif_block_entities.IRIDIUM_TANK.get()));
     public static final DeferredBlock<mio_icif_block_industrial_workbench> INDUSTRIAL_WORKBENCH = registerBlock("producer/block_industrial_workbench", () -> new mio_icif_block_industrial_workbench(machine(3.0f, 3.0f)));
     public static final DeferredBlock<mio_icif_block_energy_converter> ENERGY_CONVERTER = registerBlock("energy_converter/energy_converter", () -> new mio_icif_block_energy_converter(machine(3.0f, 3.0f)));
 

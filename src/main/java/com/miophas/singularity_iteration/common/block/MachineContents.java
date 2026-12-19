@@ -39,15 +39,19 @@ public final class MachineContents {
     public static volatile Supplier<HolderLookup.Provider> clientLookup = () -> null;
 
     /** True when the stack's block-entity data holds at least one inventory entry (no parsing). */
-    public static boolean has(ItemStack stack) {
+    public static boolean has(ItemStack stack) { return entries(stack) > 0; }
+
+    /** The number of inventory entries in the stack's block-entity data: its filled slots (no parsing). */
+    public static int entries(ItemStack stack) {
         CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        if (data == null || data.isEmpty()) return false;
+        if (data == null || data.isEmpty()) return 0;
         @SuppressWarnings("deprecation") CompoundTag tag = data.getUnsafe();
+        int entries = 0;
         for (String key : KEYS) {
             ListTag list = list(tag.get(key));
-            if (list != null && !list.isEmpty()) return true;
+            if (list != null) entries += list.size();
         }
-        return false;
+        return entries;
     }
 
     /** The stored items, merged into full stacks; empty when there are none or no registry is at hand. */

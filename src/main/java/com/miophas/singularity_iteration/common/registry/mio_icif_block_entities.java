@@ -123,13 +123,9 @@ import com.miophas.singularity_iteration.common.blockentity.batbox.TesuInputPort
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuOutputPortBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuRelayBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessPortBlockEntity;
-import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_adviron_tank_entity;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity;
-import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_bronze_tank_entity;
-import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_iridium_tank_entity;
-import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_iron_tank_entity;
+import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_tank_entity;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
-import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_titanium_tank_entity;
 import com.miophas.singularity_iteration.common.blockentity.checker.mio_icif_checker;
 import com.miophas.singularity_iteration.common.blockentity.crop.mio_icif_crop_entity;
 import com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity;
@@ -414,15 +410,15 @@ public class mio_icif_block_entities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_storage_box_entity>> STORAGE_BOX_ENTITY_TYPE = type("storage_box", mio_icif_storage_box_entity::new, mio_icif_blocks.STORAGE_BOX_WOOD, mio_icif_blocks.STORAGE_BOX_BRONZE, mio_icif_blocks.STORAGE_BOX_IRON, mio_icif_blocks.STORAGE_BOX_ADVIRON, mio_icif_blocks.STORAGE_BOX_IRIDIUM, mio_icif_blocks.STORAGE_BOX_TITANIUM);
 
     // 注册青铜储罐方块实体类型 (16桶 = 16000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_bronze_tank_entity>> BRONZE_TANK = type("bronze_tank", mio_icif_bronze_tank_entity::new, mio_icif_blocks.BRONZE_TANK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_tank_entity>> BRONZE_TANK = type("bronze_tank", mio_icif_tank_entity::new, mio_icif_blocks.BRONZE_TANK);
     // 注册铁储罐方块实体类型 (32桶 = 32000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_iron_tank_entity>> IRON_TANK = type("iron_tank", mio_icif_iron_tank_entity::new, mio_icif_blocks.IRON_TANK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_tank_entity>> IRON_TANK = type("iron_tank", mio_icif_tank_entity::new, mio_icif_blocks.IRON_TANK);
     // 注册钛储罐方块实体类型 (64桶 = 64000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_titanium_tank_entity>> TITANIUM_TANK = type("titanium_tank", mio_icif_titanium_tank_entity::new, mio_icif_blocks.TITANIUM_TANK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_tank_entity>> TITANIUM_TANK = type("titanium_tank", mio_icif_tank_entity::new, mio_icif_blocks.TITANIUM_TANK);
     // 注册精炼铁(adviron)储罐方块实体类型 (128桶 = 128000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_adviron_tank_entity>> ADVIRON_TANK = type("adviron_tank", mio_icif_adviron_tank_entity::new, mio_icif_blocks.ADVIRON_TANK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_tank_entity>> ADVIRON_TANK = type("adviron_tank", mio_icif_tank_entity::new, mio_icif_blocks.ADVIRON_TANK);
     // 注册铱储罐方块实体类型 (1024桶 = 1024000 mB)
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_iridium_tank_entity>> IRIDIUM_TANK = type("iridium_tank", mio_icif_iridium_tank_entity::new, mio_icif_blocks.IRIDIUM_TANK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_tank_entity>> IRIDIUM_TANK = type("iridium_tank", mio_icif_tank_entity::new, mio_icif_blocks.IRIDIUM_TANK);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_barrel_entity>> BARREL = type("barrel", mio_icif_barrel_entity::new, mio_icif_blocks.BARREL);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_item_buffer_elc>> ITEM_BUFFER_ELC = type("item_buffer_elc", mio_icif_item_buffer_elc::new, mio_icif_blocks.ITEM_BUFFER_ELC);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<mio_icif_sorter_elc>> SORTER_ELC = type("sorter_elc", mio_icif_sorter_elc::new, mio_icif_blocks.SORTER_ELC);

@@ -256,6 +256,14 @@ public class WingmanEntity extends Mob {
 
     /** 0.1.11.220 (cave overhaul G0): what the obstacle avoidance did last ({@link WingmanNavDebug}). Not saved. */
     WingmanNavDebug.Probe navProbe = WingmanNavDebug.Probe.CLEAR;
+    /** 0.1.11.424: what this Wingman does (server), chosen each tick. */
+    final WingmanActivity.Agenda agenda = new WingmanActivity.Agenda();
+
+    /** 0.1.11.424: the activity of the last server tick ({@link WingmanActivity#NONE} on the client). */
+    public WingmanActivity activity() { return agenda.current(); }
+
+    /** 0.1.11.424: the activity's record: since when, and the one before (server). */
+    public WingmanActivity.Agenda agenda() { return agenda; }
 
     /** 0.1.11.220: the last outcome of the obstacle avoidance, for the cave GameTests. */
     public WingmanNavDebug.Probe navProbe() { return navProbe; }
@@ -383,7 +391,7 @@ public class WingmanEntity extends Mob {
         if (!(level() instanceof ServerLevel world) || homeward.secured) return;
         stateTicks++;
         helm.lastTickedAt = world.getGameTime();   // 0.1.11.319 (R1): the owner's side sees a Wingman that stopped ticking
-        if (state() == DOWNED) { homeward.tickDowned(world); return; }   // 0.1.11.304 (C1): it falls, nothing else
+        if (state() == DOWNED) { agenda.note(this, WingmanActivity.DOWNED); homeward.tickDowned(world); return; }   // 0.1.11.304 (C1): it falls, nothing else
         // 0.1.9.0: a retired suit piece (legacy shell) turns into its suit piece with the frame core
         if (stateTicks % 20 == 1) {
             for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST}) {
@@ -431,32 +439,7 @@ public class WingmanEntity extends Mob {
         upkeep.tickDeparture();   // 0.1.11.312 (P13)
         footing.idleThisTick = false;
         try {
-            switch (state()) {
-                case RETURNING -> { footing.setGround(false); homeward.tickReturn(world); }
-                default -> {
-                    if (duty.deathGuard && duty.tickDeathGuard(world, player, ownerHere)) return;
-                    if (waiting) { setDeltaMovement(getDeltaMovement().scale(0.6)); target = null; return; }   // 0.1.11.319 (R6): it holds still
-                    if (!ownerHere && !swap.running() && !special.rescuing() && special.cleanSlate < 0) return;
-                    // 0.1.11.226 (G3): the special flights are flown, never walked
-                    if (special.pilot != null || special.cleanSlate >= 0 || special.rescuing() || swap.running()) footing.setGround(false);
-                    if (special.pilot != null) { special.tickPiloted(); return; }                            // 0.1.11.60: flown by its owner
-                    if (special.cleanSlate >= 0) { special.tickCleanSlate(); return; }                     // 0.1.11.59: the Clean Slate protocol
-                    if (special.rescuing()) { special.tickRescue(player, ownerHere); return; }             // 0.1.11.56: an emergency rescue
-                    if (swap.running()) { swap.tickSwap(player, ownerHere); return; }   // 0.1.11.54: a suit swap
-                    footing.updateGround(player);   // 0.1.11.226 (G3, decision three A): on foot in a low place
-                    if (special.finisherTicks > 0) { special.tickFinisher(); return; }   // 0.1.11.311 (P8): a squad finisher
-                    if (duty.fallBackTicks > 0) { duty.tickRetreat(player); return; }   // 0.1.11.310 (audit P4)
-                    // 0.1.10.2 quantum command: an order replaces the mode and the owner leash
-                    if (duty.order != WingmanOrder.NONE) { duty.tickOrder(world, player); return; }
-                    if (distanceToSqr(player) > WingmanHelm.CATCH_UP * WingmanHelm.CATCH_UP) helm.catchUp(player);
-                    if (targeting.tickAssist(player)) return;   // 0.1.11.304 (C3): a squadmate called for help
-                    switch (mode()) {
-                        case OFFENSIVE -> duty.tickOffensive(player);
-                        case DISPERSAL -> duty.tickDispersal(player);
-                        case ESCORT -> duty.tickEscort(world, player);
-                    }
-                }
-            }
+            agenda.choose(this, new WingmanActivity.Tick(world, player, ownerHere, waiting));   // 0.1.11.424: one choice per tick
         } finally {
             // 0.1.10.11: anything but idling (a target, an order on the move, the way home) takes off
             if (!footing.idleThisTick) {

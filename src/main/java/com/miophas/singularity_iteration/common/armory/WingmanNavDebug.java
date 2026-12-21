@@ -49,7 +49,7 @@ public final class WingmanNavDebug {
         LivingEntity target = w.currentTarget();
         Vec3 eye = w.getEyePosition();
         if (w.tickCount % 20 == 0) {
-            LOG.info("wingman {} at {} target {} probe {} v={}", w.getId(), fmt(w.position()),
+            LOG.info("wingman {} {} at {} target {} probe {} v={}", w.getId(), w.activity(), fmt(w.position()),
                 target == null ? "-" : target.getType().toShortString() + "@" + fmt(target.position()), w.navProbe,
                 String.format("%.2f", w.getDeltaMovement().length()));
         }
@@ -73,5 +73,10 @@ public final class WingmanNavDebug {
         }
     }
 
-    private static String fmt(Vec3 p) { return String.format("(%.1f, %.1f, %.1f)", p.x, p.y, p.z); }
+    /** 0.1.11.424: a change of activity ({@link WingmanActivity}), logged in the debug view. */
+    static void changed(WingmanEntity w, WingmanActivity from, WingmanActivity to, int after) {
+        if (ENABLED) LOG.info("wingman {} {} -> {} after {} ticks", w.getId(), from, to, after);
+    }
+
+        private static String fmt(Vec3 p) { return String.format("(%.1f, %.1f, %.1f)", p.x, p.y, p.z); }
 }

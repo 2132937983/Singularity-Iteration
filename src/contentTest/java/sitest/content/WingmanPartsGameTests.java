@@ -103,7 +103,7 @@ public final class WingmanPartsGameTests {
                 h.assertTrue(!Modifier.isStatic(s.getModifiers()) || Modifier.isFinal(s.getModifiers())
                     || s.getType() == BooleanSupplier.class, s + " is one for all Wingmen");
         }
-        h.assertTrue(parts == 15, parts + " parts");
+        h.assertTrue(parts == 16, parts + " parts");   // 0.1.11.425: + the attack slots
         h.succeed();
     }
 }

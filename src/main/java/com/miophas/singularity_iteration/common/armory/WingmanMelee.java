@@ -100,6 +100,8 @@ public final class WingmanMelee {
         // short of nothing and flew through the mob's body before it turned back
         approach = standOff(approach, enemy);
         armElectric();                                          // 0.1.10.4: switch the nanosaber on
+        // 0.1.11.425: no strike slot on this mob: keep the waiting place in its ring
+        if (!self.slots.mayStrike(enemy, player)) { self.slots.hold(enemy, player); return; }
         double d = self.distanceTo(enemy);
         // 0.1.11.229: a dive slam from above in open air, a dash stab from a few blocks off
         if (!self.ground() && slamCooldown == 0 && self.combat.attackCooldown == 0 && d < SLAM_FROM && self.footing.standsOnFloor(enemy) && !WingmanSpace.of(self).kind().confined()
@@ -287,6 +289,7 @@ public final class WingmanMelee {
         } else {
             hitPause = HIT_PAUSE;
             retreatTicks = 8;
+            self.slots.roundDone();   // 0.1.11.425: the next Wingman of the ring goes in
             self.helm.strafeSign = -self.helm.strafeSign;
             float r = self.getRandom().nextFloat();   // 0.1.11.317 (T7)
             retreatStyle = r < 0.55F ? RETREAT_ASIDE : r < 0.8F ? RETREAT_BACK : RETREAT_UNDER;
@@ -352,6 +355,7 @@ public final class WingmanMelee {
         self.setDeltaMovement(Vec3.ZERO);
         hitPause = enemy.isAlive() ? HIT_PAUSE + 3 : 0;
         retreatTicks = enemy.isAlive() ? 8 : 0;
+        self.slots.roundDone();   // 0.1.11.425
     }
 
     private double horizontalDistanceTo(Entity e) {

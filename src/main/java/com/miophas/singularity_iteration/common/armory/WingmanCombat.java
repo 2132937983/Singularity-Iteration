@@ -61,6 +61,7 @@ public final class WingmanCombat {
 
     void engage(LivingEntity enemy, ServerPlayer player) {
         if (weaponKind() != WeaponKind.RANGED) self.show(WingmanEntity.DATA_COVER, (byte) 0);   // 0.1.11.229
+        self.slots.touch(enemy);   // 0.1.11.425
         // 0.1.11.223 (G4, decision four A): a target nobody sees now is hunted at its last known place; found there or not, it
         // is forgotten when the Wingman gets there without seeing it (a focus order chases its target wherever it is)
         if (self.duty.order != WingmanOrder.FOCUS) {

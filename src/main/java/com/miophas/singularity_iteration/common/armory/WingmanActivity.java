@@ -172,6 +172,7 @@ public enum WingmanActivity {
         void note(WingmanEntity w, WingmanActivity now) {
             if (now == current) return;
             WingmanNavDebug.changed(w, current, now, w.tickCount - since);
+            w.slots.leave();   // 0.1.11.425: another activity leaves the attack ring
             previous = current;
             current = now;
             since = w.tickCount;

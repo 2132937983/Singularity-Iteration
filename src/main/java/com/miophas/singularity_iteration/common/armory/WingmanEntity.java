@@ -139,6 +139,8 @@ public class WingmanEntity extends Mob {
     public final WingmanBladework blade = new WingmanBladework(this);
     public final WingmanGunnery guns = new WingmanGunnery(this);
     public final WingmanHomeward homeward = new WingmanHomeward(this);
+    /** 0.1.11.425: its place in the attack ring of its target (melee). */
+    public final WingmanAttackSlots slots = new WingmanAttackSlots(this);
 
     public WingmanEntity(EntityType<? extends WingmanEntity> type, Level level) {
         super(type, level);

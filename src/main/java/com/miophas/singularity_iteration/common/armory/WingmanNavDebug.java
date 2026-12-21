@@ -49,7 +49,7 @@ public final class WingmanNavDebug {
         LivingEntity target = w.currentTarget();
         Vec3 eye = w.getEyePosition();
         if (w.tickCount % 20 == 0) {
-            LOG.info("wingman {} {} at {} target {} probe {} v={}", w.getId(), w.activity(), fmt(w.position()),
+            LOG.info("wingman {} {}{} at {} target {} probe {} v={}", w.getId(), w.activity(), w.slots.striking() ? " (strike slot)" : w.slots.waiting() ? " (waits its turn)" : "", fmt(w.position()),
                 target == null ? "-" : target.getType().toShortString() + "@" + fmt(target.position()), w.navProbe,
                 String.format("%.2f", w.getDeltaMovement().length()));
         }

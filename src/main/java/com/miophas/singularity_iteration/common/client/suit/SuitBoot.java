@@ -12,7 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
  * <ul>
  *   <li>{@link #start}: when the Armory has locked the last piece of a suit-up (or a full nano / quantum suit comes on
  *       otherwise through the Armory): the suit light sweeps from the chest core again (the power-on sweep of every piece),
- *       a ripple runs from the core ({@link SuitRippleLayer#core}), the visor lights from its centre after
+ *       the field comes up from the core ({@link SuitFieldLayer#boot}), the visor lights from its centre after
  *       {@link SuitFxRules#BOOT_VISOR_DELAY} seconds, with the visor boot sound.</li>
  *   <li>{@link #visor}: the visor light-up alone (the own HUD comes on).</li>
  * </ul>
@@ -29,7 +29,7 @@ public final class SuitBoot {
         if (SuitGlowLayer.modelOf(e.getItemBySlot(EquipmentSlot.CHEST)) == null && SuitGlowLayer.modelOf(e.getItemBySlot(EquipmentSlot.HEAD)) == null)
             return;
         SuitGlowLayer.restartPower(e);
-        SuitRippleLayer.core(e);
+        SuitFieldLayer.boot(e);
         VISOR.put(e, System.currentTimeMillis() + Math.round(SuitFxRules.BOOT_VISOR_DELAY * 1000));
         e.level().playLocalSound(e.getX(), e.getY() + 1.6, e.getZ(), mio_icif_sounds.VISOR_BOOT.get(), SoundSource.PLAYERS, 0.6F, 1.1F, false);
     }

@@ -19,7 +19,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * GameTests of 0.1.10.32 (visuals, plan C): the level of detail and the whole-body pass budget, the hit ripple rules, the iris
+ * GameTests of 0.1.10.32 (visuals, plan C): the level of detail and the whole-body pass budget, the visor rules, the iris
  * and gate rules, the hit report of the quantum armour, the Armory icons in its update tag. The drawing itself runs on the
  * client and is checked by the offline harness. Internals are reached by reflection.
  */
@@ -45,7 +45,7 @@ public final class Round1132GameTests {
         throw new AssertionError("no constructor " + type);
     }
 
-    /** Tiers, segments, a budget that grants the nearest; the prepared ripple equals the rule. */
+    /** Tiers, segments, a budget that grants the nearest, the light-up of the visor. */
     @GameTest(batch = "round1132_rules", template = "empty", timeoutTicks = 20)
     public static void lodAndRipple(GameTestHelper h) {
         Class<?> lod = common("client.render.FxLodRules");
@@ -59,14 +59,6 @@ public final class Round1132GameTests {
         h.assertTrue((boolean) call(budget, "allowed", 2) && (boolean) call(budget, "allowed", 3) && !(boolean) call(budget, "allowed", 1),
             "the budget grants the two nearest");
         Class<?> fx = common("client.suit.SuitFxRules");
-        float[] prep = new float[3];
-        for (float age = 0; age < 12; age += 0.7F) {
-            call(fx, "prepare", age, 0.8F, prep, 0);
-            for (double d = 0; d < 2; d += 0.13) {
-                float fast = (float) call(fx, "rippleAt", d * d, prep, 0), ref = (float) call(fx, "ripple", d, age, 0.8F);
-                h.assertTrue(Math.abs(fast - ref) <= 2.0E-4F, "prepared ripple " + fast + " vs " + ref + " at " + d + ", " + age);
-            }
-        }
         h.assertTrue((float) call(fx, "visor", 4F, 0.05F) < 0.2F && (float) call(fx, "visor", 4F, 1F) == 1F, "visor sweep");
         h.succeed();
     }
@@ -88,17 +80,10 @@ public final class Round1132GameTests {
         h.succeed();
     }
 
-    /** Quantum pieces report absorbed hits; a fall comes from below; a hit without a place reports nothing. */
+    /** A fall comes from below; a hit without a place reports nothing. */
     @GameTest(batch = "round1132_hits", template = "empty", timeoutTicks = 20)
     public static void armourHitReport(GameTestHelper h) {
         Class<?> hit = common("suit.ArmorHitFx");
-        for (String id : new String[]{"armor/item_armor_quantum_chestplate", "armor/item_armor_quantum_boots"}) {
-            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id)));
-            h.assertTrue((boolean) call(hit, "quantum", stack), id + " not a quantum piece");
-        }
-        h.assertTrue(!(boolean) call(hit, "quantum", new ItemStack(BuiltInRegistries.ITEM.get(
-            ResourceLocation.fromNamespaceAndPath("mio_icif", "armor/item_armor_nano_chestplate")))), "nano counted as quantum");
-        h.assertTrue(!(boolean) call(hit, "quantum", new ItemStack(Items.DIAMOND_CHESTPLATE)), "diamond counted as quantum");
         ArmorStand stand = new ArmorStand(EntityType.ARMOR_STAND, h.getLevel());
         stand.setPos(Vec3.atCenterOf(h.absolutePos(new BlockPos(1, 2, 1))));
         Vec3 down = (Vec3) call(hit, "direction", stand, h.getLevel().damageSources().fall());

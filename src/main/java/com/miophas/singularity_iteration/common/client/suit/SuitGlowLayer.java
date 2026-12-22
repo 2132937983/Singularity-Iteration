@@ -120,7 +120,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
         ItemStack stack = entity.getItemBySlot(slot);
         String model = modelOf(stack);
         float charge = model == null ? 0F : charge(stack);
-        float since = power(entity, slot, model != null && charge > 0 ? stack.getItem() : null);
+        float since = since(entity, slot);
         if (model == null) return null;
         float seconds = (entity.tickCount + partial) / 20F;
         float strength = SuitGlowRules.strength(charge, seconds, entity.hurtTime, boost(entity, partial), entity.getId() & 255)
@@ -145,6 +145,19 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
         return JetpackFlightController.isFlying(player) ? 0.5F : 0F;
     }
 
+    /** Seconds since the electric piece in {@code slot} came on, -1 when that was long ago (see {@link #power}). */
+    static float since(LivingEntity entity, EquipmentSlot slot) {
+        ItemStack stack = entity.getItemBySlot(slot);
+        return power(entity, slot, stack.getItem() instanceof AbstractElectricArmor && charge(stack) > 0 ? stack.getItem() : null);
+    }
+
+    /** Seconds since the piece in {@code slot} went out (it ran empty or was taken off), -1 when it did not. Ask {@link #since} first. */
+    static float sinceOff(LivingEntity entity, EquipmentSlot slot) {
+        Power p = POWER.get(entity);
+        long at = p == null ? 0 : p.offAt[slot.getIndex()];
+        return at == 0L ? -1F : (System.currentTimeMillis() - at) / 1000F;
+    }
+
     /**
      * Seconds since the piece in {@code slot} came on (-1 when it came on before this entity was first seen, or no sweep):
      * a charged glowing piece that was not there (or was empty) the frame before starts the power-on sweep.
@@ -155,6 +168,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
         long now = System.currentTimeMillis();
         if (p.item[i] != on) {
             p.onAt[i] = on != null && p.seen[i] ? now : 0L;
+            p.offAt[i] = on == null && p.seen[i] ? now : 0L;
             p.item[i] = on;
         }
         p.seen[i] = true;
@@ -163,7 +177,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
 
     private static final class Power {
         final Item[] item = new Item[4];
-        final long[] onAt = new long[4];
+        final long[] onAt = new long[4], offAt = new long[4];
         final boolean[] seen = new boolean[4];
     }
 

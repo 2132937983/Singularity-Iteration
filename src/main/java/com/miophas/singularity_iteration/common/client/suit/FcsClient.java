@@ -394,9 +394,7 @@ public final class FcsClient {
     /** The effects that keep an order among themselves. */
     @SubscribeEvent
     static void onWorldFx(WorldFxEvent event) {
-        ShieldFieldRenderer.render(event);
         GateFx.render(event);            // 0.1.10.32 transfer gates
-        QuantumFx.render(event);         // 0.1.9.1 photon barrier, active scan
         WingmanFx.render(event);         // 0.1.9.1 Wingman lock-on, flashes, jets
         WingmanImpactFx.render(event);   // 0.1.11.302 hits, kills, wind-ups
         BladeFxRenderer.render(event);   // collab SlashBlade 3D FX

@@ -149,7 +149,11 @@ class CoherentFieldTest {
             m -> ActionField.push(m, 5, 0, 65, 0, 1, 0, 0, 3, 0.4F),
             m -> CellField.burst(m, 5, 0, 64, 0, 7, new float[]{0.4F, 0.8F, 1}, 1, new double[][]{a, b}),
             m -> CellField.dash(m, 5, List.of(a, b), new float[]{0.4F, 0.8F, 1}, true),
-            m -> CellField.rebound(m, 5, 0, 64, 0, new float[]{0.4F, 0.8F, 1}, 1));
+            m -> CellField.rebound(m, 5, 0, 64, 0, new float[]{0.4F, 0.8F, 1}, 1),
+            m -> CellField.struck(m, 5, 0, 65, 0, 0, 0, 1, new float[]{1, 0.6F, 0.2F}),
+            m -> CellField.shorted(m, 5, a, 0.4F, 1.8F, new float[]{0.4F, 0.8F, 1}),
+            m -> CellField.search(m, 5, 0, 65, 0, 0, 0, 1, 24, false, new float[]{0.4F, 1, 0.8F}),
+            m -> CellField.search(m, 5, 0, 65, 0, 0, 0, 0, 24, true, new float[]{0.4F, 1, 0.8F}));
         for (int i = 0; i < acts.size(); i++) {
             var all = new FieldMoments();
             acts.get(i).accept(all);
@@ -185,5 +189,20 @@ class CoherentFieldTest {
         for (int i = 0; i < 2000; i++) q.measured(2);
         assertEquals(FieldQuality.Level.LOW, q.level(FieldQuality.Level.AUTO));   // between the two limits it stays
         assertEquals(FieldQuality.Level.MEDIUM, q.level(FieldQuality.Level.MEDIUM));
+    }
+
+    /** A place on the armour stays the same whichever way the wearer looks. */
+    @Test
+    void aPlaceOnTheBodyTurnsWithIt() {
+        for (int yaw = -180; yaw <= 180; yaw += 45) {
+            double a = Math.toRadians(yaw), left = 0.3, up = 1.2, front = 0.25;
+            // forward is (-sin, cos), left is (cos, sin)
+            double x = Math.cos(a) * left - Math.sin(a) * front, z = Math.sin(a) * left + Math.cos(a) * front;
+            float[] at = new float[4];
+            FieldFrame.onBody((float) x, (float) up, (float) z, (float) Math.cos(a), (float) Math.sin(a), at, 1);
+            assertEquals(left, at[1], 1.0E-4, "left at yaw " + yaw);
+            assertEquals(up, at[2], 1.0E-4, "up at yaw " + yaw);
+            assertEquals(-front, at[3], 1.0E-4, "back at yaw " + yaw);
+        }
     }
 }

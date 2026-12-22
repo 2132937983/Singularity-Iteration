@@ -53,7 +53,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
  *
  * <ul>
  *   <li><b>Scan.</b> Each repair step a mint band sweeps the suit from the feet to the head in {@link #SCAN} ticks: the worn
- *   pieces are drawn once more in the hexagon mesh, lit around the band and glinting where it has passed, with a thin ring
+ *   pieces are drawn once more in the pattern of their technology, lit around the band and glinting where it has passed, with a thin ring
  *   round the body at the band and a small flash over the head at the end. The Mk.II sends a second band down from the head
  *   to meet the first. In first person the band runs up the arm from the hand.</li>
  *   <li><b>Start.</b> The repair starting lights the unit lamp of a nano suit softly until the health is full or the repair
@@ -152,7 +152,7 @@ public final class SelfRepairClient {
         return Math.min(1.5F, 1.3F * core + trail);
     }
 
-    // ---- the hexagon mesh pass over the worn pieces
+    // ---- the pattern pass over the worn pieces
 
     private static final ScanVertex VERTEX = new ScanVertex();
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -197,7 +197,7 @@ public final class SelfRepairClient {
             var geometry = model.wornGeometry(entity, partial);
             if (geometry.isEmpty()) continue;
             ((HumanoidModel) parent).copyPropertiesTo(model);
-            VERTEX.delegate = buffers.getBuffer(NanoRender.HEXMESH);
+            VERTEX.delegate = buffers.getBuffer(NanoRender.of(name));
             switch (slot) {
                 case HEAD -> part(pose, model.head, geometry.get("head"));
                 case CHEST -> {
@@ -236,7 +236,7 @@ public final class SelfRepairClient {
         VERTEX.age = age;
         VERTEX.two = false;
         VERTEX.colour = scale(MINT, FcsClientConfig.quantumFx());
-        VERTEX.delegate = buffers.getBuffer(NanoRender.HEXMESH);
+        VERTEX.delegate = buffers.getBuffer(NanoRender.of(name));
         part(pose, arm, geometry.get(right ? "right_arm" : "left_arm"));
         if (hand) part(pose, arm, geometry.get(right ? "right_hand" : "left_hand"));
         VERTEX.delegate = null;

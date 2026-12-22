@@ -205,14 +205,12 @@ public final class FcsClientConfig {
             .define("armory_fx", true);
         FX_LOD = b.comment("Simpler effects far away: fewer segments and no afterimages beyond 24 blocks, only the light beyond 64.")
             .define("fx_lod", true);
-        FX_BUDGET = b.comment("Most whole-body effect passes a frame (hit ripples, hologram grids, nano mesh); the nearest are drawn.")
+        FX_BUDGET = b.comment("Most whole-body effect passes a frame (the field on the suits, the nano mesh); the nearest are drawn.")
             .defineInRange("fx_budget", 4, 1, 16);
         b.pop();
         b.push("nano_suit");
         NANO_HUD = b.comment("Nano core HUD around the crosshair (reserve ring, heat meter, burst keys).").define("nano_hud", true);
-        NANO_REFRACTION = b.comment("Refraction shader of the optical camouflage and the dash and EMP shock waves.",
-                "Turned off by itself while an Iris shader pack is on; turn it off if another shader mod shows black or white",
-                "shapes. A hologram grid is drawn instead.")
+        NANO_REFRACTION = b.comment("The cells of the optical camouflage bend what is behind the body. Off: only the light of the cells shows.")
             .define("nano_refraction", true);
         NANO_FX_INTENSITY = b.comment("Strength of the nano burst effects (afterimages, EMP rings, discharge arcs). 1.0 = default.")
             .defineInRange("nano_fx_intensity", 1.0, 0.25, 1.5);

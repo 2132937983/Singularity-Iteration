@@ -89,7 +89,7 @@ public final class SuitHandRenderer {
         MultiBufferSource buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
         ResourceLocation skin = player.getSkin().texture();
-        // 0.1.11.334: phase-shifted, the arm flickers out like the body (only its hologram grid on those frames)
+        // 0.1.11.334: phase-shifted, the arm flickers out like the body (only the pattern of its waves on those frames)
         boolean solid = PhaseArm.solid(player, partial);
         if (solid) {
             arm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
@@ -108,7 +108,7 @@ public final class SuitHandRenderer {
             if (FcsClientConfig.handArmorFirstPerson())
                 BakedArmorModel.draw(pose, buffer, arm, geometry.get(right ? "right_hand" : "left_hand"), light, OverlayTexture.NO_OVERLAY, tint);
         }
-        PhaseArm.draw(pose, buffers, player, arm, geometry.get(right ? "right_arm" : "left_arm"),
+        PhaseArm.draw(pose, buffers, player, name, arm, geometry.get(right ? "right_arm" : "left_arm"),
             FcsClientConfig.handArmorFirstPerson() ? geometry.get(right ? "right_hand" : "left_hand") : null, partial);
         // 0.1.10.30: the light of the gauntlet (suit glow)
         SuitGlowLayer.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());

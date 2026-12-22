@@ -26,7 +26,7 @@ public final class FieldMoments {
 
     public void show(FieldFrame frame, double now) {
         if (running.isEmpty()) return;
-        running.removeIf(m -> now - m.start > m.life || now < m.start - 1);   // the clock of another world: out as well
+        running.removeIf(m -> now - m.start > m.life || now < m.start - 60);   // the clock of another world: out as well
         for (int i = 0; i < running.size(); i++) {
             Moment m = running.get(i);
             float age = (float) (now - m.start);

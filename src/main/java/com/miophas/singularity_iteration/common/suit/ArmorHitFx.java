@@ -3,19 +3,15 @@ package com.miophas.singularity_iteration.common.suit;
 
 import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 0.1.10.32 (S-6), server side: when the electric armour of a wearer with a quantum suit piece absorbs part of a hit, the
- * players near it get {@link NanoPackets#FX_ARMOR_HIT} (direction of the hit, absorbed share) for the hit ripple over the
- * armour. Works with or without the deflector. Hits without a place (fire, drowning, magic without a source) send nothing;
+ * 0.1.10.32 (S-6), server side: when the electric armour of a wearer absorbs part of a hit (0.1.11.444: any electric armour, before
+ * only the quantum suit), the players near it get {@link NanoPackets#FX_ARMOR_HIT} (direction of the hit, absorbed share) for
+ * what runs over the armour. Works with or without the deflector. Hits without a place (fire, drowning, magic without a source) send nothing;
  * a fall comes from below. At most one message per wearer every {@link #GAP} ticks.
  */
 public final class ArmorHitFx {
@@ -25,21 +21,9 @@ public final class ArmorHitFx {
     static final double RANGE = 64;
     private static final Cooldown SHOWN = new Cooldown(GAP);
 
-    /** True when the item is a quantum suit piece (also the advanced and heavy quantum chestplates). */
-    public static boolean quantum(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        String p = id.getPath();
-        return "mio_icif".equals(id.getNamespace()) && (p.startsWith("armor/item_armor_quantum_") || p.startsWith("armor/item_armor_advanced_quantum_")
-            || p.startsWith("armor/item_armor_heavy_quantum_"));
-    }
-
     /** Called after the electric armour absorbed {@code absorbed} of {@code damage}. */
     public static void absorbed(LivingEntity entity, DamageSource source, float damage, float absorbed) {
         if (!(absorbed > 0) || !(damage > 0) || entity.level().isClientSide) return;
-        boolean quantum = false;
-        for (EquipmentSlot slot : SuitEnergyPool.ARMOR_SLOTS) quantum |= quantum(entity.getItemBySlot(slot));
-        if (!quantum) return;
         long now = entity.level().getGameTime();
         if (!SHOWN.ready(entity, now)) return;
         Vec3 dir = direction(entity, source);

@@ -71,6 +71,7 @@ public final class ShieldHud {
         } else if (now > before + 0.01F) {
             if (trend < 0 && !SuitSensorData.shieldBooting()) {
                 rechargeAt = ms;
+                if (Minecraft.getInstance().player != null) QuantumFx.shield(Minecraft.getInstance().player, true);
                 // 0.1.11.333: a low beacon rise as the refill starts (own only)
                 play(SoundEvents.BEACON_ACTIVATE, 0.9F, 0.28F);
             }

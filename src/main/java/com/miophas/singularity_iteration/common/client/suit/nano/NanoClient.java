@@ -25,7 +25,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -43,7 +42,8 @@ import com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx;
 import com.miophas.singularity_iteration.common.client.suit.SelfRepairClient;
 import com.miophas.singularity_iteration.common.client.suit.ShockGelFx;
 import com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx;
-import com.miophas.singularity_iteration.common.client.suit.SuitRippleLayer;
+import com.miophas.singularity_iteration.common.client.suit.SuitFieldLayer;
+import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
 import com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx;
 import com.miophas.singularity_iteration.common.suit.SuitModuleItem;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -160,11 +160,6 @@ public final class NanoClient {
         }
 
         @SubscribeEvent
-        static void shaders(RegisterShadersEvent event) {
-            NanoRender.registerShaders(event);
-        }
-
-        @SubscribeEvent
         static void layers(RegisterGuiLayersEvent event) {
             event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "nano_hud"), NanoHud::render);
         }
@@ -259,8 +254,8 @@ public final class NanoClient {
             }
             case NanoPackets.FX_MESH_OFF -> NanoFx.meshOff(fx.entityId());
             case NanoPackets.FX_MESH_HIT -> NanoFx.meshHit(fx.entityId(), new Vec3(fx.a(), fx.b(), fx.c()));
-            case NanoPackets.FX_ARMOR_HIT -> SuitRippleLayer.hit(fx.entityId(),
-                new Vec3(fx.a(), fx.b(), fx.c()), fx.x());
+            case NanoPackets.FX_ARMOR_HIT -> SuitFieldLayer.hit(fx.entityId(), new Vec3(fx.a(), fx.b(), fx.c()),
+                SuitFxRules.rippleStrength(fx.x()), -0.6F);
             case NanoPackets.FX_RECON -> {
                 if (self) {
                     usedAt[lastSlot] = ticks;

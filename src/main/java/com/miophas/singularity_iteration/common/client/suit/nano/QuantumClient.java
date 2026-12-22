@@ -225,7 +225,7 @@ public final class QuantumClient {
             }
             case QuantumPackets.FX_DECOHERE -> {
                 if (self) decohereAt = NanoClient.ticks;
-                QuantumActionFx.decohere(fx.entityId());
+                QuantumActionFx.decohere(fx.entityId(), (int) fx.a());
             }
             case QuantumPackets.FX_RECOHERE -> {
                 if (self) {

@@ -209,10 +209,17 @@ public final class FieldFrame {
             z = -ay;
         }
         float l = (float) Math.sqrt(x * x + y * y + z * z);
-        return new float[]{x / l, y / l, z / l};
+        return l < 1.0E-6F ? new float[]{1, 0, 0} : new float[]{x / l, y / l, z / l};
     }
 
     // ------------------------------------------------------------------ surfaces
+
+    /** A direction or a way in the world as the standing body has it: +x its left, +z its back. @param cos of the yaw of the body */
+    public static void onBody(float x, float y, float z, float cos, float sin, float[] out, int at) {
+        out[at] = x * cos + z * sin;
+        out[at + 1] = y;
+        out[at + 2] = x * sin - z * cos;
+    }
 
     /** What the next {@link #skin} vertices share. @param order 0 electric, 1 nano, 2 quantum */
     public record Skin(float order, float coherence, float boot, float drift, int firstHit, int hits, boolean bends) {}

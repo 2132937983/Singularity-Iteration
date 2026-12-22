@@ -60,7 +60,9 @@ final class Scenes {
     private static final class Actor {
         double x, y = 66, z;
         float coherence = 1, boot = 1, out;
-        boolean ownEyes;
+        boolean ownEyes, gone;
+        /** Colour and light of the skin, when it is not the one the suit rests in. */
+        float[] glow;
         final java.util.List<float[]> hits = new java.util.ArrayList<>();   // place on the body, age, strength
     }
 
@@ -75,7 +77,7 @@ final class Scenes {
         act("suit_low", (f, all, t, me) -> me.coherence = 0.25F);
         act("boot", (f, all, t, me) -> me.boot = (float) Math.min(1, t / 1.8));
         act("hit", (f, all, t, me) -> {
-            me.hits.add(new float[]{0.1F, 1.25F, 0.2F, (float) t, 1});
+            me.hits.add(new float[]{0.1F, 1.25F, -0.2F, (float) t, 1});
             ActionField.deflect(all, 0, 0.1, 67.25, 0.35, 0, 0, 1, 0.6F);
         });
         act("field", (f, all, t, me) -> {
@@ -115,6 +117,20 @@ final class Scenes {
             me.z = path.get(path.size() - 1)[2];
             CellField.dash(all, 0, path, new float[]{0.36F, 0.95F, 0.75F}, false);
         });
+        act("camo", (f, all, t, me) -> { me.gone = true; me.out = 1; me.glow = new float[]{0.36F, 0.92F, 1, 0.22F}; });
+        act("camo_on", (f, all, t, me) -> { me.out = (float) Math.min(1, t); me.gone = t > 0.6; me.glow = new float[]{0.36F, 0.92F, 1, 1.4F}; });
+        act("phased", (f, all, t, me) -> { me.gone = true; me.out = 1; float[] c = FieldFrame.shiftColor(0.25F); me.glow = new float[]{c[0], c[1], c[2], 0.9F}; });
+        act("ghost", (f, all, t, me) -> { me.gone = true; me.glow = new float[]{0.36F, 0.92F, 1, 1.6F * (float) (1 - t)}; });
+        act("ghost_slow", (f, all, t, me) -> { me.gone = true; float[] c = FieldFrame.shiftColor(-0.6F); me.glow = new float[]{c[0], c[1], c[2], 0.7F}; });
+        act("mesh", (f, all, t, me) -> {
+            me.boot = (float) Math.min(1, t / 0.5);
+            me.glow = new float[]{1, 0.66F, 0.16F, t < 0.4 ? 2.4F : 0.8F};
+            if (t > 0.8) { me.hits.add(new float[]{0, 1.2F, -0.2F, (float) t - 0.8F, 1.2F}); CellField.struck(all, 0.8, 0, 67.1, 0.5, 0, 0, 1, new float[]{1, 0.66F, 0.16F}); }
+        });
+        act("search", (f, all, t, me) -> CellField.search(all, 0.05, 0, 67.6, 0, 0.1F, -0.1F, 1, 24, false, new float[]{0.4F, 1, 0.85F}));
+        act("search_round", (f, all, t, me) -> CellField.search(all, 0.05, 0, 67.6, 0, 0, 0, 1, 16, true, new float[]{0.4F, 1, 0.85F}));
+        act("mark", (f, all, t, me) -> { for (double[] o : OTHERS) CellField.mark(f, o[0], o[1] + 0.05, o[2], 0.8F, 1.8F, (float) t % 1, new float[]{1, 0.35F, 0.3F}); });
+        act("shorted", (f, all, t, me) -> CellField.shorted(all, 0.02, at(me), 0.36F, 1.8F, new float[]{0.36F, 0.92F, 1}));
         act("nano_rebound", (f, all, t, me) -> CellField.rebound(all, 0.05, 0, 66, 0, new float[]{0.3F, 0.76F, 1}, 1));
         act("shield_break", (f, all, t, me) -> ActionField.shield(all, 0.1, () -> at(me), 1.8F, false));
         act("shield_back", (f, all, t, me) -> ActionField.shield(all, 0.1, () -> at(me), 1.8F, true));
@@ -138,7 +154,7 @@ final class Scenes {
         java.util.List<float[]> meshes = new java.util.ArrayList<>();
         if (!fp) {
             var posed = who.pose(new Matrix4f().translate((float) (me.x - ex), (float) (me.y - ey), (float) (me.z - ez)).rotateY((float) Math.PI), Mannequin.standing(), false);
-            meshes.add(posed.mesh());
+            if (!me.gone) meshes.add(posed.mesh());
             int first = 0;
             for (int i = 0; i < me.hits.size(); i++) {
                 float[] h = me.hits.get(i);
@@ -148,7 +164,8 @@ final class Scenes {
             float order = suit.equals("nano") ? 1 : suit.equals("bronze") ? 0 : 2;
             float[] accent = order == 1 ? new float[]{0.27F, 0.88F, 0.44F} : order == 0 ? new float[]{1, 0.72F, 0.35F} : new float[]{0.24F, 0.71F, 1};
             var skin = new FieldFrame.Skin(order, me.coherence, me.boot, f.time, first, me.hits.size(), false);
-            f.tint(accent[0], accent[1], accent[2], 1);
+            if (me.glow != null) accent = me.glow;
+            f.tint(accent[0], accent[1], accent[2], accent.length > 3 ? accent[3] : 0.6F);
             for (float[] quad : posed.skin()) f.skin(skin, quad);
             if (me.out > 0) {
                 var bends = new FieldFrame.Skin(order, 1, 1, f.time, 0, 0, true);

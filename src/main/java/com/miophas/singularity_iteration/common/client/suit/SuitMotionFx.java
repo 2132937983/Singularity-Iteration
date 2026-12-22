@@ -141,7 +141,7 @@ public final class SuitMotionFx {
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.isPaused()) return;
-        SuitRippleLayer.prune(mc.level.getGameTime());              // 0.1.10.32 finished hit ripples
+        SuitFieldLayer.prune();
     }
 
     /** The sprint: a thread of light from each calf, thinner and redder with its age (0.1.11.444). */

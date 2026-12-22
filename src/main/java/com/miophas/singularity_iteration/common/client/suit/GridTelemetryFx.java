@@ -117,6 +117,7 @@ public final class GridTelemetryFx {
         if (level == null) return;
         Entity e = level.getEntity(fx.entityId());
         double x = e == null ? fx.x() : e.getX(), y = e == null ? fx.y() + 1 : e.getY() + e.getBbHeight() * 0.55, z = e == null ? fx.z() : e.getZ();
+        if (e != null) QuantumFx.shield(e, false);
         level.playLocalSound(x, y, z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.8F, 0.55F, false);
         level.playLocalSound(x, y, z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.55F, 1.25F, false);
     }

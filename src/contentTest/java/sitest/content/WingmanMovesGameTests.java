@@ -1,5 +1,6 @@
 package sitest.content;
 
+import com.miophas.singularity_iteration.common.armory.WingmanDebris;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanMoves;
 import com.miophas.singularity_iteration.common.armory.WingmanMoves.Move;
@@ -9,7 +10,9 @@ import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -146,5 +149,49 @@ public final class WingmanMovesGameTests {
             h.assertTrue(bad.isEmpty(), "blows within the other's protection at" + bad);
             h.succeed();
         });
+    }
+
+    /** 0.1.11.429: the light is all in the weapon before the edge moves, and only a heavy blow and the climb of a slam draw any. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_moves")
+    public static void theLightIsInBeforeTheBlow(GameTestHelper h) {
+        for (Action a : Action.values()) {
+            Move m = a.move;
+            if (m == null) continue;
+            boolean draws = a == Action.HEAVY || a == Action.SLAM_RISE;
+            float last = 0, end = a == Action.HEAVY ? m.cutFrom() - 0.8F : a.length;
+            for (float x = 0; x <= end; x += 0.05F) {
+                float g = m.gather(x);
+                h.assertTrue(draws ? g >= last && g <= 1 : g == 0, a + " draws " + g + " at " + x + " after " + last);
+                last = g;
+            }
+            h.assertTrue(!draws || last == 1, a + " has drawn only " + last + " as the edge begins to move");
+        }
+        h.succeed();
+    }
+
+    /** 0.1.11.429: a torn-off block falls, bounces lower each time, stays on this side of a wall and comes to rest flat on the floor. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_moves")
+    public static void aTornOffBlockComesToRest(GameTestHelper h) {
+        for (int x = 3; x <= 11; x++) for (int z = 3; z <= 11; z++) h.setBlock(x, 1, z, Blocks.STONE);
+        for (int z = 3; z <= 11; z++) for (int y = 2; y <= 5; y++) h.setBlock(8, y, z, Blocks.STONE);
+        double floor = h.absoluteVec(new Vec3(0, 2, 0)).y, wall = h.absoluteVec(new Vec3(8, 0, 0)).x;
+        for (int seed = 0; seed < 20; seed++) {
+            RandomSource r = RandomSource.create(seed);
+            float size = 0.05F + 0.01F * seed;
+            WingmanDebris d = new WingmanDebris(h.absoluteVec(new Vec3(7.2, 2.2, 7.5)), new Vec3(0.12, 0.3, 0.05 * (r.nextFloat() - 0.5F)), size, r);
+            double last = 10;
+            int t = 0;
+            for (; t < 80 && !d.resting(); t++) {
+                double struck = d.step(h.getLevel(), t < 6 ? 0.22F : 1);   // a hit-stop first
+                h.assertTrue(d.at.y >= floor + size / 2 - 1.0E-4 && d.at.x <= wall - size / 2 + 1.0E-4, "block " + seed + " is inside a block: " + d.at);
+                h.assertTrue(struck < last, "block " + seed + " bounces higher: " + struck + " after " + last);
+                if (struck > 0) last = struck;
+            }
+            h.assertTrue(d.resting() && last < 10, "block " + seed + " does not come to rest");
+            for (int i = 0; i < 12; i++) d.step(h.getLevel(), 1);
+            Vector3f up = d.turn.transformInverse(new Vector3f(0, 1, 0));
+            h.assertTrue(Math.max(Math.abs(up.x), Math.max(Math.abs(up.y), Math.abs(up.z))) > 0.999F && Math.abs(d.at.y - floor - size / 2) < 0.06, "block " + seed + " lies on an edge or hangs: " + up + " " + d.at);
+        }
+        h.succeed();
     }
 }

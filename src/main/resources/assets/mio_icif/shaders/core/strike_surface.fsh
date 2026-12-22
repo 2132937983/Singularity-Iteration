@@ -46,12 +46,13 @@ void main() {
     if (Scar.y > 0.0) {
         vec3 side = cross(HitAlong, HitOut), d = (at - HitAt) / Scar.w;
         vec2 p = vec2(dot(d, side), dot(d, HitAlong));
-        float line = 0.0, halo = 0.0, dark = 0.0;
+        float line = 0.0, halo = 0.0, dark = 0.0, run = 0.0;
         if (Blunt < 0.5) {
             float half_ = 0.62 * Scar.x, u = clamp(abs(p.y + 0.62 - half_) / max(half_, 0.001), 0.0, 1.0);
             float w = 0.021 * sqrt(max(0.0, 1.0 - u)), off = abs(p.x);
             if (abs(p.y + 0.62 - half_) < half_) {
                 line = 1.0 - smoothstep(w * 0.6, w, off);
+                run = u;
                 dark = 1.0 - smoothstep(w, w * 2.0, off);
                 halo = exp(-off * 26.0) * (1.0 - u);
             }
@@ -60,14 +61,15 @@ void main() {
                 float u, off = toLine(p, CRACKS[i].xy, CRACKS[i].zw, u), out_ = STARTS[i] + u * 0.2;
                 if (out_ > Scar.x) continue;
                 float w = 0.024 * (1.0 - 0.75 * out_);
-                line = max(line, 1.0 - smoothstep(w * 0.5, w, off));
+                float own = 1.0 - smoothstep(w * 0.5, w, off);
+                if (own > line) { line = own; run = out_; }
                 dark = max(dark, 1.0 - smoothstep(w, w * 1.9, off));
                 halo = max(halo, exp(-off * 22.0) * (1.0 - out_));
             }
         }
         // only the side the blow came from, and not what lies deeper
         float here = smoothstep(0.05, 0.3, dot(n, HitOut)) * (1.0 - smoothstep(0.45, 0.6, abs(dot(at - HitAt, HitOut)))) * Scar.y;
-        float cold = Scar.z;
+        float cold = min(1.0, Scar.z * (1.0 + 0.6 * run));   // 0.1.11.429: the ends cool first
         vec3 hot = cold < 0.18 ? mix(vec3(1.0), Tint, cold / 0.18 * 0.6) : cold < 0.5 ? mix(mix(vec3(1.0), Tint, 0.6), Tint, (cold - 0.18) / 0.32)
             : mix(Tint, Tint * 0.3, (cold - 0.5) / 0.5);
         light += (hot * line + Tint * halo * 0.4 * (1.0 - cold)) * here;

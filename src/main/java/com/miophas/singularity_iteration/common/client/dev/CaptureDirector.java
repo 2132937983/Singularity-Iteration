@@ -4252,7 +4252,7 @@ public final class CaptureDirector {
         var box = sp.getBoundingBox().inflate(80);
         if (begin) { stagedAt = level.getGameTime(); stagedHit = false; }
         long t = level.getGameTime() - stagedAt;
-        boolean slam = act == WingmanStrikes.Action.SLAM_IMPACT, land = act != WingmanStrikes.Action.NONE && !stagedHit && t >= (slam ? 5 : act.impact);
+        boolean slam = act == WingmanStrikes.Action.SLAM_IMPACT, land = act != WingmanStrikes.Action.NONE && act != WingmanStrikes.Action.SLAM_RISE && !stagedHit && t >= (slam ? 5 : act.impact);
         for (var w : level.getEntitiesOfClass(WingmanEntity.class, box))
             for (var z : level.getEntitiesOfClass(Husk.class, box)) {
                 w.setNoAi(true);
@@ -4328,10 +4328,10 @@ public final class CaptureDirector {
             client(2, CaptureDirector::attachCaptureCamera);
             // each strike by itself, the two standing still
             for (var act : set == 0 ? new WingmanStrikes.Action[]{WingmanStrikes.Action.MELEE_1, WingmanStrikes.Action.MELEE_2, WingmanStrikes.Action.MELEE_3, WingmanStrikes.Action.SLAM_IMPACT}
-                : new WingmanStrikes.Action[]{WingmanStrikes.Action.HEAVY, WingmanStrikes.Action.SLAM_IMPACT}) {
+                : new WingmanStrikes.Action[]{WingmanStrikes.Action.HEAVY, WingmanStrikes.Action.SLAM_RISE, WingmanStrikes.Action.SLAM_IMPACT}) {
                 server(1, sp -> stageStrike(sp, WingmanStrikes.Action.NONE, true));
                 server(12, sp -> { sp.getServer().tickRateManager().setTickRate(4); stageStrike(sp, act, true); });
-                film(String.format("wingman_strikes/%s_%s", names[set], act.name().toLowerCase(Locale.ROOT)), 90, sp -> stageStrike(sp, act, false));
+                film(String.format("wingman_strikes/%s_%s", names[set], act.name().toLowerCase(Locale.ROOT)), act == WingmanStrikes.Action.SLAM_IMPACT || act == WingmanStrikes.Action.HEAVY ? 220 : 90, sp -> stageStrike(sp, act, false));
                 server(0, sp -> sp.getServer().tickRateManager().setTickRate(20));
                 server(4, sp -> { });
             }

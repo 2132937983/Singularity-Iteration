@@ -77,6 +77,9 @@ public final class WingmanMoves {
         /** 0..1: the edge gathers light before the cut. */
         public float charge(float x) { return 0; }
 
+        /** 0.1.11.429: 0..1: light is drawn into the weapon; all of it is in a moment before the blow, then nothing moves. */
+        public float gather(float x) { return 0; }
+
         /** Ticks the change into this strike is blended over. */
         public float blend() { return 2.2F; }
     }
@@ -127,6 +130,8 @@ public final class WingmanMoves {
         }
 
         @Override public float charge(float x) { return x < snap ? ease(x / snap) : 0; }
+
+        @Override public float gather(float x) { return weight > 2 && x < snap ? clamp((x - 1.2F) / (snap - 2.2F)) : 0; }
     }
 
     /** From the left across. */
@@ -170,6 +175,8 @@ public final class WingmanMoves {
         @Override public float height(float x) { return x < 1.6F || x > 7 ? 1 : 1 + 0.16F * (1 - ease((x - 2.4F) / 4)); }
 
         @Override public float charge(float x) { return ease((x - 5) / 6); }
+
+        @Override public float gather(float x) { return clamp((x - 2.5F) / 8); }
     };
 
     /** The fall: blade first, the body drawn out. */

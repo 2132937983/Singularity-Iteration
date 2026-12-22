@@ -22,7 +22,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.miophas.singularity_iteration.common.armory.SlashBladeCombat;
-import com.miophas.singularity_iteration.common.armory.WingmanPose;
+import com.miophas.singularity_iteration.common.armory.WingmanHold;
+import com.miophas.singularity_iteration.common.armory.WingmanPoise;
 import com.miophas.singularity_iteration.common.armory.WingmanTension;
 import com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx;
 import com.miophas.singularity_iteration.common.client.render.PhaseFx;
@@ -305,7 +306,7 @@ public final class WingmanFx {
         boolean cut = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId());   // 0.1.11.318 (T3): the thrusters flicker
         if (!w.landed() && !w.onFoot() && !cut) electromagnetic(vc, w, s, pos, feet, aft, right, ahead, pitch, speed, partial, cam);   // 0.1.11.129 (E6); 0.1.11.322 (C10): not while walking
         if (LegacyFlightFx.ENABLED && !w.landed()) {   // 0.1.11.124 (E1): the sole cones are archived (electromagnetic flight)
-            float len = WingmanPose.thrustLength(speed, prone, ticks) * 0.9F;
+            float len = WingmanPoise.thrustLength(speed, prone, ticks) * 0.9F;
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 sole = feet.add(right.scale(0.13 * side)).subtract(cam);
                 PhaseFx.cone(vc, frame(sole, aft), len, 0.14F, seconds + side * 0.3F, rate, prone * 0.6F, 0.9F);
@@ -313,9 +314,9 @@ public final class WingmanFx {
             }
         }
         StarStreams.drawFor(vc, w, v, partial, cam);
-        float boostAge = now - s.boostTick, ring = WingmanPose.boostRing(boostAge);
+        float boostAge = now - s.boostTick, ring = WingmanPoise.boostRing(boostAge);
         if (ring > 0) {
-            float k = boostAge / WingmanPose.BOOST_CUT;
+            float k = boostAge / WingmanPoise.BOOST_CUT;
             Vec3 centre = pos.add(0, 0.95, 0).subtract(cam);
             if (LegacyFlightFx.ENABLED)   // 0.1.11.124 (E1): the boost cone is archived; its ring of light stays
                 PhaseFx.cone(vc, frame(centre, s.boostDir.scale(-1)), 2.2F * (1 - k) + 0.4F, 0.4F,
@@ -483,9 +484,8 @@ public final class WingmanFx {
         }
     }
 
-    /** 0.1.10.13: the same test as the combat logic and the arm pose ({@link com.miophas.singularity_iteration.common.armory.WingmanPose#ranged}). */
     private static boolean isRanged(WingmanEntity w) {
-        return WingmanPose.ranged(w.getMainHandItem());
+        return WingmanHold.of(w.getMainHandItem()).ranged();
     }
 
     /** Hologram marker on a locked target. */

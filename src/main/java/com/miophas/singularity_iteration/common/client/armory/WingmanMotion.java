@@ -2,8 +2,8 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.armory.WingmanHold;
 import com.miophas.singularity_iteration.common.armory.WingmanMoves;
-import com.miophas.singularity_iteration.common.armory.WingmanPose;
 import com.miophas.singularity_iteration.common.armory.WingmanRig;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
@@ -33,7 +33,7 @@ import org.joml.Vector3f;
 
 /**
  * 0.1.11.428: plays the strikes of {@link WingmanMoves} on the Wingman's model, and since 0.1.11.434 all it does between them
- * ({@code WingmanBearing}), with or without GeckoLib. A change of motion (into a strike, from one strike to the next, back to what it did) starts from the picture of the
+ * ({@code WingmanBearing}). A change of motion (into a strike, from one strike to the next, back to what it did) starts from the picture of the
  * frame before and lets the difference run out, so nothing jumps and no strike waits for a blend.
  */
 @OnlyIn(Dist.CLIENT)
@@ -176,8 +176,8 @@ final class WingmanMotion {
     /** 0.1.11.434: the end of the barrel as it is drawn, in the world; null for a weapon without one, or when something else draws the Wingman. */
     @Nullable
     static Vec3 muzzle(WingmanEntity w, float partial) {
-        WingmanPose.Hold hold = WingmanPose.holdOf(w.getMainHandItem(), false);
-        if (hold != WingmanPose.Hold.RANGED && hold != WingmanPose.Hold.CROSSBOW) return null;
+        WingmanHold hold = WingmanHold.of(w.getMainHandItem());
+        if (hold != WingmanHold.RANGED && hold != WingmanHold.CROSSBOW) return null;
         Vec3 at = w.getPosition(partial);
         Matrix4f frame = WingmanRenderer.frame(w, partial, at);
         if (frame == null) return null;

@@ -4,77 +4,36 @@ package com.miophas.singularity_iteration.common.armory;
 import net.minecraft.util.Mth;
 
 /**
- * 0.1.11.323 (escort audit batch B, the user's choice "mixed": a fighter in the air, a bodyguard on the ground): the poise of
- * a Wingman that only escorts, as pure math. The suit pitches by its acceleration (a hard dip into a start, a clear flare on
- * a stop, settled by a stiff spring with a little overshoot) on top of a lower cruise lean; it banks at escort speeds; it
- * hovers ready (knees bent, arms forward) and every few seconds drifts and snaps back with a shoulder jet; each Wingman
- * watches its own sector outward from the formation, sweeping its head with pauses, snaps to a threat and now and then looks
- * back at its owner; landed suits brace before they lift off one after another.
+ * The small rules around the way a Wingman carries itself ({@link WingmanBearing}), as pure math: its speed against its body, the
+ * float and the corrections of a hover, the watch each one keeps in its own sector, the lift-off one after another, its thrusters
+ * and their sound, and what battle damage shows.
  */
 public final class WingmanPoise {
     private WingmanPoise() {}
 
-    // ---- the pitch (client)
+    // ---- the flight (client)
 
-    /** Degrees of pitch per block per tick per tick of forward acceleration; the dip and the flare it may reach. */
-    public static final float ACCEL_LEAN = 260F, DIP_MAX = 24F, FLARE_MAX = 18F;
-    /** Share of the speed lean kept at a slow cruise (rising to all of it at full speed). */
-    public static final float CRUISE_SHARE = 0.6F;
-    /** Smoothing per tick of the acceleration the pitch reads. */
-    public static final float ACCEL_SMOOTH = 0.45F;
-    /** The pitch spring: stiffness and damping per sub-step, sub-steps per tick (a quick settle with a small overshoot). */
-    public static final float SPRING_K = 0.5F, SPRING_DAMP = 0.8F;
-    public static final int SPRING_STEPS = 4;
-    /** The bank at escort speeds: the speed share the bank counts at least, once moving. */
-    public static final float BANK_FLOOR = 0.5F;
-
-    /**
-     * The target pitch, degrees: {@code basePitch} (the attitude of 0.1.11.45 with its full speed lean) with the speed lean cut
-     * to {@link #CRUISE_SHARE} at a slow cruise and the acceleration term added, all times {@code air}.
-     *
-     * @param forward smoothed forward speed, blocks per tick
-     * @param accel smoothed forward acceleration, blocks per tick per tick (negative: braking)
-     */
-    public static float pitch(float basePitch, float forward, float accel, float air) {
-        float a = Mth.clamp(finite(air), 0, 1);
-        float f = Mth.clamp(finite(forward) / WingmanPose.FULL_SPEED, 0, 1);
-        float share = CRUISE_SHARE + (1 - CRUISE_SHARE) * f * f;
-        float speedLean = f * WingmanPose.MAX_LEAN * a;
-        float p = finite(basePitch) - (1 - share) * speedLean + accelPitch(accel) * a;
-        return Mth.clamp(p, WingmanPose.MIN_PITCH, WingmanPose.MAX_PITCH);
+    /** {ahead, right} of the horizontal motion {@code dx, dz} (blocks per tick) for a body yaw in degrees. */
+    public static float[] bodyFrame(double dx, double dz, float bodyYaw) {
+        double yaw = Math.toRadians(bodyYaw), sin = Math.sin(yaw), cos = Math.cos(yaw);
+        return new float[]{(float) (dz * cos - dx * sin), (float) (-dx * cos - dz * sin)};
     }
 
-    /** The pitch of an acceleration alone, degrees: a dip forward when it speeds up, a flare back when it brakes. */
-    public static float accelPitch(float accel) {
-        return Mth.clamp(finite(accel) * ACCEL_LEAN, -FLARE_MAX, DIP_MAX);
+    /** 0..1: how much it flies at high speed (from 1.5 to 2.5 blocks per tick ahead), for its effects; none on the ground. */
+    public static float proneTarget(float ahead, float air) {
+        return Mth.clamp(finite(ahead) - 1.5F, 0, 1) * clamp01(air);
     }
 
-    /**
-     * One tick of the pitch spring: {@code state} = {pitch, rate}, moved toward {@code target} in {@link #SPRING_STEPS}
-     * sub-steps; a non-finite target leaves it.
-     */
-    public static void spring(float[] state, float target) {
-        if (!Float.isFinite(target)) return;
-        float dt = 1F / SPRING_STEPS;
-        for (int i = 0; i < SPRING_STEPS; i++) {
-            state[1] += ((target - state[0]) * SPRING_K - state[1] * SPRING_DAMP) * dt;
-            state[0] += state[1] * dt;
-        }
-        if (!Float.isFinite(state[0]) || !Float.isFinite(state[1])) { state[0] = target; state[1] = 0; }
+    // ---- the hover (client)
+
+    /** Ticks by which the idle motion of one Wingman is off from another's, so that a salvo does not float in step. */
+    public static float phase(int id) { return Math.floorMod(id * 37, 97) * 0.59F; }
+
+    /** The slow float of a hover, blocks: 3.5 cm, 6 cm when it hovers {@code ready}; none on the ground or at speed. */
+    public static float hoverBob(float age, float air, float flight, float ready) {
+        return Mth.sin(finite(age) * 0.11F) * Mth.lerp(clamp01(ready), 0.035F, 0.06F) * clamp01(air) * (1 - clamp01(flight));
     }
 
-    /** The extra bank at escort speeds, degrees (none in a hover): the bank counts at least {@link #BANK_FLOOR} of full speed. */
-    public static float bank(float turn, float speed, float air) {
-        float s = Mth.clamp(finite(speed), 0, 1);
-        if (s >= BANK_FLOOR) return 0;
-        float moving = Math.min(1, s / 0.15F);
-        return Mth.clamp(finite(turn) / WingmanPose.FULL_TURN, -1, 1) * WingmanPose.BANK * (BANK_FLOOR - s) * moving * Mth.clamp(finite(air), 0, 1);
-    }
-
-    // ---- the ready hover (client)
-
-    /** The hover bob of the ready hover, blocks (it was 3.5 cm). */
-    public static final float BOB = 0.06F;
     /** Ticks between two station-keeping corrections (from, to), of the drift and of the snap back. */
     public static final int JOLT_GAP_MIN = 30, JOLT_GAP_MAX = 60, DRIFT_TICKS = 18, SNAP_TICKS = 4;
     /** Degrees of the drift's tilt, and blocks it slides aside. */
@@ -157,7 +116,35 @@ public final class WingmanPoise {
     /** Ticks from the owner's first move to the lift of {@code slot}. */
     public static int liftDelay(int slot) { return BRACE_TICKS + Math.floorMod(slot, 8) * LIFT_STAGGER; }
 
-    // ---- the engine (client)
+    // ---- the landed guard (client)
+
+    /** Blocks within which a hostile keeps the eyes of a guard up; how often it looks over its suit, and for how long, ticks. */
+    public static final double ALERT_RANGE = 8;
+    public static final int CHECK_EVERY = 640, CHECK_TICKS = 46;
+
+    /** True while the landed guard {@code id} looks over its suit: now and then, each at its own time, never with a hostile near. */
+    public static boolean checks(int id, int tick, boolean alert) { return !alert && Math.floorMod(tick + id * 131, CHECK_EVERY) < CHECK_TICKS; }
+
+    // ---- the thrusters and the engine (client)
+
+    /** Length (blocks) of the thrust under a boot, in a beat of two lengths. */
+    public static float thrustLength(float speed, float prone, int tick) {
+        float base = 0.35F + Mth.clamp(finite(speed), 0, 4) * 0.45F + clamp01(prone) * 0.6F;
+        return base * ((tick >> 1 & 1) == 0 ? 1 : 0.82F);
+    }
+
+    /** Ticks the ring of a boost stands, and its radius {@code age} ticks after the boost (0: gone). */
+    public static final int BOOST_CUT = 6;
+
+    public static float boostRing(float age) { return age < 0 || age >= BOOST_CUT ? 0 : 0.45F + age * 0.4F; }
+
+    /** {volume, pitch} of the engine: a low drone in the hover, louder and higher with speed, a kick after a boost, silent when landed. */
+    public static float[] engineMix(float speed, int sinceBoost, boolean landed) {
+        if (landed) return new float[]{0, 0.8F};
+        float s = Mth.clamp(finite(speed) / 2F, 0, 1);
+        float kick = sinceBoost >= 0 && sinceBoost < 10 ? (1 - sinceBoost / 10F) * 0.35F : 0;
+        return new float[]{Math.min(1F, 0.16F + 0.5F * s + kick), 0.82F + 0.5F * s + kick * 0.6F};
+    }
 
     /** Volume and pitch the engine gains at a full acceleration, and the acceleration counted as full, blocks per tick per tick. */
     public static final float ENGINE_ACCEL_VOLUME = 0.25F, ENGINE_ACCEL_PITCH = 0.15F, ENGINE_FULL_ACCEL = 0.06F;
@@ -170,28 +157,31 @@ public final class WingmanPoise {
         return new float[]{k * ENGINE_ACCEL_VOLUME, k * ENGINE_ACCEL_PITCH};
     }
 
-    // ---- on foot (client, 0.1.11.324)
+    // ---- battle damage (client)
 
-    /** Degrees of lean per block per tick per tick of the foot speed's change; the lean into a start and back from a stop. */
-    public static final float FOOT_LEAN = 150F, FOOT_DIP = 7F, FOOT_FLARE = 5F;
-    /** Ticks over which a part fades between its keyframe pose and its code pose. */
-    public static final float FADE_TICKS = 5F;
-
-    /** The lean on foot from the change of the foot speed, degrees (forward positive). */
-    public static float footPitch(float footAccel) {
-        return Mth.clamp(finite(footAccel) * FOOT_LEAN, -FOOT_FLARE, FOOT_DIP);
+    /**
+     * 0 sound, 1 sparks (below {@link WingmanTension#SPARK_BELOW}), 2 also smoke and an unsteady flight (below
+     * {@link WingmanTension#SMOKE_BELOW}), for the worse of health and durability.
+     */
+    public static int damageLevel(float worst) {
+        if (!Float.isFinite(worst) || worst >= WingmanTension.SPARK_BELOW) return 0;
+        return worst < WingmanTension.SMOKE_BELOW ? 2 : 1;
     }
 
-    /** One step of a fade weight toward {@code on} over {@link #FADE_TICKS}, {@code dt} ticks on. */
-    public static float fade(float mix, boolean on, float dt) {
-        float d = Mth.clamp(finite(dt), 0, 1) / FADE_TICKS;
-        return Mth.clamp(finite(mix) + (on ? d : -d), 0, 1);
+    /** The unsteady flight of a badly damaged suit: {pitch, roll}, at most 3.5 degrees. */
+    public static float[] damageShake(float time, int level, float air) {
+        if (level < 2) return new float[]{0, 0};
+        float a = clamp01(air), t = finite(time);
+        return new float[]{(Mth.sin(t * 0.73F) * 1.6F + Mth.sin(t * 1.91F + 0.4F) * 0.9F) * a,
+            (Mth.sin(t * 0.57F + 1.1F) * 2.0F + Mth.sin(t * 2.37F) * 1.2F) * a};
     }
 
     private static float ease(float t) {
         float x = Mth.clamp(t, 0, 1);
         return x * x * (3 - 2 * x);
     }
+
+    private static float clamp01(float v) { return Float.isFinite(v) ? Mth.clamp(v, 0, 1) : 0; }
 
     private static float finite(float v) { return Float.isFinite(v) ? v : 0; }
 }

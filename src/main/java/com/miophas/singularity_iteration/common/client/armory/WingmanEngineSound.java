@@ -12,7 +12,6 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import com.miophas.singularity_iteration.common.armory.WingmanPoise;
-import com.miophas.singularity_iteration.common.armory.WingmanPose;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -58,7 +57,7 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
         if (boosts != Integer.MIN_VALUE && wingman.boostCount() != boosts) boostAge = 0;
         boosts = wingman.boostCount();
         boostAge++;
-        float[] want = WingmanPose.engineMix((float) wingman.getDeltaMovement().length(), boostAge, wingman.landed() || wingman.onFoot());   // 0.1.11.322 (C10): no hum on foot
+        float[] want = WingmanPoise.engineMix((float) wingman.getDeltaMovement().length(), boostAge, wingman.landed() || wingman.onFoot());   // 0.1.11.322 (C10): no hum on foot
         // 0.1.11.323 (escort B6): the engine works harder while it speeds up or turns, and a hard brake thumps
         Vec3 v = wingman.getDeltaMovement();
         float acc = lastVelocity == null ? 0 : (float) v.subtract(lastVelocity).length();

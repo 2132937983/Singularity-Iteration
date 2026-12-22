@@ -36,7 +36,7 @@ public final class Round111318GameTests {
 
     @GameTest(template = "empty", batch = "round111318_damage", timeoutTicks = 20)
     public static void damageShowsByHealthToo(GameTestHelper h) {
-        Class<?> pose = Round33GameTests.common("armory.WingmanPose");
+        Class<?> pose = Round33GameTests.common("armory.WingmanPoise");
         h.assertTrue((Integer) Round33GameTests.call(pose, "damageLevel", (Float) t("worst", 0.25F, 1F)) == 2, "a quarter of the health does not smoke");
         h.assertTrue((Integer) Round33GameTests.call(pose, "damageLevel", (Float) t("worst", 0.5F, 0.9F)) == 1, "half the health does not spark");
         h.assertTrue((Integer) Round33GameTests.call(pose, "damageLevel", (Float) t("worst", 1F, 1F)) == 0, "a sound suit shows damage");

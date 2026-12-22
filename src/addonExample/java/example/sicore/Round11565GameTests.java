@@ -15,7 +15,7 @@ public final class Round11565GameTests {
     private Round11565GameTests() {}
 
     private static float[] mix(float speed, int sinceBoost, boolean landed) {
-        return (float[]) Round33GameTests.call(Round33GameTests.common("armory.WingmanPose"), "engineMix", speed, sinceBoost, landed);
+        return (float[]) Round33GameTests.call(Round33GameTests.common("armory.WingmanPoise"), "engineMix", speed, sinceBoost, landed);
     }
 
     @GameTest(template = "empty", batch = "round11565_engine", timeoutTicks = 20)

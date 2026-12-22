@@ -12,8 +12,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 0.1.11.226 (Wingman cave overhaul G3, decisions two B and three A): the ground form. Sent onto a ledge 3 blocks up in a
  * low hall, a Wingman on foot gets there with a thruster hop; one block up it just steps (no hop); when its owner flies off
- * fast it takes to the air again; and on foot it plays the gaits of batch AN1 at the speed it moves (walk, run, thruster
- * skate), the take-off of its hop, the air poses and a heavy landing after a fall. The scenes of {@link Round111220GameTests}
+ * fast it takes to the air again. The scenes of {@link Round111220GameTests}
  * check that it goes on foot in the tunnels and never in the open. The common classes are reached by reflection.
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -104,32 +103,5 @@ public final class Round111226GameTests {
                 h.assertTrue(!on, "the Wingman stays on foot while its owner rushes on at a block per tick");
             });
         }
-    }
-
-    private static Object pick(boolean onFloor, float speed, double vy, float sinceHop, boolean thrust, float sinceTouch, boolean heavy) {
-        return Round33GameTests.call(Round33GameTests.common("armory.WingmanKeyframeChoice"), "onFoot", onFloor, speed, vy, sinceHop, thrust,
-            sinceTouch, heavy, 7, 500);
-    }
-
-    private static String name(Object pick) { return (String) Round33GameTests.call(pick, "name"); }
-
-    private static float speed(Object pick) { return (Float) Round33GameTests.call(pick, "speed"); }
-
-    @GameTest(template = "empty", batch = "round111226_picks", timeoutTicks = 20)
-    public static void onFootTheGaitsFollowTheSpeed(GameTestHelper h) {
-        h.assertTrue(name(pick(true, 0.215F, 0, 99, false, 99, false)).equals("walk"), "no walk at 4.3 m/s");
-        // 0.1.11.324 (escort C1): the reference is the feet's own travel (0.087 blocks per tick), no longer 4.3 m/s
-        h.assertTrue(Math.abs(speed(pick(true, 0.087F, 0, 99, false, 99, false)) - 1) < 1.0E-3, "the walk at its reference speed is not played at 1x");
-        h.assertTrue(speed(pick(true, 0.04F, 0, 99, false, 99, false)) < 0.6F, "a slow walk is not played slower");
-        h.assertTrue(name(pick(true, 0.35F, 0, 99, false, 99, false)).equals("run"), "no run at 7 m/s");
-        h.assertTrue(name(pick(true, 0.6F, 0, 99, false, 99, false)).equals("skate"), "no thruster skate at 12 m/s");
-        h.assertTrue(name(pick(true, 0, 0, 99, false, 99, false)).startsWith("idle_"), "no idle standing still");
-        h.assertTrue(name(pick(false, 0, 0.4, 2, true, 99, false)).equals("thrust_hop"), "no thruster hop take-off");
-        h.assertTrue(name(pick(false, 0, 0.4, 2, false, 99, false)).equals("jump_takeoff"), "no jump take-off");
-        h.assertTrue(name(pick(false, 0, 0.3, 20, true, 99, false)).equals("air_rise"), "no rise in the air");
-        h.assertTrue(name(pick(false, 0, -0.3, 20, true, 99, false)).equals("air_fall"), "no fall in the air");
-        h.assertTrue(name(pick(true, 0, 0, 99, false, 3, true)).equals("land_heavy"), "no heavy landing after a fall");
-        h.assertTrue(name(pick(true, 0, 0, 99, false, 3, false)).equals("land_light"), "no light landing after a step down");
-        h.succeed();
     }
 }

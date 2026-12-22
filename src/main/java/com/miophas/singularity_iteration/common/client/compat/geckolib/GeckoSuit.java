@@ -27,19 +27,21 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * 0.1.11.229 (AN1 part 3): the GeckoLib side of a suited player's keyframe animations, the same bridge as
- * {@link GeckoWingman}: the AN1 rig animated with {@code animations/entity/suit_player.animation.json}, read back and laid
+ * 0.1.11.229 (AN1 part 3): the GeckoLib side of a suited player's keyframe animations: the AN1 rig animated with {@code animations/entity/suit_player.animation.json}, read back and laid
  * on the player's model ({@link WingmanRig#flatten}); armour and every layer draw as before. Loaded only with GeckoLib.
  */
 @OnlyIn(Dist.CLIENT)
 public final class GeckoSuit implements SuitKeyframes.Driver {
-    static final ResourceLocation ANIMATIONS = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "animations/entity/suit_player.animation.json");
+    private static final ResourceLocation MODEL = id("geo/entity/si_humanoid_rig.geo.json"), ANIMATIONS = id("animations/entity/suit_player.animation.json"),
+        TEXTURE = id("textures/entity/wingman_endoskeleton.png");   // never drawn
     static final String PREFIX = "animation.suit.";
 
     private final Animatable animatable = new Animatable();
     private final Model model = new Model();
 
     private GeckoSuit() {}
+
+    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path); }
 
     public static GeckoSuit create() { return new GeckoSuit(); }
 
@@ -74,14 +76,14 @@ public final class GeckoSuit implements SuitKeyframes.Driver {
 
     @SuppressWarnings("deprecation")   // GeckoLib 4.9 marks the abstract one-argument resource getters deprecated, but they must be implemented
     static final class Model extends GeoModel<Animatable> {
-        @Override public ResourceLocation getModelResource(Animatable a) { return GeckoWingman.MODEL; }
-        @Override public ResourceLocation getTextureResource(Animatable a) { return GeckoWingman.TEXTURE; }
+        @Override public ResourceLocation getModelResource(Animatable a) { return MODEL; }
+        @Override public ResourceLocation getTextureResource(Animatable a) { return TEXTURE; }
         @Override public ResourceLocation getAnimationResource(Animatable a) { return ANIMATIONS; }
     }
 
     @Override
     public boolean pose(Player player, HumanoidModel<?> target, float partialTick, SuitKeyframes.Pick pick) {
-        model.getBakedModel(GeckoWingman.MODEL);
+        model.getBakedModel(MODEL);
         AnimationState<Animatable> state = new AnimationState<>(animatable, 0, 0, partialTick, false);
         state.setData(DataTickets.TICK, (double) player.tickCount);
         state.setData(DataTickets.ENTITY, player);

@@ -11,8 +11,6 @@ allprojects { project ->
             gameDirectory = project.file("build/${project.findProperty('siCaptureGame') ?: 'hud-capture-game'}")
             systemProperty 'si.capture', project.file('build/hud-capture').absolutePath
             systemProperty 'si.capture.scene', project.findProperty('siCaptureScene') ?: 'wingman'
-            // 0.1.11.225: -PsiWingmanKeyframe=calibrate makes landed Wingmen hold that keyframe animation (scene wingman_keyframes)
-            if (project.findProperty('siWingmanKeyframe')) systemProperty 'si.wingman.keyframe', project.findProperty('siWingmanKeyframe')
             // 0.1.11.245: -PsiCaptureBlade=0..2 chooses the blade of the scenes blade_look and blade_extra (nano, quantum, singularity)
             if (project.findProperty('siCaptureBlade')) systemProperty 'si.capture.blade', project.findProperty('siCaptureBlade')
             // 0.1.11.434: -PsiCaptureCourse=dash,turn films only these courses of the scene wingman_flight

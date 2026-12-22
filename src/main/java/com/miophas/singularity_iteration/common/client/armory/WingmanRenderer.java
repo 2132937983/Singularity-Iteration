@@ -4,9 +4,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.armory.WingmanBearing;
 import com.miophas.singularity_iteration.common.armory.WingmanMoves;
 import com.miophas.singularity_iteration.common.armory.WingmanPoise;
-
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
-import com.miophas.singularity_iteration.common.armory.WingmanPose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -30,23 +28,9 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * Wingman renderer (0.1.8.0). The Wingman is an empty suit: the body is not drawn, only the
- * armor layer (with the custom armor models of other mods and of this mod, the palette and the
- * glint) and the held items. In flight the suit leans into its travel direction (up to
- * {@link #MAX_LEAN} degrees) and the arms trail along the body, like the suit flight pose.
- *
- * <p>0.1.10.11:
- * <ul>
- *   <li>The lean and the flight pose follow the smoothed flight factor of the entity, read with the
- *       partial tick (no more jumps at every tick: the shaking suit and hands).</li>
- *   <li>Landed (idle landing) the suit stands upright with its legs straight.</li>
- *   <li>With a SlashBlade: Resharped blade the arms hold a still ready pose (the blade is drawn by
- *       SlashBlade's own layer from its motion, not from the arm, so a swaying arm looked like a
- *       twitching hand), and every slash of the Wingman plays a cut on the arm: a diagonal cut for a
- *       combo, a flat sweep for the dash, an overhead two-handed cut for a Slash Art.</li>
- * </ul>
- *
- * <p>0.1.10.13: the arms of every held item follow {@link WingmanPose} (see {@link Model}).
+ * Draws a Wingman (0.1.8.0): an endoskeleton under the worn suit, the light of its core, the armour with the models of whatever mod
+ * made it, and what it holds. The model is posed by {@link WingmanMotion}: a strike by {@link WingmanMoves}, everything between
+ * strikes by {@link WingmanBearing}; the tilt of the whole body is laid on here ({@link #setupRotations}).
  */
 @OnlyIn(Dist.CLIENT)
 public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanRenderer.Model> {
@@ -73,8 +57,8 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
     protected void setupRotations(WingmanEntity entity, PoseStack pose, float bob, float bodyYaw, float partialTick, float scale) {
         super.setupRotations(entity, pose, bob, bodyYaw, partialTick, scale);
         // 0.1.11.323 (escort B2): the ready hover floats, and a correction slides it aside and back
-        float hover = WingmanPose.hoverBob(entity.tickCount + partialTick + WingmanPose.phase(entity.getId()), 1 - entity.anim.landBlend(partialTick), entity.anim.flight(partialTick));
-        float drop = hover * (1 + entity.anim.ready(partialTick) * (WingmanPoise.BOB / 0.035F - 1));
+        float drop = WingmanPoise.hoverBob(entity.tickCount + partialTick + WingmanPoise.phase(entity.getId()), 1 - entity.anim.landBlend(partialTick),
+            entity.anim.flight(partialTick), entity.anim.ready(partialTick));
         if (drop != 0) pose.translate(0, drop * scale, 0);
         float slide = entity.anim.jolt(partialTick)[1];
         if (slide != 0) pose.translate(-slide * scale, 0, 0);   // the model's x points to its left

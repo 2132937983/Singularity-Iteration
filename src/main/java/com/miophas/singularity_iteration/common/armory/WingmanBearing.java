@@ -13,7 +13,6 @@ import static com.miophas.singularity_iteration.common.armory.WingmanMoves.WRIST
 import static com.miophas.singularity_iteration.common.armory.WingmanMoves.clamp;
 import static com.miophas.singularity_iteration.common.armory.WingmanMoves.ease;
 
-import com.miophas.singularity_iteration.common.armory.WingmanPose.Hold;
 import java.util.Arrays;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3f;
@@ -45,11 +44,11 @@ public final class WingmanBearing {
         public float time, ahead, right, up, push, turn, combat, brace;
         /** 0 in the air, 1 set down; on foot it also walks. */
         public float landed;
-        public boolean foot, onFloor, heavy, cover, check;
+        public boolean foot, onFloor, heavy, check;
         public float pace, touched = 99, boosted = 99, shot = 99, cooldown = 20;
-        public Hold hold = Hold.EMPTY;
-        /** In cover: the open side it leans out to (1 left, 2 right). */
-        public int side;
+        public WingmanHold hold = WingmanHold.EMPTY;
+        /** On foot with a gun: 0 in the open, else in cover, and the side it leans out to (1 left, 2 right). */
+        public int cover;
         /** The off hand holds up a shield; the weapon is in the left hand. */
         public boolean shield, left;
     }
@@ -113,7 +112,7 @@ public final class WingmanBearing {
         float f = Math.max(0, s.ahead), u = s.up, fight = clamp(s.combat);
         float[] p = HOVER.clone();
         // a melee fighter waits in the guard its strikes start from; on its way in it trails the blade
-        if (s.hold == Hold.HELD || s.hold == Hold.EMPTY) mix(p, READY, fight);
+        if (s.hold == WingmanHold.HELD || s.hold == WingmanHold.EMPTY) mix(p, READY, fight);
         mix(p, CRUISE, f / CRUISES);
         mix(p, DASH, (f - CRUISES) / (DASHES - CRUISES));
         mix(p, PRONE, (f - LIES_FROM) / (LIES - LIES_FROM));
@@ -145,7 +144,7 @@ public final class WingmanBearing {
         float[] p = STAND.clone();
         // now and then the weight goes to the other leg
         mix(p, SHIFTED, ease(clamp(0.5F + 2.5F * Mth.sin(s.time * 0.021F))));
-        boolean melee = s.hold == Hold.HELD || s.hold == Hold.EMPTY;
+        boolean melee = s.hold == WingmanHold.HELD || s.hold == WingmanHold.EMPTY;
         if (melee) mix(p, READY, fight);
         else if (fight > 0) { turn(p, RIGHT_LEG, 22, 0, 7, fight); turn(p, LEFT_LEG, -26, 0, -6, fight); }
         if (s.check) { mix(p, CHECK, 1); p[LOOK] = 40; }   // now and then a look over its suit
@@ -158,8 +157,11 @@ public final class WingmanBearing {
             p[TILT] += Mth.clamp(s.push * 150, -14, 12);
             p[ROLL] += Mth.clamp(s.turn / 12, -1, 1) * 14 * clamp(s.pace / 0.25F);
         }
-        if (s.cover) mix(p, CROUCH, s.side == 0 ? 1 : 0.35F);
-        if (s.side != 0) p[ROLL] += s.side == 1 ? -20 : 20;
+        if (s.cover != 0) {   // it crouches between its shots and leans out a moment before and after each
+            boolean out = s.shot < 4 || s.cooldown - s.shot <= 8;
+            mix(p, CROUCH, out ? 0.35F : 1);
+            if (out) p[ROLL] += s.cover == 1 ? -20 : 20;
+        }
         mix(p, BRACED, s.brace);
         if (s.heavy) mix(p, KNEEL, s.touched < 7 ? 1 : 0);
         else mix(p, TOUCH, s.touched < 3.5F ? 1 : 0);
@@ -202,7 +204,7 @@ public final class WingmanBearing {
             }
             default -> { }
         }
-        if (s.hold == Hold.RANGED || s.hold == Hold.CROSSBOW || s.hold == Hold.BOW) p[WRIST] = 0;
+        if (s.hold == WingmanHold.RANGED || s.hold == WingmanHold.CROSSBOW || s.hold == WingmanHold.BOW) p[WRIST] = 0;
         if (s.shield) turn(p, LEFT_ARM, -62, 34, 0, aim);
     }
 
@@ -253,7 +255,7 @@ public final class WingmanBearing {
             last = s.time;
             // the feet carry it as far as it goes: a cycle is four times the reach of a leg (0.75 blocks)
             float cycles = s.pace >= 0.02F ? s.pace / (3 * Mth.sin(Math.max(20, pose[GAIT]) * Mth.DEG_TO_RAD)) : pose[GAIT] > 1 ? Math.abs(s.turn) / TURN_CYCLE : 0;
-            if (dt < 10) stride = (stride + dt * Math.min(1.1F, Mth.TWO_PI * cycles)) % Mth.TWO_PI;
+            if (dt < 10) stride = Float.isFinite(cycles) ? (stride + dt * Math.min(1.1F, Mth.TWO_PI * cycles)) % Mth.TWO_PI : 0;
             for (int i = 0; i < SIZE; i++) {
                 float w = STIFF[i], z = DAMP[i], off = pose[i] - to[i], v = speed[i];
                 if (!(dt < 10) || !Float.isFinite(off + v)) { pose[i] = Float.isFinite(to[i]) ? to[i] : 0; speed[i] = 0; continue; }
@@ -274,13 +276,13 @@ public final class WingmanBearing {
         void push(int at, float... by) { for (int i = 0; i < by.length; i++) speed[at + i] += by[i]; }
 
         /** A shot: the weapon kicks up, the shoulder goes back; the slower the weapon, the harder. */
-        public void shot(Hold hold, float cooldown, boolean heavy) {
+        public void shot(WingmanHold hold, float cooldown, boolean heavy) {
             float k = (heavy ? 1.7F : 1) * Mth.clamp(cooldown / 14, 0.3F, 1);
-            if (hold == Hold.BOW) {   // the string is off: the drawing hand flies back, the bow arm forward
+            if (hold == WingmanHold.BOW) {   // the string is off: the drawing hand flies back, the bow arm forward
                 push(AIM_LEFT, -10, -34, 0);
                 push(AIM_RIGHT, 7, 0, 0);
                 push(BODY, 0, -10, 0);
-            } else if (hold == Hold.SPEAR) push(BODY, 14, -20, 0);
+            } else if (hold == WingmanHold.SPEAR) push(BODY, 14, -20, 0);
             else {
                 push(AIM_RIGHT, -26 * k, 0, 0);
                 push(AIM_LEFT, -18 * k, 0, 0);

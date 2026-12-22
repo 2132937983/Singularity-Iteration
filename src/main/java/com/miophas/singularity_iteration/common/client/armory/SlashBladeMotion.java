@@ -35,7 +35,7 @@ import java.util.Locale;
  *
  * <p>No compile dependency: the classes of SlashBlade: Resharped (checked against 2.1.9) and PlayerAnimator (2.0.4) are
  * looked up once. Without PlayerAnimator, with another SlashBlade build, or after any error the bridge turns off with one
- * log line and the Wingman uses its own key frames ({@code WingmanPose#slash}).
+ * log line and the arms of the Wingman keep still ({@code WingmanBearing}).
  */
 @OnlyIn(Dist.CLIENT)
 public final class SlashBladeMotion {

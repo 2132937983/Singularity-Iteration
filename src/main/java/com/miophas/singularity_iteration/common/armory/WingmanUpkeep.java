@@ -72,7 +72,7 @@ public final class WingmanUpkeep {
         int left = stack.getMaxDamage() - stack.getDamageValue();
         int dmg = Math.min(amount, left - 1);
         if (dmg > 0) stack.hurtAndBreak(dmg, self, slot);
-        // 0.1.11.58 (P6): a piece that falls below DAMAGED_FRACTION is called
+        // 0.1.11.58 (P6): a badly damaged piece is called
         float max = stack.getMaxDamage();
         // 0.1.11.244: by what it really lost (Unbreaking, or a collab blade with EU)
         int now = stack.isEmpty() ? 0 : stack.getMaxDamage() - stack.getDamageValue();

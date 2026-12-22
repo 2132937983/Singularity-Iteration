@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """0.1.10.13: static audit of everything a Wingman can hold (the arm and hand jitter report).
 
-1. Items: every item this mod registers gets the hold kind of WingmanPose (RANGED: an IWeaponItem whose
+1. Items: every item this mod registers gets its kind of WingmanHold (RANGED: an IWeaponItem whose
    isRanged() returns true, a bow, crossbow or other projectile weapon, a trident; HELD: anything
    else). The kinds come from the class hierarchy in the sources. A ranged weapon whose isRanged() is
    not a constant is listed (its kind is decided at run time).
@@ -12,8 +12,6 @@
    itself, so it would show the item flipped in a left hand.
 3. Client hooks that change a held item while it is drawn: item property functions, custom item
    renderers and hand transforms must not use a clock or a random source outside the first person.
-4. The Wingman code: no walking swing, no vanilla attack pose switch, fail-safe smoothing, no arm
-   swing per shot, a running swing is not restarted, one shared ranged test.
 Exit code 1 on an error. Usage: wingman_hold_audit_1113.py <repo root> [--list]
 """
 import json
@@ -191,45 +189,6 @@ for n in renderers:
         errors.append(f'custom item renderer {n} moves the item with a clock in third person')
 print(f'client hooks: {props} item property registrations + {len(prop_classes)} property classes without a clock, '
       f'{hands} hand transforms first person only, {len(renderers)} custom item renderers')
-
-# ---------------------------------------------------------------- 4. Wingman code
-renderer = sources.get('WingmanRenderer', '')
-entity = sources.get('WingmanEntity', '')
-pose = sources.get('WingmanPose', '')
-fx = sources.get('WingmanFx', '')
-
-
-def body(text, signature):
-    i = text.find(signature)
-    if i < 0:
-        return ''
-    j = text.find('{', i)
-    depth = 0
-    for k in range(j, len(text)):
-        depth += {'{': 1, '}': -1}.get(text[k], 0)
-        if depth == 0:
-            return text[j + 1:k]
-    return ''
-
-
-setup = body(renderer, 'public void setupAnim(')
-rules = [
-    ('super.setupAnim(entity, 0, 0, age, netHeadYaw, headPitch)' in setup, 'renderer: no walking swing'),
-    ('attackTime = 0;' in setup and 'attackTime <= 0' not in renderer, 'renderer: no switch to the vanilla attack pose'),
-    ('WingmanPose.smooth(' in setup and 'WingmanPose.base(' in setup, 'renderer: pose from WingmanPose, smoothed'),
-    ('WingmanPose.swing(' in setup and 'WingmanPose.recoil(' in setup and 'WingmanPose.slash(' in setup, 'renderer: additive cut, recoil, slash'),
-    ('swing(' not in body(entity, 'public void entangledShot('), 'entity: no swing per entangled shot'),
-    ('swing(' not in body(entity, 'private int fire('), 'entity: no swing per shot'),
-    (re.search(r'public void swing\(InteractionHand hand, boolean updateSelf\)\s*\{\s*if \(swinging\) return;', entity) is not None,
-     'entity: a running swing is not restarted'),
-    ('WingmanPose.ranged(w)' in entity and 'WingmanPose.ranged(w.getMainHandItem())' in fx, 'one shared ranged test'),
-    ('Float.isFinite' in pose and 'MAX_RATE' in body(pose, 'public static void smooth('), 'pose: fail-safe (finite values, rate limit)'),
-    ('Mth.sqrt(a)' not in pose, 'pose: no infinite-slope twist at the start of a swing'),
-]
-for ok, what in rules:
-    if not ok:
-        errors.append('wingman: ' + what)
-print(f'wingman code: {sum(1 for ok, _ in rules if ok)} of {len(rules)} rules hold')
 
 for n in notes:
     print('note: ' + n)

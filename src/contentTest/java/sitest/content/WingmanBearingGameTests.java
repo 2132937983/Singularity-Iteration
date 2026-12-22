@@ -4,11 +4,12 @@ import com.miophas.singularity_iteration.common.armory.WingmanBearing;
 import com.miophas.singularity_iteration.common.armory.WingmanBearing.Body;
 import com.miophas.singularity_iteration.common.armory.WingmanBearing.Sense;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.armory.WingmanHold;
 import com.miophas.singularity_iteration.common.armory.WingmanMoves;
 import com.miophas.singularity_iteration.common.armory.WingmanPilot;
-import com.miophas.singularity_iteration.common.armory.WingmanPose.Hold;
 import com.miophas.singularity_iteration.common.armory.WingmanRig;
 import com.miophas.singularity_iteration.common.armory.WingmanStrikes;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTest;
@@ -31,7 +32,7 @@ public final class WingmanBearingGameTests {
 
     private static Sense sense(Consumer<Sense> as) {
         Sense s = new Sense();
-        s.hold = Hold.HELD;
+        s.hold = WingmanHold.HELD;
         as.accept(s);
         return s;
     }
@@ -120,7 +121,7 @@ public final class WingmanBearingGameTests {
     @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
     public static void anAimedWeaponPointsAtItsTarget(GameTestHelper h) {
         List<Consumer<Sense>> flights = List.of(s -> { }, s -> s.ahead = 0.9F, s -> s.ahead = -0.5F, s -> s.right = 0.6F, s -> s.right = -0.6F, s -> s.push = -0.12F, s -> { s.landed = 1; s.onFloor = true; });
-        for (Hold hold : new Hold[]{Hold.RANGED, Hold.CROSSBOW, Hold.BOW})
+        for (WingmanHold hold : new WingmanHold[]{WingmanHold.RANGED, WingmanHold.CROSSBOW, WingmanHold.BOW})
             for (int i = 0; i < flights.size(); i++)
                 for (int look = 0; look < 6; look++)
                     for (boolean left : new boolean[]{false, true}) {
@@ -133,6 +134,77 @@ public final class WingmanBearingGameTests {
                         float off = (float) Math.toDegrees(along.angle(sight));
                         h.assertTrue(off < 9 && p[WingmanMoves.WRIST] == 0, hold + " in flight " + i + " looking " + yaw + " " + pitch + " points " + off + " degrees off");
                     }
+        h.succeed();
+    }
+
+    /** What an arm of a right-handed Wingman points along, seen from it: y down, ahead is -z. */
+    private static Vector3f arm(float[] p, int part) {
+        WingmanRig.Part a = WingmanBearing.parts(p, 0, 0, 0, 0, false)[part];
+        return lean(p).transform(new Matrix3f().rotationZYX(a.zRot(), a.yRot(), a.xRot()).transform(new Vector3f(0, 1, 0)));
+    }
+
+    /** Out of a fight a gun is carried low in both hands; a bow opens until the shot, a crossbow goes down for its string and is up in time. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void aWeaponMovesWithItsShots(GameTestHelper h) {
+        for (WingmanHold hold : new WingmanHold[]{WingmanHold.RANGED, WingmanHold.CROSSBOW}) {
+            float[] p = settled(s -> { s.hold = hold; s.landed = 1; s.onFloor = true; });
+            float low = (float) Math.toDegrees(Math.asin(arm(p, WingmanRig.RIGHT_ARM).y));
+            h.assertTrue(low > 20 && low < 65, hold + " is carried " + low + " degrees down");
+            float hands = end(p, WingmanRig.RIGHT_ARM, 0, false).distance(end(p, WingmanRig.LEFT_ARM, 0, false));
+            h.assertTrue(hands < 9 && end(p, WingmanRig.LEFT_ARM, 0, false).z < -5, hold + " is not carried in both hands: " + hands + " apart");
+        }
+        float[][] bow = new float[2][], crossbow = new float[3][];
+        for (int i = 0; i < 2; i++) { float shot = i * 20; bow[i] = settled(s -> { s.hold = WingmanHold.BOW; s.combat = 1; s.shot = shot; }); }
+        for (int i = 0; i < 3; i++) { float shot = new float[]{0, 10, 20}[i]; crossbow[i] = settled(s -> { s.hold = WingmanHold.CROSSBOW; s.combat = 1; s.shot = shot; }); }
+        float shut = arm(bow[0], WingmanRig.LEFT_ARM).x, open = arm(bow[1], WingmanRig.LEFT_ARM).x;   // the hand at the string: in front of the chest, then out past it
+        h.assertTrue(shut < -0.3F && open > 0.3F, "the bow is not drawn: " + shut + " to " + open);
+        float[] off = new float[3];
+        for (int i = 0; i < 3; i++) off[i] = (float) Math.toDegrees(arm(crossbow[i], WingmanRig.RIGHT_ARM).angle(new Vector3f(0, 0, -1)));
+        h.assertTrue(off[1] > 30 && off[0] < 10 && off[2] < 10, "the crossbow is " + Arrays.toString(off) + " degrees off its target");
+        h.succeed();
+    }
+
+    /** In cover it keeps down between its shots and leans out to the open side just before and after each. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void itLeansOutOfCoverToShoot(GameTestHelper h) {
+        float[][] at = new float[3][];
+        for (int side = 1; side <= 2; side++) {
+            int open = side;
+            for (int i = 0; i < 3; i++) {
+                float shot = new float[]{2, 12, 25}[i];
+                at[i] = settled(s -> { s.hold = WingmanHold.RANGED; s.combat = 1; s.foot = s.onFloor = true; s.cover = open; s.cooldown = 30; s.shot = shot; });
+            }
+            float to = side == 1 ? -1 : 1, down = WingmanBearing.parts(at[1], 0, 0, 0, 0, false)[WingmanRig.HEAD].y();
+            h.assertTrue(at[0][WingmanMoves.ROLL] * to > 12 && at[2][WingmanMoves.ROLL] * to > 12, "it does not lean out to side " + side);
+            h.assertTrue(Math.abs(at[1][WingmanMoves.ROLL]) < 3, "between its shots it stays out of its cover");
+            for (int i = 0; i < 3; i += 2) {
+                float up = WingmanBearing.parts(at[i], 0, 0, 0, 0, false)[WingmanRig.HEAD].y();
+                h.assertTrue(down > up + 1, "it does not keep down between its shots: the head at " + down + " and " + up);
+            }
+        }
+        h.succeed();
+    }
+
+    /** However broken the numbers are that it gets, the pose is one that can be drawn, and it finds back when they are sound again. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void brokenNumbersDoNotStay(GameTestHelper h) {
+        for (WingmanHold hold : WingmanHold.values())
+            for (float bad : new float[]{Float.NaN, Float.POSITIVE_INFINITY, -1.0E9F}) {
+                Body b = new Body();
+                Sense s = sense(v -> { v.hold = hold; v.foot = v.onFloor = true; v.pace = v.ahead = 0.25F; v.combat = 0.5F; });
+                run(b, s, 10, 1);
+                Sense broken = sense(v -> { v.hold = hold; v.foot = v.onFloor = true; v.time = 10; v.ahead = v.right = v.up = v.push = v.turn = v.pace = v.combat = v.brace = bad; });
+                for (int i = 0; i < 4; i++) {
+                    broken.time += 1;
+                    b.step(broken);
+                    for (float n : b.pose) h.assertTrue(Float.isFinite(n), hold + " with " + bad + " has the number " + n);
+                    h.assertTrue(Float.isFinite(b.stride), hold + " with " + bad + " steps by " + b.stride);
+                }
+                s.time = broken.time;
+                run(b, s, 80, 1);
+                float[] to = WingmanBearing.target(s);
+                for (int c = 0; c < WingmanBearing.SIZE; c++) h.assertTrue(Math.abs(b.pose[c] - to[c]) < 2, hold + " after " + bad + ": number " + c + " is " + b.pose[c] + ", not " + to[c]);
+            }
         h.succeed();
     }
 
@@ -175,7 +247,7 @@ public final class WingmanBearingGameTests {
     /** In the left hand all of it is mirrored: a slide to the right is the mirror of one to the left. */
     @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
     public static void theLeftHandMirrorsIt(GameTestHelper h) {
-        for (Hold hold : Hold.values()) {
+        for (WingmanHold hold : WingmanHold.values()) {
             float[] r = settled(s -> { s.hold = hold; s.combat = 0.7F; s.ahead = 0.4F; s.right = 0.5F; }), l = settled(s -> { s.hold = hold; s.combat = 0.7F; s.ahead = 0.4F; s.right = -0.5F; s.left = true; });
             int[][] pairs = {{WingmanRig.RIGHT_ARM, WingmanRig.LEFT_ARM}, {WingmanRig.LEFT_ARM, WingmanRig.RIGHT_ARM}, {WingmanRig.RIGHT_LEG, WingmanRig.LEFT_LEG}, {WingmanRig.LEFT_LEG, WingmanRig.RIGHT_LEG}};
             for (int[] pair : pairs) {
@@ -183,6 +255,34 @@ public final class WingmanBearingGameTests {
                 h.assertTrue(Math.abs(a.x + b.x) < 0.05F && Math.abs(a.y - b.y) < 0.05F && Math.abs(a.z - b.z) < 0.05F, hold + ": " + a + " is not mirrored by " + b);
             }
         }
+        h.succeed();
+    }
+
+    /** At a steady high speed it lies in its flight however unevenly the packets come in; when it really brakes it shows. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing_network")
+    public static void anUnevenNetworkIsNoBraking(GameTestHelper h) {
+        ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, new Vec3(12.5, 1, 3.5));
+        WingmanEntity w = WingmanAttackSlotGameTests.deploy(h, owner, new Vec3(12.5, 2, 6.5));
+        w.yBodyRot = w.yBodyRotO = 0;   // it looks along z
+        int[] packets = {1, 0, 2, 1, 1, 0, 0, 3, 1, 1, 0, 2, 0, 2, 1};
+        double z = 0, speed = 3;
+        float least = 90, most = 0, brake = 90;
+        for (int tick = 0; tick < 150; tick++) {
+            for (int i = packets[tick % packets.length]; i > 0; i--) {
+                if (tick > 90) speed = Math.max(0, speed - 0.14);
+                w.anim.heard(0, 80, z += speed);
+            }
+            w.tickCount++;
+            w.anim.tickClient();
+            float tilt = w.anim.bearing(0)[WingmanMoves.TILT];
+            if (tick > 45 && tick <= 90) { least = Math.min(least, tilt); most = Math.max(most, tilt); }
+            if (tick > 90) brake = Math.min(brake, tilt);
+        }
+        float rest = w.anim.bearing(0)[WingmanMoves.TILT];
+        WingmanMeleeGameTests.end(h, owner, List.of(), w);
+        h.assertTrue(least > 70 && most < 95, "at a steady speed its tilt goes from " + least + " to " + most);
+        h.assertTrue(brake < -15, "it does not throw itself back to brake: " + brake);
+        h.assertTrue(Math.abs(rest) < 12, "standing in the air it tilts " + rest);
         h.succeed();
     }
 

@@ -10,9 +10,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 0.1.11.323 (escort audit batch B, demo choice "mixed"): the rules of the escort's poise. The pitch dips into a start and
- * flares on a stop within bounds, the cruise lean is lower at a slow cruise and whole at full speed, the pitch spring settles
- * with a small overshoot; the bank grows at escort speeds but not in a hover; a hover correction drifts, snaps back on a jet
+ * 0.1.11.323 (escort audit batch B, demo choice "mixed"): the rules of the escort's poise. A hover correction drifts, snaps back on a jet
  * and ends; each slot watches its own sector and sweeps within it, and a hovering Wingman turns to its watch; the lifts
  * follow one another; the engine gains with acceleration. The poses, the jets and the sounds are seen in game.
  */
@@ -24,28 +22,6 @@ public final class Round111323GameTests {
     private static Object p(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanPoise"), name, args); }
 
     private static float f(String name, Object... args) { return (Float) p(name, args); }
-
-    @GameTest(template = "empty", batch = "round111323_pitch", timeoutTicks = 20)
-    public static void thePitchReadsTheAcceleration(GameTestHelper h) {
-        h.assertTrue(f("accelPitch", 0.2F) == 24F && f("accelPitch", -0.2F) == -18F && f("accelPitch", 0F) == 0F, "the dip and flare bounds");
-        h.assertTrue(f("accelPitch", 0.05F) > 10F && f("accelPitch", -0.05F) < -10F, "a start or a stop barely shows");
-        Class<?> pose = Round33GameTests.common("armory.WingmanPose");
-        float slow = ((float[]) Round33GameTests.call(pose, "attitude", 0.25F, 0F, 0F, 0F, 0F, 1F))[0];
-        float fast = ((float[]) Round33GameTests.call(pose, "attitude", 0.625F, 0F, 0F, 0F, 0F, 1F))[0];
-        h.assertTrue(f("pitch", slow, 0.25F, 0F, 1F) < slow - 3F, "the slow cruise lean is not lower");
-        h.assertTrue(Math.abs(f("pitch", fast, 0.625F, 0F, 1F) - fast) < 1.0E-3F, "the full speed lean changed");
-        h.assertTrue(f("pitch", 0F, 0F, 0.2F, 0F) == 0F, "a landed suit pitches");
-        float[] s = new float[2];
-        float peak = 0;
-        for (int t = 0; t < 40; t++) {
-            p("spring", s, 20F);
-            peak = Math.max(peak, s[0]);
-        }
-        h.assertTrue(Math.abs(s[0] - 20F) < 0.5F, "the spring did not settle: " + s[0]);
-        h.assertTrue(peak > 20.2F && peak < 24F, "the overshoot " + peak);
-        h.assertTrue(f("bank", 10F, 0F, 1F) == 0F && f("bank", 10F, 0.3F, 1F) > 3F && f("bank", 10F, 0.6F, 1F) == 0F, "the escort bank");
-        h.succeed();
-    }
 
     @GameTest(template = "empty", batch = "round111323_hover", timeoutTicks = 20)
     public static void aHoverCorrectionDriftsAndSnapsBack(GameTestHelper h) {

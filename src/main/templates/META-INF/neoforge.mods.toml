@@ -131,7 +131,7 @@ side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="geckolib"
-    # 0.1.11.225: keyframe animations of the Wingman and the suits; without it they keep the code-driven poses
+    # 0.1.11.225: keyframe animations of the suits; without it they keep the code-driven poses
     type="optional"
     versionRange="[4.9,)"
     ordering="NONE"

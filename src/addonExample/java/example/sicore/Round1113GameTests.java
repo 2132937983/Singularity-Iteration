@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * GameTests of 0.1.10.13: GitHub issue #18 (a recipe of another mod with a null result crashed the
  * machine drop when an explosion broke a pattern scanner) and the Wingman arm jitter (no swing restart,
- * no swing per shot, one ranged test for the combat and the pose, a bounded pose for every item).
+ * no swing per shot, one ranged test for the combat and the way it is held).
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -133,45 +133,30 @@ public final class Round1113GameTests {
     }
 
     /**
-     * Every registered item (this mod, vanilla, other mods): the combat kind and the arm pose agree on
-     * ranged weapons, the SI guns are ranged and the melee tools are not, and the pose of every hold kind
-     * is finite and bounded for any state.
+     * Every registered item (this mod, vanilla, other mods): the combat kind and the way it is held agree on
+     * ranged weapons, the SI guns are ranged and the melee tools are not.
      */
     @GameTest(batch = "round1113_wingman", template = "empty", timeoutTicks = 40)
-    public static void everyItemHasABoundedPose(GameTestHelper h) {
-        Class<?> pose = common("armory.WingmanPose"), entity = common("armory.WingmanEntity");
+    public static void everyItemIsHeldAsItIsFoughtWith(GameTestHelper h) {
+        Class<?> held = common("armory.WingmanHold"), entity = common("armory.WingmanEntity");
         List<String> problems = new ArrayList<>();
         int items = 0, ranged = 0;
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack stack = new ItemStack(item);
-            boolean isRanged = (Boolean) call(pose, "ranged", stack);
+            Object hold = call(held, "of", stack);
+            boolean isRanged = (Boolean) call(hold, "ranged");
             String kind = String.valueOf(call(entity, "kindOf", stack));
-            String hold = String.valueOf(call(pose, "holdOf", stack, false));
-            if (isRanged != kind.equals("RANGED") && !kind.equals("BLADE")) problems.add(BuiltInRegistries.ITEM.getKey(item) + " " + kind + "/" + isRanged);
-            // 0.1.11.46: BOW, CROSSBOW and SPEAR are ranged hold kinds too
-            if (!stack.isEmpty() && java.util.Set.of("RANGED", "BOW", "CROSSBOW", "SPEAR").contains(hold) != isRanged)
-                problems.add(BuiltInRegistries.ITEM.getKey(item) + " hold " + hold);
+            if (isRanged != kind.equals("RANGED") || hold.toString().equals("BLADE") != kind.equals("BLADE"))
+                problems.add(BuiltInRegistries.ITEM.getKey(item) + " " + kind + " held as " + hold);
             items++;
             if (isRanged) ranged++;
         }
         for (String id : new String[]{"item_tool_electric_rifle", "item_tool_advanced_electric_rifle", "item_tool_tactical_laser_rifle",
                 "item_tool_electric_plasma_gun", "item_tool_tachyon_disruptor", "item_tool_nano_bow", "item_tool_rocket_launcher",
                 "item_tool_plasma_launcher", "item_tool_laser_miner"})
-            if (!(Boolean) call(pose, "ranged", Round33GameTests.item(id))) problems.add(id + " is not ranged");
+            if (!(Boolean) call(call(held, "of", Round33GameTests.item(id)), "ranged")) problems.add(id + " is not ranged");
         for (String id : new String[]{"item_tool_nanosaber", "item_tool_quantum_sword", "item_tool_iron_driller", "item_tool_iron_chainsaw"})
-            if ((Boolean) call(pose, "ranged", Round33GameTests.item(id))) problems.add(id + " is ranged");
-        float limit;
-        try {
-            limit = pose.getField("LIMIT").getFloat(null);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("LIMIT", e);
-        }
-        for (Object hold : common("armory.WingmanPose$Hold").getEnumConstants())
-            for (boolean left : new boolean[]{false, true})
-                for (float f : new float[]{0, 0.5F, 1, Float.NaN}) for (float c : new float[]{0, 1, 7}) for (float pitch : new float[]{-3, 0, 3}) {
-                    float[] p = (float[]) call(pose, "base", hold, left, f, 1.0F, c, 0.05F, pitch, 2.5F, 1.0F);
-                    for (float v : p) if (!Float.isFinite(v) || Math.abs(v) > limit) { problems.add(hold + " pose " + v); break; }
-                }
+            if ((Boolean) call(call(held, "of", Round33GameTests.item(id)), "ranged")) problems.add(id + " is ranged");
         h.assertTrue(problems.isEmpty(), "problems: " + problems);
         h.assertTrue(ranged >= 9 && items > ranged, "items " + items + ", ranged " + ranged);
         h.succeed();

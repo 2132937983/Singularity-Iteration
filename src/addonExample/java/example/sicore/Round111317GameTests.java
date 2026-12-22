@@ -26,7 +26,7 @@ public final class Round111317GameTests {
 
     @GameTest(template = "empty", batch = "round111317_phase", timeoutTicks = 20)
     public static void aSalvoDoesNotFloatInStep(GameTestHelper h) {
-        Class<?> pose = Round33GameTests.common("armory.WingmanPose");
+        Class<?> pose = Round33GameTests.common("armory.WingmanPoise");
         Set<Integer> seen = new HashSet<>();
         for (int id = 100; id < 104; id++) {
             float p = (Float) Round33GameTests.call(pose, "phase", id);

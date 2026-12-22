@@ -21,7 +21,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class Round11558GameTests {
     private Round11558GameTests() {}
 
-    private static Object pose(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanPose"), name, args); }
+    private static Object pose(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanPoise"), name, args); }
 
     private static Object callouts(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanCallouts"), name, args); }
 

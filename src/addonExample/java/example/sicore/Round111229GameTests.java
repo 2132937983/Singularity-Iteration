@@ -22,8 +22,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 0.1.11.229 (Wingman motion, AN1 part 2): the combat actions (their times and motions: 0.1.11.434,
- * {@code WingmanMovesGameTests}); the client picks the bow's release and draw, a gun's
- * recoil and aim, the crouch and lean of a Wingman in cover, the glare, and nothing for a blade; a block at the waist towards
+ * {@code WingmanMovesGameTests}); a block at the waist towards
  * the target is cover with the open side to lean out of; in the open a Wingman dives onto a target from above, and on foot in
  * a low hall it strikes with the wind-up. The common classes are reached by reflection.
  */
@@ -41,30 +40,6 @@ public final class Round111229GameTests {
         int v = (Integer) Round33GameTests.call(strikes(), "next", 0, Round1102GameTests.constant("armory.WingmanStrikes$Action", "KICK"));
         int w = (Integer) Round33GameTests.call(strikes(), "next", v, Round1102GameTests.constant("armory.WingmanStrikes$Action", "KICK"));
         h.assertTrue(v != w && ((Enum<?>) Round33GameTests.call(strikes(), "kindOf", w)).name().equals("KICK"), "a second kick is not a new action");
-        h.succeed();
-    }
-
-    private static String act(String hold, boolean heavy, float combat, float shotAge, int cooldown, String action, float sinceAction,
-                              float sinceGlare, int cover, boolean onFloor) {
-        Object a = Round33GameTests.call(Round33GameTests.common("armory.WingmanKeyframeChoice"), "action",
-            Round1102GameTests.constant("armory.WingmanPose$Hold", hold), heavy, combat, shotAge, 100, cooldown,
-            Round1102GameTests.constant("armory.WingmanStrikes$Action", action), sinceAction, 50, sinceGlare, 60, (byte) cover, onFloor);
-        return a == null ? null : (String) Round33GameTests.call(a, "name");
-    }
-
-    @GameTest(template = "empty", batch = "round111229_picks", timeoutTicks = 20)
-    public static void theClientPicksTheWeaponMotion(GameTestHelper h) {
-        h.assertTrue("bow_release".equals(act("BOW", false, 1, 2, 16, "NONE", 99, 99, 0, false)), "no release after a bow shot");
-        h.assertTrue("bow_draw".equals(act("BOW", false, 1, 10, 16, "NONE", 99, 99, 0, false)), "no draw between bow shots");
-        h.assertTrue("recoil_heavy".equals(act("RANGED", true, 1, 1, 20, "NONE", 99, 99, 0, false)), "no heavy recoil for a splash gun");
-        h.assertTrue("aim_rifle".equals(act("RANGED", false, 1, 10, 20, "NONE", 99, 99, 0, false)), "no aim between shots");
-        h.assertTrue("cover_crouch".equals(act("RANGED", false, 1, 8, 30, "NONE", 99, 99, 2, true)), "no crouch in cover between shots");
-        h.assertTrue("peek_right".equals(act("RANGED", false, 1, 25, 30, "NONE", 99, 99, 2, true)), "no lean out before a shot from cover");
-        h.assertTrue("peek_left".equals(act("RANGED", false, 1, 1, 30, "NONE", 99, 99, 1, true)), "no lean out to the left right after a shot");
-        h.assertTrue(act("HELD", false, 1, 99, 20, "MELEE_2", 3, 99, 0, false) == null, "a cut of WingmanMoves plays a keyframe animation too");
-        h.assertTrue(act("HELD", false, 1, 99, 20, "KICK", 30, 99, 0, false) == null, "a kick plays on after its length");
-        h.assertTrue("glare".equals(act("HELD", false, 1, 99, 20, "NONE", 99, 2, 0, false)), "no glare at a new lock");
-        h.assertTrue(act("BLADE", false, 1, 1, 20, "MELEE_1", 1, 1, 0, false) == null, "a blade plays the keyframe strikes over SlashBlade's");
         h.succeed();
     }
 

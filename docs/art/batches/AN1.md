@@ -1,5 +1,7 @@
 # 动画批次 AN1：僚机与战甲的 GeckoLib 关键帧动作
 
+> 0.1.11.435 起，僚机的动作全部由代码算（`WingmanMoves`、`WingmanBearing`），这一批里僚机的关键帧 `wingman.animation.json` 已经删除。骨架和战甲的关键帧还在用。
+
 先读 [`../README.md`](../README.md) 的第 4 节（分支和报告的规矩）。这一批不画贴图：你在 Blockbench 里做一副人形骨架和一套关键帧动画，导出成 GeckoLib 的 JSON。代码、接入和游戏里的触发由 Claude 负责。
 
 这一批的**契约文件**是 [`../an1/spec.json`](../an1/spec.json)：骨骼名、父子关系、枢轴、每个动画的名字、播放方式、时长、可动骨骼和标记时间都以它为准。检查脚本和接入代码都读它。你不改它，觉得不对就写进报告。

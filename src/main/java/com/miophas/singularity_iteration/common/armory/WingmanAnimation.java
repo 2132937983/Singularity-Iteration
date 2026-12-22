@@ -77,16 +77,8 @@ public final class WingmanAnimation {
         return new float[]{yaw * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD};
     }
 
-    // 0.1.11.58 (P6): battle damage on the client: sparks below half durability, smoke and an unsteady flight below a quarter
+    // 0.1.11.58 (P6): battle damage on the client (WingmanPoise#damageLevel)
     private int damageLevel;
-
-    /** Client: the damage level of the worst worn armour piece ({@link WingmanPose#damageLevel}). */
-    public int damageLevel() { return damageLevel; }
-
-    /** Client: the unsteady flight of a badly damaged suit, {pitch, roll} degrees. */
-    public float[] damageShake(float partialTick) {
-        return WingmanPose.damageShake(self.tickCount + partialTick, damageLevel, 1 - landBlend(partialTick));
-    }
 
     /** 0.1.11.62: true when the client draws the classic flight effects (set by the client setup; the client option). */
     public static BooleanSupplier CLASSIC_FX = () -> true;
@@ -100,7 +92,7 @@ public final class WingmanAnimation {
                 worst = Math.min(worst, (s.getMaxDamage() - s.getDamageValue()) / (float) s.getMaxDamage());
             }
             // 0.1.11.318 (T3): the health left counts too (a suit in good repair that has lost most of its health smokes)
-            damageLevel = WingmanPose.damageLevel(WingmanTension.worst(self.getHealth() / Math.max(1, self.getMaxHealth()), worst));
+            damageLevel = WingmanPoise.damageLevel(WingmanTension.worst(self.getHealth() / Math.max(1, self.getMaxHealth()), worst));
         }
         var r = self.getRandom();
         // 0.1.11.318 (T3): low on flight time, the thrusters cough smoke when they cut out
@@ -119,6 +111,33 @@ public final class WingmanAnimation {
         if (r.nextFloat() < 0.03F) self.level().addParticle(ParticleTypes.FLAME, self.getX(), self.getY() + 0.1, self.getZ(), 0, -0.05, 0);   // a sputtering thruster
     }
 
+    // 0.1.11.435: how fast it goes is how far the server says it went. The client's own steps after it are uneven (two packets in one
+    // tick, none in the next), and at high speed every short one looked like braking.
+    @Nullable private Vec3 heardAt;
+    private Vec3 way = Vec3.ZERO, motion = Vec3.ZERO;
+    private int packets, silent;
+    /** Ticks without a word after which it stands; farther than this in one tick (blocks) it was put there, it did not fly. */
+    private static final int SILENCE = 5, PUT = 10;
+
+    /** Client: the server moved it to this place, one tick after the last (it says nothing while it stands). */
+    public void heard(double x, double y, double z) {
+        Vec3 at = new Vec3(x, y, z);
+        if (heardAt != null && at.closerThan(heardAt, PUT)) {
+            way = way.add(at.subtract(heardAt));
+            packets++;
+        }
+        heardAt = at;
+    }
+
+    private Vec3 motion() {
+        if (packets > 0) {
+            motion = way.scale(1.0 / packets);
+            way = Vec3.ZERO;
+            packets = silent = 0;
+        } else if (++silent >= SILENCE) motion = Vec3.ZERO;
+        return motion;
+    }
+
     private void tickAnimation() {
         flightO = flight;
         landO = land;
@@ -135,18 +154,18 @@ public final class WingmanAnimation {
             if (down) landedAt = self.tickCount;
             wasDown = down;
         }
-        double dx = self.getX() - self.xo, dz = self.getZ() - self.zo;
-        float want = down ? 0 : (float) Mth.clamp(Math.sqrt(dx * dx + dz * dz) * 1.6, 0, 1);
+        Vec3 v = motion();
+        float going = (float) v.horizontalDistance(), want = down ? 0 : Math.min(1, going * 1.6F);
         flight += (want - flight) * 0.2F;
-        float[] frame = WingmanPose.bodyFrame(down ? 0 : dx, down ? 0 : dz, self.yBodyRot);
+        float[] frame = WingmanPoise.bodyFrame(down ? 0 : v.x, down ? 0 : v.z, self.yBodyRot);
         ahead += (frame[0] - ahead) * MOVE_SMOOTH;
         right += (frame[1] - right) * MOVE_SMOOTH;
-        up += ((down ? 0 : (float) (self.getY() - self.yo)) - up) * MOVE_SMOOTH;
+        up += ((down ? 0 : (float) v.y) - up) * MOVE_SMOOTH;
         float was = speed;
         speed = Mth.sqrt(ahead * ahead + right * right);
         push += (speed - was - push) * MOVE_SMOOTH;
         // 0.1.11.51 (F2): the high-speed pose comes and goes over about a second
-        prone += (WingmanPose.proneTarget(ahead, down ? 0 : 1) - prone) * PRONE_SMOOTH;
+        prone += (WingmanPoise.proneTarget(ahead, down ? 0 : 1) - prone) * PRONE_SMOOTH;
         turn += (Mth.wrapDegrees(self.yBodyRot - self.yBodyRotO) - turn) * TURN_SMOOTH;   // slow: a snap turn in combat must not snap the bank
         int boosts = self.boostCount();
         if (boosts != seenBoosts) {
@@ -155,7 +174,7 @@ public final class WingmanAnimation {
         }
         land += ((down ? 1 : 0) - land) * 0.2F;
         combat += ((self.lockedTargetId() >= 0 ? 1 : 0) - combat) * 0.25F;
-        sense.hold = WingmanPose.holdOf(self.getMainHandItem(), SlashBladeCombat.isBlade(self.getMainHandItem()));
+        sense.hold = WingmanHold.of(self.getMainHandItem());
         sense.left = self.getMainArm() == HumanoidArm.LEFT;
         int shots = self.shotCount();
         if (shots != seenShots) {
@@ -175,7 +194,7 @@ public final class WingmanAnimation {
         // 0.1.11.226 (G3): on foot: the hops, the touch-downs (and how hard), the speed on the floor
         int hopsNow = self.hops();
         if (hopsNow != seenHops) {
-            if (seenHops != Integer.MIN_VALUE) { hopAt = self.tickCount; body.hop(hopThrust = (hopsNow & 1) != 0); }
+            if (seenHops != Integer.MIN_VALUE) { hopAt = self.tickCount; body.hop((hopsNow & 1) != 0); }
             seenHops = hopsNow;
         }
         boolean onFloor = self.onGround();
@@ -183,15 +202,14 @@ public final class WingmanAnimation {
         if (!onFloor) fallSpeed = Math.max(fallSpeed, -vy);
         if (onFloor && !wasOnFloor) { touchAt = self.tickCount; heavyTouch = fallSpeed > HEAVY_TOUCH; fallSpeed = 0; }
         // 0.1.11.324 (escort C2): the feet climbed a step (a step is a lift of up to 0.6 blocks in one tick, floor to floor)
-        if (onFloor && wasOnFloor && vy > STEP_RISE && vy < 0.65 && sinceHop(0) > WingmanKeyframeChoice.JUMP_TICKS) { stepAt = self.tickCount; body.climb(); }
+        if (onFloor && wasOnFloor && vy > STEP_RISE && vy < 0.65 && self.tickCount - hopAt > HOP_TICKS) body.climb();
         if (onFloor) fallSpeed = 0;
         wasOnFloor = onFloor;
-        float foot = (float) Math.sqrt((self.getX() - self.xo) * (self.getX() - self.xo) + (self.getZ() - self.zo) * (self.getZ() - self.zo));
-        footSpeed += (foot - footSpeed) * 0.5F;
+        footSpeed += (going - footSpeed) * 0.5F;
         // 0.1.11.324 (C5): a hostile near a guard keeps its eyes up (a scan every half second)
         if ((self.tickCount + self.getId()) % 10 == 0) alert = !self.level().getEntitiesOfClass(Mob.class,
-            self.getBoundingBox().inflate(WingmanKeyframeChoice.ALERT_RANGE), m -> m instanceof Enemy && m.isAlive()).isEmpty();
-        // 0.1.11.229 (AN1 part 2): the combat actions and the stare at a new lock, for the animations
+            self.getBoundingBox().inflate(WingmanPoise.ALERT_RANGE), m -> m instanceof Enemy && m.isAlive()).isEmpty();
+        // 0.1.11.229 (AN1 part 2): the combat actions and a new lock
         int act = self.getEntityData().get(WingmanEntity.DATA_ACTION);
         if (act != seenAction) {
             if (seenAction != Integer.MIN_VALUE) { actionAt = self.tickCount; frozenAtAction = frozen(0); }
@@ -199,12 +217,12 @@ public final class WingmanAnimation {
         }
         int lock = self.lockedTargetId();
         if (lock != seenLock) {
-            if (lock >= 0 && seenLock != Integer.MIN_VALUE) { glareAt = self.tickCount; body.lock(); }
+            if (lock >= 0 && seenLock != Integer.MIN_VALUE) body.lock();
             seenLock = lock;
         }
     }
 
-    int seenAction = Integer.MIN_VALUE, seenLock = Integer.MIN_VALUE, actionAt = -1000, glareAt = -1000;
+    int seenAction = Integer.MIN_VALUE, seenLock = Integer.MIN_VALUE, actionAt = -1000;
 
     /**
      * Ticks since the last combat action started (client), and the tick it started (the animation restarts on a new one).
@@ -240,70 +258,33 @@ public final class WingmanAnimation {
     }
 
     /** Client: ticks the pose has stood still so far (all hit-stops). */
-    public float frozen(float partialTick) { return stopBank + (1 - CREEP) * Mth.clamp(self.tickCount + partialTick - stopAt, 0, stopLen); }
+    private float frozen(float partialTick) { return stopBank + (1 - CREEP) * Mth.clamp(self.tickCount + partialTick - stopAt, 0, stopLen); }
 
     /** Client: the animation clock, the ticks lived less the hit-stops. */
-    public float animTime(float partialTick) { return self.tickCount + partialTick - frozen(partialTick); }
+    private float animTime(float partialTick) { return self.tickCount + partialTick - frozen(partialTick); }
 
     /** Client: true during a hit-stop. */
     public boolean stopped(float partialTick) { return self.tickCount + partialTick - stopAt < stopLen; }
 
     public int actionAt() { return actionAt; }
 
-    /** Ticks since the last new lock (client), and its tick. */
-    public float sinceGlare(float partialTick) { return self.tickCount - glareAt + partialTick; }
-
-    public int glareAt() { return glareAt; }
-
-    // 0.1.11.226 (G3): the client's view of the ground form, for the animations
+    // 0.1.11.226 (G3): the client's view of the ground form
     private int seenHops = Integer.MIN_VALUE, hopAt = -1000, touchAt = -1000;
-    boolean hopThrust, wasOnFloor = true, heavyTouch;
+    private boolean wasOnFloor = true, heavyTouch;
     private double fallSpeed;
-    float footSpeed;
+    private float footSpeed;
     private int hurtO;
-    /** 0.1.11.324 (C2, C5): the tick the feet last climbed a step; a hostile within the alert range. */
-    private int stepAt = -1000;
-    boolean alert;
+    /** 0.1.11.324 (C5): a hostile within {@link WingmanPoise#ALERT_RANGE} blocks. */
+    private boolean alert;
+    /** Ticks after a hop in which a rise is the hop, not a step. */
+    private static final int HOP_TICKS = 5;
     /** A rise in one tick on the floor (blocks) that counts as a step up. */
     static final double STEP_RISE = 0.3;
     /** Falling faster than this (blocks per tick) makes a touch-down a heavy one. */
     static final double HEAVY_TOUCH = 0.6;
 
-    /** Ticks since the last hop (client). */
-    public float sinceHop(float partialTick) { return self.tickCount - hopAt + partialTick; }
-
-    /** True when the last hop used the thrusters (client). */
-    public boolean hopThrust() { return hopThrust; }
-
-    /** Ticks since it last touched the floor (client), and whether that touch-down was heavy. */
-    public float sinceTouch(float partialTick) { return self.tickCount - touchAt + partialTick; }
-
-    public boolean heavyTouch() { return heavyTouch; }
-
-    /** Horizontal speed on foot, smoothed (client; blocks per tick). */
-    public float footSpeed() { return footSpeed; }
-
-    /** Client (0.1.11.324, C2): ticks since the feet last climbed a step. */
-    public float sinceStep(float partialTick) { return self.tickCount - stepAt + partialTick; }
-
-    /** Client (0.1.11.324, C2): the body's turn, degrees per tick (positive to the right), smoothed and interpolated. */
-    public float bodyTurn(float partialTick) { return Mth.lerp(partialTick, turnO, turn); }
-
-    /** Client (0.1.11.324, C5): a hostile within {@link WingmanKeyframeChoice#ALERT_RANGE} blocks. */
-    public boolean alert() { return alert; }
-
-    /** Client: ticks since the last shot, with the partial tick (0.1.11.46: the draw, the reload, the throw). */
-    public float shotAge(float partialTick) { return self.tickCount - lastShot + partialTick; }
-    /** Client: the weapon's cooldown at the last shot, ticks. */
-    public int shotCooldown() { return shotCooldown; }
-
-    /** Client: 0 (no target) .. 1 (target locked), smoothed (0.1.10.13). */
-    public float combat(float partialTick) { return Mth.lerp(partialTick, combatO, combat); }
     /** Client: 0 .. 1 while firing, smoothed (0.1.10.13). */
     public float recoil(float partialTick) { return Mth.lerp(partialTick, recoilO, recoil); }
-
-    /** A landed guard looks over its suit this often and for so long, ticks; not with a hostile near. */
-    private static final int CHECK_EVERY = 640, CHECK_TICKS = 46;
 
     /** Client (0.1.11.434): how it carries itself now ({@link WingmanBearing}); its springs run on to this frame the first time it is asked. */
     public float[] bearing(float partialTick) {
@@ -313,35 +294,33 @@ public final class WingmanAnimation {
         s.right = Mth.lerp(partialTick, rightO, right);
         s.up = Mth.lerp(partialTick, upO, up);
         s.push = Mth.lerp(partialTick, pushO, push);
-        s.turn = bodyTurn(partialTick);
-        s.combat = combat(partialTick);
-        s.brace = brace(partialTick);
+        s.turn = Mth.lerp(partialTick, turnO, turn);
+        s.combat = Mth.lerp(partialTick, combatO, combat);
+        s.brace = Mth.lerp(partialTick, braceO, brace);
         s.landed = self.landed() ? 1 : 0;
         s.foot = self.ground() && !self.landed();
         s.onFloor = self.onGround();
-        s.touched = s.foot ? sinceTouch(partialTick) : sinceLanding(partialTick);
+        s.touched = self.tickCount - (s.foot ? touchAt : landedAt) + partialTick;
         s.heavy = s.foot && heavyTouch;
         s.pace = s.foot && s.onFloor ? footSpeed : 0;
-        s.boosted = boostAge(partialTick);
-        s.shot = shotAge(partialTick);
+        s.boosted = self.tickCount - boostAt + partialTick;
+        s.shot = self.tickCount - lastShot + partialTick;
         s.cooldown = shotCooldown;
-        s.check = self.landed() && !alert && s.combat < 0.1F && s.touched > 60 && (self.tickCount + self.getId() * 131) % CHECK_EVERY < CHECK_TICKS;
-        // behind cover it crouches between shots and leans out a moment before and after each
-        s.cover = s.foot && s.onFloor && s.hold == WingmanPose.Hold.RANGED && self.coverSide() != 0;
-        s.side = s.cover && (s.shot < 4 || s.cooldown - s.shot <= 8) ? self.coverSide() : 0;
+        s.check = self.landed() && s.combat < 0.1F && s.touched > 60 && WingmanPoise.checks(self.getId(), self.tickCount, alert);
+        s.cover = s.foot && s.onFloor && s.hold == WingmanHold.RANGED ? self.coverSide() : 0;
         body.step(s);
         return body.pose;
     }
 
     /** Client (0.1.11.434): the parts of the body as it carries itself, the eyes along {@code yaw} and {@code pitch} (degrees, against the body). */
     public WingmanRig.Part[] parts(float partialTick, float yaw, float pitch) {
-        return WingmanBearing.parts(bearing(partialTick), body.stride, animTime(partialTick) + WingmanPose.phase(self.getId()), yaw, pitch,
+        return WingmanBearing.parts(bearing(partialTick), body.stride, animTime(partialTick) + WingmanPoise.phase(self.getId()), yaw, pitch,
             self.getMainArm() == HumanoidArm.LEFT);
     }
 
     /** Client: the tilt {pitch, roll} of the whole body, degrees. */
     public float[] lean(float partialTick) {
-        float[] p = bearing(partialTick), shake = damageShake(partialTick);   // 0.1.11.58 (P6): a badly damaged suit flies unsteadily
+        float[] p = bearing(partialTick), shake = WingmanPoise.damageShake(self.tickCount + partialTick, damageLevel, 1 - landBlend(partialTick));
         return new float[]{p[WingmanMoves.TILT] + shake[0], p[WingmanMoves.ROLL] + shake[1] + jolt(partialTick)[0]};
     }
 
@@ -361,14 +340,11 @@ public final class WingmanAnimation {
         brace += ((self.getEntityData().get(WingmanEntity.DATA_BRACE) ? 1 : 0) - brace) * 0.5F;
         if (brace > 0.05F && braceO <= 0.05F && self.level().isClientSide)   // the engine spools before the lift
             self.level().playLocalSound(self.getX(), self.getY(), self.getZ(), mio_icif_sounds.ARMORY_LAUNCH.get(),
-                SoundSource.NEUTRAL, 0.3F, 1.45F + WingmanPose.phase(self.getId()) * 0.004F, false);
+                SoundSource.NEUTRAL, 0.3F, 1.45F + WingmanPoise.phase(self.getId()) * 0.004F, false);
     }
 
     /** Client (0.1.11.323, B2): 0..1, how much it hovers ready (no speed, no fight, not landed), interpolated. */
     public float ready(float partialTick) { return Mth.lerp(partialTick, readyO, ready); }
-
-    /** Client (0.1.11.323, B4): 0..1, the brace before a lift, interpolated. */
-    public float brace(float partialTick) { return Mth.lerp(partialTick, braceO, brace); }
 
     /**
      * Client (0.1.11.323, B2): the station-keeping correction now: {roll degrees, slide blocks to the right, jet pulse 0..1,
@@ -383,19 +359,12 @@ public final class WingmanAnimation {
     /** Client: weight 0..1 of the high-speed pose (0.1.11.51), interpolated. */
     public float proneBlend(float partialTick) { return Mth.lerp(partialTick, proneO, prone) * (1 - landBlend(partialTick)); }
 
-    /** Client: ticks since the last touchdown, with the partial tick (0.1.11.47: the cushion). */
-    public float sinceLanding(float partialTick) { return self.tickCount - landedAt + partialTick; }
-
-    /** Client: ticks since the last thruster boost (with the partial tick), for the leg tuck (0.1.11.45). */
-    public float boostAge(float partialTick) {
-        return self.tickCount - boostAt + partialTick;
-    }
-
     /** Client: 0 (hover) .. 1 (full speed), smoothed. */
     public float flight(float partialTick) { return Mth.lerp(partialTick, flightO, flight); }
     /** Client: 0 (flying) .. 1 (standing on the ground), smoothed. */
     public float landBlend(float partialTick) { return Mth.lerp(partialTick, landO, land); }
-    void tickClient() {
+
+    public void tickClient() {
         tickAnimation();
         tickDamageFx();
         // 0.1.10.11: thrusters off on the ground; 0.1.11.62: else than in the classic style, WingmanFx draws them

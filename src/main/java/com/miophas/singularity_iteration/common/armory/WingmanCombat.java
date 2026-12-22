@@ -42,10 +42,10 @@ public final class WingmanCombat {
         return kindOf(self.getMainHandItem());
     }
 
-    /** Weapon kind of {@code w} (0.1.10.13: the ranged test is shared with the arm pose, {@link WingmanPose#ranged}). */
+    /** Weapon kind of {@code w}: as it is held ({@link WingmanHold}). */
     static WeaponKind kindOf(ItemStack w) {
-        if (SlashBladeCombat.isBlade(w)) return WeaponKind.BLADE;
-        return WingmanPose.ranged(w) ? WeaponKind.RANGED : WeaponKind.MELEE;
+        WingmanHold hold = WingmanHold.of(w);
+        return hold == WingmanHold.BLADE ? WeaponKind.BLADE : hold.ranged() ? WeaponKind.RANGED : WeaponKind.MELEE;
     }
     /** 0.1.11.223 (G4): blocks from the last known place of a lost target at which the Wingman gives up looking. */
     static final double LOST_REACH = 2.0;

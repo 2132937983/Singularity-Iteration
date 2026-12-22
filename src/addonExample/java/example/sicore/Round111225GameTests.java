@@ -5,7 +5,6 @@ import com.google.gson.JsonParser;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.fml.ModList;
@@ -14,11 +13,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforgespi.language.IModInfo;
 
 /**
- * 0.1.11.225 (Wingman motion A0): the keyframe rig and the GeckoLib bridge. {@code WingmanRig} flattens the seven AN1 bones
- * onto the six vanilla parts (the rest pose is the vanilla one, the calibration pose of the spec comes out as authored, a
- * bent body carries its arms); {@code WingmanKeyframeChoice} plays keyframes on the ground only and picks the hit reaction
- * by side; the shipped rig and animation file hold the 7 bones and the 24 animations of part 1; GeckoLib is an optional
- * dependency. The common classes are reached by reflection.
+ * 0.1.11.225 (Wingman motion A0): the rig. {@code WingmanRig} flattens the seven AN1 bones onto the six vanilla parts (the rest pose
+ * is the vanilla one, the calibration pose of the spec comes out as authored, a bent body carries its arms); the shipped rig holds the
+ * 7 bones; GeckoLib, which plays the keyframes of the suits on it, is an optional dependency. The common classes are reached by
+ * reflection.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -28,8 +26,6 @@ public final class Round111225GameTests {
     private static final double EPS = 1.0E-3;
 
     private static Class<?> rig() { return Round33GameTests.common("armory.WingmanRig"); }
-
-    private static Class<?> choice() { return Round33GameTests.common("armory.WingmanKeyframeChoice"); }
 
     /** Flattened parts from authored degrees and pixels (7 bones x 3). */
     private static Object[] flat(float[][] deg, float[][] px) {
@@ -62,7 +58,7 @@ public final class Round111225GameTests {
 
     @GameTest(template = "empty", batch = "round111225_calibrate", timeoutTicks = 20)
     public static void theCalibrationPoseComesOutAsAuthored(GameTestHelper h) {
-        // the last frame of animation.wingman.calibrate (docs/art/an1/spec.json)
+        // the calibration pose of docs/art/an1/spec.json
         float[][] deg = zero(), px = zero();
         px[0][1] = 2;          // root up 2 pixels
         deg[3][0] = -90;       // right arm held forward
@@ -90,22 +86,6 @@ public final class Round111225GameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", batch = "round111225_choice", timeoutTicks = 20)
-    public static void keyframesOnTheGroundAndHitsBySide(GameTestHelper h) {
-        h.assertTrue(Round33GameTests.call(choice(), "base", false, 100f, 7, 500) == null, "a flying Wingman plays keyframes");
-        h.assertTrue("land_light".equals(Round33GameTests.call(choice(), "base", true, 2f, 7, 500)), "no landing animation");
-        String idle = (String) Round33GameTests.call(choice(), "base", true, 100f, 7, 500);
-        h.assertTrue(List.of("idle_stand", "idle_look", "idle_check").contains(idle), "a landed Wingman plays " + idle);
-        int stands = 0;
-        for (int t = 0; t < 120 * 50; t += 120) if ("idle_stand".equals(Round33GameTests.call(choice(), "base", true, 100f, 7, t))) stands++;
-        h.assertTrue(stands > 25 && stands < 50, "idle_stand in " + stands + " of 50 windows (the look round and the check are the exception)");
-        h.assertTrue("hit_front".equals(Round33GameTests.call(choice(), "hit", 30f, 40f)), "a blow from the front");
-        h.assertTrue("hit_back".equals(Round33GameTests.call(choice(), "hit", 30f, 200f)), "a blow from behind");
-        h.assertTrue("hit_right".equals(Round33GameTests.call(choice(), "hit", 0f, 90f)), "a blow from the right");
-        h.assertTrue("hit_left".equals(Round33GameTests.call(choice(), "hit", 0f, -90f)), "a blow from the left");
-        h.succeed();
-    }
-
     private static JsonObject json(String path) {
         try (InputStream in = rig().getResourceAsStream("/assets/mio_icif/" + path)) {   // the mod's own module
             if (in == null) throw new AssertionError("missing asset " + path);
@@ -116,16 +96,11 @@ public final class Round111225GameTests {
     }
 
     @GameTest(template = "empty", batch = "round111225_assets", timeoutTicks = 20)
-    public static void theRigAndPartOneAreShipped(GameTestHelper h) {
+    public static void theRigIsShipped(GameTestHelper h) {
         JsonObject geo = json("geo/entity/si_humanoid_rig.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
         java.util.Set<String> bones = new java.util.HashSet<>();
         geo.getAsJsonArray("bones").forEach(b -> bones.add(b.getAsJsonObject().get("name").getAsString()));
         h.assertTrue(bones.equals(java.util.Set.of(WINGMAN_BONES)), "rig bones " + bones);
-        JsonObject anims = json("animations/entity/wingman.animation.json").getAsJsonObject("animations");
-        for (String n : PART_ONE) h.assertTrue(anims.has("animation.wingman." + n), "missing animation.wingman." + n);
-        // the animations the code plays now
-        for (String n : new String[]{"land_light", "idle_stand", "idle_look", "idle_check", "hit_front", "hit_back", "hit_left", "hit_right"})
-            h.assertTrue(anims.has("animation.wingman." + n), "the code plays animation.wingman." + n + ", which is missing");
         h.succeed();
     }
 
@@ -139,7 +114,4 @@ public final class Round111225GameTests {
     }
 
     private static final String[] WINGMAN_BONES = {"root", "body", "head", "right_arm", "left_arm", "right_leg", "left_leg"};
-    private static final String[] PART_ONE = {"calibrate", "idle_stand", "idle_look", "idle_check", "walk", "run", "skate", "jump_takeoff",
-        "thrust_hop", "air_rise", "air_fall", "land_light", "land_heavy", "step_up", "turn_l", "turn_r", "cover_crouch", "hit_front", "hit_back",
-        "hit_left", "hit_right", "stagger", "lowpower_slump", "lowpower_wake"};
 }

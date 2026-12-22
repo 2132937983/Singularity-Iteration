@@ -9,9 +9,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 0.1.11.51 (escort and open Armory phase F2, decision four A): the formation is the old one at rest, follows the flight
  * direction at speed (a look back does not swing it) and opens into a V without a jump; all four slots hold their places
- * on a circle at 4 blocks per tick (offline); the high-speed pose comes in between 1.5 and 2.5 blocks per tick, lies the
- * suit down to 80 degrees, and leaves the arms free in a fight. {@code WingmanFlight} and {@code WingmanPose} are reached
- * by reflection.
+ * on a circle at 4 blocks per tick (offline); high-speed flight counts from 1.5 to 2.5 blocks per tick. {@code WingmanFlight}
+ * and {@code WingmanPoise} are reached by reflection.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -20,7 +19,7 @@ public final class Round11551GameTests {
 
     private static Object flight(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanFlight"), name, args); }
 
-    private static Object pose(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanPose"), name, args); }
+    private static Object poise(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanPoise"), name, args); }
 
     private static Vec3 place(float yaw, Vec3 velocity, int slot) { return (Vec3) flight("place", Vec3.ZERO, yaw, velocity, slot, 1.0); }
 
@@ -86,23 +85,16 @@ public final class Round11551GameTests {
         h.succeed();
     }
 
-    /** The high-speed pose: its weight, the pitch, the arms (free in a fight) and the legs. */
-    @GameTest(template = "empty", batch = "round11551_pose", timeoutTicks = 20)
-    public static void highSpeedPose(GameTestHelper h) {
-        h.assertTrue((Float) pose("proneTarget", 1.4F, 1F) == 0 && (Float) pose("proneTarget", 2.6F, 1F) == 1, "the weight 1.5 .. 2.5");
-        h.assertTrue((Float) pose("proneTarget", 4F, 0F) == 0, "none on the ground");
-        float[] att = {30F, 20F};
-        float[] full = (float[]) pose("prone", att, 1F), none = (float[]) pose("prone", att, 0F);
-        h.assertTrue(full[0] == 80F && Math.abs(full[1] - 10F) < 1e-5, "full pose " + full[0] + "/" + full[1]);
-        h.assertTrue(none[0] == 30F && none[1] == 20F, "no pose at weight 0");
-        float[] arms = {-1.0F, 0.2F, 0.1F, -0.5F, -0.1F, -0.1F, 0F}, fight = arms.clone();
-        pose("proneArms", arms, 1F, 0F);
-        pose("proneArms", fight, 1F, 1F);
-        h.assertTrue(Math.abs(arms[0] - 0.12F) < 1e-5 && Math.abs(arms[3] - 0.12F) < 1e-5, "the arms lie along the body");
-        h.assertTrue(java.util.Arrays.equals(fight, new float[]{-1.0F, 0.2F, 0.1F, -0.5F, -0.1F, -0.1F, 0F}), "a fight keeps the arms free");
-        float[] legs = {0.3F, 0, 0.1F, 0.2F, 0, -0.1F};
-        h.assertTrue(java.util.Arrays.equals((float[]) pose("proneLegs", legs, 0F), legs), "no leg change at weight 0");
-        h.assertTrue(Math.abs(((float[]) pose("proneLegs", legs, 1F))[0] - 0.04F) < 1e-5, "legs stretched at full weight");
+    /** Its speed is seen from its body; high-speed flight counts from 1.5 to 2.5 blocks per tick ahead, not on the ground. */
+    @GameTest(template = "empty", batch = "round11551_speed", timeoutTicks = 20)
+    public static void itsSpeedIsSeenFromItsBody(GameTestHelper h) {
+        // {motion x, motion z, body yaw, ahead, right}: facing south and moving south, facing south and west of it, facing west
+        for (double[] c : new double[][]{{0, 1, 0, 1, 0}, {-1, 0, 0, 0, 1}, {-1, 0, 90, 1, 0}}) {
+            float[] f = (float[]) poise("bodyFrame", c[0], c[1], (float) c[2]);
+            h.assertTrue(Math.abs(f[0] - c[3]) < 1e-4 && Math.abs(f[1] - c[4]) < 1e-4, "motion " + c[0] + " " + c[1] + " at yaw " + c[2] + " is " + f[0] + " " + f[1]);
+        }
+        h.assertTrue((Float) poise("proneTarget", 1.4F, 1F) == 0 && (Float) poise("proneTarget", 2.6F, 1F) == 1, "the weight 1.5 .. 2.5");
+        h.assertTrue((Float) poise("proneTarget", 4F, 0F) == 0, "none on the ground");
         h.succeed();
     }
 }

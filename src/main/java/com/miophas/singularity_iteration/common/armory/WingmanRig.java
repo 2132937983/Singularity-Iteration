@@ -5,19 +5,19 @@ import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
 /**
- * 0.1.11.225 (Wingman motion A0): the keyframe rig of batch AN1 ({@code docs/art/an1/spec.json}) flattened onto the six
- * parts of the vanilla humanoid model, pure math so that tests run it offline.
+ * 0.1.11.225: the rig of batch AN1 ({@code docs/art/an1/spec.json}) flattened onto the six parts of the vanilla humanoid model,
+ * pure math so that tests run it offline. The motions of a Wingman, the flight poses and the keyframes of the suits all end here.
  *
  * <p>The rig has seven bones: {@code root} (at the feet) carries {@code body} and both legs; {@code body} carries the head
  * and both arms. The vanilla model has six parts side by side (head, body, arms, legs, each turned about its own pivot), and
- * every worn armour, every layer and SlashBlade draw on those. So the animation is not drawn by GeckoLib: each frame the
+ * every worn armour, every layer and SlashBlade draw on those. So each frame the
  * bones' local turns and offsets ({@link #flatten}) are chained down the hierarchy, and every part gets the place and the
  * turn its bone ends up with. A body that bends carries the head and the arms along; a root that rises lifts everything.
  *
  * <p>Units: local turns in radians in the vanilla sense (a part turned by {@code xRot < 0} swings forward, the head turned
  * by {@code yRot < 0} looks to its own left), offsets in model pixels in the vanilla sense (y down). The rig's authored
  * values are in these senses (the AN1 calibration pose: right arm x -90 is held forward); {@link #SIGN} maps an authored
- * turn to a vanilla one per axis, checked in game with {@code animation.wingman.calibrate}.
+ * turn to a vanilla one per axis.
  */
 public final class WingmanRig {
     private WingmanRig() {}

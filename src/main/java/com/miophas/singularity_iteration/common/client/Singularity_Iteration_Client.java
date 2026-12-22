@@ -58,7 +58,6 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.block.MachineContents;
 import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_wire;
-import com.miophas.singularity_iteration.common.client.armory.WingmanKeyframes;
 import com.miophas.singularity_iteration.common.client.guide.GuideMeIntegration;
 import com.miophas.singularity_iteration.common.client.item.LaserGunPose;
 import com.miophas.singularity_iteration.common.client.item.NanoBowClient;
@@ -139,8 +138,7 @@ public class Singularity_Iteration_Client {
 
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
-        WingmanKeyframes.init();   // 0.1.11.225: GeckoLib keyframes, when installed
-        SuitKeyframes.init();          // 0.1.11.229: the suited player's
+        SuitKeyframes.init();   // 0.1.11.229: the suited player's keyframes, when GeckoLib is installed
         // Some client setup code
         Singularity_Iteration.LOGGER.debug("HELLO FROM CLIENT SETUP");
         // 0.1.9.1: registry lookup for the machine contents of crafting remainders on the client side

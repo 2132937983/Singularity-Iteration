@@ -690,6 +690,7 @@ public class WingmanEntity extends Mob {
     /** 0.1.11.428: a slam is drawn where it is: three ticks behind, its blow landed while it still hung in the air. */
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        if (level().isClientSide) anim.heard(x, y, z);
         super.lerpTo(x, y, z, yRot, xRot, action() == WingmanStrikes.Action.SLAM_FALL || action() == WingmanStrikes.Action.SLAM_IMPACT ? 1 : steps);
     }
 

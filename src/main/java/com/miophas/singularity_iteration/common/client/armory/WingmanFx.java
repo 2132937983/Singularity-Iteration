@@ -49,10 +49,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
  *       twice their size, a diamond above the head and a ground ring with ticks, in the colour of
  *       the Wingman's mode (automatic red, called back cyan), and a faint
  *       tether with a travelling pulse.</li>
- *   <li><b>Muzzle flash.</b> Each shot: a lens star, a hot disc and a short flame cone at the gun.</li>
- *   <li><b>Thruster boost.</b> An evasive boost: long jets against the boost direction and an
- *       expanding shock ring behind the drone; 0.1.10.2: shock diamonds stand in the jets, and the
- *       jets and the boot thrusters shimmer with heat haze ({@code ThrusterFx}).</li>
+ *   <li><b>Muzzle flash, thruster boost.</b> {@link WingmanBurstFx}.</li>
  *   <li><b>Attitude jets.</b> Small jets at the shoulders and hips fire against the drone's
  *       acceleration, so every turn and stop shows.</li>
  *   <li><b>Slash arcs.</b> A melee or blade swing draws a crescent across the front of the suit.</li>
@@ -104,6 +101,7 @@ public final class WingmanFx {
             boolean classic = FcsClientConfig.classicFlightFx();
             if (s.shots != Integer.MIN_VALUE && w.shotCount() != s.shots) {
                 s.shotTick = ticks;
+                if (!classic) WingmanBurstFx.counted(w, w.shotCount() - s.shots);
                 Vec3 muzzle = muzzle(w, 0);
                 Vec3 look = w.getViewVector(1.0F);
                 for (int i = 0; classic && i < 6; i++) {
@@ -114,6 +112,7 @@ public final class WingmanFx {
             }
             if (s.boosts != Integer.MIN_VALUE && w.boostCount() != s.boosts) {
                 s.boostTick = ticks;
+                if (!classic) WingmanBurstFx.boost(w);
                 Vec3 v = w.getDeltaMovement();
                 s.boostDir = v.lengthSqr() > 1.0E-4 ? v.normalize() : w.getViewVector(1.0F).scale(-1);
                 for (int i = 0; classic && i < 10; i++) {
@@ -136,9 +135,9 @@ public final class WingmanFx {
     }
 
     /** Muzzle point: the end of the barrel as it is drawn (0.1.11.434), else a point before the right hand, along the look. */
-    static Vec3 muzzle(WingmanEntity w, float partial) {
-        Vec3 drawn = WingmanMotion.muzzle(w, partial);
-        if (drawn != null) return drawn;
+    public static Vec3 muzzle(WingmanEntity w, float partial) {
+        WingmanMotion.Barrel barrel = WingmanMotion.barrel(w, partial);
+        if (barrel != null) return barrel.end();
         Vec3 look = w.getViewVector(partial);
         double yaw = Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot));
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
@@ -289,9 +288,8 @@ public final class WingmanFx {
     /**
      * 0.1.11.74 (phase warp style phase W4): the flight and the strikes of one Wingman in the phase warp style, in light
      * (camera-relative, additive; {@link com.miophas.singularity_iteration.common.client.render.PhaseFx}): a phase cone out
-     * of each sole, longer with speed and in the high-speed pose; the star streams of a fast flyer; a boost is a long hot
-     * cone and a ring of light thrown off; attitude jets blink; a shot is a flash and a ring at the muzzle; a melee or blade
-     * swing is an arc of light fading from its edge. (0.1.11.62: the constructivist wedges, bars and red band.)
+     * of each sole, longer with speed and in the high-speed pose; the star streams of a fast flyer; attitude jets blink; a
+     * melee or blade swing is an arc of light fading from its edge; its boosts and shots are {@link WingmanBurstFx} (0.1.11.436). (0.1.11.62: the constructivist wedges, bars and red band.)
      */
     private static void phase(VertexConsumer vc, WingmanEntity w, State s, float now, float partial, Vec3 cam) {
         Vec3 pos = w.getPosition(partial), v = w.getDeltaMovement();
@@ -314,16 +312,6 @@ public final class WingmanFx {
             }
         }
         StarStreams.drawFor(vc, w, v, partial, cam);
-        float boostAge = now - s.boostTick, ring = WingmanPoise.boostRing(boostAge);
-        if (ring > 0) {
-            float k = boostAge / WingmanPoise.BOOST_CUT;
-            Vec3 centre = pos.add(0, 0.95, 0).subtract(cam);
-            if (LegacyFlightFx.ENABLED)   // 0.1.11.124 (E1): the boost cone is archived; its ring of light stays
-                PhaseFx.cone(vc, frame(centre, s.boostDir.scale(-1)), 2.2F * (1 - k) + 0.4F, 0.4F,
-                    seconds, rate * 2, 1F, 1F - 0.6F * k);
-            PhaseFx.ring(vc, centre, s.boostDir, ring, 0.07F,
-                PhaseRules.CYAN, 1F - k);
-        }
         double acc = s.accel.length();
         if (LegacyFlightFx.ENABLED && acc > 0.03 && ((w.tickCount >> 1) & 1) == 0) {   // attitude jets blink on a pulse (0.1.11.124, E1: archived)
             Vec3 jet = s.accel.normalize().scale(-1);
@@ -333,24 +321,6 @@ public final class WingmanFx {
                 Vec3 at = p.subtract(cam);
                 PhaseFx.cone(vc, frame(at, jet), 0.18F + 0.3F * a, 0.08F, seconds, rate, 0F, 0.8F);
                 PhaseFx.blob(vc, at, 0.1F, PhaseRules.CYAN, 0.8F);
-            }
-        }
-        float shotAge = now - s.shotTick;
-        if (shotAge < 5) {
-            Vec3 mz = muzzle(w, partial).subtract(cam), look = w.getViewVector(partial);
-            float a = (1 - shotAge / 5F) * FcsClientConfig.flashScale();
-            float[] mc = modeColour(w.mode());
-            // High-impact muzzle flash: bright core blob + directional plasma cone + shock ring + short muzzle tracer
-            PhaseFx.blob(vc, mz, 0.42F * a + 0.10F, mc, a);
-            PhaseFx.cone(vc, frame(mz, look), 0.85F * a + 0.25F, 0.14F,
-                seconds, rate * 2, 0.4F, 0.9F * a);
-            PhaseFx.ring(vc, mz, look, 0.16F + shotAge * 0.13F, 0.045F,
-                PhaseRules.WHITE, a);
-            if (shotAge < 3) {
-                float ta = (1 - shotAge / 3F) * FcsClientConfig.flashScale();
-                Vec3 tip = mz.add(look.scale(2.8 + shotAge * 0.9));
-                Matrix4f id = new Matrix4f();
-                FxDraw.beam(vc, id, mz, tip, Vec3.ZERO, 0.032F * ta, mc[0], mc[1], mc[2], 0.85F * ta, 0.1F * ta);
             }
         }
         float swing = swingOf(w, partial);

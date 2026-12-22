@@ -41,7 +41,7 @@ public class mio_icif_EnergyBulletRenderer extends EntityRenderer<mio_icif_energ
         float age = entity.tickCount + partialTicks;
         float power = entity.beamPower();
         float length = Math.min(MAX_LENGTH * (0.7F + 0.3F * power), (float) speed * Math.max(0.35F, age));
-        Vec3 head = Vec3.ZERO;
+        Vec3 head = BeamFx.head(entity, dir, partialTicks);
         Vec3 tail = BeamFx.tail(entity, head, dir, length, age, partialTicks);
         if (tail == null) return;
         Vec3 toCam = BeamFx.toCamera(entity, this.entityRenderDispatcher.camera.getPosition(), partialTicks);

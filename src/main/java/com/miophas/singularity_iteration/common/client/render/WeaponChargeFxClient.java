@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.client.armory.WingmanBurstFx;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -78,6 +80,10 @@ public final class WeaponChargeFxClient {
             LaserGunPose.fired(shooter);   // 0.1.11.325 (G-01)
             // 0.1.10.31 (S-9): the fist light of a suit gauntlet flashes with the shot
             SuitGlowLayer.fired(shooter, shot.mainHand(), shot.color(), shot.power());
+            if (shooter instanceof WingmanEntity w && FcsClientConfig.wingmanFx()) {   // 0.1.11.436: one flash per shot, its own
+                WingmanBurstFx.shot(w, shot.power(), shot.color());
+                return;
+            }
         }
         float p = shot.power();
         int c = shot.color();

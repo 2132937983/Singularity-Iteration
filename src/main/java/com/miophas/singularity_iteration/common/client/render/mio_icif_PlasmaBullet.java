@@ -1,6 +1,7 @@
 // SCEX 2026-09-12: repaired malformed UTF-8 bytes in comments only.
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_plasma_bullet;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -64,7 +65,7 @@ public class mio_icif_PlasmaBullet extends EntityRenderer<mio_icif_plasma_bullet
         Vec3 origin = entity.origin();
         double flown = origin.lengthSqr() > 0 ? pos.subtract(origin).dot(dir) : speed * age;
         float length = (float) Mth.clamp(flown, 0.4, TRAIL);
-        Vec3 head = Vec3.ZERO;
+        Vec3 head = BeamFx.head(entity, dir, partialTicks);
         Vec3 tail = tail(entity, dir, length, age, partialTicks);
         if (tail == null) return;
         Vec3 toCam = BeamFx.toCamera(entity, this.entityRenderDispatcher.camera.getPosition(), partialTicks);
@@ -92,6 +93,7 @@ public class mio_icif_PlasmaBullet extends EntityRenderer<mio_icif_plasma_bullet
     /** Tail of the lance: from the muzzle while young (own shots leave the barrel), then behind the head. */
     @org.jetbrains.annotations.Nullable
     private static Vec3 tail(mio_icif_plasma_bullet bolt, Vec3 dir, float length, float age, float partial) {
+        if (bolt.getOwner() instanceof WingmanEntity w && FcsClientConfig.beamTracers()) return BeamFx.fromBarrel(w, bolt, dir, length, partial);
         Vec3 natural = dir.scale(-length);
         if (!FcsClientConfig.beamTracers() || age >= TRACER_TICKS || !(bolt.getOwner() instanceof LivingEntity shooter)) return natural;
         boolean main = shooter.getMainHandItem().getItem() instanceof mio_icif_plasma_launcher

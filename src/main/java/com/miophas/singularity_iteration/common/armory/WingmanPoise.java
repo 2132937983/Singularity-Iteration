@@ -133,11 +133,6 @@ public final class WingmanPoise {
         return base * ((tick >> 1 & 1) == 0 ? 1 : 0.82F);
     }
 
-    /** Ticks the ring of a boost stands, and its radius {@code age} ticks after the boost (0: gone). */
-    public static final int BOOST_CUT = 6;
-
-    public static float boostRing(float age) { return age < 0 || age >= BOOST_CUT ? 0 : 0.45F + age * 0.4F; }
-
     /** {volume, pitch} of the engine: a low drone in the hover, louder and higher with speed, a kick after a boost, silent when landed. */
     public static float[] engineMix(float speed, int sinceBoost, boolean landed) {
         if (landed) return new float[]{0, 0.8F};

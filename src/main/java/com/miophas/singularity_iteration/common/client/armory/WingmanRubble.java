@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.armory.WingmanDebris;
+import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -22,6 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
@@ -58,18 +60,24 @@ final class WingmanRubble {
     /** A puff: of the rolling ring ({@code far}: how far it may go) or, with {@code far} 0, where a block came down. */
     private record Puff(Vec3 from, float born, float life, float turn, float far, float s, float r) { }
 
+    /** What threw it up: a heavy blow, a slam, 0.1.11.436 the thrust of a boost. */
+    private enum By { BLOW, SLAM, GUST }
+
     /** What one blow threw up. */
     private static final class Heap {
+        final By by;
         final Vec3 at;
         final float start, size;
         final int stop;
         final float[] rgb, dust;
         final TextureAtlasSprite sprite;
         final int tint;
+        float near = 1;
         final List<Chunk> chunks = new ArrayList<>();
         final List<Puff> puffs = new ArrayList<>();
 
-        Heap(Vec3 at, float start, int stop, float size, float[] rgb, float[] dust, TextureAtlasSprite sprite, int tint) {
+        Heap(By by, Vec3 at, float start, int stop, float size, float[] rgb, float[] dust, TextureAtlasSprite sprite, int tint) {
+            this.by = by;
             this.at = at;
             this.start = start;
             this.stop = stop;
@@ -81,6 +89,9 @@ final class WingmanRubble {
         }
 
         float clock(float now) { return WingmanStrikeFx.clock(now - start, stop); }
+
+        /** How strongly what threw it up still lights it, 1..0. */
+        float glow(float age) { return by == By.GUST ? (float) Math.exp(-0.45 * age) : WingmanStrikeFx.glowing(age, by == By.SLAM); }
     }
 
     private static final List<Heap> HEAPS = ClientState.perLevel(new ArrayList<>());
@@ -104,7 +115,7 @@ final class WingmanRubble {
         }
         int tint = IClientBlockExtensions.of(state).areBreakingParticlesTinted(state, (ClientLevel) level, on) ? mc.getBlockColors().getColor(state, level, on, 0) : -1;
         TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getTexture(state, level, on);
-        Heap heap = new Heap(at, start, stop, slam ? 1.75F : 1, rgb, colour(sprite, tint), sprite, tint);
+        Heap heap = new Heap(slam ? By.SLAM : By.BLOW, at, start, stop, slam ? 1.75F : 1, rgb, colour(sprite, tint), sprite, tint);
         float z = slam ? 1.3F : 1;
         int n = Math.min(Math.round((slam ? 22 : 9) * amount), MOST_BLOCKS - blocks);
         for (int i = 0; i < n; i++) {
@@ -119,11 +130,7 @@ final class WingmanRubble {
             float[] free = new float[12];
             for (int i = 0; i < free.length; i++) {
                 Vec3 way = new Vec3(Mth.cos(i * Mth.TWO_PI / free.length), 0, Mth.sin(i * Mth.TWO_PI / free.length));
-                for (int j = 1; j <= 3; j++) {
-                    Vec3 to = at.add(way.scale(heap.size * j / 3));
-                    if (WingmanStrikeFx.ground(level, to.add(0, 0.4, 0), 0.65) == null) break;
-                    free[i] = heap.size * j / 3;
-                }
+                free[i] = free(level, at, way, heap.size);
             }
             int m = Math.min(Math.round((slam ? 44 : 18) * amount), MOST_DUST - dust);
             for (int i = 0; i < m; i++) {
@@ -136,6 +143,37 @@ final class WingmanRubble {
         return true;
     }
 
+    /** How far dust may roll from {@code at}, at most {@code far}: to a wall, and not over an edge. */
+    private static float free(Level level, Vec3 at, Vec3 way, float far) {
+        for (int j = 1; j <= 3; j++) if (WingmanStrikeFx.ground(level, at.add(way.scale(far * j / 3)).add(0, 0.4, 0), 0.65) == null) return far * (j - 1) / 3;
+        return far;
+    }
+
+    /**
+     * 0.1.11.436: a boost blows the dust at {@code at} away along {@code way}, more of it the nearer the soles are ({@code near} 0..1),
+     * lit for a moment by its fire. As much as {@link #MOST_DUST} allows; none with a shader pack.
+     */
+    static void gust(Level level, Vec3 at, Vec3 way, float near, float[] rgb, RandomSource r) {
+        float amount = WingmanStrikeFx.lightShader() == null || IrisCompat.shaderPackInUse() ? 0 : amount(at);
+        BlockPos on = BlockPos.containing(at.add(0, -0.05, 0));
+        BlockState state = level.getBlockState(on);
+        int dust = 0;
+        for (Heap h : HEAPS) dust += h.puffs.size();
+        int n = Math.min(Math.round(22 * amount), MOST_DUST - dust);
+        if (n <= 0 || state.getRenderShape() == RenderShape.INVISIBLE) return;
+        Minecraft mc = Minecraft.getInstance();
+        int tint = IClientBlockExtensions.of(state).areBreakingParticlesTinted(state, (ClientLevel) level, on) ? mc.getBlockColors().getColor(state, level, on, 0) : -1;
+        TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getTexture(state, level, on);
+        Heap heap = new Heap(By.GUST, at, WingmanStrikeFx.now(), 0, 2.1F, rgb, colour(sprite, tint), sprite, tint);
+        heap.near = near;
+        float mid = (float) Mth.atan2(way.z, way.x);
+        for (int i = 0; i < n; i++) {
+            float turn = mid + (r.nextFloat() - 0.5F) * 2.3F, far = free(level, at, new Vec3(Mth.cos(turn), 0, Mth.sin(turn)), heap.size);
+            heap.puffs.add(new Puff(at, 0.25F + 0.8F * r.nextFloat(), 13 + 11 * r.nextFloat(), turn, Math.max(0.1F, far), r.nextFloat(), r.nextFloat()));
+        }
+        HEAPS.add(heap);
+    }
+
     /** 0.1.11.430: a body comes down on {@code state}: a breath of its dust, no blocks. */
     static void settle(Level level, Vec3 at, BlockPos on, BlockState state, float size, float start, boolean dusty, RandomSource r) {
         float amount = dusty ? amount(at) : 0;
@@ -146,7 +184,7 @@ final class WingmanRubble {
         Minecraft mc = Minecraft.getInstance();
         int tint = IClientBlockExtensions.of(state).areBreakingParticlesTinted(state, (ClientLevel) level, on) ? mc.getBlockColors().getColor(state, level, on, 0) : -1;
         TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getTexture(state, level, on);
-        Heap heap = new Heap(at, start, 0, 0.6F * size, new float[3], colour(sprite, tint), sprite, tint);
+        Heap heap = new Heap(By.BLOW, at, start, 0, 0.6F * size, new float[3], colour(sprite, tint), sprite, tint);
         for (int i = 0; i < n; i++) heap.puffs.add(new Puff(at, r.nextFloat(), 12 + 8 * r.nextFloat(), i * 2.39996F % Mth.TWO_PI, 0.6F * size, r.nextFloat(), r.nextFloat()));
         HEAPS.add(heap);
     }
@@ -195,9 +233,9 @@ final class WingmanRubble {
         if (!lit) return;
         RenderType type = SiRenderTypes.STRIKE_SURFACE.apply(TextureAtlas.LOCATION_BLOCKS);
         for (Heap h : HEAPS) {
-            float light = WingmanStrikeFx.glowing(h.clock(now), h.size > 1) * strength;
+            float light = h.glow(h.clock(now)) * strength;
             if (light < 0.03F || h.chunks.isEmpty()) continue;
-            WingmanStrikeFx.light(h.at.subtract(cam).add(0, 0.03, 0), light * 1.4F, h.size > 1 ? 0.75F : 0.45F, h.rgb);
+            WingmanStrikeFx.light(h.at.subtract(cam).add(0, 0.03, 0), light * 1.4F, h.by == By.SLAM ? 0.75F : 0.45F, h.rgb);
             VertexConsumer again = buffers.getBuffer(type);
             for (Chunk c : h.chunks) cube(again, h, c, h.clock(now), partial, cam, LightTexture.FULL_BRIGHT);
             buffers.endBatch(type);
@@ -238,7 +276,7 @@ final class WingmanRubble {
         if (HEAPS.isEmpty() || pen.plain) return;
         List<Seen> all = new ArrayList<>();
         for (Heap h : HEAPS) {
-            float age = h.clock(now), glow = WingmanStrikeFx.glowing(age, h.size > 1) * strength;
+            float age = h.clock(now), glow = h.glow(age) * strength;
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(h.at.x, h.at.y + 0.1, h.at.z));
             float bright = 0.14F + 0.82F * Math.max(LightTexture.block(light), LightTexture.sky(light) * ((ClientLevel) level).getSkyDarken(partial)) / 15;
             float[] c = {h.dust[0] * bright, h.dust[1] * bright, h.dust[2] * bright};
@@ -253,9 +291,9 @@ final class WingmanRubble {
                     continue;
                 }
                 float t = age - p.born, out = 1 - (float) Math.exp(-0.2F * t), far = Math.min(p.far, (0.12F + 0.85F * out * (0.45F + 0.55F * p.r)) * h.size),
-                    size = (0.13F + 0.27F * out + 0.12F * u) * (0.75F + 0.5F * p.s) * (h.size > 1 ? 1.25F : 1), turn = p.turn + 0.12F * out * (p.s - 0.5F);
+                    size = (0.13F + 0.27F * out + 0.12F * u) * (0.75F + 0.5F * p.s) * (h.by == By.SLAM ? 1.25F : 1), turn = p.turn + 0.12F * out * (p.s - 0.5F);
                 Vec3 at = p.from.subtract(cam).add(Mth.cos(turn) * far, size * 0.42 + (0.02 + 0.24 * p.s * h.size) * u, Mth.sin(turn) * far);
-                all.add(new Seen(at, size, u, p.r * 16, (h.size > 1 ? 0.44F : 0.5F) * (float) Math.pow(1 - u, 1.1) * Math.min(1, u * 14),
+                all.add(new Seen(at, size, u, p.r * 16, (h.by == By.BLOW ? 0.5F : h.by == By.SLAM ? 0.44F : 0.8F * h.near) * (float) Math.pow(1 - u, 1.1) * Math.min(1, u * 14),
                     glow * 0.7F / (1 + Mth.square(far / (0.75F * h.size))), ground, c, h.rgb));
             }
         }

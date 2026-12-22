@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.item.tools.mio_icif_nano_bow;
 import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +17,7 @@ public enum WingmanHold {
         if (stack.isEmpty()) return EMPTY;
         if (SlashBladeCombat.isBlade(stack)) return BLADE;
         var item = stack.getItem();
+        if (item instanceof mio_icif_nano_bow) return BOW;   // 0.1.11.436: fired like a gun, but a bow in the hand (it was held as a gun)
         if (item instanceof IWeaponItem gun) return gun.isRanged() || item instanceof ProjectileWeaponItem ? RANGED : HELD;
         if (item instanceof TridentItem) return SPEAR;
         if (item instanceof CrossbowItem) return CROSSBOW;

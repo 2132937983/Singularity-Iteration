@@ -7,7 +7,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 0.1.11.62 (hit feel and constructivist FX phase Q1): the timing of the constructivist flight effects. The thrust wedge
- * keeps a two-state beat (two lengths, no noise) and grows with speed and the high-speed pose within bounds; a boost ring grows and is cut after six ticks.
+ * keeps a two-state beat (two lengths, no noise) and grows with speed and the high-speed pose within bounds.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -27,8 +27,6 @@ public final class Round11562GameTests {
             && pose("thrustLength", 2F, 0F, 0) < pose("thrustLength", 2F, 1F, 0), "no growth with speed and the high-speed pose");
         h.assertTrue(pose("thrustLength", 99F, 5F, 0) <= 0.35F + 4 * 0.45F + 0.6F + 1e-4F
             && Float.isFinite(pose("thrustLength", Float.NaN, Float.NaN, 0)), "the thrust is unbounded or not finite");
-        h.assertTrue(pose("boostRing", 0F) > 0 && pose("boostRing", 5.9F) > pose("boostRing", 1F) && pose("boostRing", 6F) == 0
-            && pose("boostRing", -1F) == 0, "the boost ring is not cut at six ticks");
         h.succeed();
     }
 }

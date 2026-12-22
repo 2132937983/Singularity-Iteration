@@ -4250,6 +4250,7 @@ public final class CaptureDirector {
         });
         client(10, CaptureDirector::attachCaptureCamera);
         String only = System.getProperty("si.capture.course");
+        if (only != null && only.contains("night")) server(5, sp -> sp.serverLevel().setDayTime(18000));
         course(only, "dash", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{10, 0, 0, 0, 0}, {12, .9, 0, 0, 0}, {24, 0, 0, 0, 0}});
         course(only, "boost", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{6, 0, 0, 0, 0}, {14, 1.6, 0, 0, 0, 1}, {20, 0, 0, 0, 0}});
         course(only, "turn", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{8, .7, 0, 0, 0}, {14, .7, 0, 0, 10}, {14, .7, 0, 0, -10}, {6, .7, 0, 0, 0}});
@@ -4260,7 +4261,10 @@ public final class CaptureDirector {
         course(only, "foot", -60, () -> Items.IRON_SWORD, 1.5F, new double[][]{{8, 0, 0, 0, 0, 16}, {24, .12, 0, 0, 0, 16}, {24, .36, 0, 0, 0, 16}, {16, 0, 0, 0, 0, 16}});
         course(only, "gun", -40, () -> item("item_tool_tactical_laser_rifle").getItem(), 1.5F, new double[][]{{6, 0, 0, 0, 0}, {10, 0, 0, 0, 0, 2}, {12, 0, 0, 0, 0, 2 + 32, 3}, {24, 0, 0, 0, 0, 2 + 32, 12},
             {10, .7, 0, 0, 0, 2 + 32, 3}, {12, 0, -.6, 0, 0, 2 + 32, 3}, {12, 0, 0, 0, 0}});
+        course(only, "heavygun", -40, () -> item("item_tool_tachyon_disruptor").getItem(), 1.5F, new double[][]{{6, 0, 0, 0, 0, 2}, {22, 0, 0, 0, 0, 2 + 32, 7}, {24, 0, 0, 0, 0, 2}});
+        course(only, "lowboost", -59, () -> Items.IRON_SWORD, 1.5F, new double[][]{{6, 0, 0, 0, 0}, {14, .8, 0, 0, 0, 1}, {10, 0, 0, 0, 0}});
         course(only, "bow", -40, () -> Items.BOW, 1.5F, new double[][]{{6, 0, 0, 0, 0}, {50, 0, 0, 0, 0, 2 + 32, 20}, {12, 0, 0, 0, 0}});
+        course(only, "nanobow", -40, () -> item("item_tool_nano_bow").getItem(), 1.5F, new double[][]{{6, 0, 0, 0, 0}, {40, 0, 0, 0, 0, 2 + 32, 12}, {8, 0, 0, 0, 0}});
         course(only, "crossbow", -40, () -> Items.CROSSBOW, 1.5F, new double[][]{{6, 0, 0, 0, 0, 2}, {50, 0, 0, 0, 0, 2 + 32, 25}});
         course(only, "spear", -40, () -> Items.TRIDENT, 1.5F, new double[][]{{6, 0, 0, 0, 0, 2}, {50, 0, 0, 0, 0, 2 + 32, 20}});
         course(only, "guard", -60, () -> item("item_tool_tactical_laser_rifle").getItem(), 1.5F, new double[][]{{30, 0, 0, 0, 0, 4}, {12, 0, 0, 0, 9, 16}, {10, 0, 0, 0, 0, 16}, {20, .12, 0, 0, 0, 16}});
@@ -4276,7 +4280,9 @@ public final class CaptureDirector {
         int ticks = 0;
         for (double[] leg : legs) ticks += (int) leg[0];
         server(1, sp -> {
-            Course.wingman.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon.get()));
+            ItemStack held = new ItemStack(weapon.get());
+            if (held.getItem() instanceof IBatteryItem b) b.setEnergy(held, b.getMaxEnergy(held));
+            Course.wingman.setItemSlot(EquipmentSlot.MAINHAND, held);
             Course.at = new Vec3(0.5, y, 0.5);
             Course.v = Vec3.ZERO;
             Course.yaw = -90;
@@ -4301,6 +4307,17 @@ public final class CaptureDirector {
                 f.setAccessible(true);
                 @SuppressWarnings("unchecked") var data = (net.minecraft.network.syncher.EntityDataAccessor<T>) f.get(null);
                 wingman.getEntityData().set(data, value);
+            } catch (ReflectiveOperationException e) { Singularity_Iteration.LOGGER.error("course", e); }
+        }
+
+        /** A real shot, so that its bolt or arrow and the gun's message are in the picture. */
+        static void fire(Vec3 ahead) {
+            try {
+                var guns = WingmanEntity.class.getDeclaredField("guns");
+                guns.setAccessible(true);
+                var fire = guns.getType().getDeclaredMethod("fire", ItemStack.class, Vec3.class, LivingEntity.class);
+                fire.setAccessible(true);
+                fire.invoke(guns.get(wingman), wingman.getMainHandItem(), ahead.scale(20), wingman);
             } catch (ReflectiveOperationException e) { Singularity_Iteration.LOGGER.error("course", e); }
         }
 
@@ -4329,7 +4346,7 @@ public final class CaptureDirector {
             show("DATA_LANDED", (flags & 4) != 0);
             show("DATA_BRACE", (flags & 8) != 0);
             show("DATA_GROUND", foot);
-            if ((flags & 32) != 0 && left % (int) leg[6] == 0) { show("DATA_FIRE_CD", (int) leg[6]); show("DATA_SHOTS", wingman.shotCount() + 1); }
+            if ((flags & 32) != 0 && left % (int) leg[6] == 0) { show("DATA_FIRE_CD", (int) leg[6]); show("DATA_SHOTS", wingman.shotCount() + 1); fire(ahead); }
         }
 
         static void camera(float partial) {

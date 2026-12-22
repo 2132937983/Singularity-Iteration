@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.client.armory.WingmanFx;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -35,9 +37,11 @@ public final class BeamFx {
 
     /**
      * World position of the muzzle of the gun held by {@code shooter} in {@code mainHand}: in first
-     * person (own view) right and below the eye, else at the gun of the third-person model.
+     * person (own view) right and below the eye, else at the gun of the third-person model (0.1.11.436: a Wingman's at the end of
+     * its barrel as drawn, so that its bolts leave the gun and not the hand).
      */
     public static Vec3 muzzle(LivingEntity shooter, boolean mainHand, float partial) {
+        if (mainHand && shooter instanceof WingmanEntity w) return WingmanFx.muzzle(w, partial);
         Minecraft mc = Minecraft.getInstance();
         Vec3 look = shooter.getViewVector(partial);
         Vec3 up = new Vec3(0, 1, 0);
@@ -84,6 +88,7 @@ public final class BeamFx {
      */
     @org.jetbrains.annotations.Nullable
     public static Vec3 tail(Projectile bolt, Vec3 head, Vec3 dir, float length, float age, float partial) {
+        if (bolt.getOwner() instanceof WingmanEntity w && FcsClientConfig.beamTracers()) return fromBarrel(w, bolt, dir, length, partial);
         Vec3 natural = head.subtract(dir.scale(length));
         if (!FcsClientConfig.beamTracers() || age >= TRACER_TICKS || !(bolt.getOwner() instanceof LivingEntity shooter)) return natural;
         boolean main = !(shooter.getOffhandItem().getItem() instanceof IWeaponItem)
@@ -95,6 +100,26 @@ public final class BeamFx {
         if (muzzle.subtract(head).dot(dir) > 0) return null;
         return new Vec3(Mth.lerp(t, muzzle.x, natural.x), Mth.lerp(t, muzzle.y, natural.y), Mth.lerp(t, muzzle.z, natural.z));
     }
+
+    /**
+     * 0.1.11.436: where the head of a bolt is drawn, from the bolt: at the bolt, but a Wingman's comes out of the barrel. A bolt flies
+     * from the eye and the barrel is beside it: head and tail start in line with the barrel and come over to the way of the bolt within
+     * {@link #ASIDE} blocks. By distance, not by age: a bolt hangs at the eye for its first tick.
+     */
+    static Vec3 head(Projectile bolt, Vec3 dir, float partial) {
+        return bolt.getOwner() instanceof WingmanEntity w && FcsClientConfig.beamTracers() ? fromBarrel(w, bolt, dir, 0, partial) : Vec3.ZERO;
+    }
+
+    /** The place {@code length} behind the head of a Wingman's bolt, the end of the barrel at most; null while the bolt is in the barrel. */
+    @org.jetbrains.annotations.Nullable
+    static Vec3 fromBarrel(WingmanEntity w, Projectile bolt, Vec3 dir, float length, float partial) {
+        Vec3 muzzle = WingmanFx.muzzle(w, partial).subtract(bolt.getPosition(partial));
+        double gone = -muzzle.dot(dir), back = Math.min(length, gone);
+        if (gone <= 0) return length == 0 ? Vec3.ZERO : null;
+        return dir.scale(-back).add(muzzle.add(dir.scale(gone)).scale(Math.max(0, 1 - (gone - back) / ASIDE)));
+    }
+
+    private static final double ASIDE = 8;
 
     /** Unit vector from {@code entity} (interpolated) toward the camera. */
     public static Vec3 toCamera(Entity entity, Vec3 cam, float partial) {

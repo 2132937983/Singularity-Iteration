@@ -4,11 +4,9 @@ package com.miophas.singularity_iteration.common.client.suit.flight;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents;
-import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.FlightImpactClient;
-import com.miophas.singularity_iteration.common.client.suit.FlightParticles;
 import com.miophas.singularity_iteration.common.client.suit.ManeuverChaseCam;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -22,13 +20,10 @@ import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -203,11 +198,7 @@ public final class LocalFlight {
             case SLIPSTREAM -> {
                 FlightHud.flashSlipstream();
                 FlightImpactClient.jump(player);
-                ManeuverChaseCam.kickDistance(4.10F);
-                if (!FcsClientConfig.classicFlightFx() && player.level() instanceof ClientLevel level) {
-                    Vec3 v = FLIGHT.velocity(), axis = v.lengthSqr() > 1.0E-3 ? v.normalize() : player.getViewVector(1.0F);
-                    FlightParticles.spawnBreachCloudRing(level, Flyers.centre(player), axis, true, firstPerson());
-                }
+                ManeuverChaseCam.kickDistance(3.2F);
                 play(player, mio_icif_sounds.PHASE_ON, 0.85F, 1.25F);
                 play(player, mio_icif_sounds.WINGMAN_BOOST, 0.90F, 0.80F);
             }
@@ -232,22 +223,9 @@ public final class LocalFlight {
 
     static boolean firstPerson() { return Minecraft.getInstance().options.getCameraType().isFirstPerson(); }
 
-    /** 0.1.11.74 (W4): one ring of light; the classic style has 40 clouds and 40 pieces of the block below. */
     private static void takeoff(LocalPlayer player) {
         FlightImpactClient.takeoff(player);   // 0.1.11.68 (R2): the take-off burst and a light shake
         play(player, mio_icif_sounds.MANEUVER_TAKEOFF, 1.0F, 1.0F);
-        if (!FcsClientConfig.classicFlightFx()) {
-            PhaseBursts.ground(player.position(), 1F, true);
-            return;
-        }
-        var level = player.level();
-        var ground = level.getBlockState(player.blockPosition().below());
-        double x = player.getX(), y = player.getY(), z = player.getZ();
-        for (int i = 0; i < 40; i++) {
-            double c = Math.cos(i * Math.PI / 20), s = Math.sin(i * Math.PI / 20);
-            if (!ground.isAir()) level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), x + c * 0.6, y + 0.05, z + s * 0.6, c * 0.45, 0.12, s * 0.45);
-            level.addParticle(ParticleTypes.CLOUD, x + c * 0.5, y + 0.1, z + s * 0.5, c * 0.32, 0.02, s * 0.32);
-        }
     }
 
     // ------------------------------------------------------------------ the server

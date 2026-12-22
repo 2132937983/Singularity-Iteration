@@ -6,7 +6,7 @@ import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessB
 import com.miophas.singularity_iteration.common.client.LaserBlastFx;
 import com.miophas.singularity_iteration.common.client.render.GunImpactClient;
 import com.miophas.singularity_iteration.common.client.render.LaserBeamRenderer;
-import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import com.miophas.singularity_iteration.common.client.render.WeaponChargeFxClient;
 import com.miophas.singularity_iteration.common.item.tools.GunImpact;
 import com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx;
@@ -48,7 +48,7 @@ final class FxScene {
     private static final Vec3 MIDDLE = new Vec3(0.5, Y + 1, 8.5);
 
     /** The classes whose static tables hold effects under way. */
-    private static final String[] OWNERS = {"LaserBlastFx", "render.PhaseBursts", "render.LaserBeamRenderer", "render.WeaponChargeFxClient",
+    private static final String[] OWNERS = {"LaserBlastFx", "suit.flight.FlightLight", "render.LaserBeamRenderer", "render.WeaponChargeFxClient",
         "render.GunImpactClient", "render.TesuBeamClient", "armory.CommandFx", "armory.NanoBladeFx", "armory.QuantumBladeFx",
         "armory.SingularityBladeFx", "suit.nano.NanoFx", "suit.nano.QuantumActionFx", "suit.ShockGelFx", "split.EntityTides"};
 
@@ -120,8 +120,8 @@ final class FxScene {
     }
 
     private static void suit() {
-        PhaseBursts.hardLanding(MIDDLE.add(-5, -0.95, 0), 1F);
-        PhaseBursts.takeoffBurst(MIDDLE.add(5, 0, 0));
+        FlightLight.landing(MIDDLE.add(-5, -0.95, 0), 1.4F);
+        FlightLight.leap(MIDDLE.add(5, -0.95, 0), 1F);
         int me = Minecraft.getInstance().player.getId();
         fx(me, NanoPackets.FX_EMP, MIDDLE, 6, 1, 60, stands());
         fx(me, QuantumPackets.FX_ORDER, MIDDLE.add(2, -0.9, 0), 0, 0, -1, new int[0]);

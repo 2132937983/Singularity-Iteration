@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
 import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -24,15 +25,13 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Vector3f;
 
 /**
- * Anthem &amp; Man of Steel inspired Dynamic Third-Person Chase Camera for Special Maneuver Mode:
+ * The camera behind a flyer in the Special Maneuver Mode:
  * <ul>
- *   <li><b>Elastic Catapult Lag</b>: pre-breach gather draws the camera tight; boost, Phase Breach, and Metric
- *       Slipstream violently rocket the flyer ahead of the camera before a damped spring catches up; Air-Brake
- *       compresses the camera forward.</li>
- *   <li><b>Off-Center Banking Framing</b>: in high-speed turns, shifts the camera toward the outside &amp; slightly lower
- *       heroic angle so the 10-block Giant Wings of Light and curved 60 m wake sweep diagonally across the screen.</li>
- *   <li><b>Continuous Mach &amp; Skim Aerodynamic Buffet</b>: crisp multi-harmonic high-frequency camera vibration at
- *       supersonic speed and ultra-low ocean/terrain skimming.</li>
+ *   <li><b>It is on a spring.</b> The gathering before the barrier draws it close; a boost, the barrier and the slipstream leave
+ *       it behind until it catches up; the air brake lets it run up on the flyer.</li>
+ *   <li><b>It stands off the middle in a turn</b>, to the outside and a little lower, so that the wake sweeps across the picture.</li>
+ *   <li><b>It trembles only against resistance</b> (0.1.11.444): while the waves pile up before the barrier, and close to the
+ *       ground. Past the barrier it is still, and in the slipstream there is nothing left to shake it.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
@@ -110,10 +109,7 @@ public final class ManeuverChaseCam {
         float scale = FcsClientConfig.dynamicChaseCam();
         if (player == null || !LocalFlight.isFlying() || scale <= 0.001F) return;
 
-        double mach = Flyers.machOf(player);
-        float slip = Flyers.slipBlendOf(player);
-        float skim = SkimmingWakeClient.localIntensity();
-        float amp = FlightVfxRules.machBuffetAmplitudeDeg(mach, slip, skim, scale);
+        float amp = FlightVfxRules.buffetDegrees(Flyers.warpGather(player, (float) event.getPartialTick()), FlightLight.lowness(player), Flyers.slipBlendOf(player), scale);
         if (mc.options.getCameraType().isFirstPerson()) amp *= 0.35F; // keep cockpit HUD crisp
         if (amp <= 0.004F) return;
 

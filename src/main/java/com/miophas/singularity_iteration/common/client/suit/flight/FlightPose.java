@@ -4,7 +4,6 @@ package com.miophas.singularity_iteration.common.client.suit.flight;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanRig;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
-import com.miophas.singularity_iteration.common.client.suit.AfterimageFx;
 import com.miophas.singularity_iteration.common.suit.FlightPoseRules;
 import com.miophas.singularity_iteration.common.suit.FlightVfxRules;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -169,8 +168,8 @@ public final class FlightPose {
         part.zRot = Mth.lerp(w, part.zRot, target.zRot());
     }
 
-    /** The outer skin layers follow; the finished pose goes to the afterimages. */
-    public static void finishPoseAndCaptureAfterimage(HumanoidModel<?> model, Player p) {
+    /** The outer skin layers follow. */
+    public static void finishPose(HumanoidModel<?> model, Player p) {
         model.hat.copyFrom(model.head);
         if (model instanceof PlayerModel<?> skin) {
             skin.jacket.copyFrom(skin.body);
@@ -179,8 +178,5 @@ public final class FlightPose {
             skin.rightPants.copyFrom(skin.rightLeg);
             skin.leftPants.copyFrom(skin.leftLeg);
         }
-        FlyerState s = Flyers.find(p);
-        if (s != null && (s.transition > 0.05F || Flyers.isSlammingOf(p)))
-            AfterimageFx.captureFromPose(p, s.pitch, s.roll, s.giantWing, Flyers.slipBlendOf(p), s.turnSpeed, model);
     }
 }

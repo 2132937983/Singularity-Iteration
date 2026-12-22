@@ -245,6 +245,13 @@ public final class QuantumClient {
         return sync;
     }
 
+    /** 0.1.11.444: how sharp the own field is, 0..1: full down to half of the coherence, and a mere blur in decoherence. */
+    public static float sharpness() {
+        QuantumPackets.CoreSync s = sync;
+        if (s == null || s.max() <= 0) return 1;
+        return s.decoherent() > 0 ? 0.12F : 0.30F + 0.70F * Math.min(1, s.coherence() / s.max() / 0.5F);
+    }
+
     /** True while the local core is locked by decoherence. */
     public static boolean decoherent() {
         QuantumPackets.CoreSync s = sync;

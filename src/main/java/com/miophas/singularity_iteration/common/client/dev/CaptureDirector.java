@@ -111,7 +111,7 @@ import com.miophas.singularity_iteration.common.client.armory.SquadClient;
 import com.miophas.singularity_iteration.common.client.builder.BuilderGhosts;
 import com.miophas.singularity_iteration.common.client.integration.jei.JeiBridge;
 import com.miophas.singularity_iteration.common.client.machine.MachineSoundManager;
-import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import com.miophas.singularity_iteration.common.client.screen.EnergyTerminalScreen;
 import com.miophas.singularity_iteration.common.client.screen.GridScadaScreen;
 import com.miophas.singularity_iteration.common.client.screen.IdCardScreen;
@@ -126,7 +126,6 @@ import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.FlightImpactClient;
 import com.miophas.singularity_iteration.common.client.suit.HoloMap;
 import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
-import com.miophas.singularity_iteration.common.client.suit.LightTrails;
 import com.miophas.singularity_iteration.common.client.suit.NozzleDraw;
 import com.miophas.singularity_iteration.common.client.suit.OreScanner;
 import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
@@ -7048,7 +7047,7 @@ public final class CaptureDirector {
         // the take-off burst at the feet (staged: a capture cannot double-tap the jump key)
         server(30, sp -> quantumFlyer(sp, null, 0.5, -59.6, -10.5));
         client(3, () -> { releaseKeys(); var pl = Minecraft.getInstance().player; pl.setXRot(35);
-            PhaseBursts.ground(pl.position(), 1F, true);
+            FlightLight.leap(pl.position(), 1F);
             FlightImpactClient.takeoff(pl); });
         shot(2, "impact/3_takeoff_burst");
         // the boost out of the hover, then the hard brake
@@ -7161,7 +7160,6 @@ public final class CaptureDirector {
             for (int f = 0; f < 4; f++) {
                 String name = "lighttrail/" + pass[3] + "_" + f;
                 shot(f == 0 ? 0 : 2, name);
-                client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", name, LightTrails.describe()));
             }
             client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setCameraEntity(mc.player); });
             server(1, CaptureDirector::dropCaptureCameras);
@@ -7176,7 +7174,6 @@ public final class CaptureDirector {
         server(1, sp -> lightTrailCamera(sp, sp.getX() + 7, sp.getY() + 0.5, sp.getZ() + 8, sp.getX(), sp.getY() + 0.8, sp.getZ() + 6));
         client(2, CaptureDirector::attachCaptureCamera);
         shot(1, "lighttrail/4_slowing");
-        client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", "slow " + speed.getAsDouble(), LightTrails.describe()));
         client(1, () -> { Minecraft mc = Minecraft.getInstance(); mc.setCameraEntity(mc.player); });
         server(1, CaptureDirector::dropCaptureCameras);
         // the Wingmen: an escort pair flies a circle with its owner (as in "wingman_escort"), past a camera outside the circle
@@ -7233,7 +7230,6 @@ public final class CaptureDirector {
         for (int f = 0; f < 6; f++) {
             String name = String.format("lighttrail/5_wingmen_%02d", f);
             shot(f == 0 ? 2 : 1, name);
-            client(0, () -> Singularity_Iteration.LOGGER.info("capture lighttrail {}:{}", name, LightTrails.describe()));
         }
         client(10, () -> Minecraft.getInstance().stop());
     }

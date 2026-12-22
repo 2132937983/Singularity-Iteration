@@ -42,8 +42,6 @@ import net.minecraft.world.entity.monster.Enemy;
  *       passes, with a prism fringe (a violet and a gold copy of the edges just outside the cyan
  *       one). A lens star marks the impact point and photon motes stream into it. A crystalline
  *       chime plays. The existing hex patch at the impact stays.</li>
- *   <li><b>Photon afterglow.</b> Special Maneuver flight past the shock barrier (0.1.11.5; was 1.1 blocks per tick) leaves the
- *       spatial distortion wake and photon afterimages ({@link com.miophas.singularity_iteration.common.client.suit.nano.NanoFx#photonWake}).</li>
  *   <li><b>Active scan.</b> 0.1.11.5: passive. With an entity sensor (ESP, threat sensor, behaviour predictor,
  *       holomap) on, one sweep runs when a sensor comes on, when a hostile creature comes into range that was not
  *       seen in the last 10 s, and when the detail key goes down; at most one every 4 s, none in Special Maneuver
@@ -96,16 +94,6 @@ public final class QuantumFx {
                 }
             }
             if (SEEN.size() > 256) SEEN.clear();
-            // photon afterglow of fast maneuver flight (all players near)
-            // 0.1.11.5: only past the shock barrier and half as often (it used to start at 1.1 blocks/t every 6 ticks and
-            // buried the flyer in afterimages in third person)
-            if (ticks % 12 == 0 && FcsClientConfig.classicFlightFx()) {   // 0.1.11.63 (Q2): no afterimages in the constructivist style
-                for (Player p : mc.level.getEntitiesOfClass(Player.class, mc.player.getBoundingBox().inflate(128))) {
-                    if (!Flyers.inManeuver(p) || !Flyers.supersonic(p)) continue;
-                    Vec3 v = p.position().subtract(p.xo, p.yo, p.zo);
-                    NanoFx.photonWake(p.getId(), p.position(), v.normalize());
-                }
-            }
         }
         scanTriggers(mc);
     }

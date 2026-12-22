@@ -27,8 +27,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
-import com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx;
-import com.miophas.singularity_iteration.common.client.legacy.flight.SuitThrustLayer;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer;
 import com.miophas.singularity_iteration.common.client.suit.nano.PhaseArm;
@@ -117,9 +115,6 @@ public final class SuitHandRenderer {
         NanoModuleLayer.drawArm(pose, buffers, light, player, arm, right, partial);
         QuantumWornMounts.drawArm(model, pose, buffers, light, player, partial, right);
         SelfRepairClient.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());   // 0.1.11.330 repair scan
-        // 0.1.10.31 (S-9): the palm thruster while hovering in Special Maneuver flight
-        if (LegacyFlightFx.ENABLED)   // 0.1.11.124 (E1): archived
-            SuitThrustLayer.drawPalm(pose, buffers, player, arm, right);
         event.setCanceled(true);
     }
 

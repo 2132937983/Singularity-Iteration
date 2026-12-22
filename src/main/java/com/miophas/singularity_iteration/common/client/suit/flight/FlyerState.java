@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.flight;
 
-import java.util.ArrayDeque;
 import net.minecraft.world.phys.Vec3;
 
 /** What one flyer (the local player or another) looks like: smoothed values and the ticks of its events. See {@link Flyers}. */
@@ -25,10 +24,6 @@ final class FlyerState {
     float rawSpeed, tickThrottle;
     /** The ticks of the last hard landing or wall hit, boost and barrier crossing; the begin of a gather. */
     int hardTick = LONG_AGO, boostTick = LONG_AGO, crossTick = LONG_AGO, gatherTick = NONE;
-    /** Wall-clock time of the last crossing (the vapour cone), 0 for none. */
-    long coneAt;
-    /** The wake of the classic style: right and left hand, right and left foot; oldest first. */
-    final ArrayDeque<Vec3[]> trail = new ArrayDeque<>();
 
     // ---- the inputs of the reaction control (0.1.11.67)
     int rcsTick = NONE;

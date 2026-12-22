@@ -395,8 +395,6 @@ public final class FcsClient {
     @SubscribeEvent
     static void onWorldFx(WorldFxEvent event) {
         ShieldFieldRenderer.render(event);
-        BreachFx.render(event);
-        SuitMotionFx.render(event);      // 0.1.10.31 sprint streaks of the quantum leggings
         GateFx.render(event);            // 0.1.10.32 transfer gates
         QuantumFx.render(event);         // 0.1.9.1 photon barrier, active scan
         WingmanFx.render(event);         // 0.1.9.1 Wingman lock-on, flashes, jets

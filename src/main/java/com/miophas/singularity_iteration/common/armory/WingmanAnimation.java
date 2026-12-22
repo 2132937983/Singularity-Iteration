@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import java.util.function.BooleanSupplier;
 
 /** The client's view of a Wingman (0.1.11.422, out of WingmanEntity): what its pose, its effects and its sounds read, filtered once per tick and read with the partial tick. */
 public final class WingmanAnimation {
@@ -79,9 +78,6 @@ public final class WingmanAnimation {
 
     // 0.1.11.58 (P6): battle damage on the client (WingmanPoise#damageLevel)
     private int damageLevel;
-
-    /** 0.1.11.62: true when the client draws the classic flight effects (set by the client setup; the client option). */
-    public static BooleanSupplier CLASSIC_FX = () -> true;
 
     private void tickDamageFx() {
         if (self.tickCount % 10 == 0) {
@@ -367,16 +363,5 @@ public final class WingmanAnimation {
     public void tickClient() {
         tickAnimation();
         tickDamageFx();
-        // 0.1.10.11: thrusters off on the ground; 0.1.11.62: else than in the classic style, WingmanFx draws them
-        if (self.landed() || !CLASSIC_FX.getAsBoolean()) return;
-        // boot thrusters: two jets, stronger when the drone climbs or moves fast
-        Vec3 v = self.getDeltaMovement();
-        double yaw = Math.toRadians(self.yBodyRot);
-        double rx = -Math.cos(yaw) * 0.13, rz = -Math.sin(yaw) * 0.13;
-        for (int side = -1; side <= 1; side += 2) {
-            self.level().addParticle(ArmoryRegistry.THRUST.get(), self.getX() + rx * side, self.getY() + 0.05, self.getZ() + rz * side,
-                -v.x * 0.3, -0.22 - Math.max(0, v.y) * 0.4, -v.z * 0.3);
-        }
-        if (self.tickCount % 3 == 0 && v.lengthSqr() > 0.3) self.level().addParticle(ArmoryRegistry.TRAIL.get(), self.getX(), self.getY() + 0.9, self.getZ(), 0, 0, 0);
     }
 }

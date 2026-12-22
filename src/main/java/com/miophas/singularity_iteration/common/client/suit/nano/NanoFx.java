@@ -3,6 +3,10 @@ package com.miophas.singularity_iteration.common.client.suit.nano;
 
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.CellField;
+import com.miophas.singularity_iteration.common.client.field.FieldFrame;
+import com.miophas.singularity_iteration.common.client.field.FieldMoments;
+import com.miophas.singularity_iteration.common.client.field.FieldPipeline;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.suit.nano.NanoBursts;
@@ -85,11 +89,11 @@ public final class NanoFx {
     }
     private static final class Dash {
         final int entity, born, tier;
-        final List<Vec3> path = new ArrayList<>();
+        /** x, y, z of every tick, for the light. */
+        final List<double[]> path = new ArrayList<>();
         final Vec3 dir;
-        Dash(int entity, int born, Vec3 start, Vec3 dir, int tier) { this.entity = entity; this.born = born; this.dir = dir; this.tier = tier; path.add(start); }
+        Dash(int entity, int born, Vec3 start, Vec3 dir, int tier) { this.entity = entity; this.born = born; this.dir = dir; this.tier = tier; path.add(new double[]{start.x, start.y, start.z}); }
     }
-    private record Emp(Vec3 c, float radius, int born, int[] targets, float[] points, boolean self, int tier) { }
     /** 0.1.8.6: kinetic armor mesh run of a player; hits flash the plating. */
     private static final class Mesh {
         int on, off = -1, max, tier, lastHit = -100;
@@ -97,11 +101,7 @@ public final class NanoFx {
     private record MeshHit(int entity, Vec3 dir, int born) { }
     private record Ping(int entity, int born, int color) { }
     private record Cloud(Vec3 eye, Vec3 dir, float range, boolean sphere, int born) { }
-    private record Rebound(Vec3 at, int born, int tier) { }
     static final float[] AMBER = {1.0F, 0.66F, 0.16F}, VIOLET = {0.72F, 0.48F, 1.0F};
-    /** 0.1.9.1: quantum photon afterglow (Special Maneuver flight): its own "tier" and gold-white light. */
-    static final int PHOTON = 9;
-    static final float[] PHOTON_GOLD = {1.0F, 0.86F, 0.52F};
     /** 0.1.10.0: quantum blink afterimages and phase-shift echoes (their own "tiers") and their light. */
     static final int QUANTUM = 10, PHASE_ECHO = 11;
     /** 0.1.11.337: time dilation afterimages (violet, faint), also for creatures, not only players. */
@@ -116,8 +116,13 @@ public final class NanoFx {
 
     private static final List<Ghost> GHOSTS = ClientState.perLevel(new ArrayList<>());
     private static final Int2ObjectOpenHashMap<Dash> DASHES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
-    private static final List<Dash> TRAILS = ClientState.perLevel(new ArrayList<>());
-    private static final List<Emp> EMPS = ClientState.perLevel(new ArrayList<>());
+    /** The light of the bursts, the dash and the gel (0.1.11.444). */
+    private static final FieldMoments LIGHT = new FieldMoments();
+
+    static {
+        ClientState.onLevelEnd(LIGHT::clear);
+    }
+
     private static final Int2IntOpenHashMap STUNNED = ClientState.perSession(new Int2IntOpenHashMap());
     private static final Int2ObjectOpenHashMap<Camo> CAMO = ClientState.perSession(new Int2ObjectOpenHashMap<>());
     private static final Int2IntOpenHashMap VENTS = ClientState.perSession(new Int2IntOpenHashMap());
@@ -128,7 +133,6 @@ public final class NanoFx {
     private static final Int2IntOpenHashMap RECON = ClientState.perSession(new Int2IntOpenHashMap());
     private static final List<Ping> PINGS = ClientState.perLevel(new ArrayList<>());
     private static final List<Cloud> CLOUDS = ClientState.perLevel(new ArrayList<>());
-    private static final List<Rebound> REBOUNDS = ClientState.perLevel(new ArrayList<>());
     /** True while this class draws an entity itself (guards the render events). */
     private static boolean drawing;
     private static int now;
@@ -153,61 +157,35 @@ public final class NanoFx {
         Vec3 start = new Vec3(fx.x(), fx.y(), fx.z());
         Dash d = new Dash(fx.entityId(), now, start, new Vec3(fx.a(), 0, fx.b()), fx.targets().length > 0 ? fx.targets()[0] : 1);
         DASHES.put(fx.entityId(), d);
-        TRAILS.add(d);
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        // pressure puff at the start
-        for (int i = 0; i < 14 * fx(); i++) {
-            double a = RNG.nextDouble() * Math.PI * 2;
-            mc.level.addParticle(ParticleTypes.CLOUD, start.x, start.y + 0.1, start.z, Math.cos(a) * 0.18, 0.02, Math.sin(a) * 0.18);
-        }
-    }
-
-    /**
-     * 0.1.9.1 quantum photon afterglow: a short wake like a dash (spatial distortion ribbon, light
-     * ribbons, photon afterimages every second tick in gold and cyan), without the start puff.
-     */
-    public static void photonWake(int entityId, Vec3 start, Vec3 dir) {
-        Dash d = new Dash(entityId, now, start, dir, PHOTON);
-        DASHES.put(entityId, d);
-        TRAILS.add(d);
-        if (TRAILS.size() > 48) TRAILS.remove(0);
+        CellField.dash(LIGHT, FieldPipeline.now(), d.path, d.tier >= 2 ? VIOLET : CYAN, self && Minecraft.getInstance().options.getCameraType().isFirstPerson());
     }
 
     static void startEmp(NanoPackets.Fx fx, boolean self) {
-        EMPS.add(new Emp(new Vec3(fx.x(), fx.y(), fx.z()), fx.a(), now, fx.targets(), fx.points(), self, Math.max(1, (int) fx.b())));
         int stun = fx.c() > 0 ? (int) fx.c() : 60;                             // 0.1.11.340: the real stun length
         for (int id : fx.targets()) STUNNED.put(id, now + stun);
-        if (self) NanoHud.NanoFxEmpClock.last = NanoClient.ticks;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        burst(fx, self, fx.b() >= 2 ? VIOLET : EMP_BLUE, 1);
         float[] p = fx.points();
-        for (int i = 0; i + 2 < p.length; i += 3) {
-            for (int k = 0; k < 10; k++) mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, p[i], p[i + 1], p[i + 2],
-                RNG.nextGaussian() * 0.25, RNG.nextGaussian() * 0.25, RNG.nextGaussian() * 0.25);
-            mc.level.addParticle(ParticleTypes.FLASH, p[i], p[i + 1], p[i + 2], 0, 0, 0);
-        }
-        for (int k = 0; k < 40 * fx(); k++) {
-            double a = RNG.nextDouble() * Math.PI * 2;
-            mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, fx.x(), fx.y(), fx.z(), Math.cos(a) * 0.9, (RNG.nextDouble() - 0.3) * 0.3, Math.sin(a) * 0.9);
-        }
+        for (int i = 0; i + 2 < p.length; i += 3)   // what it took out: machines and shots
+            CellField.burst(LIGHT, FieldPipeline.now() + 0.05, p[i], p[i + 1], p[i + 2], 1.3F, EMP_BLUE, 0.8F, new double[0][]);
     }
 
-    /** 0.1.9.0: arc discharge of the advanced propulsion core: an amber EMP-like wave with heavier arcs. */
-    static void startDischarge(NanoPackets.Fx fx, boolean self) {
-        EMPS.add(new Emp(new Vec3(fx.x(), fx.y(), fx.z()), fx.a(), now, fx.targets(), new float[0], self, 3));
+    /** 0.1.9.0: arc discharge of the advanced propulsion core: an amber wave with heavier arcs. */
+    static void startDischarge(NanoPackets.Fx fx, boolean self) { burst(fx, self, AMBER, 1.3F); }
+
+    private static void burst(NanoPackets.Fx fx, boolean self, float[] rgb, float force) {
         if (self) NanoHud.NanoFxEmpClock.last = NanoClient.ticks;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        for (int k = 0; k < 60 * fx(); k++) {
-            double a = RNG.nextDouble() * Math.PI * 2;
-            mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, fx.x(), fx.y(), fx.z(), Math.cos(a) * 1.2, (RNG.nextDouble() - 0.2) * 0.4, Math.sin(a) * 1.2);
+        List<double[]> to = new ArrayList<>();
+        for (int id : fx.targets()) {
+            Entity t = mc.level.getEntity(id);
+            if (t != null && to.size() < 24) to.add(new double[]{t.getX(), t.getY() + t.getBbHeight() * 0.6, t.getZ()});
         }
-        for (int k = 0; k < 24 * fx(); k++) {
-            double a = RNG.nextDouble() * Math.PI * 2;
-            mc.level.addParticle(ParticleTypes.CLOUD, fx.x(), fx.y() - 0.8, fx.z(), Math.cos(a) * 0.5, 0.02, Math.sin(a) * 0.5);
-        }
+        CellField.burst(LIGHT, FieldPipeline.now(), fx.x(), fx.y(), fx.z(), fx.a(), rgb, force * Math.min(1, fx()), to.toArray(new double[0][]));
     }
+
+    /** What the field shows of the nano suit in this frame. */
+    public static void show(FieldFrame f, float partial) { if (fx() > 0) LIGHT.show(f, FieldPipeline.now(partial)); }
 
     static void camoOn(int entity, boolean hidden, boolean fresh) {
         Camo c = CAMO.get(entity);
@@ -284,7 +262,7 @@ public final class NanoFx {
 
     static void rebound(NanoPackets.Fx fx) {
         Vec3 at = new Vec3(fx.x(), fx.y() + 0.05, fx.z());
-        REBOUNDS.add(new Rebound(at, now, Math.max(1, (int) fx.a())));
+        CellField.rebound(LIGHT, FieldPipeline.now(), at.x, at.y, at.z, fx.a() >= 2 ? ShockGelFx.DEEP : CYAN, fx.a() >= 2 ? 1 : 0.7F);
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         for (int k = 0; k < 18 * fx(); k++) {
@@ -337,25 +315,23 @@ public final class NanoFx {
             Entity e = mc.level.getEntity(d.entity);
             int age = now - d.born;
             if (e == null || age > NanoBursts.DASH_TICKS + 1) { it.remove(); continue; }
-            d.path.add(e.position());
+            d.path.add(new double[]{e.getX(), e.getY(), e.getZ()});
             // 0.1.10.38: where the body was at the start of this tick. The position after this tick's move is up to 4 blocks ahead
             // of the camera (it sits between the two), so the afterimages led the player and rushed through the view.
-            if (age <= NanoBursts.DASH_TICKS && (d.tier != PHOTON || age % 2 == 0)) GHOSTS.add(new Ghost(d.entity, new Vec3(e.xo, e.yo, e.zo), now, d.tier));
-            for (int k = 0; k < (d.tier == PHOTON ? 0 : 3 * fx()); k++) {
+            // every second one (0.1.11.444): it moves in steps, not in a smear
+            if (age <= NanoBursts.DASH_TICKS && age % 2 == 0) GHOSTS.add(new Ghost(d.entity, new Vec3(e.xo, e.yo, e.zo), now, d.tier));
+            for (int k = 0; k < 3 * fx(); k++) {
                 mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, e.getRandomX(0.5), e.getRandomY(), e.getRandomZ(0.5),
                     -d.dir.x * 0.2, 0.02, -d.dir.z * 0.2);
             }
             mc.level.addParticle(ParticleTypes.END_ROD, e.getX(), e.getY() + 0.9 + RNG.nextGaussian() * 0.25, e.getZ(), -d.dir.x * 0.05, 0, -d.dir.z * 0.05);
         }
         GHOSTS.removeIf(g -> now - g.born > 9);
-        TRAILS.removeIf(d -> now - d.born > 16);
-        EMPS.removeIf(e -> now - e.born > 22);
         STUNNED.int2IntEntrySet().removeIf(e -> e.getIntValue() < now);
         VENTS.int2IntEntrySet().removeIf(e -> e.getIntValue() < now);
         RECON.int2IntEntrySet().removeIf(e -> e.getIntValue() < now);
         PINGS.removeIf(p -> now - p.born > 24);
         CLOUDS.removeIf(c -> now - c.born > 26);
-        REBOUNDS.removeIf(r -> now - r.born > 12);
         MESH_HITS.removeIf(h -> now - h.born > 10);
         MESH.int2ObjectEntrySet().removeIf(e -> {
             Mesh m = e.getValue();
@@ -538,7 +514,7 @@ public final class NanoFx {
     /** Scene copy, then refracting bodies and haze; then the grid overlays of the queued players. */
     private static void refractionPass(RenderLevelStageEvent event, Minecraft mc) {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        boolean haze = !TRAILS.isEmpty() || !EMPS.isEmpty() || !VENTS.isEmpty() || QuantumActionFx.hazeActive() | ThrusterFx.hazeActive();
+        boolean haze = !VENTS.isEmpty() || QuantumActionFx.hazeActive();
         boolean refractNeeded = haze;
         for (Queued q : QUEUE) if (q.refract > 0.01F) refractNeeded = true;
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -559,11 +535,8 @@ public final class NanoFx {
                 pose.translate(-cam.x, -cam.y, -cam.z);
                 VertexConsumer vc = buffers.getBuffer(NanoRender.HAZE);
                 Matrix4f m = pose.last().pose();
-                for (Dash d : TRAILS) dashHaze(vc, m, d, cam, partial, drop(mc, d.entity));
-                for (Emp e : EMPS) empHaze(vc, m, e, partial);
                 for (var v : VENTS.int2IntEntrySet()) ventHaze(vc, m, mc.level.getEntity(v.getIntKey()), v.getIntValue(), cam, partial);
                 QuantumActionFx.haze(vc, m, cam, partial, mc);          // 0.1.10.0 blink streak, field dome, dilation lens
-                ThrusterFx.haze(vc, m, cam, partial, mc);               // 0.1.10.2 thruster heat haze, landing rings
                 buffers.endBatch(NanoRender.HAZE);
                 pose.popPose();
             }
@@ -623,8 +596,8 @@ public final class NanoFx {
     @SubscribeEvent
     static void glowPass(WorldFxEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (GHOSTS.isEmpty() && TRAILS.isEmpty() && EMPS.isEmpty() && STUNNED.isEmpty() && MESH_HITS.isEmpty() && PINGS.isEmpty()
-            && REBOUNDS.isEmpty() && !QuantumActionFx.glowActive() && !ThrusterFx.glowActive()) return;
+        if (GHOSTS.isEmpty() && STUNNED.isEmpty() && MESH_HITS.isEmpty() && PINGS.isEmpty()
+            && !QuantumActionFx.glowActive()) return;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Vec3 cam = event.getCamera().getPosition();
@@ -637,14 +610,10 @@ public final class NanoFx {
             if (FxBudget.tier(g.pos) != FxLodRules.NEAR) continue;     // 0.1.10.32 (P-3): afterimages only near
             float age = now - g.born + partial;
             float a = Mth.clamp(1 - age / 9F, 0, 1) * 0.9F * fx();
-            // 0.1.11.5: photon afterimages are fainter and fade out within 11 blocks of the camera, so the ones left between
-            // a third-person camera and the flyer do not cover the flyer
-            if (g.tier == PHOTON) a *= 0.55F * (float) Mth.clamp((Math.sqrt(at.add(0, 0.9, 0).distanceToSqr(cam)) - 5) / 6, 0, 1);
             if (g.tier == TIME_ECHO) a *= 0.45F;
             if (a <= 0.02F) continue;
             // Mk.II: every second afterimage is violet; 0.1.10.0 quantum blink: violet and white, phase echo: magenta
-            float[] col = g.tier == PHOTON ? ((g.born / 2 & 1) == 1 ? PHOTON_GOLD : CYAN)
-                : g.tier == QUANTUM ? ((g.born & 1) == 1 ? Q_WHITE : Q_VIOLET)
+            float[] col = g.tier == QUANTUM ? ((g.born & 1) == 1 ? Q_WHITE : Q_VIOLET)
                 : g.tier == PHASE_ECHO ? Q_MAGENTA
                 : g.tier == TIME_ECHO ? QuantumActionFx.TIME
                 : g.tier >= 2 && (g.born & 1) == 1 ? VIOLET : CYAN;
@@ -661,106 +630,15 @@ public final class NanoFx {
         pose.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = pose.last().pose();
         VertexConsumer glow = SiFxBuffers.beam(buffers);
-        for (Dash d : TRAILS) dashGlow(glow, m, d, cam, partial, drop(mc, d.entity));
-        for (Emp e : EMPS) empGlow(glow, m, e, cam, partial, mc);
         stunCrackle(glow, m, cam, partial, mc);
         for (MeshHit h : MESH_HITS) meshRipple(glow, m, h, cam, partial, mc);
         for (Ping p : PINGS) ping(glow, m, p, partial, mc);
-        for (Rebound r : REBOUNDS) {
-            float age = now - r.born + partial;
-            float a = Mth.clamp(1 - age / 12F, 0, 1) * fx();
-            float[] c = r.tier >= 2 ? ShockGelFx.DEEP : CYAN;   // 0.1.11.350: Mk.II deeper blue
-            ringFlat(glow, m, r.at, 0.3F + age * 0.25F, 0.12F, c[0], c[1], c[2], 0.8F * a, 40, false);
-            ringFlat(glow, m, r.at.add(0, 0.02, 0), 0.15F + age * 0.14F, 0.06F, 1F, 1F, 1F, 0.5F * a, 32, false);
-        }
         QuantumActionFx.glow(glow, m, cam, partial, mc, event);       // 0.1.10.0 quantum actions
-        ThrusterFx.glow(glow, m, cam, partial);                         // 0.1.10.2 landing light ring
         SiFxBuffers.endBeam(buffers);
         pose.popPose();
     }
 
-    // ------------------------------------------------------------------ dash geometry
-
-    private static void dashHaze(VertexConsumer vc, Matrix4f m, Dash d, Vec3 cam, float partial, double drop) {
-        float age = now - d.born + partial;
-        float s = Mth.clamp(1 - age / 16F, 0, 1) * fx();
-        if (s <= 0.01F || d.path.size() < 2) return;
-        for (int i = 1; i < d.path.size(); i++) {
-            Vec3 a = d.path.get(i - 1).add(0, 0.95 - drop, 0), b = d.path.get(i).add(0, 0.95 - drop, 0);
-            float sa = s * (0.4F + 0.6F * (i - 1) / d.path.size()), sb = s * (0.4F + 0.6F * i / d.path.size());
-            ribbon(vc, m, a, b, cam, 0.85F, 0.6F, 0.85F, 1.0F, sa, sb, true);
-        }
-        // pressure ring at the start: a flat expanding torus of haze
-        Vec3 o = d.path.get(0).add(0, 0.08, 0);
-        float r = 0.4F + age * 0.22F;
-        ringFlat(vc, m, o, r, 0.35F, 0.7F, 0.9F, 1.0F, s * 0.9F, 32, true);
-    }
-
-    private static void dashGlow(VertexConsumer vc, Matrix4f m, Dash d, Vec3 cam, float partial, double drop) {
-        float age = now - d.born + partial;
-        float s = Mth.clamp(1 - age / 12F, 0, 1) * fx();
-        if (s <= 0.01F || d.path.size() < 2) return;
-        for (int i = 1; i < d.path.size(); i++) {
-            Vec3 a = d.path.get(i - 1), b = d.path.get(i);
-            float k0 = (i - 1F) / d.path.size(), k1 = (float) i / d.path.size();
-            float[] c = d.tier == PHOTON ? PHOTON_GOLD : CYAN;
-            for (float h : new float[]{0.35F, 0.95F, 1.45F}) {
-                ribbon(vc, m, a.add(0, h - drop, 0), b.add(0, h - drop, 0), cam, 0.06F, c[0], c[1], c[2], 0.5F * s * k0, 0.5F * s * k1, false);
-            }
-        }
-        if (d.tier == PHOTON) return;                              // no ground ring in flight
-        Vec3 o = d.path.get(0).add(0, 0.06, 0);
-        ringFlat(vc, m, o, 0.4F + age * 0.22F, 0.08F, CYAN[0], CYAN[1], CYAN[2], 0.6F * s, 32, false);
-    }
-
     // ------------------------------------------------------------------ EMP geometry
-
-    private static void empHaze(VertexConsumer vc, Matrix4f m, Emp e, float partial) {
-        float age = now - e.born + partial;
-        float k = Mth.clamp(age / 8F, 0, 1);
-        float s = (age < 8 ? 1 : Mth.clamp(1 - (age - 8) / 8F, 0, 1)) * fx();
-        if (s <= 0.01F) return;
-        float r = e.radius * easeOut(k);
-        ringBand(vc, m, e.c, r, 0.9F, 0.5F, 0.7F, 1.0F, s, 48, true);
-    }
-
-    private static void empGlow(VertexConsumer vc, Matrix4f m, Emp e, Vec3 cam, float partial, Minecraft mc) {
-        float age = now - e.born + partial;
-        float f = fx();
-        float k = Mth.clamp(age / 8F, 0, 1);
-        float fade = age < 8 ? 1 : Mth.clamp(1 - (age - 8) / 12F, 0, 1);
-        float r = Math.max(0.2F, e.radius * easeOut(k));
-        // core flash
-        if (age < 5) {
-            float a = (1 - age / 5F) * f;
-            ball(vc, m, e.c, 0.4F + age * 0.35F, WHITE, a, cam);
-        }
-        // shock wave: band at centre height, ground ring, three meridians turning
-        float[] wave = e.tier >= 3 ? AMBER : e.tier >= 2 ? VIOLET : EMP_BLUE;  // Mk.II violet; 0.1.9.0 arc discharge amber
-        ringBand(vc, m, e.c, r, 0.35F, wave[0], wave[1], wave[2], 0.75F * fade * f, 56, false);
-        ringFlat(vc, m, new Vec3(e.c.x, e.c.y - 0.9, e.c.z), r, 0.18F, wave[0], wave[1], wave[2], 0.6F * fade * f, 56, false);
-        for (int i = 0; i < 3; i++) {
-            float yaw = (float) (i * Math.PI / 3 + age * 0.05F);
-            meridian(vc, m, e.c, r, yaw, 0.05F, wave, 0.35F * fade * f, cam);
-        }
-        // discharge arcs to every creature hit and to the ground around (re-rolled every 2 ticks)
-        if (age < 14) {
-            float a = (1 - age / 14F) * f;
-            Random arcRng = new Random(e.born * 31L + (now - e.born) / 2);
-            for (int id : e.targets) {
-                Entity t = mc.level.getEntity(id);
-                if (t == null) continue;
-                Vec3 to = t.getPosition(partial).add(0, t.getBbHeight() * 0.6, 0);
-                for (int n = 0; n < (e.tier >= 3 ? 3 : 2); n++) arc(vc, m, e.c, to, cam, arcRng, e.tier >= 3 ? 0.07F : 0.05F, a, wave);
-            }
-            for (int n = 0; n < 6; n++) {
-                double ang = arcRng.nextDouble() * Math.PI * 2;
-                double d = r * (0.6 + 0.4 * arcRng.nextDouble());
-                Vec3 to = e.c.add(Math.cos(ang) * d, -0.9 + arcRng.nextDouble() * 0.4, Math.sin(ang) * d);
-                arc(vc, m, e.c, to, cam, arcRng, 0.035F, a * 0.8F, wave);
-            }
-        }
-    }
 
     private static void stunCrackle(VertexConsumer vc, Matrix4f m, Vec3 cam, float partial, Minecraft mc) {
         if (STUNNED.isEmpty()) return;

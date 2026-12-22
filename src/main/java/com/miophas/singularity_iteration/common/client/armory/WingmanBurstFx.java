@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanBursts;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.armory.WingmanMode;
+import com.miophas.singularity_iteration.common.client.field.FieldFrame;
 import com.miophas.singularity_iteration.common.armory.WingmanHold;
 import com.miophas.singularity_iteration.common.armory.WingmanRig;
 import com.miophas.singularity_iteration.common.client.armory.WingmanStrikeFx.Pen;
@@ -11,7 +13,6 @@ import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.tools.AbstractEnergyGun;
 import com.miophas.singularity_iteration.common.item.tools.WeaponChargeFx;
-import com.miophas.singularity_iteration.common.suit.LightTrailRules;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -195,7 +196,7 @@ public final class WingmanBurstFx {
         return b == null ? null : b.light;
     }
 
-    private static float[] trail(WingmanEntity w) { return LightTrailRules.wingmanLineColor(w.mode(), false); }
+    private static float[] trail(WingmanEntity w) { return FieldFrame.shiftColor(w.mode() == WingmanMode.AUTO ? -0.35F : 0.35F); }
 
     /** Where the ports are, as drawn; null when something else draws the Wingman. */
     @Nullable

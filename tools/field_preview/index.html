@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<title>Coherent field preview</title>
+<style>
+  html, body { margin: 0; background: #101216; color: #cfd6de; font: 13px/1.5 system-ui, sans-serif }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px }
+  #bar input[type=range] { width: 260px }
+  select, button { background: #1b1f26; color: inherit; border: 1px solid #333a45; border-radius: 4px; padding: 3px 8px; font: inherit }
+  canvas { display: block; width: 100%; height: auto; background: #000 }
+  #log { white-space: pre-wrap; color: #ff9a76; padding: 0 12px; font: 12px ui-monospace, monospace }
+</style>
+<div id="bar">
+  <select id="scene"></select>
+  <select id="eye"><option value="tp">third person</option><option value="fp">first person</option></select>
+  <select id="sky"><option>day</option><option>dusk</option><option>night</option></select>
+  <button id="play">play</button>
+  <input id="time" type="range" min="0" max="4" step="0.01" value="1"><span id="at"></span>
+</div>
+<div id="log"></div>
+<canvas id="view" width="1280" height="720"></canvas>
+<script type="module" src="preview.js"></script>
+</html>

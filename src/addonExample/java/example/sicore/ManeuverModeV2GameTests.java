@@ -242,7 +242,6 @@ public final class ManeuverModeV2GameTests {
     @GameTest(batch = "maneuver_v2_wingman", template = "empty", timeoutTicks = 20)
     public static void wingman3DSlipstreamEscortAndWakeDiscount(GameTestHelper h) {
         Class<?> wf = common("armory.WingmanFlight");
-        Class<?> trails = common("suit.LightTrailRules");
 
         // 1. Escort speed ceiling scales past 8.8 b/t in phase wake & EU speed cost gets 50% wake discount
         double capSlip = d(call(wf, "slipstreamCap", 8.8, 0.9, true));
@@ -265,11 +264,6 @@ public final class ManeuverModeV2GameTests {
         Vec3 leftScattered = (Vec3) call(wf, "place3D", owner, 0F, fastFwd, 0F, 0, 1.0, 1.0F);
         h.assertTrue(Math.abs(leftScattered.x) > Math.abs(leftFlat.x) + 1.0 && leftScattered.z > leftFlat.z + 3.0,
             "Air-Brake scatter must fan Wingmen wider and forward: " + leftFlat + " -> " + leftScattered);
-
-        // 3. Slipstream Doppler magenta trail shift while preserving subsonic cyan & transonic violet
-        float[] slipCol = (float[]) call(trails, "playerLineColor", 3.2);
-        h.assertTrue(slipCol[0] > 0.92F && slipCol[2] > 0.80F && slipCol[1] < 0.40F,
-            "Slipstream trail should shift to Doppler magenta: " + slipCol[0] + "," + slipCol[1] + "," + slipCol[2]);
         h.succeed();
     }
 

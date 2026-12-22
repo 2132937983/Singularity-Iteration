@@ -43,7 +43,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import com.miophas.singularity_iteration.common.suit.HoverFieldRules;
 
 /**
  * Worn quantum equipment. Item renders and idle pieces use the ordinary stowed bake.
@@ -198,9 +197,14 @@ public final class QuantumWornMounts {
         });
     }
 
+    /** The glow of the head ring and the wing rises and falls with the 3.2 s float of the hover. @param weight 1 in a full hover */
+    private static float breath(double t, float weight) {
+        return 1 - Mth.clamp(weight, 0, 1) * 0.3F * (0.5F - 0.5F * (float) Math.cos(2 * Math.PI * t / 3.2));
+    }
+
     /**
      * 0.1.11.126 (E3): how much the flyer hovers, 0..1: the hover clip's boot-strip glow, which the flight state machine
-     * crossfades in and out. The electromagnetic hover ({@link HoverField}) fades with it.
+     * crossfades in and out.
      */
     public static float hoverWeight(LivingEntity e, float partial) {
         FlightVisual s = state(e, partial);
@@ -277,7 +281,7 @@ public final class QuantumWornMounts {
                 case "halo", "wing" -> {
                     if (!moving) continue;
                     // 0.1.11.126 (E3): their glow breathes with the float while hovering
-                    intensity *= HoverFieldRules.glowBreath(now(entity, partial), hoverWeight(entity, partial));
+                    intensity *= breath(now(entity, partial), hoverWeight(entity, partial));
                 }
                 case "mach_pod" -> {
                     if (!moving) continue;

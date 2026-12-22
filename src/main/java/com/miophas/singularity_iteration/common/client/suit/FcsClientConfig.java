@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.field.FieldQuality;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import com.miophas.singularity_iteration.common.client.legacy.flight.LegacyFlightFx;
 
 /**
  * Client settings of the FCS HUD (file {@code mio_icif-client.toml}). Panel positions are the
@@ -77,6 +77,9 @@ public final class FcsClientConfig {
     public static final ModConfigSpec.DoubleValue IMPACT_SHAKE, IMPACT_FOV;
     /** 0.1.11.73 (phase warp W3): the screen effect of the own warp. */
     public static final ModConfigSpec.BooleanValue WARP_POST;
+    /** 0.1.11.444: how much the coherent field may cost, and the blur of motion in flight. */
+    public static final ModConfigSpec.EnumValue<FieldQuality.Level> FIELD_QUALITY;
+    public static final ModConfigSpec.DoubleValue MOTION_BLUR;
     /** 0.1.8.3: flight visual effects (vapour cone, wake trails, boom rings) and their strength. */
     public static final ModConfigSpec.BooleanValue VAPOR_EFFECTS;
     public static final ModConfigSpec.DoubleValue VAPOR_INTENSITY;
@@ -134,12 +137,11 @@ public final class FcsClientConfig {
         FLIGHT_CAMERA_ROLL = b.comment("The camera banks in turns in Special Maneuver Mode.").define("camera_roll", true);
         FLIGHT_FOV = b.comment("The field of view widens with speed in Special Maneuver Mode.").define("speed_fov", true);
         DYNAMIC_CHASE_CAM = b.comment("Dynamic third-person chase camera in Special Maneuver Mode: elastic boost/breach distance lag,",
-                "Anthem-style off-center banking framing, brake compression, and high-speed aerodynamic buffet (0 = off, 1 = default, 2 = strong).")
+                "it stands off the middle in turns, runs up when you brake, and trembles before the barrier and near the ground (0 = off, 1 = default, 2 = strong).")
             .defineInRange("dynamic_chase_cam", 1.0, 0.0, 2.0);
-        VAPOR_EFFECTS = b.comment("Vapour cone, wake trails, sonic boom rings and condensation bursts in Special Maneuver Mode.")
+        VAPOR_EFFECTS = b.comment("Spray and dust that rise where low flight in Special Maneuver Mode passes over water and ground.")
             .define("vapor_effects", true);
-        VAPOR_INTENSITY = b.comment("Opacity of the flight vapour effects (1.0 = default).").defineInRange("vapor_intensity", 1.0, 0.25, 1.5);
-        // 0.1.11.124 (E1): "thruster_fx" removed: the flames, heat haze and dust it switched are archived (LegacyFlightFx)
+        VAPOR_INTENSITY = b.comment("How much spray and dust low flight raises (1.0 = default).").defineInRange("vapor_intensity", 1.0, 0.25, 1.5);
         MOTION_FX = b.comment("Quantum suit motion in normal mode (0.1.11.129: the jetpack jets and sole burst are archived): the take-off ring",
                 "of a boost jump, the shock ring of a hard landing, the air streaks of the sprint (also seen on other players).")
             .define("motion_fx", true);
@@ -175,15 +177,19 @@ public final class FcsClientConfig {
         WINGMAN_CALLOUTS = b.comment("Wingman callouts (lock-on, kills, damage, power, rescues...) as a subtitle line beside the squad HUD;",
                 "off: in the action bar.").define("wingman_callouts", true);
         WINGMAN_CALLOUT_SOUND = b.comment("A short chirp with each Wingman callout.").define("wingman_callout_sound", true);
-        // 0.1.11.124 (E1): "classic_flight_fx" removed: the classic style is archived (LegacyFlightFx)
         WINGMAN_ENGINE_SOUND = b.comment("The drive of a flying Wingman: an electromagnetic hum that rises with its speed.")
             .define("wingman_engine_sound", true);
         IMPACT_SHAKE = b.comment("Camera shake of a hard landing, a wall hit and a take-off in quantum flight (0 = off, 1 = default, 2 = strong).")
             .defineInRange("impact_shake", 1.0, 0.0, 2.0);
         IMPACT_FOV = b.comment("FOV kick of a boost (wider) and a hard brake (narrower) in quantum flight (0 = off, 1 = default, 2 = strong).")
             .defineInRange("impact_fov", 1.0, 0.0, 2.0);
-        WARP_POST = b.comment("Screen effect of the own phase warp at the sound barrier: a radial blur, split colours at the edge and a dark",
-                "edge. Off by itself while a shader pack is in use.").define("warp_post", true);
+        WARP_POST = b.comment("Maneuver flight changes the picture: the world draws together and turns blue ahead, and a crossing of the",
+                "barrier pulses. Works with shader packs. Also the slash arts of the collab blades.").define("warp_post", true);
+        FIELD_QUALITY = b.comment("Quality of the field effects of the suits (waves, lenses, wakes). AUTO goes by the time the graphics card needs.",
+                "LOW draws at half resolution without glow, bent light and motion blur; every effect can still be seen.")
+            .defineEnum("field_quality", FieldQuality.Level.AUTO);
+        MOTION_BLUR = b.comment("Motion blur in maneuver flight (0 = off, 1 = default). Your own suit stays sharp.")
+            .defineInRange("motion_blur", 1.0, 0.0, 1.5);
         SUIT_GLOW = b.comment("Nano and quantum suits glow: their lights and circuit lines shine in the light colour (palette accent),",
                 "amber and red as the charge falls, with breathing, an energy band and a power-on sweep. Players, Wingmen, armour stands.")
             .define("suit_glow", true);
@@ -268,11 +274,11 @@ public final class FcsClientConfig {
     public static boolean scanFx() { return !loaded() || SCAN_FX.get(); }
     public static boolean wingmanFx() { return !loaded() || WINGMAN_FX.get(); }
     public static boolean wingmanCallouts() { return !loaded() || WINGMAN_CALLOUTS.get(); }
-    /** 0.1.11.62: true for the classic flight effects, false (default) for the constructivist ones. */
-    /** 0.1.11.124 (E1): the classic flight style is archived; this is {@code LegacyFlightFx.ENABLED} (false), not an option. */
-    public static boolean classicFlightFx() { return LegacyFlightFx.ENABLED; }
     public static boolean wingmanEngineSound() { return !loaded() || WINGMAN_ENGINE_SOUND.get(); }
-    /** 0.1.11.73: the screen effect of the own warp is on. */
+    /** 0.1.11.444: how much of the coherent field is drawn. */
+    public static FieldQuality.Level fieldQuality() { return loaded() ? FIELD_QUALITY.get() : FieldQuality.Level.AUTO; }
+    public static float motionBlur() { return loaded() ? MOTION_BLUR.get().floatValue() : 1.0F; }
+    /** Space bends the picture behind it. */
     public static boolean warpPost() { return !loaded() || WARP_POST.get(); }
     /** 0.1.11.68: the scale of the impact camera shake, 0..2. */
     public static float impactShake() { return loaded() ? IMPACT_SHAKE.get().floatValue() : 1.0F; }
@@ -308,8 +314,6 @@ public final class FcsClientConfig {
     public static boolean orderMarkers() { return !loaded() || ORDER_MARKERS.get(); }
     /** Odd number of holo table cells per side (25..65). */
     public static int holoTableCells() { return loaded() ? HOLO_TABLE_CELLS.get() | 1 : 49; }
-    /** 0.1.11.124 (E1): the thruster flames, heat haze and dust are archived; this is {@code LegacyFlightFx.ENABLED} (false). */
-    public static boolean thrusterFx() { return LegacyFlightFx.ENABLED; }
     public static boolean suitGlow() { return !loaded() || SUIT_GLOW.get(); }
     public static float suitGlowStrength() { return loaded() ? SUIT_GLOW_STRENGTH.get().floatValue() : 1.0F; }
     public static void setSuitGlow(boolean on) {

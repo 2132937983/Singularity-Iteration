@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * Shader-aware FX buffer facade.
@@ -71,42 +70,6 @@ public final class SiFxBuffers {
     /** Flushes the active alpha-blended translucent batch. */
     public static void endTranslucent(MultiBufferSource.BufferSource buffers) {
         buffers.endBatch(translucentType());
-    }
-
-    /** Returns a bilinear-filtered soft-textured additive emissive {@link VertexConsumer} (vanilla &amp; Bliss/Iris native). */
-    public static VertexConsumer texturedGlow(MultiBufferSource buffers, ResourceLocation texture) {
-        return buffers.getBuffer(SiRenderTypes.TEXTURED_GLOW.apply(texture));
-    }
-
-    /** Flushes a soft-textured additive emissive batch. */
-    public static void endTexturedGlow(MultiBufferSource.BufferSource buffers, ResourceLocation texture) {
-        buffers.endBatch(SiRenderTypes.TEXTURED_GLOW.apply(texture));
-    }
-
-    /** Returns a bilinear-filtered soft-textured translucent emissive mist {@link VertexConsumer} (vanilla &amp; Bliss/Iris native). */
-    public static VertexConsumer texturedMist(MultiBufferSource buffers, ResourceLocation texture) {
-        return buffers.getBuffer(SiRenderTypes.TEXTURED_MIST.apply(texture));
-    }
-
-    /** Flushes a soft-textured translucent emissive mist batch. */
-    public static void endTexturedMist(MultiBufferSource.BufferSource buffers, ResourceLocation texture) {
-        buffers.endBatch(SiRenderTypes.TEXTURED_MIST.apply(texture));
-    }
-
-    /**
-     * Submits one complete {@code NEW_ENTITY} UV-textured emissive vertex with automatic Bliss/Iris HDR alpha calibration.
-     */
-    public static void uvVertex(VertexConsumer vc, org.joml.Matrix4f m,
-                                float x, float y, float z, float u, float v,
-                                float r, float g, float b, float a, boolean additive) {
-        float clampedA = Math.max(0F, Math.min(1F, a));
-        float outA = IrisCompat.shaderPackInUse() ? SiFxRules.calibrateAlpha(clampedA, additive) : clampedA;
-        vc.addVertex(m, x, y, z)
-            .setColor(Math.max(0F, Math.min(1F, r)), Math.max(0F, Math.min(1F, g)), Math.max(0F, Math.min(1F, b)), outA)
-            .setUv(u, v)
-            .setOverlay(OverlayTexture.NO_OVERLAY)
-            .setLight(LightTexture.FULL_BRIGHT)
-            .setNormal(0F, 1F, 0F);
     }
 
     /**

@@ -71,21 +71,6 @@ public final class Round1131GameTests {
         h.succeed();
     }
 
-    /** The flame turns from white through blue to violet; a strip faces the camera at the origin. */
-    @GameTest(batch = "round1131_motion", template = "empty", timeoutTicks = 20)
-    public static void flameRules(GameTestHelper h) {
-        Class<?> rules = common("client.legacy.flight.FlameRules");
-        h.assertTrue((int) call(rules, "colour", 0F) == 0xFFF2E0 && (int) call(rules, "colour", 0.65F) == 0x5AA8FF
-            && (int) call(rules, "colour", 1F) == 0xB878FF, "flame colours");
-        double[] out = new double[12];
-        h.assertTrue((boolean) call(rules, "strip", 1.0, -0.5, -3.0, 1.2, -1.0, -3.1, 0.1, out), "strip");
-        double ux = out[3] - out[0], uy = out[4] - out[1], uz = out[5] - out[2], vx = out[6] - out[0], vy = out[7] - out[1], vz = out[8] - out[2];
-        double toCam = (uy * vz - uz * vy) * -out[0] + (uz * vx - ux * vz) * -out[1] + (ux * vy - uy * vx) * -out[2];
-        h.assertTrue(toCam > 0, "the strip faces away from the camera");
-        h.assertTrue((float) call(rules, "sparks", 0.8F) == 0F && (float) call(rules, "sparks", 1F) > 1F, "sparks only at full thrust");
-        h.succeed();
-    }
-
     /** A side face switches the projector to the physical display; the mode is saved; the top and sneaking do not switch. */
     @GameTest(batch = "round1131_display", template = "empty", timeoutTicks = 20)
     public static void projectorPhysicalDisplay(GameTestHelper h) {
@@ -110,13 +95,9 @@ public final class Round1131GameTests {
         h.succeed();
     }
 
-    /** The generated textures ship: the flame strip (4 frames, grey light) and the visor glass textures. */
+    /** The generated textures of the visor glass ship. */
     @GameTest(batch = "round1131_display", template = "empty", timeoutTicks = 20)
     public static void texturesShip(GameTestHelper h) {
-        BufferedImage flame = image("textures/effect/thruster_flame.png");
-        h.assertTrue(flame != null && flame.getWidth() == 64 && flame.getHeight() == 64, "thruster_flame.png");
-        int c = flame.getRGB(8, 4);
-        h.assertTrue(((c >> 16) & 255) == (c & 255) && (c & 255) > 100, "the flame core is bright grey: " + Integer.toHexString(c));
         for (String name : new String[]{"rim", "fringe", "streak", "drop", "crack"}) {
             h.assertTrue(image("textures/gui/visor/" + name + ".png") != null, name + ".png missing");
         }

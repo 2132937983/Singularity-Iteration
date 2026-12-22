@@ -43,7 +43,7 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
                     Mth.clamp(age - player.tickCount, 0, 1))) {
                 FlightPose.markRigTouched(player);
             }
-            FlightPose.finishPoseAndCaptureAfterimage(model, player);
+            FlightPose.finishPose(model, player);
         }
         if (hand) FirstPersonArm.exit();
     }

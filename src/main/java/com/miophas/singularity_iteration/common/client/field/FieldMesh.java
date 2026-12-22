@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.client.field;
+
+import java.util.Arrays;
+
+/** The triangles of one {@link FieldMaterial} for one frame: plain floats, kept from frame to frame. */
+public final class FieldMesh {
+    /** Position 3, colour 4, and three free vectors of 4. */
+    public static final int STRIDE = 19;
+
+    private float[] data = new float[STRIDE * 96];
+    private int size;
+
+    public void clear() { size = 0; }
+    public boolean isEmpty() { return size == 0; }
+    public int vertices() { return size / STRIDE; }
+    /** The first {@code vertices() * STRIDE} are valid; only to read. */
+    public float[] data() { return data; }
+
+    /** Room for one more vertex; returns the index of its first float. */
+    private int next() {
+        if (size + STRIDE > data.length) data = Arrays.copyOf(data, data.length * 2);
+        int at = size;
+        size += STRIDE;
+        return at;
+    }
+
+    void vertex(float x, float y, float z, float[] color, float[] p0, float[] p1, float[] p2) {
+        int i = next();
+        float[] d = data;
+        d[i] = x;
+        d[i + 1] = y;
+        d[i + 2] = z;
+        System.arraycopy(color, 0, d, i + 3, 4);
+        System.arraycopy(p0, 0, d, i + 7, 4);
+        System.arraycopy(p1, 0, d, i + 11, 4);
+        System.arraycopy(p2, 0, d, i + 15, 4);
+    }
+
+    /** One vertex as it stands in a block of floats (a strand is built that way). */
+    void copy(float[] from, int at) {
+        int i = next();
+        System.arraycopy(from, at, data, i, STRIDE);
+    }
+}

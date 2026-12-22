@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
-import com.miophas.singularity_iteration.common.armory.WingmanAnimation;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
@@ -37,8 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.armory.WingmanCallouts;
 import com.miophas.singularity_iteration.common.armory.WingmanCleanSlate;
-import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
-import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
@@ -78,21 +76,13 @@ public final class CommandWheelClient {
         static void setup(FMLClientSetupEvent event) {
             WingmanCommandPackets.SQUAD_HOOK = SquadClient::accept;
             WingmanCallouts.HOOK = CalloutHud::accept;   // 0.1.11.58 (P6)
-            WingmanAnimation.CLASSIC_FX =
-                FcsClientConfig::classicFlightFx;   // 0.1.11.62 (Q1)
             // 0.1.11.319 (R4): your clicks pass through your own Wingmen unless you sneak
             WingmanEntity.PASS_THROUGH = w -> {
                 var p = Minecraft.getInstance().player;
                 return p != null && !p.isShiftKeyDown() && p.getUUID().equals(w.syncedOwner());
             };
-            // 0.1.11.59 (P7): a Clean Slate burst is drawn as a firework explosion (no rocket entity, no damage)
             WingmanCleanSlate.HOOK = b -> {
-                var level = Minecraft.getInstance().level;
-                if (level == null) return;
-                // 0.1.11.74 (W4): the phase burst (0.1.11.64: constructivist); the classic style keeps the firework
-                if (FcsClientConfig.classicFlightFx())
-                    level.createFireworks(b.at().x, b.at().y, b.at().z, 0, 0, 0, b.explosions());
-                else PhaseBursts.cleanSlate(b.at());
+                if (Minecraft.getInstance().level != null) FlightLight.cleanSlate(b.at());
             };
         }
 

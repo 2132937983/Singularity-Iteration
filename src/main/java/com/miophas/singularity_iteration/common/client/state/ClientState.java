@@ -42,6 +42,12 @@ public final class ClientState {
         return table;
     }
 
+    /** The same for what is made from the resource packs (a program, a texture). */
+    public static <V, T extends Map<?, V>> T perReload(T table, Consumer<? super V> end) {
+        onReload(() -> { table.values().forEach(end); table.clear(); });
+        return table;
+    }
+
     /** Runs {@code end} each time the world on the screen goes: single values, sounds, buffers to free. */
     public static void onLevelEnd(Runnable end) { LEVEL.add(end); }
     /** Runs {@code end} at each logout, before the level goes. */

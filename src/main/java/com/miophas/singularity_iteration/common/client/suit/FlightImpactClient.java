@@ -2,7 +2,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.client.render.PhaseBursts;
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import com.miophas.singularity_iteration.common.suit.FlightImpact;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
@@ -18,18 +18,16 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * 0.1.11.68 (quantum flight phase R2): the weight of the quantum flight on the client. The events come from
- * {@link com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight}; the rules from {@link FlightImpact}.
+ * {@link com.miophas.singularity_iteration.common.client.suit.flight.Flyers}; the rules from {@link FlightImpact}; the light is
+ * {@link FlightLight}. Here are the sound and the camera:
  * <ul>
- *   <li><b>Hard landing</b>: the ground cracks (a star of black wedges with red cores) under a heavy double ring, a deep
- *       smash, and the camera shakes (also for a viewer nearby, less with the distance).</li>
- *   <li><b>Take-off</b>: a short star of white wedges blasted into the ground, a light shake.</li>
- *   <li><b>Boost</b>: the view widens at once and settles; the main wedges of the flyer stretch for a moment (flight
- *       layer, {@link com.miophas.singularity_iteration.common.client.suit.flight.Flyers#boostKick}).</li>
- *   <li><b>Hard brake</b>: the camera nods forward and the view narrows; the brake jets fire together.</li>
- *   <li><b>Wall hit</b> at speed: cracks in the wall, a ring out of it, a blast and a heavy shake.</li>
+ *   <li><b>Hard landing</b>: a deep smash, and the camera shakes (also for a viewer nearby, less with the distance).</li>
+ *   <li><b>Take-off</b>: a light shake.</li>
+ *   <li><b>Boost</b>: the view widens at once and settles.</li>
+ *   <li><b>Hard brake</b>: the camera nods forward and the view narrows.</li>
+ *   <li><b>Wall hit</b> at speed: a blast and a heavy shake.</li>
  * </ul>
- * Options {@code impact_shake} and {@code impact_fov} (0..2). The classic style keeps its dust rings in place of the
- * cracks and stars; the shake and the kicks are in both styles.
+ * Options {@code impact_shake} and {@code impact_fov} (0..2).
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 public final class FlightImpactClient {
@@ -58,7 +56,7 @@ public final class FlightImpactClient {
     public static void hardLanding(Player p, float strength) {
         SuitKeyframes.mark(p, SuitKeyframes.Kind.LAND_HEAVY);   // 0.1.11.229 (AN1 part 3)
         Vec3 at = p.position();
-        if (!FcsClientConfig.classicFlightFx()) PhaseBursts.hardLanding(at, strength);
+        FlightLight.landing(at, 0.9F + 0.5F * strength);
         p.level().playLocalSound(at.x, at.y, at.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS,
             0.6F + 0.6F * strength, 0.75F + p.level().random.nextFloat() * 0.1F, false);
         shakeFrom(p, 0.35F + 0.55F * strength);
@@ -66,12 +64,12 @@ public final class FlightImpactClient {
 
     public static void takeoff(Player p) {
         SuitKeyframes.mark(p, SuitKeyframes.Kind.TAKEOFF);   // 0.1.11.229
-        if (!FcsClientConfig.classicFlightFx()) PhaseBursts.takeoffBurst(p.position());
+        FlightLight.takeoff(p);
         shakeFrom(p, 0.22F);
     }
 
     public static void wallHit(Player p, Vec3 at, Vec3 normal, float strength) {
-        if (!FcsClientConfig.classicFlightFx()) PhaseBursts.wallHit(at, normal, strength);
+        FlightLight.wall(at, normal, strength);
         p.level().playLocalSound(at.x, at.y, at.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1.0F + strength, 0.6F, false);
         p.level().playLocalSound(at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.35F + 0.4F * strength, 0.65F, false);
         shakeFrom(p, 0.6F + 0.4F * strength);
@@ -79,6 +77,7 @@ public final class FlightImpactClient {
 
     public static void boost(Player p) {
         SuitKeyframes.mark(p, SuitKeyframes.Kind.BOOST);   // 0.1.11.229
+        FlightLight.boost(p);
         if (local(p)) boostAt = now();
     }
 

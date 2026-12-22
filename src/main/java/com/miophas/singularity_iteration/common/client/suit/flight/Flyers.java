@@ -3,12 +3,9 @@ package com.miophas.singularity_iteration.common.client.suit.flight;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
-import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.FlightImpactClient;
-import com.miophas.singularity_iteration.common.client.suit.FlightParticles;
 import com.miophas.singularity_iteration.common.client.suit.ManeuverChaseCam;
-import com.miophas.singularity_iteration.common.client.suit.SkimmingWakeClient;
-import com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.FlightImpact;
 import com.miophas.singularity_iteration.common.suit.FlightPoseRules;
 import com.miophas.singularity_iteration.common.suit.ManeuverMode;
@@ -142,9 +139,6 @@ public final class Flyers {
     /** Turn rate in degrees per second, smoothed. */
     public static float turnSpeedOf(Player p) { return of(p).turnSpeed; }
 
-    /** The great wings of light, 0..1; only past the barrier. */
-    public static float giantWingOf(Player p) { return of(p).giantWing; }
-
     /** Blend of the flight pose, 0..1. */
     public static float transitionOf(Player p) { return of(p).transition; }
 
@@ -153,12 +147,6 @@ public final class Flyers {
 
     /** The brake of the thrust, 0..1: how fast the speed or the throttle falls. */
     public static float brake(Player p) { return of(p).brake; }
-
-    /** The move per tick, smoothed. */
-    public static Vec3 flow(Player p) { return of(p).flow; }
-
-    /** Seconds of flight, for the waves of the effects. */
-    public static float visualTime(Player p) { return of(p).heave; }
 
     /** In the air and nearly still. */
     public static boolean hovering(Player p) {
@@ -176,21 +164,6 @@ public final class Flyers {
     public static float warpSince(Player p, float partial) {
         FlyerState s = find(p);
         return s == null ? 1.0E6F : p.tickCount - s.crossTick + partial;
-    }
-
-    /** The stretch of the main thrust in the 8 ticks after a boost, 1..0. */
-    public static float boostKick(Player p) {
-        FlyerState s = find(p);
-        int age = s == null ? 8 : p.tickCount - s.boostTick;
-        if (age < 0 || age >= 8) return 0F;
-        float left = 1 - age / 8F;
-        return left * left;
-    }
-
-    /** Strength of the deflection field, 0..1, in cruise only. */
-    public static float deflectionField(Player p, float partial) {
-        float x = Mth.clamp((throttleOf(p, partial) - 0.3F) / 0.4F, 0, 1);
-        return x * x * (3 - 2 * x) * of(p).transition;
     }
 
     // ------------------------------------------------------------------ thrust
@@ -232,18 +205,23 @@ public final class Flyers {
             BreachFx.thunder(me);
             LocalFlight.afterMove(me);
         }
-        if (inManeuver(p)) fly(p, track(p.getId()), p instanceof LocalPlayer);
+        boolean flying = inManeuver(p);
+        if (flying) fly(p, track(p.getId()), p instanceof LocalPlayer);
         else land(p, find(p));
+        FlightLight.tick(p, of(p), flying);
     }
 
     private static void land(Player p, @Nullable FlyerState s) {
         if (s == null) return;
-        s.trail.clear();
         if (s.wasFlying && p.onGround()) {
-            // a hard landing cracks the ground and shakes the camera, once; the plain ring is only for a soft one
+            // a hard landing shakes the camera, once; a soft one only lets the wave go
             float hard = FlightImpact.landing((float) s.lastVy);
             if (hard > 0 && p.tickCount - s.hardTick > 10) hit(p, s, hard);
-            if (p.tickCount - s.hardTick > 10) ThrusterFx.landing(p, (float) Mth.clamp(0.55 + Math.abs(s.lastVy) * 1.6, 0.55, 1.4));
+            if (p.tickCount - s.hardTick > 10) {
+                float force = (float) Mth.clamp(0.25 + Math.abs(s.lastVy) * 1.2, 0.25, 0.9);
+                FlightLight.landing(p.position(), force);
+                p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), mio_icif_sounds.THRUSTER_LAND.get(), SoundSource.PLAYERS, 0.35F + 0.4F * force, 1.0F, false);
+            }
         }
         s.wasFlying = s.wasShock = false;
         s.gatherTick = FlyerState.NONE;   // 0.1.11.185: the ring of a gather stayed for good after a landing during it
@@ -263,16 +241,6 @@ public final class Flyers {
         s.wasFlying = true;
         s.lastVy = moved.y;
         barrier(p, s, moved, local);
-        if (ClassicVapourFx.enabled()) ClassicVapourFx.tick(p, s, moved, thr);
-        else s.trail.clear();
-        if (!FcsClientConfig.classicFlightFx() && p.level() instanceof ClientLevel level) {
-            double mach = machOf(p);
-            float slip = slipBlendOf(p);
-            boolean ownView = local && LocalFlight.firstPerson();
-            FlightParticles.spawnFlightWakeMist(level, centre(p), moved, mach, slip, ownView);
-            FlightParticles.spawnWingFeatherEmbers(level, centre(p), moved, mach, s.giantWing, slip, ownView);
-            SkimmingWakeClient.tickPlayer(p, moved, mach);
-        }
     }
 
     /** 0.1.11.68 (R2): a hard touchdown (the fall of the last tick), or a wall hit (its speed lost against a block ahead). */
@@ -348,17 +316,14 @@ public final class Flyers {
                 if (WarpRules.gatherCancels(phase, p.tickCount - s.gatherTick)) s.gatherTick = FlyerState.NONE;
             } else if (!shock && WarpRules.gatherStarts(s.lastMach, phase)) {
                 s.gatherTick = p.tickCount;
-                if (!FcsClientConfig.classicFlightFx()) {
-                    p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, local ? 0.7F : 1.2F, 1.6F, false);
-                    FlightImpactClient.gather(p);
-                }
+                p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, local ? 0.7F : 1.2F, 1.6F, false);
+                FlightImpactClient.gather(p);
             }
             s.lastMach = phase;
         }
         if (shock && !s.wasShock) {
             s.crossTick = p.tickCount;
             s.gatherTick = FlyerState.NONE;
-            s.coneAt = System.currentTimeMillis();
             BreachFx.boom(p, moved, local);
         }
         s.wasShock = shock;

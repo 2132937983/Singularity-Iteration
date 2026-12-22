@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.field.FieldFrame;
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
-import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.sounds.SoundSource;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
-import com.miophas.singularity_iteration.common.client.suit.nano.ThrusterFx;
 import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureToggle;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -25,21 +24,16 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import org.joml.Matrix4f;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
-import com.miophas.singularity_iteration.common.client.render.StarStreams;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_boots_quantum;
-import com.miophas.singularity_iteration.common.suit.PhaseRules;
 
 /**
  * 0.1.10.31 (S-4): the quantum suit in normal mode, on every client and for every nearby player.
  * <ul>
- *   <li><b>Boost jump</b> (quantum boots): a ring and a dust ring at the take-off point, sparks and a pop
- *       ({@link ThrusterFx#ground}); the soles burn for {@link #BURST_TICKS} ticks ({@link #soleBurst}, drawn by
- *       {@link SuitThrustLayer}). The own player starts it from the boots at the boost ({@link #ownBoostJump}); other players
- *       are recognised by {@link MotionFxRules} from the synced motion.</li>
- *   <li><b>Hard landing</b> (quantum boots): the landing ring of {@link ThrusterFx} at the landed point.</li>
- *   <li><b>Sprint</b> (quantum leggings with speed boost on): thin air streaks trail from the calves (alpha veil).</li>
+ *   <li><b>Boost jump</b> (quantum boots): a wave on the ground at the take-off point and a pop. The own player starts it from
+ *       the boots at the boost ({@link #ownBoostJump}); other players are recognised by {@link MotionFxRules} from the synced
+ *       motion.</li>
+ *   <li><b>Hard landing</b> (quantum boots): the wave of a landing at the landed point.</li>
+ *   <li><b>Sprint</b> (quantum leggings with speed boost on): threads of light trail from the calves.</li>
  * </ul>
  * Option {@code motion_fx}. The pieces must hold charge; Special Maneuver flight, jetpack thrust, elytra, water and riding
  * pause the tracking.
@@ -48,7 +42,6 @@ import com.miophas.singularity_iteration.common.suit.PhaseRules;
 public final class SuitMotionFx {
     private SuitMotionFx() {}
 
-    static final int BURST_TICKS = 8;
     private static final int STREAK_POINTS = 9;
     private static final ResourceLocation BOOTS = id("armor/item_armor_quantum_boots"), LEGGINGS = id("armor/item_armor_quantum_leggings");
     private static final EntityState<State> STATES = EntityState.perLife();
@@ -63,8 +56,6 @@ public final class SuitMotionFx {
 
     private static final class State {
         final MotionFxRules.Tracker tracker = new MotionFxRules.Tracker();
-        long burstTick = Long.MIN_VALUE / 2;
-        float burstStrength;
         boolean ownJumpPending;
         /** Calf streak points, newest first: {x, y, z} per streak (4 streaks). */
         final double[][] streak = new double[STREAK_POINTS][12];
@@ -83,24 +74,13 @@ public final class SuitMotionFx {
         State s = STATES.getOrCreate(player, () -> new State());
         if (!s.ownJumpPending) {
             s.ownJumpPending = true;               // the tracker must not raise it again
-            boostJump(player, s, player.position(), 0.85F);
+            boostJump(player, player.position(), 0.85F);
         }
     }
 
-    private static void boostJump(Player p, State s, Vec3 at, float strength) {
-        s.burstTick = p.level().getGameTime();
-        s.burstStrength = strength;
-        ThrusterFx.ground(p, at, strength, true);
-    }
-
-    /** Sole burn of a boost jump, 0..1 (strong at once, fading over {@link #BURST_TICKS} ticks). */
-    public static float soleBurst(Player p, float partial) {
-        State s = STATES.get(p);
-        if (s == null) return 0F;
-        float age = p.level().getGameTime() - s.burstTick + partial;
-        if (age < 0 || age >= BURST_TICKS) return 0F;
-        float k = 1 - age / BURST_TICKS;
-        return s.burstStrength * k * k;
+    private static void boostJump(Player p, Vec3 at, float strength) {
+        FlightLight.leap(at, strength);
+        p.level().playLocalSound(at.x, at.y, at.z, mio_icif_sounds.ARMORY_PULSE.get(), SoundSource.PLAYERS, 0.45F + 0.35F * strength, 0.7F + p.getRandom().nextFloat() * 0.1F, false);
     }
 
     @SubscribeEvent
@@ -123,11 +103,12 @@ public final class SuitMotionFx {
             double target = local ? p.getY() : p.lerpTargetY();
             int e = s.tracker.tick(p.getY(), p.getY() - p.yo, target, p.onGround(), flight);
             if (e == MotionFxRules.JUMP && !s.ownJumpPending) {
-                boostJump(p, s, new Vec3(local ? p.getX() : p.lerpTargetX(), s.tracker.eventY, local ? p.getZ() : p.lerpTargetZ()),
+                boostJump(p, new Vec3(local ? p.getX() : p.lerpTargetX(), s.tracker.eventY, local ? p.getZ() : p.lerpTargetZ()),
                     s.tracker.strength);
             } else if (e == MotionFxRules.LAND) {
-                ThrusterFx.ground(p, new Vec3(local ? p.getX() : p.lerpTargetX(), s.tracker.eventY, local ? p.getZ() : p.lerpTargetZ()),
-                    s.tracker.strength, false);
+                Vec3 at = new Vec3(local ? p.getX() : p.lerpTargetX(), s.tracker.eventY, local ? p.getZ() : p.lerpTargetZ());
+                FlightLight.landing(at, 0.35F + 0.6F * s.tracker.strength);
+                p.level().playLocalSound(at.x, at.y, at.z, mio_icif_sounds.THRUSTER_LAND.get(), SoundSource.PLAYERS, 0.5F + 0.5F * s.tracker.strength, 0.9F + p.getRandom().nextFloat() * 0.1F, false);
             }
             if (p.onGround()) s.ownJumpPending = false;
         }
@@ -160,70 +141,30 @@ public final class SuitMotionFx {
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.isPaused()) return;
-        ThrusterFx.tick(mc);                                        // 0.1.10.31 (S-5) sparks of full-thrust jets
         SuitRippleLayer.prune(mc.level.getGameTime());              // 0.1.10.32 finished hit ripples
     }
 
-    /** World pass (after particles): the calf streaks, an alpha veil that thins out behind the runner. */
-    public static void render(WorldFxEvent event) {
+    /** The sprint: a thread of light from each calf, thinner and redder with its age (0.1.11.444). */
+    public static void show(FieldFrame f, float partial) {
         if (!FcsClientConfig.motionFx()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        Vec3 cam = event.getCamera().getPosition();
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
-        PoseStack pose = event.getPoseStack();
-        pose.pushPose();
-        pose.translate(-cam.x, -cam.y, -cam.z);
-        Matrix4f m = pose.last().pose();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = null;
-        if (!FcsClientConfig.classicFlightFx()) {
-            // 0.1.11.74 (W4): the phase sprint: one streak of light per calf line, bright now and gone at the oldest point
-            for (Player p : mc.level.players()) {
-                State s = STATES.get(p);
-                if (s == null || s.streakCount < 2 || s.streakAlpha <= 0.3F || p == mc.player && firstPerson) continue;
-                if (vc == null) vc = SiFxBuffers.glow(buffers);
-                double[] a = s.streak[0], b = s.streak[s.streakCount - 1];
-                for (int k = 0; k < 4; k += 2)
-                    StarStreams.streak(vc, new org.joml.Matrix4f(), new Vec3(a[k * 3], a[k * 3 + 1], a[k * 3 + 2]).subtract(cam),
-                        new Vec3(b[k * 3], b[k * 3 + 1], b[k * 3 + 2]).subtract(cam), 0.05F, PhaseRules.WHITE,
-                        PhaseRules.CYAN, 0.8F * s.streakAlpha);
-            }
-            if (vc != null) SiFxBuffers.endGlow(buffers);
-            pose.popPose();
-            return;
-        }
         for (Player p : mc.level.players()) {
             State s = STATES.get(p);
-            if (s == null || s.streakCount < 2 || s.streakAlpha <= 0F || p == mc.player && firstPerson) continue;
-            if (vc == null) vc = SiFxBuffers.translucent(buffers);
+            if (s == null || s.streakCount < 3 || s.streakAlpha <= 0.05F || p == mc.getCameraEntity() && firstPerson) continue;
+            if (f.distanceTo(p.getX(), p.getY(), p.getZ()) > 64) continue;
             for (int k = 0; k < 4; k++) {
-                for (int i = 0; i + 1 < s.streakCount; i++) {
-                    double[] a = s.streak[i], b = s.streak[i + 1];
-                    float a0 = 0.22F * s.streakAlpha * (1 - i / (float) (s.streakCount - 1));
-                    float a1 = 0.22F * s.streakAlpha * (1 - (i + 1) / (float) (s.streakCount - 1));
-                    float w = 0.018F * (1 - 0.5F * i / (float) s.streakCount);
-                    streak(vc, m, a[k * 3], a[k * 3 + 1], a[k * 3 + 2], b[k * 3], b[k * 3 + 1], b[k * 3 + 2], cam, w, a0, a1);
+                var line = f.light(0.7F * s.streakAlpha).strand(FieldFrame.FILAMENT, 0.35F, 1, f.time * 8 + k * 1.7F, 0.6F);
+                for (int i = 0; i < s.streakCount; i++) {
+                    // the entries are ends of ticks: drawn between the last two
+                    double[] a = s.streak[i], b = s.streak[Math.min(i + 1, s.streakCount - 1)];
+                    float age = (i + partial) / (s.streakCount - 1), u = 1 - partial;
+                    float[] c = FieldFrame.shiftColor(FieldFrame.mix(0.6F, -0.5F, Math.min(1, age)));
+                    line.point(a[k * 3] + (b[k * 3] - a[k * 3]) * u, a[k * 3 + 1] + (b[k * 3 + 1] - a[k * 3 + 1]) * u, a[k * 3 + 2] + (b[k * 3 + 2] - a[k * 3 + 2]) * u,
+                        0.012F + 0.010F * age, Math.max(0, 1 - age), c[0], c[1], c[2]);
                 }
+                line.end();
             }
         }
-        if (vc != null) SiFxBuffers.endTranslucent(buffers);
-        pose.popPose();
-    }
-
-    /** One camera-facing streak segment, alpha {@code a0} at a and {@code a1} at b (pale blue-white). */
-    private static void streak(VertexConsumer vc, Matrix4f m, double ax, double ay, double az, double bx, double by, double bz, Vec3 cam,
-                               float half, float a0, float a1) {
-        double dx = bx - ax, dy = by - ay, dz = bz - az;
-        double mx = (ax + bx) * 0.5 - cam.x, my = (ay + by) * 0.5 - cam.y, mz = (az + bz) * 0.5 - cam.z;
-        double sx = dy * mz - dz * my, sy = dz * mx - dx * mz, sz = dx * my - dy * mx;
-        double len = Math.sqrt(sx * sx + sy * sy + sz * sz);
-        if (len < 1.0E-8) return;
-        double k = half / len;
-        sx *= k; sy *= k; sz *= k;
-        vc.addVertex(m, (float) (ax + sx), (float) (ay + sy), (float) (az + sz)).setColor(0.88F, 0.95F, 1F, a0);
-        vc.addVertex(m, (float) (ax - sx), (float) (ay - sy), (float) (az - sz)).setColor(0.88F, 0.95F, 1F, a0);
-        vc.addVertex(m, (float) (bx - sx), (float) (by - sy), (float) (bz - sz)).setColor(0.88F, 0.95F, 1F, a1);
-        vc.addVertex(m, (float) (bx + sx), (float) (by + sy), (float) (bz + sz)).setColor(0.88F, 0.95F, 1F, a1);
     }
 }

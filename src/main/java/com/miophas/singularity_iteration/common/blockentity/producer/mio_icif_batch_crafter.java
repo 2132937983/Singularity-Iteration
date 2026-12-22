@@ -452,11 +452,6 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     }
 
     @Override
-    public long getEffectiveCapacity() {
-        return getProcessingCapacity();
-    }
-
-    @Override
     public long getEffectiveEnergyPerTick() {
         return timing == null ? energyPerTick : timing.energyPerTick();
     }

@@ -8,7 +8,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import java.util.ArrayList;
 
 /** Prepare every owned recipe slot before consuming input or publishing any result. */
 public final class RecipeSlots {
@@ -28,7 +27,7 @@ public final class RecipeSlots {
         int remaining = result.getCount();
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < indices.length && remaining > 0; i++) {
             var stack = after[i];
-            if (pass == 0 ? stack.isEmpty() || !ItemStack.isSameItemSameComponents(stack, result) : !stack.isEmpty()) continue;
+            if (pass == 0 ? stack.isEmpty() || !ItemMoves.same(stack, result) : !stack.isEmpty()) continue;
             int room = Math.max(0, Math.min(inventory.getSlotLimit(indices[i]), result.getMaxStackSize()) - stack.getCount());
             int added = Math.min(room, remaining);
             if (added > 0) { after[i] = result.copyWithCount(stack.getCount() + added); remaining -= added; }
@@ -53,7 +52,7 @@ public final class RecipeSlots {
             int remaining = result.getCount();
             for (int pass = 0; pass < 2; pass++) for (int i = 0; i < indices.length && remaining > 0; i++) {
                 var stack = after[i];
-                if (pass == 0 ? stack.isEmpty() || !ItemStack.isSameItemSameComponents(stack, result) : !stack.isEmpty()) continue;
+                if (pass == 0 ? stack.isEmpty() || !ItemMoves.same(stack, result) : !stack.isEmpty()) continue;
                 int limit = Math.min(inventory.getSlotLimit(indices[i]), result.getMaxStackSize());
                 int added = Math.min(remaining, Math.max(0, limit - stack.getCount()));
                 if (added > 0) { after[i] = result.copyWithCount(stack.getCount() + added); remaining -= added; }
@@ -113,7 +112,7 @@ public final class RecipeSlots {
             var current = inventory.getStackInSlot(slot);
             int limit = Math.min(inventory.getSlotLimit(slot), result.getMaxStackSize());
             if (result.getCount() > limit || !current.isEmpty()
-                    && (!ItemStack.isSameItemSameComponents(current, result) || current.getCount() > limit - result.getCount()))
+                    && (!ItemMoves.same(current, result) || current.getCount() > limit - result.getCount()))
                 return false;
         }
         return hasOutput;
@@ -137,13 +136,18 @@ public final class RecipeSlots {
         return Math.max(0, n);
     }
 
-    /** 0.1.11.286: {@link #prepare} for {@code times} operations at once (input and results multiplied). */
-    public static Optional<Prepared> prepareBatch(MachineItemHandler inventory, int inputSlot, int consumed,
-                                                  int[] outputSlots, List<ItemStack> results, int times) {
-        if (times <= 0) return Optional.empty();
-        var scaled = new ArrayList<ItemStack>(results.size());
-        for (ItemStack r : results) scaled.add(r.isEmpty() ? ItemStack.EMPTY : r.copyWithCount(r.getCount() * times));
-        return prepare(inventory, inputSlot, consumed * times, outputSlots, scaled);
+    /**
+     * 0.1.11.437: {@code times} operations at once, in place. Only right after {@link #batchFits} said that they fit; nothing
+     * is checked or copied again. The owner hears of each slot when all of them are done.
+     */
+    public static void runBatch(MachineItemHandler inventory, int inputSlot, int consumed, int[] outputSlots, List<ItemStack> results, int times) {
+        inventory.take(inputSlot, consumed * times);
+        for (int i = 0; i < results.size(); i++) {
+            ItemStack result = results.get(i);
+            if (!result.isEmpty()) inventory.giveBack(outputSlots[i], result.copyWithCount(result.getCount() * times));
+        }
+        inventory.changed(inputSlot);
+        for (int i = 0; i < results.size(); i++) if (!results.get(i).isEmpty()) inventory.changed(outputSlots[i]);
     }
 
     public static Optional<Prepared> prepare(MachineItemHandler inventory, int inputSlot, int consumed,
@@ -171,7 +175,7 @@ public final class RecipeSlots {
             var current = before[i + 1];
             int limit = Math.min(inventory.getSlotLimit(slot), result.getMaxStackSize());
             if (result.getCount() > limit || !current.isEmpty()
-                    && (!ItemStack.isSameItemSameComponents(current, result) || current.getCount() > limit - result.getCount()))
+                    && (!ItemMoves.same(current, result) || current.getCount() > limit - result.getCount()))
                 return Optional.empty();
             after[i + 1] = current.isEmpty() ? result.copy() : current.copyWithCount(current.getCount() + result.getCount());
         }

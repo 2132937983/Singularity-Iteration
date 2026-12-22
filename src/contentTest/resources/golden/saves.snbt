@@ -18964,18 +18964,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -19063,18 +19051,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -19277,18 +19253,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -20124,18 +20088,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_kinetic_credit_ku: 0L,
       scex_motor: {
         failure: "",
@@ -20224,18 +20176,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_kinetic_credit_ku: 3L,
       scex_motor: {
@@ -20436,18 +20376,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_kinetic_credit_ku: 3L,
       scex_motor: {
@@ -22355,18 +22283,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_machine_action_owner: {
         kind: "LEGACY",
         name: "[SI Miner]",
@@ -22443,18 +22359,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_machine_action_owner: {
         kind: "LEGACY",
@@ -22602,18 +22506,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_machine_action_owner: {
         kind: "LEGACY",
@@ -22890,18 +22782,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -23150,18 +23030,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -23791,18 +23659,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -24261,18 +24117,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_operation_ticks: 40
     },
     in: {
@@ -24420,18 +24264,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 41
     },
@@ -24806,18 +24638,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 40
     },
@@ -25507,18 +25327,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -25580,18 +25388,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -25726,18 +25522,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -25782,18 +25566,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -25861,18 +25633,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -26023,18 +25783,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -26150,18 +25898,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -26263,18 +25999,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -26410,18 +26134,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -26519,18 +26231,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -26620,18 +26320,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -26834,18 +26522,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -26892,18 +26568,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -26977,18 +26641,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -27155,18 +26807,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -27374,18 +27014,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_operation_ticks: 75
     },
     in: {
@@ -27447,18 +27075,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 76
     },
@@ -27595,18 +27211,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_operation_ticks: 75
     },
     sync: {
@@ -27650,18 +27254,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 300
     },
@@ -27729,18 +27321,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 301
     },
@@ -27891,18 +27471,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_operation_ticks: 300
     },
     sync: {
@@ -27956,18 +27524,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -28039,18 +27595,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -28209,18 +27753,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -28271,18 +27803,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_legacy_cell_credit: 0L,
       scex_uncertain_output: 0L
     },
@@ -28323,18 +27843,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_legacy_cell_credit: 3L,
       scex_uncertain_output: 3L
@@ -28410,18 +27918,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_legacy_cell_credit: 3L,
       scex_uncertain_output: 3L
     },
@@ -28465,18 +27961,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 300
     },
@@ -28539,18 +28023,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 301
     },
@@ -28686,18 +28158,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 300
     },
@@ -29012,18 +28472,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -29061,18 +28509,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -29139,18 +28575,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -29195,18 +28619,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -29250,18 +28662,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -29344,18 +28744,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -29407,18 +28795,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 100
     },
@@ -29485,18 +28861,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 101
     },
@@ -29640,18 +29004,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_operation_ticks: 100
     },
     sync: {
@@ -29733,18 +29085,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -29862,18 +29202,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -30163,18 +29491,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -30225,18 +29541,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -30302,18 +29606,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -30456,18 +29748,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -32008,18 +31288,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -32111,18 +31379,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -32341,18 +31597,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -32688,18 +31932,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -32768,18 +32000,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -32915,18 +32135,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -33073,18 +32281,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -33141,18 +32337,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -33273,18 +32457,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -33369,18 +32541,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -33526,18 +32686,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -33894,18 +33042,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -33966,18 +33102,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_matter: {
         amplifier: {
@@ -34059,18 +33183,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_matter: {
         amplifier: {
@@ -34225,18 +33337,6 @@
             TransferVersion: 2,
             Uncertain: {}
           },
-          scex_item_input_pending: {
-            pending: {},
-            phase: "",
-            uncertain: {},
-            version: 1
-          },
-          scex_item_output_pending: {
-            pending: {},
-            phase: "",
-            uncertain: {},
-            version: 1
-          },
           scex_matter: {
             amplifier: {
               fraction: 3L,
@@ -34339,18 +33439,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_matter: {
         amplifier: {
           fraction: 3L,
@@ -34425,18 +33513,6 @@
             TransferVersion: 2,
             Uncertain: {}
           },
-          scex_item_input_pending: {
-            pending: {},
-            phase: "",
-            uncertain: {},
-            version: 1
-          },
-          scex_item_output_pending: {
-            pending: {},
-            phase: "",
-            uncertain: {},
-            version: 1
-          },
           scex_matter: {
             amplifier: {
               fraction: 3L,
@@ -34499,18 +33575,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -34573,18 +33637,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -34721,18 +33773,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -34777,18 +33817,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -34851,18 +33879,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -34999,18 +34015,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -35072,18 +34076,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_layer_radius: 0,
       scex_layer_ready: 0b,
@@ -35239,18 +34231,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_layer_radius: 1,
       scex_layer_ready: 1b,
@@ -35599,18 +34579,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_layer_radius: 0,
       scex_layer_ready: 0b,
       scex_layer_skipped: 0,
@@ -35692,18 +34660,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -35741,18 +34697,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -35818,18 +34762,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -35885,18 +34817,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -35961,18 +34881,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -36112,18 +35020,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -36178,18 +35074,6 @@
       },
       scex_generic_tank_0: {},
       scex_generic_tank_1: {},
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_paid_cycle: 0,
       scex_paid_duration: 0,
       scex_paid_input: {},
@@ -36290,18 +35174,6 @@
           amount: 123,
           id: "minecraft:water"
         }
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_paid_cycle: 1,
       scex_paid_duration: 1,
@@ -36522,18 +35394,6 @@
           id: "minecraft:water"
         }
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_paid_cycle: 1,
       scex_paid_duration: 1,
       scex_paid_input: {},
@@ -36675,18 +35535,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_operation_ticks: 40
     },
     in: {
@@ -36751,18 +35599,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 41
     },
@@ -36905,18 +35741,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_operation_ticks: 40
     },
     sync: {
@@ -36960,18 +35784,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 300
     },
@@ -37034,18 +35846,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_operation_ticks: 301
     },
@@ -37182,18 +35982,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_operation_ticks: 300
     },
     sync: {
@@ -37251,18 +36039,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_pump_v1: {
         ActionOwner: {
@@ -37338,18 +36114,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_pump_v1: {
         ActionOwner: {
@@ -37517,18 +36281,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_pump_v1: {
         ActionOwner: {
           kind: "LEGACY",
@@ -37599,18 +36351,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -37653,18 +36393,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -37745,18 +36473,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -37808,18 +36524,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -37884,18 +36588,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -38036,18 +36728,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -38090,18 +36770,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -38193,18 +36861,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -38423,18 +37079,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -38494,18 +37138,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_replication_v1: {
         completed: 0L,
@@ -38619,18 +37251,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_replication_v1: {
         completed: 3L,
@@ -38865,18 +37485,6 @@
             TransferVersion: 2,
             Uncertain: {}
           },
-          scex_item_input_pending: {
-            pending: {},
-            phase: "",
-            uncertain: {},
-            version: 1
-          },
-          scex_item_output_pending: {
-            pending: {},
-            phase: "",
-            uncertain: {},
-            version: 1
-          },
           scex_replication_v1: {
             completed: 3L,
             credit: {
@@ -39033,18 +37641,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_replication_v1: {
         completed: 0L,
         credit: {
@@ -39147,18 +37743,6 @@
             Phase: "",
             TransferVersion: 2,
             Uncertain: {}
-          },
-          scex_item_input_pending: {
-            pending: {},
-            phase: "",
-            uncertain: {},
-            version: 1
-          },
-          scex_item_output_pending: {
-            pending: {},
-            phase: "",
-            uncertain: {},
-            version: 1
           },
           scex_replication_v1: {
             completed: 3L,
@@ -39265,18 +37849,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_scanner_v1: {
         session: {
           completion_kind: "FINITE",
@@ -39335,18 +37907,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       scex_scanner_v1: {
         session: {
@@ -39444,18 +38004,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       scex_scanner_v1: {
         session: {
           completion_kind: "FINITE",
@@ -39545,18 +38093,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -39625,18 +38161,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -39772,18 +38296,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -40065,18 +38577,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -40180,18 +38680,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -40441,18 +38929,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -41146,18 +39622,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -41191,18 +39655,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -41255,18 +39707,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -41323,18 +39763,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       tick_counter: 0
     },
     in: {
@@ -41376,18 +39804,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       },
       tick_counter: 1
     },
@@ -41461,18 +39877,6 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
       tick_counter: 1
     },
     sync: {
@@ -41520,18 +39924,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -41567,18 +39959,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -41633,18 +40013,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -42009,18 +40377,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -42108,18 +40464,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -42322,18 +40666,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {
@@ -42377,18 +40709,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     in: {
@@ -42425,18 +40745,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     item: {
@@ -42501,18 +40809,6 @@
         Phase: "",
         TransferVersion: 2,
         Uncertain: {}
-      },
-      scex_item_input_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
-      },
-      scex_item_output_pending: {
-        pending: {},
-        phase: "",
-        uncertain: {},
-        version: 1
       }
     },
     sync: {

@@ -41,7 +41,7 @@ compileOnly 'com.miophas.singularity_iteration:singularity-iteration-core:0.1.7.
 - 同一 API 主版本保持已发布公开契约的源码与二进制兼容；新增接口操作优先使用默认方法，旧提供者不支持时明确抛出 `UnsupportedOperationException`。改变签名、删除入口或改变核心语义需要升级 API 主版本并提供迁移说明。
 - 稳定范围为未标记内部/实验性的 `core.api` 契约、本文列出的 `core.prefab` 扩展入口及 `CoreCapabilityRegistration`。`core.runtime`、其余平台内部设施和 `@ApiStatus.Internal` 成员不属于附属兼容承诺。
 - 废弃入口必须注明 `@Deprecated(since=...)`、替代入口与迁移说明，至少保留两个后续正式模组版本，并且只能在下一 API 主版本移除。旧 Java 包迁移发生在本策略之前，不补充旧包兼容壳。
-- 0.1.11.423 起由构建检查这条策略：`docs/dev/api-1.0.txt` 列出 `core.api` 和 `core.prefab` 的全部公开与受保护成员（不含 `@ApiStatus.Internal`）。`checkApiSignatures` 发现成员被删、签名被改，或接口多了没有方法体的方法时，构建失败。有意新增的成员用 `./gradlew updateApiSignatures` 写进清单，一起提交。
+- 0.1.11.423 起由构建检查这条策略：`docs/dev/api-1.0.txt` 列出 `core.api` 和 `core.prefab` 的全部公开与受保护成员（不含 `@ApiStatus.Internal`）。`checkApiSignatures` 发现成员被删、签名被改，或接口多了没有方法体的方法时，构建失败。有意新增的成员用 `./gradlew updateApiSignatures` 写进清单，一起提交。0.1.11.437 起清单才包含 `AbstractEnergyBlockEntity`、`AbstractProcessingMachineBlockEntity`、`StatefulBlockEntity` 等基类（以前只要有一个成员标了 `@ApiStatus.Internal`，整个类就被跳过）；子类去掉重写、改用父类同名方法不算删除。
 - 本版保留 `getEnergyStorageInternal()`、旧 `getEnergyStorageCapability(side)` 和流体缓冲 getter 的 JVM 签名，并标记内部兼容入口；不会为了整理 API 改写已有存档或删除这些方法。
 
 机器自身工作使用 `getEnergyStorage().useEnergy/generateEnergy` 或受保护的 `apiUseEnergy/apiGenerateEnergy`；与外部机器传输使用 `euPort(side)` / FE 能力，它们遵守方向、生命周期与共享额度。不要强转返回对象、访问 `energyStorage` 字段或内部账本。

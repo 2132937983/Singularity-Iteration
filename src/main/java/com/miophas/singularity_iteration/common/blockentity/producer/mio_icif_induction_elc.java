@@ -439,12 +439,8 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         int n2 = res2.isEmpty() ? 0 : RecipeSlots.batchFits(itemHandler, INPUT_SLOT_2, 1, OUT_2, List.of(res2), max);
         int done = Math.max(n1, n2);
         if (done <= 0) return 0;
-        var lanes = new ArrayList<RecipeSlots.Prepared>(2);
-        if (n1 > 0) RecipeSlots.prepareBatch(itemHandler, INPUT_SLOT_1, 1, OUT_1, List.of(res1), n1).ifPresent(lanes::add);
-        if (n2 > 0) RecipeSlots.prepareBatch(itemHandler, INPUT_SLOT_2, 1, OUT_2, List.of(res2), n2).ifPresent(lanes::add);
-        if (lanes.size() != (n1 > 0 ? 1 : 0) + (n2 > 0 ? 1 : 0)) return 0;
-        var batch = RecipeSlots.combine(lanes);
-        if (batch.isEmpty() || !batch.get().commit()) return 0;
+        if (n1 > 0) RecipeSlots.runBatch(itemHandler, INPUT_SLOT_1, 1, OUT_1, List.of(res1), n1);
+        if (n2 > 0) RecipeSlots.runBatch(itemHandler, INPUT_SLOT_2, 1, OUT_2, List.of(res2), n2);
         payParallelOperations(done, energyPerOperation);
         countFinishedOperations(done);
         float xp = (n1 > 0 ? r1.get().value().getExperience() * n1 : 0) + (n2 > 0 ? r2.get().value().getExperience() * n2 : 0);

@@ -56,7 +56,7 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
     @Override
     protected void tickProduction() {
         // 0.1.11.107: a cost that follows the input (its material) retimes the operation when the input changes
-        if (timing != null && !processCost().equals(timedCost)) updateProcessingParameters();
+        if (timing != null && !processCost().equals(timedCost)) { updateProcessingParameters(); fitBuffer(); }
         // 0.1.11.286: an operation shorter than a tick: the exact number of operations this tick (it rounded up to a batch)
         if (runsParallel()) { tickParallel(); return; }
         // Validate the input/output even during a power outage. A blocked recipe
@@ -175,9 +175,6 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
         if (pastOneTick()) return parallelCapacity();   // 0.1.11.294: one tick of operations, not the 1.6^n EU/t of the overclock
         return timing.bufferWithStorage(baseCapacity, upgradeStats.getEnergyStorageCount());
     }
-
-    @Override
-    public long getEffectiveCapacity() { return getProcessingCapacity(); }
 
     @Override
     protected void state(StateIO s) {

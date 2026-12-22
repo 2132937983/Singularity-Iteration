@@ -21,7 +21,9 @@ def readClasses = { File root ->
             if (f.exists() && f.getText('ISO-8859-1').contains('ApiStatus$Internal')) {
                 def writer = new PrintWriter(out)
                 java.util.spi.ToolProvider.findFirst('javap').get().run(writer, writer, '-v', '-p', f.path)
-                if (out.toString().readLines().reverse().takeWhile { it != '}' }.any { it.contains('ApiStatus$Internal') }) return true
+                // 0.1.11.437: the annotation itself (with dots), not the line about the nested class: every class with a marked
+                // member has that one, so the base classes of the machines were never checked
+                if (out.toString().readLines().reverse().takeWhile { it != '}' }.any { it.trim().startsWith('org.jetbrains.annotations.ApiStatus$Internal') }) return true
             }
         }
         false
@@ -57,6 +59,14 @@ def readList = {
 }
 def nameOf = { String header -> (header =~ /\b(?:class|interface) ([\w.$]+)/)[0][1] }
 
+/** The class that {@code header} extends, or null. */
+def parentOf = { String header ->
+    def plain = header
+    while (plain =~ /<[^<>]*>/) plain = plain.replaceAll(/<[^<>]*>/, '')
+    def found = plain =~ /\bclass [\w.$]+ extends ([\w.$]+)/
+    found ? found[0][1] : null
+}
+
 /** What is gone or harder to use, and what is only new. */
 def compare = { Map<String, Set<String>> before, Map<String, Set<String>> after ->
     def now = after.collectEntries { header, members -> [nameOf(header), [header, members]] }
@@ -70,7 +80,12 @@ def compare = { Map<String, Set<String>> before, Map<String, Set<String>> after 
         def stricter = (is - was).findAll { it in ['final', 'abstract'] }
         if (!(was - is - ['final', 'abstract']).isEmpty() || !stricter.isEmpty()) broken << "${header}\n        is now ${current[0]}"
         else if (header != current[0]) added << current[0]
-        (members - current[1]).each { broken << "gone from ${name}: ${it}" }
+        (members - current[1]).each { member ->
+            // an override that went away is no loss: callers and subclasses get the method of the class above
+            def above = now[parentOf(current[0])]
+            while (above != null && !above[1].contains(member)) above = now[parentOf(above[0])]
+            if (above == null) broken << "gone from ${name}: ${member}"
+        }
         (current[1] - members).each {
             if (it =~ /\babstract\b/) broken << "must have a body (a default method), or old implementations break: ${name}: ${it}"
             added << "${name}: ${it}"

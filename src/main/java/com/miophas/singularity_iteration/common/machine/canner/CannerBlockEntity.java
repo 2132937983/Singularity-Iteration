@@ -165,7 +165,7 @@ public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntit
         }
         isWorking = true;
         if (progress < maxProgress) return;
-        if (finish()) {
+        if (finish(operation(findRecipe()))) {
             finishWork();
             isWorking = canWork();
         } else {   // something changed since the question: start again, or it would pay for nothing at the end
@@ -174,17 +174,31 @@ public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntit
         }
     }
 
-    private boolean finish() {
-        CannerOperation done = operation(findRecipe());
-        if (done == null || !done.commit(inputTank, outputTank, in(MATERIAL_SLOT))) return false;
-        in(INPUT_SLOT).shrink(done.containers());
-        in(MATERIAL_SLOT).shrink(done.materials());
-        ItemStack output = in(OUTPUT_SLOT);
-        if (output.isEmpty()) {
-            if (!done.made().isEmpty()) itemHandler.setStackInSlot(OUTPUT_SLOT, done.made());
-        } else {
-            output.grow(done.made().getCount());
+    /** 0.1.11.437: equal operations in one step; the default asked for the recipe and changed the slots up to 64 times a tick. */
+    @Override
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        int done = 0, left = affordableOperations(operations, energyPerOperation);
+        while (left > 0) {
+            CannerOperation next = operation(recipe);
+            if (next == null) break;
+            int n = next.repeats(left, in(INPUT_SLOT), in(MATERIAL_SLOT), in(OUTPUT_SLOT), inputTank, outputTank);
+            if (!finish(next.times(n))) break;
+            payParallelOperations(n, energyPerOperation);
+            countFinishedOperations(n);
+            done += n;
+            left -= n;
+            if (findRecipe() != recipe) break;   // another recipe has another time and power: from the next tick on
         }
+        return done;
+    }
+
+    private boolean finish(@Nullable CannerOperation done) {
+        if (done == null || !done.commit(inputTank, outputTank, in(MATERIAL_SLOT))) return false;
+        itemHandler.take(INPUT_SLOT, done.containers());
+        itemHandler.take(MATERIAL_SLOT, done.materials());
+        itemHandler.giveBack(OUTPUT_SLOT, done.made());
+        // 0.1.11.437: each slot says that it changed; the pulling upgrade slept on while the canner used up its cans
+        for (int slot : new int[] {INPUT_SLOT, MATERIAL_SLOT, OUTPUT_SLOT}) itemHandler.changed(slot);
         return true;
     }
 

@@ -94,6 +94,10 @@ public final class PerfBenchmarkGameTests {
             tests.add(test("idle_" + k[0], () -> kind(k[1], null, 0)));
             if (k[2] != null) tests.add(test("overclocked_" + k[0], () -> kind(k[1], k[2], Integer.getInteger("si.bench.overclockers", 32))));
         }
+        // 0.1.11.437: a whole factory (machines, barrels, item upgrades and one energy network), see FactoryBenchmark
+        for (var load : FactoryBenchmark.Load.values())
+            tests.add(test("factory_" + load.name().toLowerCase(java.util.Locale.ROOT), () -> FactoryBenchmark.factory(load)));
+        tests.add(test("every_machine", FactoryBenchmark::everyMachine));
         // -Dsi.bench.only=big_base,cable_network: run only these scenarios
         String only = System.getProperty("si.bench.only", "");
         if (!only.isBlank()) {

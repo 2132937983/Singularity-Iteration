@@ -18,7 +18,6 @@ import com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback;
 import com.miophas.singularity_iteration.core.api.recipe.IRecipeAPI;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 
-import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
@@ -43,6 +42,7 @@ import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
 import com.miophas.singularity_iteration.core.runtime.PerfCounters;
 import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
+import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -463,7 +463,15 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         if (level.isClientSide()) {
             return;
         }
+        blockEntity.holdChanges();
+        try {
+            serverTick(level, pos, state, blockEntity);
+        } finally {
+            blockEntity.releaseChanges();
+        }
+    }
 
+    private static void serverTick(Level level, BlockPos pos, BlockState state, AbstractProcessingMachineBlockEntity blockEntity) {
         // 0.1.10.8: an idle machine sleeps (see MachineSleep). Its automation upgrades keep running;
         // anything they move changes the inventory and wakes the machine at the next tick.
         if (blockEntity.asleep) {
@@ -839,14 +847,10 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         this.upgradeStats = throttled(MachineUpgradeStats.fromInventory(itemHandler, upgradeStart, upgradeCount));
         this.wirelessUpgrades = countWirelessUpgrades(upgradeStart, upgradeCount);
         updateProcessingParameters();
-        long newCapacity = getProcessingCapacity();
-        IEnergyTileAccess api = getEnergyAPI();
-        if (newCapacity != api.getMaxEnergy()) {
-            api.setCapacity(newCapacity);
-        }
+        fitBuffer();
 
         long effectiveMaxReceive = getEffectiveMaxReceive();
-        if (effectiveMaxReceive != api.getMaxReceive()) {
+        if (effectiveMaxReceive != energyStorage.getMaxReceive()) {
             energyStorage.setMaxReceive(effectiveMaxReceive);
         }
         upgradeStatsDirty = false;
@@ -889,11 +893,20 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     /** True while a parallel batch runs: the batch pays for each operation itself. */
     private boolean parallelPaid;
     /**
-     * 0.1.11.295: inside the batch of one tick a change is only noted ({@link #setChanged()}); the batch ends with one call.
-     * Up to 64 operations a tick each changed two or three slots, and every call looked up the chunk and told the
-     * comparators (about 45 % of an overclocked metal former's tick).
+     * 0.1.11.437: how often changes are held now (nested), and whether one waits. A tick changes the same machine many times
+     * (operations, slots, upgrades), and every {@code setChanged()} asks twelve blocks around it whether a comparator reads
+     * the machine: 45 % of the time of a hall of overclocked machines. Held, they become one call at the end of the tick.
      */
-    private boolean batching, batchChanged;
+    private int changesHeld;
+    private boolean changeWaits;
+
+    private void holdChanges() { changesHeld++; }
+
+    private void releaseChanges() {
+        if (--changesHeld > 0 || !changeWaits) return;
+        changeWaits = false;
+        super.setChanged();
+    }
 
     /**
      * 0.1.11.286: whether this machine turns overclock speed beyond one operation a tick into several operations in the
@@ -947,9 +960,16 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         double ops = Math.max(1.0, overclockOperationsPerTick());
         double p = power;
         if (power >= SATURATED_POWER && unclocked > 0) p = unclocked * upgradeStats.getEnergyUsageMultiplier();
+        if (p == energyOfPower && ops == energyOfOperations) return energyOfOne;   // asked several times a tick
         double e = Math.exp(Math.log(Math.max(1e-300, p)) - PARALLEL_ENERGY_EXPONENT * Math.log(ops));
-        return Math.max(0L, (long) Math.ceil(e - 1e-9));
+        energyOfPower = p;
+        energyOfOperations = ops;
+        return energyOfOne = Math.max(0L, (long) Math.ceil(e - 1e-9));
     }
+
+    /** 0.1.11.437: the last answer of {@link #parallelEnergyFor(long, double)} and what it was for. */
+    private double energyOfPower = -1, energyOfOperations = -1;
+    private long energyOfOne;
 
     /** 0.1.11.294: an overclocked power at or above this may have stopped at the long limit. */
     private static final long SATURATED_POWER = 1L << 52;
@@ -1054,7 +1074,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     protected final void tickParallel() {
         long perOperation = parallelEnergyPerOperation();
-        ensureParallelBuffer();
+        fitBuffer();
         boolean ready;
         parallelPaid = true;
         try { ready = canWork(); } finally { parallelPaid = false; }
@@ -1073,15 +1093,15 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         operationCarry = wanted >= MAX_OPERATIONS_PER_TICK ? 0 : Math.max(0, v - wanted);
         int finished = finishedOperations, done;
         parallelPaid = true;
-        batching = true;
-        try { done = runParallelOperations(wanted, perOperation); } finally { parallelPaid = false; batching = false; progress = 0; }
+        holdChanges();   // also for a machine with a tick of its own
+        try {
+            done = runParallelOperations(wanted, perOperation);
+            if (done > 0) setChanged();
+        } finally { parallelPaid = false; progress = 0; releaseChanges(); }
         if (done < wanted) operationCarry = 0;
         lastTickOperations = done;
         isWorking = done > 0;
         if (done > 0 && level != null) lastFinishTick = level.getGameTime();
-        // 0.1.11.295: the full call (comparators) once, and only when the batch changed something; else the energy paid
-        if (batchChanged || done > 0) { batchChanged = false; setChanged(); }
-        else ContainerToTank.markUnsaved(this);
         completeWorkCycles(finishedOperations - finished);
     }
 
@@ -1125,9 +1145,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         int n = RecipeSlots.batchFits(itemHandler, inputSlot, consumed,
             outputSlots, results, affordableOperations(operations, energyPerOperation));
         if (n <= 0) return 0;
-        var batch = RecipeSlots.prepareBatch(itemHandler, inputSlot,
-            consumed, outputSlots, results, n);
-        if (batch.isEmpty() || !batch.get().commit()) return 0;
+        RecipeSlots.runBatch(itemHandler, inputSlot, consumed, outputSlots, results, n);
         payParallelOperations(n, energyPerOperation);
         countFinishedOperations(n);
         return n;
@@ -1151,8 +1169,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return (int) Math.min(operations, apiGetStoredEnergy() / energyPerOperation);
     }
 
-    /** 0.1.11.286: the buffer follows the parallel need (the speed also changes with the recipe, not only the upgrades). */
-    private void ensureParallelBuffer() {
+    /**
+     * The buffer follows the need (the speed also changes with the recipe, not only with the upgrades). 0.1.11.437: the
+     * storage has the only capacity; the grid and the wireless induction read it there. They filled a machine only up to a
+     * size without the operations of one tick, so an overclocked metal former got 34,000 of the 723,000 EU it needed.
+     */
+    final void fitBuffer() {
         long want = getProcessingCapacity();
         IEnergyTileAccess api = getEnergyAPI();
         if (want != api.getMaxEnergy()) api.setCapacity(want);
@@ -1327,7 +1349,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * Subclasses can override it to add more specific fluid or item interaction.
      */
     protected void handleAutomationUpgrades() {
-        automation.run();
+        holdChanges();
+        try { automation.run(); } finally { releaseChanges(); }
     }
 
     // ------------------------------------------------------------------ 0.1.10.6: item routing
@@ -1355,7 +1378,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     /**
      * Kind of the neighbour on {@code face} for the routing order: 0 storage, 1 other, 2 processing
      * machine. 0.1.10.7: kept per face until the block there changes (capability invalidation of
-     * that position), at most {@link #KIND_RECHECK} ticks.
+     * that position), at most 200 ticks.
      */
     protected int neighbourKind(Direction face) {
         return automation.kind(face);
@@ -1402,10 +1425,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     /** Called only for block replacement, never for chunk unload or normal save. */
     public final void dropPendingItems() {
         if (level == null || level.isClientSide) return;
-        Consumer<ItemStack> drop = stack -> Containers.dropItemStack(
-                level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
-        automation.drop(drop);
-        dropMachineSpecificPending(drop);
+        dropMachineSpecificPending(stack -> Containers.dropItemStack(
+                level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack));
     }
 
     /** Machines buffering items outside their inventory (mined loot, ...) spill them here on removal. */
@@ -1535,7 +1556,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
             // Detect only item type or NBT changes, not count changes
             // Thus, when automation adds more of the same item, the progress is not reset
-            if (!ItemStack.isSameItemSameComponents(current, last)) {
+            if (!ItemMoves.same(current, last)) {
                 changed = true;
                 break;
             }
@@ -1798,11 +1819,6 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     }
 
     @Override
-    public long getEffectiveCapacity() {
-        return baseCapacity + upgradeStats.getEnergyCapacityBonus();
-    }
-
-    @Override
     public long getEffectiveMaxReceive() {
         // The transformer upgrade increases the maximum receive rate to the voltage rating of the effective tier
         return Math.max(baseMaxReceive, getEffectiveCableTier().getPowerRating());
@@ -1853,8 +1869,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     @Override
     public void setChanged() {
         sleepStamp++;   // 0.1.10.8: wakes a sleeping machine (see MachineSleep)
-        if (batching) { batchChanged = true; return; }   // 0.1.11.295: once at the end of the batch
-        super.setChanged();
+        if (changesHeld > 0) changeWaits = true;   // 0.1.11.437: once at the end of the tick
+        else super.setChanged();
     }
 
     @Override
@@ -1958,8 +1974,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     @Override
     protected void state(StateIO s) {
         super.state(s);
-        automation.state(s);
         s.items("inventory", itemHandler, syncInventoryToClient() ? StateIO.SYNC : 0);
+        automation.state(s);
         progress = s.io("progress", progress, StateIO.SYNC, StateIO.PLACE);
         isWorking = s.io("is_working", isWorking, StateIO.SYNC, StateIO.PLACE);
         overclockThrottle = s.opt("scex_oc_throttle", overclockThrottle, 100);   // 0.1.10.6

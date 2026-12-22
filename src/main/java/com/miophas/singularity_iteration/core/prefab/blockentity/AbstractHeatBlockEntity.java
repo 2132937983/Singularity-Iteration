@@ -409,7 +409,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
                     continue;
                 }
 
-                if (ItemMoves.push(itemHandler, outputSlot, target, maxPerTick) <= 0) {
+                if (ItemMoves.push(this, itemHandler, outputSlot, target, maxPerTick) <= 0) {
                     continue;
                 }
                 stack = itemHandler.getStackInSlot(outputSlot);
@@ -438,7 +438,7 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
                     continue;
                 }
 
-                if (ItemMoves.pull(source, itemHandler, inputSlot, maxPerTick) > 0) {
+                if (ItemMoves.pull(this, source, itemHandler, inputSlot, maxPerTick) > 0) {
                     break;
                 }
             }

@@ -10,13 +10,10 @@ import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.processing.AutomationPacing;
-import com.miophas.singularity_iteration.core.runtime.processing.ItemTransferBuffer;
+import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,16 +32,21 @@ import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * The ejector, pulling, fluid ejector and fluid pulling upgrades of a processing machine: what they move, between which
  * faces, and when they run again. {@link AbstractProcessingMachineBlockEntity} keeps a protected method for each step, and
  * this class calls every step through it, so a machine that overrides one step keeps the others.
+ *
+ * <p>0.1.11.437: one way to move items ({@link ItemMoves}) for every machine; a neighbour that says itself that it changed is
+ * not told a second time, the others once a tick; a face that has nothing for an empty input slot is left alone for a while.
  */
 final class MachineAutomation {
     private final AbstractProcessingMachineBlockEntity machine;
-    private static final List<Direction> ALL_DIRECTIONS = List.of(Direction.values());
+    private static final Direction[] FACES = Direction.values();
+    private static final List<Direction> ALL_DIRECTIONS = List.of(FACES);
     private final FluidAutomationComponent fluidAutomation = new FluidAutomationComponent(
             new FluidAutomationComponent.Host() {
                 @Override public Level level() { return machine.getLevel(); }
@@ -65,8 +67,6 @@ final class MachineAutomation {
                     FluidAutomationComponent.markNeighborUnsaved(level(), pos);
                 }
             });
-    private final ItemTransferBuffer itemsOut = new ItemTransferBuffer(() -> ContainerToTank.markUnsaved(machine()));
-    private final ItemTransferBuffer itemsIn = new ItemTransferBuffer(() -> ContainerToTank.markUnsaved(machine()));
     private boolean running;
     private long retryAfter;
 
@@ -104,7 +104,6 @@ final class MachineAutomation {
 
     MachineAutomation(AbstractProcessingMachineBlockEntity machine) { this.machine = machine; }
 
-    private AbstractProcessingMachineBlockEntity machine() { return machine; }
     private Level level() { return machine.getLevel(); }
     private BlockPos pos() { return machine.getBlockPos(); }
 
@@ -117,41 +116,101 @@ final class MachineAutomation {
     /** A machine with its own item transfer moved something. */
     void noteMove() { itemPace.moves++; }
 
+    /** After the inventory: items on their way in a save from before 0.1.11.437 go to the slots that they belong to. */
     void state(StateIO s) {
-        s.part("scex_item_output_pending", () -> itemsOut.save(s.registries()), t -> itemsOut.load(s.registries(), t), StateIO.PLACE);
-        s.part("scex_item_input_pending", () -> itemsIn.save(s.registries()), t -> itemsIn.load(s.registries(), t), StateIO.PLACE);
+        if (s.loading()) {
+            pending(s, "scex_item_output_pending", machine.getOutputSlots());
+            pending(s, "scex_item_input_pending", machine.getInputSlots());
+        }
+        s.off(StateIO.PLACE, "scex_item_output_pending", "scex_item_input_pending");
         fluidAutomation.state(s);
     }
 
-    /** The block is gone: items on their way go to {@code drop}. */
-    void drop(Consumer<ItemStack> drop) {
-        itemsOut.closeForRemoval(drop);
-        itemsIn.closeForRemoval(drop);
+    private void pending(StateIO s, String key, int[] slots) {
+        if (s.has(key) && slots.length > 0)
+            machine.itemHandler.keep(slots[0], ItemStack.parseOptional(s.registries(), s.tag().getCompound(key).getCompound("pending")));
     }
 
     /**
-     * The handlers beside the machine, one cache per face; NeoForge drops an entry when the neighbour changes. Only block
+     * The handlers beside the machine, one entry per face; NeoForge drops an entry when the neighbour changes. Only block
      * entities are targets, not blocks that offer a handler without one.
      */
     final class Neighbours<H> {
         private final BlockCapability<H, Direction> kind;
-        private final EnumMap<Direction, BlockCapabilityCache<H, Direction>> caches = new EnumMap<>(Direction.class);
+        private final Neighbour<H>[] faces;
 
-        private Neighbours(BlockCapability<H, Direction> kind) { this.kind = kind; }
+        @SuppressWarnings("unchecked")
+        private Neighbours(BlockCapability<H, Direction> kind) {
+            this.kind = kind;
+            this.faces = new Neighbour[FACES.length];
+        }
 
         /** The handler at {@code at}, on its face {@code side}. */
         @Nullable H at(BlockPos at, @Nullable Direction side) {
-            H found;
-            if (side != null && level() instanceof ServerLevel server && at.equals(pos().relative(side.getOpposite()))) {
-                var cache = caches.get(side);
-                if (cache == null) caches.put(side, cache = BlockCapabilityCache.create(kind, server, at.immutable(), side));
-                found = cache.getCapability();
-            } else {
-                if (level() == null || !level().getChunkSource().hasChunk(at.getX() >> 4, at.getZ() >> 4)) return null;
-                found = level().getCapability(kind, at, side);
-            }
+            if (side != null && level() instanceof ServerLevel && at.equals(beside(side.getOpposite())))
+                return neighbour(side.getOpposite()).handler();
+            if (level() == null || !level().getChunkSource().hasChunk(at.getX() >> 4, at.getZ() >> 4)) return null;
+            H found = level().getCapability(kind, at, side);
             return found != null && level().getBlockEntity(at) != null ? found : null;
         }
+
+        /** Server only. */
+        private Neighbour<H> neighbour(Direction face) {
+            Neighbour<H> entry = faces[face.ordinal()];
+            if (entry == null || entry.level != level())
+                faces[face.ordinal()] = entry = new Neighbour<>((ServerLevel) level(), beside(face), kind, face.getOpposite());
+            return entry;
+        }
+    }
+
+    /** One neighbour: its handler and its place in the order, until it changes and for at most {@link #RECHECK} ticks. */
+    private final class Neighbour<H> {
+        /** Ticks an answer is kept at most: a block tag can change on a reload, a provider its mind. */
+        private static final int RECHECK = 200;
+        private final ServerLevel level;
+        private final BlockPos at;
+        private final BlockCapabilityCache<H, Direction> cache;
+        private boolean known;
+        private @Nullable H handler;
+        private int kind = -1;
+        private long askedAt;
+
+        private Neighbour(ServerLevel level, BlockPos at, BlockCapability<H, Direction> kind, Direction side) {
+            this.level = level;
+            this.at = at;
+            this.cache = BlockCapabilityCache.create(kind, level, at, side, () -> !machine.isRemoved(), this::forget);
+        }
+
+        private void forget() {
+            known = false;
+            handler = null;
+            kind = -1;
+        }
+
+        private void check() {
+            long now = level.getGameTime();
+            if (now - askedAt >= RECHECK || now < askedAt) forget();
+            if (known) return;
+            H found = cache.getCapability();   // also starts the reports of a change
+            handler = found != null && level.getBlockEntity(at) != null ? found : null;
+            known = true;
+            askedAt = now;
+        }
+
+        @Nullable H handler() { check(); return handler; }
+
+        int kind() {
+            check();
+            return kind >= 0 ? kind : (kind = lookUpKind(level, at));
+        }
+    }
+
+    private final BlockPos[] beside = new BlockPos[FACES.length];
+
+    /** The position on {@code face}; a block entity never moves. */
+    private BlockPos beside(Direction face) {
+        BlockPos at = beside[face.ordinal()];
+        return at != null ? at : (beside[face.ordinal()] = pos().relative(face));
     }
 
     /** One tick of the upgrades. */
@@ -164,12 +223,7 @@ final class MachineAutomation {
         try {
             // These items/fluids already belong to us; delivery must not depend on
             // the continued existence (or slot count) of the external source.
-            if (itemsIn.hasPending()) {
-                for (int input : machine.getInputSlots()) {
-                    itemsIn.deliverPending(machine.itemHandler, input, Integer.MAX_VALUE);
-                    if (!itemsIn.hasPending()) break;
-                }
-            }
+            if (machine.itemHandler.keeps()) machine.itemHandler.settle();
             if (fluidAutomation.inputBuffer().hasPending()) {
                 IFluidHandler target = machine instanceof ISeparateFluidPorts canner
                     ? canner.getInputFluidTank() : machine.getFluidHandlerCapability(null);
@@ -191,16 +245,33 @@ final class MachineAutomation {
     }
 
     private void runItems(long now) {
+        IMachineUpgradeStats stats = machine.upgradeStats;
+        int eject = stats.getEjectorCount(), pull = stats.getPullingCount();
+        if (eject <= 0 && pull <= 0) return;
         long movesBefore = itemPace.moves;
-        if (hasMeasuredItemAutomation()) {
-            transferMeasuredItems();
-        } else {
-            int eject = machine.upgradeStats.getEjectorCount(), pull = machine.upgradeStats.getPullingCount();
+        if (planned != stats) {
+            planned = stats;
+            slotSteps = slotSteps();
+        }
+        if (slotSteps == null) {
             if (eject > 0) machine.ejectItems(eject);
             if (pull > 0) machine.pullItems(pull);
-            if (eject <= 0 && pull <= 0) return;
+        } else {
+            boolean parallel = machine.runsParallel();   // 0.1.11.286: keep up with a parallel machine
+            for (Step step : slotSteps) {
+                int budget = parallel ? AbstractProcessingMachineBlockEntity.MAX_OPERATIONS_PER_TICK : step.budget;
+                // 0.1.10.6: storage neighbours first, processing machines last (observed order within a kind)
+                Direction[] faces = step.faces.length == 1 ? step.faces : machine.byTargetPriority(Arrays.asList(step.faces));
+                if (step.eject) eject(faces, budget); else pull(faces, budget, true);
+            }
         }
-        itemPace.ran(now, itemPace.moves != movesBefore || itemsOut.hasPending() || itemsIn.hasPending());
+        for (Direction face : FACES) {
+            if ((untold & 1 << face.ordinal()) == 0) continue;
+            BlockEntity neighbour = level().getBlockEntity(beside(face));
+            if (neighbour != null) neighbour.setChanged();
+        }
+        untold = 0;
+        itemPace.ran(now, itemPace.moves != movesBefore || machine.itemHandler.keeps());
     }
 
     private void runFluidUpgrades(long now) {
@@ -243,38 +314,31 @@ final class MachineAutomation {
             || machine.upgradeStats.getFluidEjectorCount() > 0 || machine.upgradeStats.getFluidPullingCount() > 0;
     }
 
-    // Observed in the normal game, for the four basic processors only: each upgrade slot acts separately, with budgets of
-    // 1, 4, 16 and a full stack. Other machines and larger upgrade stacks use ejectItems and pullItems.
+    /**
+     * What one upgrade slot does. Observed in the normal game, for the four basic processors only: each upgrade slot acts
+     * separately, with budgets of 1, 4, 16 and a full stack. Other machines and larger upgrade stacks use ejectItems and
+     * pullItems.
+     */
+    private record Step(boolean eject, int budget, Direction[] faces) {}
+
+    /** The steps of the upgrades {@link #planned}; null for a machine that is not one of the four. */
+    private Step @Nullable [] slotSteps;
+    private @Nullable IMachineUpgradeStats planned;
     /** Whether the block is one of the four; a block never changes, so it is asked once (null = not yet). */
     private @Nullable Boolean standardProcessor;
 
-    private boolean hasMeasuredItemAutomation() {
-        if (standardProcessor == null) {
-            var id = BuiltInRegistries.BLOCK.getKey(machine.getBlockState().getBlock());
-            standardProcessor = EnergyNodeRegistry.standardProcessor(id);
-        }
-        if (!standardProcessor) return false;
-        for (int slot = 0; slot < machine.itemHandler.getSlots(); slot++) {
-            if (machine.itemHandler.getStackInSlot(slot).getCount() > 64) return false;
-        }
-        return true;
-    }
-
-    private static final Direction[] OBSERVED_TRANSFER_FACES = {
-        Direction.EAST, Direction.WEST, Direction.SOUTH,
-        Direction.NORTH, Direction.UP, Direction.DOWN
-    };
-
-    private void transferMeasuredItems() {
-        if (machine.upgradeStats.getEjectorCount() == 0 && machine.upgradeStats.getPullingCount() == 0) return;
+    private Step @Nullable [] slotSteps() {
+        if (standardProcessor == null)
+            standardProcessor = EnergyNodeRegistry.standardProcessor(BuiltInRegistries.BLOCK.getKey(machine.getBlockState().getBlock()));
+        if (!standardProcessor) return null;
         IItemAPI api = machine.getItemAPI();
+        List<Step> steps = new ArrayList<>(4);
         int start = machine.getUpgradeSlotStart();
         int end = Math.min(start + machine.getUpgradeSlotCount(), machine.itemHandler.getSlots());
-        // 0.1.10.6: storage neighbours first, processing machines last (observed order within a kind)
-        Direction[] faces = machine.byTargetPriority(Arrays.asList(OBSERVED_TRANSFER_FACES));
         for (int slot = start; slot < end; slot++) {
             ItemStack upgrade = machine.itemHandler.getStackInSlot(slot);
             if (upgrade.isEmpty()) continue;
+            if (upgrade.getCount() > 64) return null;
             String type = api.getUpgradeType(upgrade);
             boolean eject = "ejector".equals(type);
             if (!eject && !"pulling".equals(type)) continue;
@@ -284,78 +348,30 @@ final class MachineAutomation {
                 case 3 -> 16;
                 default -> 64;
             };
-            if (machine.runsParallel()) budget = AbstractProcessingMachineBlockEntity.MAX_OPERATIONS_PER_TICK;   // 0.1.11.286: keep up with a parallel machine
             Direction selected = api.getUpgradeDirection(upgrade);
-            for (Direction face : faces) {
-                if (selected != null && selected != face) continue;
-                if (machine.pingPong(face, eject)) continue;
-                IItemHandler adjacent = machine.getAdjacentItemHandler(pos().relative(face), face.getOpposite());
-                if (adjacent == null) continue;
-                if (eject) {
-                    for (int output : machine.getOutputSlots()) {
-                        if (itemsOut.move(machine.itemHandler, output, adjacent, -1, budget) > 0) {
-                            markItemTransferSaved(pos().relative(face));
-                            noteTransfer(face, true);
-                        }
-                    }
-                } else {
-                    // a pass that found nothing to pull waits a second before scanning the neighbour again
-                    if (level() != null && level().getGameTime() < pullIdleUntil) continue;
-                    int remaining = budget;
-                    for (int sourceSlot = 0; sourceSlot < adjacent.getSlots() && remaining > 0; sourceSlot++) {
-                        if (adjacent.getStackInSlot(sourceSlot).isEmpty()) continue;
-                        for (int input : machine.getInputSlots()) {
-                            int moved = itemsIn.move(adjacent, sourceSlot, machine.itemHandler, input, remaining);
-                            if (moved <= 0) continue;
-                            remaining -= moved;
-                            markItemTransferSaved(pos().relative(face));
-                            noteTransfer(face, false);
-                            break;
-                        }
-                    }
-                    if (remaining == budget && level() != null) pullIdleUntil = level().getGameTime() + PULL_IDLE_TICKS;
-                }
-            }
+            steps.add(new Step(eject, budget, selected == null ? OBSERVED_TRANSFER_FACES : new Direction[] {selected}));
         }
+        return steps.toArray(new Step[0]);
     }
+
+    private static final Direction[] OBSERVED_TRANSFER_FACES = {
+        Direction.EAST, Direction.WEST, Direction.SOUTH,
+        Direction.NORTH, Direction.UP, Direction.DOWN
+    };
 
     private static final long NEVER = Long.MIN_VALUE / 2;
     private final long[] lastPullFrom = {NEVER, NEVER, NEVER, NEVER, NEVER, NEVER};
     private final long[] lastEjectTo = {NEVER, NEVER, NEVER, NEVER, NEVER, NEVER};
 
-    /** 0.1.10.7: neighbour kinds per face (-1: unknown), when they were worked out, and the caches that invalidate them. */
-    private final int[] cachedKinds = {-1, -1, -1, -1, -1, -1};
-    private final long[] kindsCheckedAt = new long[6];
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private final BlockCapabilityCache<IItemHandler, Direction>[] kindWatches =
-        new BlockCapabilityCache[6];
-    /** Ticks a neighbour kind is kept at most (block tags can change on a reload). */
-    private static final int KIND_RECHECK = 200;
-
     /** See {@link AbstractProcessingMachineBlockEntity#neighbourKind}. */
     int kind(Direction face) {
-        int i = face.ordinal();
-        if (!(level() instanceof ServerLevel server)) return lookUpKind(face);
-        long now = server.getGameTime();
-        if (cachedKinds[i] >= 0 && now - kindsCheckedAt[i] < KIND_RECHECK) return cachedKinds[i];
-        int kind = lookUpKind(face);
-        var watch = kindWatches[i];
-        if (watch == null || watch.level() != server) {
-            watch = BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, server,
-                pos().relative(face), face.getOpposite(), () -> !machine.isRemoved(), () -> cachedKinds[i] = -1);
-            kindWatches[i] = watch;
-        }
-        watch.getCapability();   // arms the invalidation listener
-        cachedKinds[i] = kind;
-        kindsCheckedAt[i] = now;
-        return kind;
+        if (level() instanceof ServerLevel) return items.neighbour(face).kind();
+        return level() == null ? 1 : lookUpKind(level(), beside(face));
     }
 
-    private int lookUpKind(Direction face) {
-        if (level() == null) return 1;
-        BlockPos pos = pos().relative(face);
-        if (!level().isLoaded(pos)) return 1;
-        BlockEntity be = level().getBlockEntity(pos);
+    private static int lookUpKind(Level level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return 1;
+        BlockEntity be = level.getBlockEntity(pos);
         if (be == null) return 1;
         BlockState state = be.getBlockState();
         if (state.is(AbstractProcessingMachineBlockEntity.AUTOMATION_PROCESSOR) || be instanceof AbstractProcessingMachineBlockEntity
@@ -367,11 +383,16 @@ final class MachineAutomation {
         return 1;
     }
 
+    /** {@code faces} by kind, and as given within a kind. */
     Direction[] sorted(Iterable<Direction> faces) {
-        List<Direction> list = new ArrayList<>(6);
-        for (Direction face : faces) list.add(face);
-        list.sort(Comparator.comparingInt(machine::neighbourKind));
-        return list.toArray(new Direction[0]);
+        List<Direction> sorted = new ArrayList<>(FACES.length);
+        int[] kinds = new int[FACES.length];
+        for (Direction face : faces) {
+            int kind = kinds[face.ordinal()] = machine.neighbourKind(face), at = sorted.size();
+            while (at > 0 && kinds[sorted.get(at - 1).ordinal()] > kind) at--;
+            sorted.add(at, face);
+        }
+        return sorted.toArray(new Direction[0]);
     }
 
     /** Whether an eject or a pull on {@code face} would send items back and forth with a machine. */
@@ -381,7 +402,7 @@ final class MachineAutomation {
         if (eject) {
             if (now - lastPullFrom[face.ordinal()] < AbstractProcessingMachineBlockEntity.PING_PONG_TICKS) return true;
             // the neighbour's own ejector reaches this machine: what goes in comes straight back
-            return level().getBlockEntity(pos().relative(face)) instanceof AbstractProcessingMachineBlockEntity other
+            return level().getBlockEntity(beside(face)) instanceof AbstractProcessingMachineBlockEntity other
                 && other.ejectsToward(face.getOpposite());
         }
         return now - lastEjectTo[face.ordinal()] < AbstractProcessingMachineBlockEntity.PING_PONG_TICKS;
@@ -393,74 +414,79 @@ final class MachineAutomation {
         (eject ? lastEjectTo : lastPullFrom)[face.ordinal()] = level().getGameTime();
     }
 
-    private static final int PULL_IDLE_TICKS = 20;
-    /** Game time before which a pulling upgrade does not rescan a neighbour that had nothing to give. */
-    private long pullIdleUntil;
+    /** Faces whose neighbour got or gave items and does not say so itself (bits by ordinal). */
+    private int untold;
+    /** Per input slot and face: game time before which the empty slot does not ask it again, and how often in a row it had nothing. */
+    private long[] nothingUntil = {};
+    private int[] nothingRuns = {};
 
-    private void markItemTransferSaved(BlockPos neighborPos) {
-        // Also mark the neighbor: third-party inventory handlers may not notify their owner.
-        // 0.1.10.38: this machine's own inventory already ran setChanged() (onContentsChanged); a second one updated the
-        // neighbours and comparators again for nothing.
-        BlockEntity neighbor = level().getBlockEntity(neighborPos);
-        if (neighbor != null) neighbor.setChanged();
+    private void moved(Direction face, IItemHandler neighbour, boolean eject) {
+        noteTransfer(face, eject);
+        // A vanilla container and an SI machine call setChanged() themselves; a second call only repeats the updates of
+        // comparators and neighbours. The handler of another mod may not notify its block entity.
+        if (neighbour.getClass() != InvWrapper.class && !(neighbour instanceof AbstractProcessingMachineBlockEntity.SidedItemHandler))
+            untold |= 1 << face.ordinal();
     }
 
-    /** {@code maxPerTick}: items per output slot and run. */
+    private @Nullable IItemHandler neighbour(Direction face) {
+        return machine.getAdjacentItemHandler(beside(face), face.getOpposite());
+    }
+
+    /** {@code maxPerTick}: items per output slot, neighbour and run. */
     void ejectItems(int maxPerTick) {
-        List<Direction> dirs = machine.upgradeStats.getEjectorDirections();
-        // 0.1.10.6: storage first, processing machines last; no ping-pong with a machine
-        // 0.1.10.7: the order is worked out only when an output slot has something to send
-        Direction[] targetDirs = null;
-        for (int outputSlot : machine.getOutputSlots()) {
-            ItemStack stack = machine.itemHandler.getStackInSlot(outputSlot);
-            if (stack.isEmpty() && !itemsOut.hasPending()) {
-                continue;
+        eject(null, maxPerTick);
+    }
+
+    /** {@code faces}: in this order; null: those of the upgrades, storage first and processing machines last (0.1.10.6). */
+    private void eject(Direction @Nullable [] faces, int budget) {
+        for (int slot : machine.getOutputSlots()) {
+            if (machine.itemHandler.getStackInSlot(slot).isEmpty()) continue;
+            if (faces == null) {   // 0.1.10.7: the order is worked out only when an output slot has something to send
+                List<Direction> chosen = machine.upgradeStats.getEjectorDirections();
+                faces = machine.byTargetPriority(chosen.isEmpty() ? ALL_DIRECTIONS : chosen);
             }
-            if (targetDirs == null) targetDirs = machine.byTargetPriority(!dirs.isEmpty() ? dirs : ALL_DIRECTIONS);
-            for (Direction dir : targetDirs) {
-                if (machine.pingPong(dir, true)) continue;
-                IItemHandler target = machine.getAdjacentItemHandler(pos().relative(dir), dir.getOpposite());
-                if (target == null) {
-                    continue;
-                }
-                int moved = itemsOut.move(machine.itemHandler, outputSlot, target, -1, maxPerTick);
-                if (moved > 0) {
-                    markItemTransferSaved(pos().relative(dir));
-                    noteTransfer(dir, true);
-                    stack = machine.itemHandler.getStackInSlot(outputSlot);
-                    if (stack.isEmpty() && !itemsOut.hasPending()) {
-                        break;
-                    }
-                }
+            for (Direction face : faces) {
+                if (machine.pingPong(face, true)) continue;
+                IItemHandler target = neighbour(face);
+                if (target == null || ItemMoves.push(machine, machine.itemHandler, slot, target, budget) <= 0) continue;
+                moved(face, target, true);
+                if (machine.itemHandler.getStackInSlot(slot).isEmpty()) break;
             }
         }
     }
 
+    /** {@code maxPerTick}: items per input slot and run. */
     void pullItems(int maxPerTick) {
-        List<Direction> dirs = machine.upgradeStats.getPullingDirections();
-        Iterable<Direction> targetDirs = !dirs.isEmpty() ? dirs : ALL_DIRECTIONS;
-        for (int inputSlot : machine.getInputSlots()) {
-            ItemStack current = machine.itemHandler.getStackInSlot(inputSlot);
-            if (current.getCount() >= machine.itemHandler.getSlotLimit(inputSlot)) {
-                continue;
-            }
-            for (Direction dir : targetDirs) {
-                if (machine.pingPong(dir, false)) continue;   // 0.1.10.6
-                IItemHandler source = machine.getAdjacentItemHandler(pos().relative(dir), dir.getOpposite());
-                if (source == null) {
-                    continue;
-                }
-                boolean pulled = false;
-                for (int i = 0; i < source.getSlots(); i++) {
-                    if (itemsIn.move(source, i, machine.itemHandler, inputSlot, maxPerTick) > 0) {
-                        markItemTransferSaved(pos().relative(dir));
-                        noteTransfer(dir, false);
-                        pulled = true;
-                        break;
-                    }
-                }
-                if (pulled) {
-                    break;
+        List<Direction> chosen = machine.upgradeStats.getPullingDirections();
+        pull((chosen.isEmpty() ? ALL_DIRECTIONS : chosen).toArray(new Direction[0]), maxPerTick, false);
+    }
+
+    /** {@code eachFace}: the budget is per neighbour, not for all of them together. */
+    private void pull(Direction[] faces, int budget, boolean eachFace) {
+        long now = level().getGameTime();
+        int[] slots = machine.getInputSlots();
+        if (nothingUntil.length != slots.length * FACES.length) {
+            nothingUntil = new long[slots.length * FACES.length];
+            nothingRuns = new int[nothingUntil.length];
+        }
+        for (int i = 0; i < slots.length; i++) {
+            int slot = slots[i], left = budget;
+            for (Direction face : faces) {
+                ItemStack held = machine.itemHandler.getStackInSlot(slot);
+                if (held.getCount() >= Math.min(machine.itemHandler.getSlotLimit(slot), held.getMaxStackSize())) break;
+                int side = i * FACES.length + face.ordinal();
+                boolean empty = held.isEmpty();
+                if (empty && now < nothingUntil[side] || machine.pingPong(face, false)) continue;   // 0.1.10.6
+                IItemHandler source = neighbour(face);
+                if (source == null) continue;
+                int came = ItemMoves.pull(machine, source, machine.itemHandler, slot, left);
+                if (came > 0) {
+                    moved(face, source, false);
+                    nothingRuns[side] = 0;
+                    if (!eachFace && (left -= came) <= 0) break;
+                } else if (empty && AutomationPacing.enabled()) {
+                    // the search asked for a recipe for everything in there: not again in the next ticks
+                    nothingUntil[side] = now + AutomationPacing.idleDelay(++nothingRuns[side]);
                 }
             }
         }
@@ -512,7 +538,7 @@ final class MachineAutomation {
             Direction selected = api.getUpgradeDirection(upgrade);
             for (Direction face : OBSERVED_TRANSFER_FACES) {
                 if (selected != null && selected != face) continue;
-                BlockPos neighborPos = pos().relative(face);
+                BlockPos neighborPos = beside(face);
                 IFluidHandler adjacent = machine.getAdjacentFluidHandler(neighborPos, face.getOpposite());
                 if (adjacent == null) continue;
                 BlockEntity neighbor = level().getBlockEntity(neighborPos);

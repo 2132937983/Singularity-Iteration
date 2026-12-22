@@ -144,7 +144,7 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Wor
             for (Direction dir : targetDirs) {
                 IItemHandler target = neighbours[dir.ordinal()];
                 if (target == null) continue;
-                if (ItemMoves.push(itemHandler, slot, target, maxPerTick) > 0) {
+                if (ItemMoves.push(this, itemHandler, slot, target, maxPerTick) > 0) {
                     stack = itemHandler.getStackInSlot(slot);
                     if (stack.isEmpty()) break;
                 }
@@ -164,7 +164,7 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Wor
             for (Direction dir : targetDirs) {
                 IItemHandler source = neighbours[dir.ordinal()];
                 if (source == null) continue;
-                if (ItemMoves.pull(source, itemHandler, slot, maxPerTick) > 0) break;
+                if (ItemMoves.pull(this, source, itemHandler, slot, maxPerTick) > 0) break;
                 // 0.1.11.384: an empty slot takes anything, so this neighbour has nothing to give this tick
                 if (current.isEmpty()) neighbours[dir.ordinal()] = null;
             }

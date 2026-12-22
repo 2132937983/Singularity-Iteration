@@ -135,7 +135,7 @@ public class mio_icif_item_distributor_elc extends StatefulBlockEntity implement
                 ItemStack stack = blockEntity.itemHandler.getStackInSlot(i);
                 if (stack.isEmpty()) continue;
 
-                if (ItemMoves.push(blockEntity.itemHandler, i, target, stack.getCount()) > 0) hasChanged = true;   // 对齐 IC2：能塞多少塞多少
+                if (ItemMoves.push(blockEntity, blockEntity.itemHandler, i, target, stack.getCount()) > 0) hasChanged = true;   // 对齐 IC2：能塞多少塞多少
                 if (!blockEntity.itemHandler.getStackInSlot(i).isEmpty()) {
                     allEmpty = false;
                 }

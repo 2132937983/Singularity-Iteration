@@ -125,6 +125,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
      */
     private static boolean ic2ItemEquality(ItemStack a, ItemStack b) {
         if (!ItemStack.isSameItem(a, b)) return false;
+        if (a.isComponentsPatchEmpty() && b.isComponentsPatchEmpty()) return true;   // 都没有自己的数据：不用复制两份来比
         // 0.1.9.1: an electric item matches its filter whatever its charge
         var energy = CoreDataComponents.BATTERY_ENERGY.get();
         if (a.has(energy) || b.has(energy)) {
@@ -254,6 +255,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
     protected void doWork() {
         if (energyStorage.getAmount() < ENERGY_PER_ITEM) return;
 
+        List<Route> routes = routes();
         // 对应IC2: 遍历所有buffer槽位, 每个非空槽位独立尝试路由到邻居
         for (int i = BUFFER_SLOT_START; i < BUFFER_SLOT_START + BUFFER_SLOT_COUNT; i++) {
             // 对应IC2: 每个槽位开始前检查能量门槛
@@ -262,48 +264,42 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
             ItemStack stack = itemHandler.getStackInSlot(i);
             if (stack.isEmpty()) continue;
 
-            tryOutputItem(stack, i);
+            tryOutputItem(stack, i, routes);
         }
     }
+
+    /** 一个设了过滤器、旁边有库存的方向（默认输出端除外）。 */
+    private record Route(int dir, Direction face, int capacity) {}
 
     /**
-     * 对应IC2 StackUtil.getAdjacentInventories 排序: 按邻居库存容量（总槽数×每槽上限）之和降序
-     * 返回 [dirIndex, capacity] 列表
+     * 对应IC2 StackUtil.getAdjacentInventories 排序: 按邻居库存容量（总槽数×每槽上限）之和降序。
+     * 0.1.11.437：一刻只排一次，没设过滤器的方向不问（以前每个非空槽位都把六个邻居的每个槽位重新问一遍）。
      */
-    private List<int[]> sortedDirectionsWithCapacity() {
-        List<int[]> list = new ArrayList<>();
+    private List<Route> routes() {
+        List<Route> routes = new ArrayList<>();
         for (int dir = 0; dir < 6; dir++) {
-            Direction direction = FILTER_DIRECTIONS[dir];
-            IItemHandler h = getAdjacentItemHandler(worldPosition.relative(direction), direction.getOpposite());
-            int cap = 0;
-            if (h != null) {
-                for (int s = 0; s < h.getSlots(); s++) {
-                    cap += h.getSlotLimit(s);
-                }
-            }
-            list.add(new int[]{dir, cap});
+            Direction face = FILTER_DIRECTIONS[dir];
+            if (face == defaultOutputDirection || !hasFilterForDirection(dir)) continue;
+            IItemHandler neighbour = getAdjacentItemHandler(worldPosition.relative(face), face.getOpposite());
+            if (neighbour == null) continue;
+            int capacity = 0;
+            for (int s = 0; s < neighbour.getSlots(); s++) capacity += neighbour.getSlotLimit(s);
+            routes.add(new Route(dir, face, capacity));
         }
-        list.sort((a, b) -> Integer.compare(b[1], a[1]));
-        return list;
+        routes.sort((a, b) -> Integer.compare(b.capacity, a.capacity));
+        return routes;
     }
 
-    private boolean tryOutputItem(ItemStack stack, int slotIndex) {
+    private boolean tryOutputItem(ItemStack stack, int slotIndex, List<Route> routes) {
         int stackSize = stack.getCount();
 
         // 对应IC2: 按邻居容量降序遍历方向（IC2 StackUtil.getAdjacentInventories 排序: 个人方块优先, 然后按容量降序）
-        List<int[]> ordered = sortedDirectionsWithCapacity();
-
-        for (int[] entry : ordered) {
-            int dir = entry[0];
-            Direction direction = FILTER_DIRECTIONS[dir];
-            if (direction == defaultOutputDirection) continue;
-            if (!hasFilterForDirection(dir)) continue;
-
-            IItemHandler target = getAdjacentItemHandler(worldPosition.relative(direction), direction.getOpposite());
+        for (Route route : routes) {
+            IItemHandler target = getAdjacentItemHandler(worldPosition.relative(route.face), route.face.getOpposite());
             if (target == null) continue;
 
-            ItemStack[] filterStacksForDir = getFilterStacksForDirection(dir);
-            for (ItemStack filter : filterStacksForDir) {
+            for (int j = 0; j < FILTER_SLOTS_PER_DIRECTION; j++) {
+                ItemStack filter = filterStacks[route.dir * FILTER_SLOTS_PER_DIRECTION + j];
                 if (filter.isEmpty()) continue;
                 if (!ic2ItemEquality(stack, filter)) continue;
 
@@ -316,7 +312,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
                 ItemStack remaining = ItemHandlerHelper.insertItemStacked(target, transferStack, true);
                 // 整批全塞入-> 执行 + 返回; 否则该邻居不再尝试其它过滤(break)
                 if (remaining.isEmpty()) {
-                    apiUseEnergy(ENERGY_PER_ITEM * ItemMoves.push(itemHandler, slotIndex, target, filterSize), false);
+                    apiUseEnergy(ENERGY_PER_ITEM * ItemMoves.push(this, itemHandler, slotIndex, target, filterSize), false);
                     return true;
                 }
                 // 匹配但塞不下: 跳过该邻居的其他过滤(对应IC2的break)
@@ -330,7 +326,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         if (!inFilter) {
             IItemHandler target = getAdjacentItemHandler(worldPosition.relative(defaultOutputDirection), defaultOutputDirection.getOpposite());
             if (target != null) {
-                int amount = ItemMoves.push(itemHandler, slotIndex, target, 1);   // 对齐 IC2：一次一个，按实际塞入扣电
+                int amount = ItemMoves.push(this, itemHandler, slotIndex, target, 1);   // 对齐 IC2：一次一个，按实际塞入扣电
                 if (amount > 0) {
                     apiUseEnergy(ENERGY_PER_ITEM * amount, false);
                     return true;
@@ -339,14 +335,6 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         }
 
         return false;
-    }
-
-    private ItemStack[] getFilterStacksForDirection(int dirIndex) {
-        ItemStack[] result = new ItemStack[FILTER_SLOTS_PER_DIRECTION];
-        for (int j = 0; j < FILTER_SLOTS_PER_DIRECTION; j++) {
-            result[j] = filterStacks[dirIndex * FILTER_SLOTS_PER_DIRECTION + j];
-        }
-        return result;
     }
 
     public boolean hasAdjacentInventory(Direction dir) {

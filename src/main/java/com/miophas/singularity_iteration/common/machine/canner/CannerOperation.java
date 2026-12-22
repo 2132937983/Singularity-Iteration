@@ -111,6 +111,25 @@ record CannerOperation(int containers, int materials, ItemStack made, FluidStack
         return new CannerOperation(made.isEmpty() ? 0 : 1, recipe.getMaterialCount(), made, needed, rest, false);
     }
 
+    // ------------------------------------------------------------------ several at once
+
+    /** How many of these in a row, at most {@code max}, the slots and the tanks allow; it fits once. */
+    int repeats(int max, ItemStack container, ItemStack material, ItemStack output, FluidTank in, FluidTank out) {
+        if (refill) return 1;   // the sprayer says each time how much it takes
+        int n = max;
+        if (containers > 0) n = Math.min(n, container.getCount() / containers);
+        if (materials > 0) n = Math.min(n, material.getCount() / materials);
+        if (!made.isEmpty()) n = Math.min(n, (made.getMaxStackSize() - output.getCount()) / made.getCount());
+        if (!drained.isEmpty()) n = Math.min(n, in.getFluidAmount() / drained.getAmount());
+        if (!poured.isEmpty()) n = Math.min(n, (out.getCapacity() - out.getFluidAmount()) / poured.getAmount());
+        return Math.max(1, n);
+    }
+
+    CannerOperation times(int n) {
+        return n == 1 ? this : new CannerOperation(containers * n, materials * n, made.copyWithCount(made.getCount() * n),
+            drained.copyWithAmount(drained.getAmount() * n), poured.copyWithAmount(poured.getAmount() * n), false);
+    }
+
     // ------------------------------------------------------------------ the end of the operation
 
     /** Whether the output slot and both tanks allow it now. */

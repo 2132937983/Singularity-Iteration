@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +27,12 @@ public final class WingmanMeleeGameTests {
     private static final Vec3 OWNER = new Vec3(12.5, 1, 3.5);
 
     /** A husk (it does not burn) with {@code health}; {@code speed} 0: it stays where it is. */
+    /** Removes the mobs that earlier tests left around this one (a Wingman without room at its target goes for them). Only in a batch of its own. */
+    static void alone(GameTestHelper h) {
+        var around = new net.minecraft.world.phys.AABB(h.absolutePos(BlockPos.ZERO)).inflate(96);
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, around).forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
     static Zombie husk(GameTestHelper h, Vec3 rel, double health, boolean still) {
         Zombie z = EntityType.HUSK.create(h.getLevel());
         z.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
@@ -85,9 +92,13 @@ public final class WingmanMeleeGameTests {
         });
     }
 
-    /** A Wingman that waits its turn at one mob turns on another that hits it. */
+    /**
+     * A Wingman that waits its turn at one mob turns on another that hits it. The first mob goes for another Wingman all the
+     * time: from a mob that is on itself no other one draws it off, by design.
+     */
     @GameTest(template = "arena", timeoutTicks = 260, batch = "wingman_answer")
     public static void aWingmanAnswersItsAttacker(GameTestHelper h) {
+        alone(h);
         ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, OWNER);
         List<Zombie> mobs = new ArrayList<>(List.of(husk(h, new Vec3(12.5, 2, 13.5), 1000, true)));
         WingmanEntity[] w = new WingmanEntity[3];
@@ -99,13 +110,17 @@ public final class WingmanMeleeGameTests {
                 if (h.getTick() < 80) return;
                 for (WingmanEntity x : w) if (x.slots.waiting()) victim[0] = x;
                 if (victim[0] == null) return;
+                mobs.get(0).setTarget(victim[0] == w[0] ? w[1] : w[0]);
                 Zombie b = husk(h, new Vec3(0, 2, 0), 1000, true);
                 b.moveTo(victim[0].getX(), b.getY(), victim[0].getZ(), 0, 0);
                 b.setTarget(victim[0]);
                 victim[0].hurt(h.getLevel().damageSources().mobAttack(b), 1);
                 mobs.add(b);
                 at[0] = h.getTick();
-            } else if (victim[0].lockedTargetId() == mobs.get(1).getId()) {
+                return;
+            }
+            mobs.get(0).setTarget(victim[0] == w[0] ? w[1] : w[0]);
+            if (victim[0].lockedTargetId() == mobs.get(1).getId()) {
                 end(h, owner, mobs, w);
                 h.succeed();
             } else if (h.getTick() - at[0] > 20) {

@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.core.api.upgrade.tile.CycleDecision;
 import com.miophas.singularity_iteration.core.api.upgrade.tile.IWorkCycleUpgrade;
 import com.miophas.singularity_iteration.core.api.upgrade.tile.WorkCycleContext;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.core.runtime.EventAudience;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
@@ -20,6 +21,8 @@ import org.jetbrains.annotations.Nullable;
  * {@link MachineWorkStartEvent} can hold the start or change the length and the energy of the cycle; both are told of the end.
  */
 final class WorkCycle {
+    private static final EventAudience STARTED = new EventAudience(MachineWorkStartEvent.class);
+    private static final EventAudience COMPLETED = new EventAudience(MachineWorkCompleteEvent.class);
     private final AbstractProcessingMachineBlockEntity machine;
     /** True between the start and the end (saved only when the cycle has factors; else a reload sees the progress). */
     boolean open;
@@ -73,7 +76,7 @@ final class WorkCycle {
                 power *= decision.energyFactor();
             }
         }
-        if (NeoForge.EVENT_BUS.post(new MachineWorkStartEvent(level, machine.getBlockPos(), machine)).isCanceled()) {
+        if (STARTED.any() && NeoForge.EVENT_BUS.post(new MachineWorkStartEvent(level, machine.getBlockPos(), machine)).isCanceled()) {
             held = true;
             return false;
         }
@@ -118,10 +121,11 @@ final class WorkCycle {
             WorkCycleContext context = upgrades.isEmpty() ? null : new WorkCycleContext(level, machine.getBlockPos(),
                 recipeKnown ? recipe : machine.currentRecipeId(), baseTicks >= 0 ? baseTicks : machine.workCycleBaseTicks(),
                 baseEnergy >= 0 ? baseEnergy : Math.round(machine.getEffectiveEnergyPerTick() / (double) energy), machine);
-            for (int i = 0; i < operations; i++) {
+            boolean heard = COMPLETED.any();   // 0.1.11.437: up to 64 events a tick, and mostly nobody listens
+            for (int i = 0; i < operations && (heard || context != null); i++) {
                 for (ItemStack stack : upgrades)
                     ((IWorkCycleUpgrade) stack.getItem()).onCycleComplete(stack, context, machine::addBonusOutput);
-                NeoForge.EVENT_BUS.post(new MachineWorkCompleteEvent(level, machine.getBlockPos(), machine, ItemStack.EMPTY));
+                if (heard) NeoForge.EVENT_BUS.post(new MachineWorkCompleteEvent(level, machine.getBlockPos(), machine, ItemStack.EMPTY));
             }
         }
         close();

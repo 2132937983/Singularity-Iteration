@@ -106,7 +106,7 @@ public final class RecipeLookupCache<I extends RecipeInput, R extends Recipe<I>>
         for (int i = 0; i < size; i++) {
             ItemStack now = input.getItem(i);
             ItemStack then = key[i];
-            if (now.getCount() != then.getCount() || !ItemStack.isSameItemSameComponents(now, then)) return false;
+            if (now.getCount() != then.getCount() || !ItemMoves.same(now, then)) return false;
         }
         return true;
     }

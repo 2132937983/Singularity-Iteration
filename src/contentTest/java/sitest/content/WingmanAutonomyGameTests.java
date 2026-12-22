@@ -34,6 +34,17 @@ public final class WingmanAutonomyGameTests {
 
     private static Zombie husk(GameTestHelper h, Vec3 at) { return WingmanMeleeGameTests.husk(h, at, 1000, true); }
 
+    /** What each Wingman is doing, for a message. */
+    private static String targets(GameTestHelper h, WingmanEntity... squad) {
+        StringBuilder text = new StringBuilder();
+        for (WingmanEntity w : squad) {
+            var target = h.getLevel().getEntity(w.lockedTargetId());
+            text.append(' ').append(w.duty.role()).append(w.duty.withdrawing() ? " withdraws from " : " on ").append(target == null ? w.lockedTargetId() : target.getType().toShortString()
+                + (target.isAlive() ? "" : " (dead)") + " at " + h.relativePos(target.blockPosition()).toShortString()).append(", state ").append(w.state()).append(", ").append(w.action()).append(';');
+        }
+        return text.toString();
+    }
+
     private static WingmanIntent intent(ServerPlayer owner, WingmanEntity w) {
         for (var u : WingmanCommands.squad(owner, new WingmanCommandState()).units()) if (u.id().equals(w.getUUID())) return WingmanIntent.byId(u.intent());
         return null;
@@ -164,6 +175,7 @@ public final class WingmanAutonomyGameTests {
     /** Four Wingmen and two mobs: two on each, whichever the owner calls; with the called one alone all four are on it. */
     @GameTest(template = "arena", timeoutTicks = 260, batch = "wingman_auto_share")
     public static void theSquadSharesOutTheMobs(GameTestHelper h) {
+        WingmanMeleeGameTests.alone(h);
         ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, OWNER);
         Zombie x = husk(h, new Vec3(8.5, 2, 13.5)), y = husk(h, new Vec3(16.5, 2, 13.5));
         WingmanEntity[] w = new WingmanEntity[4];
@@ -181,9 +193,10 @@ public final class WingmanAutonomyGameTests {
             if (h.getTick() == 230) {
                 int all = 0;
                 for (WingmanEntity m : w) if (m.lockedTargetId() == x.getId()) all++;
+                String where = all < 4 ? targets(h, w) : "";
                 WingmanMeleeGameTests.end(h, owner, new ArrayList<>(List.of(x)), w);
                 h.assertTrue(even[0] > seen[0] * 0.8, "two and two in " + even[0] + " of " + seen[0] + " ticks");
-                h.assertTrue(all == 4, all + " of 4 on the last mob");
+                h.assertTrue(all == 4, all + " of 4 on the last mob:" + where);
                 h.succeed();
             }
         });

@@ -469,7 +469,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             if (target == null) {
                 continue;
             }
-            if (ItemMoves.push(itemHandler, slot, target, stack.getCount()) > 0) {
+            if (ItemMoves.push(this, itemHandler, slot, target, stack.getCount()) > 0) {
                 setChanged();
                 return;
             }
@@ -496,7 +496,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
             if (source == null) {
                 continue;
             }
-            if (ItemMoves.pull(source, itemHandler, slot, Integer.MAX_VALUE) > 0) {
+            if (ItemMoves.pull(this, source, itemHandler, slot, Integer.MAX_VALUE) > 0) {
                 setChanged();
                 return;
             }

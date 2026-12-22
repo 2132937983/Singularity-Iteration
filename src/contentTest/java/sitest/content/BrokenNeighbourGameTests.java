@@ -1,5 +1,6 @@
 package sitest.content;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
 import com.miophas.singularity_iteration.common.block.MachineItemData;
 import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_generator_elc;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Kinetic_Generator_elc;
@@ -13,7 +14,7 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcess
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.processing.FluidTransferBuffer;
-import com.miophas.singularity_iteration.core.runtime.processing.ItemTransferBuffer;
+import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -134,25 +135,20 @@ public final class BrokenNeighbourGameTests {
     public static void aTransferGoesOnAfterAnException(GameTestHelper h) {
         var provider = h.getLevel().registryAccess();
         boolean[] broken = {true};
-        var from = new ItemStackHandler(1);
-        from.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
+        var own = new StoredItems(1);
+        own.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 64));
         var to = new ItemStackHandler(1) {
             @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
                 if (!simulate && broken[0]) throw new IllegalStateException("broken on purpose (test)");
                 return super.insertItem(slot, stack, simulate);
             }
         };
-        var items = new ItemTransferBuffer(() -> { });
-        expectFailure(h, () -> items.move(from, 0, to, 0, 16));
-        h.assertFalse(items.blocked(), "the item transfer stays blocked");
+        h.setBlock(new BlockPos(1, 2, 1), Blocks.CHEST);
+        var owner = h.getBlockEntity(new BlockPos(1, 2, 1));
+        expectFailure(h, () -> ItemMoves.push(owner, own, 0, to, 16));
         broken[0] = false;
-        h.assertTrue(items.move(from, 0, to, 0, 16) == 16, "nothing moved after the failure");
-        h.assertTrue(from.getStackInSlot(0).getCount() == 32 && to.getStackInSlot(0).getCount() == 16, "counts " + from.getStackInSlot(0) + " / " + to.getStackInSlot(0));
-        var stuck = items.save(provider);
-        stuck.putString("phase", "insert");
-        stuck.put("uncertain", new ItemStack(Items.IRON_INGOT, 3).save(provider));
-        items.load(provider, stuck);
-        h.assertFalse(items.blocked(), "an item transfer saved open stays blocked");
+        h.assertTrue(ItemMoves.push(owner, own, 0, to, 16) == 16, "nothing moved after the failure");
+        h.assertTrue(own.getStackInSlot(0).getCount() == 32 && to.getStackInSlot(0).getCount() == 16, "counts " + own.getStackInSlot(0) + " / " + to.getStackInSlot(0));
 
         broken[0] = true;
         var source = new FluidTank(4000);

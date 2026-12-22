@@ -97,6 +97,11 @@ public final class WingmanCombat {
                 return;
             }
         }
+        if (WingmanRelay.hush(self, enemy, player)) {   // 0.1.11.431: the moment before the first blow
+            self.gaze.faceSmooth(enemy.getEyePosition(), 30);
+            self.setDeltaMovement(self.getDeltaMovement().scale(0.55));
+            return;
+        }
         switch (weaponKind()) {
             case RANGED -> {
                 if (self.tickCount < self.upkeep.dryUntil) self.melee.engageMelee(enemy, player);   // 0.1.11.42: an empty energy weapon: melee until it may fire again

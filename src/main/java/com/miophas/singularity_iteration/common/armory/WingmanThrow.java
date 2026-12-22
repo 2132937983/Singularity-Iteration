@@ -40,7 +40,7 @@ public final class WingmanThrow {
     static final int LONGEST = 50, KNOCKS_OVER = 3;
     /** The least speed along the ground that a wall, and a mob in the way, feel; the least fall the ground feels. */
     static final double STRIKES = 0.3, FALLS = 0.3;
-    private static final double KEEPS = 0.97;
+    private static final double KEEPS = 0.97, DRIVEN = 0.8;
     /** Blocks from the owner within which nothing is thrown their way. */
     static final double OWNER = 8;
 
@@ -75,6 +75,7 @@ public final class WingmanThrow {
             case SHOVE -> new double[]{0.62, 0.22, 0};
             case DASH -> kill ? new double[]{0.52, 0.27, 0} : null;
             case SLAM_IMPACT -> new double[]{0.2, 0.46, 0};
+            case UPPER -> new double[]{0.06, 0.62, 0};   // 0.1.11.431
             default -> null;
         };
         if (f != null && kill) for (int i = 0; i < 2; i++) f[i] *= 1.25;
@@ -112,13 +113,35 @@ public final class WingmanThrow {
     /** {@code body} goes off at {@code speed} after {@code hold} ticks; a throw it is still in ends. */
     static void launch(WingmanEntity by, LivingEntity body, Vec3 speed, int hold, int knocks) {
         FLIGHTS.removeIf(f -> f.body == body);
-        double heavy = Mth.clamp(Math.sqrt(0.6 / body.getBbWidth()), 0.4, 1) * (1 - body.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-        speed = spareOwner(by.ownerPlayer(), body, speed.scale(heavy));
+        speed = spareOwner(by.ownerPlayer(), body, speed.scale(lightness(body)));
+        body.resetFallDistance();
         Flight f = new Flight(by, body, speed, hold, knocks);
         FLIGHTS.add(f);
         if (body.isAlive()) WingmanImpact.floor(body, hold + LONGEST);
         WingmanImpact.send(by, body, WingmanImpact.THROWN, hold, speed);
         if (hold <= 0) release(f); else body.setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** How much of a throw's speed {@code body} takes: 1, less for a broad one and with knockback resistance. */
+    static double lightness(LivingEntity body) {
+        return Mth.clamp(Math.sqrt(0.6 / body.getBbWidth()), 0.4, 1) * (1 - body.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+    }
+
+    /** 0.1.11.431: where the feet of {@code body} are in {@code ticks}, if nothing is in its way. */
+    static Vec3 ahead(LivingEntity body, int ticks) {
+        Vec3 at = body.position(), v = body.getDeltaMovement();
+        double keeps = 0.91;
+        for (Flight f : FLIGHTS)
+            if (f.body == body) {
+                keeps = KEEPS;
+                if (f.hold > 0) { v = f.speed; ticks -= f.hold; }
+            }
+        if (body.onGround() && v.y <= 0) return at;
+        for (int i = 0; i < ticks; i++) {
+            at = at.add(v);
+            v = new Vec3(v.x * keeps, (v.y - 0.08) * 0.98, v.z * keeps);
+        }
+        return at;
     }
 
     /** Without the part of {@code speed} that goes to the owner, when the owner is near. */
@@ -173,8 +196,9 @@ public final class WingmanThrow {
         if (f.knocks > 0 && flat > STRIKES) knockOver(f, was);
         if (body.onGround()) {
             if (-was.y > FALLS) {
-                WingmanImpact.send(f.by, body, WingmanImpact.GROUND, 0, body.position());
-                sound(body, body.getOnPos(), 0.7F);
+                boolean driven = -was.y > DRIVEN;   // 0.1.11.431: the ground breaks under it
+                WingmanImpact.send(f.by, body, WingmanImpact.GROUND, driven ? 1 : 0, body.position());
+                sound(body, body.getOnPos(), driven ? 1.4F : 0.7F);
             }
             if (body.isAlive()) WingmanImpact.floor(body, LIES);
             return false;

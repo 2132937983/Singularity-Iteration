@@ -88,7 +88,7 @@ public final class WingmanMoves {
      * A cut: gathered at {@code wind}, creeping back further until {@code snap}, across to the target by {@code hit} (it lands
      * inside the cut, at {@code contact} of the way), through at {@code cut}, held until {@code hold}, back in guard at {@code end}.
      */
-    private static final class Cut extends Move {
+    private static class Cut extends Move {
         private final float[] gathered, drawn, landed, through, far;
         private final float wind, snap, cut, hold;
 
@@ -154,6 +154,34 @@ public final class WingmanMoves {
         pose(-24, v(-18, 16, 0), v(-162, 4, 5), v(-156, -8, -5), v(-78, 0, 6), v(26, 0, -8), -0.3F, 0.5F, 26, 0),
         pose(14, v(34, -8, 0), v(-48, -8, 0), v(-38, 14, 0), v(-66, 0, 8), v(40, 0, -10), 0.5F, -0.27F, 54, 0),
         0.72F, 4, 9.3F, 11, 11.9F, 17, 26, 5, 3, 0, 1.3F);
+
+    // 0.1.11.431
+
+    /** From low behind up past the head: it sends the target up. */
+    public static final Move UPPER = new Cut(
+        pose(18, v(24, 34, 6), v(40, 30, 10), v(-30, 20, -24), v(-62, 0, 8), v(30, 0, -8), -0.1F, -0.26F, 80, 0),
+        pose(-18, v(-20, -26, -4), v(-172, -12, 0), v(24, 0, -34), v(10, 0, 6), v(38, 0, -8), 0.3F, 0.5F, 50, 0),
+        0.62F, 2, 5.4F, 7, 8.2F, 13, 20, 4, 2, 0, 1);
+    /** The thrust: drawn back at the hip, then the whole body behind the point. */
+    public static final Move DASH = new Cut(
+        pose(24, v(10, 44, 4), v(30, 20, 6), v(-50, 20, -20), v(-60, 0, 6), v(30, 0, -6), -0.2F, 0, -24, 0),
+        pose(52, v(6, -34, 0), v(-94, -6, 0), v(44, 0, -30), v(30, 0, 4), v(56, 0, -6), 0.4F, 0, 92, 0),
+        0.8F, 2, 4.4F, 5.6F, 6.4F, 11, 17, 2, 1, 0, 1);
+    /** The kick: the knee up, then the leg straight out, the body thrown back. The blade cuts nothing. */
+    public static final Move KICK = new Cut(
+        pose(-4, v(6, 20, 0), v(-40, -20, 24), v(-40, 30, -24), v(-96, 0, 4), v(20, 0, -6), -0.15F, 0.1F, 10, 0),
+        pose(-38, v(-6, -24, 0), v(36, 0, 30), v(24, 0, -34), v(-104, 0, 0), v(44, 0, -6), 0.45F, 0.1F, 20, 0),
+        0.75F, 1.5F, 4, 5, 5.8F, 10, 15, 3, 2, 0, 1) {
+        @Override public float cutFrom() { return 0; }
+
+        @Override public float cutTo() { return 0; }
+
+        @Override public float arm(float x) { return 1; }
+
+        @Override public float blade(float x) { return 1; }
+
+        @Override public float charge(float x) { return 0; }
+    };
 
     private static final float[] CROUCH = pose(22, v(26, 0, 0), v(34, 0, 18), v(30, 0, -20), v(-70, 0, 8), v(-52, 0, -8), 0, -0.26F, 20, 0),
         RISING = pose(-6, v(-12, 0, 0), v(52, 0, 12), v(48, 0, -14), v(8, 0, 3), v(26, 0, -4), 0, 0, 60, 0),

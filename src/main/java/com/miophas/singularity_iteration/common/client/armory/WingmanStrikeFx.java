@@ -187,7 +187,7 @@ public final class WingmanStrikeFx {
         along = new Vector3f(fly).fma(-fly.dot(out), out);
         if (along.lengthSquared() < 0.01F) along.set(0, -1, 0);
         along.normalize();
-        boolean blunt = move.weight > 2 || WingmanCombat.heftOf(w.getMainHandItem()) != WingmanCombat.Heft.BLADE;
+        boolean blunt = move.weight > 2 || move == WingmanMoves.KICK || WingmanCombat.heftOf(w.getMainHandItem()) != WingmanCombat.Heft.BLADE;
         if (blunt) along.negate();   // the cracks are drawn with the blow running down
         Vec3 away = new Vec3(-out.x, 0, -out.z), side = new Vec3(away.z, 0, -away.x);
         side = side.scale(Math.signum(side.x * fly.x + side.z * fly.z));   // the way the cut goes
@@ -261,7 +261,8 @@ public final class WingmanStrikeFx {
     }
 
     /** 0.1.11.430: a thrown body strikes a wall, which cracks, or comes down: what it is made of comes off, and dust. No light: the body has none. */
-    static void bodyStrikes(Level level, Entity body, Vec3 at, boolean wall) {
+    static void bodyStrikes(Level level, Entity body, Vec3 at, boolean wall, boolean driven) {
+        if (driven) BladeShake.add(at, 0.7F, 6);
         if (!FcsClientConfig.wingmanFx()) return;
         Vec3 way = wall ? at.subtract(body.position()).multiply(1, 0, 1) : new Vec3(0, -1, 0);
         if (way.lengthSqr() < 1.0E-6) return;
@@ -272,8 +273,8 @@ public final class WingmanStrikeFx {
         if (state.getRenderShape() == RenderShape.INVISIBLE) return;
         Vec3 out = Vec3.atLowerCornerOf(hit.getDirection().getNormal()), on = hit.getLocation();
         RandomSource r = level.getRandom();
-        if (wall) {
-            List<Vec3[]> rays = rays(level, on, out, r);
+        if (wall || driven) {
+            List<Vec3[]> rays = rays(level, on, out, r, driven ? 1.7F : 1);
             if (CRACKS.size() > 12) CRACKS.remove(0);
             if (!rays.isEmpty()) CRACKS.add(new Crack(rays, List.of(), ticks, 0, false, WHITE, on, out, true));
         }
@@ -285,16 +286,18 @@ public final class WingmanStrikeFx {
             level.addParticle(block, on.x + aside.x + out.x * 0.08, on.y + aside.y + out.y * 0.08, on.z + aside.z + out.z * 0.08,
                 aside.x * 0.4 + out.x * 0.16, Math.max(0.06, aside.y * 0.3 + out.y * 0.16), aside.z * 0.4 + out.z * 0.16);
         }
-        if (!wall && hit.getDirection() == net.minecraft.core.Direction.UP)
-            WingmanRubble.settle(level, on, hit.getBlockPos(), state, size, ticks, lightShader != null && !IrisCompat.shaderPackInUse(), r);
+        boolean dusty = lightShader != null && !IrisCompat.shaderPackInUse();
+        if (driven) WingmanRubble.strike(level, on, hit.getBlockPos(), state, false, ticks, 0, new float[3], dusty, r);   // 0.1.11.431: little blocks fly
+        else if (!wall && hit.getDirection() == net.minecraft.core.Direction.UP)
+            WingmanRubble.settle(level, on, hit.getBlockPos(), state, size, ticks, dusty, r);
     }
 
     /** Cracks in a wall that faces {@code out}, as far as it goes. */
-    private static List<Vec3[]> rays(Level level, Vec3 on, Vec3 out, RandomSource r) {
+    private static List<Vec3[]> rays(Level level, Vec3 on, Vec3 out, RandomSource r, float size) {
         Vec3 u = Math.abs(out.y) > 0.5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0), v = out.cross(u);
         List<Vec3[]> rays = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
-            float turn = Mth.TWO_PI * i / 8 + r.nextFloat() * 0.5F, step = 0.17F + 0.26F * r.nextFloat();
+            float turn = Mth.TWO_PI * i / 8 + r.nextFloat() * 0.5F, step = (0.17F + 0.26F * r.nextFloat()) * size;
             List<Vec3> ray = new ArrayList<>(List.of(on));
             for (int j = 0; j < 4; j++) {
                 float a = turn + (r.nextFloat() - 0.5F) * 0.9F;

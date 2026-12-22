@@ -24,8 +24,8 @@ public final class WingmanStrikes {
         MELEE_2(2, WingmanMoves.MELEE_2, 1.0, false, 0),
         MELEE_3(3, WingmanMoves.MELEE_3, 1.25, true, 0.6),
         HEAVY(4, WingmanMoves.HEAVY, 1.0, true, 0.8),
-        KICK(5, "kick", 5, 11, 0.5, true, 1.4),
-        DASH(6, "dash_stab", 4, 10, 1.0, true, 0.5),
+        KICK(5, WingmanMoves.KICK, 0.5, true, 1.4),
+        DASH(6, WingmanMoves.DASH, 1.0, true, 0.5),
         SLAM_FALL(7, WingmanMoves.SLAM_FALL, 0, false, 0),
         SLAM_IMPACT(8, WingmanMoves.SLAM_IMPACT, 1.5, true, 1.0),
         SHOVE(9, "shove", 3, 8, 0.5, true, 1.6),
@@ -35,7 +35,9 @@ public final class WingmanStrikes {
         SLAM_RISE(12, WingmanMoves.SLAM_RISE, 0, false, 0),
         /** 0.1.11.318 (T3): low on flight time, it sags once and comes to (lowpower_slump then lowpower_wake), and a heavy blow staggers it. */
         LOW_POWER(13, "lowpower_slump", 0, 40, 0, false, 0),
-        REELED(14, "stagger", 0, 18, 0, false, 0);
+        REELED(14, "stagger", 0, 18, 0, false, 0),
+        /** 0.1.11.431: from below, it sends the target up ({@link WingmanRelay}). */
+        UPPER(15, WingmanMoves.UPPER, 1.25, true, 0.6);
 
         public final int id, impact, length;
         @Nullable public final String animation;
@@ -101,26 +103,11 @@ public final class WingmanStrikes {
      */
     public static int hitStop(Action a, boolean crit, boolean kill) {
         int base = a.move != null ? a.move.stop : switch (a) {
-            case KICK, SHOVE -> 2;
-            case DASH -> 3;
+            case SHOVE -> 2;
             default -> 0;
         };
         if (base == 0) return 0;
         return Math.min(MAX_STOP, base + (crit ? 1 : 0) + (kill ? 1 : 0));
-    }
-
-    /** The tail of an arc of light fades over this much more of a sweep after its edge is across. */
-    public static final float SWEEP_TAIL = 0.55F;
-
-    /**
-     * How far the arc of a dash stab is across ({@code since} ticks after it started): below 0 before it starts, 0..1 while the
-     * edge crosses, up to 1 + {@link #SWEEP_TAIL} while the tail fades; NaN for every other strike (one of {@link WingmanMoves}
-     * leaves light along the path of its blade, 0.1.11.428) and when it is over.
-     */
-    public static float sweep(Action a, float since) {
-        if (a != Action.DASH) return Float.NaN;
-        float k = (since - Math.max(0, a.impact - 2)) / 4;
-        return k > 1 + SWEEP_TAIL ? Float.NaN : k;
     }
 
     // ---- 0.1.11.303 (Wingman combat batch 2)

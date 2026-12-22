@@ -168,7 +168,7 @@ public final class WingmanAttackSlots {
         double angle = mine.sector * (Math.PI * 2 / SECTORS) + self.level().getGameTime() * ORBIT;
         double r = (enemy.getBbWidth() + self.getBbWidth()) / 2 + WAIT_GAP;
         double y = self.ground() ? enemy.getY() : enemy.getY() + enemy.getBbHeight() * 0.5 + 1.0;
-        Vec3 at = new Vec3(enemy.getX() + Math.cos(angle) * r, y, enemy.getZ() + Math.sin(angle) * r);
+        Vec3 at = WingmanRelay.aside(new Vec3(enemy.getX() + Math.cos(angle) * r, y, enemy.getZ() + Math.sin(angle) * r), enemy, player);
         if (self.position().distanceToSqr(at) > 0.6 * 0.6) self.helm.steer(at, WingmanHelm.COMBAT, player);
         else self.setDeltaMovement(self.getDeltaMovement().scale(0.6));
         self.gaze.faceSmooth(enemy.getEyePosition(), 20);
@@ -230,6 +230,14 @@ public final class WingmanAttackSlots {
             prune(e.getValue(), e.getKey(), now);
             if (e.getValue().members.isEmpty()) it.remove();
         }
+    }
+
+    /** 0.1.11.431: the Wingmen round {@code enemy} now. */
+    static List<WingmanEntity> ring(LivingEntity enemy) {
+        Ring ring = RINGS.get(enemy);
+        if (ring == null) return List.of();
+        prune(ring, enemy, enemy.level().getGameTime());
+        return ring.members.stream().map(m -> m.w).toList();
     }
 
     /** 0.1.11.425: for the tests: the ring's size and strikers on {@code enemy} (pruned of the Wingmen gone). */

@@ -57,6 +57,9 @@ public final class WingmanMelee {
         // 0.1.11.229 (AN1 part 2): a strike winds up, then lands on its impact tick; a dive slam falls on the target
         // 0.1.11.308 (audit C17): a wind-up begun on another target (the target changed later in a tick) is dropped
         if (strike != WingmanStrikes.Action.NONE && strikeOn != enemy) strike = WingmanStrikes.Action.NONE;
+        // 0.1.11.431: its turn in the relay goes before all else
+        WingmanRelay.Pass pass = WingmanRelay.mine(self, enemy);
+        if (pass != null) { tickPass(pass, enemy, player); return; }
         if (strike != WingmanStrikes.Action.NONE) { tickStrike(enemy, player); return; }
         if (slamPhase > 0) { tickSlam(enemy, player); return; }
         // 0.1.11.46 (M2): after a hit the Wingman stays a moment (the follow-through of the cut), then boosts away
@@ -98,14 +101,14 @@ public final class WingmanMelee {
         }
         // 0.1.11.316 (N2): not the target's middle but a stand-off point in reach on this side of it: the Wingman stopped
         // short of nothing and flew through the mob's body before it turned back
-        approach = standOff(approach, enemy);
+        approach = WingmanRelay.aside(standOff(approach, enemy), enemy, player);   // 0.1.11.431: out of the owner's line of sight
         armElectric();                                          // 0.1.10.4: switch the nanosaber on
         // 0.1.11.425: no strike slot on this mob: keep the waiting place in its ring
-        if (!self.slots.mayStrike(enemy, player)) { self.slots.hold(enemy, player); return; }
+        if (!self.slots.mayStrike(enemy, player) | WingmanRelay.running(enemy)) { self.slots.hold(enemy, player); return; }
         double d = self.distanceTo(enemy);
         // 0.1.11.229: a dive slam from above in open air, a dash stab from a few blocks off
         if (!self.ground() && slamCooldown == 0 && self.combat.attackCooldown == 0 && d < SLAM_FROM && self.footing.standsOnFloor(enemy) && !WingmanSpace.of(self).kind().confined()
-            && squadSlamReady(player)) {
+            && !WingmanRelay.opens(self, enemy) && squadSlamReady(player)) {   // 0.1.11.431: a relay first
             slamPhase = 1;
             slamTicks = 0;
             self.act(WingmanStrikes.Action.SLAM_RISE);   // 0.1.11.302: the clients ring the target
@@ -241,6 +244,11 @@ public final class WingmanMelee {
             return WingmanStrikes.Action.KICK;
         }
         if (self.tickCount - lastStrikeAt > WingmanStrikes.COMBO_GAP) comboStep = 0;
+        // 0.1.11.431: a strong mob is sent up for the next Wingman, whenever somebody can go on
+        if (WingmanRelay.opens(self, enemy)) {
+            comboStep = 0;
+            return WingmanStrikes.Action.UPPER;
+        }
         // 0.1.11.317 (T7): a reeling mob is now and then cleft at once (the combo always ran cut, cut, cleave)
         if (Math.floorMod(comboStep, 3) != 2 && WingmanImpact.staggered(enemy) && self.getRandom().nextFloat() < CLEAVE_CHANCE) {
             comboStep = 3;
@@ -248,6 +256,31 @@ public final class WingmanMelee {
         }
         return WingmanStrikes.combo(comboStep++);
     }
+
+    // ---- 0.1.11.431: a pass of the relay
+
+    /** Nothing keeps it from taking a pass. */
+    boolean free() { return strike == WingmanStrikes.Action.NONE && slamPhase == 0 && freeze == 0; }
+
+    void takePass() { hitPause = retreatTicks = 0; }
+
+    /** It flies to where the mob will be when the blow is due, and winds up on the way. */
+    private void tickPass(WingmanRelay.Pass pass, LivingEntity enemy, ServerPlayer player) {
+        int left = (int) Math.max(1, pass.at() - self.level().getGameTime());
+        Vec3 body = WingmanThrow.ahead(enemy, left), off = self.position().subtract(body).multiply(1, 0, 1);
+        off = off.lengthSqr() < 1.0E-4 ? self.helm.sideOf(enemy) : off.normalize();
+        Vec3 to = WingmanRelay.aside(body.add(off.scale((enemy.getBbWidth() + self.getBbWidth()) / 2 + 0.5)), enemy, player).add(0, pass.last() ? 0.6 : 0, 0);
+        Vec3 v = to.subtract(self.position()).scale(1.0 / left);
+        if (v.lengthSqr() > PASS_SPEED * PASS_SPEED) v = v.normalize().scale(PASS_SPEED);
+        self.setDeltaMovement(WingmanTactics.avoid(self, v));
+        if (strike != WingmanStrikes.Action.NONE) tickStrike(enemy, player);
+        else if (pass.at() - self.level().getGameTime() <= pass.action().impact) {
+            strikeOn = enemy;
+            startStrike(pass.action());
+        }
+    }
+
+    private static final double PASS_SPEED = 1.6;
 
     private void startStrike(WingmanStrikes.Action a) {
         strike = a;
@@ -269,6 +302,7 @@ public final class WingmanMelee {
         switch (a) {
             case MELEE_1, MELEE_2, MELEE_3 -> self.level().playSound(null, self.getX(), self.getY() + 1.2, self.getZ(), SoundEvents.TRIDENT_THROW.value(),
                 SoundSource.NEUTRAL, 0.3F, (1.55F + self.getRandom().nextFloat() * 0.2F) * voice());
+            case UPPER -> self.level().playSound(null, self.getX(), self.getY() + 0.6, self.getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.NEUTRAL, 0.4F, 0.95F * voice());
             case KICK, SHOVE -> self.level().playSound(null, self.getX(), self.getY() + 0.8, self.getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.NEUTRAL,
                 0.3F, 1.2F);
             case HEAVY -> self.level().playSound(null, self.getX(), self.getY() + 1.4, self.getZ(), SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.NEUTRAL,
@@ -280,13 +314,16 @@ public final class WingmanMelee {
     /** One tick of a strike: the wind-up holds the Wingman on the enemy (a dash keeps its speed); the blow lands on its impact tick. */
     private void tickStrike(LivingEntity enemy, ServerPlayer player) {
         WingmanStrikes.Action a = strike;
-        if (a != WingmanStrikes.Action.DASH) self.setDeltaMovement(follow(enemy));
+        WingmanRelay.Pass pass = WingmanRelay.mine(self, enemy);   // 0.1.11.431
+        boolean relay = pass != null;
+        if (a != WingmanStrikes.Action.DASH && !relay) self.setDeltaMovement(follow(enemy));
         if (++strikeTicks < a.impact) return;
+        if (relay) enemy.invulnerableTime = 0;   // a shot in between does not break it
         strike = WingmanStrikes.Action.NONE;
         boolean reach = self.isWithinMeleeAttackRange(enemy) || self.distanceTo(enemy) < (a == WingmanStrikes.Action.DASH ? 3.6 : 3.0);
         self.swing(InteractionHand.MAIN_HAND);
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
-        boolean hit = reach && land(enemy, a.damage);
+        boolean hit = reach && land(enemy, relay && pass.last() ? a.damage * WingmanRelay.LAST : a.damage);
         blowSound(enemy, hit, a.move == null);
         Vec3 from = a == WingmanStrikes.Action.SHOVE && shoveFrom != null ? shoveFrom : self.position();
         boolean thrown = hit && impact(enemy, a, crit, from);   // 0.1.11.430
@@ -294,6 +331,7 @@ public final class WingmanMelee {
             Vec3 away = enemy.position().subtract(from);
             enemy.knockback(a.knockback, -away.x, -away.z);
         }
+        if (!hit) WingmanRelay.missed(self, enemy);
         // a creeper is thrown away from the owner
         if (hit && !thrown && enemy instanceof Creeper) {
             Vec3 away = enemy.position().subtract(player.position());
@@ -452,7 +490,7 @@ public final class WingmanMelee {
         int stagger = WingmanStrikes.stagger(a);                       // 0.1.11.303 (A3)
         boolean ready = WingmanThrow.ready(enemy);                     // the stagger would end it
         if (stagger > 0 && enemy.isAlive()) WingmanImpact.stagger(self, enemy, stagger);
-        return ready && WingmanThrow.strike(self, enemy, a, from, stop);
+        return WingmanRelay.blow(self, enemy, a, stop) || ready && WingmanThrow.strike(self, enemy, a, from, stop);
     }
 
     /** Ticks a melee Wingman stays at its target after a hit before it boosts away (0.1.11.46; 0.1.11.428: 2, it was 3; the longer strike and hit-stop take that time). */

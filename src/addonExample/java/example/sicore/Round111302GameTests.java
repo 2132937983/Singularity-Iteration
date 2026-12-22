@@ -50,18 +50,6 @@ public final class Round111302GameTests {
         h.succeed();
     }
 
-    /** The arc of a dash stab is under way when its blow lands; no other strike draws one (0.1.11.428: the blade leaves its own light). */
-    @GameTest(template = "empty", batch = "round111302_feel", timeoutTicks = 5)
-    public static void slashArcMeetsTheBlow(GameTestHelper h) {
-        float at = (Float) Round33GameTests.call(strikes(), "sweep", action("DASH"), (float) impact("DASH"));
-        h.assertTrue(at > 0.3F && at < 0.6F, "the dash is " + at + " across when it lands");
-        h.assertTrue((Float) Round33GameTests.call(strikes(), "sweep", action("DASH"), 0F) <= 0F, "it starts before the wind-up");
-        h.assertTrue(Float.isNaN((Float) Round33GameTests.call(strikes(), "sweep", action("DASH"), 20F)), "the arc is over");
-        for (String name : new String[]{"MELEE_1", "MELEE_2", "MELEE_3", "HEAVY", "KICK"})
-            h.assertTrue(Float.isNaN((Float) Round33GameTests.call(strikes(), "sweep", action(name), (float) impact(name))), name + " draws an arc");
-        h.succeed();
-    }
-
     /** A mob killed by a Wingman's blow counts as its kill. */
     @GameTest(template = "empty", batch = "round111302_kill", timeoutTicks = 20)
     public static void wingmanCountsItsKills(GameTestHelper h) {

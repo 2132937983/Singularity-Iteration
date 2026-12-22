@@ -100,7 +100,7 @@ public final class Round111229GameTests {
         h.assertTrue("cover_crouch".equals(act("RANGED", false, 1, 8, 30, "NONE", 99, 99, 2, true)), "no crouch in cover between shots");
         h.assertTrue("peek_right".equals(act("RANGED", false, 1, 25, 30, "NONE", 99, 99, 2, true)), "no lean out before a shot from cover");
         h.assertTrue("peek_left".equals(act("RANGED", false, 1, 1, 30, "NONE", 99, 99, 1, true)), "no lean out to the left right after a shot");
-        h.assertTrue("kick".equals(act("HELD", false, 1, 99, 20, "KICK", 3, 99, 0, false)), "the kick is not played");
+        h.assertTrue("shove".equals(act("HELD", false, 1, 99, 20, "SHOVE", 3, 99, 0, false)), "the shove is not played");   // 0.1.11.431: the kick has a motion of its own
         h.assertTrue(act("HELD", false, 1, 99, 20, "MELEE_2", 3, 99, 0, false) == null, "a cut of WingmanMoves plays a keyframe animation too");
         h.assertTrue(act("HELD", false, 1, 99, 20, "KICK", 30, 99, 0, false) == null, "a kick plays on after its length");
         h.assertTrue("glare".equals(act("HELD", false, 1, 99, 20, "NONE", 99, 2, 0, false)), "no glare at a new lock");

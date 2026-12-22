@@ -6,7 +6,6 @@ import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
-import com.miophas.singularity_iteration.common.armory.WingmanStrikes;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -413,24 +412,10 @@ public final class WingmanFx {
             .rotate(new org.joml.Quaternionf().rotationTo(0, 1, 0, (float) d.x, (float) d.y, (float) d.z));
     }
 
-    /**
-     * 0.1.11.302 (Wingman combat batch 1): how far a slash is across. A dash stab runs on its timeline
-     * ({@link WingmanStrikes#sweep}): the arc starts two ticks before the blow and is half across when it lands; it holds in a
-     * hit-stop. A SlashBlade follows the swing; the other strikes draw no arc (0.1.11.428: {@link WingmanStrikeFx}).
-     */
+    /** How far a slash of a SlashBlade is across; the other strikes draw no arc (0.1.11.428: {@link WingmanStrikeFx}). */
     static float swingOf(WingmanEntity w, float partial) {
-        WingmanStrikes.Action a = w.action();
-        float since = w.anim.sinceAction(partial);
-        if (since < a.length && a != WingmanStrikes.Action.NONE) {
-            float k = WingmanStrikes.sweep(a, since);
-            return Float.isNaN(k) ? 0 : k;
-        }
+        if (w.anim.sinceAction(partial) < w.action().length) return 0;
         return SlashBladeCombat.isBlade(w.getMainHandItem()) ? w.getAttackAnim(partial) : 0;
-    }
-
-    /** The arc of the slash now: a dash stab's cut from the left, or the swing count for a SlashBlade. */
-    private static int arcOf(WingmanEntity w) {
-        return w.action() == WingmanStrikes.Action.DASH ? 0 : WingmanRenderer.Model.comboOf(w);
     }
 
     /** Weapon-specific {outerR, outerG, outerB, coreR, coreG, coreB} slash palette. */
@@ -458,7 +443,7 @@ public final class WingmanFx {
         Vec3 centre = pos.add(0, 1.15, 0);
         Matrix4f id = new Matrix4f();
         float[] pal = slashPalette(w);
-        int combo = arcOf(w);
+        int combo = WingmanRenderer.Model.comboOf(w);
         boolean reverse = combo == 1;
         boolean cleave = combo == 2;
         double outerR = cleave ? 1.85 : 1.72;
@@ -548,7 +533,7 @@ public final class WingmanFx {
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3 centre = pos.add(0, 1.15, 0);
         float[] pal = slashPalette(w);
-        int combo = arcOf(w);
+        int combo = WingmanRenderer.Model.comboOf(w);
         boolean reverse = combo == 1;
         int seg = 18;
         float head = swing;                                   // 0..1 across the arc

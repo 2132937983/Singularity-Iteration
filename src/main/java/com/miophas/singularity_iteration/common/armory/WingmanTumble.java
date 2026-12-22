@@ -22,6 +22,7 @@ public final class WingmanTumble {
     private final boolean tall;
     private int hold, age, landed = -1;
     private Quaternionf lying;
+    private boolean turned;
 
     /** {@code tall}: it stands on legs and lies down flat; a low broad body (a spider) ends on its feet or its back. */
     public WingmanTumble(Vec3 speed, int hold, boolean tall) {
@@ -32,7 +33,16 @@ public final class WingmanTumble {
         this.spin = (float) Math.min(0.42, 0.1 + 0.36 * flat);
     }
 
-    public boolean holding() { return hold > 0; }
+    /** 0.1.11.431: hit again in the air, it goes on from where it was turned. */
+    public WingmanTumble from(WingmanTumble last) {
+        turn.set(last.turn);
+        wasTurn.set(last.turn);
+        turned = last.age > 0 || last.turned;
+        return this;
+    }
+
+    /** False while it still stands upright, in the hit-stop. */
+    public boolean seen() { return hold <= 0 || turned; }
 
     public boolean landed() { return landed >= 0; }
 

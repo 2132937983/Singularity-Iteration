@@ -69,7 +69,7 @@ public final class WingmanImpactFx {
     /** 0.1.11.430: the thrown bodies, and the death time of a dead one while it is drawn (its own fall onto its side is left out). */
     private static final Int2ObjectOpenHashMap<WingmanTumble> TUMBLES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** A thrown body's blow on a wall or the ground, shown when the drawn body, which lags {@link #BEHIND} ticks, is there. */
-    private record Crash(int body, Vec3 at, boolean wall, int when) { }
+    private record Crash(int body, Vec3 at, boolean wall, boolean driven, int when) { }
 
     private static final int BEHIND = 4;
     private static final List<Crash> CRASHES = ClientState.perLevel(new ArrayList<>());
@@ -145,11 +145,14 @@ public final class WingmanImpactFx {
         // 0.1.11.430: a thrown body tumbles; it strikes a wall or the ground
         if (p.kind() == WingmanImpact.THROWN) {
             if (p.victim() >= 0 && mc.level.getEntity(p.victim()) instanceof LivingEntity body)
-                TUMBLES.put(p.victim(), new WingmanTumble(p.at(), p.stop(), body.getBbHeight() > body.getBbWidth() * 1.2F));
+{
+                WingmanTumble t = new WingmanTumble(p.at(), p.stop(), body.getBbHeight() > body.getBbWidth() * 1.2F), last = TUMBLES.get(p.victim());
+                TUMBLES.put(p.victim(), last == null ? t : t.from(last));
+            }
             return;
         }
         if (p.kind() == WingmanImpact.WALL || p.kind() == WingmanImpact.GROUND) {
-            if (p.victim() >= 0) CRASHES.add(new Crash(p.victim(), p.at(), p.kind() == WingmanImpact.WALL, ticks + BEHIND));
+            if (p.victim() >= 0) CRASHES.add(new Crash(p.victim(), p.at(), p.kind() == WingmanImpact.WALL, p.stop() > 0, ticks + BEHIND));
             return;
         }
         if (mine(p.wingman())) heat(p.kind());   // 0.1.11.318 (T6)
@@ -248,7 +251,7 @@ public final class WingmanImpactFx {
         CRASHES.removeIf(c -> {
             if (ticks < c.when()) return false;
             Entity body = mc.level.getEntity(c.body());
-            if (body != null) WingmanStrikeFx.bodyStrikes(mc.level, body, c.at(), c.wall());
+            if (body != null) WingmanStrikeFx.bodyStrikes(mc.level, body, c.at(), c.wall(), c.driven());
             return true;
         });
         TUMBLES.int2ObjectEntrySet().removeIf(en -> !(mc.level.getEntity(en.getIntKey()) instanceof LivingEntity body) || body.isPassenger()
@@ -273,7 +276,7 @@ public final class WingmanImpactFx {
         Vec3 o = shake(event.getEntity().getId(), event.getPartialTick());
         if (o != null) event.getPoseStack().translate(o.x, o.y, o.z);
         WingmanTumble t = TUMBLES.get(event.getEntity().getId());
-        if (t != null && !t.holding()) { tumble(event, t, false); return; }
+        if (t != null && t.seen()) { tumble(event, t, false); return; }
         Quaternionf back = WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
         if (back != null) event.getPoseStack().mulPose(back);
     }
@@ -281,8 +284,8 @@ public final class WingmanImpactFx {
     @SubscribeEvent
     static void onRenderPost(RenderLivingEvent.Post<?, ?> event) {
         WingmanTumble t = TUMBLES.get(event.getEntity().getId());
-        Quaternionf back = t != null && !t.holding() ? null : WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
-        if (t != null && !t.holding()) tumble(event, t, true);
+        Quaternionf back = t != null && t.seen() ? null : WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
+        if (t != null && t.seen()) tumble(event, t, true);
         if (back != null) event.getPoseStack().mulPose(back.conjugate());
         Vec3 o = shake(event.getEntity().getId(), event.getPartialTick());
         if (o != null) event.getPoseStack().translate(-o.x, -o.y, -o.z);

@@ -4448,6 +4448,53 @@ public final class CaptureDirector {
     }
 
     /**
+     * Scene "wingman_pass" (-Dsi.capture.scene=wingman_pass), 0.1.11.431: three Wingmen, left to themselves, against one strong
+     * mob: the moment before, the launch, the catch and the blow into the ground.
+     */
+    private static void sceneWingmanPass() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        BlockPos armoryAt = new BlockPos(-10, -60, -10);
+        server(60, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            look(sp, 8.5, -60, -1.5, 0, 0);
+            sp.getAbilities().invulnerable = true;
+            sp.onUpdateAbilities();
+            place(level, armoryAt, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS), new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD)};
+                for (int i = 0; i < 3; i++)
+                    for (int c = 0; c < 5; c++) armory.getItemHandler().insertItem(mio_icif_armory.slotOf(i, ArmoryPiece.COLUMNS[c]), suit[c].copy(), false);
+                for (int i = 0; i < 3; i++) WingmanService.deploy(sp, armory, i, WingmanMode.AUTO);
+            }
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
+        server(2, sp -> {
+            var z = (Husk) mob(sp.serverLevel(), EntityType.HUSK, 8.5, -60, 9.5, false, sp);
+            z.setBaby(false);
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(99);
+            z.setHealth(99);
+            lightTrailCamera(sp, 0.5, -57.4, 9.5, 8.5, -58.6, 9.5);
+        });
+        client(1, CaptureDirector::attachCaptureCamera);
+        film("wingman_pass/side", 700, sp -> { });
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "wingman_pass".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneWingmanPass();
+        }
+    }
+
+    /**
      * Scene "wingman_roles" (-Dsi.capture.scene=wingman_roles), 0.1.11.305 (Wingman combat A2): the squad of the relay scene
      * (two swords, an axe, a bow) with the HUD on, and a skeleton: the squad card shows the roles (the axe stays by the owner as
      * the guard, the first sword leads, the second flanks, the bow suppresses the skeleton first).

@@ -151,5 +151,83 @@ public final class WingmanThrowGameTests {
         h.succeed();
     }
 
+    private static Object relay(String name, Class<?>[] types, Object... args) {
+        try {
+            var m = Class.forName("com.miophas.singularity_iteration.common.armory.WingmanRelay").getDeclaredMethod(name, types);
+            m.setAccessible(true);
+            return m.invoke(null, args);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(name, e);
+        }
+    }
+
+    /** 0.1.11.431: three Wingmen on a strong mob: one sends it up, another catches it in the air, the next drives it down, each a blow that lands. */
+    @GameTest(template = "arena", timeoutTicks = 420, batch = "wingman_relay_1")
+    public static void threeHandAStrongMobOn(GameTestHelper h) {
+        ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, new Vec3(12.5, 1, 3.5));
+        Zombie z = husk(h, new Vec3(12.5, 2, 13.5));
+        z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(99);
+        WingmanEntity[] w = new WingmanEntity[3];
+        for (int i = 0; i < 3; i++) w[i] = WingmanAttackSlotGameTests.deploy(h, owner, new Vec3(8.5 + i * 3, 4, 4.5));
+        float[] health = {99};
+        int[] last = {0, 0, 0}, blow = {-1};   // the step of the relay, the best relay, the tick of its last blow
+        double[] top = {0};
+        WingmanEntity[] by = {null};
+        StringBuilder log = new StringBuilder();
+        h.onEachTick(() -> {
+            if (h.getTick() == 1) z.setHealth(99);
+            top[0] = Math.max(top[0], z.getY());
+            if (z.getHealth() < health[0] - 0.01F && z.getLastHurtByMob() instanceof WingmanEntity x) {
+                Action a = x.action();
+                boolean up = !z.onGround();
+                log.append(' ').append(h.getTick()).append(a).append(up ? "^" : "");
+                if (a == Action.UPPER) last[0] = 1;
+                else if (last[0] == 1 && a == Action.DASH && up && x != by[0]) last[0] = 2;
+                else if (last[0] == 2 && a == Action.MELEE_3 && up && x != by[0]) last[0] = 3;
+                else last[0] = 0;
+                last[1] = Math.max(last[1], last[0]);
+                by[0] = x;
+            }
+            health[0] = z.getHealth();
+            if (last[1] < 3 && h.getTick() < 400 && z.isAlive()) return;
+            WingmanMeleeGameTests.end(h, owner, List.of(z), w);
+            h.assertTrue(last[1] == 3 && top[0] - h.absoluteVec(Vec3.ZERO).y > 2, "no whole relay (" + last[1] + "), up to " + (top[0] - h.absoluteVec(Vec3.ZERO).y) + ":" + log);
+            h.succeed();
+        });
+    }
+
+    /** 0.1.11.431: nobody sends a mob up alone, and a weak one is not juggled. */
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "wingman_relay_2")
+    public static void oneAloneDoesNotLaunch(GameTestHelper h) {
+        ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, new Vec3(12.5, 1, 3.5));
+        WingmanEntity w = WingmanAttackSlotGameTests.deploy(h, owner, new Vec3(12.5, 4, 4.5));
+        Zombie z = husk(h, new Vec3(12.5, 2, 11.5));
+        h.onEachTick(() -> {
+            h.assertTrue(w.action() != Action.UPPER, "it launches with nobody to go on");
+            if (h.getTick() < 180) return;
+            h.assertTrue(z.getHealth() < 60, "it did not fight");
+            WingmanMeleeGameTests.end(h, owner, List.of(z), w);
+            h.succeed();
+        });
+    }
+
+    /** 0.1.11.431: a place by a mob is moved round it out of the owner's line of sight, and only then. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_throw_3")
+    public static void thePlacesLeaveTheOwnersViewFree(GameTestHelper h) {
+        ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, new Vec3(12.5, 1, 4.5));
+        Zombie z = husk(h, new Vec3(12.5, 2, 12.5));
+        Vec3 to = owner.position().subtract(z.position()).multiply(1, 0, 1).normalize();
+        for (int i = 0; i < 32; i++) {
+            Vec3 way = new Vec3(Math.cos(i * Math.PI / 16), 0, Math.sin(i * Math.PI / 16)), at = z.position().add(way.scale(2)).add(0, 1, 0);
+            Vec3 out = (Vec3) relay("aside", new Class<?>[]{Vec3.class, LivingEntity.class, ServerPlayer.class}, at, z, owner);
+            Vec3 now = out.subtract(z.position()).multiply(1, 0, 1);
+            h.assertTrue(Math.abs(now.length() - 2) < 1.0E-6 && now.normalize().dot(to) < 0.83, "in the owner's view: " + way + " -> " + now);
+            h.assertTrue(way.dot(to) > 0.82 || out.equals(at), "moved for nothing: " + way + " -> " + now);
+        }
+        z.discard();
+        h.getLevel().getServer().getPlayerList().remove(owner);
+        h.succeed();
+    }
+
     private static Vector3f up(WingmanTumble t) { return t.turn.transform(new Vector3f(0, 1, 0)); }
 }

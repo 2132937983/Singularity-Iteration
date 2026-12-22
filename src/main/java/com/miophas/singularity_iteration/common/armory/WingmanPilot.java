@@ -48,8 +48,8 @@ public final class WingmanPilot {
 
     /** Piloted Wingman entity id by owner. */
     private static final EntityState<Integer> PILOTS = EntityState.kept();
-    /** Modes of the other Wingmen while they escort the body: Wingman UUID -> {mode ordinal, individual}. */
-    private static final Map<UUID, int[]> SAVED = ServerState.map();
+    /** Modes of the other Wingmen while they escort the body: by Wingman UUID. */
+    private static final Map<UUID, WingmanMode> SAVED = ServerState.map();
 
     /** Client -> server: the pilot's controls of one tick. */
     public record Input(float forward, float strafe, float vertical, boolean sprint, float yaw, float pitch, boolean attack, boolean use)
@@ -103,8 +103,8 @@ public final class WingmanPilot {
         w.special.setPilot(player.getUUID());
         for (WingmanEntity other : WingmanService.of(player)) {
             if (other == w || other.state() != WingmanEntity.ACTIVE) continue;
-            SAVED.put(other.getUUID(), new int[]{other.mode().ordinal(), other.duty.individual() ? 1 : 0});
-            other.setMode(WingmanMode.ESCORT, true);   // guard the body
+            SAVED.put(other.getUUID(), other.mode());
+            other.setMode(WingmanMode.CLOSE);   // guard the body
         }
         send(player, w.getId());
         return null;
@@ -116,8 +116,8 @@ public final class WingmanPilot {
         if (id == null) return;
         if (player.serverLevel().getEntity(id) instanceof WingmanEntity w) w.special.setPilot(null);
         for (WingmanEntity other : WingmanService.of(player)) {
-            int[] saved = SAVED.remove(other.getUUID());
-            if (saved != null && other.state() == WingmanEntity.ACTIVE) other.setMode(WingmanMode.byId(saved[0]), saved[1] != 0);
+            WingmanMode saved = SAVED.remove(other.getUUID());
+            if (saved != null && other.state() == WingmanEntity.ACTIVE) other.setMode(saved);
         }
         send(player, -1);
         if (why != null) player.displayClientMessage(why, true);

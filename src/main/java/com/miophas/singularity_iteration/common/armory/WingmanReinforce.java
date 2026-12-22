@@ -67,12 +67,11 @@ public final class WingmanReinforce {
         if (!anyOn) return false;
         if (WingmanService.count(owner) >= WingmanConfig.maxPerPlayer()) return fail(owner, Component.translatable("message.mio_icif.wingman.fill_failed.full"));
         WingmanCommandState st = owner.getData(SuitRegistry.WINGMAN_COMMAND);
-        WingmanMode mode = st.squadMode >= 0 ? WingmanMode.byId(st.squadMode) : WingmanMode.OFFENSIVE;
         Component why = null;
         for (int set = 0; set < mio_icif_armory.SETS; set++) {
             if (!armory.reinforce(set) || armory.deployed(set) || !WingmanCommands.hasArmor(armory, set)) continue;
             int before = WingmanService.count(owner);
-            Component said = WingmanService.deploy(owner, armory, set, mode);
+            Component said = WingmanService.deploy(owner, armory, set, WingmanMode.AUTO);
             if (WingmanService.count(owner) <= before) { if (why == null) why = said; continue; }
             for (WingmanEntity w : WingmanService.of(owner))
                 if (w.set() == set && armoryPos.equals(w.armory())) { WingmanCallouts.say(w, WingmanCallouts.Kind.REINFORCE); break; }

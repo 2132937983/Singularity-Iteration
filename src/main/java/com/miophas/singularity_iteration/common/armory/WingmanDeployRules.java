@@ -98,10 +98,9 @@ public final class WingmanDeployRules {
 
     /** Tactical mode accent RGB {r, g, b} 0..1 for the arrival gate, orbital air-brake shockwave, and boot scan. */
     public static float[] modeAccentColor(WingmanMode mode) {
-        return switch (mode == null ? WingmanMode.ESCORT : mode) {
-            case OFFENSIVE -> new float[]{1.0F, 0.24F, 0.22F};
-            case DISPERSAL -> new float[]{1.0F, 0.72F, 0.18F};
-            case ESCORT -> new float[]{0.22F, 0.90F, 1.0F};
+        return switch (mode == null ? WingmanMode.CLOSE : mode) {
+            case AUTO -> new float[]{1.0F, 0.24F, 0.22F};
+            case CLOSE -> new float[]{0.22F, 0.90F, 1.0F};
         };
     }
 

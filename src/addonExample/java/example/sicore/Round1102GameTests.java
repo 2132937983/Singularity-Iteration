@@ -25,7 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * GameTests of 0.1.10.2 (quantum phase Q3, quantum command): the order of a Wingman and its save
- * data (older saves load without an order), the individual mode against the squad mode, the
+ * data (older saves load without an order), being called back, the
  * command link rule (entanglement relay), the move / focus / form-up orders, the public command
  * event, the quantum recall, the roster of unloaded Wingmen and the holomap Mk.II.
  * The SI common classes are reached by reflection (the addon module may only use the core API).
@@ -53,7 +53,7 @@ public final class Round1102GameTests {
             java.util.Arrays.fill(items, ItemStack.EMPTY);
             GlobalPos armory = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(0, 1, 0)));
             Entity w = (Entity) Round33GameTests.call(Round33GameTests.common(ENTITY), "create", h.getLevel(), owner, armory, 0,
-                constant("armory.WingmanMode", "OFFENSIVE"), items, h.absoluteVec(rel));
+                constant("armory.WingmanMode", "AUTO"), items, h.absoluteVec(rel));
             h.getLevel().addFreshEntity(w);
             return w;
         } catch (ReflectiveOperationException e) {
@@ -90,42 +90,29 @@ public final class Round1102GameTests {
         return ((Enum<?>) Round33GameTests.call(w, "mode")).name();
     }
 
-    /** An order and the individual mode survive a save; a 0.1.10.1 save (no keys) loads without an order. */
+    /** An order and being called back survive a save; a 0.1.10.1 save (no keys) loads without an order. */
     @GameTest(template = "empty", batch = "round1102_orders", timeoutTicks = 20)
     public static void orderSurvivesSave(GameTestHelper h) {
         ServerPlayer owner = Round33GameTests.survivalPlayer(h);
         Entity w = wingman(h, owner, new Vec3(1.5, 4, 1.5));
         Vec3 point = h.absoluteVec(new Vec3(5.5, 2, 5.5));
         Round33GameTests.call(w, "order", constant("armory.WingmanOrder", "HOLD"), point, null);
-        Round33GameTests.call(w, "setMode", constant("armory.WingmanMode", "ESCORT"), true);
+        Round33GameTests.call(w, "setMode", constant("armory.WingmanMode", "CLOSE"));
         CompoundTag tag = w.saveWithoutId(new CompoundTag());
         var type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "wingman"));
         Entity copy = type.create(h.getLevel());
         copy.load(tag);
         h.assertTrue("HOLD".equals(order(copy)) && point.equals(Round33GameTests.call(copy, "orderPos")), "order lost: " + order(copy));
-        h.assertTrue((Boolean) Round33GameTests.call(copy, "individual") && "ESCORT".equals(mode(copy)), "individual mode lost");
+        h.assertTrue("CLOSE".equals(mode(copy)), "called back lost");
         CompoundTag old = tag.copy();
         old.remove("Order");
         old.remove("OrderX");
-        old.remove("Individual");
+        old.remove("Close");
+        old.putByte("Mode", (byte) 2);   // the escort mode of 0.1.11.426 and before
         Entity legacy = type.create(h.getLevel());
         legacy.load(old);
-        h.assertTrue("NONE".equals(order(legacy)) && !(Boolean) Round33GameTests.call(legacy, "individual"), "an old save got an order");
+        h.assertTrue("NONE".equals(order(legacy)) && "AUTO".equals(mode(legacy)), "an old save got an order or a mode: " + mode(legacy));
         w.discard();
-        Round33GameTests.remove(owner);
-        h.succeed();
-    }
-
-    /** The squad mode changes every Wingman except one with an individual mode. */
-    @GameTest(template = "empty", batch = "round1102_orders", timeoutTicks = 20)
-    public static void individualModeKeepsItsMode(GameTestHelper h) {
-        ServerPlayer owner = Round33GameTests.survivalPlayer(h);
-        Entity a = wingman(h, owner, new Vec3(1.5, 4, 1.5)), b = wingman(h, owner, new Vec3(3.5, 4, 1.5));
-        Round33GameTests.call(a, "setMode", constant("armory.WingmanMode", "ESCORT"), true);
-        Round33GameTests.call(Round33GameTests.common(SERVICE), "setMode", owner, constant("armory.WingmanMode", "DISPERSAL"));
-        h.assertTrue("ESCORT".equals(mode(a)) && "DISPERSAL".equals(mode(b)), "modes " + mode(a) + " / " + mode(b));
-        a.discard();
-        b.discard();
         Round33GameTests.remove(owner);
         h.succeed();
     }

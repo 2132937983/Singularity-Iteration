@@ -76,7 +76,7 @@ public final class WingmanLinkage {
         double bestD = SHOVE_REACH * SHOVE_REACH;
         for (WingmanEntity w : WingmanService.of(owner)) {
             if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE || w.special.pilot() != null || w.duty.holdFire()) continue;
-            if (w.duty.role() != WingmanRole.GUARD && w.mode() != WingmanMode.ESCORT) continue;
+            if (w.duty.role() != WingmanRole.GUARD && w.mode() != WingmanMode.CLOSE) continue;
             if (!SHOVED.ready(w, now)) continue;
             double d = w.distanceToSqr(attacker);
             if (d < bestD) { bestD = d; best = w; }

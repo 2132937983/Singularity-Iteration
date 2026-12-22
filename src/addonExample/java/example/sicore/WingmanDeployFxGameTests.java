@@ -53,14 +53,12 @@ public final class WingmanDeployFxGameTests {
         h.assertTrue(f(call("hatchOpen", 8F)) == 1F && f(call("hatchOpen", 40F)) == 0F, "hatch open/shut curve");
         h.assertTrue(f(call("scanProgress", 7F)) == 0.5F && f(call("scanProgress", 20F)) < 0F, "body scan progress");
 
-        // Distinct mode palettes: OFFENSIVE crimson, DISPERSAL amber, ESCORT cyan
+        // Distinct mode palettes: AUTO crimson, CLOSE cyan
         Object[] modes = MODE.getEnumConstants();
         float[] off = (float[]) call("modeAccentColor", modes[0]);
-        float[] disp = (float[]) call("modeAccentColor", modes[1]);
-        float[] esc = (float[]) call("modeAccentColor", modes[2]);
-        h.assertTrue(off[0] > 0.9F && off[2] < 0.3F, "OFFENSIVE crimson");
-        h.assertTrue(disp[0] > 0.9F && disp[1] > 0.6F && disp[2] < 0.3F, "DISPERSAL amber");
-        h.assertTrue(esc[2] > 0.9F && esc[1] > 0.8F && esc[0] < 0.3F, "ESCORT cyan");
+        float[] esc = (float[]) call("modeAccentColor", modes[1]);
+        h.assertTrue(off[0] > 0.9F && off[2] < 0.3F, "AUTO crimson");
+        h.assertTrue(esc[2] > 0.9F && esc[1] > 0.8F && esc[0] < 0.3F, "CLOSE cyan");
         h.succeed();
     }
 }

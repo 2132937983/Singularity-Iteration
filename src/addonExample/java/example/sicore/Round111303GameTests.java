@@ -55,7 +55,7 @@ public final class Round111303GameTests {
         }
         h.runAfterDelay(2, () -> {
             owner.setLastHurtMob(called);
-            for (Mob m : w) Round33GameTests.call(m, "tickOffensive", owner);
+            for (Mob m : w) Round33GameTests.call(m, "tickAuto", h.getLevel(), owner);
             int onCalled = 0;
             for (Mob m : w) if (field(m, "target") == called) onCalled++;
             h.assertTrue(onCalled == 2, "blades on the called zombie: " + onCalled);

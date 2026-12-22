@@ -11,11 +11,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig;
@@ -29,16 +27,12 @@ public final class WingmanDuty {
     WingmanDuty(WingmanEntity self) { this.self = self; }
 
     int deflectCooldown;
-    // 0.1.10.2 quantum command (saved): an individual mode survives a squad mode change; an order
-    // anchors the Wingman at a point instead of the owner (see WingmanOrder)
-    boolean individual;
+    // 0.1.10.2 quantum command (saved): an order anchors the Wingman at a point instead of the owner (see WingmanOrder)
     WingmanOrder order = WingmanOrder.NONE;
     @Nullable Vec3 orderPos;
     // not saved: the focus target and the age of the order
     private int orderTarget = -1, orderAge;
 
-    /** 0.1.10.2: true when the Wingman keeps its own mode when the squad mode changes. */
-    public boolean individual() { return individual; }
     /** 0.1.10.2: the current order ({@link WingmanOrder#NONE} without one). */
     public WingmanOrder order() { return order; }
     /** 0.1.10.2: the point of an anchored order, else null. */
@@ -114,25 +108,31 @@ public final class WingmanDuty {
         return true;
     }
 
-    // ---- modes
-    void tickOffensive(ServerPlayer player) {
-        // 0.1.11.305 (A2): the guard of the squad stays by the owner as an escort does; 0.1.11.426: while nothing goes for the
-        // owner, an automatic guard fights too, near the owner (it only looked on)
+    // ---- its own judgment (0.1.11.427)
+    //
+    // One behaviour in place of the modes offensive, dispersal and escort: the owner no longer picks what the Wingman can see for
+    // itself. In this order: stop what flies at the owner; break off when badly hurt (tickWithdraw, an activity of its own);
+    // fight, the threats to the owner first and pulling the crowd off an owner who is swarmed; else follow.
+
+    void tickAuto(ServerLevel world, ServerPlayer player) {
+        // 0.1.11.305 (A2): the guard of the squad stays by the owner; 0.1.11.426: while nothing goes for the owner, an automatic
+        // guard fights too, near the owner (it only looked on)
         boolean guard = role == WingmanRole.GUARD;
-        if (guard && (lockedRole() != null || ownerThreatened(player)) && self.level() instanceof ServerLevel world) { tickEscort(world, player); return; }
-        double leash = guard ? GUARD_LEASH : WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
+        if (guard && (lockedRole() != null || ownerThreatened(player))) { tickClose(world, player); return; }
+        // anyone in reach stops a projectile (before, only an escort or the guard did: a squad of three let them all through);
+        // one with nothing else to do flies at it
+        if (intercept(world, player, self.target == null)) return;
         if (holdFire) { self.target = null; self.footing.idle(self.formation.place(player), player, false); return; }   // 0.1.11.310 (audit P4): cease fire
-        LivingEntity focus = self.targeting.ownerFocus(player);
-        if (focus != null) {                                           // the owner's new target first, at once
-            LivingEntity mine = self.targeting.relayTarget(focus, player, leash);     // 0.1.11.303 (A1): at most two blades on it
-            if (mine != self.target) self.target = mine;
-        } else if (self.targeting.due(5) || self.targeting.lost(self.target, player, leash)) {
+        double leash = guard ? GUARD_LEASH : WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
+        if (self.targeting.newCall(player) || self.targeting.due(5) || self.targeting.lost(self.target, player, leash)) {
             // 0.1.9.1: threat scoring (owner's call, fusing creepers, attackers, hunters, focus fire)
-            self.target = WingmanTactics.select(self, player, player.position(), WingmanConfig.scanRange() * self.targeting.scanFactor(), self.targeting.valid(self.target, player, leash) ? self.target : null,
-                e -> self.targeting.valid(e, player, leash));
+            self.target = WingmanTactics.select(self, player, player.position(), WingmanConfig.scanRange() * self.targeting.scanFactor(),
+                self.targeting.valid(self.target, player, leash) ? self.target : null, e -> self.targeting.valid(e, player, leash));
         }
-        if (self.target != null) self.combat.engage(self.target, player);
-        else self.footing.idle(self.formation.place(player), player, false);
+        if (self.target != null) {
+            if (!guard && self.targeting.due(10)) self.targeting.relieve(player);
+            self.combat.engage(self.target, player);
+        } else self.footing.idle(self.formation.place(player), player, false);
     }
 
     /** 0.1.11.426: blocks from the owner within which the squad's guard joins a fight; ticks it stays by the owner after a threat. */
@@ -147,50 +147,50 @@ public final class WingmanDuty {
         return self.tickCount - threatenedAt < GUARD_STAYS;
     }
 
-    void tickDispersal(ServerPlayer player) {
-        double angle = Math.toRadians(player.getYRot()) + self.slot * (Math.PI * 2 / self.slotCount);
-        Vec3 station = player.position().add(-Math.sin(angle) * 10, 3.5, Math.cos(angle) * 10);
-        double leash = WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
-        if (holdFire) { self.target = null; self.footing.idle(station, player, false); return; }   // 0.1.11.310: cease fire
-        if (self.targeting.due(10) || self.targeting.lost(self.target, player, leash)) {
-            self.target = WingmanTactics.select(self, player, station, 14, self.targeting.valid(self.target, player, leash) ? self.target : null, e -> self.targeting.valid(e, player, leash));
-            // decoy: the mobs near the station that hunt the owner turn to this Wingman
-            for (Mob mob : self.level().getEntitiesOfClass(Mob.class, new AABB(station, station).inflate(12),
-                    m -> m instanceof Enemy && m.getTarget() == player)) mob.setTarget(self);
+    private int interceptedAt = Integer.MIN_VALUE / 2;
+
+    boolean interceptedWithin(int ticks) { return self.tickCount - interceptedAt < ticks; }
+
+    /** Shoots down a projectile that flies at the owner within its reach; with {@code chase} it goes for one farther off. True when that took the tick. */
+    private boolean intercept(ServerLevel world, ServerPlayer player, boolean chase) {
+        Projectile threat = deflectCooldown > 0 || interceptCharge < 1 ? null : self.targeting.nearestThreat(player);   // 0.1.11.304 (C4): the charge
+        if (threat == null) return false;
+        double radius = WingmanSuitSynergy.interceptRadius(self);
+        if (self.distanceToSqr(threat) > radius * radius) {
+            if (!chase) return false;
+            self.gaze.faceSmooth(threat.position(), 60);
+            self.helm.steer(threat.position(), WingmanHelm.COMBAT * 1.3, player);
+            return true;
         }
-        if (self.target != null) self.combat.engage(self.target, player);
-        else self.footing.idle(station, player, false);
+        self.gaze.faceSmooth(threat.position(), 60);
+        Vec3 from = self.getEyePosition();
+        Vec3 to = threat.position();
+        for (int i = 1; i <= 5; i++) {
+            Vec3 p = from.lerp(to, i / 5.0);
+            world.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0.02);
+        }
+        world.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 10, 0.15, 0.15, 0.15, 0.2);
+        self.sound(to, SoundEvents.SHIELD_BLOCK, 0.8F, 1.3F);
+        threat.discard();
+        interceptCharge -= 1;   // 0.1.11.304 (C4)
+        interceptRest = 0;
+        interceptedAt = self.tickCount;
+        self.act(WingmanStrikes.Action.INTERCEPT);   // 0.1.11.229: the arm snaps up at it
+        WingmanCallouts.say(self, WingmanCallouts.Kind.INTERCEPT);
+        deflectCooldown = WingmanSuitSynergy.interceptCooldown(self);
+        return true;
     }
 
-    void tickEscort(ServerLevel world, ServerPlayer player) {
-        // Point-defense laser intercept: shoots down projectiles flying at the owner within intercept radius
-        Projectile threat = deflectCooldown > 0 || interceptCharge < 1 ? null : self.targeting.nearestThreat(player);   // 0.1.11.304 (C4): the charge
-        if (threat != null) {
-            double radius = WingmanSuitSynergy.interceptRadius(self);
-            self.gaze.faceSmooth(threat.position(), 60);
-            if (self.distanceToSqr(threat) <= radius * radius) {
-                Vec3 from = self.getEyePosition();
-                Vec3 to = threat.position();
-                for (int i = 1; i <= 5; i++) {
-                    Vec3 p = from.lerp(to, i / 5.0);
-                    world.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0.02);
-                }
-                world.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 10, 0.15, 0.15, 0.15, 0.2);
-                self.sound(to, SoundEvents.SHIELD_BLOCK, 0.8F, 1.3F);
-                threat.discard();
-                interceptCharge -= 1;   // 0.1.11.304 (C4)
-                interceptRest = 0;
-                self.act(WingmanStrikes.Action.INTERCEPT);   // 0.1.11.229: the arm snaps up at it
-                WingmanCallouts.say(self, WingmanCallouts.Kind.INTERCEPT);
-                deflectCooldown = WingmanSuitSynergy.interceptCooldown(self);
-            } else {
-                self.helm.steer(threat.position(), WingmanHelm.COMBAT * 1.3, player);
-            }
+    /** By the owner: stops projectiles and fights only what goes for the owner or for it (called back, or the squad's guard). */
+    void tickClose(ServerLevel world, ServerPlayer player) {
+        if (self.mode() == WingmanMode.CLOSE && self.tickCount - closeAt > RETREAT_TICKS && self.targeting.struckSince(player, self.tickCount - closeAt - RETREAT_TICKS)) {
+            self.setMode(WingmanMode.AUTO);   // the owner starts a fight: it joins in without being told
             return;
         }
+        if (intercept(world, player, true)) return;
         if (holdFire) self.target = null;   // 0.1.11.310: cease fire (projectiles at the owner are still shot down)
         else if (self.targeting.due(5) || self.targeting.lost(self.target, player, 10)) {
-            // 0.1.9.1: escort scores only the threats at the owner (attackers, hunters, creepers within 10 blocks)
+            // 0.1.9.1: only the threats at the owner (attackers, hunters, creepers within 10 blocks)
             self.target = WingmanTactics.select(self, player, player.position(), 10, self.targeting.valid(self.target, player, 10) ? self.target : null,
                 e -> self.targeting.valid(e, player, 10) && (e instanceof Mob m && (m.getTarget() == player || m.getTarget() == self)   // 0.1.11.307 (C2)
                     || e == player.getLastHurtByMob()
@@ -200,6 +200,61 @@ public final class WingmanDuty {
         }
         if (self.target != null) self.combat.engage(self.target, player);
         else self.footing.idle(self.formation.place(player), player, false);
+    }
+
+    private int closeAt = Integer.MIN_VALUE / 2;
+
+    /**
+     * 0.1.11.427, "back to me": one order for form up, retreat and escort. It breaks off at once ({@link #retreat}), then stays
+     * by its owner until it is let go, or until the owner strikes a hostile mob more than {@link #RETREAT_TICKS} later.
+     */
+    void close() {
+        retreat();
+        self.setMode(WingmanMode.CLOSE);
+        closeAt = self.tickCount;
+    }
+
+    /** Lets it judge for itself again. */
+    void free() {
+        clearOrder();
+        self.setMode(WingmanMode.AUTO);
+    }
+
+    // ---- breaking off by itself (0.1.11.427)
+    //
+    // A Wingman fought until it was shot down (two minutes of repairs), its call for help was all it did about it.
+
+    /** Health fractions at which it breaks off and goes back in; the longest it stays away; ticks before it may break off again. */
+    public static final float WITHDRAW_AT = 0.25F, WITHDRAWN_UNTIL = 0.6F;
+    static final int WITHDRAW_TICKS = 160, WITHDRAW_GAP = 200;
+    private int withdrawTicks, withdrawAgainAt;
+
+    /** True while it keeps out of the fight because it is badly hurt. */
+    public boolean withdrawing() { return withdrawTicks > 0; }
+
+    /** After a hit: breaks off when badly hurt, unless the owner is as badly off; a squadmate takes the mobs that are on it. */
+    void hurt(ServerPlayer player) {
+        if (withdrawTicks > 0 || self.tickCount < withdrawAgainAt || self.mode() != WingmanMode.AUTO || busy() || self.special.pilot != null
+            || self.special.finisherTicks > 0 || self.getHealth() >= self.getMaxHealth() * WITHDRAW_AT
+            || player.getHealth() < player.getMaxHealth() * WingmanTactics.OWNER_LOW) return;
+        withdrawTicks = WITHDRAW_TICKS;
+        self.target = null;
+        self.targeting.assist = null;
+        self.guns.station = null;
+        self.targeting.handOver(player);
+    }
+
+    boolean tickWithdraw(ServerPlayer player) {
+        if (withdrawTicks <= 0) return false;
+        withdrawTicks--;
+        if (withdrawTicks == 0 || self.getHealth() >= self.getMaxHealth() * WITHDRAWN_UNTIL || order != WingmanOrder.NONE || self.mode() != WingmanMode.AUTO) {
+            withdrawTicks = 0;
+            withdrawAgainAt = self.tickCount + WITHDRAW_GAP;
+            return false;
+        }
+        if (self.level() instanceof ServerLevel world && intercept(world, player, false)) return true;
+        fallBack(player);
+        return true;
     }
 
     // ---- orders (0.1.10.2)
@@ -281,7 +336,7 @@ public final class WingmanDuty {
 
     /**
      * C4: an intercept spends a charge; after {@link #INTERCEPT_REST} ticks without one they come back, one per {@link
-     * #INTERCEPT_RECHARGE} ticks. Out of charges the escort cannot shoot projectiles down.
+     * #INTERCEPT_RECHARGE} ticks. Out of charges it cannot shoot projectiles down.
      */
     void tickInterceptCharge() {
         if (deflectCooldown > 0) deflectCooldown--;
@@ -293,7 +348,7 @@ public final class WingmanDuty {
 
     // ---- 0.1.11.305 (Wingman combat A2): roles
 
-    /** The role in the owner's attacking squad (server), or null when this Wingman does not attack (another mode, home-bound). */
+    /** The role in the owner's attacking squad (server), or null when this Wingman does not attack (called back, home-bound). */
     @Nullable WingmanRole role;
 
     @Nullable
@@ -305,7 +360,7 @@ public final class WingmanDuty {
     }
 
     /** True for a Wingman that attacks as one of the squad (and so gets a role). */
-    boolean attacking() { return self.state() == WingmanEntity.ACTIVE && self.mode() == WingmanMode.OFFENSIVE && self.special.pilot == null && !busy(); }
+    boolean attacking() { return self.state() == WingmanEntity.ACTIVE && self.mode() == WingmanMode.AUTO && self.special.pilot == null && !busy(); }
 
     /**
      * 0.1.11.307 (audit C4): on an order, guarding the place of death, in a suit swap, a rescue or the Clean Slate: such a
@@ -319,7 +374,7 @@ public final class WingmanDuty {
 
     /** Ticks a retreat lasts: no new targets, in formation by the owner. */
     static final int RETREAT_TICKS = 100;
-    /** Cease fire: no target of its own (a focus order still fights, an escort still shoots down projectiles). */
+    /** Cease fire: no target of its own (a focus order still fights, it still shoots down projectiles). */
     boolean holdFire;
     int fallBackTicks;
     /** The role the owner set (null: automatic). */
@@ -344,6 +399,10 @@ public final class WingmanDuty {
 
     void tickRetreat(ServerPlayer player) {
         fallBackTicks--;
+        fallBack(player);
+    }
+
+    private void fallBack(ServerPlayer player) {
         self.target = null;
         Vec3 post = self.formation.place(player);
         if (self.position().distanceToSqr(post) > 3 * 3) self.helm.steer(post, WingmanHelm.COMBAT, player);
@@ -397,11 +456,10 @@ public final class WingmanDuty {
         role = me >= 0 ? roles.get(me) : null;
     }
 
-    /** 0.1.10.2 (absent in older saves: squad mode, no order); a focus order is not saved. */
+    /** 0.1.10.2 (absent in older saves: no order); a focus order is not saved. */
     void save(CompoundTag tag) {
         tag.putBoolean("DeathGuard", deathGuard);   // 0.1.11.307 (audit S12): the guard and its end survive an unload
         tag.putLong("GuardUntil", guardUntil);
-        tag.putBoolean("Individual", individual);
         if (holdFire) tag.putBoolean("HoldFire", true);             // 0.1.11.310
         if (fallBackTicks > 0) tag.putInt("FallBack", fallBackTicks);   // 0.1.11.320
         if (roleLock != null) tag.putByte("RoleLock", (byte) roleLock.ordinal());
@@ -415,7 +473,6 @@ public final class WingmanDuty {
     void load(CompoundTag tag) {
         deathGuard = tag.getBoolean("DeathGuard");
         guardUntil = tag.getLong("GuardUntil");
-        individual = tag.getBoolean("Individual");
         holdFire = tag.getBoolean("HoldFire");
         fallBackTicks = Math.max(0, tag.getInt("FallBack"));
         roleLock = tag.contains("RoleLock") ? WingmanRole.byId(tag.getByte("RoleLock")) : null;

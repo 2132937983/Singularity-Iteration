@@ -24,7 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 0.1.11.39 (Wingman audit W0): a deployed suit keeps its Armory positions (send-home, automation, the store fallback) and
  * gets them back; the limit counts the Wingmen in unloaded chunks; the drop-in point is below a ceiling; a fatal hit sends
- * the Wingman home protected; unpaid upkeep sends it home; a squad mode leaves an individual mode alone; a console recall
+ * the Wingman home protected; unpaid upkeep sends it home; the squad and one Wingman are called back and let go; a console recall
  * by entity id; the squad order follows the suit sets. The SI common classes are reached by reflection.
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -61,7 +61,7 @@ public final class Round11539GameTests {
     }
 
     private static Object deploy(ServerPlayer owner, BlockEntity armory) {
-        return call(Round33GameTests.common(SERVICE), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "ESCORT"));
+        return call(Round33GameTests.common(SERVICE), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "CLOSE"));
     }
 
     /** A Wingman of suit {@code set} (no items, no Armory there). */
@@ -72,7 +72,7 @@ public final class Round11539GameTests {
             java.util.Arrays.fill(items, ItemStack.EMPTY);
             GlobalPos home = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(0, 1, 0)));
             Entity w = (Entity) call(Round33GameTests.common("armory.WingmanEntity"), "create", h.getLevel(), owner, home, set,
-                Round1102GameTests.constant("armory.WingmanMode", "OFFENSIVE"), items, h.absoluteVec(rel));
+                Round1102GameTests.constant("armory.WingmanMode", "AUTO"), items, h.absoluteVec(rel));
             h.getLevel().addFreshEntity(w);
             return w;
         } catch (ReflectiveOperationException e) {
@@ -196,15 +196,15 @@ public final class Round11539GameTests {
         h.succeed();
     }
 
-    /** Squad-wide A_MODE unifies every Wingman (clears individual lock); a console recall by entity id reaches only that one. */
+    /** "Back to me" and "act freely" reach the whole squad; a console recall by entity id reaches only that one. */
     @GameTest(template = "empty", batch = "round11539_command", timeoutTicks = 20)
     public static void squadModeAndRecallById(GameTestHelper h) {
         ServerPlayer owner = Round1102GameTests.commander(h);
         Entity a = wingman(h, owner, 0, new Vec3(1.5, 4, 1.5)), b = wingman(h, owner, 1, new Vec3(3.5, 4, 1.5));
-        call(a, "setMode", Round1102GameTests.constant("armory.WingmanMode", "ESCORT"), true);
-        Round1102GameTests.handle(owner, Round1102GameTests.command((byte) 5, new UUID(0L, 0L), (byte) 1, Vec3.ZERO, -1));   // A_MODE all: DISPERSAL
-        h.assertTrue("DISPERSAL".equals(Round1102GameTests.mode(a)) && !(Boolean) call(a, "individual"), "squad-wide mode must unify individual unit");
-        h.assertTrue("DISPERSAL".equals(Round1102GameTests.mode(b)), "the squad mode did not apply: " + Round1102GameTests.mode(b));
+        Round1102GameTests.handle(owner, Round1102GameTests.command((byte) 5, new UUID(0L, 0L), (byte) 1, Vec3.ZERO, -1));
+        h.assertTrue("CLOSE".equals(Round1102GameTests.mode(a)) && "CLOSE".equals(Round1102GameTests.mode(b)), "not called back");
+        Round1102GameTests.handle(owner, Round1102GameTests.command((byte) 5, a.getUUID(), (byte) 0, Vec3.ZERO, -1));
+        h.assertTrue("AUTO".equals(Round1102GameTests.mode(a)) && "CLOSE".equals(Round1102GameTests.mode(b)), "one Wingman let go");
         call(Round33GameTests.common(SERVICE), "recallById", owner, b.getId());
         h.assertTrue(state(b) == 1 && state(a) == 0, "recall by id: a " + state(a) + " b " + state(b));
         a.discard();

@@ -78,7 +78,7 @@ public final class Round111310GameTests {
             h.assertTrue("NONE".equals(Round1102GameTests.order(w)), "suppression without the relay: " + Round1102GameTests.order(w));
             order(owner, "A_HOLD", 1);
             h.assertTrue("HOLD".equals(Round1102GameTests.order(w)), "hold in place: " + Round1102GameTests.order(w));
-            order(owner, "A_RETREAT", 0);
+            order(owner, "A_MODE", 1);
             h.assertTrue((Boolean) call(w, "retreating"), "no retreat");
             h.assertTrue("NONE".equals(Round1102GameTests.order(w)), "the retreat kept the order");
             order(owner, "A_CEASE", 1);

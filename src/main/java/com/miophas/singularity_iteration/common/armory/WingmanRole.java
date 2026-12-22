@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 0.1.11.305 (Wingman combat A2): the role of a Wingman in an attacking squad, so that Wingmen with the same weapon no longer
  * fight the same way. The roles are given out by themselves from the weapons and the squad order, among the Wingmen of one
- * owner that attack (Offensive mode, active, in one dimension):
+ * owner that fight (not called back, active, in one dimension):
  * <ul>
  *   <li>{@link #SUPPRESSOR}: every ranged Wingman. It prefers ranged mobs and mobs in a group, and its hits slow.</li>
  *   <li>{@link #GUARD}: with {@link #GUARD_FROM} or more attackers, the last melee Wingman (the last one if none is melee): it

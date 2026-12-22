@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
@@ -58,7 +57,7 @@ public final class Round111307GameTests {
     }
 
     private static Object deploy(ServerPlayer owner, BlockEntity armory, int set) {
-        return call(Round33GameTests.common(SERVICE), "deploy", owner, armory, set, Round1102GameTests.constant("armory.WingmanMode", "ESCORT"));
+        return call(Round33GameTests.common(SERVICE), "deploy", owner, armory, set, Round1102GameTests.constant("armory.WingmanMode", "CLOSE"));
     }
 
     @SuppressWarnings("unchecked")

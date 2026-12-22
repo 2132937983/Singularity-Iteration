@@ -34,9 +34,9 @@ public final class FlightFxOverhaulGameTests {
         // Wingman stance colours are distinct and Living Nano Lining gives emerald core
         Object[] modes = MODE.getEnumConstants();
         float[] off = (float[]) call(TRAIL_RULES, "wingmanLineColor", modes[0], false);
-        float[] esc = (float[]) call(TRAIL_RULES, "wingmanLineColor", modes[2], false);
+        float[] esc = (float[]) call(TRAIL_RULES, "wingmanLineColor", modes[1], false);
         float[] livingCore = (float[]) call(TRAIL_RULES, "wingmanCoreColor", modes[0], true);
-        h.assertTrue(off[0] > 0.9F && esc[2] > 0.9F && esc[0] < 0.4F, "OFFENSIVE red vs ESCORT cyan");
+        h.assertTrue(off[0] > 0.9F && esc[2] > 0.9F && esc[0] < 0.4F, "AUTO red vs CLOSE cyan");
         h.assertTrue(livingCore[1] > 0.95F && livingCore[2] > 0.6F, "Living Nano Lining emerald core");
 
         // Wingman ramp starts earlier than player ramp so cruising formations draw light trails

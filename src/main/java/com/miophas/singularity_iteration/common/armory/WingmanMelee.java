@@ -230,7 +230,7 @@ public final class WingmanMelee {
         // (it shoved nearly every mob it was meant to cut down, so it never chained a combo)
         boolean vanguard = self.duty.role == WingmanRole.VANGUARD && enemy instanceof Mob m && m.getTarget() == player
             && self.tickCount - lastShoveAt >= SHOVE_GAP;
-        if (near && (self.mode() == WingmanMode.ESCORT || self.duty.role == WingmanRole.GUARD || vanguard)) {
+        if (near && (self.mode() == WingmanMode.CLOSE || self.duty.role == WingmanRole.GUARD || vanguard)) {
             shoveFrom = player.position();
             lastShoveAt = self.tickCount;
             return WingmanStrikes.Action.SHOVE;

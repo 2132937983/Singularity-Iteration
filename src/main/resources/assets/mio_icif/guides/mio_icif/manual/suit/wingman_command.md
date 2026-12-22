@@ -10,34 +10,31 @@ navigation:
 
 Hold **X** to command your Wingmen from the command wheel. Orders reach your Wingmen at any distance in your dimension.
 
-A paired Armory Remote (worn or carried) gives the basic orders: HOLD POINT, FOCUS, the other orders of the SQUAD page, the modes and stances, Send one more and Deploy all; the squad HUD shows as well. Area suppression, the quantum actions, the data link, the quantum recall and Suit up, Send the suit, Remote pilot and Clean Slate on the SUIT page need a quantum suit with an active <ItemLink id="mio_icif:module/item_module_entanglement_relay" />; without it those slots are amber.
+A paired Armory Remote (worn or carried) gives the basic orders: the whole SQUAD page and the manual settings of the console; the squad HUD shows as well. Area suppression, the quantum actions, the data link, the quantum recall and Suit up, Send the suit, Remote pilot and Clean Slate on the SUIT page need a quantum suit with an active <ItemLink id="mio_icif:module/item_module_entanglement_relay" />; without it those slots are amber.
+
+You need few orders: the Wingmen decide by themselves whom to fight, when to protect you and when to break off (see Wingman tactics on the Armory page).
 
 ## Command wheel
 
 Hold **X** to open the wheel, move the mouse to a slot and let go; a click works too, and the centre cancels. A tap on **X** (without opening the wheel) is the Smart Ping: a focus attack on the creature in your crosshair, or a HOLD POINT order on the ground there. The wheel opens without Wingmen or an Entanglement Relay as well: the slots that need Wingmen are grey, the Gear page works. **G** only switches the mode of an electric tool.
 
-Since 0.1.11.313 the wheel has three pages of up to 8 slots, each slot one click: **Squad**, **Suit** and **Gear**. Scroll the mouse wheel or click the tabs on top to turn pages. It opens on Squad when you have Wingmen to order, else on Suit. While it is open the vanilla HUD is hidden; the line at the bottom says what the slot under the mouse does, or why it can't be used. Grey means not now, amber means it needs the relay, red is a dangerous action, and the gold rim is the squad finisher's charge.
+The wheel has three pages, each slot one click: **Squad**, **Suit** and **Gear**. Scroll the mouse wheel or click the tabs on top to turn pages. It opens on Squad when you have Wingmen to order, else on Suit. While it is open the vanilla HUD is hidden; the line at the bottom says what the slot under the mouse does, or why it can't be used. Grey means not now, amber means it needs the relay, red is a dangerous action, and the gold rim is the squad finisher's charge.
 
 When the wheel opens, it takes the point and the creature in your crosshair (up to 256 blocks; a look at the sky gives a point 48 blocks ahead in the air). The Wingman cards on top choose all Wingmen or one: click a card, or press a number key (0 for all, 1–6 for the Wingman with that W number).
 
 | Squad page | What it does |
 |---|---|
-| Focus | Attack the creature in your crosshair until it is down (up to 128 blocks from the Wingman), then form up. Grey when no creature is in the crosshair. |
-| Suppress | Patrol a ring above the area and clear every hostile creature in it (14 blocks by default, server config suppressRadius). Needs the relay. |
-| Hold point | Fly to the point, then guard it: engage hostile creatures within the hold radius (10 blocks). No fighting on the way. Looking at the sky, each Wingman holds the place where it is now instead (the former Hold position). |
-| Form up | Ends the orders: back to formation and the tactical mode. |
+| Focus / Hold point | The slot at the top does what your crosshair says. On a creature: attack it until it is down (up to 128 blocks from the Wingman). On the ground: fly there and guard the point, engage hostile creatures within the hold radius (10 blocks), no fighting on the way. On the sky: each Wingman holds the place where it is now. With Shift: patrol a ring above the area and clear every hostile creature in it (14 blocks by default, server config suppressRadius); this needs the relay. |
+| Back to me / Act freely | Ends the orders; the Wingmen break off at once and stay by you. They shoot down projectiles and fight only what goes for you or for them. They are free again when you hit a hostile mob, or when you choose the slot again (it reads Act freely). |
 | Squad finisher | Can be picked when the finisher is charged and off cooldown; its label names the style it will use. See below. |
-| Fall back | Ends the orders; for 5 seconds no new targets, full speed back to the formation by you. Then the mode goes on. |
-| Cease fire / Weapons free | Under cease fire a Wingman picks no target of its own, answers no squadmate's call and draws no mobs; a focus order still runs, and an escort still shoots down projectiles at you. Choose it again (it reads Weapons free) to lift it. Cease fire stays through saves and recalls. |
-| Mode ▸ | Opens the mode page (below). The centre or a right click goes back to Squad. |
+| Send one more | Deploys the next suit that can fly from the Armory paired with your remote; with Shift, every suit that can. |
+| Recall all | Sends the Wingmen home to the Armory (with one selected, only that one). |
 
-**Mode page:** the three tactical modes (offensive, dispersal, escort), Follow squad (a Wingman with a mode of its own takes the squad's mode again), the stance (Auto stance, In the air, On foot; see Wingman tactics on the Armory page) and the role. A mode set for one Wingman is its own. **Roles:** with one Wingman selected, steps its role: automatic, vanguard, flanker, guard (melee) or automatic, suppressor, guard (ranged); a role you set has a * on the squad HUD. With all selected, every Wingman goes back to automatic roles. A role that no longer fits the weapon in hand is not used. The others share out the roles as before.
+**Manual settings:** if you do not want to leave something to the Wingmen, use the second row of the squad strip in the Armory console. The first button chooses all Wingmen or one. The next ones set the stance (Auto stance, In the air, On foot), the role and cease fire. **Role:** with one Wingman selected, steps its role: automatic, vanguard, flanker, guard (melee) or automatic, suppressor, guard (ranged). With all selected, every Wingman goes back to automatic roles. A role that no longer fits the weapon in hand is not used. **Cease fire:** a Wingman picks no target of its own, answers no squadmate's call and draws no mobs; an attack order still runs, and it still shoots down projectiles at you. Cease fire stays through saves and recalls.
 
-**Suit page:** Suit up, Send suit, Pilot, Quantum recall, Call a piece, Clean Slate (red), Send one more and Recall all (see Suit actions below). **Send one more** deploys the next suit that can fly from the Armory paired with your remote; Shift-click it for **Deploy all**, every suit that can (in the squad mode, else offensive). **Recall all** sends the Wingmen home to the Armory (with one selected, only that one).
+**Suit page:** Suit up, Send suit, Pilot, Quantum recall, Call a piece, Clean Slate (red) (see Suit actions below).
 
 **Gear page:** tactical map, holo table, jetpack mode, data link on/off, HUD on/off, HUD layout, Singularity panel.
-
-Favorites and Hold position are gone: every item sits on a page of its own.
 
 ## Keys
 
@@ -68,7 +65,7 @@ Every Wingman you own folds back into its Armory at once: in any dimension, load
 The actions of the wheel's Suit page:
 
 - **Suit up:** the selected Wingman (else the nearest) flies in front of you; its pieces fly onto you one by one, then your old pieces fly onto it, and it goes back to the squad in your old gear. A slot with Curse of Binding is left alone; with fewer than two armor pieces left the Wingman goes home.
-- **Eject:** the suit you wear leaves your body and assembles into a Wingman in front of you (Escort mode). It needs at least two armor pieces, none in need of repair; there is no launch cost, only the upkeep reserve is charged. It belongs to the Armory of your paired remote and takes that Armory's first free suit position when it goes home.
+- **Eject:** the suit you wear leaves your body and assembles into a Wingman in front of you. It needs at least two armor pieces, none in need of repair; there is no launch cost, only the upkeep reserve is charged. It belongs to the Armory of your paired remote and takes that Armory's first free suit position when it goes home.
 - **Remote pilot:** you fly one Wingman directly, seeing through its eyes (a key can be bound in the controls). The movement keys fly along your look, jump goes up, sneak goes down, sprint goes faster, attack strikes or fires, use boosts along the look. Your body stays where it is and your other Wingmen guard it. It ends at the first hurt to your body, when the Wingman is more than 128 blocks from the body or in another dimension, or when the command link fails.
 - **Clean Slate:** choose it twice within 3 seconds (the first time only asks). Every loaded Wingman climbs into a ring 12 blocks above you and bursts, one after another; the gear flies home to the Armory. It is a show: nothing is destroyed and no one is hurt.
 - **Call a piece:** a small panel opens; choose a piece to fly from the Armory onto you.
@@ -83,7 +80,7 @@ Since 0.1.11.312 the suit itself sets what a Wingman can take: each nano piece +
 |---|---|
 | Living Nano Lining | +2.5 max health per piece; out-of-combat repair heals 2 a pulse (1 without). |
 | Resonance Field | +4 max health (Mk.II +8), damage taken x0.85 (Mk.II x0.75). It breaks no blocks. |
-| Deflector | Escort intercept range 5 → 7.5 blocks (Mk II 8.5) with a shorter interval; intercepts 4 → 6 (Mk II 8). |
+| Deflector | Intercept range 5 → 7.5 blocks (Mk II 8.5) with a shorter interval; intercepts 4 → 6 (Mk II 8). |
 | Solar Array Frame Core, Solar Skin | Charge the suit and the upkeep reserve under open sky. |
 | Any nano or quantum piece | After 5 s out of combat it heals every second, 160 EU each. An energy weapon in hand that runs dry is charged straight from the suit and the reserve, leaving 2 minutes of upkeep. |
 | Propulsion core (chest frame core) | With 3 or more hostiles within 5 blocks: arc discharge, 8 damage each and a knockback. Cooldown 15 s, 400k EU. |
@@ -135,7 +132,7 @@ A Wingman calls out with 60 s and with 15 s of its own flight time left, and whe
 
 ## Squad HUD
 
-While the command link works, a squad panel on the left lists each Wingman by its number (W1 to W6: the Armory suit it came from, so the number stays when other Wingmen come and go) with its mode (* = an individual mode), its order and distance, its health and its distance from you. Wingmen out of view get a chevron on the screen edge; it turns red, as the marker does, when a Wingman is hit, calls for help or is shot down. Since 0.1.11.309: a Wingman shot down keeps a dark card with its repair time; an unloaded Wingman gets a hollow marker and its distance at its last place, and the console lists its dimension and coordinates; when the cards do not fit they shrink to one line; the callouts sit under the panel, or to its right when there is no room. Only your own Wingmen leave a lasting lock marker on their targets; other players' Wingmen only flash. In the world, hold points, suppression rings and focus targets are marked for you alone.
+While the command link works, a squad panel on the left lists each Wingman by its number (W1 to W6: the Armory suit it came from, so the number stays when other Wingmen come and go) with what it does and why (for example "Protects you: Skeleton" or "Badly hurt, breaks off"), or its order and distance, its health and its distance from you. Wingmen out of view get a chevron on the screen edge; it turns red, as the marker does, when a Wingman is hit, calls for help or is shot down. Since 0.1.11.309: a Wingman shot down keeps a dark card with its repair time; an unloaded Wingman gets a hollow marker and its distance at its last place, and the console lists its dimension and coordinates; when the cards do not fit they shrink to one line; the callouts sit under the panel, or to its right when there is no room. Only your own Wingmen leave a lasting lock marker on their targets; other players' Wingmen only flash. In the world, hold points, suppression rings and focus targets are marked for you alone.
 
 ## Squad finisher
 
@@ -166,7 +163,7 @@ On the console's Armory tab, each suit at home has a "Fill" button on its card (
 ## Working with you
 
 - A mob your landing shockwave or nano EMP hits is marked for 5 s: the squad takes it as your called target, and its stagger lasts 1.5 times as long.
-- When you block a blow with a shield, a guard or escort Wingman near dashes in, shoves the attacker 3 blocks back and staggers it (once per 2 s per Wingman).
+- When you block a blow with a shield, a guard near, or a Wingman called back to you, dashes in, shoves the attacker 3 blocks back and staggers it (once per 2 s per Wingman).
 
 ## 3D holo table
 

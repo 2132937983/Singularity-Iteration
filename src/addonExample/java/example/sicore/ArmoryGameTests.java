@@ -297,7 +297,7 @@ public final class ArmoryGameTests {
         items[4] = si("tool/item_tool_mining_laser");          // MAINHAND (starts at 0 EU)
 
         Class<?> wingmanCls = Round33GameTests.common("armory.WingmanEntity");
-        Object mode = Round1102GameTests.constant("armory.WingmanMode", "ESCORT");
+        Object mode = Round1102GameTests.constant("armory.WingmanMode", "CLOSE");
         var w = (net.minecraft.world.entity.LivingEntity) Round33GameTests.call(
             wingmanCls, "create", h.getLevel(), p, null, 0, mode, items, h.absoluteVec(new Vec3(2.5, 3, 2.5)));
         h.getLevel().addFreshEntity(w);

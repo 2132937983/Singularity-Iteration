@@ -105,7 +105,7 @@ public final class Round11542GameTests {
         call(armory, "tryBind", owner);
         int slot = (Integer) call(Round33GameTests.common("armory.mio_icif_armory"), "slotOf", 0, Round1102GameTests.constant("armory.ArmoryPiece", "CHEST"));
         call(call(armory, "getItemHandler"), "setStackInSlot", slot, damaged(Items.IRON_CHESTPLATE, 5));
-        Object msg = call(Round33GameTests.common("armory.WingmanService"), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "ESCORT"));
+        Object msg = call(Round33GameTests.common("armory.WingmanService"), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "CLOSE"));
         String key = ((Component) msg).getContents() instanceof TranslatableContents t ? t.getKey() : "";
         h.assertTrue("message.mio_icif.wingman.needs_repair".equals(key), "deploy answered " + key);
         Round33GameTests.remove(owner);

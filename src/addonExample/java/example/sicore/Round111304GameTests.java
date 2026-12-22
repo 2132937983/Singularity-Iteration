@@ -57,7 +57,7 @@ public final class Round111304GameTests {
     }
 
     private static Object deploy(ServerPlayer owner, BlockEntity armory) {
-        return call(Round33GameTests.common(SERVICE), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "ESCORT"));
+        return call(Round33GameTests.common(SERVICE), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "CLOSE"));
     }
 
     @SuppressWarnings("unchecked")

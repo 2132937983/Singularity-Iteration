@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.armory.WingmanMode;
 import com.miophas.singularity_iteration.common.client.item.NanoBowHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsState;
 import com.miophas.singularity_iteration.common.item.tools.NanoBowMode;
@@ -26,20 +27,17 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Every slot of the command wheel. 0.1.11.230 (key consolidation): the wheel is the one way in to the features that had keys
  * of their own (the tactical map N, the piece call J, the remote pilot U, the jetpack mode K, the HUD H); those keys stay,
- * unbound by default. 0.1.11.313 (wheel rework): three pages of at most eight slots ({@link Page#SQUAD}, {@link Page#SUIT},
- * {@link Page#GEAR}, the mouse wheel turns them) and the mode sub-page; every slot runs at once. The favourites fan, the
+ * unbound by default. 0.1.11.313 (wheel rework): three pages ({@link Page#SQUAD}, {@link Page#SUIT},
+ * {@link Page#GEAR}, the mouse wheel turns them); every slot runs at once. The favourites fan, the
  * orders fan and "hold here" (now the hold point aimed at the sky) are gone.
  */
 @OnlyIn(Dist.CLIENT)
 public enum WheelAction {
-    // the modes and stances count from their ordinals: keep them first and in this order
-    MODE_OFFENSIVE("mode.offensive", "gui.mio_icif.wingman.mode.offensive", "......#.....#.....#....#..#.....##......##.....#..#..."),
-    MODE_DISPERSAL("mode.dispersal", "gui.mio_icif.wingman.mode.dispersal", "#.....#..........#.....#.#.....#..........#.....#"),
-    MODE_ESCORT("mode.escort", "gui.mio_icif.wingman.mode.escort", "########.....##..#..##.###.#.#.#.#...#.#.....#..."),
+    /** 0.1.11.427: "that one" or "there": a mob in the crosshair is attacked, else the place is held; Shift: the area is swept. */
+    HERE("order.here", "gui.mio_icif.command.sub.hold_point", ".#####..####...#####..#.......#.......#......###...."),
+    /** 0.1.11.427: "back to me" (form up, retreat and escort in one), and again to let them act freely. */
+    CLOSE("order.close", "gui.mio_icif.command.sub.close", "..#.....##....#######.##...#..#...#......#..#####"),
     RETURN("squad.return", "gui.mio_icif.command.sub.recall_all", "...#.....###...#####.#######.#...#..#.#.#..#.#.#."),
-    STANCE_AUTO("stance.auto", "gui.mio_icif.command.sub.stance_auto", "..###...#...#.#.....########.....##.....##.....#"),
-    STANCE_AIR("stance.air", "gui.mio_icif.command.sub.stance_air", "...#.....###...#.#.#.#..#..#...#......#......#..."),
-    STANCE_GROUND("stance.ground", "gui.mio_icif.command.sub.stance_ground", "...#......#......#...#..#..#.#.#.#...###.....#..."),
     SUIT_UP("suit.swap", "gui.mio_icif.command.sub.suit_up", "##...#####.##########.#####..#####..#####..#####."),
     EJECT("suit.eject", "gui.mio_icif.command.sub.eject", "...#.....###...#.#.#....#...#.....##.....########"),
     PILOT("suit.pilot", "gui.mio_icif.command.sub.pilot", "........#####.##.#.###.###.###.#.##.##.##.#......"),
@@ -52,21 +50,9 @@ public enum WheelAction {
     HUD("gear.hud", "gui.mio_icif.command.sub.hud", "..........###...#...#.#..#..#.#...#...###........."),
     HUD_LAYOUT("gear.hud_layout", "gui.mio_icif.command.sub.hud_layout", "###.######.###.......###.######.###.......###.###"),
     PANEL("gear.panel", "gui.mio_icif.command.sub.panel", "########.#.#.#########.....##.....##.....########"),
-    FOLLOW_SQUAD("squad.follow", "gui.mio_icif.command.sub.follow_squad", "#.....#.#...#...#.#.....#...#.....#.#...#...#.#.."),
     DEPLOY_ONE("suit.deploy_one", "gui.mio_icif.command.sub.deploy_one", "...#......#......#....#######...#......#......#..."),
-    DEPLOY_ALL("suit.deploy_all", "gui.mio_icif.command.sub.deploy_all", "...#......#......#....#######...#......#......#..."),
     DATALINK("gear.datalink", "gui.mio_icif.command.sub.datalink_on", "......#.....##....###...####..#####.###############"),
-    FORM_UP("order.form_up", "gui.mio_icif.command.sub.form_up", "#.....#.#...#...#.#.....#...#.....#.#...#...#.#.."),
-    RETREAT("order.retreat", "gui.mio_icif.command.sub.retreat", "..#.....##....#######.##...#..#...#......#..#####"),
-    HOLD_HERE("order.hold_here", "gui.mio_icif.command.sub.hold_here", ".#####..####...#####..#.......#.......#......###...."),
-    CEASE("order.cease", "gui.mio_icif.command.sub.cease_fire", "..###...#...#.#...#.##..#..##.#...#.#...#...###.."),
-    ROLE("order.role", "gui.mio_icif.command.sub.role_next", ".###...#...#.##....###...####.###...##.....#.#####."),
     FINISHER("order.finisher", "gui.mio_icif.command.sub.finisher", "...#......#...#######.#####...###...##.##.##...##"),
-    // 0.1.11.313: the orders of the old sectors, now slots of the squad page
-    FOCUS("order.focus", "gui.mio_icif.command.sub.focus", "...#....#####..#...#.##.#.##.#...#..#####....#..."),
-    SUPPRESS("order.suppress", "gui.mio_icif.command.sub.suppress", "#..#..#.#.#.#...###..#######..###...#.#.#.#..#..#"),
-    HOLD_POINT("order.hold_point", "gui.mio_icif.command.sub.hold_point", ".#####..####...#####..#.......#.......#......###...."),
-    MODE_MENU("squad.mode", "gui.mio_icif.command.sub.mode_menu", "..#.#...#####.##...##.#...#.##...##.#####...#.#.."),
     // 0.1.11.354 (bow modes): the Nano Bow's six modes, in NanoBowMode order
     BOW_NORMAL("bow.normal", "mio_icif.nano_bow.mode.normal", NanoBowHud.ICONS[0]),
     BOW_RAPID("bow.rapid", "mio_icif.nano_bow.mode.rapid", NanoBowHud.ICONS[1]),
@@ -75,12 +61,14 @@ public enum WheelAction {
     BOW_FRAME("bow.frame", "mio_icif.nano_bow.mode.frame", NanoBowHud.ICONS[4]),
     BOW_EXPLOSIVE("bow.explosive", "mio_icif.nano_bow.mode.explosive", NanoBowHud.ICONS[5]);
 
-    /** 0.1.11.313: the pages of the wheel and the mode sub-page, eight slots at most each (slot 0 at the top, clockwise). */
+    /**
+     * 0.1.11.313: the pages of the wheel (slot 0 at the top, clockwise). 0.1.11.427: a Wingman judges for itself, so the squad
+     * page keeps only what it cannot know; stances, roles and cease fire are manual settings of the Armory console.
+     */
     public enum Page {
-        SQUAD(FOCUS, SUPPRESS, HOLD_POINT, FORM_UP, FINISHER, RETREAT, CEASE, MODE_MENU),
-        SUIT(SUIT_UP, EJECT, PILOT, QUANTUM_RECALL, PIECE_CALL, CLEAN_SLATE, DEPLOY_ONE, RETURN),
+        SQUAD(HERE, CLOSE, FINISHER, DEPLOY_ONE, RETURN),
+        SUIT(SUIT_UP, EJECT, PILOT, QUANTUM_RECALL, PIECE_CALL, CLEAN_SLATE),
         GEAR(MAP, HOLO, JETPACK, DATALINK, HUD, HUD_LAYOUT, PANEL),
-        MODE(MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT, FOLLOW_SQUAD, STANCE_AUTO, STANCE_AIR, STANCE_GROUND, ROLE),
         /** 0.1.11.354: the Nano Bow's modes, first of the turned pages while the bow is held. */
         BOW(BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE);
 
@@ -110,7 +98,7 @@ public enum WheelAction {
     /** Items only the entanglement relay gives (a paired remote gives the rest; 0.1.11.310, audit P1, D4). */
     public boolean needsRelay() {
         return switch (this) {
-            case SUIT_UP, EJECT, PILOT, CLEAN_SLATE, QUANTUM_RECALL, DATALINK, SUPPRESS -> true;
+            case SUIT_UP, EJECT, PILOT, CLEAN_SLATE, QUANTUM_RECALL, DATALINK -> true;
             default -> false;
         };
     }
@@ -129,13 +117,21 @@ public enum WheelAction {
     /** A step that cannot be taken back, drawn red. */
     public boolean dangerous() { return this == CLEAN_SLATE; }
 
-    /** The label now (cease or free fire, the data link on or off, recall one or all, the finisher's style). */
-    public String label() {
+    /** True when every selected Wingman has been called back (the slot lets them go). */
+    private static boolean allClose() {
+        List<WingmanCommandPackets.Unit> sel = selected();
+        return !sel.isEmpty() && sel.stream().allMatch(u -> u.mode() == WingmanMode.CLOSE.ordinal());
+    }
+
+    /** The label now (call back or let go, the data link on or off, recall one or all). */
+    public String label() { return label(false); }
+
+    /** {@code aimed}: a creature is in the crosshair. */
+    public String label(boolean aimed) {
         return switch (this) {
-            case CEASE -> !selected().isEmpty() && selected().stream().allMatch(WingmanCommandPackets.Unit::holdFire)
-                ? "gui.mio_icif.command.sub.free_fire" : key;
+            case HERE -> aimed ? "gui.mio_icif.command.sub.focus" : key;
+            case CLOSE -> allClose() ? "gui.mio_icif.command.sub.free" : key;
             case DATALINK -> SquadClient.datalink() ? "gui.mio_icif.command.sub.datalink_off" : key;
-            case ROLE -> SquadClient.selectedUnit() == null ? "gui.mio_icif.command.sub.role_auto" : key;
             case RETURN -> SquadClient.selectedUnit() == null ? key : "gui.mio_icif.command.sub.recall_one";
             default -> key;
         };
@@ -149,20 +145,14 @@ public enum WheelAction {
                 return Component.translatable("gui.mio_icif.command.desc.finisher_ready", Component.translatable("gui.mio_icif.finisher.style." + SquadHud.STYLES[f.next()]));
             return Component.translatable("gui.mio_icif.command.desc.finisher", f.charge());
         }
-        if (this == MODE_MENU) {
-            WingmanCommandPackets.Unit one = SquadClient.selectedUnit();
-            int mode = one != null ? one.mode() : SquadClient.squadMode();
-            Component m = mode >= 0 && mode < 3 ? Component.translatable(values()[mode].key) : Component.literal("-");
-            return Component.translatable("gui.mio_icif.command.desc.mode_menu", m);
-        }
+        if (this == CLOSE && allClose()) return Component.translatable("gui.mio_icif.command.desc.order_free");
         return Component.translatable("gui.mio_icif.command.desc." + id.replace('.', '_'));
     }
 
-    /** True for the mode or stance the selection has now (marked on the mode page). */
+    /** True for what is on now (marked under its label). */
     public boolean current() {
-        WingmanCommandPackets.Unit one = SquadClient.selectedUnit();
         return switch (this) {
-            case MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT -> (one != null ? one.mode() : SquadClient.squadMode()) == ordinal();
+            case CLOSE -> allClose();
             default -> bowMode() != null && holdingBow()
                 && NanoBowMode.of(NanoBowPackets.heldBow(Minecraft.getInstance().player)) == bowMode();
         };
@@ -175,7 +165,7 @@ public enum WheelAction {
     }
 
     /** The orderable Wingmen of the selection. */
-    static List<WingmanCommandPackets.Unit> selected() {
+    public static List<WingmanCommandPackets.Unit> selected() {
         WingmanCommandPackets.Unit one = SquadClient.selectedUnit();
         List<WingmanCommandPackets.Unit> out = new ArrayList<>();
         for (WingmanCommandPackets.Unit u : SquadClient.orderable()) if (one == null || u.id().equals(one.id())) out.add(u);
@@ -186,10 +176,8 @@ public enum WheelAction {
     public boolean enabled(boolean orderable, boolean aimed) {
         if (needsRelay() && !SquadClient.full()) return false;
         return switch (this) {
-            case MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT, RETURN, STANCE_AUTO, STANCE_AIR, STANCE_GROUND, SUIT_UP, PILOT, CLEAN_SLATE,
-                 FOLLOW_SQUAD, FORM_UP, RETREAT, HOLD_HERE, CEASE, ROLE, SUPPRESS, HOLD_POINT, MODE_MENU -> orderable;
-            case FOCUS -> orderable && aimed;
-            case DEPLOY_ONE, DEPLOY_ALL -> SquadClient.commander();
+            case HERE, CLOSE, RETURN, SUIT_UP, PILOT, CLEAN_SLATE -> orderable;
+            case DEPLOY_ONE -> SquadClient.commander();
             case FINISHER -> finisherReady();
             case QUANTUM_RECALL -> SquadClient.recallCooldown() <= 0 && !SquadClient.units().isEmpty();
             case MAP -> FcsState.active(SuitModuleType.HOLOMAP);
@@ -206,10 +194,13 @@ public enum WheelAction {
     public void run(UUID unit, CommandWheelClient.Target target, boolean shift) {
         Minecraft mc = Minecraft.getInstance();
         switch (this) {
-            case MODE_OFFENSIVE, MODE_DISPERSAL, MODE_ESCORT -> SquadClient.send(WingmanCommands.A_MODE, unit, (byte) ordinal(), null, -1);
+            case HERE -> {
+                if (target.entityId() >= 0) SquadClient.send(WingmanCommands.A_FOCUS, unit, (byte) 0, null, target.entityId());
+                else if (target.sky()) SquadClient.send(WingmanCommands.A_HOLD, unit, (byte) 1, null, -1);   // 0.1.11.313: aimed at the sky, each holds where it is
+                else SquadClient.send(shift && SquadClient.full() ? WingmanCommands.A_SUPPRESS : WingmanCommands.A_MOVE, unit, (byte) 0, target.point(), -1);
+            }
+            case CLOSE -> SquadClient.send(WingmanCommands.A_MODE, unit, (byte) (allClose() ? WingmanMode.AUTO : WingmanMode.CLOSE).ordinal(), null, -1);
             case RETURN -> SquadClient.send(WingmanCommands.A_RETURN, unit, (byte) 0, null, -1);
-            case STANCE_AUTO, STANCE_AIR, STANCE_GROUND ->
-                SquadClient.send(WingmanCommands.A_STANCE, unit, (byte) (ordinal() - STANCE_AUTO.ordinal()), null, -1);
             case SUIT_UP -> SquadClient.send(WingmanCommands.A_SUIT_UP, unit, (byte) 0, null, -1);
             case EJECT -> SquadClient.send(WingmanCommands.A_EJECT, WingmanCommandPackets.ALL, (byte) 0, null, -1);
             case PILOT -> SquadClient.send(WingmanCommands.A_PILOT, unit, (byte) 0, null, -1);
@@ -224,24 +215,10 @@ public enum WheelAction {
             }
             case HUD_LAYOUT -> mc.setScreen(new HudLayoutScreen(null));
             case PANEL -> mc.setScreen(new mio_icif_gui_armor_features());
-            case FOLLOW_SQUAD -> SquadClient.send(WingmanCommands.A_SQUAD, unit, (byte) 0, null, -1);
-            case DEPLOY_ONE, DEPLOY_ALL -> SquadClient.send(WingmanCommands.A_DEPLOY, WingmanCommandPackets.ALL,
-                (byte) (this == DEPLOY_ALL || shift ? 1 : 0), null, -1);
+            case DEPLOY_ONE -> SquadClient.send(WingmanCommands.A_DEPLOY, WingmanCommandPackets.ALL,
+                (byte) (shift ? 1 : 0), null, -1);
             case DATALINK -> SquadClient.send(WingmanCommands.A_DATALINK, WingmanCommandPackets.ALL, (byte) (SquadClient.datalink() ? 0 : 1), null, -1);
-            case FORM_UP -> SquadClient.send(WingmanCommands.A_FORM_UP, unit, (byte) 0, null, -1);
-            case RETREAT -> SquadClient.send(WingmanCommands.A_RETREAT, unit, (byte) 0, null, -1);
-            case HOLD_HERE -> SquadClient.send(WingmanCommands.A_HOLD, unit, (byte) 1, null, -1);
-            case CEASE -> SquadClient.send(WingmanCommands.A_CEASE, unit, (byte) (label().equals(key) ? 1 : 0), null, -1);
-            case ROLE -> SquadClient.send(WingmanCommands.A_ROLE, unit, (byte) (WingmanCommandPackets.ALL.equals(unit) ? -1 : -2), null, -1);
             case FINISHER -> SquadClient.send(WingmanCommands.A_FINISHER, WingmanCommandPackets.ALL, (byte) 0, null, -1);
-            case FOCUS -> SquadClient.send(WingmanCommands.A_FOCUS, unit, (byte) 0, null, target.entityId());
-            case SUPPRESS -> SquadClient.send(WingmanCommands.A_SUPPRESS, unit, (byte) 0, target.point(), -1);
-            // 0.1.11.313: "hold here" joined the hold point: aimed at the sky, each Wingman holds where it is
-            case HOLD_POINT -> {
-                if (target.sky()) SquadClient.send(WingmanCommands.A_HOLD, unit, (byte) 1, null, -1);
-                else SquadClient.send(WingmanCommands.A_MOVE, unit, (byte) 0, target.point(), -1);
-            }
-            case MODE_MENU -> { }   // the wheel opens the mode page
             case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE ->
                 PacketDistributor.sendToServer(new NanoBowPackets.Pick((byte) bowMode().ordinal()));
         }
@@ -254,9 +231,7 @@ public enum WheelAction {
             case MAP -> Component.translatable("gui.mio_icif.tactical_map.need_unit");
             case QUANTUM_RECALL -> SquadClient.units().isEmpty() ? Component.translatable("message.mio_icif.command.no_unit")
                 : Component.translatable("gui.mio_icif.command.recall_cd", (SquadClient.recallCooldown() + 19) / 20);
-            case DEPLOY_ONE, DEPLOY_ALL -> Component.translatable("message.mio_icif.command.no_link");
-            case FOCUS -> selected().isEmpty() ? Component.translatable("message.mio_icif.command.no_unit")
-                : Component.translatable("gui.mio_icif.command.need_target");
+            case DEPLOY_ONE -> Component.translatable("message.mio_icif.command.no_link");
             case HOLO -> Component.translatable("message.mio_icif.command.holo_needs_mk2");
             case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE -> Component.translatable("message.mio_icif.nano_bow.hold_bow");
             case FINISHER -> SquadClient.finisher().cooldown() > 0

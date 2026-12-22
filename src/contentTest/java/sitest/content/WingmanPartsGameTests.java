@@ -38,13 +38,12 @@ public final class WingmanPartsGameTests {
         t.putByte("Stance", (byte) 1);
         t.putUUID("Sortie", new UUID(3, 4));
         t.putLong("Reserve", 12_345L);
-        t.putByte("Mode", (byte) 1);
+        t.putBoolean("Close", true);
         t.putByte("State", WingmanEntity.RETURNING);
         t.putBoolean("Protected", true);
         t.putBoolean("ShotDown", true);
         t.putBoolean("DeathGuard", true);
         t.putLong("GuardUntil", 777L);
-        t.putBoolean("Individual", true);
         t.putBoolean("HoldFire", true);
         t.putInt("CareerKills", 41);
         t.putInt("Kills", 3);
@@ -86,7 +85,7 @@ public final class WingmanPartsGameTests {
         w.addAdditionalSaveData(tag);
         for (String key : new String[]{"Owner", "Armory", "Sortie", "Stance", "HoldFire", "CareerKills", "Kills", "FallBack", "CleanSlate", "RoleLock",
                 "SwapOut", "SwapIn", "Order", "OrderX"}) h.assertFalse(tag.contains(key), "it writes " + key);
-        h.assertTrue(w.duty.order() == WingmanOrder.NONE && !w.duty.individual(), "it has an order");
+        h.assertTrue(w.duty.order() == WingmanOrder.NONE, "it has an order");
         h.succeed();
     }
 

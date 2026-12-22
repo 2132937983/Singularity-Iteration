@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.armory.WingmanTargeting;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.armory.WingmanIntent;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
 import com.miophas.singularity_iteration.common.armory.WingmanOrder;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -148,12 +149,13 @@ public final class SquadHud {
             WingmanOrder o = SquadClient.order(u);
             Vec3 at = SquadClient.position(u, partial);
             WingmanRole role = WingmanRole.byId(u.role());
+            WingmanIntent intent = WingmanIntent.byId(u.intent());
             String order = switch (o) {
-                case NONE -> tr(u.state() == WingmanEntity.DOWNED ? "gui.mio_icif.wingman.order.down"
-                    : u.state() == WingmanEntity.RETURNING ? "gui.mio_icif.wingman.order.rtb"
-                    : u.retreating() ? "gui.mio_icif.wingman.order.retreat"   // 0.1.11.310 (audit P4)
-                    : u.departing() ? "gui.mio_icif.wingman.order.departing"   // 0.1.11.312 (audit P13)
-                    : role != null ? role.key() : o.key()) + (u.roleLocked() && role != null && !u.retreating() ? "*" : "");   // the role in place of "formation", * set by the owner
+                case NONE -> u.state() == WingmanEntity.DOWNED ? tr("gui.mio_icif.wingman.order.down")
+                    : u.state() == WingmanEntity.RETURNING ? tr("gui.mio_icif.wingman.order.rtb")
+                    : u.retreating() ? tr("gui.mio_icif.wingman.order.retreat")   // 0.1.11.310 (audit P4)
+                    : u.departing() ? tr("gui.mio_icif.wingman.order.departing")   // 0.1.11.312 (audit P13)
+                    : intentText(u, intent);   // 0.1.11.427: what it does and why (it was its role; the colour still is)
                 case FOCUS -> tr(o.key());
                 default -> {
                     Vec3 p = SquadClient.orderPoint(u);
@@ -163,11 +165,19 @@ public final class SquadHud {
             };
             if (u.holdFire()) order += " \u00b7 " + tr("gui.mio_icif.wingman.order.hold_fire");   // 0.1.11.310: cease fire
             float[] oc = CommandFx.orderColor(o);
-            int orderCol = u.retreating() && o == WingmanOrder.NONE ? 0xFFB333 : u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE && role != null && u.state() == WingmanEntity.ACTIVE
+            int orderCol = (u.retreating() || intent == WingmanIntent.WITHDRAW) && o == WingmanOrder.NONE ? 0xFFB333 : u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE && role != null && u.state() == WingmanEntity.ACTIVE
                 ? roleColor(role) : o == WingmanOrder.NONE ? 0x9AA8B0 : ((int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255));
             return new Texts(SquadClient.label(u), order, orderCol, String.format(Locale.ROOT, "%.0fm", at.distanceTo(player.position())),
                 SquadClient.enduranceText(u.endurance()), where);
         });
+    }
+
+    /** 0.1.11.427: the few words of an intent, with the name of the mob it is about when the client knows it. */
+    private static String intentText(Unit u, WingmanIntent intent) {
+        if (!intent.named()) return tr(intent.key());
+        var level = Minecraft.getInstance().level;
+        var mob = level == null || u.targetId() < 0 ? null : level.getEntity(u.targetId());
+        return mob == null ? tr(intent.key() + ".plain") : tr(intent.key(), mob.getName());
     }
 
     private static void panel(GuiGraphics g, LocalPlayer player, List<Unit> units, int h, float t, float partial) {
@@ -256,8 +266,7 @@ public final class SquadHud {
             }
             g.fill(bx, by, bx + (int) (bw * hp), by + bh, FcsDraw.argb(hp < 0.35F ? 0xFF5A4C : 0x5CFF9A, 0.92F));
             // 0.1.11.304 (C4): intercept charges, small marks under the bar; 0.1.11.309 (audit U3): the guard's too
-            boolean guard = u.role() == WingmanRole.GUARD.ordinal();
-            if (!compact && (u.mode() == WingmanMode.ESCORT.ordinal() || guard) && u.shieldMax() > 0) {
+            if (!compact && u.shieldMax() > 0) {   // 0.1.11.427: every Wingman stops projectiles
                 for (int k = 0; k < u.shieldMax(); k++)
                     g.fill(bx + k * 5, ry + 13, bx + k * 5 + 3, ry + 14, k < u.shieldLeft() ? FcsDraw.argb(0x6FE6FF, 0.9F) : 0x40FFFFFF);
             }

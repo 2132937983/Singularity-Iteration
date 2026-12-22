@@ -3746,7 +3746,7 @@ public final class CaptureDirector {
         server(20, sp -> {
             if (sp.serverLevel().getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
                 var msg = WingmanService.deploy(sp, armory, 0,
-                    WingmanMode.ESCORT);
+                    WingmanMode.CLOSE);
                 Singularity_Iteration.LOGGER.info("capture wingman: {}", msg.getString());
             }
         });
@@ -3800,9 +3800,9 @@ public final class CaptureDirector {
                 inv.insertItem(mio_icif_armory.slotOf(2, ArmoryPiece.CHEST), new ItemStack(Items.IRON_CHESTPLATE), false);
                 inv.insertItem(mio_icif_armory.slotOf(2, ArmoryPiece.MAINHAND), new ItemStack(Items.BOW), false);
                 WingmanService.deploy(sp, armory, 2,
-                    WingmanMode.OFFENSIVE);
+                    WingmanMode.AUTO);
                 WingmanService.deploy(sp, armory, 0,
-                    WingmanMode.ESCORT);
+                    WingmanMode.CLOSE);
             }
             mob(level, EntityType.ZOMBIE, 0.5, -60, 14.5, true, sp);
         });
@@ -3884,7 +3884,7 @@ public final class CaptureDirector {
                         if (!suits[st][c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), suits[st][c], false);
                 for (int st = 0; st < suits.length; st++)
                     Singularity_Iteration.LOGGER.info("capture motion deploy {}: {}", st, WingmanService.deploy(sp, armory, st,
-                        WingmanMode.OFFENSIVE).getString());
+                        WingmanMode.AUTO).getString());
             }
             Singularity_Iteration.LOGGER.info("capture motion: player at {} yaw {}", sp.position(), sp.getYRot());
         });
@@ -3945,7 +3945,7 @@ public final class CaptureDirector {
                     new ItemStack(Items.DIAMOND_BOOTS), new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY};
                 for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
                 Singularity_Iteration.LOGGER.info("capture keyframes deploy: {}", WingmanService.deploy(sp, armory, 0,
-                    WingmanMode.ESCORT).getString());
+                    WingmanMode.CLOSE).getString());
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); });
@@ -4021,7 +4021,7 @@ public final class CaptureDirector {
                     new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY};
                 for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
                 Singularity_Iteration.LOGGER.info("capture cave deploy: {}", WingmanService.deploy(sp, armory, 0,
-                    WingmanMode.OFFENSIVE).getString());
+                    WingmanMode.AUTO).getString());
             }
             var w = level.getEntitiesOfClass(WingmanEntity.class, sp.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
             if (w != null) w.teleportTo(x0 + 3.5, -60, z + 0.5);   // into the tunnel at once (the deploy places it by the owner)
@@ -4089,7 +4089,7 @@ public final class CaptureDirector {
                 ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
                     new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY};
                 for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
-                WingmanService.deploy(sp, armory, 0, WingmanMode.OFFENSIVE);
+                WingmanService.deploy(sp, armory, 0, WingmanMode.AUTO);
             }
             lightTrailCamera(sp, 0.5, -59.0, 4.5, 8.5, -59.0, 4.5);
         });
@@ -4167,7 +4167,7 @@ public final class CaptureDirector {
                         new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.BOW), ItemStack.EMPTY}};
                 for (int s = 0; s < 2; s++)
                     for (int c = 0; c < 6; c++) if (!sets[s][c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), sets[s][c], false);
-                WingmanService.deploy(sp, armory, 0, WingmanMode.OFFENSIVE);
+                WingmanService.deploy(sp, armory, 0, WingmanMode.AUTO);
             }
             lightTrailCamera(sp, 0.5, -59.0, 4.5, 8.5, -59.0, 4.5);
         });
@@ -4196,7 +4196,7 @@ public final class CaptureDirector {
             for (var e : sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
             WingmanService.recall(sp, -1);
             if (sp.serverLevel().getBlockEntity(armoryAt) instanceof mio_icif_armory armory)
-                WingmanService.deploy(sp, armory, 1, WingmanMode.OFFENSIVE);
+                WingmanService.deploy(sp, armory, 1, WingmanMode.AUTO);
         });
         server(60, sp -> {
             var z = mob(sp.serverLevel(), EntityType.HUSK, 8.5, -60, 16.5, true, sp);
@@ -4247,7 +4247,7 @@ public final class CaptureDirector {
                     for (int c = 0; c < 6; c++) if (!set[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), set[c], false);
                 }
                 for (int s = 0; s < 4; s++)
-                    WingmanService.deploy(sp, armory, s, WingmanMode.OFFENSIVE);
+                    WingmanService.deploy(sp, armory, s, WingmanMode.AUTO);
             }
             lightTrailCamera(sp, 8.5, -51.0, -1.5, 8.5, -60.0, 9.0);
         });
@@ -4308,7 +4308,7 @@ public final class CaptureDirector {
                     for (int c = 0; c < 6; c++) if (!set[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), set[c], false);
                 }
                 for (int s = 0; s < 4; s++)
-                    WingmanService.deploy(sp, armory, s, WingmanMode.OFFENSIVE);
+                    WingmanService.deploy(sp, armory, s, WingmanMode.AUTO);
             }
             lightTrailCamera(sp, 8.5, -51.0, -1.5, 8.5, -60.0, 9.0);
         });
@@ -4382,7 +4382,7 @@ public final class CaptureDirector {
                     for (int c = 0; c < 6; c++) if (!set[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), set[c], false);
                 }
                 for (int s = 0; s < 2; s++)
-                    WingmanService.deploy(sp, armory, s, WingmanMode.OFFENSIVE);
+                    WingmanService.deploy(sp, armory, s, WingmanMode.AUTO);
             }
             lightTrailCamera(sp, 6.0, -55.5, -15.0, 2.5, -58.5, 3.0);
         });
@@ -5450,7 +5450,7 @@ public final class CaptureDirector {
                         new ItemStack(Items.IRON_BOOTS), blade, ItemStack.EMPTY};
                     for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
                     Singularity_Iteration.LOGGER.info("capture R5 wingman {} deploy: {}", kind, WingmanService.deploy(sp, armory, 0,
-                        WingmanMode.OFFENSIVE).getString());
+                        WingmanMode.AUTO).getString());
                 }
             });
             client(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
@@ -5860,7 +5860,7 @@ public final class CaptureDirector {
                     new ItemStack(Items.IRON_BOOTS), blade, ItemStack.EMPTY};
                 for (int c = 0; c < 6; c++) if (!suit[c].isEmpty()) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
                 Singularity_Iteration.LOGGER.info("capture blade deploy: {}", WingmanService.deploy(sp, armory, 0,
-                    WingmanMode.OFFENSIVE).getString());
+                    WingmanMode.AUTO).getString());
             }
         });
         // 0.1.11.49 (F0): the Armory takes the blade as it is (no connector kit): the Wingman deployed from it holds the blade
@@ -5927,7 +5927,7 @@ public final class CaptureDirector {
                 for (int st = 0; st < sets.length; st++) {
                     for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), new ItemStack(sets[st][c]), false);
                     Singularity_Iteration.LOGGER.info("capture escort deploy {}: {}", st, WingmanService.deploy(sp, armory, st,
-                        WingmanMode.ESCORT).getString());
+                        WingmanMode.CLOSE).getString());
                 }
             }
         });
@@ -6005,7 +6005,7 @@ public final class CaptureDirector {
                     Items.DIAMOND_SWORD};
                 for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), new ItemStack(set[c]), false);
                 Singularity_Iteration.LOGGER.info("capture swap deploy: {}", WingmanService.deploy(sp, armory, 0,
-                    WingmanMode.ESCORT).getString());
+                    WingmanMode.CLOSE).getString());
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
@@ -6113,7 +6113,7 @@ public final class CaptureDirector {
                     Items.DIAMOND_SWORD};
                 for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), new ItemStack(set[c]), false);
                 Singularity_Iteration.LOGGER.info("capture rescue deploy: {}", WingmanService.deploy(sp, armory, 0,
-                    WingmanMode.ESCORT).getString());
+                    WingmanMode.CLOSE).getString());
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
@@ -6216,7 +6216,7 @@ public final class CaptureDirector {
                     inv.insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), stack, false);
                 }
                 Singularity_Iteration.LOGGER.info("capture callouts deploy: {}", WingmanService.deploy(sp, armory, 0,
-                    WingmanMode.OFFENSIVE).getString());
+                    WingmanMode.AUTO).getString());
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); });
@@ -6265,7 +6265,7 @@ public final class CaptureDirector {
                 for (int st = 0; st < sets.length; st++) {
                     for (int c = 0; c < 4; c++) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), new ItemStack(sets[st][c]), false);
                     WingmanService.deploy(sp, armory, st,
-                        WingmanMode.ESCORT);
+                        WingmanMode.CLOSE);
                 }
             }
         });
@@ -6326,7 +6326,7 @@ public final class CaptureDirector {
                 for (int st = 0; st < sets.length; st++) {
                     for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), new ItemStack(sets[st][c]), false);
                     WingmanService.deploy(sp, armory, st,
-                        WingmanMode.OFFENSIVE);
+                        WingmanMode.AUTO);
                 }
             }
         });
@@ -6387,7 +6387,7 @@ public final class CaptureDirector {
                     inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.CHEST), new ItemStack(Items.IRON_CHESTPLATE), false);
                     inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.HEAD), new ItemStack(Items.IRON_HELMET), false);
                     WingmanService.deploy(sp, armory, st,
-                        WingmanMode.OFFENSIVE);
+                        WingmanMode.AUTO);
                 }
             }
         });
@@ -6396,9 +6396,9 @@ public final class CaptureDirector {
             var screen = new CommandWheelScreen(
                 new CommandWheelClient.Target(mc.player.position(), false, -1, null, 0));
             mc.setScreen(screen);
-            screen.previewPage("MODE", 0);
+            screen.previewPage("SQUAD", 0);
         });
-        shot(20, "wheel_fans/1_mode");
+        shot(20, "wheel_fans/1_squad");
         client(1, () -> { if (Minecraft.getInstance().screen instanceof CommandWheelScreen w) w.previewPage("SUIT", 2); });
         shot(10, "wheel_fans/2_suit");
         // 0.1.11.310 (Wingman audit batch 4): the orders fan and the gear fan, then the same with a paired remote and no relay
@@ -6814,7 +6814,7 @@ public final class CaptureDirector {
                 for (int st = 0; st < sets.length; st++) {
                     for (int c = 0; c < 5; c++) inv.insertItem(mio_icif_armory.slotOf(st, ArmoryPiece.COLUMNS[c]), new ItemStack(sets[st][c]), false);
                     WingmanService.deploy(sp, armory, st,
-                        WingmanMode.ESCORT);
+                        WingmanMode.CLOSE);
                 }
             }
         });

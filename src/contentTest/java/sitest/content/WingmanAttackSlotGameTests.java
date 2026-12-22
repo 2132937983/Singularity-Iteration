@@ -39,8 +39,14 @@ public final class WingmanAttackSlotGameTests {
             ItemStack[] items = new ItemStack[ArmoryPiece.VALUES.length];
             Arrays.fill(items, ItemStack.EMPTY);
             GlobalPos armory = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(0, 1, 0)));
-            WingmanEntity w = (WingmanEntity) create.invoke(null, h.getLevel(), owner, armory, 0, WingmanMode.OFFENSIVE, items, h.absoluteVec(at));
+            WingmanEntity w = (WingmanEntity) create.invoke(null, h.getLevel(), owner, armory, 0, WingmanMode.AUTO, items, h.absoluteVec(at));
             w.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            // no Armory here: without a reserve it flies home after 5 s
+            var upkeep = WingmanEntity.class.getDeclaredField("upkeep");
+            upkeep.setAccessible(true);
+            var reserve = upkeep.getType().getDeclaredField("reserve");
+            reserve.setAccessible(true);
+            reserve.setLong(upkeep.get(w), 100_000);
             h.getLevel().addFreshEntity(w);
             return w;
         } catch (ReflectiveOperationException e) {

@@ -76,11 +76,6 @@ public final class SquadClient {
         return s != null && s.datalink();
     }
 
-    public static int squadMode() {
-        WingmanCommandPackets.Squad s = squad;
-        return s == null ? -1 : s.squadMode();
-    }
-
     public static int holdRadius() {
         WingmanCommandPackets.Squad s = squad;
         return s == null || s.holdRadius() <= 0 ? 10 : s.holdRadius();
@@ -248,7 +243,7 @@ public final class SquadClient {
         switch (action) {
             case WingmanCommands.A_MOVE, WingmanCommands.A_HOLD, WingmanCommands.A_SUPPRESS, WingmanCommands.A_FOCUS ->
                 SuitKeyframes.mark(me, SuitKeyframes.Kind.POINT);
-            case WingmanCommands.A_FORM_UP, WingmanCommands.A_RETURN, WingmanCommands.A_QUANTUM_RECALL ->
+            case WingmanCommands.A_FORM_UP, WingmanCommands.A_MODE, WingmanCommands.A_RETURN, WingmanCommands.A_QUANTUM_RECALL ->
                 SuitKeyframes.mark(me, SuitKeyframes.Kind.RECALL);
             case WingmanCommands.A_SUIT_UP ->
                 SuitKeyframes.mark(me, SuitKeyframes.Kind.SUIT_UP);

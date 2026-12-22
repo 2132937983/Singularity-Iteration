@@ -35,7 +35,7 @@ public final class WingmanActivityGameTests {
             ItemStack[] items = new ItemStack[ArmoryPiece.VALUES.length];
             Arrays.fill(items, ItemStack.EMPTY);
             GlobalPos armory = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(new BlockPos(0, 1, 0)));
-            WingmanEntity w = (WingmanEntity) create.invoke(null, h.getLevel(), owner, armory, 0, WingmanMode.OFFENSIVE, items, h.absoluteVec(at));
+            WingmanEntity w = (WingmanEntity) create.invoke(null, h.getLevel(), owner, armory, 0, WingmanMode.AUTO, items, h.absoluteVec(at));
             h.getLevel().addFreshEntity(w);
             return w;
         } catch (ReflectiveOperationException e) {
@@ -60,7 +60,7 @@ public final class WingmanActivityGameTests {
     public static void prioritiesKeepTheirOrder(GameTestHelper h) {
         List<String> order = Arrays.stream(WingmanActivity.values()).map(Enum::name).toList();
         h.assertTrue(order.equals(List.of("DOWNED", "HOMEWARD", "DEATH_GUARD", "SPECTATOR_WAIT", "OWNER_AWAY", "PILOTED", "CLEAN_SLATE", "RESCUE",
-            "SUIT_SWAP", "FINISHER", "RETREAT", "ORDER", "ASSIST", "OFFENSIVE", "DISPERSAL", "ESCORT", "NONE")), "order " + order);
+            "SUIT_SWAP", "FINISHER", "RETREAT", "WITHDRAW", "ORDER", "ASSIST", "AUTO", "CLOSE", "NONE")), "order " + order);
         h.succeed();
     }
 
@@ -71,12 +71,12 @@ public final class WingmanActivityGameTests {
         WingmanEntity w = deploy(h, owner, new Vec3(2.5, 3, 2.5));
         h.startSequence()
             .thenExecuteAfter(3, () -> {
-                is(h, w, WingmanActivity.OFFENSIVE);
-                w.setMode(WingmanMode.ESCORT);
+                is(h, w, WingmanActivity.AUTO);
+                w.setMode(WingmanMode.CLOSE);
             })
             .thenExecuteAfter(2, () -> {
-                is(h, w, WingmanActivity.ESCORT);
-                h.assertTrue(w.agenda().previous() == WingmanActivity.OFFENSIVE, "before: " + w.agenda().previous());
+                is(h, w, WingmanActivity.CLOSE);
+                h.assertTrue(w.agenda().previous() == WingmanActivity.AUTO, "before: " + w.agenda().previous());
                 w.duty.order(WingmanOrder.HOLD, owner.position(), null);
             })
             .thenExecuteAfter(2, () -> {
@@ -84,7 +84,7 @@ public final class WingmanActivityGameTests {
                 h.assertTrue(w.tickCount - w.agenda().since() <= 2, "since " + w.agenda().since() + " at " + w.tickCount);
                 w.duty.clearOrder();
             })
-            .thenExecuteAfter(2, () -> is(h, w, WingmanActivity.ESCORT))
+            .thenExecuteAfter(2, () -> is(h, w, WingmanActivity.CLOSE))
             .thenSucceed();
     }
 
@@ -95,7 +95,7 @@ public final class WingmanActivityGameTests {
         WingmanEntity guard = deploy(h, dead, new Vec3(2.5, 3, 2.5)), home = deploy(h, gone, new Vec3(6.5, 3, 2.5));
         h.startSequence()
             .thenExecuteAfter(3, () -> {
-                is(h, guard, WingmanActivity.OFFENSIVE);
+                is(h, guard, WingmanActivity.AUTO);
                 dead.setHealth(0);
                 h.getLevel().getServer().getPlayerList().remove(gone);   // logs out
             })

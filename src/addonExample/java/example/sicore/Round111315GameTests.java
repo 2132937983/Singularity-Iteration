@@ -20,10 +20,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class Round111315GameTests {
     private Round111315GameTests() {}
 
-    private static final String[] KEYS = {"worn", "worn.none", "home", "empty_slots", "squad.mode", "card.wear", "card.wear.tip",
+    private static final String[] KEYS = {"worn", "worn.none", "home", "empty_slots", "manual.who", "manual.role", "manual.fire_auto", "card.wear", "card.wear.tip",
         "card.deploy", "card.deploy.tip", "card.deploy.full", "card.deploy.repair", "card.companion", "card.companion.tip",
         "card.reinforce", "card.recall.tip"};
-    private static final String[] NUMBERED = {"home", "empty_slots", "squad.mode", "card.deploy.tip", "card.deploy.full", "card.deploy.repair"};
+    private static final String[] NUMBERED = {"home", "empty_slots", "manual.who", "manual.role", "card.deploy.full", "card.deploy.repair"};
 
     @GameTest(template = "empty", batch = "round111315_lang", timeoutTicks = 20)
     public static void theCardTextsAreTranslated(GameTestHelper h) {

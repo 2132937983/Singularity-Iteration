@@ -22,12 +22,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class Round111313GameTests {
     private Round111313GameTests() {}
 
-    private static final String[] PAGES = {"squad", "suit", "gear", "mode", "scroll"};
-    private static final String[] SLOTS = {"focus", "suppress", "hold_point", "form_up", "finisher", "retreat", "cease_fire",
-        "mode_menu", "suit_up", "eject", "pilot", "quantum_recall", "piece_call", "clean_slate", "deploy_one", "recall_all",
+    private static final String[] PAGES = {"squad", "suit", "gear", "scroll"};
+    private static final String[] SLOTS = {"focus", "hold_point", "close", "free", "finisher",
+        "suit_up", "eject", "pilot", "quantum_recall", "piece_call", "clean_slate", "deploy_one", "recall_all",
         "recall_one", "map", "holo", "jetpack", "hud", "hud_layout", "panel", "stance_auto", "stance_air", "stance_ground"};
-    private static final String[] OTHER = {"back", "aim", "need_target", "need_relay", "select_hint", "desc.finisher",
-        "desc.finisher_ready", "desc.mode_menu"};
+    private static final String[] OTHER = {"aim", "need_relay", "select_hint", "desc.finisher",
+        "desc.finisher_ready", "desc.order_here", "desc.order_close", "desc.order_free"};
 
     private static JsonObject lang(String lang) {
         try (InputStream in = Round33GameTests.common("suit.nano.NanoSuit").getResourceAsStream("/assets/mio_icif/lang/" + lang + ".json")) {
@@ -53,7 +53,7 @@ public final class Round111313GameTests {
             for (String gone : new String[]{"fav_hint", "fav_full", "fav_added", "fav_removed", "sub.return"})
                 h.assertTrue(!o.has("gui.mio_icif.command." + gone), l + " still has " + gone);
             if (!l.equals("en_us")) {
-                for (String k : new String[]{"gui.mio_icif.command.desc.order_focus", "gui.mio_icif.command.desc.order_hold_point"})
+                for (String k : new String[]{"gui.mio_icif.command.desc.order_here", "gui.mio_icif.command.desc.order_close"})
                     h.assertTrue(!o.get(k).getAsString().equals(en.get(k).getAsString()), l + " left " + k + " in English");
             }
             if (l.equals("ja_jp")) {

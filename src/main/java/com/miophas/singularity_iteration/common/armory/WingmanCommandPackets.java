@@ -41,7 +41,7 @@ public final class WingmanCommandPackets {
 
     /**
      * Client to server. {@code action}: one of the {@code WingmanCommands.A_*} codes; {@code unit}: a
-     * Wingman UUID or {@link #ALL}; {@code arg}: the mode (MODE), on/off (DATALINK), 1 = "where each
+     * Wingman UUID or {@link #ALL}; {@code arg}: a WingmanMode ordinal (MODE), on/off (DATALINK), 1 = "where each
      * Wingman is" (HOLD); {@code x, y, z}: the order point; {@code target}: the focus entity id.
      * Client values, not trusted: the server checks the owner, the dimension, the world bounds and the target.
      */
@@ -65,9 +65,9 @@ public final class WingmanCommandPackets {
     /** 0.1.11.309: where a Wingman of the squad view is: with the owner, another dimension, unloaded here (audit U5), shot down under repair (U4). */
     public static final byte WHERE_HERE = 0, WHERE_OTHER_DIM = 1, WHERE_UNLOADED = 2, WHERE_REPAIR = 3;
 
-    public record Unit(UUID id, int entityId, byte set, byte mode, boolean individual, byte order, float ox, float oy, float oz, int focus,
+    public record Unit(UUID id, int entityId, byte set, byte mode, byte stance, byte order, float ox, float oy, float oz, int focus,
                        float health, float energy, byte state, byte where, float x, float y, float z, int endurance, int kills, byte shield, byte role,
-                       byte flags) {
+                       byte flags, byte intent, int targetId) {
         /** 0.1.11.310 (audit P3, P4): {@code flags} bits: cease fire, retreating, role set by the owner. */
         public static final int F_HOLD_FIRE = 1, F_RETREAT = 2, F_ROLE_LOCK = 4;
 
@@ -82,7 +82,7 @@ public final class WingmanCommandPackets {
         public boolean departing() { return (flags & 64) != 0; }
 
         void write(FriendlyByteBuf b) {
-            b.writeUUID(id); b.writeVarInt(entityId + 1); b.writeByte(set); b.writeByte(mode); b.writeBoolean(individual); b.writeByte(order);
+            b.writeUUID(id); b.writeVarInt(entityId + 1); b.writeByte(set); b.writeByte(mode); b.writeByte(stance); b.writeByte(order);
             b.writeFloat(ox); b.writeFloat(oy); b.writeFloat(oz); b.writeVarInt(focus + 1);
             b.writeFloat(health); b.writeFloat(energy); b.writeByte(state); b.writeByte(where);
             b.writeFloat(x); b.writeFloat(y); b.writeFloat(z);
@@ -91,6 +91,8 @@ public final class WingmanCommandPackets {
             b.writeByte(shield);   // 0.1.11.304 (C4): intercept charges, maximum << 4 | left
             b.writeByte(role);     // 0.1.11.305 (A2): WingmanRole ordinal, -1 none
             b.writeByte(flags);    // 0.1.11.310
+            b.writeByte(intent);   // 0.1.11.427: WingmanIntent ordinal, and the mob it is about (-1 none)
+            b.writeVarInt(targetId + 1);
         }
 
         /** 0.1.11.304 (C4): intercept charges left and the maximum. */
@@ -99,25 +101,26 @@ public final class WingmanCommandPackets {
         public int shieldMax() { return shield >> 4 & 0xF; }
 
         static Unit read(FriendlyByteBuf b) {
-            return new Unit(b.readUUID(), b.readVarInt() - 1, b.readByte(), b.readByte(), b.readBoolean(), b.readByte(),
+            return new Unit(b.readUUID(), b.readVarInt() - 1, b.readByte(), b.readByte(), b.readByte(), b.readByte(),
                 b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt() - 1,
-                b.readFloat(), b.readFloat(), b.readByte(), b.readByte(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt() - 3, b.readVarInt(), b.readByte(), b.readByte(), b.readByte());
+                b.readFloat(), b.readFloat(), b.readByte(), b.readByte(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt() - 3, b.readVarInt(), b.readByte(), b.readByte(), b.readByte(),
+                b.readByte(), b.readVarInt() - 1);
         }
     }
 
     /**
      * Server to client (the owner). {@code commander}: the command link works (0.1.11.310: an active entanglement relay on a
      * worn quantum piece, or a paired Armory remote); {@code full}: the full command of the relay; {@code datalink}: the data link setting;
-     * {@code squadMode}: the squad mode ordinal or -1; {@code recallCooldown}: ticks until the next
+     * {@code recallCooldown}: ticks until the next
      * quantum recall; {@code recallCooldownMax} (0.1.11.40): the configured cooldown; {@code holdRadius},
      * {@code suppressRadius}: the server's order radii (for the markers); {@code units}: at most {@link #MAX_UNITS}.
      */
-    public record Squad(boolean commander, boolean full, boolean datalink, byte squadMode, int recallCooldown, int recallCooldownMax, int holdRadius,
+    public record Squad(boolean commander, boolean full, boolean datalink, int recallCooldown, int recallCooldownMax, int holdRadius,
                         int suppressRadius, List<Unit> units, Finisher finisher) implements CustomPacketPayload {
         public static final int MAX_UNITS = 12;
         public static final Type<Squad> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_squad"));
         public static final StreamCodec<FriendlyByteBuf, Squad> CODEC = StreamCodec.of((b, p) -> {
-            b.writeBoolean(p.commander); b.writeBoolean(p.full); b.writeBoolean(p.datalink); b.writeByte(p.squadMode); b.writeVarInt(Math.max(0, p.recallCooldown));
+            b.writeBoolean(p.commander); b.writeBoolean(p.full); b.writeBoolean(p.datalink); b.writeVarInt(Math.max(0, p.recallCooldown));
             b.writeVarInt(Math.max(0, p.recallCooldownMax));
             b.writeVarInt(Math.max(0, p.holdRadius)); b.writeVarInt(Math.max(0, p.suppressRadius));
             int n = PacketLimits.writeCount(b, p.units.size(), MAX_UNITS);
@@ -125,13 +128,12 @@ public final class WingmanCommandPackets {
             p.finisher.write(b);
         }, b -> {
             boolean commander = b.readBoolean(), full = b.readBoolean(), datalink = b.readBoolean();
-            byte mode = b.readByte();
             int cooldown = b.readVarInt(), cooldownMax = b.readVarInt();
             int hold = Math.min(64, b.readVarInt()), suppress = Math.min(64, b.readVarInt());
             int n = PacketLimits.readCount(b, MAX_UNITS, "squad unit");
             List<Unit> units = new ArrayList<>(n);
             for (int i = 0; i < n; i++) units.add(Unit.read(b));
-            return new Squad(commander, full, datalink, mode, cooldown, cooldownMax, hold, suppress, units, Finisher.read(b));
+            return new Squad(commander, full, datalink, cooldown, cooldownMax, hold, suppress, units, Finisher.read(b));
         });
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }

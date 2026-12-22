@@ -77,8 +77,8 @@ public final class Round11555GameTests {
         for (int i = 0; i < 400 && (Byte) Round33GameTests.call(w, "swapPhase") != 0; i++) Round33GameTests.call(w, "tickSwap", owner, true);
         h.assertTrue(w.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET) && w.getItemBySlot(EquipmentSlot.LEGS).is(Items.IRON_LEGGINGS)
             && w.getMainHandItem().is(Items.IRON_SWORD) && w.getOffhandItem().isEmpty(), "the Wingman did not stand up in the suit");
-        h.assertTrue("ESCORT".equals(((Enum<?>) Round33GameTests.call(w, "mode")).name()) && (Boolean) Round33GameTests.call(w, "individual"),
-            "not an individual Escort Wingman");
+        h.assertTrue("AUTO".equals(((Enum<?>) Round33GameTests.call(w, "mode")).name()),
+            "not an automatic Wingman");
         h.assertTrue((Boolean) Round33GameTests.call(armory, "deployed", Round33GameTests.call(w, "set")), "the suit position is not reserved");
         w.discard();
         Round33GameTests.remove(owner);

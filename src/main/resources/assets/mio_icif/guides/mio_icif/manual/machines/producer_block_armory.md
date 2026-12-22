@@ -86,7 +86,8 @@ The Armory tab of the Equipment Console shows one card per suit: name, rank in g
 A Wingman is a stored suit that flies and fights next to you as an empty suit of armor. It wears the real items of the suit (four armor pieces, main hand, off hand), so it has the armor value, the weapon damage and the enchantments of the suit.
 
 - **Deploy:** press "Deploy" on a suit card in the console, or use Send one more on the command wheel. The suit needs at least one armor piece. The cost is the same as a summon.
-- **Modes:** Offensive (attacks what you attack, else the nearest hostile mob near you), Dispersal (each holds a sector of a wide ring around you and draws the mobs that hunt you), Escort (stays close and destroys hostile projectiles that fly at you: those of hostile mobs, of mobs hunting you, of players of another team or of none; potions and ender pearls pass). The mode button of the console sets every Wingman. Your hit calls the squad on a hostile mob only; a neutral creature is attacked when it fights you, or on a focus order.
+- **What it does:** a Wingman decides by itself; there is no mode to set. In this order: it shoots down hostile projectiles that fly at you (those of hostile mobs, of mobs hunting you, of players of another team or of none; potions and ender pearls pass); badly hurt, it breaks off; it fights, first the mob you hit, then the mobs that go for you, then the nearest hostile mobs; with nothing to do it follows you. When three or more mobs hunt you, the Wingmen draw them off. The squad panel says what each one does and why. Your hit calls the squad on a hostile mob only; a neutral creature is attacked when it fights you, or on an order.
+- **Back to me:** the one thing to tell it. On the wheel, "Back to me" makes the Wingmen break off at once and stay by you; they still shoot down projectiles and fight only what goes for you or for them. They are free again when you hit a hostile mob (after 5 s), or when you choose "Act freely".
 - **Recall:** "Recall" or "Recall all" in the console or on the wheel, or sneak and use an empty hand on your Wingman. A Wingman also goes home when you log off; when you switch to spectator mode it waits where it is for 30 s first. When you die, your Wingmen guard the place for up to 2 minutes (your dropped items too): they form up when you come back within 24 blocks, take your new orders, and fly home when the time is over.
 - **Other dimensions (the Nether, the End):** when you go through a portal, the Wingmen following you come along and land beside you where there is room. A Wingman on a HOLD POINT order, one you pilot, and one on its way home stay in the old dimension and go home to the Armory; you are told how many stayed behind. A Wingman that drops into the void off the End's edge is removed at once and its gear goes back to the Armory.
 - **Shot down:** a fatal hit shoots a Wingman down: it spins and falls smoking, and when it hits the ground (water, a wall, or after 4 s at most) it bursts and its gear goes back to the Armory (to your inventory if the Armory is gone, else it drops at the Wingman); nothing is lost. That suit is repaired for 2 minutes before it can fly as a Wingman again (you can still wear it); the console says "Repair 1:23" and the squad panel keeps a dark card with the time. A falling Wingman cannot be hurt, and you and your other Wingmen cannot hurt it. Only the void and /kill remove it at once.
@@ -118,12 +119,12 @@ It attacks only creatures that it, you or another of your Wingmen can see, and t
 
 ## Roles
 
-Wingmen in Offensive mode take roles by themselves from their weapons and the squad order, given out again every second; the squad panel shows the role. Wingmen in other modes have none. You can set a role for one Wingman on the wheel's Mode page.
+Wingmen take roles by themselves from their weapons and the squad order, given out again every second; the colour on the squad panel shows the role. Wingmen called back to you have none. You can set a role for one Wingman in the console's squad strip.
 
 - **Suppressor:** every ranged Wingman. It shoots ranged mobs and mobs in a group first, and its hits slow for 2 s.
 - **Vanguard:** the melee Wingman with the heaviest weapon (an axe before a sword). It goes at mobs head on from your side, prefers the tough ones and the ones coming for you, shoves mobs off you and draws up to 5 mobs.
 - **Flanker:** the other melee Wingmen. They come in from behind, join the squad's fights, finish the wounded, and a blow in the back does x1.25.
-- **Guard:** with four or more attacking Wingmen the last melee one keeps by you as an escort does (mobs coming for you, intercepts, shoves) and does not take your calls.
+- **Guard:** with four or more Wingmen in the fight the last melee one keeps by you (mobs coming for you, intercepts, shoves) and does not take your calls; while nothing threatens you it fights near you.
 
 ## Fighting
 
@@ -132,7 +133,8 @@ Wingmen in Offensive mode take roles by themselves from their weapons and the sq
 - **Combos and stagger:** for a second after you hit a mob, a Wingman's blows on it do x1.3, with a flash and a tone for you. Heavy blows, kicks and the dive slam stagger a mob (1 s, 0.75 s, 1.25 s; 0.75 s for the mobs round a slam): it can hardly move, its melee blows do nothing and a fusing creeper's fuse goes back. Bosses and mobs of 100 health or more are not staggered. During the hit-stop the target holds still too (not bosses or players). A squad dive-slams at most once in 3 s, warned by a bell.
 - **Pressure:** idle hostile mobs within 8 blocks that see a Wingman turn on it (three at most per Wingman), and an idle mob a Wingman hits fights back. A heavy blow on a Wingman (at least 6, and at least a fifth of its maximum health) staggers it.
 - **Calls for help:** under 30 % health a Wingman calls for help: you hear a warning, and your other Wingmen within 32 blocks drop their targets and go for its attacker for 5 s. Damage without an attacker (fire, a fall) under 3 hearts is not called.
-- **Intercepts:** an escort's intercepts are counted: 4, 6 with a Deflector, 8 with a Deflector Mk II; after 1 s without one they come back one per 1.5 s, and with none left it cannot shoot projectiles down. The intercepts left of an escort and of the Guard show under its bar.
+- **Breaking off:** a hit that leaves a Wingman under 25 % health makes it break off by itself: it flies back to you, and the mobs on it turn to the nearest squadmate that fights. It goes back in at 60 % health, or after 8 s. It stays in the fight when you are under 40 % health yourself.
+- **Intercepts:** a Wingman's intercepts are counted: 4, 6 with a Deflector, 8 with a Deflector Mk II; after 1 s without one they come back one per 1.5 s, and with none left it cannot shoot projectiles down. The intercepts left show under its bar.
 - **Squad finisher:** when the squad's charge is full, the finisher first gathers for 0.6 s: a gold ring closes on the target's feet, every Wingman's blade or muzzle lights up and the sound rises. Then the Wingmen strike one after the other by role (the vanguard slams, the flanker stabs, the rest cut, guns fire), and the closing blow ends with a white cross and low thunder. The charge chimes at 50 % and 75 % and rings a chord when full, and the finisher strip on the squad panel turns gold (see [Squad command](../suit/wingman_command.md)).
 
 ## Moving with you
@@ -154,7 +156,7 @@ Wingmen in Offensive mode take roles by themselves from their weapons and the sq
 
 ## Commanding the squad
 
-Hold **X** for the command wheel. A paired Armory Remote, worn or carried, gives the basic orders: hold point, focus, form up, fall back, cease fire, the finisher, modes, stances and roles, Send one more and Deploy all. An Entanglement Relay on a quantum suit adds area suppression, the data link, the quantum recall and the suit actions (suit up, send the suit, remote pilot, Clean Slate); without it those slots are amber. See [Squad command](../suit/wingman_command.md).
+Hold **X** for the command wheel. Its squad page has five slots: that one or there, back to me, the finisher, Send one more, Recall all. A paired Armory Remote, worn or carried, is enough for them. An Entanglement Relay on a quantum suit adds area suppression, the data link, the quantum recall and the suit actions (suit up, send the suit, remote pilot, Clean Slate); without it those slots are amber. See [Squad command](../suit/wingman_command.md).
 
 ## Server config
 
@@ -166,7 +168,7 @@ The common config's Wingmen section (Wingmen.combat for the fight numbers):
 | upkeepEuPerSecond | 160 | upkeep of one Wingman |
 | reserveMinutes | 10 | upkeep reserve charged at deployment (0 = none) |
 | lowPowerSeconds | 5 | seconds without paid upkeep before it returns |
-| scanRange | 24 | blocks round you in which an offensive Wingman looks for targets by itself |
+| scanRange | 24 | blocks round you in which a Wingman looks for targets by itself |
 | leash | 28 | a target farther than this from you is dropped (not on an order; never below scanRange) |
 | speedCostPercent | 100 | percent of the maneuver flight's speed cost paid for escort speed above cruise (0 = free) |
 | emergencyRescue | on | catch a lethal fall, swap suits near death |

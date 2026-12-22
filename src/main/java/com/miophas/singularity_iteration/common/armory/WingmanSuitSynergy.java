@@ -33,7 +33,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
  *       and sortie reserve under open sky.</li>
  *   <li><b>Weapon power direct feed</b>: Electric weapons draw charge directly from the Wingman's
  *       suit battery / sortie reserve instead of stalling out.</li>
- *   <li><b>Point-defense &amp; damage reduction</b>: Deflector widens Escort intercept range, shortens its
+ *   <li><b>Point-defense &amp; damage reduction</b>: Deflector widens the intercept range, shortens its
  *       interval and adds intercept charges (4, 6, 8; 0.1.11.304); Resonance Field scales damage taken (x0.85, x0.75).</li>
  * </ul>
  */
@@ -45,7 +45,7 @@ public final class WingmanSuitSynergy {
     public static final int SELF_REPAIR_DELAY_TICKS = 100;
     /** EU paid per self-repair pulse (1/s). */
     public static final long SELF_REPAIR_EU = 160L;
-    /** Base and Deflector-boosted Escort point-defense intercept radii (blocks). */
+    /** Base and Deflector-boosted point-defense intercept radii (blocks). */
     public static final double BASE_INTERCEPT_RADIUS = 5.0;
     public static final double DEFLECTOR_INTERCEPT_RADIUS = 7.5;
     public static final double DEFLECTOR_MK2_INTERCEPT_RADIUS = 8.5;
@@ -200,7 +200,7 @@ public final class WingmanSuitSynergy {
         return false;
     }
 
-    /** Point-defense intercept radius in Escort mode. */
+    /** Point-defense intercept radius. */
     public static double interceptRadius(WingmanEntity w) {
         int tier = maxModuleTier(w, SuitModuleType.DEFLECTOR);
         if (tier >= 2) return DEFLECTOR_MK2_INTERCEPT_RADIUS;
@@ -208,7 +208,7 @@ public final class WingmanSuitSynergy {
         return BASE_INTERCEPT_RADIUS;
     }
 
-    /** Point-defense intercept cooldown in Escort mode (ticks). */
+    /** Point-defense intercept cooldown (ticks). */
     public static int interceptCooldown(WingmanEntity w) {
         return maxModuleTier(w, SuitModuleType.DEFLECTOR) > 0 ? 2 : 3;
     }

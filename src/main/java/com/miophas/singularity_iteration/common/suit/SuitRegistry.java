@@ -121,7 +121,7 @@ public final class SuitRegistry {
             .builder(QuantumCoreState::new)
             .serialize(QuantumCoreState.CODEC).copyOnDeath().build());
 
-    /** 0.1.10.2 player attachment: quantum command settings (data link, squad mode); saved and copied on death. */
+    /** 0.1.10.2 player attachment: quantum command settings (data link, automatic finisher); saved and copied on death. */
     public static final Supplier<AttachmentType<WingmanCommandState>> WINGMAN_COMMAND =
         ATTACHMENTS.register("wingman_command", () -> AttachmentType
             .builder(WingmanCommandState::new)

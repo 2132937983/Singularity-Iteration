@@ -149,7 +149,7 @@ public final class WingmanBladework {
                 chain.end(now, collab == null ? 16 : collab.artTicks());
                 if (collab != null) return;
                 if (self.onGround()) self.helm.groundSkate(WingmanBladeStyle.finisherDriftDir(style, self.position(), enemy.position(), null,
-                    player.position(), self.mode() == WingmanMode.ESCORT, self.helm.strafeSign), 0.78, 6);
+                    player.position(), self.mode() == WingmanMode.CLOSE, self.helm.strafeSign), 0.78, 6);
                 else self.helm.boost(self.position().subtract(enemy.position()));
                 self.helm.strafeSign = -self.helm.strafeSign;
                 return;
@@ -252,7 +252,7 @@ public final class WingmanBladework {
                 driftedThisChain = true;
                 LivingEntity next = style == WingmanBladeStyle.Style.DRAGON ? pickNextDragonTarget(enemy, player) : null;
                 Vec3 dir = WingmanBladeStyle.finisherDriftDir(style, self.position(), enemy.position(),
-                    next == null ? null : next.position(), player.position(), self.mode() == WingmanMode.ESCORT, self.helm.strafeSign);
+                    next == null ? null : next.position(), player.position(), self.mode() == WingmanMode.CLOSE, self.helm.strafeSign);
                 self.helm.strafeSign = -self.helm.strafeSign;
                 self.helm.groundSkate(dir, style == WingmanBladeStyle.Style.DRAGON ? 0.90 : 0.72, style == WingmanBladeStyle.Style.DRAGON ? 7 : 5);
                 if (next != null) self.target = next;

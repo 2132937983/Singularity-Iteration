@@ -45,7 +45,7 @@ public final class Round11560GameTests {
         Mob other = (Mob) Round1102GameTests.wingman(h, owner, new Vec3(3.5, 3, 1.5));
         h.assertTrue(Round33GameTests.call(PILOT, "start", owner, w) == null, "the flight did not start");
         h.assertTrue(owner.getUUID().equals(Round33GameTests.call(w, "pilot")), "the Wingman has no pilot");
-        h.assertTrue("ESCORT".equals(mode(other)), "the other Wingman does not guard the body");
+        h.assertTrue("CLOSE".equals(mode(other)), "the other Wingman does not guard the body");
         Round33GameTests.call(PILOT, "input", owner, input(1, 0, 0, false, 0, 0, false));   // ahead: south (+z)
         for (int i = 0; i < 10; i++) Round33GameTests.call(w, "tickPiloted");
         Vec3 v = w.getDeltaMovement();
@@ -54,7 +54,7 @@ public final class Round11560GameTests {
         for (int i = 0; i < 10; i++) Round33GameTests.call(w, "tickPiloted");
         h.assertTrue(w.getDeltaMovement().z > 1.4, "sprint is not faster: " + w.getDeltaMovement());
         Round33GameTests.call(PILOT, "stop", owner, null);
-        h.assertTrue(Round33GameTests.call(w, "pilot") == null && "OFFENSIVE".equals(mode(other)), "the stop did not restore: " + mode(other));
+        h.assertTrue(Round33GameTests.call(w, "pilot") == null && "AUTO".equals(mode(other)), "the stop did not restore: " + mode(other));
         w.discard();
         other.discard();
         Round33GameTests.remove(owner);

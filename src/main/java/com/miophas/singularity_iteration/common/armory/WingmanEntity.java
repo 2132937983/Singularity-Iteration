@@ -332,12 +332,6 @@ public class WingmanEntity extends Mob {
     /** 0.1.10.2: index of this Wingman in the owner's squad (0-based), as the formation uses it. */
     public int squadSlot() { return slot; }
 
-    /** 0.1.10.2: the mode of this Wingman alone ({@code individual}) or as part of the squad. */
-    public void setMode(WingmanMode mode, boolean individual) {
-        setMode(mode);
-        this.duty.individual = individual;
-    }
-
     /**
      * 0.1.10.0: one shot of an entangled volley of the owner's quantum suit: the Wingman turns to
      * {@code at} and its muzzle flashes (the bolts themselves are resolved by the suit).
@@ -700,7 +694,7 @@ public class WingmanEntity extends Mob {
         footing.save(tag);
         if (sortie != null) tag.putUUID("Sortie", sortie);   // 0.1.10.5
         tag.putLong("Reserve", upkeep.reserve);                       // 0.1.11.41
-        tag.putByte("Mode", entityData.get(DATA_MODE));
+        tag.putBoolean("Close", mode() == WingmanMode.CLOSE);
         tag.putByte("State", state());
         homeward.save(tag);
         duty.save(tag);
@@ -723,7 +717,7 @@ public class WingmanEntity extends Mob {
         swap.load(tag);
         sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;
         upkeep.reserve = Math.max(0, tag.getLong("Reserve"));   // 0.1.11.41 (absent in older saves: no reserve)
-        entityData.set(DATA_MODE, (byte) WingmanMode.byId(tag.getByte("Mode")).ordinal());   // 0.1.11.43: Fulton (3) loads as Escort
+        entityData.set(DATA_MODE, (byte) (tag.getBoolean("Close") ? WingmanMode.CLOSE : WingmanMode.AUTO).ordinal());   // 0.1.11.427: the old "Mode" is not read
         byte state = tag.getByte("State");
         entityData.set(DATA_STATE, state == RETURNING ? RETURNING : state == DOWNED ? DOWNED : ACTIVE);   // 0.1.11.43: a Fulton lift (2) is over
         careerKills = Math.max(0, tag.getInt("CareerKills"));

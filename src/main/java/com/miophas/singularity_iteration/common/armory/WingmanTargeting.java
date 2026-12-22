@@ -100,37 +100,51 @@ public final class WingmanTargeting {
         return p.position().add(v.scale(t)).distanceToSqr(c) <= 2.2 * 2.2;
     }
 
-    /** 0.1.11.303 (A1): melee Wingmen on the owner's called target at once; the others take the threats round it. */
-    static final int RELAY_BLADES = 2;
-    /** 0.1.11.307 (audit C5): blocks a blade on the call counts as nearer than it is (it keeps the call). */
-    static final double RELAY_MARGIN = 2;
-    private int relayIdleUntil;
+    @Nullable private LivingEntity call;
 
-    /**
-     * 0.1.11.303 (A1, relay focus): the owner's call no longer turns the whole squad on one mob. Ranged Wingmen all fire on it;
-     * of the melee Wingmen, the {@link #RELAY_BLADES} nearest to it take it (their blows wait for its hurt time, see {@link
-     * #wasted}), the rest take the next threat round the owner, and only go on the called target when there is none.
-     */
-    LivingEntity relayTarget(LivingEntity focus, ServerPlayer player, double leash) {
-        if (self.combat.weaponKind() == WingmanCombat.WeaponKind.RANGED) return focus;
-        // 0.1.11.307 (audit C5): a blade already on the call keeps it unless two others are nearer by more than RELAY_MARGIN
-        // (it peels off after a blow, and the two used to swap places, restarting their wind-ups each time); Wingmen on an
-        // order or busy are not counted
-        double mine = Math.sqrt(self.distanceToSqr(focus)) - (self.target == focus ? RELAY_MARGIN : 0);
-        int closer = 0;
-        for (WingmanEntity w : WingmanService.of(player)) {
-            if (w == self || w.level() != self.level() || !w.duty.attacking() || w.combat.weaponKind() == WingmanCombat.WeaponKind.RANGED
-                || w.duty.role == WingmanRole.GUARD) continue;   // 0.1.11.305: the guard stays by the owner
-            double d = Math.sqrt(w.distanceToSqr(focus)) - (w.target == focus ? RELAY_MARGIN : 0);
-            if (d < mine || d == mine && w.getId() < self.getId()) closer++;
+    /** The mob its owner called last ({@link #ownerFocus}), or null. */
+    @Nullable LivingEntity call() { return call; }
+
+    /** 0.1.11.427: looks up the owner's call; true when it is a new one (the squad answers it at once, not at its next search). */
+    boolean newCall(ServerPlayer player) {
+        LivingEntity before = call;
+        call = ownerFocus(player);
+        return call != null && call != before;
+    }
+
+    /** The owner struck a hostile mob in the last {@code ticks} ticks. */
+    boolean struckSince(ServerPlayer player, int ticks) {
+        LivingEntity hit = player.getLastHurtMob();
+        return hit instanceof Enemy && player.tickCount - player.getLastHurtMobTimestamp() < Math.min(ticks, 40) && valid(hit, player, WingmanBoss.leash(player));
+    }
+
+    /** 0.1.11.427: this many mobs on the owner are a crowd: each Wingman draws off those within {@link #RELIEF_RANGE} of it. */
+    static final int CROWD = 3;
+    static final double RELIEF_RANGE = 6;
+
+    /** Draws mobs off an owner who is swarmed (it was what the dispersal mode was picked for), at most {@link WingmanConfig#aggroCap}. */
+    void relieve(ServerPlayer player) {
+        if (self.modules.stealth() || !WingmanConfig.drawAggro()) return;
+        List<Mob> near = self.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(10), m -> m instanceof Enemy && m.isAlive() && m.getTarget() == player);
+        if (near.size() < CROWD) return;
+        int room = WingmanConfig.aggroCap();
+        for (Mob m : near) {
+            if (room == 0) return;
+            if (m.distanceToSqr(self) > RELIEF_RANGE * RELIEF_RANGE || !m.canAttack(self)) continue;
+            m.setTarget(self);
+            room--;
         }
-        if (closer < RELAY_BLADES) return focus;
-        if (self.target != null && self.target != focus && !due(5) && valid(self.target, player, leash)) return self.target;
-        if (self.target == focus && self.tickCount < relayIdleUntil) return focus;   // nothing else near: look again in 5 ticks, not every tick
-        LivingEntity other = WingmanTactics.select(self, player, player.position(), WingmanConfig.scanRange() * scanFactor(),
-            self.target != focus ? self.target : null, e -> e != focus && valid(e, player, leash));
-        if (other == null) relayIdleUntil = self.tickCount + 5;
-        return other != null ? other : focus;
+    }
+
+    /** 0.1.11.427: it breaks off: the mobs on it turn to the nearest squadmate that fights (nobody there: they stay on it). */
+    void handOver(ServerPlayer player) {
+        WingmanEntity mate = null;
+        for (WingmanEntity w : WingmanService.of(player))
+            if (w != self && w.level() == self.level() && w.duty.attacking() && !w.duty.withdrawing() && w.distanceToSqr(self) < ASSIST_RANGE * ASSIST_RANGE
+                && (mate == null || w.distanceToSqr(self) < mate.distanceToSqr(self))) mate = w;
+        if (mate == null) return;
+        for (Mob m : self.level().getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(16), m -> m.getTarget() == self))
+            if (m.canAttack(mate)) m.setTarget(mate);
     }
 
     /** The mob the owner hit in the last 2 s, if it is a valid target (0.1.8.4: owner focus). */
@@ -177,6 +191,7 @@ public final class WingmanTargeting {
         float frac = self.getHealth() / Math.max(1, self.getMaxHealth());
         ServerPlayer player = self.ownerPlayer();
         if (player != null && amount > 0) WingmanImpact.sendOwner(self, player, WingmanImpact.HURT, Math.round(frac * 100));
+        if (player != null && player.level() == self.level()) self.duty.hurt(player);
         if (frac > HELP_RESET) calledHelp = false;
         if (calledHelp || frac >= WingmanConfig.helpAt() || player == null) return;   // 0.1.11.308 (audit C20): configurable
         calledHelp = true;
@@ -191,7 +206,7 @@ public final class WingmanTargeting {
         if (threat == null || !hostile || WingmanFriendly.spares(self.owner, threat)) return;
         for (WingmanEntity w : WingmanService.of(player)) {
             if (w == self || w.level() != self.level() || w.state() != WingmanEntity.ACTIVE || w.distanceToSqr(self) > ASSIST_RANGE * ASSIST_RANGE) continue;
-            if (w.mode() == WingmanMode.ESCORT || w.duty.role == WingmanRole.GUARD) continue;
+            if (w.mode() == WingmanMode.CLOSE || w.duty.role == WingmanRole.GUARD || w.duty.withdrawing()) continue;
             w.targeting.assist = threat;
             w.targeting.assistUntil = w.tickCount + ASSIST_TICKS;
         }
@@ -223,7 +238,7 @@ public final class WingmanTargeting {
         if (self.modules.stealth()) return;   // 0.1.11.312 (P6): optical camouflage
         // 0.1.11.307 (audit C2): not an escort or the guard (they stay at the owner and would bring the mobs there), nor a
         // Wingman busy with an order, a swap, a rescue or the Clean Slate
-        if (self.state() != WingmanEntity.ACTIVE || self.special.pilot != null || self.mode() == WingmanMode.ESCORT || self.duty.role == WingmanRole.GUARD || self.duty.busy() || self.duty.holdFire || !WingmanConfig.drawAggro()) return;
+        if (self.state() != WingmanEntity.ACTIVE || self.special.pilot != null || self.mode() == WingmanMode.CLOSE || self.duty.role == WingmanRole.GUARD || self.duty.withdrawing() || self.duty.busy() || self.duty.holdFire || !WingmanConfig.drawAggro()) return;
         ServerPlayer player = self.ownerPlayer();
         // 0.1.11.307 (audit C1): calm neutral creatures are not provoked
         List<Mob> near = self.level().getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(AGGRO_RANGE),

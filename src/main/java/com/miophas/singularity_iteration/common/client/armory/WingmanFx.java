@@ -47,7 +47,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
  *       target and a scan ring sweeps the target from the feet to the head. While the lock holds,
  *       a hologram marker stays on the target: three rotating corner brackets that snap in from
  *       twice their size, a diamond above the head and a ground ring with ticks, in the colour of
- *       the Wingman's mode (offensive red, dispersal amber, escort cyan, Fulton green), and a faint
+ *       the Wingman's mode (automatic red, called back cyan), and a faint
  *       tether with a travelling pulse.</li>
  *   <li><b>Muzzle flash.</b> Each shot: a lens star, a hot disc and a short flame cone at the gun.</li>
  *   <li><b>Thruster boost.</b> An evasive boost: long jets against the boost direction and an
@@ -145,9 +145,8 @@ public final class WingmanFx {
 
     static float[] modeColour(WingmanMode mode) {
         return switch (mode) {
-            case OFFENSIVE -> new float[]{1.0F, 0.32F, 0.22F};
-            case DISPERSAL -> new float[]{1.0F, 0.7F, 0.2F};
-            case ESCORT -> new float[]{0.3F, 0.9F, 1.0F};
+            case AUTO -> new float[]{1.0F, 0.32F, 0.22F};
+            case CLOSE -> new float[]{0.3F, 0.9F, 1.0F};
         };
     }
 

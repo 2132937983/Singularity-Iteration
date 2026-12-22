@@ -35,7 +35,7 @@ public final class WingmanConfig {
             .translation("mio_icif.configuration.wingmen.reserveMinutes").defineInRange("reserveMinutes", 10, 0, 120);
         lowPowerSeconds = b.comment("Seconds a Wingman flies on without paid upkeep before it returns. 维持费付不起时，僚机继续飞行多少秒后返航。")
             .translation("mio_icif.configuration.wingmen.lowPowerSeconds").defineInRange("lowPowerSeconds", 5, 1, 600);
-        scanRange = b.comment("Blocks around the owner in which an offensive Wingman looks for targets by itself (orders and focus reach farther).",
+        scanRange = b.comment("Blocks around the owner in which a Wingman looks for targets by itself (orders and focus reach farther).",
                 "进攻模式的僚机在主人周围多少格内自行寻找目标（命令和集火不受此限）。")
             .translation("mio_icif.configuration.wingmen.scanRange").defineInRange("scanRange", 24, 8, 64);
         leash = b.comment("Blocks from the owner beyond which a Wingman drops its target and comes back (not on an order); never below scanRange.",

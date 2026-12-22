@@ -111,17 +111,17 @@ public abstract class ArmoryEvent extends Event {
         public BlockPos getArmory() { return armory; }
         /** EN: Suit set index (0..5). ZH: 套装编号（0..5）。JA: スーツ番号（0..5）。 */
         public int getSet() { return set; }
-        /** EN: Tactical mode: OFFENSIVE, DISPERSAL or ESCORT (FULTON until 0.1.11.42). ZH: 战术模式：OFFENSIVE、DISPERSAL 或 ESCORT（0.1.11.42 及之前还有 FULTON）。JA: 戦術モード：OFFENSIVE、DISPERSAL、ESCORT（0.1.11.42 までは FULTON も）。 */
+        /** EN: OFFENSIVE since 0.1.11.427 (a Wingman judges for itself); DISPERSAL or ESCORT too before. ZH: 自 0.1.11.427 起总是 OFFENSIVE（僚机自己判断）；之前还有 DISPERSAL 和 ESCORT。JA: 0.1.11.427 からは常に OFFENSIVE（僚機が自分で判断する）。以前は DISPERSAL と ESCORT もあった。 */
         public String getMode() { return mode; }
     }
 
     /**
      * <p><b>EN:</b> Before a quantum command order (0.1.10.2) from the command wheel or the holo table. Cancelable; a
-     * canceled order changes nothing. Orders: MOVE, HOLD, SUPPRESS, FOCUS, FORM_UP, MODE, SQUAD, RETURN, QUANTUM_RECALL.
+     * canceled order changes nothing. Orders: MOVE, HOLD, SUPPRESS, FOCUS, FORM_UP, MODE, RETURN, QUANTUM_RECALL.
      * <p><b>ZH:</b> 来自指挥轮盘或全息台的量子指挥命令执行之前（0.1.10.2）。可取消；被取消的命令不改变任何东西。命令：MOVE、HOLD、
-     * SUPPRESS、FOCUS、FORM_UP、MODE、SQUAD、RETURN、QUANTUM_RECALL。
+     * SUPPRESS、FOCUS、FORM_UP、MODE、RETURN、QUANTUM_RECALL。
      * <p><b>JA:</b> コマンドホイールまたはホロテーブルからの量子指揮の命令の前（0.1.10.2）。キャンセル可能。キャンセルされた命令は何も
-     * 変えない。命令：MOVE、HOLD、SUPPRESS、FOCUS、FORM_UP、MODE、SQUAD、RETURN、QUANTUM_RECALL。
+     * 変えない。命令：MOVE、HOLD、SUPPRESS、FOCUS、FORM_UP、MODE、RETURN、QUANTUM_RECALL。
      */
     public static final class WingmanCommand extends ArmoryEvent implements ICancellableEvent {
         private final String order;

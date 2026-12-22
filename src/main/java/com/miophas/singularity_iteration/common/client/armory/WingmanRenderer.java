@@ -174,10 +174,10 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             float leanPitch = entity.anim.lean(partial)[0];
             float combat = entity.anim.combat(partial);
             // 0.1.11.46 (motion audit M2): the melee wind-up grows as the target comes within 5.5 blocks; a shield in the
-            // off hand is raised in escort
+            // off hand is raised when called back
             float windup = hold == WingmanPose.Hold.HELD ? Mth.clamp((5.5F - entity.anim.targetDistance()) / 3.0F, 0, 1) : 0;
             float shield = entity.getOffhandItem().getItem() instanceof ShieldItem
-                && entity.mode() == WingmanMode.ESCORT ? 1 : 0;
+                && entity.mode() == WingmanMode.CLOSE ? 1 : 0;
             float[] pose = WingmanPose.base(hold, leftHanded, f, air, combat, sway, pitch, yaw,
                 Math.max(0, leanPitch) * Mth.DEG_TO_RAD, windup, shield);
             // 0.1.11.323 (escort B2): the ready hover: empty arms a little forward and out (they hung straight down)

@@ -50,7 +50,7 @@ public final class Round111309GameTests {
         ((AbstractEnergyBlockEntity) armory).getEnergyStorageInternal().setEnergy(500_000);
         call(armory, "tryBind", owner);
         call(call(armory, "getItemHandler"), "setStackInSlot", slot(0), new ItemStack(Items.IRON_HELMET));
-        call(Round33GameTests.common("armory.WingmanService"), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "ESCORT"));
+        call(Round33GameTests.common("armory.WingmanService"), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "CLOSE"));
         h.assertTrue(wingmen(owner).size() == 1, "not deployed");
         Entity w = wingmen(owner).get(0);
         h.runAfterDelay(2, () -> w.hurt(h.getLevel().damageSources().generic(), 1000));

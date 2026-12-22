@@ -33,12 +33,12 @@ public final class Round11543GameTests {
 
     private static byte state(Entity w) { return (Byte) call(w, "state"); }
 
-    /** Three modes; mode 3 (Fulton) and state 2 (lifting) of an older save load as Escort and active. */
+    /** Two modes (0.1.11.427); mode 3 (Fulton) and state 2 (lifting) of an older save load as automatic and active. */
     @GameTest(template = "empty", batch = "round11543_fulton", timeoutTicks = 20)
     public static void fultonIsGone(GameTestHelper h) {
         Class<?> modes = Round33GameTests.common("armory.WingmanMode");
-        h.assertTrue(modes.getEnumConstants().length == 3, "modes: " + modes.getEnumConstants().length);
-        h.assertTrue("ESCORT".equals(((Enum<?>) call(modes, "byId", 3)).name()), "byId(3)");
+        h.assertTrue(modes.getEnumConstants().length == 2, "modes: " + modes.getEnumConstants().length);
+        h.assertTrue("AUTO".equals(((Enum<?>) call(modes, "byId", 3)).name()), "byId(3)");
         ServerPlayer owner = Round33GameTests.survivalPlayer(h);
         Entity w = Round1102GameTests.wingman(h, owner, new Vec3(1.5, 4, 1.5));
         CompoundTag tag = w.saveWithoutId(new CompoundTag());
@@ -47,7 +47,7 @@ public final class Round11543GameTests {
         var type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "wingman"));
         Entity old = type.create(h.getLevel());
         old.load(tag);
-        h.assertTrue("ESCORT".equals(Round1102GameTests.mode(old)) && state(old) == 0, "old save: " + Round1102GameTests.mode(old) + " state " + state(old));
+        h.assertTrue("AUTO".equals(Round1102GameTests.mode(old)) && state(old) == 0, "old save: " + Round1102GameTests.mode(old) + " state " + state(old));
         w.discard();
         Round33GameTests.remove(owner);
         h.succeed();

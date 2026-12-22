@@ -31,7 +31,6 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
-import com.miophas.singularity_iteration.common.suit.SuitRegistry;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumConfig;
 import com.miophas.singularity_iteration.core.api.armory.ArmoryEvent;
 import java.util.Arrays;
@@ -288,7 +287,7 @@ public final class WingmanService {
         ItemStack worn = WingmanUpkeep.wornPiece(suit);
         if (!worn.isEmpty()) return Component.translatable("message.mio_icif.wingman.needs_repair", worn.getHoverName());
         if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanDeploy(
-                player, armory.getBlockPos(), set, mode.name())).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
+                player, armory.getBlockPos(), set, mode.apiName)).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
 
         boolean sameDimension = player.level() == home;
         // 0.1.11.293: a suit with a pod or on a hangar rack takes off from there
@@ -382,8 +381,7 @@ public final class WingmanService {
     /**
      * 0.1.11.55 (gaze and Iron Man phase P3, decisions A / B / A): the owner's worn suit leaves the body and flies on as a
      * Wingman (the reverse of the suit swap). The four armour pieces and the gear in the hands (unstackable items) come off,
-     * except a piece with Curse of Binding, and assemble into a Wingman in front of the owner, in Escort mode (its own,
-     * individual mode). It belongs to the Armory of the owner's paired remote and takes that Armory's first free suit
+     * except a piece with Curse of Binding, and assemble into a Wingman in front of the owner. It belongs to the Armory of the owner's paired remote and takes that Armory's first free suit
      * position: there it goes when it comes home. At least two armour pieces are needed and none may need repair; no
      * launch cost (nothing flies from the Armory), the upkeep reserve is charged as at a deployment.
      */
@@ -417,15 +415,14 @@ public final class WingmanService {
         int repair = Math.min(mio_icif_armory.MAX_REPAIR_TICKS, WingmanRepair.left(suit, level0(player)));
         if (repair > 0) return Component.translatable("message.mio_icif.wingman.repairing.worn", formatSeconds((repair + 19) / 20));
         if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanDeploy(
-                player, armory.getBlockPos(), set, WingmanMode.ESCORT.name())).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
+                player, armory.getBlockPos(), set, WingmanMode.AUTO.apiName)).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
         ServerLevel level = player.serverLevel();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1);
         look = look.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : look.normalize();
         Vec3 at = player.position().add(look.scale(1.8)).add(0, 0.05, 0);
         ItemStack[] none = new ItemStack[ArmoryPiece.VALUES.length];
         Arrays.fill(none, ItemStack.EMPTY);
-        WingmanEntity w = WingmanEntity.create(level, player, GlobalPos.of(home.dimension(), armory.getBlockPos()), set, WingmanMode.ESCORT, none, at);
-        w.setMode(WingmanMode.ESCORT, true);
+        WingmanEntity w = WingmanEntity.create(level, player, GlobalPos.of(home.dimension(), armory.getBlockPos()), set, WingmanMode.AUTO, none, at);
         if (!level.addFreshEntity(w)) {
             w.homeward.secure();
             return Component.translatable("message.mio_icif.wingman.spawn_blocked");
@@ -446,18 +443,6 @@ public final class WingmanService {
     /** 0.1.11.41: m:ss. */
     public static String formatSeconds(long seconds) {
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
-    }
-
-    /**
-     * Sets the squad mode: every Wingman of {@code player} takes it, except a Wingman with an
-     * individual mode (0.1.10.2 command wheel), which keeps its own.
-     */
-    public static Component setMode(ServerPlayer player, WingmanMode mode) {
-        player.getData(SuitRegistry.WINGMAN_COMMAND).squadMode = mode.ordinal();
-        List<WingmanEntity> list = of(player);
-        if (list.isEmpty()) return Component.translatable("message.mio_icif.wingman.none");
-        for (WingmanEntity w : list) if (w.state() == WingmanEntity.ACTIVE && !w.duty.individual()) w.setMode(mode);
-        return Component.translatable("message.mio_icif.wingman.mode", Component.translatable(mode.key()));
     }
 
     /**

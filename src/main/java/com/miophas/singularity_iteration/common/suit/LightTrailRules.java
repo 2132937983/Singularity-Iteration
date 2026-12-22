@@ -82,13 +82,11 @@ public final class LightTrailRules {
     public static final float[] SLIPSTREAM_CURTAIN = {0xD8 / 255F, 0x24 / 255F, 0xB8 / 255F};
     public static final float[] SLIPSTREAM_CORE = {1.0F, 0.94F, 0.86F};
 
-    /** Wingman stance palettes (OFFENSIVE crimson-orange, DISPERSAL amber-gold, ESCORT neon cyan, Living Lining emerald core). */
-    public static final float[] WINGMAN_OFFENSIVE_LINE = {1.0F, 0x3B / 255F, 0x30 / 255F};
-    public static final float[] WINGMAN_OFFENSIVE_CURTAIN = {1.0F, 0x5A / 255F, 0x1F / 255F};
-    public static final float[] WINGMAN_DISPERSAL_LINE = {1.0F, 0xB8 / 255F, 0x2E / 255F};
-    public static final float[] WINGMAN_DISPERSAL_CURTAIN = {1.0F, 0x8C / 255F, 0x1A / 255F};
-    public static final float[] WINGMAN_ESCORT_LINE = {0x2E / 255F, 0xE6 / 255F, 1.0F};
-    public static final float[] WINGMAN_ESCORT_CURTAIN = {0x0F / 255F, 0xA8 / 255F, 1.0F};
+    /** Wingman stance palettes (AUTO crimson-orange, CLOSE neon cyan, Living Lining emerald core). */
+    public static final float[] WINGMAN_AUTO_LINE = {1.0F, 0x3B / 255F, 0x30 / 255F};
+    public static final float[] WINGMAN_AUTO_CURTAIN = {1.0F, 0x5A / 255F, 0x1F / 255F};
+    public static final float[] WINGMAN_CLOSE_LINE = {0x2E / 255F, 0xE6 / 255F, 1.0F};
+    public static final float[] WINGMAN_CLOSE_CURTAIN = {0x0F / 255F, 0xA8 / 255F, 1.0F};
     public static final float[] LIVING_LINING_CORE = {0x6B / 255F, 1.0F, 0xB8 / 255F};
 
     /** Trail strength (0..1) for a flying Wingman at {@code mach}. */
@@ -124,20 +122,18 @@ public final class LightTrailRules {
 
     /** Stance-colored line RGB for a Wingman (with subtle emerald infusion when Living Nano Lining is awakened). */
     public static float[] wingmanLineColor(WingmanMode mode, boolean livingLining) {
-        float[] base = switch (mode == null ? WingmanMode.ESCORT : mode) {
-            case OFFENSIVE -> WINGMAN_OFFENSIVE_LINE;
-            case DISPERSAL -> WINGMAN_DISPERSAL_LINE;
-            case ESCORT -> WINGMAN_ESCORT_LINE;
+        float[] base = switch (mode == null ? WingmanMode.CLOSE : mode) {
+            case AUTO -> WINGMAN_AUTO_LINE;
+            case CLOSE -> WINGMAN_CLOSE_LINE;
         };
         return livingLining ? lerpColor(base, LIVING_LINING_CORE, 0.20F) : base;
     }
 
     /** Stance-colored curtain RGB for a Wingman. */
     public static float[] wingmanCurtainColor(WingmanMode mode, boolean livingLining) {
-        float[] base = switch (mode == null ? WingmanMode.ESCORT : mode) {
-            case OFFENSIVE -> WINGMAN_OFFENSIVE_CURTAIN;
-            case DISPERSAL -> WINGMAN_DISPERSAL_CURTAIN;
-            case ESCORT -> WINGMAN_ESCORT_CURTAIN;
+        float[] base = switch (mode == null ? WingmanMode.CLOSE : mode) {
+            case AUTO -> WINGMAN_AUTO_CURTAIN;
+            case CLOSE -> WINGMAN_CLOSE_CURTAIN;
         };
         return livingLining ? lerpColor(base, LIVING_LINING_CORE, 0.15F) : base;
     }

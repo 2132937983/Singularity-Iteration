@@ -39,11 +39,11 @@ public final class ArmoryRemoteService {
 
     public static final int REQUEST = 0, SUMMON = 1, SHOWCASE = 2, RETURN = 3;
     /**
-     * Wingman actions (0.1.8.0). {@code WINGMAN_DEPLOY}: index = set + mode * 256.
-     * {@code WINGMAN_MODE}: index = mode (all Wingmen). {@code WINGMAN_RECALL}: index = row of
+     * Wingman actions (0.1.8.0). {@code WINGMAN_DEPLOY}: index = set.
+     * 5 was the squad mode until 0.1.11.426. {@code WINGMAN_RECALL}: index = row of
      * the Wingman list, or {@link #ALL} for all.
      */
-    public static final int WINGMAN_DEPLOY = 4, WINGMAN_MODE = 5, WINGMAN_RECALL = 6, ALL = 255;
+    public static final int WINGMAN_DEPLOY = 4, WINGMAN_RECALL = 6, ALL = 255;
     /** Remote equip onto a companion (0.1.8.0, {@link CompanionEquip}). index = set. */
     public static final int COMPANION_EQUIP = 7;
     /** 0.1.11.39: recall one Wingman; index = its entity id ({@link WingmanService.View#entityId()}). */
@@ -168,8 +168,7 @@ public final class ArmoryRemoteService {
             case RETURN -> message = armory == null ? Component.translatable("message.mio_icif.armory.missing")
                 : returnSuit(player, armory);
             case WINGMAN_DEPLOY -> message = armory == null ? Component.translatable("message.mio_icif.armory.missing")
-                : WingmanService.deploy(player, armory, index & 0xFF, WingmanMode.byId((index >> 8) & 0xFF));
-            case WINGMAN_MODE -> message = WingmanService.setMode(player, WingmanMode.byId(index));
+                : WingmanService.deploy(player, armory, index & 0xFF, WingmanMode.AUTO);
             case WINGMAN_RECALL -> message = WingmanService.recall(player, index == ALL ? -1 : index);
             case COMPANION_EQUIP -> message = CompanionEquip.equip(player, armory, index);
             case WINGMAN_RECALL_ID -> message = WingmanService.recallById(player, index);

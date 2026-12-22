@@ -26,7 +26,7 @@ public final class WingmanMeleeGameTests {
     private static final Vec3 OWNER = new Vec3(12.5, 1, 3.5);
 
     /** A husk (it does not burn) with {@code health}; {@code speed} 0: it stays where it is. */
-    private static Zombie husk(GameTestHelper h, Vec3 rel, double health, boolean still) {
+    static Zombie husk(GameTestHelper h, Vec3 rel, double health, boolean still) {
         Zombie z = EntityType.HUSK.create(h.getLevel());
         z.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
         z.setHealth((float) health);
@@ -43,7 +43,7 @@ public final class WingmanMeleeGameTests {
         return z;
     }
 
-    private static void end(GameTestHelper h, ServerPlayer owner, List<Zombie> mobs, WingmanEntity... squad) {
+    static void end(GameTestHelper h, ServerPlayer owner, List<Zombie> mobs, WingmanEntity... squad) {
         for (WingmanEntity w : squad) w.discard();
         for (Zombie z : mobs) z.discard();
         h.getLevel().getServer().getPlayerList().remove(owner);

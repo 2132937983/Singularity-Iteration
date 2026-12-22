@@ -52,7 +52,7 @@ public final class Round11541GameTests {
 
     @SuppressWarnings("unchecked")
     private static Entity deploy(GameTestHelper h, ServerPlayer owner, BlockEntity armory) {
-        call(Round33GameTests.common(SERVICE), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "ESCORT"));
+        call(Round33GameTests.common(SERVICE), "deploy", owner, armory, 0, Round1102GameTests.constant("armory.WingmanMode", "CLOSE"));
         List<Entity> out = (List<Entity>) call(Round33GameTests.common(SERVICE), "of", owner);
         h.assertTrue(out.size() == 1, "no Wingman deployed");
         return out.get(0);

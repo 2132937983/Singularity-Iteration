@@ -17,10 +17,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.function.IntToDoubleFunction;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.NeutralMob;
@@ -96,7 +95,7 @@ public final class WingmanTactics {
     private static final class Squad {
         private final WingmanEntity self;
         private final ServerPlayer owner;
-        @Nullable private Set<LivingEntity> engaged;
+        @Nullable private Map<LivingEntity, Integer> engaged;
         /** 0.1.11.307 (audit C18): the candidates of this target choice (the suppressor counts groups among them). */
         @Nullable List<LivingEntity> pool;
 
@@ -111,18 +110,42 @@ public final class WingmanTactics {
 
         Squad(WingmanEntity self, ServerPlayer owner) { this.self = self; this.owner = owner; }
 
-        boolean engages(LivingEntity e) {
+        /** 0.1.11.427: how many of the owner's other Wingmen are on {@code e} (for a melee Wingman the melee ones: they share its strike slots). */
+        int on(LivingEntity e) {
             if (engaged == null) {
-                engaged = Collections.newSetFromMap(new IdentityHashMap<>());
+                engaged = new IdentityHashMap<>();
+                boolean ranged = self.combat.weaponKind() == WingmanCombat.WeaponKind.RANGED;
                 for (WingmanEntity other : self.level().getEntitiesOfClass(WingmanEntity.class, self.getBoundingBox().inflate(48),
                         w -> w != self && owner.getUUID().equals(w.owner()))) {
                     LivingEntity t = other.currentTarget();
-                    if (t != null) engaged.add(t);
+                    if (t != null && (ranged || other.combat.weaponKind() != WingmanCombat.WeaponKind.RANGED)) engaged.merge(t, 1, Integer::sum);
                 }
             }
-            return engaged.contains(e);
+            return engaged.getOrDefault(e, 0);
         }
     }
+
+    /** 0.1.11.427: score of a mob others are on: lost for the first, and for a mob whose strike slots are all taken; a flanker's gain for the first. */
+    static final double SHARED = 28, FULL = 60, FULL_CALL = 260, JOIN = 6;
+
+    /**
+     * 0.1.11.427: the one rule that shares out the squad (it was three: a relay for the owner's call, a penalty for a shared
+     * target, and the strike slots). A mob takes as many melee Wingmen as it has {@link WingmanAttackSlots#cap strike slots};
+     * one more looks for another mob first, and only comes to wait its turn when there is none. The owner's call is no
+     * exception for melee; ranged Wingmen all fire on it.
+     */
+    private static double share(WingmanEntity self, LivingEntity e, boolean called, Squad squad) {
+        boolean ranged = self.combat.weaponKind() == WingmanCombat.WeaponKind.RANGED;
+        if (called && ranged) return 0;
+        int on = squad.on(e);
+        if (on == 0) return 0;
+        if (!ranged && on >= WingmanAttackSlots.cap(e)) return called ? -FULL_CALL : -FULL;
+        return called ? 0 : self.duty.role() == WingmanRole.FLANKER ? JOIN : -SHARED;
+    }
+
+    /** 0.1.11.427: an owner below this health fraction is in danger: what goes for the owner weighs {@link #DANGER} more. */
+    static final float OWNER_LOW = 0.4F;
+    static final double DANGER = 40;
 
     /** The score of {@link #threat} before its line-of-sight term. */
     private static double threatBeforeSight(WingmanEntity self, ServerPlayer owner, LivingEntity e, @Nullable LivingEntity current,
@@ -149,6 +172,7 @@ public final class WingmanTactics {
         // 0.1.10.2: the Fleet Datalink mark (the creature in the owner's sights) counts as a call
         boolean marked = e instanceof Enemy && !calm && e == QuantumSynergies.mark(owner);
         if (marked) called = true;
+        if (e == self.targeting.call()) { called = true; marked = false; }   // 0.1.11.427: also a mark while it is the call, and a shockwave's
         if (!leaveAlone(self, e, called, attacker, hunter)) return Double.NEGATIVE_INFINITY;   // 0.1.11.307 (audit C13–C15)
         double toOwner = Math.sqrt(e.distanceToSqr(guard));
         if (e instanceof Enemy && !calm) score += 20;
@@ -158,6 +182,7 @@ public final class WingmanTactics {
         if (called) score += marked ? 90 : 240;
         if (attacker) score += 70;
         if (hunter) score += 35;
+        if ((attacker || hunter) && owner.getHealth() < owner.getMaxHealth() * OWNER_LOW) score += DANGER;
         if (hunter && e instanceof RangedAttackMob) score += 18;
         boolean fusing = false;
         if (e instanceof Creeper creeper) {
@@ -178,13 +203,8 @@ public final class WingmanTactics {
         score += answer(self, e, current);
         // 0.1.11.305 (A2): the roles weigh the targets differently
         WingmanRole role = self.duty.role();
-        boolean shared = !called && !fusing && squad.engages(e);
-        if (role == WingmanRole.FLANKER) {
-            score += 14 * wounded;                  // finish the wounded
-            if (shared) score += 6;                 // join the squad's fights (in the back) instead of leaving them
-        } else if (shared) {
-            score -= 28;
-        }
+        if (!fusing) score += share(self, e, called, squad);
+        if (role == WingmanRole.FLANKER) score += 14 * wounded;   // finish the wounded
         if (role == WingmanRole.VANGUARD) {
             score += Math.min(20, e.getMaxHealth() * 0.4);   // the tough ones
             if (hunter && !(e instanceof RangedAttackMob)) score += 10;   // and the ones coming for the owner
@@ -296,8 +316,9 @@ public final class WingmanTactics {
             if (s > bestScore) { bestScore = s; best = e; }
         }
         // the owner's call may be outside the scan box (a long shot): keep it
-        LivingEntity called = owner.getLastHurtMob();
-        if (called instanceof Enemy && owner.tickCount - owner.getLastHurtMobTimestamp() < 60 && valid.test(called) && called != best
+        LivingEntity called = self.targeting.call() != null ? self.targeting.call() : owner.getLastHurtMob();
+        boolean fresh = called == self.targeting.call() || owner.tickCount - owner.getLastHurtMobTimestamp() < 60;
+        if (called instanceof Enemy && fresh && valid.test(called) && called != best
                 && !known.banned(called)) {
             double s = withSight(self, owner, called, threatBeforeSight(self, owner, called, current, guard, squad));
             if (s > bestScore) best = called;

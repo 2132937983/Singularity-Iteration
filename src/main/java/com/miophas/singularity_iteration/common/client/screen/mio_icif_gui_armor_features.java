@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.armory.WingmanRole;
+import com.miophas.singularity_iteration.common.client.armory.WheelAction;
 import com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket;
 import com.miophas.singularity_iteration.common.armory.ArmoryConsoleSyncPacket;
 import com.miophas.singularity_iteration.common.armory.ArmoryRemoteService;
@@ -970,12 +972,11 @@ public class mio_icif_gui_armor_features extends Screen {
     // switch and the second list of Wingmen are gone; what the player wears is one row at the top with the return button.
     // One colour, one meaning (ConsoleUi): cyan main action or chosen option, grey-blue other actions, amber a missing
     // condition, grey unavailable, gold the rank.
-    private static final int CARD_H = 26, SQUAD_H = 18, LINE_H = 12, SHOW_H = 20;
+    private static final int CARD_H = 26, SQUAD_H = 34, LINE_H = 12, SHOW_H = 20;
     // kind: 1 suit card, 2 projectors header, 3 projector, 4 no-projector line, 5 squad strip, 6 Wingman without a card,
     //       7 empty suits line
     private record ARow(int kind, int index, int h) { }
     private record Placed(ARow row, int y) { }
-    private int wingmanMode;
     // the buttons of a card
     private static final int B_WEAR = 0, B_DEPLOY = 1, B_COMPANION = 2, B_REINFORCE = 3, B_RECALL = 4;
     private record CardButton(int act, int x, int w) { }
@@ -1230,22 +1231,67 @@ public class mio_icif_gui_armor_features extends Screen {
             in(mouseX, mouseY, bx, y + 3, 30, 12), ConsoleUi.NORMAL, !w.unloaded() && w.state() != 1);
     }
 
-    // the squad strip: count, mode for the next deploy and for everyone out, automatic finisher, recall all
-    private int squadModeX() { return cardX() + 56; }
-    private int squadAutoX() { return cardX() + 136; }
+    // the squad strip: count, automatic finisher, recall all; under it (0.1.11.427) the manual settings, for whoever does not
+    // want to leave them to the Wingmen: whom they are for, the stance, the role, cease fire
+    private int squadAutoX() { return cardX() + 56; }
+    private static final int MANUAL = 4;
+    private int manualW() { return (cardW() - 6 - (MANUAL - 1) * 2) / MANUAL; }
+    private int manualX(int i) { return cardX() + 3 + i * (manualW() + 2); }
+
+    private static final String[] STANCES = {"gui.mio_icif.command.sub.stance_auto", "gui.mio_icif.command.sub.stance_air", "gui.mio_icif.command.sub.stance_ground"};
+
+    /** The stance all the selected Wingmen have, or -1 when they differ. */
+    private static int stanceOf(List<WingmanCommandPackets.Unit> sel) {
+        int st = sel.isEmpty() ? 0 : sel.get(0).stance();
+        for (var u : sel) if (u.stance() != st) return -1;
+        return st;
+    }
+
+    private static boolean ceased(List<WingmanCommandPackets.Unit> sel) { return !sel.isEmpty() && sel.stream().allMatch(WingmanCommandPackets.Unit::holdFire); }
+
+    private String manualText(int i, List<WingmanCommandPackets.Unit> sel) {
+        var one = SquadClient.selectedUnit();
+        String k = "gui.mio_icif.armory_console.manual.";
+        return (switch (i) {
+            case 0 -> Component.translatable(k + "who", one == null ? Component.translatable("gui.mio_icif.command.chip_all") : Component.literal(SquadClient.label(one)));
+            case 1 -> { int st = stanceOf(sel); yield Component.translatable(st < 0 || st >= STANCES.length ? k + "mixed" : STANCES[st]); }
+            case 2 -> {
+                var set = sel.stream().filter(WingmanCommandPackets.Unit::roleLocked).toList();
+                WingmanRole role = one != null && !set.isEmpty() ? WingmanRole.byId(set.get(0).role()) : null;
+                yield Component.translatable(k + "role", Component.translatable(role != null ? role.key() : set.isEmpty() ? "gui.mio_icif.wingman.role.auto" : k + "mixed"));
+            }
+            default -> Component.translatable(ceased(sel) ? "gui.mio_icif.wingman.order.hold_fire" : k + "fire_auto");
+        }).getString();
+    }
+
+    private void manualClick(int i) {
+        var sel = WheelAction.selected();
+        if (!SquadClient.commander() || i > 0 && sel.isEmpty()) return;
+        switch (i) {
+            case 0 -> SquadClient.cycle(1);
+            case 1 -> SquadClient.send(WingmanCommands.A_STANCE, SquadClient.selected(), (byte) ((stanceOf(sel) + 1) % STANCES.length), null, -1);
+            case 2 -> SquadClient.send(WingmanCommands.A_ROLE, SquadClient.selected(), (byte) (SquadClient.selectedUnit() == null ? -1 : -2), null, -1);
+            default -> SquadClient.send(WingmanCommands.A_CEASE, SquadClient.selected(), (byte) (ceased(sel) ? 0 : 1), null, -1);
+        }
+        sound(true);
+    }
     private int squadRecallX() { return cardX() + cardW() - 3 - 50; }
 
     private void renderSquad(GuiGraphics g, ArmoryConsoleSyncPacket data, int y, int mouseX, int mouseY) {
         int x = cardX();
         g.fill(x, y + 1, x + cardW(), y + 2, DspUi.FRAME);
         DspUi.small(g, font, Component.translatable("gui.mio_icif.wingman.header", data.wingmanCount(), data.wingmanLimit()).getString(), x + 2, y + 8, DspUi.GREEN);
-        String mode = Component.translatable("gui.mio_icif.armory_console.squad.mode", Component.translatable(WingmanMode.byId(wingmanMode).key())).getString();
-        ConsoleUi.button(g, font, squadModeX(), y + 5, 76, 13, mode, in(mouseX, mouseY, squadModeX(), y + 5, 76, 13), ConsoleUi.NORMAL, true);
         boolean auto = SquadClient.finisher().auto();
         ConsoleUi.button(g, font, squadAutoX(), y + 5, 76, 13, Component.translatable(auto ? "gui.mio_icif.finisher.auto_on" : "gui.mio_icif.finisher.auto_off").getString(),
             in(mouseX, mouseY, squadAutoX(), y + 5, 76, 13), auto ? ConsoleUi.MAIN : ConsoleUi.NORMAL, SquadClient.commander());
         ConsoleUi.button(g, font, squadRecallX(), y + 5, 50, 13, Component.translatable("gui.mio_icif.wingman.recall_all").getString(),
             in(mouseX, mouseY, squadRecallX(), y + 5, 50, 13), ConsoleUi.NORMAL, data.wingmanCount() > 0);
+        var sel = WheelAction.selected();
+        for (int i = 0; i < MANUAL; i++) {
+            boolean set = i == 1 && stanceOf(sel) != 0 || i == 2 && sel.stream().anyMatch(WingmanCommandPackets.Unit::roleLocked) || i == 3 && ceased(sel);
+            ConsoleUi.button(g, font, manualX(i), y + 20, manualW(), 12, manualText(i, sel), in(mouseX, mouseY, manualX(i), y + 20, manualW(), 12),
+                set ? ConsoleUi.WARN : ConsoleUi.NORMAL, SquadClient.commander() && !sel.isEmpty());
+        }
     }
 
     /** The armour the player wears, head to feet. */
@@ -1292,7 +1338,7 @@ public class mio_icif_gui_armor_features extends Screen {
                         switch (b.act()) {
                             case B_REINFORCE -> sendArmory(ArmoryRemoteService.REINFORCE, r.index());
                             case B_WEAR -> sendArmory(ArmoryRemoteService.SUMMON, r.index());
-                            case B_DEPLOY -> sendArmory(ArmoryRemoteService.WINGMAN_DEPLOY, r.index() | (wingmanMode << 8));
+                            case B_DEPLOY -> sendArmory(ArmoryRemoteService.WINGMAN_DEPLOY, r.index());
                             case B_COMPANION -> sendArmory(ArmoryRemoteService.COMPANION_EQUIP, r.index());
                             default -> {
                                 var w = wingmanOf(data, r.index());
@@ -1310,10 +1356,9 @@ public class mio_icif_gui_armor_features extends Screen {
                     }
                 }
                 case 5 -> {
-                    if (in(mouseX, mouseY, squadModeX(), yy + 5, 76, 13)) {
-                        wingmanMode = (wingmanMode + 1) % WingmanMode.VALUES.length;
-                        if (data.wingmanCount() > 0) sendArmory(ArmoryRemoteService.WINGMAN_MODE, wingmanMode);
-                        else sound(false);
+                    for (int i = 0; i < MANUAL; i++) {
+                        if (!in(mouseX, mouseY, manualX(i), yy + 20, manualW(), 12)) continue;
+                        manualClick(i);
                         return true;
                     }
                     if (in(mouseX, mouseY, squadAutoX(), yy + 5, 76, 13)) {   // 0.1.11.311 (P8)
@@ -1404,7 +1449,7 @@ public class mio_icif_gui_armor_features extends Screen {
                                 int repair = snap.repairLeft(set);
                                 String body = repair > 0 ? Component.translatable(k + "deploy.repair", WingmanService.formatSeconds((repair + 19) / 20)).getString()
                                     : data.wingmanCount() >= data.wingmanLimit() ? Component.translatable(k + "deploy.full", data.wingmanLimit()).getString()
-                                    : Component.translatable(k + "deploy.tip", Component.translatable(WingmanMode.byId(wingmanMode).key())).getString();
+                                    : Component.translatable(k + "deploy.tip").getString();
                                 tipText(g, mouseX, mouseY, Component.translatable(k + "deploy").withStyle(ChatFormatting.WHITE), body);
                             }
                             case B_COMPANION -> tipLines(g, mouseX, mouseY, k + "companion", k + "companion.tip");
@@ -1424,14 +1469,9 @@ public class mio_icif_gui_armor_features extends Screen {
                     }
                 }
                 case 5 -> {
-                    if (in(mouseX, mouseY, squadModeX(), yy + 5, 76, 13)) {
-                        var mode = WingmanMode.byId(wingmanMode);
-                        List<Component> lines = new ArrayList<>();
-                        lines.add(Component.translatable(mode.key()).withStyle(ChatFormatting.GREEN));
-                        for (var line : font.getSplitter().splitLines(Component.translatable(mode.key() + ".tip").getString(), 200, Style.EMPTY))
-                            lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
-                        lines.add(Component.translatable("gui.mio_icif.wingman.mode.cycle").withStyle(ChatFormatting.DARK_GRAY));
-                        g.renderComponentTooltip(font, lines, mouseX, mouseY);
+                    for (int i = 0; i < MANUAL; i++) {
+                        if (!in(mouseX, mouseY, manualX(i), yy + 20, manualW(), 12)) continue;
+                        tipLines(g, mouseX, mouseY, "gui.mio_icif.armory_console.manual", "gui.mio_icif.armory_console.manual.tip" + i);
                         return;
                     }
                     if (in(mouseX, mouseY, squadAutoX(), yy + 5, 76, 13)) {

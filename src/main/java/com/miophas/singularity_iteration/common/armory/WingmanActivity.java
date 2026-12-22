@@ -103,6 +103,10 @@ public enum WingmanActivity {
             return true;
         }
     },
+    /** Badly hurt: breaks off by itself and mends by its owner, a squadmate takes its attackers (0.1.11.427). */
+    WITHDRAW {
+        @Override boolean run(WingmanEntity w, Tick t) { return w.duty.tickWithdraw(t.player); }
+    },
     /** An order of its owner (focus, move, hold, suppress): it replaces the mode and the leash. */
     ORDER {
         @Override boolean run(WingmanEntity w, Tick t) {
@@ -118,27 +122,18 @@ public enum WingmanActivity {
         }
         @Override boolean run(WingmanEntity w, Tick t) { return w.targeting.tickAssist(t.player); }
     },
-    /** The mode: attacks the threats round its owner. */
-    OFFENSIVE {
+    /** Judges for itself: protects its owner, else fights the threats round it, else follows. */
+    AUTO {
         @Override boolean run(WingmanEntity w, Tick t) {
-            if (w.mode() != WingmanMode.OFFENSIVE) return false;
-            w.duty.tickOffensive(t.player);
+            if (w.mode() != WingmanMode.AUTO) return false;
+            w.duty.tickAuto(t.world, t.player);
             return true;
         }
     },
-    /** The mode: draws the threats away from a station round its owner. */
-    DISPERSAL {
+    /** Called back: keeps by its owner. */
+    CLOSE {
         @Override boolean run(WingmanEntity w, Tick t) {
-            if (w.mode() != WingmanMode.DISPERSAL) return false;
-            w.duty.tickDispersal(t.player);
-            return true;
-        }
-    },
-    /** The mode: keeps by its owner and shoots down what flies at the owner. */
-    ESCORT {
-        @Override boolean run(WingmanEntity w, Tick t) {
-            if (w.mode() != WingmanMode.ESCORT) return false;
-            w.duty.tickEscort(t.world, t.player);
+            w.duty.tickClose(t.world, t.player);
             return true;
         }
     },

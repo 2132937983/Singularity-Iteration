@@ -16,7 +16,7 @@ import com.miophas.singularity_iteration.core.api.energy.grid.NodeStats;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.ForeignExchange.ForeignContact;
-import com.miophas.singularity_iteration.core.runtime.energy.GridSamples.PendingSample;
+import com.miophas.singularity_iteration.core.runtime.energy.GridSamples.PendingWire;
 import com.miophas.singularity_iteration.core.runtime.energy.OverloadEffects.ShockRoute;
 import com.miophas.singularity_iteration.core.runtime.energy.PathProfiles.ConductorFact;
 import com.miophas.singularity_iteration.core.runtime.energy.PathProfiles.IslandFacts;
@@ -29,7 +29,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.Routing.RoutingView
 import com.miophas.singularity_iteration.core.runtime.energy.engine.BoundedContactIndex;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ConductorRegistry;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.DeferredEntries;
-import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.FECompatTile;
 import java.util.ArrayList;
@@ -123,18 +122,23 @@ final class WorldGrid implements AutoCloseable {
     /** Route array cells and route search weights held by {@code planCache}. */
     long planCacheCells, planCacheVertices;
     /**
-     * 0.1.10.10 (E12): per tile, the parts of its port that change only with its block state or
+     * 0.1.10.10 (E12): per endpoint, the parts of its port that change only with its block state or
      * with an endpoint edit (block type, conductor faces, emission positions), for
      * {@code skeletonEdits}. Live parts (balance, faces a machine opens, output switch, remote
-     * switch, packet policy) are read every tick.
+     * switch, packet policy) are read every tick. 0.1.11.438: in the order of {@code machineList}.
      */
-    final IdentityHashMap<BlockEntity, PortSkeleton> skeletons = new IdentityHashMap<>();
+    PortSkeleton[] skeletons = {};
     long skeletonEdits = -1;
     /** 0.1.11.399: the ports of the last settlement and their indexes. */
     PortTable portTable = new PortTable();
     /** 0.1.10.10 (E12): the endpoint list that {@code ports} walks, for {@code machinesRevision}. */
     List<Map.Entry<BlockPos, BlockEntity>> machineList;
     long machineListRevision = -1, machinesRevision;
+    /**
+     * 0.1.11.438: a port was not what the world has at its place: the next reading of the ports compares every block entity
+     * with its chunk (it did so every tick; a removed or replaced block entity says so itself).
+     */
+    boolean doubt;
     /** Routing identities of all sources and sinks for {@code portsGeneration}, or {@code null}. */
     RoutingView routingView;
     /**
@@ -258,20 +262,29 @@ final class WorldGrid implements AutoCloseable {
     final Set<ForeignContact> failedQueries = new HashSet<>();
     /** The tick that {@code failedQueries} belongs to. */
     long queryTick = Long.MIN_VALUE;
+    /** 0.1.11.438: what each endpoint took and gave ({@link PortTally}), by {@link BlockPos#asLong()}. */
+    final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<PortTally> tallies = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    /** Rises when {@code sampleTick} changes: the tallies of an earlier value are empty. */
+    long tallyFrame;
+    /** The endpoint edits may have removed blocks: drops the tallies of the positions without an endpoint. */
+    void pruneTallies() {
+        if (tallies.size() <= 64 + 2 * (machines.size() + foreignPorts.size())) return;
+        var used = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(machines.size() + foreignPorts.size());
+        for (var at : machines.keySet()) used.add(at.asLong());
+        for (var at : foreignPorts.keySet()) used.add(at.asLong());
+        tallies.keySet().retainAll(used);
+    }
     /**
-     * Meter samples of {@code sampleTick}: EU in, EU out, and the highest
+     * Meter samples of the conductors in {@code sampleTick}: EU through, and the highest
      * voltage per position. The values for a node are sums over the tick.
      */
     final Map<BlockPos, NodeStats> samples = new HashMap<>();
     /**
-     * 0.1.10.7: meter samples of {@code sampleTick} that are not yet in {@code samples}, in the
-     * order they were taken. A meter read adds them ({@link GridSamples#flushSamples}); the order keeps the
-     * sums bit-identical to adding them at once. Most ticks nobody reads a meter, so the per-wire
+     * 0.1.10.7: the wires of the deliveries of {@code sampleTick} that are not yet in {@code samples}, in the order they were
+     * taken. A meter that reads a conductor adds them ({@link GridSamples#read}). Most ticks nobody does, so the per-wire
      * work of a delivery is never done.
      */
-    final ArrayList<PendingSample> pendingSamples = new ArrayList<>();
-    /** 0.1.11.23: the wire samples, kept apart: expanded only when a conductor position is read (see flushSamples). */
-    final ArrayList<PendingSample> pendingWires = new ArrayList<>();
+    final ArrayList<PendingWire> pendingWires = new ArrayList<>();
     /**
      * 0.1.10.7: effect profiles of the delivery paths ({@link PathProfile}). 0.1.11.0 (P-3): a new snapshot
      * ({@code profileSnapshot}) drops only the profiles of islands that an edit ended (until 0.1.10.44: all).
@@ -310,14 +323,6 @@ final class WorldGrid implements AutoCloseable {
     ArrayList<IslandStamp> idleStamps = new ArrayList<>();
     // 0.1.10.16 (E-3): the per-tick lookup tables below are keyed by BlockPos.asLong() (fastutil, no
     // entry object per put). The engine only reads, merges and clears them, never iterates them.
-    /** EU that each source sent in {@code sampleTick}. */
-    final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<EnergyAmount> packetSpent = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
-    /**
-     * EU that each native sink received in {@code sampleTick}, in all windows
-     * and batches. The fair-share distributor subtracts it from the rated
-     * input, so a sink in two windows cannot get its rated input twice.
-     */
-    final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<EnergyAmount> receivedThisTick = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     /** 0.1.11.277: the sinks someone reads the supply of ({@link SupplyProbe}). */
     final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<SupplyProbe> probes = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     /** 0.1.11.277: endpoints left out over {@link IndependentSiEnergy#ENDPOINT_LIMIT} (at most {@code DROPPED_KEPT} kept, for the readout). */
@@ -331,7 +336,7 @@ final class WorldGrid implements AutoCloseable {
     /** Anchor positions for foreign discovery: conductors, then endpoints. */
     List<BlockPos> scanAnchors = List.of();
     /** Positions whose balances the latest native commit wrote (its window's ports). */
-    final Set<BlockPos> lastCommitted = new HashSet<>();
+    final it.unimi.dsi.fastutil.longs.LongOpenHashSet lastCommitted = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     /** Bumped on every native balance write (commit or demand acquisition). It drives the quote refresh. */
     long balanceWrites;
     /**
@@ -414,8 +419,7 @@ final class WorldGrid implements AutoCloseable {
     /** The cached accessibility result. Valid only for {@code accessibilityTick} and {@code accessibilityRevision}. */
     boolean accessibilityResult;
     /**
-     * The server tick of {@code samples}, {@code packetSpent} and
-     * {@code receivedThisTick}. {@code Long.MIN_VALUE} means "never sampled".
+     * The server tick of {@code samples} and {@code tallies}. {@code Long.MIN_VALUE} means "never sampled".
      * Do not subtract from it without a sentinel test.
      */
     long sampleTick = Long.MIN_VALUE;
@@ -613,9 +617,9 @@ final class WorldGrid implements AutoCloseable {
         for (var endpoint : foreignPorts.values()) endpoint.retired = true;
         foreignPorts.clear(); foreignSource = null;
         planCache.clear(); planCacheCounts.clear(); planCacheSources = null;
-        skeletons.clear(); machineList = null; portTable = new PortTable();
+        skeletons = new PortSkeleton[0]; machineList = null; portTable = new PortTable();
         catchUpEndpoints.clear(); effectEndpoints.clear(); shocks.clear(); includedEndpoints = null; excludedEndpoints = null;
-        registered.clear(); foreign.clear(); failedQueries.clear(); samples.clear(); packetSpent.clear(); scanAnchors = List.of();
+        registered.clear(); foreign.clear(); failedQueries.clear(); samples.clear(); tallies.clear(); pendingWires.clear(); scanAnchors = List.of();
         entries.close(); conductors.close(); machines.clear(); machinesRevision++; transformerRouting.clear(); transformers.clear(); specialCables.clear(); specialObserved.clear(); specialPublished.clear(); specialPending.clear(); initialGeneratorContacts.clear(); conductorChunks.clear(); cutChunks.clear(); conductorTypes.clear(); conductorOwners.clear(); catchUp = false; effectPauseFrame = -1;
     }
 

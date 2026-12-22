@@ -97,8 +97,7 @@ final class Settlement {
      * pass; until 0.1.11.0 an FE export and an FE import pass followed it). The
      * current settlement scope ({@code participates}) applies.
      *
-     * <p>The per-tick maps ({@code samples}, {@code packetSpent},
-     * {@code receivedThisTick}) are cleared only on the first settlement of a
+     * <p>The numbers of the tick ({@code samples}, {@link PortTally}) are cleared only on the first settlement of a
      * server tick. A START catch-up and the END settlement of one tick therefore
      * share them.
      *
@@ -119,19 +118,17 @@ final class Settlement {
     void settle(ServerLevel level, WorldGrid grid, long frame) {
         if (grid.sampleTick != frame) {
             if (!grid.probes.isEmpty()) closeProbes(grid, frame);
-            grid.sampleTick = frame; grid.samples.clear(); grid.pendingSamples.clear(); grid.pendingWires.clear(); grid.packetSpent.clear();
-            grid.receivedThisTick.clear();
+            grid.sampleTick = frame; grid.samples.clear(); grid.pendingWires.clear(); grid.tallyFrame++;
         }
         grid.shocks.clear();
         long started = System.nanoTime();
-        engine.portReader.chunkStatus.clear();   // 0.1.10.7: the chunk cache of the port scans lives for one settlement
-        engine.portReader.chunkStatusLevel = level;
+        engine.portReader.forgetChunks(level);   // 0.1.10.7: the chunk cache of the port scans lives for one settlement
         var allowances = new IdentityHashMap<BlockEntity, PacketAllowance>();
         try {
             if (frame == engine.server.getTickCount()) passes(level, grid, allowances, frame);
             else FeLedger.inFrame(frame, () -> passes(level, grid, allowances, frame));
         } finally {
-            engine.portReader.chunkStatusLevel = null; engine.portReader.chunkStatus.clear();
+            engine.portReader.forgetChunks(null);
             grid.shocks.apply((entity, damage) -> {
                 if (entity.isAlive()) entity.hurt(level.damageSources().lightningBolt(), damage);
             });
@@ -199,7 +196,7 @@ final class Settlement {
         // dimension and rebuilding all lists for each of up to 128 batches.
         // 0.1.11.399: the lists and their indexes live from tick to tick (PortTable).
         var table = grid.portTable;
-        boolean quoted = false;
+        boolean quoted = false, reread = false;
         RestState started = null;
         long outcomesBefore = 0;
         long cachedAtCommits = -1, cachedAtEdits = -1;
@@ -226,13 +223,13 @@ final class Settlement {
                 table.settled = null;
                 started = rest; outcomesBefore = outcomes();
                 for (var port : table.ports) if (port.outputs() != 0)
-                    allowances.put(port.tile(), new PacketAllowance(port.policy(), port.offered()));
+                    allowances.putIfAbsent(port.tile(), new PacketAllowance(port.policy(), port.offered()));
                 quoted = true;
             } else if (grid.balanceWrites != cachedAtCommits) {
                 // A balance write happened since the cache was built. An endpoint
                 // edit, or a write with no recorded positions, forces a full re-quote.
                 if (grid.endpointEdits != cachedAtEdits || grid.lastCommitted.isEmpty()
-                        || !engine.portReader.refreshInPlace(level, grid, prepareDemand, grid.lastCommitted, table))
+                        || !engine.portReader.afterCommit(level, grid, prepareDemand, grid.lastCommitted, table))
                     table.fill(engine.portReader.refreshQuotes(level, grid, table.ports, prepareDemand));
             }
             grid.lastCommitted.clear();
@@ -344,9 +341,20 @@ final class Settlement {
             // Reserve the eligibility and priority vectors (including copies)
             // before finalizing, not after performing an unbounded allocation.
             if (!grid.routeBudget.reserveArrays(plan.arrayCells * 3)) { cutShort(grid); return; }
+            // 0.1.11.438: receivers that an earlier window of this pass filled. One that is gone or routes differently now:
+            // every port is read again, and the plan with it.
+            var stale = table.staleOf(plan);
+            if (!stale.isEmpty() && !engine.portReader.refreshInPlace(level, grid, prepareDemand, stale, table)) {
+                table.fill(engine.portReader.refreshQuotes(level, grid, table.ports, prepareDemand));
+                continue;
+            }
             // 0.1.10.22 (G7): the cost of each window, kept per first source for the monitoring panel
             long settleStart = System.nanoTime();
-            boolean settled = new SettlementWindow(engine, level, grid, plan, table.of(plan.sources), table.of(plan.sinks), allowances).settle(prepareDemand);
+            boolean trusted = !grid.doubt && !reread;
+            boolean settled = SettlementWindow.of(engine, level, grid, plan, table, allowances).settle(prepareDemand);
+            // 0.1.11.438: a port was not what the world has at its place, and the window moved nothing. A window holds many
+            // separate circuits: they do not wait for the next tick. All ports are read again (without that one), once a pass.
+            if (trusted && grid.doubt) { reread = true; quoted = false; continue; }
             if (!plan.sources.isEmpty()) {
                 if (grid.settleNanos.size() > 65536) grid.settleNanos.clear();
                 grid.settleNanos.addTo(plan.sources.get(0).position().asLong(), System.nanoTime() - settleStart);

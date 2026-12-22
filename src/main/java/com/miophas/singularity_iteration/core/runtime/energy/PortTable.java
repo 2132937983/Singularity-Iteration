@@ -37,6 +37,11 @@ final class PortTable {
      */
     RestState settled;
     boolean unchanged;
+    /**
+     * 0.1.11.438: receivers whose quote a commit of this pass made old (by their place in {@code ports}). They are read again
+     * when a later window of the pass has them, which most never do: the next tick reads every port anyway.
+     */
+    private final java.util.BitSet stale = new java.util.BitSet();
     /** A grid-tie interface is among the ports. */
     boolean live;
 
@@ -47,6 +52,7 @@ final class PortTable {
         boolean same = next.size() == ports.size(), kept = same;
         for (int i = 0; kept && i < next.size(); i++) kept = sameState(ports.get(i), next.get(i));
         unchanged = kept;
+        stale.clear();
         for (int i = 0; same && i < next.size(); i++) same = sameRole(ports.get(i), next.get(i));
         if (same) {
             for (int i = 0; i < next.size(); i++) put(i, next.get(i));
@@ -81,6 +87,7 @@ final class PortTable {
             && old.policy().equals(next.policy()) && (old.outputs() == 0 || old.offered().equals(next.offered()));
     }
     private void put(int i, Port next) {
+        stale.clear(i);
         var old = ports.get(i);
         if (old == next) return;
         if (!sameRoute(old, next)) routing++;
@@ -89,8 +96,9 @@ final class PortTable {
         if (sinkAt[i] >= 0) sinks.set(sinkAt[i], next);
     }
     /** The port at {@code at}, or {@code null}. */
-    Port at(BlockPos at) {
-        int i = index.get(at.asLong());
+    Port at(BlockPos at) { return at(at.asLong()); }
+    Port at(long key) {
+        int i = index.get(key);
         return i < 0 ? null : ports.get(i);
     }
     /** The live ports of a list of route endpoints ({@code null} for one that is gone). */
@@ -100,6 +108,53 @@ final class PortTable {
         return live;
     }
     void replace(Port next) { put(index.get(next.position().asLong()), next); }
+
+    /** Notes that the balance of a port that only receives changed; false for another port, which must be read again now. */
+    boolean leaveStale(BlockPos at) {
+        int i = index.get(at.asLong());
+        if (i < 0 || sourceAt[i] >= 0) return false;
+        stale.set(i);
+        return true;
+    }
+
+    /** The receivers of {@code plan} that {@link #leaveStale} left to read again. */
+    List<Port> staleOf(NativeRoutePlan plan) {
+        if (stale.isEmpty() || !locate(plan)) return List.of();
+        List<Port> old = List.of();
+        for (int i : plan.sinkPlaces) if (stale.get(i)) {
+            if (old.isEmpty()) old = new ArrayList<>();
+            old.add(ports.get(i));
+        }
+        return old;
+    }
+
+    /**
+     * 0.1.11.438: finds the ports of a plan, and tells whether they still route as it knew them. The places and the answer
+     * stay with the plan until something changes that a route depends on ({@link #routing}); before, every window of every
+     * tick searched and compared all its ports.
+     */
+    boolean locate(NativeRoutePlan plan) {
+        if (plan.locatedIn == this && plan.locatedAt == routing) return plan.located;
+        plan.locatedIn = this;
+        plan.locatedAt = routing;
+        plan.located = plan.matchesSelected(of(plan.sources), of(plan.sinks));
+        if (plan.located) {
+            plan.sourcePlaces = places(plan.sources);
+            plan.sinkPlaces = places(plan.sinks);
+        }
+        return plan.located;
+    }
+    private int[] places(List<RouteEndpoint> endpoints) {
+        var places = new int[endpoints.size()];
+        for (int i = 0; i < places.length; i++) places[i] = index.get(endpoints.get(i).position().asLong());
+        return places;
+    }
+    /** The live ports at {@code places}. */
+    ArrayList<Port> at(int[] places) {
+        var live = new ArrayList<Port>(places.length);
+        for (int i : places) live.add(ports.get(i));
+        return live;
+    }
 
     /** 0.1.11.399: what besides the ports decides that a pass moves nothing ({@link PortTable#settled}). */
     record RestState(ConductorRegistry.Snapshot graph, long edits, FairShareDistributor.LineLoss lineLoss, IndependentEnergyMode.DispatchMode dispatch) { }

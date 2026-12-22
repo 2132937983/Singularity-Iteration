@@ -55,7 +55,7 @@ final class FairInputs {
      *   <li>Rated input: a transformer accepts {@code outputPacket * outputPackets}
      *       (4 low packets) per tick in both modes. Another sink accepts its
      *       {@code maxReceive} per tick. The EU that the sink already received
-     *       in this tick ({@code receivedThisTick}) is subtracted. A value of 0
+     *       in this tick ({@link PortTally}) is subtracted. A value of 0
      *       or less means no rated limit.</li>
      *   <li>Rotation: the world time. Sources of one class take turns to give
      *       first.</li>
@@ -251,7 +251,7 @@ final class FairInputs {
                 : limits.outputPacket() * limits.outputPackets();
         } else cap = sink.quote().maxReceive();
         if (cap <= 0) return null;
-        var used = grid.receivedThisTick.getOrDefault(sink.position().asLong(), EnergyAmount.ZERO);
+        var used = sink.tally().received(grid);
         // 0.1.10.44 (I-3): FE, whole-EU and Joule input of this tick share the rated input
         var ledger = inputLedger(sink);
         if (ledger != null) used = used.add(ledger.inputThisTick());

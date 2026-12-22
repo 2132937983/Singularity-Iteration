@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.runtime.energy;
 
-import static com.miophas.singularity_iteration.core.runtime.energy.GridSamples.sampleWire;
 import static com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy.affectedEndpoints;
 import static com.miophas.singularity_iteration.core.runtime.energy.PathProfiles.PASS_REFRESH_TICKS;
 import static com.miophas.singularity_iteration.core.runtime.energy.PathProfiles.clearPathProfiles;
@@ -11,7 +10,7 @@ import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.re
 import com.miophas.singularity_iteration.core.api.energy.IOverloadFreeEnergySource;
 import com.miophas.singularity_iteration.core.api.energy.grid.IEnergyConductor;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
-import com.miophas.singularity_iteration.core.runtime.energy.GridSamples.PendingSample;
+import com.miophas.singularity_iteration.core.runtime.energy.GridSamples.PendingWire;
 import com.miophas.singularity_iteration.core.runtime.energy.OverloadEffects.ShockRoute;
 import com.miophas.singularity_iteration.core.runtime.energy.PathProfiles.PathProfile;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ConductorRegistry;
@@ -68,6 +67,9 @@ final class WindowEffects {
     // before its packet reached the cables and the machine behind it (they then get no overvoltage effect).
     private double voltage, weakest;
     private boolean guarded;
+    /** The island of the last path and its facts: the deliveries of a window mostly run over one island. */
+    private Object component;
+    private PathProfiles.IslandFacts island;
 
     WindowEffects(IndependentSiEnergy engine, ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, List<Port> sources, List<Port> sinks, int deliveries) {
         this.engine = engine; this.level = level; this.grid = grid; this.snapshot = snapshot; this.sources = sources; this.sinks = sinks;
@@ -117,7 +119,10 @@ final class WindowEffects {
      * Otherwise each cable is visited.
      */
     private void tracePath(int index, FairShareDistributor.Delivery delivery, ConductorRegistry.Path path) {
-        var island = engine.profiles.islandFacts(level, grid, snapshot, path);
+        if (path.component() != component) {
+            component = path.component();
+            island = engine.profiles.islandFacts(level, grid, snapshot, path);
+        }
         if (island.plain() && voltage <= island.weakest() && (!shocking || voltage <= island.minAbsorption())) {
             grid.quietIslandDeliveries++;
             wireVisits += path.vertexCount();
@@ -201,8 +206,8 @@ final class WindowEffects {
     /** After the commit: the meter samples and the energy through the protective cables of delivery {@code index}. */
     void sampleWires(int index, double received, double shown) {
         // 0.1.10.7: the wire samples wait until a meter reads (same order, same sums)
-        if (wires[index] instanceof BlockPos[] positions) sampleWire(grid, positions, received, shown);
-        else if (wires[index] instanceof ConductorRegistry.Path route) grid.pendingWires.add(new PendingSample(null, null, route, received, received, shown));
+        if (wires[index] instanceof BlockPos[] positions) grid.pendingWires.add(new PendingWire(positions, null, received, shown));
+        else if (wires[index] instanceof ConductorRegistry.Path route) grid.pendingWires.add(new PendingWire(null, route, received, shown));
         if (guards[index] != null) for (var guard : guards[index]) guard.carry(received, shown);
     }
 

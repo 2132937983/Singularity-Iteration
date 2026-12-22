@@ -20,9 +20,10 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyB
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.component.EnergyComponentHost;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ConductorRegistry;
+import com.miophas.singularity_iteration.core.runtime.energy.PortFacts.PortSkeleton;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -41,23 +42,31 @@ final class PortReader {
     PortReader(IndependentSiEnergy engine) { this.engine = engine; }
 
     /**
-     * Re-quotes only the ports a commit touched and patches them into every cached
+     * After a commit: re-quotes the sources that it touched; the receivers wait until a window has them again
+     * ({@link PortTable#leaveStale}, 0.1.11.438). Returns false as {@link #refreshInPlace}.
+     */
+    boolean afterCommit(ServerLevel level, WorldGrid grid, boolean prepareDemand, LongSet touched, PortTable table) {
+        var now = new ArrayList<Port>();
+        for (long key : touched) {
+            var port = table.at(key);
+            if (port == null) return false;
+            if (!table.leaveStale(port.position())) now.add(port);
+        }
+        return refreshInPlace(level, grid, prepareDemand, now, table);
+    }
+
+    /**
+     * Re-quotes the ports {@code old} and patches them into every cached
      * list. Returns false (caller falls back to a full refresh) if a port dropped
      * out, or its list membership or routing identity changed.
      *
-     * <p>The method is all or nothing. It checks every touched port first, and
+     * <p>The method is all or nothing. It checks every port first, and
      * changes the lists only when all checks pass. A {@code false} result leaves
      * the lists unchanged. The indexes of the lists do not change, so the
      * routing view and the plan stay valid.
      */
-    boolean refreshInPlace(ServerLevel level, WorldGrid grid, boolean prepareDemand, Set<BlockPos> touched, PortTable table) {
-        var old = new ArrayList<Port>(touched.size());
-        for (var at : touched) {
-            var port = table.at(at);
-            if (port == null) return false;
-            old.add(port);
-        }
-        // 0.1.11.399: one pass over the touched ports (it was one call with its own lists and maps per port)
+    boolean refreshInPlace(ServerLevel level, WorldGrid grid, boolean prepareDemand, List<Port> old, PortTable table) {
+        if (old.isEmpty()) return true;
         var fresh = refreshQuotes(level, grid, old, prepareDemand);
         if (fresh.size() != old.size()) return false;
         for (int i = 0; i < old.size(); i++)
@@ -93,16 +102,24 @@ final class PortReader {
         if (grid.machineList == null || grid.machineListRevision != grid.machinesRevision) {
             grid.machineList = List.copyOf(grid.machines.entrySet());
             grid.machineListRevision = grid.machinesRevision;
+            grid.skeletons = null;
         }
-        if (grid.skeletonEdits != grid.endpointEdits) { grid.skeletons.clear(); grid.skeletonEdits = grid.endpointEdits; }
+        if (grid.skeletons == null || grid.skeletonEdits != grid.endpointEdits) {
+            grid.skeletons = new PortSkeleton[grid.machineList.size()];
+            grid.skeletonEdits = grid.endpointEdits;
+            grid.pruneTallies();
+        }
+        boolean settling = level == chunkStatusLevel, doubt = grid.doubt || !settling, wrong = false;
         var ports = new ArrayList<Port>(grid.machineList.size());
-        for (var entry : grid.machineList) {
+        for (int i = 0; i < grid.skeletons.length; i++) {
+            var entry = grid.machineList.get(i);
             try {
             BlockPos at = entry.getKey(); var tile = entry.getValue();
             if (!participates(grid, at)) continue;
             var chunk = readyChunk(level, at);   // 0.1.10.7: loaded, ticking and ready; cached per chunk
-            if (chunk == null || tile.isRemoved()
-                || chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK) != tile) continue;
+            if (chunk == null || tile.isRemoved()) continue;
+            if (doubt && chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK) != tile) { wrong = true; continue; }
+            var skeleton = grid.skeletons[i] = skeleton(grid, at, tile, grid.skeletons[i]);
             if (tile instanceof IndependentTransformerBlockEntity transformer) {
                 if (!transformer.validMode()) continue;
                 // Visible mode changes revoke old quotes immediately. The new sides
@@ -117,12 +134,11 @@ final class PortReader {
                 // high: the facing side only. low: the other five sides (63 = all six faces).
                 int high = 1 << facing.ordinal(), low = 63 ^ high;
                 int input = saved.stepUp() ? low : high, output = saved.stepUp() ? high : low;
-                ports.add(transformerPort(level, tile, at, saved, input, output, List.of(at)));
+                ports.add(transformerPort(level, tile, at, saved, input, output, skeleton.emitters, skeleton.tally));
                 continue;
             }
             // Default role: a sink on all six faces. The tests below override it.
             int inputs = 63, outputs = 0;
-            var skeleton = skeleton(grid, tile);
             boolean generator = tile instanceof AbstractEnergyBlockEntity block && block.isPowerSource()
                 || tile instanceof DemandEnergySource;
             if (generator) { inputs = 0; outputs = 63; }
@@ -155,8 +171,9 @@ final class PortReader {
             if (tile instanceof IRemoteSwitchable remote
                     && remote.isRemotelyDisabled()) { inputs = 0; outputs = 0; }   // remotely switched off
             ports.add(machinePort(skeleton, tile, at, storage, quote, inputs, outputs, prepareDemand));
-            } catch (RuntimeException error) { engine.topology.isolateChunk(level, entry.getKey(), error); chunkStatus.clear(); }
+            } catch (RuntimeException error) { engine.topology.isolateChunk(level, entry.getKey(), error); forgetChunks(chunkStatusLevel); }
         }
+        if (settling) grid.doubt = wrong;
         // 0.1.11.399: the second look at every port only when a tile callback of the loop isolated a chunk or changed the
         // endpoints (it was every tick)
         if (engine.topology.readinessRevision() != readiness || grid.machinesRevision != grid.machineListRevision) {
@@ -192,12 +209,12 @@ final class PortReader {
             if (tile instanceof IndependentTransformerBlockEntity transformer) {
                 var offered = transformer.snapshot(transformer.stepUpNow());
                 if (offered.isEmpty()) continue;
-                refreshed.add(transformerPort(level, tile, port.position(), offered.orElseThrow(), port.inputs(), port.outputs(), port.emitterPositions()));
+                refreshed.add(transformerPort(level, tile, port.position(), offered.orElseThrow(), port.inputs(), port.outputs(), port.emitterPositions(), port.tally()));
                 continue;
             }
             var storage = ownedStorage(tile);
             if (storage == null) continue;
-            refreshed.add(machinePort(skeleton(grid, tile), tile, port.position(), storage, storage.scexNetworkQuote(), port.inputs(), port.outputs(), prepareDemand));
+            refreshed.add(machinePort(skeleton(grid, port.position(), tile, port.kind()), tile, port.position(), storage, storage.scexNetworkQuote(), port.inputs(), port.outputs(), prepareDemand));
             } catch (RuntimeException error) { engine.topology.isolateChunk(level, port.position(), error); }
         }
         refreshed.removeIf(port -> !chunkReady(level, ready, port.position())
@@ -232,6 +249,12 @@ final class PortReader {
      * <p>An exception for one port isolates its chunk and returns {@code false}.
      */
     boolean valid(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, List<Port> ports) {
+        boolean valid = unchanged(level, grid, snapshot, ports);
+        if (!valid) grid.doubt = true;
+        return valid;
+    }
+
+    private boolean unchanged(ServerLevel level, WorldGrid grid, ConductorRegistry.Snapshot snapshot, List<Port> ports) {
         // The independent published registry intentionally preserves one final
         // packet after a wire edit, as measured. Its lease is still current.
         // Source/sink identity, all fresh quotes and chunk access remain mandatory.
@@ -276,10 +299,20 @@ final class PortReader {
     }
 
     /** 0.1.10.7: per settlement, chunk status of the port scan: the chunk when loaded, ticking and ready, else NOT_READY. */
-    final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Object> chunkStatus = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Object> chunkStatus = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    /** The last answer: the ports of one chunk mostly come one after the other. */
+    private long lastChunk;
+    private Object lastStatus;
 
     /** The level of the settlement in progress; {@code null} outside a settlement (then nothing is cached). */
-    ServerLevel chunkStatusLevel;
+    private ServerLevel chunkStatusLevel;
+
+    /** Forgets every chunk. {@code level}: the level of the settlement that starts or goes on, or {@code null} at its end. */
+    void forgetChunks(ServerLevel level) {
+        chunkStatus.clear();
+        lastStatus = null;
+        chunkStatusLevel = level;
+    }
 
     static final Object NOT_READY = new Object();
 
@@ -291,12 +324,14 @@ final class PortReader {
             var chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
             return chunk != null && level.shouldTickBlocksAt(key) && engine.topology.chunkReady(level, key) ? chunk : null;
         }
-        Object status = chunkStatus.get(key);
+        Object status = lastStatus != null && lastChunk == key ? lastStatus : chunkStatus.get(key);
         if (status == null) {
             var chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
             status = chunk != null && level.shouldTickBlocksAt(key) && engine.topology.chunkReady(level, key) ? chunk : NOT_READY;
             chunkStatus.put(key, status);
         }
+        lastChunk = key;
+        lastStatus = status;
         return status == NOT_READY ? null : (LevelChunk) status;
     }
 }

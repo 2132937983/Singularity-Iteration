@@ -5,8 +5,6 @@ import static com.miophas.singularity_iteration.core.runtime.energy.Settlement.C
 
 import static com.miophas.singularity_iteration.core.runtime.energy.FairInputs.spent;
 import static com.miophas.singularity_iteration.core.runtime.energy.ForeignExchange.hasRoute;
-import static com.miophas.singularity_iteration.core.runtime.energy.GridSamples.flushSamples;
-import static com.miophas.singularity_iteration.core.runtime.energy.GridSamples.sample;
 import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.conductorLoss;
 import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.emissionPositions;
 import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.faceMask;
@@ -1188,10 +1186,9 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      */
     public NodeStats nodeStats(ServerLevel level, BlockPos at) {
         var grid = worlds.get(level);
-        if (grid != null) flushSamples(grid, at);
         // sampleTick starts at Long.MIN_VALUE: test the sentinel before subtracting (overflow)
         return grid == null || !loaded(level, at) || grid.sampleTick == Long.MIN_VALUE
-            || server.getTickCount() - grid.sampleTick > 1 ? null : grid.samples.get(at);
+            || server.getTickCount() - grid.sampleTick > 1 ? null : GridSamples.read(grid, at);
     }
 
     /**
@@ -1208,8 +1205,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
     public NodeStats currentTickNodeStats(ServerLevel level, BlockPos at) {
         var grid = worlds.get(level);
         if (closed || grid == null || tileAt(level, at) == null) return null;
-        flushSamples(grid, at);
-        NodeStats measured = grid.sampleTick == server.getTickCount() ? grid.samples.get(at) : null;
+        NodeStats measured = grid.sampleTick == server.getTickCount() ? GridSamples.read(grid, at) : null;
         return measured == null ? new NodeStats(0, 0, 0) : measured;
     }
 

@@ -154,12 +154,12 @@ final class PortFacts {
      * also below one full packet.
      */
     static Port transformerPort(ServerLevel level, BlockEntity tile, BlockPos at, IndependentTransformerBlockEntity.Snapshot saved,
-            int inputs, int outputs, List<BlockPos> emitters) {
+            int inputs, int outputs, List<BlockPos> emitters, PortTally tally) {
         var limits = saved.limits();
         var quote = new CustomEUEnergyStorage.NetworkQuote(level, at, saved.energy().amount(),
             limits.capacity(), limits.inputLimit(), limits.outputPacket(), limits.outputPacket(), true, true, saved.energy());
         return new Port(tile, at, saved.state(), null, quote, limits.capacity(), inputs, outputs,
-            new EnergyPacketPolicy(limits.outputPacket(), limits.outputPackets(), true), saved, null, null, emitters, null, null);
+            new EnergyPacketPolicy(limits.outputPacket(), limits.outputPackets(), true), saved, null, null, emitters, null, null, tally);
     }
 
     /**
@@ -179,7 +179,7 @@ final class PortFacts {
                 && last.outputs() == outputs && last.policy() == policy && outputBudget == null && last.outputBudget() == null
                 && potential == null && last.potential() == null && last.emitterPositions() == emitters) return last;
         return skeleton.last = new Port(tile, at, skeleton.state, storage, quote, capacity, inputs, outputs, policy, null, outputBudget,
-            potential, emitters, null, skeleton);
+            potential, emitters, null, skeleton, skeleton.tally);
     }
 
     /**
@@ -188,7 +188,9 @@ final class PortFacts {
      * published as edits). {@code emitters} is null for a multiblock emission source (read live).
      */
     static final class PortSkeleton {
+        final BlockEntity tile;
         final BlockState state;
+        final PortTally tally;
         /** The registered energy profile of the block, or {@code null}. */
         final @org.jetbrains.annotations.Nullable EnergyNodeProfile profile;
         /** True for a storage block: a storage prefab, a multiblock storage part or a STORAGE profile. */
@@ -197,8 +199,10 @@ final class PortFacts {
         final @org.jetbrains.annotations.Nullable List<BlockPos> emitters;
         /** 0.1.11.399: the last port of the block ({@link #machinePort}). */
         Port last;
-        PortSkeleton(BlockEntity tile, BlockState state) {
+        PortSkeleton(WorldGrid grid, BlockPos at, BlockEntity tile, BlockState state) {
+            this.tile = tile;
             this.state = state;
+            tally = PortTally.of(grid, at);   // the endpoint: a multiblock part can stand elsewhere than its tile
             profile = EnergyNodeRegistry.profile(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
             // 0.1.11.150: an explicit consumer profile wins: a machine's multiblock input module (the Large Fabricator's, the oil
             // rig's) is a load, not storage. As storage it took only the generators' surplus after every machine (shared with the
@@ -215,13 +219,10 @@ final class PortFacts {
         }
     }
 
-    static PortSkeleton skeleton(WorldGrid grid, BlockEntity tile) {
+    /** {@code known}, or a new one when it belongs to another block (state). */
+    static PortSkeleton skeleton(WorldGrid grid, BlockPos at, BlockEntity tile, @org.jetbrains.annotations.Nullable PortSkeleton known) {
         BlockState state = tile.getBlockState();
-        var known = grid.skeletons.get(tile);
-        if (known != null && known.state == state) return known;
-        var made = new PortSkeleton(tile, state);
-        grid.skeletons.put(tile, made);
-        return made;
+        return known != null && known.tile == tile && known.state == state ? known : new PortSkeleton(grid, at, tile, state);
     }
 
     /** A position-only tile. {@code tileAt} returns it for an SI node that is not an {@link IEnergyTile}. */

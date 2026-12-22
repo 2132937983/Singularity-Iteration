@@ -37,13 +37,14 @@ import net.minecraft.world.level.block.state.BlockState;
  *       reads the staging cell of the endpoint.</li>
  *   <li>{@code kind}: 0.1.11.399: the fixed facts of the block (profile, storage or not); {@code null} for a transformer
  *       and a foreign block.</li>
+ *   <li>{@code tally}: 0.1.11.438: what the block took and gave in this tick.</li>
  * </ul>
  */
 record Port(BlockEntity tile, BlockPos position, BlockState state,
                     CustomEUEnergyStorage storage, CustomEUEnergyStorage.NetworkQuote quote,
                     long capacity, int inputs, int outputs, EnergyPacketPolicy policy,
                     IndependentTransformerBlockEntity.Snapshot transformer, FeLedger.OutputQuote outputBudget,
-                    EnergyAmount potential, List<BlockPos> emitterPositions, ForeignEndpoint foreign, PortSkeleton kind) {
+                    EnergyAmount potential, List<BlockPos> emitterPositions, ForeignEndpoint foreign, PortSkeleton kind, PortTally tally) {
     /**
      * Returns the EU that this port can offer in this tick: the potential
      * energy (if set) or the stored balance, limited by the output budget.

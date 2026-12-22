@@ -267,7 +267,7 @@ final class ForeignExchange {
                     var chunk = engine.portReader.readyChunk(level, item.getKey());
                     var tile = chunk == null ? null : chunk.getBlockEntity(item.getKey(), LevelChunk.EntityCreationType.CHECK);
                     if (tile == null) continue;
-                    endpoint = new ForeignEndpoint(item.getKey(), tile);
+                    endpoint = new ForeignEndpoint(item.getKey(), tile, PortTally.of(grid, item.getKey()));
                     grid.markChunk(endpoint.at);
                     grid.foreignPorts.put(endpoint.at, endpoint);
                 }
@@ -398,7 +398,7 @@ final class ForeignExchange {
             endpoint.outputs != 0, true, cell);
         var potential = prepareDemand && endpoint.outputs != 0 ? endpoint.potential() : null;
         return new Port(endpoint.tile, endpoint.at, endpoint.state, null, quote, capacity, endpoint.inputs, endpoint.outputs,
-            new EnergyPacketPolicy(endpoint.packet, 1, true), null, null, potential, endpoint.emitters, endpoint, null);
+            new EnergyPacketPolicy(endpoint.packet, 1, true), null, null, potential, endpoint.emitters, endpoint, null, endpoint.tally);
     }
 
     /**
@@ -459,7 +459,7 @@ final class ForeignExchange {
         if (!NetworkCell.commit(List.of(new NetworkCell.Write(cell, cell.exactAmount().subtract(paid))), paid, () -> true))
             throw new IllegalStateException("Foreign staging cell changed while handing FE");
         grid.balanceWrites++;
-        grid.lastCommitted.add(endpoint.at);
+        grid.lastCommitted.add(endpoint.at.asLong());
     }
 
     /** 0.1.11.1: before a foreign port goes while its block is still there, the block gets what its cell holds. */

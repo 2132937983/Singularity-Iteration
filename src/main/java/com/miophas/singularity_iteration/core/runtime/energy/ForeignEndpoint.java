@@ -61,8 +61,12 @@ final class ForeignEndpoint {
     /** True after the engine dropped this endpoint. */
     boolean retired;
 
-    ForeignEndpoint(BlockPos at, BlockEntity tile) {
+    /** 0.1.11.438: what the block took and gave in this tick. */
+    final PortTally tally;
+
+    ForeignEndpoint(BlockPos at, BlockEntity tile, PortTally tally) {
         this.at = at.immutable();
+        this.tally = tally;
         this.tile = tile;
         this.emitters = List.of(this.at);
     }

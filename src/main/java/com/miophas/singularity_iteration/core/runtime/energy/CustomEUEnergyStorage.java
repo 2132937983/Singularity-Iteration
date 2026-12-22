@@ -195,12 +195,16 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         for (var write : extraWrites) balance.add(write.next()).subtract(write.expected().exactAmount());
         if (!balance.isZero()) throw new IllegalArgumentException("Nonconserving network commit");
         if (!current.getAsBoolean()) return false;
+        // 0.1.11.438: the storages of one chunk mostly come one after the other: the chunk is looked up once for them
+        LevelChunk chunk = null;
         for (var write : writes) {
             if (!write.storage().scexNetworkControlled || write.storage().scexPayments.reserved() != 0
                     || !write.storage().scexNetworkQuote().equals(write.expected())) return false;
             var storage = write.storage(); var world = (ServerLevel) storage.level;
-            var chunk = world.getChunkSource().getChunkNow(storage.pos.getX() >> 4, storage.pos.getZ() >> 4);
-            if (chunk == null || !world.shouldTickBlocksAt(ChunkPos.asLong(storage.pos))) return false;
+            if (!holds(chunk, storage)) {
+                chunk = world.getChunkSource().getChunkNow(storage.pos.getX() >> 4, storage.pos.getZ() >> 4);
+                if (chunk == null || !world.shouldTickBlocksAt(ChunkPos.asLong(storage.pos))) return false;
+            }
             var tile = chunk.getBlockEntity(storage.pos, LevelChunk.EntityCreationType.CHECK);
             boolean owns = tile instanceof AbstractEnergyBlockEntity machine
                 && machine.getEnergyStorageInternal() == storage
@@ -218,11 +222,16 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         for (var write : writes) {
             var storage = write.storage();
             if (write.next().equals(write.expected().exactAmount())) continue;
-            var serverLevel = (ServerLevel) storage.level;
-            var chunk = serverLevel.getChunkSource().getChunkNow(storage.pos.getX() >> 4, storage.pos.getZ() >> 4);
+            if (!holds(chunk, storage))
+                chunk = ((ServerLevel) storage.level).getChunkSource().getChunkNow(storage.pos.getX() >> 4, storage.pos.getZ() >> 4);
             if (chunk != null) chunk.setUnsaved(true);
         }
         return true;
+    }
+
+    private static boolean holds(LevelChunk chunk, CustomEUEnergyStorage storage) {
+        return chunk != null && chunk.getLevel() == storage.level
+            && chunk.getPos().x == storage.pos.getX() >> 4 && chunk.getPos().z == storage.pos.getZ() >> 4;
     }
 
     public CustomEUEnergyStorage(long capacity, long maxReceive, long maxExtract, CableTier cableTier) {

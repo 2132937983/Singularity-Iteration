@@ -274,6 +274,12 @@ final class NativeRoutePlan {
     boolean matches(ConductorRegistry.Snapshot snapshot, List<Port> sourcePorts, List<Port> sinkPorts) {
         return graph == snapshot && sameEndpoints(allSources, sourcePorts) && sameEndpoints(allSinks, sinkPorts);
     }
+    /** 0.1.11.438: where the ports of this plan are in a table, and since which state of it ({@link PortTable#locate}). */
+    PortTable locatedIn;
+    long locatedAt;
+    boolean located;
+    int[] sourcePlaces, sinkPlaces;
+
     /** Checks the window lists only. {@link SettlementWindow} uses it before a transfer. */
     boolean matchesSelected(List<Port> sourcePorts, List<Port> sinkPorts) {
         return sameEndpoints(sources, sourcePorts) && sameEndpoints(sinks, sinkPorts);

@@ -23,8 +23,8 @@ final class SupplyProbes {
             var e = it.next();
             var probe = e.getValue();
             if (frame - probe.readAt > SupplyProbe.EXPIRY) { it.remove(); continue; }
-            var got = grid.receivedThisTick.get(e.getLongKey());
-            probe.close(grid.sampleTick, got == null ? 0 : got.toDouble(), grid.cutAt == grid.sampleTick);
+            var tally = grid.tallies.get(e.getLongKey());
+            probe.close(grid.sampleTick, tally == null ? 0 : tally.received(grid).toDouble(), grid.cutAt == grid.sampleTick);
         }
     }
 

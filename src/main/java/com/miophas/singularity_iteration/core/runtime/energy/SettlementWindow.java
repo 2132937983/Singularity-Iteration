@@ -8,7 +8,6 @@ import static com.miophas.singularity_iteration.core.runtime.energy.FairInputs.r
 import static com.miophas.singularity_iteration.core.runtime.energy.FairInputs.rotationKey;
 import static com.miophas.singularity_iteration.core.runtime.energy.FairInputs.spent;
 import static com.miophas.singularity_iteration.core.runtime.energy.FairInputs.windowOffer;
-import static com.miophas.singularity_iteration.core.runtime.energy.GridSamples.sample;
 import static com.miophas.singularity_iteration.core.runtime.energy.PortFacts.applyDelta;
 import static com.miophas.singularity_iteration.core.runtime.energy.Routing.MAX_NATIVE_PATH_VISITS_PER_TICK;
 import static com.miophas.singularity_iteration.core.runtime.energy.Routing.clearPlanCache;
@@ -65,6 +64,7 @@ final class SettlementWindow {
     private final NativeRoutePlan plan;
     private final IdentityHashMap<BlockEntity, PacketAllowance> allowances;
     private final List<Port> sources, windowSinks;
+    private final boolean known;
 
     /** The sinks that take part, their room, and their places in the window (the index of their losses and paths). */
     private final ArrayList<Port> sinks = new ArrayList<>();
@@ -88,14 +88,23 @@ final class SettlementWindow {
     private boolean validated;
     private long validTick, validWrites, validEdits, validReadiness;
 
+    /** The window of {@code plan} with its live ports in {@code table}. */
+    static SettlementWindow of(IndependentSiEnergy engine, ServerLevel level, WorldGrid grid, NativeRoutePlan plan, PortTable table,
+            IdentityHashMap<BlockEntity, PacketAllowance> allowances) {
+        boolean known = table.locate(plan);
+        return new SettlementWindow(engine, level, grid, plan, known ? table.at(plan.sourcePlaces) : List.of(), known ? table.at(plan.sinkPlaces) : List.of(),
+            known, allowances);
+    }
+
     /**
      * @param sources the live ports of the plan's sources, in window order
      * @param windowSinks the live ports of the plan's sinks, in window order
+     * @param known whether they still route as the plan knew them
      */
     SettlementWindow(IndependentSiEnergy engine, ServerLevel level, WorldGrid grid, NativeRoutePlan plan, List<Port> sources, List<Port> windowSinks,
-            IdentityHashMap<BlockEntity, PacketAllowance> allowances) {
+            boolean known, IdentityHashMap<BlockEntity, PacketAllowance> allowances) {
         this.engine = engine; settlement = engine.settlement; this.level = level; this.grid = grid; this.plan = plan;
-        this.sources = sources; this.windowSinks = windowSinks; this.allowances = allowances;
+        this.sources = sources; this.windowSinks = windowSinks; this.known = known; this.allowances = allowances;
     }
 
     /**
@@ -104,7 +113,7 @@ final class SettlementWindow {
      *         empty. The caller must then stop the pass for this tick.
      */
     boolean settle(boolean prepareDemand) {
-        if (!plan.matchesSelected(sources, windowSinks) || !grid.conductors.isCurrent(plan.graph)) { settlement.staleWindows++; return true; }
+        if (!known || !grid.conductors.isCurrent(plan.graph)) { settlement.staleWindows++; return true; }
         if (!open()) { settlement.saturatedWindows++; return true; }
         distribute();
         if (!balance()) return true;
@@ -240,7 +249,7 @@ final class SettlementWindow {
     private boolean again() {
         // Acquisition already changed owned balances: the quotes of these ports are stale whether or not a commit follows.
         grid.balanceWrites++;
-        for (var port : moved) grid.lastCommitted.add(port.position());
+        for (var port : moved) grid.lastCommitted.add(port.position().asLong());
         // Without budget the acquired EU stays in the owned storage. A later window or tick can send it.
         if (!grid.routeBudget.reserveArrays(plan.arrayCells * 3)) return false;
         // Only the ports of the round were touched. The full sinks keep their quotes; they must be there, since the plan
@@ -249,7 +258,8 @@ final class SettlementWindow {
         for (var sink : windowSinks) if (place(involved, sink) < 0) requoted.add(sink);
         var live = new PortTable();
         live.fill(requoted);
-        return new SettlementWindow(engine, level, grid, plan, live.of(plan.sources), live.of(plan.sinks), allowances).settle(false);
+        List<Port> from = live.of(plan.sources), to = live.of(plan.sinks);
+        return new SettlementWindow(engine, level, grid, plan, from, to, plan.matchesSelected(from, to), allowances).settle(false);
     }
 
     /**
@@ -259,10 +269,13 @@ final class SettlementWindow {
     private boolean reserveWork() {
         long work = 0;
         boolean shocking = IndependentEnergyMode.enetShockDamage();
+        Object component = null;
+        PathProfiles.IslandFacts island = null;
         for (var delivery : round.deliveries()) {
             var path = path(delivery);
             if (path == null) continue;
-            var island = grid.islandFacts.get(path.component());
+            // the deliveries of a window mostly run over one island
+            if (path.component() != component) island = grid.islandFacts.get(component = path.component());
             double voltage = delivery.voltage();
             work += island != null && island.plain() && voltage <= island.weakest() && (!shocking || voltage <= island.minAbsorption())
                 ? 1 : 2L * path.vertexCount();
@@ -333,12 +346,10 @@ final class SettlementWindow {
         for (var delivery : round.deliveries()) {
             Port source = sources.get(delivery.source()), sink = sinks.get(delivery.receiver());
             double received = delivery.credit().toDouble(), voltage = source.foreign() != null ? 0 : delivery.voltage();
-            sample(grid, source.position(), 0, received, voltage);
-            sample(grid, sink.position(), received, 0, voltage);
-            grid.receivedThisTick.merge(sink.position().asLong(), delivery.credit(), EnergyAmount::add);
+            source.tally().add(grid, EnergyAmount.ZERO, 0, received, voltage);
+            sink.tally().add(grid, delivery.credit(), received, 0, voltage);
             var ledger = inputLedger(sink);   // 0.1.10.44 (I-3): one input budget for native EU and FE
             if (ledger != null && !delivery.credit().isZero()) ledger.countNativeInput(delivery.credit());
-            grid.packetSpent.merge(source.position().asLong(), delivery.sourceDebit(), EnergyAmount::add);
             effects.sampleWires(index++, received, voltage);
         }
         effects.powerCables();
@@ -346,7 +357,7 @@ final class SettlementWindow {
             if (involved.get(i).transformer() != null && !credits[i].equals(debits[i]))
                 engine.afterCommit(level, involved.get(i).tile(), ((IndependentTransformerBlockEntity) involved.get(i).tile())::markNetworkChanged);
         grid.balanceWrites++;
-        for (var port : moved) grid.lastCommitted.add(port.position());
+        for (var port : moved) grid.lastCommitted.add(port.position().asLong());
         settlement.committed(debit, credit, round.dissipated(), round.deliveries().size(), effects.wireVisits());
         effects.strike();
         // 0.1.11.1: the credits of foreign receivers go to their blocks, after every SI effect (foreign code runs last)

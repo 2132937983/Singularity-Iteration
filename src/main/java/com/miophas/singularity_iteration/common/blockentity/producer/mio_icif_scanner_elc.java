@@ -68,19 +68,7 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     private boolean changing;
     private long lastTick=Long.MIN_VALUE;
     private State state=State.IDLE;
-    private final IItemHandlerModifiable guardedItems=new IItemHandlerModifiable(){
-        public int getSlots(){return itemHandler.getSlots();}
-        public ItemStack getStackInSlot(int slot){return itemHandler.getStackInSlot(slot).copy();}
-        public int getSlotLimit(int slot){return itemHandler.getSlotLimit(slot);}
-        public boolean isItemValid(int slot,ItemStack stack){return !locked(slot)&&itemHandler.isItemValid(slot,stack);}
-        public ItemStack insertItem(int slot,ItemStack stack,boolean simulate){return locked(slot)?stack:itemHandler.insertItem(slot,stack,simulate);}
-        public ItemStack extractItem(int slot,int count,boolean simulate){return locked(slot)?ItemStack.EMPTY:itemHandler.extractItem(slot,count,simulate);}
-        public void setStackInSlot(int slot,ItemStack stack){
-            if(locked(slot))return;var before=itemHandler.getStackInSlot(slot);
-            boolean taking=stack.isEmpty()||ItemStack.isSameItemSameComponents(before,stack)&&stack.getCount()<=before.getCount();
-            if(taking||isItemValid(slot,stack)&&stack.getCount()<=Math.min(getSlotLimit(slot),stack.getMaxStackSize()))itemHandler.setStackInSlot(slot,stack.copy());
-        }
-    };
+    private final IItemHandlerModifiable guardedItems=new LockedItems(itemHandler,this::locked);
     public mio_icif_scanner_elc(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.SCANNER_ELC_ENTITY_TYPE.get());}
     public mio_icif_scanner_elc(BlockPos pos,BlockState state,BlockEntityType<?> type){
         super(pos,state,type,DEFAULT_CAPACITY,DEFAULT_MAX_RECEIVE,0,DEFAULT_SCAN_TIME,LAYOUT,DEFAULT_ENERGY_PER_TICK,CableTier.HV);
@@ -173,10 +161,7 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     @Override protected boolean canInsertItem(int slot,ItemStack stack,@Nullable Direction side){return !locked(slot)&&super.canInsertItem(slot,stack,side);}
     @Override protected boolean canExtractItem(int slot,@Nullable Direction side){return !locked(slot)&&!active()&&slot==SCANNER_SLOT;}
     @Override public IItemHandler getItemHandler(){return guardedItems;}
-    @Override public ItemStack getItem(int slot){return guardedItems.getStackInSlot(slot);}
-    @Override public ItemStack removeItem(int slot,int amount){return guardedItems.extractItem(slot,amount,false);}
-    @Override public ItemStack removeItemNoUpdate(int slot){return guardedItems.extractItem(slot,Integer.MAX_VALUE,false);}
-    @Override public void setItem(int slot,ItemStack stack){guardedItems.setStackInSlot(slot,stack);}
+    @Override public IItemHandlerModifiable containerItems(){return guardedItems;}
     @Override public void clearContent(){if(!changing&&!hasStoredScanData())super.clearContent();}
     protected List<mio_icif_pattern_storage> nearbyStorage(){
         var found=new ArrayList<mio_icif_pattern_storage>();

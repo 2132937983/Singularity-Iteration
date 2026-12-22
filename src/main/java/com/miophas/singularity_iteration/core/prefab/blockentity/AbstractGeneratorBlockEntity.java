@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -9,7 +10,6 @@ import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -40,7 +40,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  * <p>Fuel handling goes through {@link IItemAPI}. Addons can register custom fuel types.
  */
 @SuppressWarnings("null")
-public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEntity implements WorldlyContainer, IGeneratorBlock,
+public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEntity implements ItemHandlerContainer, WorldlyContainer, IGeneratorBlock,
         IComparatorSource, IGridDispatch {
 
     // ---- 0.1.11.13: the generator framework ------------------------------------------------------------------------
@@ -577,76 +577,9 @@ protected static final int CHARGE_SLOT = 1;
     }
 
     // Container implementation
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public int getContainerSize() {
-        return itemHandler != null ? itemHandler.getSlots() : 0;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        if (itemHandler == null) return true;
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return isValidItemSlot(slot) ? itemHandler.getStackInSlot(slot) : ItemStack.EMPTY;
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (!isValidItemSlot(slot) || amount <= 0) return ItemStack.EMPTY;
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty()) return ItemStack.EMPTY;
-        int toRemove = Math.min(amount, stack.getCount());
-        ItemStack result = stack.copyWithCount(toRemove);
-        // 0.1.11.11: written through the slot (shrinking the live stack bypassed the handler's change notice)
-        itemHandler.setStackInSlot(slot, stack.getCount() > toRemove ? stack.copyWithCount(stack.getCount() - toRemove) : ItemStack.EMPTY);
-        return result;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        if (!isValidItemSlot(slot)) return ItemStack.EMPTY;
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        if (!isValidItemSlot(slot)) return;
-        itemHandler.setStackInSlot(slot, stack);
-        if (stack.getCount() > getMaxStackSize()) {
-            stack.setCount(getMaxStackSize());
-        }
-    }
-
-    private boolean isValidItemSlot(int slot) {
-        return itemHandler != null && slot >= 0 && slot < itemHandler.getSlots();
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return player != null && level != null && !isRemoved() && level.getBlockEntity(worldPosition) == this &&
-               player.distanceToSqr(worldPosition.getX() + 0.5,
-                                   worldPosition.getY() + 0.5,
-                                   worldPosition.getZ() + 0.5) <= 64.0;
-    }
-
-    @Override
-    public void clearContent() {
-        if (itemHandler != null) {
-            for (int i = 0; i < itemHandler.getSlots(); i++) {
-                itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-            }
-        }
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
     @Override
     public int getMaxStackSize() {

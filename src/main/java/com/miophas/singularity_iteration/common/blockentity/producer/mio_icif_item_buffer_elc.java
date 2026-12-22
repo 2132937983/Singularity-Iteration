@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -34,7 +36,7 @@ import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
 import net.minecraft.util.Mth;
 
 @SuppressWarnings("null")
-public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements WorldlyContainer, MenuProvider, IItemBuffer, BlockEntityCapabilities.ItemOwner {
+public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements ItemHandlerContainer, WorldlyContainer, MenuProvider, IItemBuffer, BlockEntityCapabilities.ItemOwner {
 
     private static final List<Direction> ALL_DIRECTIONS = List.of(Direction.values());
 
@@ -201,66 +203,9 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Wor
         return Mth.floor(fill / ALL_CONTENT_SLOTS.length * 14.0F) + (any ? 1 : 0);
     }
 
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public int getContainerSize() {
-        return SLOT_COUNT;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) return false;
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return isValidSlot(slot) ? itemHandler.getStackInSlot(slot) : ItemStack.EMPTY;
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (!isValidSlot(slot) || amount <= 0) return ItemStack.EMPTY;
-        ItemStack result = itemHandler.extractItem(slot, amount, false);
-        if (!result.isEmpty()) setChanged();
-        return result;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        if (!isValidSlot(slot)) return ItemStack.EMPTY;
-        ItemStack stack = itemHandler.getStackInSlot(slot).copy();
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        if (!stack.isEmpty()) setChanged();
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        if (!isValidSlot(slot)) return;
-        itemHandler.setStackInSlot(slot, stack == null ? ItemStack.EMPTY : stack);
-        setChanged();
-    }
-
-    private boolean isValidSlot(int slot) {
-        return slot >= 0 && slot < itemHandler.getSlots();
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        if (level == null) return false;
-        if (level.getBlockEntity(worldPosition) != this) return false;
-        return player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= 64.0;
-    }
-
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
-        setChanged();
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
     // 0.1.11.163: the faces follow IC2 (the right half prefers the four sides, the left half prefers no face):
     //  - top and bottom reach all 48 content slots, in and out;

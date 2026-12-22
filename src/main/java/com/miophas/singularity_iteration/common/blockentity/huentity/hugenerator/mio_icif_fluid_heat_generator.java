@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.generator.SemifluidFuels;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -8,9 +10,7 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,7 +35,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * 通过燃烧沼气液体来产生热能
  */
 @SuppressWarnings("null")
-public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity implements WorldlyContainer, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
+public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity implements ItemHandlerContainer, WorldlyContainer, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(1)
@@ -45,7 +45,6 @@ public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity imple
     public static final int FUEL_BUCKET_SLOT = 0;
     public static final int EMPTY_BUCKET_SLOT = 1;
     public static final int TOTAL_SLOTS = 2;
-
 
     public static final int FUEL_CAPACITY = 10000; // 对齐原版 IC2 流体加热机储罐容量 10000 mB
     /** Menu data values (0.1.10.19: 7, the fuel fluid id at index 6). */
@@ -302,65 +301,8 @@ public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity imple
         return false;
     }
 
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public int getContainerSize() {
-        return TOTAL_SLOTS;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < TOTAL_SLOTS; i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return itemHandler.getStackInSlot(slot);
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (amount <= 0 || slot < 0 || slot >= itemHandler.getSlots()) return ItemStack.EMPTY;
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack result = stack.split(amount);
-        if (stack.isEmpty()) {
-            itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        }
-        setChanged();
-        return result;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        itemHandler.setStackInSlot(slot, stack);
-        setChanged();
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return player != null && Container.stillValidBlockEntity(this, player);
-    }
-
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < TOTAL_SLOTS; i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
-        setChanged();
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
 }

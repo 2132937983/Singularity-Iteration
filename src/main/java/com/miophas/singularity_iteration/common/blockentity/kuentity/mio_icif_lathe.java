@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -48,7 +50,7 @@ import java.util.List;
  * </ul>
  */
 @SuppressWarnings("null")
-public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider, Container, IProducerBlock, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.KineticOwner {
+public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider, ItemHandlerContainer, IProducerBlock, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.KineticOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .tool()
@@ -267,51 +269,9 @@ public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider,
 
     // ==================== Container (spilled on removal, carried by the wrench) ====================
 
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) return false;
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return itemHandler.getStackInSlot(slot);
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty() || amount <= 0) return ItemStack.EMPTY;
-        ItemStack removed = stack.split(amount);
-        itemHandler.setStackInSlot(slot, stack);
-        return removed;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        itemHandler.setStackInSlot(slot, stack);
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return Container.stillValidBlockEntity(this, player);
-    }
-
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
     // ==================== IProducerBlock API ====================
 

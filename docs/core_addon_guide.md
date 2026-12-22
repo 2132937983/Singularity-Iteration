@@ -64,6 +64,8 @@ compileOnly 'com.miophas.singularity_iteration:singularity-iteration-core:0.1.7.
 - `AbstractEnergyStorageBlockEntity`：储能、方向、红石、充放电槽骨架。
 - `AbstractHeatBlockEntity` / `AbstractKineticBlockEntity`：HU / KU 基础。
 
+这些基类里带格子的都实现了 `ItemHandlerContainer`（`core.prefab.inventory`，0.1.11.440 起）：只要在 `containerItems()` 里返回自己的格子，原版 `Container` 的全部方法就由它得出，规则和箱子一样。自己写的方块实体也可以直接实现它；格子要在 `onContentsChanged` 里调用 `setChanged()`。想在加工途中锁住格子，就返回一个带锁的物品处理器，不必逐个重写 `removeItem`、`setItem`。已有的重写继续有效。
+
 最小例子见 [InheritedSource](../src/addonExample/java/example/sicore/InheritedSource.java) 和 [InheritedSink](../src/addonExample/java/example/sicore/InheritedSink.java)。方块及方块实体仍由附属自己的 `DeferredRegister` 注册。
 
 在模组构造或 setup 阶段、第一次服务端启动前，注册自己的能源设备描述：

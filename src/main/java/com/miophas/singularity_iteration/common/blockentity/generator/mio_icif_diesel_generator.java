@@ -10,7 +10,6 @@ import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -176,70 +175,6 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity imple
 
     public int getFuelCapacity() {
         return fuelTank != null ? fuelTank.getCapacity() : 0;
-    }
-
-    @Override
-    public int getContainerSize() {
-        return itemHandler != null ? itemHandler.getSlots() : 0;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        if (itemHandler == null) return true;
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) return false;
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return itemHandler != null ? itemHandler.getStackInSlot(slot) : ItemStack.EMPTY;
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (itemHandler == null) return ItemStack.EMPTY;
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty()) return ItemStack.EMPTY;
-        ItemStack result = stack.split(amount);
-        if (stack.isEmpty()) {
-            itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        }
-        setChanged();
-        return result;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        if (itemHandler == null) return ItemStack.EMPTY;
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty()) return ItemStack.EMPTY;
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        setChanged();
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        if (itemHandler != null) {
-            itemHandler.setStackInSlot(slot, stack);
-            setChanged();
-        }
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        if (player == null || level == null || isRemoved()) return false;
-        return level.getBlockEntity(getBlockPos()) == this
-            && player.distanceToSqr(worldPosition.getX() + 0.5,
-                                   worldPosition.getY() + 0.5,
-                                   worldPosition.getZ() + 0.5) <= 64.0;
-    }
-
-    @Override
-    public int getMaxStackSize() {
-        return 64;
     }
 
     @Override

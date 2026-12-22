@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
@@ -9,7 +11,6 @@ import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * - 等效于火力发电加电力加热器
  */
 @SuppressWarnings("null")
-public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
+public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity implements ItemHandlerContainer, WorldlyContainer, IHeatGeneratorBlock, IBurnControl, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
 
     // 槽位定义
     public static final int FUEL_SLOT = 0;
@@ -65,7 +66,6 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
 
     // 机器是否正在工作
     protected boolean isWorking;
-
 
     /**
      * 构造函数
@@ -268,63 +268,9 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
 
     // ==================== Container 接口实现 ====================
 
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public int getContainerSize() {
-        return itemHandler.getSlots();
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return itemHandler.getStackInSlot(slot);
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (amount <= 0 || slot < 0 || slot >= itemHandler.getSlots()) return ItemStack.EMPTY;
-        return itemHandler.extractItem(slot, amount, false);
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        itemHandler.setStackInSlot(slot, stack);
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        if (player == null || this.level == null || this.isRemoved()
-                || this.level.getBlockEntity(this.worldPosition) != this) {
-            return false;
-        }
-        return player.distanceToSqr(
-            this.worldPosition.getX() + 0.5,
-            this.worldPosition.getY() + 0.5,
-            this.worldPosition.getZ() + 0.5
-        ) <= 64.0;
-    }
-
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
     // ==================== WorldlyContainer 接口实现 ====================
 

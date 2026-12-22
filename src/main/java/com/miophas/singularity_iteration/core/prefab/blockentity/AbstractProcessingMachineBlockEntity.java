@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyTileAccess;
@@ -43,7 +45,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Containers;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -73,7 +74,7 @@ import org.jetbrains.annotations.Nullable;
  * レシピ検索と電力操作は API 層を通す。サブクラスは protected メソッドを上書きして動作を変えるので、アドオンは安全に機械を拡張できる。
  */
 @SuppressWarnings("null")
-public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnergyBlockEntity implements WorldlyContainer, ISlotValidator, IProducerBlock {
+public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnergyBlockEntity implements ItemHandlerContainer, WorldlyContainer, ISlotValidator, IProducerBlock {
     protected final SlotLayout slotLayout;
     protected MachineItemHandler itemHandler;
 
@@ -1266,38 +1267,9 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     @Override
     public int getContainerSize() { return itemHandler.getSlots(); }
 
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) if (!itemHandler.getStackInSlot(i).isEmpty()) return false;
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) { return itemHandler.getStackInSlot(slot); }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) { return itemHandler.extractItem(slot, amount, false); }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) { itemHandler.setStackInSlot(slot, stack); }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return player != null && level != null && !isRemoved() && level.getBlockEntity(worldPosition) == this
-            && player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= 64.0;
-    }
-
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
     @Override
     public int[] getSlotsForFace(Direction side) {

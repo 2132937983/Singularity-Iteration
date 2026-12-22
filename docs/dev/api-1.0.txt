@@ -117,7 +117,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public void setRemotelyDisabled(boolean);
   public void setRemoved();
   public void triggerOverloadExplosion();
-public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity implements net.minecraft.world.WorldlyContainer,com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock,com.miophas.singularity_iteration.core.api.machine.IComparatorSource,com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch
+public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer,net.minecraft.world.WorldlyContainer,com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock,com.miophas.singularity_iteration.core.api.machine.IComparatorSource,com.miophas.singularity_iteration.core.api.energy.grid.IGridDispatch
   protected boolean apiIsBattery(net.minecraft.world.item.ItemStack);
   protected boolean apiIsBatteryFull(net.minecraft.world.item.ItemStack);
   protected boolean isBattery(net.minecraft.world.item.ItemStack);
@@ -155,8 +155,6 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public boolean canPlaceItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean canTakeItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean isBurning();
-  public boolean isEmpty();
-  public boolean stillValid(net.minecraft.world.entity.player.Player);
   public com.miophas.singularity_iteration.core.api.energy.ICableTier getCableTier();
   public com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass dispatchClass();
   public com.miophas.singularity_iteration.core.api.energy.storage.CableTier getCableTier();
@@ -168,7 +166,6 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public int burnTime;
   public int comparatorSignal();
   public int getBurnTime();
-  public int getContainerSize();
   public int getDefaultBurnTime();
   public int getMaxBurnTime();
   public int getMaxStackSize();
@@ -179,18 +176,14 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public long scaledEu(long);
   public net.minecraft.world.item.ItemStack getChargeSlotItem();
   public net.minecraft.world.item.ItemStack getFuelSlotItem();
-  public net.minecraft.world.item.ItemStack getItem(int);
-  public net.minecraft.world.item.ItemStack removeItem(int, int);
-  public net.minecraft.world.item.ItemStack removeItemNoUpdate(int);
   public net.neoforged.neoforge.items.IItemHandler getItemHandler();
   public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability(net.minecraft.core.Direction);
+  public net.neoforged.neoforge.items.IItemHandlerModifiable containerItems();
   public static void tick(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity);
   public static volatile java.util.function.Function<com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity, com.miophas.singularity_iteration.core.api.energy.grid.DispatchClass> DISPATCH;
   public static volatile java.util.function.ToDoubleFunction<net.minecraft.world.level.block.entity.BlockEntity> OUTPUT_SCALE;
-  public void clearContent();
   public void setBurnTime(int);
-  public void setItem(int, net.minecraft.world.item.ItemStack);
-public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatGeneratorBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements net.minecraft.world.WorldlyContainer,com.miophas.singularity_iteration.core.api.machine.IBurnControl,com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock
+public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatGeneratorBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity implements com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer,net.minecraft.world.WorldlyContainer,com.miophas.singularity_iteration.core.api.machine.IBurnControl,com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock
   protected boolean hasHeatConsumerInFront();
   protected boolean syncInventoryToClient();
   protected com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler createItemHandler(com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout);
@@ -205,9 +198,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public boolean canPlaceItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean canTakeItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean isBurning();
-  public boolean isEmpty();
   public boolean isGenerating();
-  public boolean stillValid(net.minecraft.world.entity.player.Player);
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatGeneratorBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, int);
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatGeneratorBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, int, int, int, int);
   public float getBurnProgress();
@@ -215,21 +206,16 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public int burnTime;
   public int getBurnDuration();
   public int getBurnTime();
-  public int getContainerSize();
   public int getDefaultBurnTime();
   public int getHeatGenerationRate();
   public int getHeatOutput();
   public int getMaxStackSize();
   public int[] getSlotsForFace(net.minecraft.core.Direction);
-  public net.minecraft.world.item.ItemStack getItem(int);
-  public net.minecraft.world.item.ItemStack removeItem(int, int);
-  public net.minecraft.world.item.ItemStack removeItemNoUpdate(int);
   public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability(net.minecraft.core.Direction);
+  public net.neoforged.neoforge.items.IItemHandlerModifiable containerItems();
   public static void tick(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatGeneratorBlockEntity);
-  public void clearContent();
   public void setBurnTime(int);
-  public void setItem(int, net.minecraft.world.item.ItemStack);
-public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticBlockEntity implements net.minecraft.world.WorldlyContainer,com.miophas.singularity_iteration.core.api.machine.IBurnControl,com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock
+public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticBlockEntity implements com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer,net.minecraft.world.WorldlyContainer,com.miophas.singularity_iteration.core.api.machine.IBurnControl,com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock
   protected boolean hasKineticConsumerInFront();
   protected boolean syncInventoryToClient();
   protected com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler createItemHandler(com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout);
@@ -244,9 +230,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public boolean canPlaceItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean canTakeItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean isBurning();
-  public boolean isEmpty();
   public boolean isGenerating();
-  public boolean stillValid(net.minecraft.world.entity.player.Player);
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, int);
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, int, int, int);
   public com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler getItemHandler();
@@ -255,22 +239,17 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public int burnTime;
   public int getBurnDuration();
   public int getBurnTime();
-  public int getContainerSize();
   public int getDefaultBurnTime();
   public int getKineticGenerationRate();
   public int getKineticOutput();
   public int getMaxStackSize();
   public int getRotorRPM();
   public int[] getSlotsForFace(net.minecraft.core.Direction);
-  public net.minecraft.world.item.ItemStack getItem(int);
-  public net.minecraft.world.item.ItemStack removeItem(int, int);
-  public net.minecraft.world.item.ItemStack removeItemNoUpdate(int);
   public net.neoforged.neoforge.items.IItemHandler createItemHandler();
+  public net.neoforged.neoforge.items.IItemHandlerModifiable containerItems();
   public static void tick(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity);
-  public void clearContent();
   public void setBurnTime(int);
-  public void setItem(int, net.minecraft.world.item.ItemStack);
-public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity implements net.minecraft.world.WorldlyContainer,com.miophas.singularity_iteration.core.prefab.inventory.ISlotValidator,com.miophas.singularity_iteration.core.api.machine.IProducerBlock
+public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer,net.minecraft.world.WorldlyContainer,com.miophas.singularity_iteration.core.prefab.inventory.ISlotValidator,com.miophas.singularity_iteration.core.api.machine.IProducerBlock
   protected <T extends net.minecraft.world.item.crafting.Recipe<?>> java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<T>> apiFindRecipe(net.minecraft.world.item.crafting.RecipeType<T>, net.minecraft.world.item.ItemStack, net.minecraft.world.level.Level);
   protected abstract boolean canWork();
   protected abstract void doWork();
@@ -400,10 +379,8 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public boolean canPlaceItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean canTakeItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean ejectsToward(net.minecraft.core.Direction);
-  public boolean isEmpty();
   public boolean isValidForSlot(int, net.minecraft.world.item.ItemStack, com.miophas.singularity_iteration.core.prefab.inventory.SlotType);
   public boolean isWorking();
-  public boolean stillValid(net.minecraft.world.entity.player.Player);
   public com.miophas.singularity_iteration.core.api.energy.ICableTier getEffectiveCableTier();
   public com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats getUpgradeStats();
   public com.miophas.singularity_iteration.core.api.machine.ISlotLayout getSlotLayout();
@@ -448,11 +425,9 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public long getEffectiveMaxReceive();
   public long getEnergyPerTick();
   public long getTotalProcessed();
-  public net.minecraft.world.item.ItemStack getItem(int);
-  public net.minecraft.world.item.ItemStack removeItem(int, int);
-  public net.minecraft.world.item.ItemStack removeItemNoUpdate(int);
   public net.neoforged.neoforge.items.IItemHandler getItemHandler();
   public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability(net.minecraft.core.Direction);
+  public net.neoforged.neoforge.items.IItemHandlerModifiable containerItems();
   public static final double PARALLEL_ENERGY_EXPONENT;
   public static final int COMPLETE_SOUND_COOLDOWN;
   public static final int LIT_OFF_DELAY;
@@ -464,12 +439,10 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> AUTOMATION_STORAGE;
   public static int activeOverclockers(int, int);
   public static void tick(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity);
-  public void clearContent();
   public void forceStartWork();
   public void forceStopWork();
   public void serverTick();
   public void setChanged();
-  public void setItem(int, net.minecraft.world.item.ItemStack);
   public void setLit(boolean);
   public void setOverclockThrottle(int);
 public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity
@@ -765,7 +738,7 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   public long useEnergy(long, boolean);
   public net.minecraft.core.BlockPos getPos();
   public net.minecraft.world.level.Level getWorld();
-public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity implements net.minecraft.world.Container,com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock
+public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity implements com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer,com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock
   protected boolean apiIsArmorFull(net.minecraft.world.item.ItemStack);
   protected boolean apiIsBattery(net.minecraft.world.item.ItemStack);
   protected boolean apiIsBatteryFull(net.minecraft.world.item.ItemStack);
@@ -804,11 +777,9 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   public boolean canConsumePowerFromSide(net.minecraft.core.Direction);
   public boolean canProvidePowerFromSide(net.minecraft.core.Direction);
   public boolean hasRedstoneInput();
-  public boolean isEmpty();
   public boolean outputOn();
   public boolean shouldEmitEnergy();
   public boolean shouldEmitRedstone();
-  public boolean stillValid(net.minecraft.world.entity.player.Player);
   public byte getRedstoneMode();
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>);
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, long, long, long, com.miophas.singularity_iteration.core.api.energy.storage.CableTier);
@@ -818,7 +789,6 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   public int bankTierCode();
   public int getBankSize();
   public int getBatterySlotCount();
-  public int getContainerSize();
   public int getPacketCount();
   public int getRedstoneSignalStrength();
   public int getSourceTier();
@@ -839,20 +809,15 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   public long getTotalDischarged();
   public net.minecraft.network.chat.Component getDisplayName();
   public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int, net.minecraft.world.entity.player.Inventory, net.minecraft.world.entity.player.Player);
-  public net.minecraft.world.item.ItemStack getItem(int);
-  public net.minecraft.world.item.ItemStack removeItem(int, int);
-  public net.minecraft.world.item.ItemStack removeItemNoUpdate(int);
   public net.neoforged.neoforge.items.IItemHandler getItemHandler();
+  public net.neoforged.neoforge.items.IItemHandlerModifiable containerItems();
   public static final byte REDSTONE_MODES;
   public static final int MAP_H;
   public static final int MAP_INTS;
   public static final int MAP_W;
   public static void tick(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity);
-  public void clearContent();
   public void cycleRedstoneMode();
   public void onLoad();
-  public void setChanged();
-  public void setItem(int, net.minecraft.world.item.ItemStack);
   public void setRedstoneMode(byte);
   public void setRemoved();
 public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity$GeneratorItemHandler implements net.neoforged.neoforge.items.IItemHandlerModifiable
@@ -4401,5 +4366,15 @@ public interface com.miophas.singularity_iteration.core.prefab.component.FluidAu
 public interface com.miophas.singularity_iteration.core.prefab.inventory.ISlotValidator
   public abstract boolean isValidForSlot(int, net.minecraft.world.item.ItemStack, com.miophas.singularity_iteration.core.prefab.inventory.SlotType);
   public default boolean acceptsUpgrade(int, net.minecraft.world.item.ItemStack);
+public interface com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer extends net.minecraft.world.Container
+  public abstract net.neoforged.neoforge.items.IItemHandlerModifiable containerItems();
+  public default boolean isEmpty();
+  public default boolean stillValid(net.minecraft.world.entity.player.Player);
+  public default int getContainerSize();
+  public default net.minecraft.world.item.ItemStack getItem(int);
+  public default net.minecraft.world.item.ItemStack removeItem(int, int);
+  public default net.minecraft.world.item.ItemStack removeItemNoUpdate(int);
+  public default void clearContent();
+  public default void setItem(int, net.minecraft.world.item.ItemStack);
 public interface com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures$Extension
   public abstract java.util.List<com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo> extraFeatures(net.minecraft.world.item.ItemStack);

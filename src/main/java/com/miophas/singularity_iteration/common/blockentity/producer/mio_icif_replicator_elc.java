@@ -114,20 +114,7 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
      * 0.1.11.262: rows, speed in hundredths, EU/t. */
     /** Until 0.1.11.261 a build order was saved apart; it becomes a row. */
     private static final String ORDER_KEY="scex_build_order";
-    private final IItemHandlerModifiable guardedItems=new IItemHandlerModifiable(){
-        public int getSlots(){return itemHandler.getSlots();}
-        public ItemStack getStackInSlot(int slot){return itemHandler.getStackInSlot(slot).copy();}
-        public int getSlotLimit(int slot){return itemHandler.getSlotLimit(slot);}
-        public boolean isItemValid(int slot,ItemStack stack){return !changing&&!hasHeldReplicationData()&&itemHandler.isItemValid(slot,stack);}
-        public ItemStack insertItem(int slot,ItemStack stack,boolean simulate){return changing||hasHeldReplicationData()?stack:itemHandler.insertItem(slot,stack,simulate);}
-        public ItemStack extractItem(int slot,int count,boolean simulate){return changing||hasHeldReplicationData()?ItemStack.EMPTY:itemHandler.extractItem(slot,count,simulate);}
-        public void setStackInSlot(int slot,ItemStack stack){
-            if(changing||hasHeldReplicationData())return;
-            var before=itemHandler.getStackInSlot(slot);
-            boolean taking=stack.isEmpty()||ItemStack.isSameItemSameComponents(before,stack)&&stack.getCount()<=before.getCount();
-            if(taking||isItemValid(slot,stack)&&stack.getCount()<=Math.min(getSlotLimit(slot),stack.getMaxStackSize()))itemHandler.setStackInSlot(slot,stack.copy());
-        }
-    };
+    private final IItemHandlerModifiable guardedItems=new LockedItems(itemHandler,slot->changing||hasHeldReplicationData());
 
     public mio_icif_replicator_elc(BlockPos pos,BlockState state){this(pos,state,mio_icif_block_entities.REPLICATOR_ELC_ENTITY_TYPE.get());}
     public mio_icif_replicator_elc(BlockPos pos,BlockState state,BlockEntityType<?> type){
@@ -192,10 +179,9 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     @Override protected boolean canInsertItem(int slot,ItemStack stack,@Nullable Direction side){return !changing&&!hasHeldReplicationData()&&super.canInsertItem(slot,stack,side);}
     @Override public IFluidHandler getFluidHandlerCapability(@Nullable Direction side){return fluidPort;}
     @Override public IItemHandler getItemHandler(){return guardedItems;}
-    @Override public ItemStack removeItem(int slot,int amount){return guardedItems.extractItem(slot,amount,false);}
-    @Override public ItemStack removeItemNoUpdate(int slot){return guardedItems.extractItem(slot,Integer.MAX_VALUE,false);}
-    @Override public void setItem(int slot,ItemStack stack){guardedItems.setStackInSlot(slot,stack);}
-    @Override public void clearContent(){if(!changing&&!hasHeldReplicationData())super.clearContent();}
+    @Override public IItemHandlerModifiable containerItems(){return guardedItems;}
+    /** The stack itself, no copy: a hopper-like block that merges into it must not lose what it added. */
+    @Override public ItemStack getItem(int slot){return itemHandler.getStackInSlot(slot);}
     @Override
     protected void handleAutomationUpgrades() {
         // A price reload can place paid work on hold during onTick, before the

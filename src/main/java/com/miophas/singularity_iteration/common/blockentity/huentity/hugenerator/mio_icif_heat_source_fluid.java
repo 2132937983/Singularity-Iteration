@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
@@ -17,7 +19,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -58,7 +59,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * - 热缓冲上限 = 一 tick 产热（与原版 IC2 一致，无过热爆炸）
  */
 @SuppressWarnings("null")
-public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implements WorldlyContainer, IHeatGeneratorBlock, IBurnControl, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
+public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implements ItemHandlerContainer, WorldlyContainer, IHeatGeneratorBlock, IBurnControl, BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)            // 0 热流体容器输入（IC2: hotfluidinputSlot, TOP）
@@ -600,7 +601,6 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
         return combinedFluidHandler;
     }
 
-
     // ==================== WorldlyContainer 接口实现 ====================
 
     /**
@@ -642,69 +642,9 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
 
     // ==================== Container 接口实现 ====================
 
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public int getContainerSize() {
-        // 返回实际槽位数，与 NBT 载入后的槽位数保持一致
-        return itemHandler != null ? itemHandler.getSlots() : TOTAL_SLOTS;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        int slots = getContainerSize();
-        for (int i = 0; i < slots; i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return itemHandler.getStackInSlot(slot);
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (amount <= 0 || slot < 0 || slot >= itemHandler.getSlots()) return ItemStack.EMPTY;
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack result = stack.split(amount);
-        if (stack.isEmpty()) {
-            itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        }
-        setChanged();
-        return result;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        itemHandler.setStackInSlot(slot, stack);
-        setChanged();
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return player != null && Container.stillValidBlockEntity(this, player);
-    }
-
-    @Override
-    public void clearContent() {
-        int slots = getContainerSize();
-        for (int i = 0; i < slots; i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
-        setChanged();
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
     // ==================== IHeatGeneratorBlock implementation ====================
 

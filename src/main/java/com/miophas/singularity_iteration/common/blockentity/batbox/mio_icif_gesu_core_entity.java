@@ -6,7 +6,6 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IMultiblockStructure;
-import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore;
 
 import com.miophas.singularity_iteration.common.menu.storage.GESUCoreMenu;
 
@@ -23,26 +22,12 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.multiblock.mio_icif_gesu_validator;
 import com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager;
 import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
-import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
-import com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging;
 import java.util.Map;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 
 @SuppressWarnings("null")
-public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements Container,
-        IStorageMember {
-
-    @Override public BlockEntity storageOwner() { return this; }
-
-    /** Charge slot (items filled from the core) and discharge slot (batteries / redstone emptied into it). */
-    public static final int CHARGE_SLOT = 0, DISCHARGE_SLOT = 1;
-    private final NonNullList<ItemStack> items =
-        NonNullList.withSize(2, ItemStack.EMPTY);
+public class mio_icif_gesu_core_entity extends StorageCoreBlockEntity {
 
     private static final long DEFAULT_CAPACITY = 2147483647L;
     private static final ICableTier MAX_TIER =
@@ -86,56 +71,6 @@ public class mio_icif_gesu_core_entity extends MultiblockEnergyCore implements C
             }
         }
     }
-
-    /** Per-tick item rate of the slots (an LuV line: the core is the end of the ladder). */
-    public static long itemRate() {
-        return MioIcifAPI.instance().getEnergyNetAPI().getCableTier("luv").getPowerRating();
-    }
-
-    /** Charges the charge-slot item from the core and drains the discharge-slot item into it. */
-    public void tickItems() {
-        var storage = getEnergyStorage();
-        boolean changed = false;
-        var charge = items.get(CHARGE_SLOT);
-        if (!charge.isEmpty() && storage.getAmount() > 0) {
-            long moved = DirectItemCharging.charge(charge, Math.min(itemRate(), storage.getAmount()));
-            if (moved > 0) { storage.useEnergy(moved, false); changed = true; }
-        }
-        var discharge = items.get(DISCHARGE_SLOT);
-        long room = storage.getCapacity() - storage.getAmount();
-        if (!discharge.isEmpty() && room > 0) {
-            long moved = DirectItemCharging.discharge(discharge, Math.min(itemRate(), room));
-            if (moved > 0) { storage.generateEnergy(moved, false); changed = true; }
-        }
-        if (changed) setChanged();
-    }
-
-    // ------------------------------------------------------------------ Container (2 slots)
-    @Override public int getContainerSize() { return items.size(); }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) {
-        return slot >= 0 && slot < items.size() ? items.get(slot) : ItemStack.EMPTY;
-    }
-    @Override public ItemStack removeItem(int slot, int amount) {
-        var out = ContainerHelper.removeItem(items, slot, amount);
-        if (!out.isEmpty()) setChanged();
-        return out;
-    }
-    @Override public ItemStack removeItemNoUpdate(int slot) {
-        return ContainerHelper.takeItem(items, slot);
-    }
-    @Override public void setItem(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= items.size()) return;
-        items.set(slot, stack);
-        stack.limitSize(getMaxStackSize(stack));
-        setChanged();
-    }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == CHARGE_SLOT ? DirectItemCharging.canCharge(stack)
-            : slot == DISCHARGE_SLOT && DirectItemCharging.canDischarge(stack);
-    }
-    @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 
     private void revalidateAfterLoad(Level level, BlockPos pos) {
         mio_icif_multiblock_manager<?> existing =

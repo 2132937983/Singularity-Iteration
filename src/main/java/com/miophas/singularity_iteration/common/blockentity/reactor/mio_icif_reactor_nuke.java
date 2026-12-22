@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
@@ -52,7 +54,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("null")
-public class mio_icif_reactor_nuke extends StatefulBlockEntity implements WorldlyContainer, MenuProvider, IReactorChamber {
+public class mio_icif_reactor_nuke extends StatefulBlockEntity implements ItemHandlerContainer, WorldlyContainer, MenuProvider, IReactorChamber {
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .extra(8)
@@ -108,82 +110,9 @@ public class mio_icif_reactor_nuke extends StatefulBlockEntity implements Worldl
 
     public MachineItemHandler getItemHandler() { return itemHandler; }
 
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public int getContainerSize() {
-        return SLOT_COUNT;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return isValidSlot(slot) ? itemHandler.getStackInSlot(slot) : ItemStack.EMPTY;
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (slot < 0 || slot >= itemHandler.getSlots() || amount <= 0) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty()) return ItemStack.EMPTY;
-        int toRemove = Math.min(amount, stack.getCount());
-        ItemStack result = stack.copyWithCount(toRemove);
-        stack.shrink(toRemove);
-        if (stack.isEmpty()) {
-            itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        }
-        setChanged();
-        return result;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        if (!isValidSlot(slot)) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        if (!isValidSlot(slot)) {
-            return;
-        }
-        itemHandler.setStackInSlot(slot, stack);
-        if (stack.getCount() > stack.getMaxStackSize()) {
-            stack.setCount(stack.getMaxStackSize());
-        }
-    }
-
-    private boolean isValidSlot(int slot) {
-        return slot >= 0 && slot < itemHandler.getSlots();
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        if (this.level == null || this.level.getBlockEntity(this.worldPosition) != this) {
-            return false;
-        }
-        return player.distanceToSqr((double)this.worldPosition.getX() + 0.5, (double)this.worldPosition.getY() + 0.5, (double)this.worldPosition.getZ() + 0.5) <= 64.0;
-    }
-
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
     @Override
     public int[] getSlotsForFace(Direction side) {

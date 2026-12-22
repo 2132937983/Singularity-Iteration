@@ -9,26 +9,19 @@ import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IMultiblockStructure;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
-import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
-import com.miophas.singularity_iteration.core.runtime.energy.DirectItemCharging;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
 
 /**
  * 0.1.11.158: 227,000,000,000 EU (189 cells); a wireless output port in a port slot is bound too (the field of {@link TesuWireless}).
@@ -44,17 +37,14 @@ import com.miophas.singularity_iteration.core.api.machine.IStorageMember;
  * it lets them go. A check that meets an unloaded chunk changes nothing. A charge slot and a discharge slot as on the GESU.
  */
 @SuppressWarnings("null")
-public class TesuControllerBlockEntity extends MultiblockEnergyCore implements Container,
-        IStorageMember {
+public class TesuControllerBlockEntity extends StorageCoreBlockEntity {
 
     public static final long CAPACITY = 227_000_000_000L;   // 0.1.11.158: 189 cells (was 200B with 81)
-    public static final int CHARGE_SLOT = 0, DISCHARGE_SLOT = 1;
     /** Ticks between structure checks (unformed vs formed). */
     public static final int CHECK_TICKS = 20;
     public static final int CHECK_FORMED_TICKS = 100;
     private static final ICableTier MAX_TIER = MioIcifAPI.instance().getEnergyNetAPI().getCableTier("max");
 
-    private final NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
     private final List<BlockPos> inputs = new ArrayList<>(), outputs = new ArrayList<>(), wireless = new ArrayList<>();
     private int checkIn;
     /** The first wrong position of the last failed check (for the screen), and what belongs there. */
@@ -64,8 +54,6 @@ public class TesuControllerBlockEntity extends MultiblockEnergyCore implements C
     public TesuControllerBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.TESU_CONTROLLER.get(), CAPACITY, 0, 0, MAX_TIER);
     }
-
-    @Override public BlockEntity storageOwner() { return this; }
 
     public static void tick(Level level, BlockPos pos, BlockState state, TesuControllerBlockEntity be) {
         if (level.isClientSide()) return;
@@ -176,48 +164,6 @@ public class TesuControllerBlockEntity extends MultiblockEnergyCore implements C
 
     @Override public double getDemandedEnergy() { return 0.0D; }
     @Override public double injectEnergy(Direction direction, double amount, double voltage) { return amount; }
-
-    // ---- items (as the GESU core) -----------------------------------------------------------------------------------
-
-    public static long itemRate() { return MioIcifAPI.instance().getEnergyNetAPI().getCableTier("luv").getPowerRating(); }
-
-    public void tickItems() {
-        var storage = energyStorage;
-        boolean changed = false;
-        ItemStack charge = items.get(CHARGE_SLOT);
-        if (!charge.isEmpty() && storage.getAmount() > 0) {
-            long moved = DirectItemCharging.charge(charge, Math.min(itemRate(), storage.getAmount()));
-            if (moved > 0) { storage.setEnergy(storage.getAmount() - moved); changed = true; }
-        }
-        ItemStack discharge = items.get(DISCHARGE_SLOT);
-        long room = storage.getCapacity() - storage.getAmount();
-        if (!discharge.isEmpty() && room > 0) {
-            long moved = DirectItemCharging.discharge(discharge, Math.min(itemRate(), room));
-            if (moved > 0) { storage.setEnergy(storage.getAmount() + moved); changed = true; }
-        }
-        if (changed) setChanged();
-    }
-
-    @Override public int getContainerSize() { return items.size(); }
-    @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
-    @Override public ItemStack getItem(int slot) { return slot >= 0 && slot < items.size() ? items.get(slot) : ItemStack.EMPTY; }
-    @Override public ItemStack removeItem(int slot, int amount) {
-        ItemStack out = ContainerHelper.removeItem(items, slot, amount);
-        if (!out.isEmpty()) setChanged();
-        return out;
-    }
-    @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
-    @Override public void setItem(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= items.size()) return;
-        items.set(slot, stack);
-        stack.limitSize(getMaxStackSize(stack));
-        setChanged();
-    }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == CHARGE_SLOT ? DirectItemCharging.canCharge(stack) : slot == DISCHARGE_SLOT && DirectItemCharging.canDischarge(stack);
-    }
-    @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(this, player); }
-    @Override public void clearContent() { items.clear(); setChanged(); }
 
     @Override
     public Component getDisplayName() { return Component.translatable("container.mio_icif.tesu_controller"); }

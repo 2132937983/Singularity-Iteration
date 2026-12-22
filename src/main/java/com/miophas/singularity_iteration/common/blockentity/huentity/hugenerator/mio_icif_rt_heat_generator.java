@@ -9,8 +9,6 @@ import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -178,57 +176,6 @@ private int currentHeatRate = 0;
     public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
         // 允许取出
         return true;
-    }
-
-    // ==================== Container 实现 ====================
-
-    @Override
-    public int getContainerSize() {
-        return SLOT_COUNT;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return itemHandler.getStackInSlot(slot);
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        return itemHandler.extractItem(slot, amount, false);
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        itemHandler.setStackInSlot(slot, stack);
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return player != null && Container.stillValidBlockEntity(this, player);
-    }
-
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
     }
 
     // ==================== NBT 数据保存/读取 ====================

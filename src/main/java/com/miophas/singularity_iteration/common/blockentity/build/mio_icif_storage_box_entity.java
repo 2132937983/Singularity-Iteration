@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.build;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IStorageBlock;
 
@@ -11,7 +13,6 @@ import com.miophas.singularity_iteration.common.menu.storage.StorageBoxMenu;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -26,7 +27,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
 
 @SuppressWarnings("null")
-public class mio_icif_storage_box_entity extends StatefulBlockEntity implements Container, MenuProvider, IStorageBlock,
+public class mio_icif_storage_box_entity extends StatefulBlockEntity implements ItemHandlerContainer, MenuProvider, IStorageBlock,
         LargeStackContainer {
 
     private final String storageType;
@@ -56,60 +57,17 @@ public class mio_icif_storage_box_entity extends StatefulBlockEntity implements 
         };
     }
 
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public int getContainerSize() {
-        return slotCount;
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) return false;
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        if (slot >= 0 && slot < itemHandler.getSlots()) {
-            return itemHandler.getStackInSlot(slot);
-        }
-        return ItemStack.EMPTY;
-    }
-
+    /** A coin stack holds up to 9,999 here, more than its item allows elsewhere, and can be taken whole. */
     @Override
     public ItemStack removeItem(int slot, int amount) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty()) return ItemStack.EMPTY;
-        int toRemove = Math.min(amount, stack.getCount());
-        ItemStack result = stack.copyWithCount(toRemove);
-        stack.shrink(toRemove);
-        if (stack.isEmpty()) {
-            itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        }
-        setChanged();
-        return result;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        if (slot >= 0 && slot < itemHandler.getSlots()) {
-            itemHandler.setStackInSlot(slot, stack);
-            // 0.1.10.16: the per-stack limit (an SI coin keeps up to 9,999, see LargeStackContainer). The
-            // plain limit is 99 now that the global container mixin is gone and would cut a coin stack.
-            int limit = getMaxStackSize(stack);
-            if (stack.getCount() > limit) {
-                stack.setCount(limit);
-            }
-            setChanged();
-        }
+        if (slot < 0 || slot >= itemHandler.getSlots()) return ItemStack.EMPTY;
+        ItemStack taken = itemHandler.take(slot, amount);
+        if (!taken.isEmpty()) itemHandler.changed(slot);
+        return taken;
     }
 
     @Override
@@ -117,21 +75,6 @@ public class mio_icif_storage_box_entity extends StatefulBlockEntity implements 
         super.setChanged();
         // 0.1.10.10 (D4): throttled (was: one block update for every change, e.g. each item moved)
         if (level != null && !level.isClientSide) ClientSyncThrottle.request(this);
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        if (level == null) return false;
-        if (level.getBlockEntity(worldPosition) != this) return false;
-        return player.canInteractWithBlock(worldPosition, 4.0);
-    }
-
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
-        setChanged();
     }
 
     @Override

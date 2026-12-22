@@ -61,6 +61,12 @@ public final class ArmoryServiceGameTests {
                 }
             }
         }
+        // 0.1.11.440: a method that an interface gives (the container methods)
+        for (Method m : type.getMethods()) if (m.isDefault() && m.getName().equals(name) && m.getParameterCount() == args.length && accepts(m, args)) try {
+            return m.invoke(target, args);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(name, e.getCause() != null ? e.getCause() : e);
+        }
         // 0.1.11.391: a menu's number is a field with get() and on(): getStatus is status.get(), isWorking is working.on()
         boolean flag = name.startsWith("is");
         if (args.length == 0 && (flag || name.startsWith("get"))) try {

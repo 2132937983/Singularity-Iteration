@@ -59,12 +59,12 @@ def readList = {
 }
 def nameOf = { String header -> (header =~ /\b(?:class|interface) ([\w.$]+)/)[0][1] }
 
-/** The class that {@code header} extends, or null. */
-def parentOf = { String header ->
+/** The classes and interfaces that {@code header} names after extends and implements. */
+def parentsOf = { String header ->
     def plain = header
     while (plain =~ /<[^<>]*>/) plain = plain.replaceAll(/<[^<>]*>/, '')
-    def found = plain =~ /\bclass [\w.$]+ extends ([\w.$]+)/
-    found ? found[0][1] : null
+    def found = plain =~ /\b(?:class|interface) [\w.$]+(?: extends ([\w.$, ]+?))?(?: implements ([\w.$, ]+))?$/
+    found ? [found[0][1], found[0][2]].findAll().collectMany { it.split(/[ ,]+/) as List } : []
 }
 
 /** What is gone or harder to use, and what is only new. */
@@ -72,19 +72,22 @@ def compare = { Map<String, Set<String>> before, Map<String, Set<String>> after 
     def now = after.collectEntries { header, members -> [nameOf(header), [header, members]] }
     def broken = [], added = []
     def known = before.keySet().collect(nameOf) as Set
+    // whether a type above {@code name} is what {@code found} looks for (0.1.11.440: interfaces too, for their default methods)
+    def above
+    above = { String name, Closure found -> now[name] != null && parentsOf(now[name][0]).any { found(it) || above(it, found) } }
     before.each { header, members ->
         def name = nameOf(header)
         def current = now[name]
         if (current == null) { broken << "gone: ${header}"; return }
         def was = header.split(/[ ,]+/) as Set, is = current[0].split(/[ ,]+/) as Set
         def stricter = (is - was).findAll { it in ['final', 'abstract'] }
-        if (!(was - is - ['final', 'abstract']).isEmpty() || !stricter.isEmpty()) broken << "${header}\n        is now ${current[0]}"
+        def lost = (was - is - ['final', 'abstract']).findAll { type -> !above(name, { it == type }) }
+        if (!lost.isEmpty() || !stricter.isEmpty()) broken << "${header}\n        is now ${current[0]}"
         else if (header != current[0]) added << current[0]
         (members - current[1]).each { member ->
-            // an override that went away is no loss: callers and subclasses get the method of the class above
-            def above = now[parentOf(current[0])]
-            while (above != null && !above[1].contains(member)) above = now[parentOf(above[0])]
-            if (above == null) broken << "gone from ${name}: ${member}"
+            // a method that went away here is no loss when callers and subclasses get it from a type above
+            def there = { type -> now[type] != null && now[type][1].any { it.replaceFirst(/\bdefault /, '') == member } }
+            if (!above(name, there)) broken << "gone from ${name}: ${member}"
         }
         (current[1] - members).each {
             if (it =~ /\babstract\b/) broken << "must have a body (a default method), or old implementations break: ${name}: ${it}"

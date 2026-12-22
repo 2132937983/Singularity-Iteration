@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -8,7 +10,6 @@ import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandle
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_memory;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
 import com.miophas.singularity_iteration.common.processing.StoredPattern;
 import com.miophas.singularity_iteration.core.runtime.uu.UuScanResult;
 import java.util.ArrayList;
@@ -21,7 +22,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -41,7 +41,7 @@ import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import java.util.Set;
 
 /** Bounded pattern ownership, registry-aware saves and paid copy operations. */
-public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implements Container, BlockEntityCapabilities.ItemOwner {
+public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implements ItemHandlerContainer, BlockEntityCapabilities.ItemOwner {
     @Override protected boolean supportsFeCapability() { return true; }
     public static final int MAX_PATTERNS=64,SLOT_COUNT=1,MEMORY_SLOT=0;
     public static final long ENERGY_PER_OPERATION=100,DEFAULT_CAPACITY=100000,DEFAULT_MAX_RECEIVE=128,DEFAULT_MAX_EXTRACT=0;
@@ -220,13 +220,6 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     @Override public Component getDisplayName(){return Component.translatable("container.mio_icif.pattern_storage");}
     @Override public AbstractContainerMenu createMenu(int id,Inventory inventory,Player player){return new PatternStorageMenu(id,inventory,this);}
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_pattern_storage storage){if(!level.isClientSide()){AbstractEnergyBlockEntity.tick(level,pos,state,storage);storage.refreshStoredQuotes();}}
-    @Override public int getContainerSize(){return SLOT_COUNT;}
-    @Override public boolean isEmpty(){return itemHandler.getStackInSlot(0).isEmpty();}
-    @Override public ItemStack getItem(int slot){return itemHandler.getStackInSlot(slot);}
-    @Override public ItemStack removeItem(int slot,int amount){return itemHandler.extractItem(slot,amount,false);}
-    @Override public ItemStack removeItemNoUpdate(int slot){var item=itemHandler.getStackInSlot(slot).copy();itemHandler.setStackInSlot(slot,ItemStack.EMPTY);return item;}
-    @Override public void setItem(int slot,ItemStack item){itemHandler.setStackInSlot(slot,item.copy());}
-    @Override public boolean stillValid(Player player){return MachineMenuAccess.valid(player,this);}
-    @Override public void clearContent(){itemHandler.setStackInSlot(0,ItemStack.EMPTY);}
+    @Override public IItemHandlerModifiable containerItems(){return itemHandler;}
     @Override public boolean canPlaceItem(int slot,ItemStack item){return isItemValidForSlot(slot,item);}
 }

@@ -475,12 +475,15 @@ public final class Round1139GameTests {
      * A cross stick next to one wheat crop spreads it, although its other three neighbours are empty crop sticks: they used to
      * block spreading, so a field full of sticks never spread. With the strict IC2 rules every neighbouring stick counts again.
      */
-    @GameTest(batch = "round1139_followups", template = "empty", timeoutTicks = 20)
+    @GameTest(batch = "round1139_followups", template = "empty", timeoutTicks = 200)
     public static void crossSticksSpreadPastEmptySticks(GameTestHelper h) {
         BlockPos center = new BlockPos(2, 2, 2);
         for (BlockPos at : java.util.List.of(center, center.north(), center.south(), center.east(), center.west())) stickOnFarmland(h, at);
         h.setBlock(center.above(), Blocks.GLOWSTONE);   // wheat needs light 9 where it spreads to, whatever the time of day
-        h.runAfterDelay(5, () -> spreadPastEmptySticks(h, center));   // the light engine catches up with the glowstone first
+        // 0.1.11.440: the light comes from another thread; five ticks were too few now and then, while another test made it night
+        h.startSequence()
+            .thenWaitUntil(() -> h.assertTrue(h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, h.absolutePos(center)) >= 9, "no light yet"))
+            .thenExecute(() -> spreadPastEmptySticks(h, center));
     }
 
     private static void spreadPastEmptySticks(GameTestHelper h, BlockPos center) {

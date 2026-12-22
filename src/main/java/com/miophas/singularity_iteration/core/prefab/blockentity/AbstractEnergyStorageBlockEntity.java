@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -32,7 +34,6 @@ import java.util.List;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.items.IItemHandler;
 
-
 /**
  * Base class for energy container block entities.
  * It extends AbstractEnergyBlockEntity. It is the base class for energy storage block entities.
@@ -52,7 +53,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * 7 - Output energy only when a redstone signal is received.
  */
 @SuppressWarnings("null")
-public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity implements Container, IEnergyContainerBlock {
+public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity implements ItemHandlerContainer, IEnergyContainerBlock {
 
     // ==================== API method layer ====================
     // Charge and discharge operations go through IItemAPI. Subclasses can override them to support custom battery or armor types.
@@ -535,82 +536,10 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     }
 
     // Container interface implementation
+    /** The container is these slots; see {@link ItemHandlerContainer}. */
     @Override
-    public int getContainerSize() {
-        return itemHandler.getSlots();
-    }
+    public IItemHandlerModifiable containerItems() { return itemHandler; }
 
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return itemHandler.getStackInSlot(slot);
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (slot < 0 || slot >= itemHandler.getSlots() || amount <= 0) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        if (stack.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        int toRemove = Math.min(amount, stack.getCount());
-        ItemStack result = stack.copyWithCount(toRemove);
-        if (toRemove >= stack.getCount()) {
-            itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        } else {
-            itemHandler.setStackInSlot(slot, stack.copyWithCount(stack.getCount() - toRemove));
-        }
-        if (!result.isEmpty()) {
-            setChanged();
-        }
-        return result;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        itemHandler.setStackInSlot(slot, stack);
-        if (!stack.isEmpty() && stack.getCount() > getMaxStackSize()) {
-            stack.setCount(getMaxStackSize());
-        }
-        setChanged();
-    }
-    
-    @Override
-    public void setChanged() {
-        super.setChanged();
-    }
-    
-    @Override
-    public boolean stillValid(Player player) {
-        return player != null && Container.stillValidBlockEntity(this, player);
-    }
-    
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
-        }
-        setChanged();
-    }
-    
     /**
      * Gives the energy storage capability.
      * Storage block: the front outputs, the other sides input.

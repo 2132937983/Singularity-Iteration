@@ -136,6 +136,21 @@ final class WingmanRubble {
         return true;
     }
 
+    /** 0.1.11.430: a body comes down on {@code state}: a breath of its dust, no blocks. */
+    static void settle(Level level, Vec3 at, BlockPos on, BlockState state, float size, float start, boolean dusty, RandomSource r) {
+        float amount = dusty ? amount(at) : 0;
+        int dust = 0;
+        for (Heap h : HEAPS) dust += h.puffs.size();
+        int n = Math.min(Math.round(8 * amount), MOST_DUST - dust);
+        if (n <= 0) return;
+        Minecraft mc = Minecraft.getInstance();
+        int tint = IClientBlockExtensions.of(state).areBreakingParticlesTinted(state, (ClientLevel) level, on) ? mc.getBlockColors().getColor(state, level, on, 0) : -1;
+        TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getTexture(state, level, on);
+        Heap heap = new Heap(at, start, 0, 0.6F * size, new float[3], colour(sprite, tint), sprite, tint);
+        for (int i = 0; i < n; i++) heap.puffs.add(new Puff(at, r.nextFloat(), 12 + 8 * r.nextFloat(), i * 2.39996F % Mth.TWO_PI, 0.6F * size, r.nextFloat(), r.nextFloat()));
+        HEAPS.add(heap);
+    }
+
     /** The colour of the dust: that of the little blocks, paler and greyer. */
     private static float[] colour(TextureAtlasSprite sprite, int tint) {
         float[] sum = new float[3];

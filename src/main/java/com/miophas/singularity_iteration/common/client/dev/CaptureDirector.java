@@ -4349,6 +4349,105 @@ public final class CaptureDirector {
     }
 
     /**
+     * Scene "wingman_throw" (-Dsi.capture.scene=wingman_throw), 0.1.11.430: bodies thrown by a heavy blow in the open, by a kick
+     * into a wall, by a killing cut, and by a slam among several, a frame every tick, from the side.
+     */
+    private static void sceneWingmanThrow() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        BlockPos armoryAt = new BlockPos(-10, -60, -10);
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            look(sp, 0.5, -60, -6.5, 0, 8);
+            sp.getAbilities().invulnerable = true;
+            sp.onUpdateAbilities();
+            place(level, armoryAt, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS), new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD)};
+                for (int c = 0; c < 5; c++) armory.getItemHandler().insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), suit[c], false);
+                WingmanService.deploy(sp, armory, 0, WingmanMode.AUTO);
+            }
+            lightTrailCamera(sp, 1.0, -58.4, 11.5, 8.5, -59.2, 11.5);
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
+        client(3, CaptureDirector::attachCaptureCamera);
+        WingmanStrikes.Action[] acts = {WingmanStrikes.Action.HEAVY, WingmanStrikes.Action.KICK, WingmanStrikes.Action.MELEE_1, WingmanStrikes.Action.SLAM_IMPACT};
+        String[] names = {"open", "wall", "kill", "slam"};
+        for (int i = 0; i < 4; i++) {
+            int n = i;
+            server(12, sp -> {
+                var level = sp.serverLevel();
+                for (var e : level.getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
+                for (int x = 6; x <= 11; x++) for (int y = -60; y <= -56; y++) level.setBlockAndUpdate(new BlockPos(x, y, 13), (n == 1 ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState());
+                double[][] at = n == 3 ? new double[][]{{8.5, 9.5}, {7.2, 9.8}, {9.8, 9.6}, {8.3, 10.8}} : new double[][]{{8.5, 9.5}};
+                for (double[] a : at) {
+                    var z = (Husk) mob(level, EntityType.HUSK, a[0], -60, a[1], false, sp);
+                    z.setBaby(false);
+                    z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                    z.setHealth(n == 2 ? 1 : z.getMaxHealth());
+                }
+                stageThrow(sp, acts[n], true);
+            });
+            film("wingman_throw/" + names[n], 150, sp -> stageThrow(sp, acts[n], false));
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    /** One real strike of the Wingman, by its own melee code, on the mob before it. */
+    private static void stageThrow(ServerPlayer sp, WingmanStrikes.Action act, boolean begin) {
+        var level = sp.serverLevel();
+        if (begin) { stagedAt = level.getGameTime(); stagedHit = false; }
+        long t = level.getGameTime() - stagedAt;
+        for (var w : level.getEntitiesOfClass(WingmanEntity.class, sp.getBoundingBox().inflate(80))) {
+            w.setNoAi(true);
+            w.setDeltaMovement(Vec3.ZERO);
+            w.moveTo(8.5, -60, 8.0, 0, 0);
+            w.setYBodyRot(0);
+            w.setYHeadRot(0);
+            if (stagedHit || t < 3) continue;
+            var near = level.getEntitiesOfClass(Husk.class, w.getBoundingBox().inflate(2.5), Husk::isAlive);
+            near.sort(java.util.Comparator.comparingDouble(w::distanceToSqr));
+            if (near.isEmpty()) continue;
+            try {
+                if (t == 3) {
+                    var m = WingmanEntity.class.getDeclaredMethod("act", WingmanStrikes.Action.class);
+                    m.setAccessible(true);
+                    m.invoke(w, act == WingmanStrikes.Action.SLAM_IMPACT ? WingmanStrikes.Action.SLAM_FALL : act);
+                }
+                if (t < 3 + (act == WingmanStrikes.Action.SLAM_IMPACT ? 3 : act.impact)) continue;
+                stagedHit = true;
+                if (act == WingmanStrikes.Action.SLAM_IMPACT) {
+                    var m = WingmanEntity.class.getDeclaredMethod("act", WingmanStrikes.Action.class);
+                    m.setAccessible(true);
+                    m.invoke(w, act);
+                }
+                int stop = WingmanStrikes.hitStop(act, false, false);
+                for (var z : act == WingmanStrikes.Action.SLAM_IMPACT ? near : near.subList(0, 1)) {
+                    z.hurt(w.damageSources().mobAttack(w), 2);
+                    if (z == near.get(0)) WingmanImpact.send(w, z, WingmanImpact.kindOf(act), stop, WingmanImpact.hitPoint(z, w.position()));
+                    var m = com.miophas.singularity_iteration.common.armory.WingmanThrow.class.getDeclaredMethod("strike", WingmanEntity.class, net.minecraft.world.entity.LivingEntity.class,
+                        WingmanStrikes.Action.class, Vec3.class, int.class);
+                    m.setAccessible(true);
+                    m.invoke(null, w, z, act, w.position(), stop);
+                }
+            } catch (ReflectiveOperationException e) { Singularity_Iteration.LOGGER.error("stage", e); }
+        }
+    }
+
+    static {
+        if (OUT != null && "wingman_throw".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneWingmanThrow();
+        }
+    }
+
+    /**
      * Scene "wingman_roles" (-Dsi.capture.scene=wingman_roles), 0.1.11.305 (Wingman combat A2): the squad of the relay scene
      * (two swords, an axe, a bow) with the HUD on, and a skeleton: the squad card shows the roles (the axe stays by the owner as
      * the guard, the first sword leads, the second flanks, the bow suppresses the skeleton first).

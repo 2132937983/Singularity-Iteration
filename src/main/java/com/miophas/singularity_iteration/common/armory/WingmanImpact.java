@@ -63,6 +63,11 @@ public final class WingmanImpact {
      * ticks), and a Wingman's shield breaking ({@code victim} the Wingman).
      */
     public static final byte GATHER = 11, SHIELD_BREAK = 12;
+    /**
+     * 0.1.11.430 ({@link WingmanThrow}): a body is thrown ({@code stop}: the ticks it hangs first; the place is its speed), strikes
+     * a wall, or comes down.
+     */
+    public static final byte THROWN = 13, WALL = 14, GROUND = 15;
 
     /** 0.1.11.303 (A1): a Wingman's blow on the mob its owner hit this many ticks before does {@link #COMBO_FACTOR} the damage. */
     public static final int COMBO_TICKS = 20;
@@ -192,6 +197,23 @@ public final class WingmanImpact {
         WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_STAGGER * w.modules().charge());
     }
 
+    /** 0.1.11.430: true when {@code e} may be staggered or thrown (again). */
+    static boolean fresh(LivingEntity e) {
+        Long immune = IMMUNE.get(e);
+        return immune == null || e.level().getGameTime() >= immune;
+    }
+
+    /** 0.1.11.430: {@code e} is off its feet: for {@code ticks} from now it cannot strike or walk, and it is not thrown again at once. */
+    static void floor(LivingEntity e, int ticks) {
+        long until = e.level().getGameTime() + ticks;
+        STAGGERED.put(e, until);
+        IMMUNE.put(e, until + STAGGER_GRACE);
+        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Math.min(ticks, WingmanThrow.LIES), 4, false, false, false));
+        if (e instanceof Mob m) m.getNavigation().stop();
+        if (e instanceof Creeper c) c.setSwellDir(-1);
+        if (e.isUsingItem()) e.stopUsingItem();
+    }
+
     /** True while {@code e} is staggered. */
     public static boolean staggered(LivingEntity e) {
         Long until = STAGGERED.get(e);
@@ -295,6 +317,11 @@ public final class WingmanImpact {
         if (w == null || w.level().isClientSide) return;
         LivingEntity victim = event.getEntity();
         w.countKill(victim);
+        // 0.1.11.430: a shot throws what it kills; a melee strike throws it its own way right after ({@link WingmanMelee})
+        if (WingmanThrow.ready(victim)) {
+            Vec3 away = victim.position().subtract(w.position()).multiply(1, 0, 1).normalize();
+            WingmanThrow.launch(w, victim, away.scale(0.38).add(0, 0.26, 0), 0, 1);
+        }
         send(w, victim, KILL, 0, hitPoint(victim, w.position()));
         WingmanFinisher.gain(w.ownerPlayer(), WingmanFinisher.GAIN_KILL * w.modules().charge());
     }

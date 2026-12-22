@@ -288,14 +288,14 @@ public final class WingmanMelee {
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = reach && land(enemy, a.damage);
         blowSound(enemy, hit, a.move == null);
-        if (hit) impact(enemy, a, crit);
-        if (hit && a.knockback > 0) {
-            Vec3 from = a == WingmanStrikes.Action.SHOVE && shoveFrom != null ? shoveFrom : self.position();
+        Vec3 from = a == WingmanStrikes.Action.SHOVE && shoveFrom != null ? shoveFrom : self.position();
+        boolean thrown = hit && impact(enemy, a, crit, from);   // 0.1.11.430
+        if (hit && !thrown && a.knockback > 0) {
             Vec3 away = enemy.position().subtract(from);
             enemy.knockback(a.knockback, -away.x, -away.z);
         }
         // a creeper is thrown away from the owner
-        if (hit && enemy instanceof Creeper) {
+        if (hit && !thrown && enemy instanceof Creeper) {
             Vec3 away = enemy.position().subtract(player.position());
             enemy.knockback(1.6, -away.x, -away.z);
         }
@@ -375,13 +375,17 @@ public final class WingmanMelee {
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = self.distanceTo(enemy) < 2.8 && land(enemy, WingmanStrikes.Action.SLAM_IMPACT.damage);
         blowSound(enemy, hit, false);
-        if (hit) impact(enemy, WingmanStrikes.Action.SLAM_IMPACT, crit);
+        boolean thrown = hit && impact(enemy, WingmanStrikes.Action.SLAM_IMPACT, crit, self.position());
         if (self.level() instanceof ServerLevel world) {
             self.sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.0F, 0.9F);
             for (Mob m : world.getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(SLAM_RADIUS),
                     m -> m instanceof Enemy && m.isAlive() && !self.isAlliedTo(m))) {
                 Vec3 away = m.position().subtract(self.position());
-                m.knockback(WingmanStrikes.Action.SLAM_IMPACT.knockback, -away.x, -away.z);
+                if (m == enemy && thrown) continue;
+                // 0.1.11.430: the ring lifts them off their feet, the nearer the higher
+                double near = 1 - 0.4 * Math.min(1, away.horizontalDistance() / SLAM_RADIUS);
+                if (WingmanThrow.ready(m)) WingmanThrow.launch(self, m, away.multiply(1, 0, 1).normalize().scale(0.36 * near).add(0, 0.46 * near, 0), WingmanStrikes.Action.SLAM_IMPACT.move.stop, 0);
+                else m.knockback(WingmanStrikes.Action.SLAM_IMPACT.knockback, -away.x, -away.z);
                 if (m != enemy) WingmanImpact.stagger(self, m, WingmanStrikes.SLAM_RING_STAGGER);   // 0.1.11.303 (A3)
             }
         }
@@ -437,8 +441,8 @@ public final class WingmanMelee {
     /** 0.1.11.302: ticks of hit-stop left (server: the Wingman holds still). */
     int freeze;
 
-    /** 0.1.11.302 (Wingman combat batch 1): a blow that landed: the hit-stop here and on the clients, the flash where it hit. */
-    private void impact(LivingEntity enemy, WingmanStrikes.Action a, boolean crit) {
+    /** 0.1.11.302 (Wingman combat batch 1): a blow that landed: the hit-stop here and on the clients, the flash where it hit. True when it throws the target (0.1.11.430). */
+    private boolean impact(LivingEntity enemy, WingmanStrikes.Action a, boolean crit, Vec3 from) {
         int stop = WingmanStrikes.hitStop(a, crit, !enemy.isAlive());
         freeze = stop;
         // 0.1.11.317 (T9): the target holds still for the hit-stop too (it walked on while the Wingman froze); not a boss, not a player
@@ -446,7 +450,9 @@ public final class WingmanMelee {
             enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stop, 9, false, false, false));
         WingmanImpact.send(self, enemy, WingmanImpact.kindOf(a), stop, WingmanImpact.hitPoint(enemy, self.position()));
         int stagger = WingmanStrikes.stagger(a);                       // 0.1.11.303 (A3)
+        boolean ready = WingmanThrow.ready(enemy);                     // the stagger would end it
         if (stagger > 0 && enemy.isAlive()) WingmanImpact.stagger(self, enemy, stagger);
+        return ready && WingmanThrow.strike(self, enemy, a, from, stop);
     }
 
     /** Ticks a melee Wingman stays at its target after a hit before it boosts away (0.1.11.46; 0.1.11.428: 2, it was 3; the longer strike and hit-stop take that time). */

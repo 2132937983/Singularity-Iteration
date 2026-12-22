@@ -140,7 +140,9 @@ public final class WingmanStrikeFx {
     private record Ember(Vec3 at, float born, float life, float size, float sway) { }
 
     /** Cracks in the ground: rays of points on it. */
-    private record Crack(List<Vec3[]> rays, List<Ember> embers, float start, int stop, boolean slam, float[] rgb, Vec3 middle) {
+    private record Crack(List<Vec3[]> rays, List<Ember> embers, float start, int stop, boolean slam, float[] rgb, Vec3 middle, Vec3 up, boolean cold) {
+        Crack(List<Vec3[]> rays, List<Ember> embers, float start, int stop, boolean slam, float[] rgb, Vec3 middle) { this(rays, embers, start, stop, slam, rgb, middle, new Vec3(0, 1, 0), false); }
+
         float clock(float now) { return WingmanStrikeFx.clock(now - start, stop); }
 
         float life() { return slam ? SLAM_CRACK : CRACK; }
@@ -256,6 +258,54 @@ public final class WingmanStrikeFx {
             float a = r.nextFloat() * Mth.TWO_PI, d = (0.3F + 0.7F * r.nextFloat()) * size;
             w.level().addParticle(dust, hit.x + Mth.cos(a) * d, hit.y + 0.05, hit.z + Mth.sin(a) * d, r.nextGaussian() * 0.05, (slam ? 0.2 : 0.1) * r.nextFloat(), r.nextGaussian() * 0.05);
         }
+    }
+
+    /** 0.1.11.430: a thrown body strikes a wall, which cracks, or comes down: what it is made of comes off, and dust. No light: the body has none. */
+    static void bodyStrikes(Level level, Entity body, Vec3 at, boolean wall) {
+        if (!FcsClientConfig.wingmanFx()) return;
+        Vec3 way = wall ? at.subtract(body.position()).multiply(1, 0, 1) : new Vec3(0, -1, 0);
+        if (way.lengthSqr() < 1.0E-6) return;
+        Vec3 start = wall ? new Vec3(at.x, at.y, at.z).subtract(way.normalize().scale(0.4)) : at.add(0, 0.4, 0);
+        var hit = level.clip(new ClipContext(start, start.add(way.normalize().scale(1.4)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        if (hit.getType() == HitResult.Type.MISS || hit.isInside()) return;
+        var state = level.getBlockState(hit.getBlockPos());
+        if (state.getRenderShape() == RenderShape.INVISIBLE) return;
+        Vec3 out = Vec3.atLowerCornerOf(hit.getDirection().getNormal()), on = hit.getLocation();
+        RandomSource r = level.getRandom();
+        if (wall) {
+            List<Vec3[]> rays = rays(level, on, out, r);
+            if (CRACKS.size() > 12) CRACKS.remove(0);
+            if (!rays.isEmpty()) CRACKS.add(new Crack(rays, List.of(), ticks, 0, false, WHITE, on, out, true));
+        }
+        float size = Mth.clamp(body.getBbWidth(), 0.5F, 1.6F);
+        var block = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        for (int i = 0; i < (wall ? 16 : 10); i++) {
+            Vec3 aside = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).scale(0.35 * size);
+            aside = aside.subtract(out.scale(aside.dot(out)));
+            level.addParticle(block, on.x + aside.x + out.x * 0.08, on.y + aside.y + out.y * 0.08, on.z + aside.z + out.z * 0.08,
+                aside.x * 0.4 + out.x * 0.16, Math.max(0.06, aside.y * 0.3 + out.y * 0.16), aside.z * 0.4 + out.z * 0.16);
+        }
+        if (!wall && hit.getDirection() == net.minecraft.core.Direction.UP)
+            WingmanRubble.settle(level, on, hit.getBlockPos(), state, size, ticks, lightShader != null && !IrisCompat.shaderPackInUse(), r);
+    }
+
+    /** Cracks in a wall that faces {@code out}, as far as it goes. */
+    private static List<Vec3[]> rays(Level level, Vec3 on, Vec3 out, RandomSource r) {
+        Vec3 u = Math.abs(out.y) > 0.5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0), v = out.cross(u);
+        List<Vec3[]> rays = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            float turn = Mth.TWO_PI * i / 8 + r.nextFloat() * 0.5F, step = 0.17F + 0.26F * r.nextFloat();
+            List<Vec3> ray = new ArrayList<>(List.of(on));
+            for (int j = 0; j < 4; j++) {
+                float a = turn + (r.nextFloat() - 0.5F) * 0.9F;
+                Vec3 next = ray.get(j).add(u.scale(Mth.cos(a) * step)).add(v.scale(Mth.sin(a) * step));
+                var hit = level.clip(new ClipContext(next.add(out.scale(0.2)), next.subtract(out.scale(0.05)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                if (hit.getType() == HitResult.Type.MISS || hit.isInside()) break;
+                ray.add(next);
+            }
+            if (ray.size() > 1) rays.add(ray.toArray(Vec3[]::new));
+        }
+        return rays;
     }
 
     /** The top of the ground at most {@code depth} below {@code from}, or null. */
@@ -580,9 +630,9 @@ public final class WingmanStrikeFx {
         float age = c.clock(now), life = c.life(), size = c.size(), left = 1 - Mth.clamp((age / life - 0.62F) / 0.38F, 0, 1), grown = 1 - (float) Math.pow(1 - Math.min(1, (age + 0.15F) / 0.9F), 3);
         left = left * left * (3 - 2 * left);
         if (left <= 0.01F || age < 0) return;
-        float glow = glowing(age, c.slam);
+        float glow = c.cold ? 0 : glowing(age, c.slam);
         float[] dark = {0.02F, 0.03F, 0.04F};
-        Vec3 up = new Vec3(0, 1, 0), lift = up.scale(0.012).subtract(cam);
+        Vec3 up = c.up, lift = up.scale(0.012).subtract(cam);
         if (glow > 0.01F) pen.glow(c.middle.add(lift), c.slam ? 1.8F : 1.1F, c.rgb, 0.2F * glow, true);
         for (Vec3[] ray : c.rays)
             for (int i = 0; i + 1 < ray.length; i++) {
@@ -592,6 +642,7 @@ public final class WingmanStrikeFx {
                 // it cools from the ends to the middle
                 float w0 = 0.03F * size * (1 - a * 0.85F), w1 = 0.03F * size * (1 - b * 0.85F),
                     qa = Math.min(1, age / (life * (0.8F - 0.5F * a))), qb = Math.min(1, age / (life * (0.8F - 0.5F * b)));
+                if (c.cold) qa = qb = 1;
                 float ha = 0.42F * (float) Math.pow(1 - qa, 1.6), hb = 0.42F * (float) Math.pow(1 - qb, 1.6);
                 if (!pen.plain) pen.line(Pen.LINE, p, w0 * 1.9F, dark, 0.75F * left, q, w1 * 1.9F, dark, 0.75F * left, up);
                 Vec3 h = up.scale(0.004);
@@ -629,7 +680,7 @@ public final class WingmanStrikeFx {
             if (lit.size() > 12) break;
         }
         for (Crack c : CRACKS)   // the cracks light who stands by them, while they glow
-            if (lit.size() <= 12 && glowing(c.clock(now), c.slam) > 0.2F && c.middle.distanceToSqr(cam) < 24 * 24)
+            if (lit.size() <= 12 && !c.cold && glowing(c.clock(now), c.slam) > 0.2F && c.middle.distanceToSqr(cam) < 24 * 24)
                 lit.addAll(mc.level.getEntitiesOfClass(LivingEntity.class, new AABB(c.middle, c.middle).inflate(c.size(), 1.5, c.size())));
         for (WingmanEntity w : near) {
             WingmanMoves.Move move = w.anim.move(partial);

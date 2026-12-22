@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.WingmanTumble;
 import com.miophas.singularity_iteration.common.armory.WingmanGunnery;
 import com.miophas.singularity_iteration.common.armory.WingmanAnimation;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
@@ -65,6 +66,15 @@ public final class WingmanImpactFx {
     /** 0.1.11.318 (T1): finisher targets gathering (by target: the tick it began, its length), and the Wingmen whose blade glows. */
     private static final Int2ObjectOpenHashMap<float[]> GATHERS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     private static final Int2ObjectOpenHashMap<float[]> GLINTS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    /** 0.1.11.430: the thrown bodies, and the death time of a dead one while it is drawn (its own fall onto its side is left out). */
+    private static final Int2ObjectOpenHashMap<WingmanTumble> TUMBLES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    /** A thrown body's blow on a wall or the ground, shown when the drawn body, which lags {@link #BEHIND} ticks, is there. */
+    private record Crash(int body, Vec3 at, boolean wall, int when) { }
+
+    private static final int BEHIND = 4;
+    private static final List<Crash> CRASHES = ClientState.perLevel(new ArrayList<>());
+    private static LivingEntity dying;
+    private static int dyingFor, hurtFor;
     private static int ticks, lastShotTone = -100, lastComboTone = -100, lastKillTone = -100, killStreak;
     /** 0.1.11.309 (audit U8): ticks between two kill tones; kills closer than the streak gap are a streak; its pitch steps. */
     static final int KILL_TONE_GAP = 3, KILL_STREAK_GAP = 40, KILL_STREAK_STEPS = 6;
@@ -130,6 +140,16 @@ public final class WingmanImpactFx {
                 mc.level.addParticle(shard, p.x() + r.nextGaussian() * 0.3, p.y() + r.nextGaussian() * 0.4, p.z() + r.nextGaussian() * 0.3,
                     r.nextGaussian() * 0.25, r.nextDouble() * 0.2, r.nextGaussian() * 0.25);
             if (FcsClientConfig.wingmanFx()) FLASHES.add(new Flash(p.at(), p.kind(), PhaseRules.CYAN, ticks));
+            return;
+        }
+        // 0.1.11.430: a thrown body tumbles; it strikes a wall or the ground
+        if (p.kind() == WingmanImpact.THROWN) {
+            if (p.victim() >= 0 && mc.level.getEntity(p.victim()) instanceof LivingEntity body)
+                TUMBLES.put(p.victim(), new WingmanTumble(p.at(), p.stop(), body.getBbHeight() > body.getBbWidth() * 1.2F));
+            return;
+        }
+        if (p.kind() == WingmanImpact.WALL || p.kind() == WingmanImpact.GROUND) {
+            if (p.victim() >= 0) CRASHES.add(new Crash(p.victim(), p.at(), p.kind() == WingmanImpact.WALL, ticks + BEHIND));
             return;
         }
         if (mine(p.wingman())) heat(p.kind());   // 0.1.11.318 (T6)
@@ -217,6 +237,7 @@ public final class WingmanImpactFx {
             return;
         }
         ticks++;
+        alive();
         WingmanStrikeFx.tick();
         WingmanHeat.tick(mc);   // 0.1.11.318 (T6)
         GATHERS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1] + 2);
@@ -224,6 +245,14 @@ public final class WingmanImpactFx {
         FLASHES.removeIf(f -> ticks - f.start() > life(f.kind()));
         SHAKES.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue().start() > en.getValue().length());
         STAGGERS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1]);
+        CRASHES.removeIf(c -> {
+            if (ticks < c.when()) return false;
+            Entity body = mc.level.getEntity(c.body());
+            if (body != null) WingmanStrikeFx.bodyStrikes(mc.level, body, c.at(), c.wall());
+            return true;
+        });
+        TUMBLES.int2ObjectEntrySet().removeIf(en -> !(mc.level.getEntity(en.getIntKey()) instanceof LivingEntity body) || body.isPassenger()
+            || !en.getValue().step(body.onGround() || body.isInWater(), body.isAlive()));
     }
 
     // ---- the target's shake
@@ -243,16 +272,56 @@ public final class WingmanImpactFx {
     static void onRenderPre(RenderLivingEvent.Pre<?, ?> event) {
         Vec3 o = shake(event.getEntity().getId(), event.getPartialTick());
         if (o != null) event.getPoseStack().translate(o.x, o.y, o.z);
+        WingmanTumble t = TUMBLES.get(event.getEntity().getId());
+        if (t != null && !t.holding()) { tumble(event, t, false); return; }
         Quaternionf back = WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
         if (back != null) event.getPoseStack().mulPose(back);
     }
 
     @SubscribeEvent
     static void onRenderPost(RenderLivingEvent.Post<?, ?> event) {
-        Quaternionf back = WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
+        WingmanTumble t = TUMBLES.get(event.getEntity().getId());
+        Quaternionf back = t != null && !t.holding() ? null : WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
+        if (t != null && !t.holding()) tumble(event, t, true);
         if (back != null) event.getPoseStack().mulPose(back.conjugate());
         Vec3 o = shake(event.getEntity().getId(), event.getPartialTick());
         if (o != null) event.getPoseStack().translate(-o.x, -o.y, -o.z);
+    }
+
+    /**
+     * 0.1.11.430: turns the body about its middle, or ({@code after}) back. A dead one is drawn as if it had just been hurt:
+     * vanilla would lay it on its side on top of that.
+     */
+    private static void tumble(RenderLivingEvent<?, ?> event, WingmanTumble t, boolean after) {
+        LivingEntity body = event.getEntity();
+        float partial = event.getPartialTick(), middle = body.getBbHeight() * 0.5F, sink = t.sink(partial, body.getBbHeight(), body.getBbWidth());
+        Quaternionf turn = new Quaternionf(t.wasTurn).slerp(t.turn, partial);
+        var pose = event.getPoseStack();
+        if (after) {
+            pose.translate(0, middle, 0);
+            pose.mulPose(turn.conjugate());
+            pose.translate(0, sink - middle, 0);
+            alive();
+            return;
+        }
+        pose.translate(0, middle - sink, 0);
+        pose.mulPose(turn);
+        pose.translate(0, -middle, 0);
+        alive();
+        if (body.deathTime <= 0) return;
+        dying = body;
+        dyingFor = body.deathTime;
+        hurtFor = body.hurtTime;
+        body.deathTime = 0;
+        body.hurtTime = Math.max(1, hurtFor);
+    }
+
+    /** Gives the last dead body drawn its death time back (also when another mod stopped its drawing half way). */
+    private static void alive() {
+        if (dying == null) return;
+        dying.deathTime = dyingFor;
+        dying.hurtTime = hurtFor;
+        dying = null;
     }
 
     // ---- light

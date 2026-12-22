@@ -9,4 +9,4 @@
 | `models/item/armor/` | 8 件物品模型 |
 | `textures/models/armor/` | 穿戴贴图（底色、镀层、强调色、发光层） |
 
-要临时恢复旧外观：把对应文件复制回 `src/main/resources/assets/mio_icif/` 的同名路径。量子外挂还需要在 `CoreAttachmentLayer.baseName` 里恢复量子头盔和量子胸甲两行。旧的推进特效代码在 `common.client.legacy.flight`，由 `LegacyFlightFx.ENABLED` 控制。
+要临时恢复旧外观：把对应文件复制回 `src/main/resources/assets/mio_icif/` 的同名路径。量子外挂还需要在 `CoreAttachmentLayer.baseName` 里恢复量子头盔和量子胸甲两行。旧的推进特效代码已在 0.1.11.444 删除，需要时从 `0.1.11.443` 的历史里取。

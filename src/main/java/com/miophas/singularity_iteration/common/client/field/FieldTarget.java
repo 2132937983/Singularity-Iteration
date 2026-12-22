@@ -51,6 +51,15 @@ final class FieldTarget {
         return b;
     }
 
+    /**
+     * The texture may have been made anew under its old number (the game does that when the scale of the screen elements changes);
+     * the buffer would go on drawing into the one that is gone.
+     */
+    void attachAgain() {
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, buffer);
+        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture, 0);
+    }
+
     void bind() {
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, buffer);
         GlStateManager._viewport(0, 0, width, height);

@@ -4,7 +4,7 @@ package com.miophas.singularity_iteration.common.client.field;
 /**
  * How much the field may cost. LOW draws the light at half size and leaves the glow, the bending and the motion of the picture
  * out: every shape is still there. AUTO starts at HIGH and goes by the time the graphics card took, slowly, so that it does not
- * swing. No Minecraft class here.
+ * swing: a step up that had to be taken back soon is tried again only after twice the time. No Minecraft class here.
  */
 public final class FieldQuality {
     public enum Level { AUTO, LOW, MEDIUM, HIGH }
@@ -13,10 +13,12 @@ public final class FieldQuality {
     static final double SLOW = 3.2, FAST = 1.1;
     /** Frames in a row before a step: down soon, up late. */
     static final int DOWN_AFTER = 40, UP_AFTER = 600;
+    /** Frames after a step up in which a step down means that it was too much, and how far the waiting may grow. */
+    static final int TRIAL = 3000, LONGEST = UP_AFTER * 32;
 
     private Level level = Level.HIGH;
     private double mean = -1;
-    private int slow, fast;
+    private int slow, fast, patience = UP_AFTER, sinceUp = TRIAL;
 
     /** What to draw with now. */
     public Level level(Level wanted) {
@@ -32,10 +34,17 @@ public final class FieldQuality {
     public void measured(double ms) {
         if (!(ms >= 0) || ms > 1000) return;
         mean = mean < 0 ? ms : mean + (ms - mean) * 0.1;
+        if (sinceUp < TRIAL && ++sinceUp == TRIAL) patience = UP_AFTER;   // it holds
         slow = mean > SLOW ? slow + 1 : 0;
         fast = mean < FAST ? fast + 1 : 0;
-        if (slow >= DOWN_AFTER && level.ordinal() > Level.LOW.ordinal()) step(-1);
-        else if (fast >= UP_AFTER && level.ordinal() < Level.HIGH.ordinal()) step(1);
+        if (slow >= DOWN_AFTER && level.ordinal() > Level.LOW.ordinal()) {
+            if (sinceUp < TRIAL) patience = Math.min(LONGEST, patience * 2);
+            sinceUp = TRIAL;
+            step(-1);
+        } else if (fast >= patience && level.ordinal() < Level.HIGH.ordinal()) {
+            sinceUp = 0;
+            step(1);
+        }
     }
 
     private void step(int by) {

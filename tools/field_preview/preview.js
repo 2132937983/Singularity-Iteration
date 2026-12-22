@@ -315,6 +315,7 @@ async function visor(o) {
     gl.uniform1f(p.u('Time'), o.t);
     gl.uniform1f(p.u('PixelScale'), head.unit);
     gl.uniform1f(p.u('Clarity'), o.clarity ?? head.clarity);
+    gl.uniform1f(p.u('Grain'), 18);
     gl.uniform4fv(p.u('Front'), head.front);
     gl.uniform4f(p.u('Tint'), 0, 0, 0, 0);
     gl.uniform4fv(p.u('Strokes'), floats.subarray(head.strokes, head.strokes + 176 * 4));

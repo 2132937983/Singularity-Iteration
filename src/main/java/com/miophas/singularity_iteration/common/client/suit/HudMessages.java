@@ -70,6 +70,7 @@ public final class HudMessages {
     /** The live messages, most important first. */
     public static List<Msg> live() {
         long now = System.currentTimeMillis();
+        if (LIVE.isEmpty()) return List.of();
         LIVE.values().removeIf(m -> m.until < now);
         List<Msg> list = new ArrayList<>(LIVE.values());
         list.sort(Comparator.comparingInt(Msg::priority).reversed());
@@ -163,12 +164,13 @@ public final class HudMessages {
         double dist = 0;
         for (var b : SensorTracker.blasts()) {
             double d = b.entity().distanceTo(player);
-            if (worst == null || b.seconds() < worst.seconds()) { worst = b; dist = d; }
+            // one that ticks comes before one that waits; among those that wait, the nearest
+            if (worst == null || b.timed() && (!worst.timed() || b.seconds() < worst.seconds()) || !b.timed() && !worst.timed() && d < dist) { worst = b; dist = d; }
         }
         if (worst == null) return;
         boolean inside = dist <= worst.radius();
         post("blast", P_BLAST, inside ? CRIT : WARN, Component.translatable("hud.mio_icif.msg.blast"),
-            Component.translatable(inside ? "hud.mio_icif.msg.blast.inside" : "hud.mio_icif.msg.blast.detail",
+            Component.translatable((inside ? "hud.mio_icif.msg.blast.inside" : "hud.mio_icif.msg.blast.detail") + (worst.timed() ? "" : ".untimed"),
                 direction(player, worst.entity().position()), Math.round(dist), String.format(Locale.ROOT, "%.1f", worst.seconds())));
     }
 
@@ -187,7 +189,8 @@ public final class HudMessages {
         var hits = OreScanner.hits();
         if (hits.isEmpty() || System.currentTimeMillis() - OreScanner.echoStartMs() > 3000) return;
         post("sonar", P_SONAR, NOTE, Component.translatable("hud.mio_icif.msg.sonar"),
-            Component.translatable("hud.mio_icif.msg.sonar.detail", hits.size()));
+            OreScanner.filter() == null ? Component.translatable("hud.mio_icif.msg.sonar.detail", hits.size())
+                : Component.translatable("hud.mio_icif.msg.sonar.detail", hits.size()).append(" \u00b7 " + OreScanner.filterName()));
     }
 
     /** The direction of {@code at} relative to where the wearer looks: ahead, ahead right, right, ... (8 sectors). */

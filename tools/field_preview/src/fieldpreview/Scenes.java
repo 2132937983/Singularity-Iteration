@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.client.field.FieldFrame;
 import com.miophas.singularity_iteration.common.client.field.FieldMoments;
 import com.miophas.singularity_iteration.common.client.field.FlightField;
 import com.miophas.singularity_iteration.common.client.field.FlightLook;
+import com.miophas.singularity_iteration.common.client.field.ThrustField;
 import com.miophas.singularity_iteration.common.client.field.Wake;
 import com.miophas.singularity_iteration.common.suit.FlightPoseRules;
 import java.nio.file.Path;
@@ -79,6 +80,22 @@ final class Scenes {
             ActionField.deflect(all, 0, 0.1, 67.25, 0.35, 0, 0, 1, 0.6F);
         });
         act("units", (f, all, t, me) -> units(f, t));
+        act("jet", (f, all, t, me) -> {
+            me.y = 66.9;
+            float power = (float) Math.min(1, 0.25 + t * 0.5);
+            for (int side = -1; side <= 1; side += 2) {
+                ThrustField.quantum(f, me.x + 0.166 * side, me.y + 0.735, me.z - 0.427, 0.7F, power, 1, 0, 0, false);
+                ThrustField.quantum(f, me.x + 0.117 * side, me.y + 0.02, me.z, 1, power * 0.6F, 1, 0, 0, false);
+            }
+        });
+        act("jet_graviton", (f, all, t, me) -> {
+            me.y = 66.9;
+            for (int side = -1; side <= 1; side += 2) ThrustField.quantum(f, me.x + 0.117 * side, me.y + 0.02, me.z, 1.5F, (float) Math.min(1, 0.25 + t * 0.5), 1, 0, 0, true);
+        });
+        act("jet_electric", (f, all, t, me) -> {
+            me.y = 66.9;
+            for (int side = -1; side <= 1; side += 2) ThrustField.electric(f, me.x + 0.152 * side, me.y + 0.76, me.z - 0.246, 1, 0, 1, (float) Math.min(1, 0.25 + t * 0.5), 0, 0.1F, 0);
+        });
         act("field", (f, all, t, me) -> {
             int first = 0, n = 0;
             if (t > 0.9) { first = f.hit(0.3F, 0.35F, 0.88F, (float) (t - 0.9), 1, 0); n++; }

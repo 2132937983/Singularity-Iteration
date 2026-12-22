@@ -17,18 +17,18 @@ vec4 face(vec3 n, vec3 dir, float t, float sceneAt, bool far, float centreCut) {
     float foot = t * PixelAngle / max(facing, 0.12);
     float visible = smoothstep(0.0, 0.10, sceneAt - t);
     float contact = exp(-sq((sceneAt - t) / 0.16)) * step(t, sceneAt + 0.3);
-    float rim = pow(1.0 - facing, 2.6);
+    float rim = turned(facing, 2.6);
     vec3 light = vec3(0.0);
     float cover = 0.0;
 
     if (mode == FRONT) {
         // a front is seen where the line of sight runs along it, and where it touches the ground
         float bands = fringe(facing * radius * 5.0 - age * 9.0, finesseOf(coherence), PixelAngle * t * 5.0);
-        float edge = pow(1.0 - facing, 5.0);
+        float edge = turned(facing, 5.0);
         if (seed > 0.5) {
             // nano: nothing flows, the front is handed on from cell to cell
             vec3 cell = hexCell(facePlane(n, n) * 7.0);
-            float wall = 1.0 - smoothstep(0.02, 0.05 + foot * 7.0 / radius, cell.z), rim2 = pow(1.0 - facing, 1.6);
+            float wall = 1.0 - smoothstep(0.02, 0.05 + foot * 7.0 / radius, cell.z), rim2 = turned(facing, 1.6);
             float awake = step(0.80, hash1(vec3(cell.xy, floor(age * 26.0 + n.y * 3.0))));
             light = shiftColor(shift) * (wall * (0.06 + 0.85 * rim2) + awake * (0.05 + 0.40 * rim2) + contact * (0.5 + awake));
             return vec4(light, 0.2 * wall * rim2) * visible;
@@ -104,5 +104,5 @@ void main() {
     vec4 sum = vec4(0.0);
     if (farther > 0.0) sum += face((oc + d * farther) / radius, d, farther, sceneAt, near > 0.0, centreCut);
     if (near > 0.0) sum += face((oc + d * near) / radius, d, near, sceneAt, false, centreCut);
-    fragColor = vec4(sum.rgb * vColor.rgb, min(sum.a, 0.85)) * vColor.a;
+    fragColor = vec4(sum.rgb * vColor.rgb * vColor.a, min(min(sum.a, 0.85) * vColor.a, 1.0));
 }

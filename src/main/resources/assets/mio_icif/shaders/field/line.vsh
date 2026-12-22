@@ -10,7 +10,8 @@ uniform mat4 ViewProj;
 uniform float PixelAngle;
 
 out vec4 vLight;
-out vec3 vLine;   // across -1..1, u, distance to the eye
+out vec2 vLine;   // across -1..1, u
+out vec3 vRel;    // the place on the line: a long piece may pass close by the eye with both ends far away
 flat out vec4 vP1;
 flat out vec4 vP2;
 
@@ -18,10 +19,11 @@ void main() {
     float dist = max(length(Position), 0.05);
     vP1 = P1;
     vP2 = P2;
+    vRel = Position;
+    vLine = vec2(P0.w, P1.y);
     if (P1.z > 2.5) {   // a ribbon stands as it is
         gl_Position = ViewProj * vec4(Position, 1.0);
         vLight = Color;
-        vLine = vec3(P0.w, P1.y, dist);
         return;
     }
     vec3 side = cross(P0.xyz, Position / dist);
@@ -32,5 +34,4 @@ void main() {
     vec4 clip = ViewProj * vec4(p, 1.0);
     gl_Position = clip;
     vLight = vec4(Color.rgb, Color.a * P1.x / wide);
-    vLine = vec3(P0.w, P1.y, dist);
 }

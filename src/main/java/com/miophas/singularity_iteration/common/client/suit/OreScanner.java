@@ -352,7 +352,8 @@ public final class OreScanner {
             cells[i * 4] = h.pos.getX();
             cells[i * 4 + 1] = h.pos.getY();
             cells[i * 4 + 2] = h.pos.getZ();
-            cells[i * 4 + 3] = h.color & 0xFFFFFF;
+            // two ores may have one colour: the block counts too, in the bits over the colour
+            cells[i * 4 + 3] = Math.floorMod(h.label.hashCode(), 127) << 24 | h.color & 0xFFFFFF;
         }
         return outline = CellOutline.of(cells);
     }
@@ -380,7 +381,7 @@ public final class OreScanner {
                         && Math.max(a[0], b[0]) > 0 && Math.min(a[0], b[0]) < w && Math.max(a[1], b[1]) > 0 && Math.min(a[1], b[1]) < h) {
                     float since = (float) (age - from / shownRadius * ECHO_MS) / 420F, flash = since < 0 || since > 1 ? 0 : (1 - since) * (1 - since);
                     float far = (float) Math.max(0.38, 1 - Math.sqrt(cam.distanceToSqr(x, y, z)) / shownRadius * 0.55);
-                    ink.hair(a[0], a[1], b[0], b[1], 0.9F + 1.6F * flash, FlightRing.mix(e.kind(), 0xFFFFFF, flash), Math.min(1, far + flash));
+                    ink.hair(a[0], a[1], b[0], b[1], 0.9F + 1.6F * flash, FlightRing.mix(e.kind() & 0xFFFFFF, 0xFFFFFF, flash), Math.min(1, far + flash));
                 }
                 x = x1;
                 y = y1;

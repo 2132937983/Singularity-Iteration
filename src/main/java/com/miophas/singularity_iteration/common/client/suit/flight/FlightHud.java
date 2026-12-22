@@ -42,7 +42,7 @@ public final class FlightHud {
 
     /** Speed at the rim of the view: near the barrier and past it. */
     public static void rim(HudInk ink, Visor.Frame f) {
-        if (!f.firstPerson || !FcsClientConfig.vaporEffects()) return;
+        if (!f.firstPerson || !FcsClientConfig.motionFx()) return;
         long now = System.currentTimeMillis();
         double phase = ManeuverRules.phaseIndex(FLIGHT.speed(f.partial));
         float slip = FLIGHT.slipBlend(), fast = Mth.clamp(Math.max((float) (phase - 0.8) / 0.5F, slip), 0, 1), soft = Math.min(1, FcsClientConfig.flashScale());
@@ -53,8 +53,8 @@ public final class FlightHud {
         }
     }
 
-    /** Returns the radius of the ring in units: what else has a direction goes round it. */
-    public static float draw(HudInk ink, Visor.Frame f, float dim) {
+    /** Reads the flight, once a picture before anything of it is drawn. */
+    public static void read(Visor.Frame f) {
         LocalPlayer player = f.player;
         FlightRing.State s = RING;
         FrameCore core = FrameCores.core(player.getItemBySlot(EquipmentSlot.CHEST));
@@ -90,7 +90,9 @@ public final class FlightHud {
         for (int i = 0; i < 4; i++) s.winds[i] = WINDS[i];
         var stage = ManeuverRules.stage(speed, throttle, graviton, FLIGHT.slipstream(), Flyers.supersonic(player));
         s.mode = Component.translatable("hud.mio_icif.flight.mode." + (graviton ? "graviton" : stage.hudKey));
-        s.hold = FLIGHT.autopilot() ? word("autopilot") : FLIGHT.locked() ? word("slock") : FLIGHT.chunkBuffered() ? word("buffer") : null;
+        Component hold = FLIGHT.autopilot() ? word("autopilot") : FLIGHT.locked() ? word("slock") : null;
+        if (FLIGHT.chunkBuffered()) hold = hold == null ? word("buffer") : hold.copy().append(" \u00b7 ").append(word("buffer"));
+        s.hold = hold;
         s.inside = f.firstPerson;
         s.terrain = f.firstPerson && !FLIGHT.slamming() ? ManeuverRules.terrainWarning(ground, speed, climb / 20) : 0;
         s.terrainWord = s.terrain == 0 ? null : word(s.terrain == 2 ? "pull_up" : "terrain");
@@ -99,9 +101,19 @@ public final class FlightHud {
         s.pathX = s.horizonX0 = Float.NaN;
         s.way_ = NOWHERE;
         if (f.firstPerson) inWorld(f, s);
-        FlightRing.draw(ink, s, f.cx, f.cy, dim, f.calm);
-        return Mth.lerp(dim, 81, FlightRing.radius(f.view, s));
     }
+
+    /** What of it stands on the world. */
+    public static void world(HudInk ink, Visor.Frame f) { FlightRing.world(ink, RING, f.cx, f.cy); }
+
+    /** Returns the radius of the ring in units: what else has a direction goes round it. */
+    public static float draw(HudInk ink, Visor.Frame f, float dim) {
+        FlightRing.draw(ink, RING, f.cx, f.cy, dim, f.calm);
+        return Mth.lerp(dim, FlightRing.base(f.view) * 0.83F, FlightRing.radius(f.view, RING));
+    }
+
+    /** Where the words over the ring begin: messages end above. */
+    public static float top(HudInk ink, Visor.Frame f) { return f.cy - FlightRing.radius(f.view, RING) - 13 - ink.height(5.5F) * (RING.hold == null ? 1 : 2.2F); }
 
     private static final Component[] WINDS = {Component.translatable("hud.mio_icif.holo.n"), Component.translatable("hud.mio_icif.holo.e"),
         Component.translatable("hud.mio_icif.holo.s"), Component.translatable("hud.mio_icif.holo.w")};

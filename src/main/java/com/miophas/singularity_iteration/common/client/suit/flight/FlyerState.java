@@ -17,6 +17,8 @@ final class FlyerState {
     float slamDiveSec, slamLandTimer;
 
     // ---- by tick
+    /** Ticks in a row in which it was somewhere else at once (a teleport). */
+    int jumps;
     boolean wasFlying, grounded, wasShock, braking;
     /** Speed and move of a tick: smoothed (the speed against the jitter of relayed positions), and of the last tick. */
     double speed, lastVy, lastMach;

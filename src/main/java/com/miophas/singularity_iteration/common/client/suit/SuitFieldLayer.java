@@ -166,16 +166,21 @@ public final class SuitFieldLayer<T extends LivingEntity, M extends HumanoidMode
         State s = STATES.get(e.getId());
         float boot = s == null ? 1 : FieldFrame.sat((float) (now - s.boot) / BOOT_SECONDS), coherence = coherence(e, now);
         float rest = f.detail == 0 || !FcsClientConfig.suitGlow() ? 0 : 0.6F * (1 - FieldFrame.smooth(NEAR * 0.6F, NEAR, (float) far));
-        if (boot < 1 || coherence < 0.5F) rest = 1;
-        if (s != null && !s.hits.isEmpty()) rest = Math.max(rest, 0.95F);
-        boolean busy = rest > 0.01F;
+        boolean event = boot < 1 || coherence < 0.5F;
+        if (event) rest = 1;
+        if (s != null && !s.hits.isEmpty()) {
+            rest = Math.max(rest, 0.95F);
+            event = true;
+        }
         for (int i = 0; i < 4; i++) {
             float on = SuitGlowLayer.since(e, SLOTS[i]), off = SuitGlowLayer.sinceOff(e, SLOTS[i]);
             BOOTS[i] = on < 0 ? boot : Math.min(boot, on / BOOT_SECONDS);
             ENDS[i] = off < 0 ? 1 : Math.min(1, off / END_SECONDS);
-            busy |= BOOTS[i] < 1 || ENDS[i] < 1;
+            event |= BOOTS[i] < 1 || ENDS[i] < 1;
         }
-        if (!busy || !FxBudget.allow(e)) return;
+        // at rest it has a budget of its own; the first frame of an event may still run on that
+        boolean calm = rest > 0.01F && FxBudget.allowResting(e);
+        if (!(event && FxBudget.allow(e)) && !calm) return;
         int first = f.impacts(), hits = sources(f, e.getId(), now);
         for (int i = 0; i < 4; i++) piece(f, parent, pose, e, SLOTS[i], partial, BOOTS[i] < 1 ? 1 : rest, BOOTS[i], ENDS[i], coherence, first, hits);
         f.light(1);

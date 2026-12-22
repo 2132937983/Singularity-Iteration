@@ -130,30 +130,4 @@ public final class FcsProjection {
     public static float[] project(Vec3 p) {
         return project(p.x, p.y, p.z);
     }
-
-    /**
-     * Screen-space bearing of a world point around the screen centre. The edge threat markers use
-     * it.
-     *
-     * <p>The method uses view space only (no projection). The bearing is
-     * {@code atan2(right, up)}. 0 = up. Positive values go clockwise on the screen.
-     *
-     * <p>Behind handling: for a point behind the camera, the method sets {@code up} to
-     * {@code -|up| - 0.25 * |forward|}. Thus the bearing is always in the bottom half of the
-     * screen, and the left or right side stays correct. A point far behind the camera moves to the
-     * bottom centre.
-     *
-     * <p>The method does not test {@code valid}. Before the first capture, the result is the
-     * bearing for an identity camera at the world origin.
-     *
-     * @return the bearing in radians, -pi..pi.
-     */
-    public static float bearing(double x, double y, double z) {
-        TMP.set((float) (x - camera.x), (float) (y - camera.y), (float) (z - camera.z), 1.0F);
-        VIEW.transform(TMP);
-        // view space: +x right, +y up, -z forward
-        float right = TMP.x, up = TMP.y, forward = -TMP.z;
-        if (forward < 0) up = -Math.abs(up) - Math.abs(forward) * 0.25F;   // behind: show in the bottom half
-        return (float) Math.atan2(right, up);
-    }
 }

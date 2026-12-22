@@ -37,6 +37,16 @@ public final class FieldMesh {
         System.arraycopy(p2, 0, d, i + 15, 4);
     }
 
+    /** The box round all corners, in {@code out}: least x y z, greatest x y z. */
+    void bounds(float[] out) {
+        out[0] = out[1] = out[2] = Float.POSITIVE_INFINITY;
+        out[3] = out[4] = out[5] = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < size; i += STRIDE) for (int a = 0; a < 3; a++) {
+            out[a] = Math.min(out[a], data[i + a]);
+            out[a + 3] = Math.max(out[a + 3], data[i + a]);
+        }
+    }
+
     /** One vertex as it stands in a block of floats (a strand is built that way). */
     void copy(float[] from, int at) {
         int i = next();

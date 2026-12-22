@@ -239,7 +239,7 @@ public final class SquadHud {
             float[] p = FcsProjection.project(at);
             String number = SquadClient.label(u).substring(1);
             if (p == null || p[0] <= margin || p[0] >= f.guiW() - margin || p[1] <= margin || p[1] >= f.guiH() - margin) {
-                ring.add(Bearings.Kind.ALLY, FcsProjection.bearing(at.x, at.y, at.z), help ? 1 : 0.35F, -1, rgb, number + " " + Math.round(dist) + "m");
+                ring.add(Bearings.Kind.ALLY, f.azimuth(at), help ? 1 : 0.35F, -1, rgb, number + " " + Math.round(dist) + "m");
                 continue;
             }
             ink.push();

@@ -28,6 +28,8 @@ public final class FieldFrame {
     /** Direction (or point on the body) and age in seconds; strength, shift, spread, unused. */
     public final float[] impact = new float[IMPACTS * 4], impactGain = new float[IMPACTS * 4];
     private int impacts;
+    /** Something happens to a suit, and it does not only wear its pattern. */
+    private boolean stirred;
 
     public double eyeX, eyeY, eyeZ;
     /** Where the eye looks. */
@@ -51,6 +53,7 @@ public final class FieldFrame {
         quads.corner = 0;
         post.clear();
         impacts = 0;
+        stirred = false;
         eyeX = x;
         eyeY = y;
         eyeZ = z;
@@ -66,6 +69,13 @@ public final class FieldFrame {
     public boolean has(FieldMaterial.Target target) {
         for (FieldMaterial m : FieldMaterial.values()) if (m.target == target && !meshes.get(m).isEmpty()) return true;
         return false;
+    }
+
+    /** Only suits at rest: nothing but {@link FieldMaterial#BODY}, and none of them hit, coming up or out of step. */
+    public boolean isCalm() {
+        if (stirred || !post.isEmpty()) return false;
+        for (FieldMaterial m : FieldMaterial.values()) if (m != FieldMaterial.BODY && !meshes.get(m).isEmpty()) return false;
+        return true;
     }
 
     public boolean isEmpty() { return !has(FieldMaterial.Target.LIGHT) && !has(FieldMaterial.Target.WARP) && post.isEmpty(); }
@@ -228,6 +238,7 @@ public final class FieldFrame {
     /** One vertex of the skin of a suit, four to a face. Place: on the standing body, in blocks from the soles. */
     public void skin(Skin s, float[] quad) {
         FieldMesh mesh = meshes.get(s.bends ? FieldMaterial.WARP_BODY : FieldMaterial.BODY);
+        stirred |= s.boot < 1 || s.hits > 0 || s.order == 2 && s.coherence < 0.5F;
         set(p2, s.boot, s.drift, s.firstHit, s.hits);
         for (int i = 0; i < 6; i++) {
             int k = (i == 3 ? 0 : i > 3 ? i - 2 : i) * 9;
@@ -287,7 +298,8 @@ public final class FieldFrame {
             row[3] = ox;
             row[4] = oy;
             row[5] = oz;
-            float[] c = {color[0] * r, color[1] * g, color[2] * b, color[3] * light};
+            float[] c = spare;
+            set(c, color[0] * r, color[1] * g, color[2] * b, color[3] * light);
             if (points++ > 0 && (light > 0 || lastColor[3] > 0)) {
                 corner(last, -1, was, lastColor);
                 corner(last, 1, was, lastColor);
@@ -296,10 +308,11 @@ public final class FieldFrame {
                 corner(row, 1, along, c);
                 corner(row, -1, along, c);
             }
+            spare = lastColor;
             lastColor = c;
         }
 
-        private float[] lastColor = new float[4];
+        private float[] lastColor = new float[4], spare = new float[4];
 
         private void corner(float[] at, int side, float u, float[] c) {
             set(p0, 0, 0, 0, side * RIBBON_ORDERS);
@@ -311,6 +324,7 @@ public final class FieldFrame {
     /** A line through points; the vertex shader turns it to the eye. Colour: that of {@link #tint} times the light of the point. */
     public final class Strand {
         private float[] at = new float[64 * 8];   // x y z, half width, light, r g b
+        private final float[] v = new float[FieldMesh.STRIDE * 4];   // left and right of the last point, left and right of this one
         private int points;
         private FieldMaterial material;
 
@@ -340,7 +354,6 @@ public final class FieldFrame {
         public void end() {
             if (points < 2 || color[3] <= 0.002F) return;
             FieldMesh mesh = meshes.get(material);
-            float[] v = new float[FieldMesh.STRIDE * 4];   // left and right of the last point, left and right of this one
             float along = 0;
             for (int n = 0; n < points; n++) {
                 int i = n * 8, a = Math.max(0, n - 1) * 8, b = Math.min(points - 1, n + 1) * 8;

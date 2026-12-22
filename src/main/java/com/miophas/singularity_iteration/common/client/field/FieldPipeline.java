@@ -22,6 +22,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -40,7 +41,8 @@ import org.lwjgl.system.MemoryUtil;
  *
  * <p><b>The passes.</b> Light (half floats, premultiplied: a wave can also take light away), bending (half size), glow, and one
  * pass that puts them together with the motion of the picture. The depth is read in the shaders and never attached. A frame
- * without effects costs nothing: no copy, no pass.
+ * without effects costs nothing: no copy, no pass. A frame that shows only suits at rest has no glow, and copies and draws no more
+ * than the rectangle they stand in.
  *
  * <p><b>Afterwards</b> everything that vanilla counts on is as before: main target, blending, depth, culling, texture unit 0, no
  * program, no vertex array.
@@ -64,10 +66,23 @@ public final class FieldPipeline {
     private static @Nullable FloatBuffer upload;
 
     private static final FieldQuality QUALITY = new FieldQuality();
-    /** Pairs of time stamps, read some frames later. */
+    /** Pairs of time stamps, read some frames later; with {@link Clock#ELAPSED} only the first of a pair. */
     private static final int[] STAMPS = new int[8];
     private static int stamp;
-    private static boolean timed;
+    private static boolean timing;
+    /** Apple's driver knows time stamps, but they are always 0. */
+    private enum Clock { NONE, STAMPS, ELAPSED }
+    private static Clock clock = Clock.NONE;
+
+    /** Ticks without effects after which the pictures are given back (30 s). */
+    private static final int IDLE = 600;
+    private static long drawnAt;
+    /** 0..1 how much of the glow there is: at once when something happens, and it fades when only suits at rest are left. */
+    private static float glowShare;
+    private static double glowAt;
+    private static final float[] BOUNDS = new float[6];
+    /** The rectangle that is drawn: least x y, greatest x y as shares of the picture; null for all of it. */
+    private static float @Nullable [] window;
 
     static {
         ClientState.onReload(FieldPipeline::reset);
@@ -86,7 +101,23 @@ public final class FieldPipeline {
 
     @SubscribeEvent
     static void tick(ClientTickEvent.Pre event) {
-        if (!Minecraft.getInstance().isPaused()) ticks++;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.isPaused()) return;
+        ticks++;
+        if (scene != null && ticks - drawnAt > IDLE) free();
+        if (mc.level != null && !broken && !PROGRAMS.isEmpty() && ticks % 3 == 0) warm();
+    }
+
+    /** Once one of the programs was needed the others are built too, one at a time, so that the first take-off does not stop the picture. */
+    private static void warm() {
+        for (FieldMaterial m : FieldMaterial.values()) if (built(m.vertex, m.fragment)) return;
+        for (String s : new String[]{"resolve", "bloom_down", "bloom_up"}) if (built("screen", s)) return;
+    }
+
+    private static boolean built(String vertex, String fragment) {
+        if (PROGRAMS.containsKey(fragment)) return false;
+        program(vertex, fragment);
+        return true;
     }
 
     /** The time of the effects in seconds; it stands when the game is paused. An entity gets to where this tick puts it at {@code now(1)}. */
@@ -122,6 +153,7 @@ public final class FieldPipeline {
         } catch (RuntimeException e) {
             broken = true;
             Singularity_Iteration.LOGGER.error("Coherent field: off until the resource packs load again", e);
+            stop();
             restore(mc.getMainRenderTarget());
         } finally {
             open = false;
@@ -133,12 +165,21 @@ public final class FieldPipeline {
     private static void draw(RenderTarget main, Matrix4f modelView, Matrix4f projection) {
         FieldQuality.Level level = QUALITY.level(FcsClientConfig.fieldQuality());
         boolean bends = level != FieldQuality.Level.LOW && FRAME.has(FieldMaterial.Target.WARP), lights = FRAME.has(FieldMaterial.Target.LIGHT);
-        begin();
+        boolean calm = FRAME.isCalm();
+        double now = now();
+        glowShare = calm ? Math.max(0, glowShare - (float) Math.max(0, now - glowAt) * 2) : 1;
+        glowAt = now;
+        drawnAt = ticks;
+        begin(!calm);
         targets(main, level);
         Matrix4f viewProj = new Matrix4f(projection).mul(modelView), inverse = new Matrix4f(viewProj).invert();
         float pixel = 2F / Math.abs(projection.m11());   // of the height of the view, at its middle
 
+        int steps = lights && glowShare > 0.01F ? FieldQuality.glow(level) : 0;
+        window = calm && steps == 0 ? window(FRAME.mesh(FieldMaterial.BODY), viewProj) : null;
+
         // the picture so far
+        cut(scene);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, out.buffer);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, scene.buffer);
         GlStateManager._glBlitFrameBuffer(0, 0, width, height, 0, 0, width, height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
@@ -147,8 +188,7 @@ public final class FieldPipeline {
         pass(light, FieldMaterial.Target.LIGHT, lights, main, viewProj, inverse, pixel);
         if (bends) pass(warp, FieldMaterial.Target.WARP, true, main, viewProj, inverse, pixel);
         GlStateManager._disableCull();
-        int steps = lights ? FieldQuality.glow(level) : 0;
-        if (steps > 0) glow(steps);
+        if (steps > 0 && !glow(steps)) steps = 0;
 
         FieldProgram p = program("screen", "resolve");
         if (p != null) {
@@ -159,23 +199,53 @@ public final class FieldPipeline {
             sampler(p, "Scene", 1, scene.texture);
             sampler(p, "Light", 2, light.texture);
             sampler(p, "Bloom", 3, steps > 0 ? GLOW[0].texture : light.texture);
-            sampler(p, "Warp", 4, warp.texture);
+            sampler(p, "Warp", 4, warp != null ? warp.texture : light.texture);
             FieldPost q = FRAME.post;
             float optics = level == FieldQuality.Level.LOW ? 0 : 1;
             p.set("Flow", q.flowX, q.flowY, q.flowZ, q.flows() ? FieldQuality.taps(level) : 0);
             p.set("Body", q.bodyX, q.bodyY, q.bodyZ, q.bodyReach);
             p.set("Optics", q.aberration * optics, q.blue, q.edge, q.pulse * optics);
-            p.set("Grade", q.red, q.drain, steps > 0 ? 0.16F * q.bloom : 0, 1);
+            p.set("Grade", q.red, q.drain, steps > 0 ? 0.16F * q.bloom * glowShare : 0, 1);
             p.set("HasWarp", bends ? 1F : 0F);
+            cut(out);
             screen();
         }
         stop();
         restore(main);
     }
 
+    /** Where a mesh is on the screen, or null when it is all round the eye. */
+    private static float @Nullable [] window(FieldMesh mesh, Matrix4f viewProj) {
+        mesh.bounds(BOUNDS);
+        float x0 = 1, y0 = 1, x1 = -1, y1 = -1;
+        Vector4f v = new Vector4f();
+        for (int i = 0; i < 8; i++) {
+            viewProj.transform(v.set(BOUNDS[(i & 1) * 3], BOUNDS[1 + (i >> 1 & 1) * 3], BOUNDS[2 + (i >> 2) * 3], 1));
+            if (v.w < 0.05F) return null;
+            x0 = Math.min(x0, v.x / v.w);
+            y0 = Math.min(y0, v.y / v.w);
+            x1 = Math.max(x1, v.x / v.w);
+            y1 = Math.max(y1, v.y / v.w);
+        }
+        return new float[]{x0 * 0.5F + 0.5F, y0 * 0.5F + 0.5F, x1 * 0.5F + 0.5F, y1 * 0.5F + 0.5F};
+    }
+
+    /** Leaves out what of a target lies outside the {@link #window}; a few pixels more, since the light is read between its pixels. */
+    private static void cut(FieldTarget target) {
+        if (window == null) {
+            GlStateManager._disableScissorTest();
+            return;
+        }
+        int x0 = Math.clamp((long) Math.floor(window[0] * target.width) - 4, 0, target.width), y0 = Math.clamp((long) Math.floor(window[1] * target.height) - 4, 0, target.height),
+            x1 = Math.clamp((long) Math.ceil(window[2] * target.width) + 4, 0, target.width), y1 = Math.clamp((long) Math.ceil(window[3] * target.height) + 4, 0, target.height);
+        GlStateManager._enableScissorTest();
+        GlStateManager._scissorBox(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
+    }
+
     /** All materials of one target. */
     private static void pass(FieldTarget target, FieldMaterial.Target kind, boolean any, RenderTarget main, Matrix4f viewProj, Matrix4f inverse, float pixel) {
         target.bind();
+        cut(target);
         GlStateManager._colorMask(true, true, true, true);
         GlStateManager._clearColor(0, 0, 0, 0);
         GlStateManager._clear(GL11.GL_COLOR_BUFFER_BIT, false);
@@ -215,9 +285,9 @@ public final class FieldPipeline {
         p.set(name, unit);
     }
 
-    private static void glow(int steps) {
+    private static boolean glow(int steps) {
         FieldProgram down = program("screen", "bloom_down"), up = program("screen", "bloom_up");
-        if (down == null || up == null) return;
+        if (down == null || up == null) return false;
         GlStateManager._disableBlend();
         down.use();
         for (int i = 0; i < steps; i++) {
@@ -239,6 +309,7 @@ public final class FieldPipeline {
             up.set("Texel", 1F / from.width, 1F / from.height);
             screen();
         }
+        return true;
     }
 
     private static void screen() {
@@ -273,7 +344,7 @@ public final class FieldPipeline {
             if (out != null) out.delete();
             out = null;
             out = new FieldTarget(main.width, main.height, main.getColorTextureId());
-        }
+        } else out.attachAgain();
         if (scene != null && width == main.width && height == main.height && lightWidth == wide) return;
         free();
         width = main.width;
@@ -282,19 +353,27 @@ public final class FieldPipeline {
         int high = level == FieldQuality.Level.LOW ? Math.max(1, height / 2) : height;
         scene = new FieldTarget(width, height, false);
         light = new FieldTarget(wide, high, true);
+        if (level == FieldQuality.Level.LOW) return;   // it bends nothing and has no glow
         warp = new FieldTarget(width / 2, height / 2, true);
         for (int i = 0, w = width / 2, h = height / 2; i < GLOW.length; i++, w /= 2, h /= 2) GLOW[i] = new FieldTarget(w, h, true);
     }
 
-    /** The state of vanilla goes, and the clock starts. */
-    private static void begin() {
+    /** The state of vanilla goes, and the clock starts. @param timed a frame that says something about the cost */
+    private static void begin(boolean timed) {
         prepare();
         GL11.glCullFace(GL11.GL_BACK);
-        if (!timed) return;
-        int i = stamp % 4 * 2;
-        if (stamp >= 4 && GL15.glGetQueryObjecti(STAMPS[i + 1], GL15.GL_QUERY_RESULT_AVAILABLE) == GL11.GL_TRUE)
-            QUALITY.measured((GL33.glGetQueryObjecti64(STAMPS[i + 1], GL15.GL_QUERY_RESULT) - GL33.glGetQueryObjecti64(STAMPS[i], GL15.GL_QUERY_RESULT)) * 1.0E-6);
-        GL33.glQueryCounter(STAMPS[i], GL33.GL_TIMESTAMP);
+        timing = timed && clock != Clock.NONE;
+        boolean elapsed = clock == Clock.ELAPSED;
+        // only one of these can run at a time, and the game has one of its own while the debug screen is open
+        if (!timing || elapsed && GL15.glGetQueryi(GL33.GL_TIME_ELAPSED, GL15.GL_CURRENT_QUERY) != 0) {
+            timing = false;
+            return;
+        }
+        int i = stamp % 4 * 2, last = elapsed ? i : i + 1;
+        if (stamp >= 4 && GL15.glGetQueryObjecti(STAMPS[last], GL15.GL_QUERY_RESULT_AVAILABLE) == GL11.GL_TRUE)
+            QUALITY.measured((GL33.glGetQueryObjecti64(STAMPS[last], GL15.GL_QUERY_RESULT) - (elapsed ? 0 : GL33.glGetQueryObjecti64(STAMPS[i], GL15.GL_QUERY_RESULT))) * 1.0E-6);
+        if (elapsed) GL15.glBeginQuery(GL33.GL_TIME_ELAPSED, STAMPS[i]);
+        else GL33.glQueryCounter(STAMPS[i], GL33.GL_TIMESTAMP);
     }
 
     /** Our vertex arrays are there, and nothing of vanilla is in the way; also for the visor. */
@@ -317,8 +396,10 @@ public final class FieldPipeline {
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, new float[]{-1, -1, 0, 3, -1, 0, -1, 3, 0}, GL15.GL_STATIC_DRAW);
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, 0, 0L);
-            timed = GL.getCapabilities().OpenGL33 || GL.getCapabilities().GL_ARB_timer_query;
-            if (timed) GL15.glGenQueries(STAMPS);
+            if (GL.getCapabilities().OpenGL33 || GL.getCapabilities().GL_ARB_timer_query)
+                clock = GL15.glGetQueryi(GL33.GL_TIMESTAMP, GL15.GL_QUERY_COUNTER_BITS) > 0 ? Clock.STAMPS
+                    : GL15.glGetQueryi(GL33.GL_TIME_ELAPSED, GL15.GL_QUERY_COUNTER_BITS) > 0 ? Clock.ELAPSED : Clock.NONE;
+            if (clock != Clock.NONE) GL15.glGenQueries(STAMPS);
         }
         GlStateManager._disableDepthTest();
         GlStateManager._depthMask(false);
@@ -326,7 +407,11 @@ public final class FieldPipeline {
     }
 
     private static void stop() {
-        if (timed) GL33.glQueryCounter(STAMPS[stamp++ % 4 * 2 + 1], GL33.GL_TIMESTAMP);
+        if (!timing) return;
+        timing = false;
+        if (clock == Clock.ELAPSED) GL15.glEndQuery(GL33.GL_TIME_ELAPSED);
+        else GL33.glQueryCounter(STAMPS[stamp % 4 * 2 + 1], GL33.GL_TIMESTAMP);
+        stamp++;
     }
 
     private static void restore(RenderTarget main) {
@@ -340,6 +425,7 @@ public final class FieldPipeline {
 
     /** What {@link #prepare} took away. The textures and the target were not touched. */
     static void giveBack() {
+        GlStateManager._disableScissorTest();
         GlStateManager._glUseProgram(0);
         GlStateManager._glBindVertexArray(0);
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);

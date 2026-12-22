@@ -162,7 +162,7 @@ public final class QuantumCore {
         }
         if (!s.addonKey.isEmpty()) QuantumActions.endAddon(player, s, false);
         s.sentHash = 0;
-        NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_DECOHERE, ticks, 0, 0), 64);
+        NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_DECOHERE, ticks, 0, 0), QuantumPackets.DECOHERE_RANGE);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.DECOHERENCE.get(), SoundSource.PLAYERS, 0.9F, 1.0F);
     }
 

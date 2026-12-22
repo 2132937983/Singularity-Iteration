@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,6 +22,7 @@ public final class AimHud {
     private AimHud() {}
 
     public static void world(HudInk ink, Visor.Frame f) {
+        if (SensorHud.on(SuitModuleType.GRID_TELEMETRY) && FcsClient.telemetryPos() != null) wire(ink, new AABB(FcsClient.telemetryPos()));
         var shot = FcsState.ballistic;
         if (shot == null || !SensorHud.on(SuitModuleType.BALLISTIC)) return;
         boolean hit = shot.target() != null, ready = shot.profile().ready();
@@ -37,6 +39,24 @@ public final class AimHud {
         if (hit) target(ink, f, shot.target().getBoundingBox());
         lead(ink);
         ink.pop();
+    }
+
+    /** The edges of the block the telemetry reads. */
+    private static void wire(HudInk ink, AABB box) {
+        float[][] p = new float[8][];
+        for (int i = 0; i < 8; i++) p[i] = corner(box, i);
+        ink.push();
+        ink.gui();
+        for (int i = 0; i < 8; i++) for (int bit = 1; bit < 8; bit <<= 1) {
+            if ((i & bit) != 0 || p[i] == null || p[i | bit] == null) continue;
+            ink.hair(p[i][0], p[i][1], p[i | bit][0], p[i | bit][1], 1, HudInk.REST, 0.75F);
+        }
+        ink.pop();
+    }
+
+    /** A corner of a box on the screen, by bits: x 1, y 2, z 4. */
+    private static float[] corner(AABB box, int i) {
+        return FcsProjection.project((i & 1) == 0 ? box.minX : box.maxX, (i & 2) == 0 ? box.minY : box.maxY, (i & 4) == 0 ? box.minZ : box.maxZ);
     }
 
     /** A thin thread, and crests that run along it with the shot. */
@@ -82,10 +102,10 @@ public final class AimHud {
     }
 
     /** Corners that lie close round what will be hit. */
-    private static void target(HudInk ink, Visor.Frame f, net.minecraft.world.phys.AABB box) {
+    private static void target(HudInk ink, Visor.Frame f, AABB box) {
         float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
         for (int i = 0; i < 8; i++) {
-            float[] q = FcsProjection.project((i & 1) == 0 ? box.minX : box.maxX, (i & 2) == 0 ? box.minY : box.maxY, (i & 4) == 0 ? box.minZ : box.maxZ);
+            float[] q = corner(box, i);
             if (q == null) return;
             x0 = Math.min(x0, q[0]);
             y0 = Math.min(y0, q[1]);

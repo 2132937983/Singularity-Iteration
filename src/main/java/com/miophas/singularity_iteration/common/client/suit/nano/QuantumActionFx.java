@@ -84,12 +84,12 @@ final class QuantumActionFx {
         int refresh, low;
         float radius, strain;
         final List<Hit> hits = new ArrayList<>();
-        /** Where the shots stopped that hang in the wall. */
+        /** Where the shots hang that it caught, in the world: they do not follow the wearer. */
         final List<Vec3> shots = new ArrayList<>();
     }
     /** @param n from the middle of the field */
     private record Hit(Vec3 n, double born, float strength, float shift) {}
-    private static final class Dilation extends Held { int refresh, left, max, lastTock = -1; float radius; }
+    private static final class Dilation extends Held { int refresh, left, max, lastTock = -1; float radius; final List<LivingEntity> still = new ArrayList<>(); }
 
     private static final Int2ObjectOpenHashMap<Phase> PHASES = ClientState.perSession(new Int2ObjectOpenHashMap<>());
     private static final Int2ObjectOpenHashMap<Field> FIELDS = ClientState.perSession(new Int2ObjectOpenHashMap<>());
@@ -320,7 +320,7 @@ final class QuantumActionFx {
                 f.hits.add(new Hit(n, time(), strength, shift));
                 if (stays) {
                     if (f.shots.size() >= FIELD_SHOTS) f.shots.remove(0);
-                    f.shots.add(at.subtract(c));
+                    f.shots.add(at);
                 }
             }
             if (i >= 24) continue;   // of a hail of shots the wave shows enough
@@ -537,12 +537,17 @@ final class QuantumActionFx {
                     mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT.value(), tock % 40 == 0 ? 1.3F : 1.8F, 0.5F));
                 }
             }
-            // faint red echoes of the slowed hostile creatures (at most 12)
+            // faint red echoes of the slowed hostile creatures (at most 12); one that stands still gets a ring at its feet
             int echoes = 0;
+            d.still.clear();
             for (LivingEntity x : mc.level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(d.radius),
                     x -> x != ent && x instanceof Enemy && x.distanceToSqr(c) <= d.radius * d.radius)) {
                 if (echoes >= 12) break;
-                if ((now + x.getId()) % 4 != 0 || x.position().subtract(x.xo, x.yo, x.zo).lengthSqr() < 0.01 * 0.01) continue;
+                if (x.position().subtract(x.xo, x.yo, x.zo).lengthSqr() < 0.01 * 0.01) {
+                    if (d.still.size() < 12) d.still.add(x);
+                    continue;
+                }
+                if ((now + x.getId()) % 4 != 0) continue;
                 NanoFx.ghost(x.getId(), x.position(), NanoFx.TIME_ECHO);
                 echoes++;
             }
@@ -724,6 +729,7 @@ final class QuantumActionFx {
             float was = f.strength;
             f.strength *= share(e.getIntKey(), d);
             ActionField.dilation(f, c.x, c.y, c.z, d.radius, (float) (time - d.since), sat((d.left - (now - d.refresh) - partial) / d.max), ent.getPosition(partial).y);
+            for (LivingEntity x : d.still) if (x.isAlive()) held(f, x.getPosition(partial), x.getBbWidth() * 0.75F + 0.12F);
             f.strength = was;
         }
         for (Trail trail : SLOWED.values()) trail(f, trail);
@@ -750,12 +756,23 @@ final class QuantumActionFx {
         ActionField.field(f, c.x, c.y, c.z, fl.radius, SuitFieldLayer.coherence(ent, time), (float) (time - fl.since), fl.strain, seed(ent.getId()), inside, first, count);
         // what hangs in the wall: standing, so its light is red
         for (Vec3 s : fl.shots) {
-            Vec3 n = s.normalize(), at = c.add(n.scale(fl.radius));
+            Vec3 out = s.subtract(c), n = out.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : out.normalize();
             float[] col = shiftColor(-0.7F);
             f.tint(col[0], col[1], col[2], 1.2F);
-            f.segment(FieldFrame.THREAD, at.x, at.y, at.z, at.x + n.x * 0.55, at.y + n.y * 0.55, at.z + n.z * 0.55, 0.03F, 0.012F, 1, 0.1F, 0);
+            f.segment(FieldFrame.THREAD, s.x, s.y, s.z, s.x + n.x * 0.55, s.y + n.y * 0.55, s.z + n.z * 0.55, 0.03F, 0.012F, 1, 0.1F, 0);
         }
         f.strength = was;
+    }
+
+    /** Round the feet of someone whose time runs slowly and who does not move: a red ring that hardly turns. */
+    private static void held(FieldFrame f, Vec3 at, float r) {
+        float[] c = shiftColor(-0.7F);
+        FieldFrame.Strand ring = f.tint(c[0], c[1], c[2], 0.55F).strand(FieldFrame.THREAD, 0.1F, 1, f.time * 0.6F, 0);
+        for (int i = 0; i <= 16; i++) {
+            double a = i * Math.PI / 8;
+            ring.point(at.x + Math.cos(a) * r, at.y + 0.06, at.z + Math.sin(a) * r, 0.022F, 1);
+        }
+        ring.end();
     }
 
     /** Behind something that flies: its light stays in the air for a moment. */

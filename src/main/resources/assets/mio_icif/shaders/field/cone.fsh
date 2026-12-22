@@ -45,7 +45,7 @@ void main() {
     if (cosA < 0.02) {   // a disc
         if (abs(dv) < 1.0e-5) discard;
         vec4 flat1 = wall(o, d, -cv / dv, cosA, sinA, sceneAt);
-        fragColor = vec4(flat1.rgb * vColor.rgb, min(flat1.a, 0.6)) * vColor.a;
+        fragColor = vec4(flat1.rgb * vColor.rgb * vColor.a, min(min(flat1.a, 0.6) * vColor.a, 1.0));
         return;
     }
     float a = dv * dv - c2, b = dv * cv - dot(d, co) * c2, c = cv * cv - dot(co, co) * c2;
@@ -56,5 +56,5 @@ void main() {
     vec4 sum = vec4(0.0);
     if (cv + t0 * dv > 0.0) sum += wall(o, d, t0, cosA, sinA, sceneAt);
     if (cv + t1 * dv > 0.0) sum += wall(o, d, t1, cosA, sinA, sceneAt);
-    fragColor = vec4(sum.rgb * vColor.rgb, min(sum.a, 0.6)) * vColor.a;
+    fragColor = vec4(sum.rgb * vColor.rgb * vColor.a, min(min(sum.a, 0.6) * vColor.a, 1.0));
 }

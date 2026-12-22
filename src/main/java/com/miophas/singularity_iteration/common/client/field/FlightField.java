@@ -92,6 +92,7 @@ public final class FlightField {
             FieldFrame.Strand line = f.light(1.0F).strand(FieldFrame.FILAMENT, 0.35F, s.coherence, f.time * 7 + m * 2.1F, 0.8F);
             float behind = 0;
             double px = s.x, py = s.y, pz = s.z;
+            int leg = w.leg[w.at(0)];
             for (int back = 0; back < w.count(); back += back < 10 ? 1 : step) {
                 // the newest entry is the end of this tick, a little ahead of the drawn flyer: the first point is the flyer itself
                 int i = w.at(back);
@@ -100,7 +101,12 @@ public final class FlightField {
                 float rx = self ? s.rightX : w.rx[i], ry = self ? s.rightY : w.ry[i], rz = self ? s.rightZ : w.rz[i];
                 float age = self ? 0 : (float) (now - w.time[i]);
                 if (age > WAKE_SECONDS) break;
-                behind += (float) Math.sqrt((x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz));
+                if (w.leg[i] == leg) behind += (float) Math.sqrt((x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz));
+                else {
+                    leg = w.leg[i];
+                    line.end();
+                    line = f.strand(FieldFrame.FILAMENT, 0.35F, s.coherence, f.time * 7 + m * 2.1F, 0.8F);
+                }
                 px = x;
                 py = y;
                 pz = z;
@@ -127,11 +133,16 @@ public final class FlightField {
         FieldFrame.Ribbon sheet = f.light(0.55F).ribbon(s.coherence, f.time * 9, 0.5F);
         float behind = 0;
         double px = s.x, py = s.y, pz = s.z;
+        int leg = w.leg[w.at(0)];
         for (int back = 1; back < w.count(); back++) {
             int i = w.at(back);
             float age = (float) (now - w.time[i]);
             if (age > WAKE_SECONDS) break;
-            behind += (float) Math.sqrt((w.x[i] - px) * (w.x[i] - px) + (w.y[i] - py) * (w.y[i] - py) + (w.z[i] - pz) * (w.z[i] - pz));
+            if (w.leg[i] == leg) behind += (float) Math.sqrt((w.x[i] - px) * (w.x[i] - px) + (w.y[i] - py) * (w.y[i] - py) + (w.z[i] - pz) * (w.z[i] - pz));
+            else {
+                leg = w.leg[i];
+                sheet = f.ribbon(s.coherence, f.time * 9, 0.5F);
+            }
             px = w.x[i];
             py = w.y[i];
             pz = w.z[i];
@@ -146,8 +157,14 @@ public final class FlightField {
         Wake w = s.wake;
         if (w.isDark(now, SCAR_SECONDS)) return;
         FieldFrame.Strand line = f.light(1).scar();
+        int leg = w.leg[w.at(0)];
         for (int back = 1; back < w.count(); back++) {
             int i = w.at(back);
+            if (w.leg[i] != leg) {
+                leg = w.leg[i];
+                line.end();
+                line = f.scar();
+            }
             float age = (float) (now - w.time[i]), light = w.slip[i] * w.light[i] * (1 - smooth(0.5F, SCAR_SECONDS, age));
             line.point(w.x[i], w.y[i], w.z[i], 0.55F + age * 0.16F, light * smooth(1.5F, 5, (float) f.distanceTo(w.x[i], w.y[i], w.z[i])));
         }

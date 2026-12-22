@@ -15,13 +15,16 @@ public final class Brow {
     /** Something that runs out. @param share 0..1 left; @param seconds left, negative: it runs as long as it is on; @param count beside the sign, 0: none */
     public record Clock(HudIcon icon, int order, int rgb, float share, float seconds, int count) { }
 
-    /** Returns the y below everything. */
-    public static float draw(HudInk ink, float cx, float y, List<Line> lines, List<Clock> clocks, int order, boolean calm) {
+    /** Returns the y below everything. @param bottom nothing but the first line may go below; the clocks then stand beside the lines */
+    public static float draw(HudInk ink, float cx, float y, float bottom, List<Line> lines, List<Clock> clocks, int order, boolean calm) {
+        float top = y, widest = 0;
         for (Line l : lines) {
             float in = Math.min(1, l.age / 0.18F), a = Math.min(1, in * 1.3F) * Math.min(1, Math.max(0, l.left) / 0.25F);
             if (a <= 0) continue;
             in = 1 - (1 - in) * (1 - in);
             float size = 6, tall = ink.height(size), label = ink.width(l.label, size), detail = l.detail == null ? 0 : ink.width(l.detail, size), w = 17 + label + (detail > 0 ? 7 + detail : 0) + 6, h = tall + 4;
+            if (widest > 0 && y + h > bottom) break;
+            widest = Math.max(widest, w);
             int rgb = l.level == DANGER ? HudInk.RED : l.level == WARN ? HudInk.AMBER : HudInk.REST;
             float beat = l.level == DANGER && !calm ? 0.72F + 0.28F * (float) Math.sin(ink.time * 15) : 1, x = cx - w / 2;
             ink.push();
@@ -36,8 +39,9 @@ public final class Brow {
             y += h + 3;
         }
         if (clocks.isEmpty()) return y;
-        y += 3;
-        float step = 25, x = cx - (clocks.size() - 1) * step / 2;
+        boolean beside = widest > 0 && y + 32 > bottom;
+        float step = 25, x = beside ? cx + widest / 2 + 16 : cx - (clocks.size() - 1) * step / 2;
+        y = beside ? top - 1 : y + 3;
         for (Clock c : clocks) {
             ink.push();
             ink.move(x, y + 9);

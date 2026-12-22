@@ -12,7 +12,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import java.util.Collections;
-import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -44,19 +43,6 @@ public final class SiRenderTypes extends RenderType {
             .setDepthTestState(LEQUAL_DEPTH_TEST)
             .setWriteMaskState(COLOR_WRITE)
             .setOutputState(PARTICLES_TARGET)
-            .createCompositeState(false));
-
-    /** See-through lines (FCS sensor wireframes): no depth test, translucent, 2 px. */
-    public static final RenderType XRAY_LINES = create("mio_icif_xray_lines",
-        DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 16384, false, false,
-        CompositeState.builder()
-            .setShaderState(RENDERTYPE_LINES_SHADER)
-            .setLineState(new LineStateShard(OptionalDouble.of(2.0)))
-            .setLayeringState(VIEW_OFFSET_Z_LAYERING)
-            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-            .setDepthTestState(NO_DEPTH_TEST)
-            .setCullState(NO_CULL)
-            .setWriteMaskState(COLOR_WRITE)
             .createCompositeState(false));
 
     /** See-through translucent quads (sensor box fill, impact ring). */

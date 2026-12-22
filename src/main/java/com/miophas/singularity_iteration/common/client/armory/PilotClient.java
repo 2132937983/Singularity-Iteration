@@ -153,7 +153,7 @@ public final class PilotClient {
         int rgb = share < 0.2F ? HudInk.AMBER : HudInk.BLUE;
         String name = SquadClient.units().stream().filter(u -> u.entityId() == piloted).findFirst().map(SquadClient::label).orElse("W?");
         Component line = Component.translatable("gui.mio_icif.pilot.hud", name, (int) dist, (int) max, KEY.getTranslatedKeyMessage());
-        float size = 6, tall = ink.height(size), wide = ink.width(line, size), y = f.view.h() * 0.75F;
+        float size = 6, tall = ink.height(size), wide = ink.width(line, size), y = f.view.h() * 0.69F;   // the words over the hotbar stay free
         ink.corners(8, 8, f.view.w() - 16, f.view.h() - 16, 26, 1.4F, rgb, 0.7F);
         ink.text(line, f.cx, y, size, 0.5F, rgb, 0.95F);
         // the link: the farther the weaker the wave

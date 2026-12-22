@@ -11,6 +11,7 @@ in vec2 vPlace;
 flat in int vKind;
 
 uniform float PixelScale;   // pixels of one unit of the visor
+uniform float Grain;        // how often a second its grains change when it is lost
 uniform float Clarity;      // coherence of the wearer's core: 1 sharp, 0 lost
 uniform vec4 Front;         // the visor comes on: middle xy, radius and width of the front in pixels; radius < 0: all is there
 uniform vec4 Tint;          // rgb of a copy, a: its strength
@@ -143,7 +144,7 @@ void main() {
     }
     if (Clarity < 0.6) {   // the phase is lost: the picture falls into grains
         float lost = (0.6 - Clarity) / 0.6;
-        o *= mix(1.0, step(lost * 0.72, hash1(vec3(floor(vPlace / (1.1 * PixelScale)), floor(Time * 18.0)))), 0.85);
+        o *= mix(1.0, step(lost * 0.72, hash1(vec3(floor(vPlace / (1.1 * PixelScale)), floor(Time * Grain)))), 0.85);
     }
     if (Front.z >= 0.0) {
         float r = length(vPlace - Front.xy);

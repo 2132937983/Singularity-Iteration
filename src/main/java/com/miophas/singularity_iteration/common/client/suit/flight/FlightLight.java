@@ -15,6 +15,7 @@ import com.miophas.singularity_iteration.common.suit.ManeuverRules;
 import com.miophas.singularity_iteration.common.suit.SuitPackets;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -52,6 +53,18 @@ public final class FlightLight {
         Vec3 v = Vec3.ZERO, wasV = Vec3.ZERO;
         double slipAt = -99, breachAt = -99, seen;
         boolean graviton, over, slipping;
+        /** Where it was seen last, and for how many ticks it has jumped. */
+        @Nullable Vec3 at;
+        int jumps;
+
+        /** True when it got here in one jump and not in flight. */
+        boolean jumped(Vec3 now) {
+            boolean jump = at != null && jumps < JUMP_TICKS && isJump(now.distanceTo(at), v.length());
+            jumps = jump ? jumps + 1 : 0;
+            at = now;
+            if (jump) wake.tear();
+            return jump;
+        }
 
         void step() {
             wasPresent = present;
@@ -73,6 +86,12 @@ public final class FlightLight {
         ClientState.onLevelEnd(MOMENTS::clear);
     }
 
+    /** A client spreads a jump over three ticks; what lasts longer is flight after all. */
+    static final int JUMP_TICKS = 4;
+
+    /** So far in one tick, at that speed before (blocks a tick), is a teleport, a pearl, a blink. */
+    static boolean isJump(double step, double speed) { return step > Math.min(16, 2.5 + 2.2 * speed); }
+
     // ------------------------------------------------------------------ once a tick
 
     /** After the move of a player that flies or has just stopped. */
@@ -82,7 +101,12 @@ public final class FlightLight {
             if (!flying) return;
             TRACES.put(p.getId(), t = new Trace());
         }
+        if (!flying && t.present < 0.01F && t.wake.isDark(FieldPipeline.now(), FlightField.SCAR_SECONDS)) {
+            TRACES.remove(p.getId());
+            return;
+        }
         t.step();
+        t.jumped(Flyers.centre(p));
         boolean slipping = flying && Flyers.slipBlendOf(p) > 0.05F;
         float speed = (float) s.speed;
         t.graviton = FrameCores.core(p.getItemBySlot(EquipmentSlot.CHEST)) == FrameCore.GRAVITON;
@@ -195,7 +219,7 @@ public final class FlightLight {
         for (var entry : TRACES.int2ObjectEntrySet()) {
             Trace t = entry.getValue();
             Entity e = mc.level.getEntity(entry.getIntKey());
-            fill(t, e, partial, now, mc);
+            fill(t, e, e == null ? partial : partial(e), now, mc);
             FlightField.show(f, t.look, now);
             if (t.look.own && !t.look.ownEyes && t.look.present > 0.02F)
                 f.post.body((float) (t.look.x - f.eyeX), (float) (t.look.y - f.eyeY), (float) (t.look.z - f.eyeZ), 1.7F);
@@ -301,6 +325,8 @@ public final class FlightLight {
             }
             case ManeuverRules.CUE_GRAVITON_SLAM -> FlightField.slam(MOMENTS, now, at.x, at.y + 0.05, at.z, 8, own);
             case ManeuverRules.CUE_DECOHERENCE_COLLAPSE -> {
+                Player me = Minecraft.getInstance().player;
+                if (me != null && me.distanceToSqr(at) <= QuantumPackets.DECOHERE_RANGE * QuantumPackets.DECOHERE_RANGE) return;   // so near it is told by itself
                 Entity e = Minecraft.getInstance().level.getEntity(cue.entityId());
                 ActionField.decohere(MOMENTS, now, () -> e == null || e.isRemoved() ? new double[]{at.x, at.y - 0.9, at.z}
                     : place(e), 1.8F, own);
@@ -311,25 +337,39 @@ public final class FlightLight {
 
     /** The soles of an entity in this frame. */
     public static double[] place(Entity e) {
-        Vec3 p = e.getPosition(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        Vec3 p = e.getPosition(partial(e));
         return new double[]{p.x, p.y, p.z};
+    }
+
+    /** How far into its tick an entity is drawn: players move on while the world stands still ({@code /tick freeze}). */
+    static float partial(Entity e) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.getTimer().getGameTimeDeltaPartialTick(mc.level != null && !mc.level.tickRateManager().isEntityFrozen(e));
     }
 
     // ------------------------------------------------------------------ Wingmen
 
-    /** One Wingman in a tick: the same waves as its owner's, a size smaller. @param right the line between its hands */
-    public static void wingman(Entity w, boolean flying, float hover, float brake, Vec3 right, float glow) {
+    /**
+     * One Wingman in a tick: the same waves as its owner's, a size smaller.
+     * @param off its light fails for this moment (low power); it flies all the same
+     * @param right the line between its hands
+     */
+    public static void wingman(Entity w, boolean flying, boolean off, float hover, float brake, Vec3 right, float glow) {
         Trace t = TRACES.get(w.getId());
         if (t == null) {
             if (!flying) return;
             TRACES.put(w.getId(), t = new Trace());
         }
+        if (!flying && t.present < 0.01F && t.wake.isDark(FieldPipeline.now(), FlightField.SCAR_SECONDS)) {
+            TRACES.remove(w.getId());
+            return;
+        }
         t.step();
         Vec3 moved = w.position().subtract(w.xo, w.yo, w.zo);
-        t.v = t.v.lerp(moved, 0.45);
+        if (!t.jumped(w.position())) t.v = t.v.lerp(moved, 0.45);
         float speed = (float) t.v.length();
-        t.present += ((flying ? 0.75F * glow : 0) - t.present) * 0.35F;
-        t.hover += (hover - t.hover) * 0.35F;
+        t.present += ((flying && !off ? 0.75F * glow : 0) - t.present) * 0.35F;
+        t.hover += ((off ? 0 : hover) - t.hover) * 0.35F;
         boolean over = flying && ManeuverRules.breached(t.over, speed);
         if (over && !t.over) {
             Vec3 at = w.position().add(0, w.getBbHeight() * 0.5, 0), d = direction(t.v, w);

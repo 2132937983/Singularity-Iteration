@@ -81,6 +81,8 @@ public final class NanoClient {
     static Vec3 dashDir = Vec3.ZERO;
     static float dashDistance;
     /** HUD feedback: per burst key, the tick of the last use and of the last refusal and its reason. */
+    /** Beside the reasons of the server: the finisher of the squad is not charged. */
+    static final int DENY_CHARGING = 100;
     static final int[] usedAt = {-100, -100}, deniedAt = {-100, -100}, deniedReason = {0, 0};
     static int lastSlot;
     static int overheatAt = -100;
@@ -407,6 +409,11 @@ public final class NanoClient {
         }
         // 0.1.11.311 (P8): a key set to the squad finisher releases it (the command link is checked on the server)
         if (s != null && NanoSuit.SQUAD_FINISHER.equals(slot == 0 ? s.primaryChoice() : s.secondaryChoice())) {
+            var finisher = SquadClient.finisher();   // the server decides; the slot answers at once
+            if (!SquadClient.commander()) deny(NanoBursts.DENY_NONE);
+            else if (finisher.cooldown() > 0) deny(NanoBursts.DENY_COOLDOWN);
+            else if (finisher.charge() < 100) deny(DENY_CHARGING);
+            else usedAt[slot] = ticks;
             SquadClient.send(WingmanCommands.A_FINISHER,
                 WingmanCommandPackets.ALL, (byte) 0, null, -1);
             return;

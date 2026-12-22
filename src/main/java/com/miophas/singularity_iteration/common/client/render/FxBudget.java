@@ -20,13 +20,15 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 public final class FxBudget {
     private FxBudget() {}
 
-    private static final FxLodRules.Budget BUDGET = new FxLodRules.Budget(FxLodRules.DEFAULT_BUDGET);
+    private static final FxLodRules.Budget BUDGET = new FxLodRules.Budget(FxLodRules.DEFAULT_BUDGET), RESTING = new FxLodRules.Budget(FxLodRules.DEFAULT_BUDGET);
 
     @SubscribeEvent
     static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         BUDGET.limit(FcsClientConfig.fxBudget());
         BUDGET.frame();
+        RESTING.limit(FcsClientConfig.fxBudget());
+        RESTING.frame();
     }
 
     private static Vec3 camera() {
@@ -50,6 +52,12 @@ public final class FxBudget {
     /** Asks for a whole-body pass of {@code e} this frame. */
     public static boolean allow(Entity e) {
         return allow(e.getId(), e.position());
+    }
+
+    /** The same for what is always there, such as the pattern of a suit at rest: it takes no place from what happens. */
+    public static boolean allowResting(Entity e) {
+        RESTING.request(e.getId(), distSq(e.position()));
+        return RESTING.allowed(e.getId());
     }
 
     /** Asks for a whole-body pass of the effect {@code id} at {@code at} (block entities use a negative id). */

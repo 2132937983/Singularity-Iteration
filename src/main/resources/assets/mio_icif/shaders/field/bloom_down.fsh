@@ -6,7 +6,11 @@ uniform vec2 Texel;
 uniform float First;   // 1: from the full light
 out vec4 fragColor;
 
-vec3 tap(vec2 o) { return texture(Source, vUv + o * Texel).rgb; }
+// A pixel that is no number would grow to a hole as wide as the glow: it counts as dark.
+vec3 tap(vec2 o) {
+    vec3 c = texture(Source, vUv + o * Texel).rgb;
+    return isnan(c.r + c.g + c.b) ? vec3(0.0) : clamp(c, 0.0, 64.0);
+}
 vec3 tame(vec3 c) { return First > 0.5 ? c / (1.0 + max(c.r, max(c.g, c.b)) * 0.35) : c; }
 
 void main() {

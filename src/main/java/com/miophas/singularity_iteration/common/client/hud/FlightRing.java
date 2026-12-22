@@ -49,25 +49,31 @@ public final class FlightRing {
         public float[] way_ = {};
     }
 
+    /** Its radius at rest on a normal screen. */
+    public static final float LARGEST = 98;
+
+    /** The radius at rest: on a small screen, or with a large visor, it leaves room for what goes round it. */
+    public static float base(HudView v) { return Math.min(LARGEST, Math.min(v.h() * 0.275F, v.w() * 0.22F)); }
+
     /** The radius of the ring in units. */
     public static float radius(HudView v, State s) {
-        float r = Math.min(98, Math.min(v.h() * 0.275F, v.w() * 0.22F)), hit = s.sinceBreach < 0.7F ? (float) Math.sin(s.sinceBreach * 18) * (float) Math.exp(-s.sinceBreach * 6) : 0;
+        float r = base(v), hit = s.sinceBreach < 0.7F ? (float) Math.sin(s.sinceBreach * 18) * (float) Math.exp(-s.sinceBreach * 6) : 0;
         return r * (1 - 0.09F * Math.min(1, s.phase) - 0.04F * s.slip + 0.10F * hit);
     }
 
     public static void draw(HudInk ink, State s, float cx, float cy, float dim, boolean calm) {
-        HudView v = ink.view;
-        if (s.inside) world(ink, s, v, cx, cy);
+        float r = radius(ink.view, s);
+        // at rest only its four joints are left: the mode is still on
+        if (dim < 0.98F) for (int k = 0; k < 4; k++) ink.arc(cx, cy, r, PI / 4 + k * PI / 2 - 0.05F, PI / 4 + k * PI / 2 + 0.05F, 1.2F, HudInk.REST, 0.42F * (1 - dim));
         ink.push();
         ink.fade(dim);
-        float r = radius(v, s);
-        int tone = tone(s.gain);
+        int tone = tone(ink, s.gain);
         speed(ink, s, cx, cy, r, tone);
         height(ink, s, cx, cy, r, calm);
         heading(ink, s, cx, cy, r, tone);
         energy(ink, s, cx, cy, r, calm);
         if (s.core == WELL) well(ink, s, cx, cy, r, tone);
-        else if (s.core == THRUST) thrust(ink, s, cx, cy, r);
+        else if (s.core == THRUST) thrust(ink, s, cx, cy, r, calm);
         if (s.slip > 0.02F) {   // in the slipstream the light runs round the whole ring
             for (int k = 0; k < 4; k++) {
                 float a = k * PI / 2 + PI / 4;
@@ -84,7 +90,7 @@ public final class FlightRing {
     }
 
     /** Cold white at rest, bluer the harder it gains, redder the harder it brakes. */
-    static int tone(float gain) { return gain >= 0 ? mix(HudInk.REST, HudInk.BLUE, Math.min(1, gain)) : mix(HudInk.REST, HudInk.RED, Math.min(1, -gain)); }
+    private static int tone(HudInk ink, float gain) { return ink.blend(HudInk.REST, gain >= 0 ? HudInk.BLUE : HudInk.RED, Math.min(1, Math.abs(gain))); }
 
     public static int mix(int a, int b, float k) {
         int r = Math.round((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * k), g = Math.round((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * k);
@@ -138,7 +144,7 @@ public final class FlightRing {
         float a = from + (to - from) * at, sin = (float) Math.sin(a), cos = (float) -Math.cos(a), beat = s.terrain == 2 && !calm ? 0.6F + 0.4F * (float) Math.sin(ink.time * 18) : 1;
         ink.line(cx + sin * (r - 7), cy + cos * (r - 7), cx + sin * (r - 2), cy + cos * (r - 2), 1.8F, rgb, beat);
         float tail = Math.max(-0.42F, Math.min(0.42F, s.climb * 0.011F));
-        if (Math.abs(tail) > 0.02F) ink.arc(cx, cy, r - 6.5F, a - tail, a, 0.9F, s.climb < -15 ? HudInk.RED : tone(-0.4F * Math.signum(tail)), 0.8F);
+        if (Math.abs(tail) > 0.02F) ink.arc(cx, cy, r - 6.5F, a - tail, a, 0.9F, s.climb < -15 ? HudInk.RED : tone(ink, -0.4F * Math.signum(tail)), 0.8F);
         float x = cx + r + 10;
         ink.digits(Integer.toString(Math.round(s.height)), x, cy - 8, 14, 0, HudInk.REST, 0.98F);
         float size = 5, tall = ink.height(size), y = cy + 9 + tall * 0.5F - 3;
@@ -184,11 +190,11 @@ public final class FlightRing {
     }
 
     /** The propulsion core: thrust as teeth, lit one after the other. */
-    private static void thrust(HudInk ink, State s, float cx, float cy, float r) {
+    private static void thrust(HudInk ink, State s, float cx, float cy, float r, boolean calm) {
         for (int side = -1; side <= 1; side += 2) for (int k = 0; k < 7; k++) {
             float a = PI + side * (0.60F + 0.055F * k), on = Math.max(0, Math.min(1, s.throttle * 7 - k)), sin = (float) Math.sin(a), cos = (float) -Math.cos(a), l = 4 + 1.1F * k;
-            float flow = on > 0 ? 0.75F + 0.25F * (float) Math.sin(ink.time * 24 - k * 1.3F) : 1;
-            ink.line(cx + sin * (r + 1), cy + cos * (r + 1), cx + sin * (r + 1 + l), cy + cos * (r + 1 + l), 1.5F, on > 0 ? mix(HudInk.REST, HudInk.AMBER, 0.65F) : HudInk.DIM, on > 0 ? on * flow : 0.3F);
+            float flow = on > 0 && !calm ? 0.75F + 0.25F * (float) Math.sin(ink.time * 24 - k * 1.3F) : 1;
+            ink.line(cx + sin * (r + 1), cy + cos * (r + 1), cx + sin * (r + 1 + l), cy + cos * (r + 1 + l), 1.5F, on > 0 ? ink.blend(HudInk.REST, HudInk.AMBER, 0.65F) : HudInk.DIM, on > 0 ? on * flow : 0.3F);
         }
     }
 
@@ -215,8 +221,10 @@ public final class FlightRing {
         if (s.terrainWord != null) ink.text(s.terrainWord, cx, cy + 52, 6, 0.5F, rgb, beat);
     }
 
-    /** What lies on the world: the horizon, where the flight goes, the way of the autopilot. */
-    private static void world(HudInk ink, State s, HudView v, float cx, float cy) {
+    /** What lies on the world: the horizon, where the flight goes, the way of the autopilot. It does not swing with the visor. */
+    public static void world(HudInk ink, State s, float cx, float cy) {
+        if (!s.inside) return;
+        HudView v = ink.view;
         float k = v.guiScale() / v.unit();
         if (!Float.isNaN(s.horizonX0)) {
             float x0 = s.horizonX0 * k, y0 = s.horizonY0 * k, x1 = s.horizonX1 * k, y1 = s.horizonY1 * k, dx = x1 - x0, dy = y1 - y0, l = (float) Math.sqrt(dx * dx + dy * dy);
@@ -248,7 +256,7 @@ public final class FlightRing {
         ink.line(cx + 7, cy, cx + 13, cy, 1.1F, HudInk.REST, 0.85F);
         if (Float.isNaN(s.pathX)) return;
         float x = Math.max(24, Math.min(v.w() - 24, s.pathX * k)), y = Math.max(24, Math.min(v.h() - 24, s.pathY * k)), dx = x - cx, dy = y - cy, far = (float) Math.sqrt(dx * dx + dy * dy);
-        int tone = tone(s.gain);
+        int tone = tone(ink, s.gain);
         // how far the flight slides off the nose
         if (far > 22) ink.line(cx + dx / far * 9, cy + dy / far * 9, x - dx / far * 7, y - dy / far * 7, 0.7F, tone, 0.45F, 3, 0.5F, 0);
         ink.circle(x, y, 4.6F, 1.2F, tone, 0.95F);

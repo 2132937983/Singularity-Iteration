@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 /**
  * 0.1.10.31 (S-9, optional): the visor glass of a worn nano or quantum helmet, in first person, under the whole HUD
  * (the HUD is projected on the glass). Client option {@code visor_glass}, off by default; also on the Look page of the
- * equipment console. Rules: {@link VisorGlassRules}; textures made by {@code tools/thrust_textures_1131.py}.
+ * equipment console. Rules: {@link VisorGlassRules}.
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 public final class VisorGlass {

@@ -43,6 +43,7 @@ public final class SensorHud {
         if (esp || predict) {
             ink.push();
             ink.fade(Visor.FOCUS.marks);
+            if (predict) ahead(ink, f);
             creatures(ink, f, esp, predict);
             ink.pop();
         }
@@ -134,6 +135,39 @@ public final class SensorHud {
         return true;
     }
 
+    /**
+     * The way each creature will take in the next second, a thread that thins out to an open ring where it ends; and the line along
+     * which one aims.
+     */
+    private static void ahead(HudInk ink, Visor.Frame f) {
+        ink.push();
+        ink.gui();
+        for (SensorTracker.Track t : SensorTracker.tracks()) {
+            int rgb = t.intentHot() ? HudInk.RED : t.linked() ? HudInk.BLUE : color(t.kind());
+            List<Vec3> path = t.path();
+            int n = path.size();
+            float[] last = null;
+            for (int i = 0; i < n; i++) {
+                float[] p = FcsProjection.project(path.get(i).add(0, 0.1, 0));
+                if (p != null && last != null) ink.hair(last[0], last[1], p[0], p[1], 1.2F, rgb, 0.9F - 0.55F * i / n);
+                last = p;
+            }
+            if (n > 0) circle(ink, path.get(n - 1).add(0, 0.1, 0), X, Z, 0.28, 0, HudInk.TAU, 1.1F, rgb, 0.8F);
+            if (!"AIM".equals(t.intent()) && !"BEAM".equals(t.intent()) && !"FIRE".equals(t.intent())) continue;
+            Vec3 eye = t.entity().getEyePosition(f.partial), way = t.entity().getViewVector(f.partial);
+            last = null;
+            for (int i = 0; i <= AIM_REACH * 2; i++) {   // in short pieces: it may well end behind the wearer
+                float[] p = FcsProjection.project(eye.add(way.scale(i * 0.5)));
+                if (p != null && last != null) ink.hair(last[0], last[1], p[0], p[1], 1.2F, HudInk.RED, 0.8F - 0.5F * i / (AIM_REACH * 2));
+                last = p;
+            }
+        }
+        ink.pop();
+    }
+
+    /** Blocks of the line along which a creature aims. */
+    private static final int AIM_REACH = 16;
+
     /** A creature by its form. */
     static void kind(HudInk ink, SensorTracker.Kind kind, float x, float y, float r, int rgb, float a) {
         switch (kind) {
@@ -185,11 +219,10 @@ public final class SensorHud {
             Vec3 p = a.projectile().getPosition(f.partial);
             boolean hit = a.warning().hit();
             if (hit && first == null) first = a;   // they come sorted, the soonest first
-            ring.add(hit ? Bearings.Kind.HIT : Bearings.Kind.SHOT, FcsProjection.bearing(p.x, p.y, p.z), 1 - a.seconds() / 1.6F, a.seconds());
+            ring.add(hit ? Bearings.Kind.HIT : Bearings.Kind.SHOT, f.azimuth(p), 1 - a.seconds() / 1.6F, a.seconds());
         }
         if (first != null) {
-            Vec3 eye = f.player.getEyePosition(f.partial);
-            ring.evade = FcsProjection.bearing(eye.x + first.warning().evadeX() * 3, eye.y, eye.z + first.warning().evadeZ() * 3);
+            ring.evade = Bearings.azimuth(first.warning().evadeX(), first.warning().evadeZ(), f.yaw);
             ring.evadeWord = Component.translatable("hud.mio_icif.sight.evade");
         }
         for (var en : SuitSensorData.threats().int2ByteEntrySet()) {
@@ -199,7 +232,7 @@ public final class SensorHud {
             boolean hunts = en.getByteValue() == 2;
             if (!hunts && inView(f, p)) continue;
             float near = 1 - Mth.clamp((e.distanceTo(f.player) - 3) / 24, 0, 1);
-            ring.add(hunts ? Bearings.Kind.HUNTER : Bearings.Kind.WATCH, FcsProjection.bearing(p.x, p.y, p.z), near, -1);
+            ring.add(hunts ? Bearings.Kind.HUNTER : Bearings.Kind.WATCH, f.azimuth(p), near, -1);
         }
     }
 
@@ -242,8 +275,7 @@ public final class SensorHud {
                 ink.pop();
             }
             if (d < b.radius() * 2.5) {
-                Vec3 mid = at.add(0, b.entity().getBbHeight() * 0.5, 0);
-                ring.add(Bearings.Kind.BLAST, FcsProjection.bearing(mid.x, mid.y, mid.z), b.burnt(), b.timed() ? b.seconds() : -1, rgb, null);
+                ring.add(Bearings.Kind.BLAST, f.azimuth(at), b.burnt(), b.timed() ? b.seconds() : -1, rgb, null);
             }
         }
         if (inside) ink.rim(HudInk.RIM_DARK, 0, 0, HudInk.PI, 0.45F, 1, ink.time, 0.7F, 0x6A1008, f.calm ? 0.5F : 0.55F + 0.2F * Mth.sin(ink.time * 12));
@@ -255,8 +287,7 @@ public final class SensorHud {
         Vec3 me = f.player.getPosition(f.partial), away = new Vec3(me.x - at.x, 0, me.z - at.z);
         if (away.lengthSqr() < 1.0E-4) away = f.player.getViewVector(f.partial).multiply(-1, 0, -1);
         double run = Math.max(0, b.radius() - Math.hypot(me.x - at.x, me.z - at.z)) + 1;
-        Vec3 safe = me.add(away.normalize().scale(run + 2)).add(0, 1, 0);
-        ring.evade = FcsProjection.bearing(safe.x, safe.y, safe.z);
+        ring.evade = Bearings.azimuth(away.x, away.z, f.yaw);
         ring.evadeWord = Component.translatable("hud.mio_icif.sight.run", String.format(Locale.ROOT, "%.0f", Math.ceil(run)));
     }
 

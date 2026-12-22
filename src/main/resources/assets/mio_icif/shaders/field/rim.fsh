@@ -52,7 +52,7 @@ void main() {
 
     // where on the rim it came in
     vec2 dir = vec2(sin(vP1.x), -cos(vP1.x));
-    float reach = pow(pow(abs(dir.x) / aspect, 3.4) + pow(abs(dir.y), 3.4), -1.0 / 3.4);
+    float reach = pow(max(pow(abs(dir.x) / aspect, 3.4) + pow(abs(dir.y), 3.4), 1e-6), -1.0 / 3.4);
     vec2 from = dir * reach;
     bool round_ = vP1.y >= 3.1;
     float light, cell = 1.0;

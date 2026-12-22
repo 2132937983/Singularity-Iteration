@@ -37,6 +37,10 @@ float sceneDistance(vec2 uv, vec3 origin, vec3 dir) {
 float sat(float x) { return clamp(x, 0.0, 1.0); }
 float sq(float x) { return x * x; }
 
+// How far a face is turned away, to a power. Rounding makes a face seen straight on a little more than 1, and the power of a
+// negative number is no number: one such pixel would spread through the whole glow.
+float turned(float facing, float power) { return pow(max(1.0 - facing, 0.0), power); }
+
 float hash1(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yzx + 33.33);

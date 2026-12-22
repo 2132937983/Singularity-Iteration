@@ -89,6 +89,9 @@ public final class HudInk {
 
     private int toned(int rgb) { return rgb == REST ? rest : rgb == DIM ? dim : rgb == BLUE ? blue : rgb; }
 
+    /** Between two colours of the language, in the tone the wearer has chosen. */
+    public int blend(int a, int b, float k) { return FlightRing.mix(toned(a), toned(b), k); }
+
     public int layers() { return used; }
     public Layer layer(int i) { return layers.get(i); }
 

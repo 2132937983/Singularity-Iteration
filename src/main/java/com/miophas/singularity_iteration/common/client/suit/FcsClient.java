@@ -4,10 +4,7 @@ package com.miophas.singularity_iteration.common.client.suit;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitPackets;
@@ -16,13 +13,10 @@ import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -378,7 +372,6 @@ public final class FcsClient {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             FcsProjection.capture(new Matrix4f(event.getProjectionMatrix()), new Matrix4f(event.getModelViewMatrix()),
                 event.getCamera().getPosition());
-            if (FcsClientConfig.hudEnabled() && !FcsState.activeSet().isEmpty()) renderSensors(event, mc);
         }
     }
 
@@ -391,78 +384,5 @@ public final class FcsClient {
         BladeFxRenderer.render(event);   // collab SlashBlade 3D FX
         CommandFx.render(event);         // 0.1.10.2 orders, markers, recall
         HoloTable.render(event);         // 0.1.10.2 3D holo table
-    }
-
-
-    private static void renderSensors(RenderLevelStageEvent event, Minecraft mc) {
-        Vec3 cam = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        float time = (mc.level.getGameTime() % 40 + partial) / 40F;
-        float pulse = 0.8F + 0.2F * (float) Math.sin(time * Math.PI * 2);
-
-        pose.pushPose();
-        pose.translate(-cam.x, -cam.y, -cam.z);
-        VertexConsumer lines = buffers.getBuffer(SiRenderTypes.XRAY_LINES);
-        int primary = FcsClientConfig.primary();
-
-        if (FcsState.active(SuitModuleType.BEHAVIOR_PREDICTOR)) {
-            for (SensorTracker.Track t : SensorTracker.tracks()) {
-                // 0.1.10.23 (P2): a path from the server's path nodes (data link) takes the predictor colour
-                int c = t.intentHot() ? FcsDraw.RED : t.linked() ? SuitModuleType.BEHAVIOR_PREDICTOR.color() : SensorTracker.color(t.kind());
-                List<Vec3> path = t.path();
-                for (int i = 1; i < path.size(); i++) {
-                    float a = 0.95F - 0.6F * i / path.size();
-                    seg(pose, lines, path.get(i - 1).add(0, 0.1, 0), path.get(i).add(0, 0.1, 0), c, a);
-                }
-                if (!path.isEmpty()) cross(pose, lines, path.get(path.size() - 1).add(0, 0.1, 0), 0.25, c, 0.9F);
-                if ("AIM".equals(t.intent()) || "BEAM".equals(t.intent()) || "FIRE".equals(t.intent())) {
-                    Vec3 eye = t.entity().getEyePosition(partial);
-                    Vec3 end = eye.add(t.entity().getViewVector(partial).scale(16));
-                    seg(pose, lines, eye, end, FcsDraw.RED, 0.75F);
-                }
-            }
-        }
-
-        if (FcsState.active(SuitModuleType.GRID_TELEMETRY) && telemetryPos != null) {
-            float r = ((primary >> 16) & 255) / 255F, g = ((primary >> 8) & 255) / 255F, b = (primary & 255) / 255F;
-            LevelRenderer.renderLineBox(pose, lines, new AABB(telemetryPos).inflate(0.01), r, g, b, 0.9F);
-        }
-        buffers.endBatch(SiRenderTypes.XRAY_LINES);
-        pose.popPose();
-    }
-
-    // ------------------------------------------------------------------ line primitives
-
-    static void seg(PoseStack pose, VertexConsumer vc, Vec3 a, Vec3 b, int rgb, float alpha) {
-        Vec3 n = b.subtract(a);
-        double len = n.length();
-        if (len < 1.0E-4) return;
-        n = n.scale(1 / len);
-        var last = pose.last();
-        float r = ((rgb >> 16) & 255) / 255F, g = ((rgb >> 8) & 255) / 255F, bl = (rgb & 255) / 255F;
-        vc.addVertex(last, (float) a.x, (float) a.y, (float) a.z).setColor(r, g, bl, alpha).setNormal(last, (float) n.x, (float) n.y, (float) n.z);
-        vc.addVertex(last, (float) b.x, (float) b.y, (float) b.z).setColor(r, g, bl, alpha).setNormal(last, (float) n.x, (float) n.y, (float) n.z);
-    }
-
-    static void cross(PoseStack pose, VertexConsumer vc, Vec3 c, double s, int rgb, float alpha) {
-        seg(pose, vc, c.add(-s, 0, 0), c.add(s, 0, 0), rgb, alpha);
-        seg(pose, vc, c.add(0, -s, 0), c.add(0, s, 0), rgb, alpha);
-        seg(pose, vc, c.add(0, 0, -s), c.add(0, 0, s), rgb, alpha);
-    }
-
-    /** Circle of radius r around c in the plane with normal n. */
-    static void ring(PoseStack pose, VertexConsumer vc, Vec3 c, Vec3 n, double r, int rgb, float alpha) {
-        Vec3 t = Math.abs(n.y) < 0.9 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
-        Vec3 b = n.cross(t).normalize();
-        int steps = Math.max(16, (int) (r * 12));
-        Vec3 prev = null;
-        for (int i = 0; i <= steps; i++) {
-            double a = i * Math.PI * 2 / steps;
-            Vec3 p = c.add(t.scale(Math.cos(a) * r)).add(b.scale(Math.sin(a) * r));
-            if (prev != null) seg(pose, vc, prev, p, rgb, alpha);
-            prev = p;
-        }
     }
 }

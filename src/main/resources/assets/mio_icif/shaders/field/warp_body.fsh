@@ -12,6 +12,7 @@ uniform mat4 ViewProj;
 out vec4 fragColor;
 
 void main() {
+    vec3 turn = cross(dFdx(vPlace), dFdy(vPlace));   // before any pixel is left out
     vec2 uv = screenUv();
     vec3 o, d;
     pixelRay(uv, o, d);
@@ -23,7 +24,7 @@ void main() {
     vec2 bend;
     float parts = 0.55;
     if (vKind.x == 1.0) {
-        vec3 cell = hexCell(facePlane(vPlace, cross(dFdx(vPlace), dFdy(vPlace))) * 5.5);
+        vec3 cell = hexCell(facePlane(vPlace, turn) * 5.5);
         float a = TAU * hash1(vec3(cell.xy, 7.0 + floor(vP2.y * 1.5 + 5.0 * hash1(vec3(cell.xy, 2.0)))));
         bend = vec2(cos(a), sin(a)) * 1.1;
         parts = 0.12;

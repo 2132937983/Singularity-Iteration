@@ -18,6 +18,8 @@ public final class HudFocus {
 
     /** 0..1: gauges and actions of the suit, the flight ring, squad, sensor cards, marks on creatures. */
     public float suit = 1, flight, squad = 1, cards = 1, marks = 1;
+    /** 0..1: what stands on the left may show; a large panel over it takes its place for a while. */
+    public float aside = 1;
     private float quietFor = 100;
 
     /**
@@ -36,6 +38,8 @@ public final class HudFocus {
         cards = to(cards, detail ? 1 : (quiet ? 0.6F : 1) * back, seconds, 5);
         marks = to(marks, danger ? 0.8F : 1, seconds, 5);
     }
+
+    public void cover(float seconds, boolean covered) { aside = to(aside, covered ? 0 : 1, seconds, covered ? 14 : 5); }
 
     private static float to(float v, float aim, float seconds, float speed) {
         float next = aim + (v - aim) * (float) Math.exp(-Math.min(1, seconds) * speed);

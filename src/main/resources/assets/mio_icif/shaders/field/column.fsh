@@ -45,5 +45,5 @@ void main() {
         dark += (rim * 0.45 + inner * 0.25 + (pull > 0.5 ? 0.35 * (1.0 - smoothstep(0.6, 1.1, r)) : 0.0)) * ends * seen;
     }
     if (light.r + light.g + light.b + dark < 0.002) discard;
-    fragColor = vec4(light * vColor.rgb, min(dark, 0.75)) * vColor.a;
+    fragColor = vec4(light * vColor.rgb * vColor.a, min(min(dark, 0.75) * vColor.a, 1.0));
 }

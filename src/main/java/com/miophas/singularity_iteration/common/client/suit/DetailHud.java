@@ -24,6 +24,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 public final class DetailHud {
     private DetailHud() {}
 
+    /** Units: where the compass ends below, and the panel of the suit on the right. */
+    public static final float COMPASS_END = 47, SUIT_END = 192;
+
     public static void draw(HudInk ink, Visor.Frame f) {
         boolean map = SensorHud.on(SuitModuleType.HOLOMAP);
         if (f.detail) {

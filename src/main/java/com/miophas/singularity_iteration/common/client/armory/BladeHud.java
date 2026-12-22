@@ -40,6 +40,6 @@ public final class BladeHud {
     /** Alone, while the visor is off. */
     public static void draw(HudInk ink, Visor.Frame f) {
         Horizon.Gauge g = gauge(f.player);
-        if (g != null) Horizon.draw(ink, new Horizon.Side(List.of(), List.of()), new Horizon.Side(List.of(), List.of(g)), false, false, false);
+        if (g != null) Horizon.draw(ink, new Horizon.Side(List.of(), List.of()), new Horizon.Side(List.of(), List.of(g)), f.besideLeft, f.besideRight, false, f.calm);
     }
 }

@@ -152,8 +152,8 @@ public final class FcsClientConfig {
         VAPOR_EFFECTS = b.comment("Spray and dust that rise where low flight in Special Maneuver Mode passes over water and ground.")
             .define("vapor_effects", true);
         VAPOR_INTENSITY = b.comment("How much spray and dust low flight raises (1.0 = default).").defineInRange("vapor_intensity", 1.0, 0.25, 1.5);
-        MOTION_FX = b.comment("Quantum suit motion in normal mode (0.1.11.129: the jetpack jets and sole burst are archived): the take-off ring",
-                "of a boost jump, the shock ring of a hard landing, the air streaks of the sprint (also seen on other players).")
+        MOTION_FX = b.comment("Suit motion in normal mode, also seen on other players: the standing waves under the thrusters of a jetpack, the wave of a",
+                "boost jump and of a hard landing, the threads of light of the sprint. In first person the streaks at the rim in fast flight.")
             .define("motion_fx", true);
         b.pop();
         b.push("weapons");
@@ -178,8 +178,8 @@ public final class FcsClientConfig {
         CORE_ATTACHMENTS = b.comment("Frame cores show their exterior (solar wings, graviton ring, propulsion boosters) on worn helmets and",
                 "chestplates: players, Wingmen, armour stands and holo displays. Each piece also has its own switch.")
             .define("core_attachments", true);
-        PHOTON_FX = b.comment("Quantum suit photon effects: the geodesic photon barrier of the deflector and the photon afterglow",
-                "(spatial distortion wake and afterimages) of fast Special Maneuver flight.")
+        PHOTON_FX = b.comment("The shield of the suit on the body: the front of light where the deflector throws a shot back, the shield points that",
+                "break and that come back.")
             .define("photon_fx", true);
         SCAN_FX = b.comment("Active scan: a radar ring sweeps out from your feet when an entity sensor unit comes on, when a new hostile comes into range, and when you hold the detail key.").define("scan_fx", true);
         WINGMAN_FX = b.comment("Wingman effects: lock-on scan laser and hologram marker, muzzle flashes, thruster boosts, attitude jets, slash arcs.")
@@ -205,8 +205,8 @@ public final class FcsClientConfig {
             .define("suit_glow", true);
         SUIT_GLOW_STRENGTH = b.comment("Strength of the suit glow. 1.0 = default.")
             .defineInRange("suit_glow_strength", 1.0, 0.25, 1.5);
-        HIT_RIPPLE = b.comment("A hexagonal ring of light runs over a quantum suit from where a hit was absorbed; the full boot when the Armory",
-                "locks the last piece (light from the chest core, the visor from its centre, a ring from the core).")
+        HIT_RIPPLE = b.comment("A blow shows on powered armour: a wave runs over it from where it was hit (squares on basic electric armour, cells on",
+                "nano suits, interference on quantum suits). Also the full boot when the Armory locks the last piece.")
             .define("hit_ripple", true);
         SUIT_GIMMICKS = b.comment("Moving parts of the quantum suit: the back vents slide open and glow in flight, the shoulder plates slide",
                 "back while sprinting, the visor lights from its centre when it comes on.")
@@ -233,8 +233,9 @@ public final class FcsClientConfig {
         VISOR_GLASS = b.comment("Visor glass in first person while a nano or quantum helmet is worn: a faint rim, colour fringes, a reflection",
                 "that slides as you turn, raindrops in the rain and cracks when the helmet is almost empty.")
             .define("visor_glass", false);
-        QUANTUM_FX_INTENSITY = b.comment("Strength of the quantum action effects (blink, phase shift, force field, time dilation, volley). 1.0 = default.")
-            .defineInRange("quantum_fx_intensity", 1.0, 0.25, 1.5);
+        QUANTUM_FX_INTENSITY = b.comment("Strength of the light of the suits: quantum actions, maneuver flight and its wake, the pattern on the armour, thrusters.",
+                "1.0 = default, 0 = none of it.")
+            .defineInRange("quantum_fx_intensity", 1.0, 0.0, 1.5);
         DECOHERENCE_GLITCH = b.comment("The visor loses its phase (two shifted copies, grain) while the quantum core decoheres. Off: only the warning.")
             .define("decoherence_glitch", true);
         SQUAD_HUD = b.comment("Squad panel and the edge markers of off-screen Wingmen while the quantum command link works.").define("squad_hud", true);

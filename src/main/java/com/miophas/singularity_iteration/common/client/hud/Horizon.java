@@ -23,7 +23,7 @@ public final class Horizon {
         /** The number as text ({@link HudGlyphs}) and what it counts. */
         public String number = "";
         public Object name = "";
-        /** Danger: it pulses. */
+        /** Danger: it takes its colour everywhere, and pulses unless the wearer wants none of that. */
         public boolean alarm;
         /** Marks along it, 0..1; the prices of the actions. */
         public float[] marks = {};
@@ -56,13 +56,13 @@ public final class Horizon {
     static final float RADIUS = 2600, SLOT = 11, ROW = 7.5F;
 
     /** @param extraLeft the off hand slot is there; @param extraRight the bar of the attack is there; @param names the names of the actions are shown */
-    public static void draw(HudInk ink, Side left, Side right, boolean extraLeft, boolean extraRight, boolean names) {
+    public static void draw(HudInk ink, Side left, Side right, boolean extraLeft, boolean extraRight, boolean names, boolean calm) {
         HudView v = ink.view;
-        side(ink, left, -1, v.besideHotbar(extraLeft), v.reach(), names);
-        side(ink, right, 1, v.besideHotbar(extraRight), v.reach(), names);
+        side(ink, left, -1, v.besideHotbar(extraLeft), v.reach(), names, calm);
+        side(ink, right, 1, v.besideHotbar(extraRight), v.reach(), names, calm);
     }
 
-    private static void side(HudInk ink, Side side, int s, float inner, float outer, boolean names) {
+    private static void side(HudInk ink, Side side, int s, float inner, float outer, boolean names, boolean calm) {
         HudView v = ink.view;
         float mid = v.w() / 2, foot = v.h() - 14, x = inner + SLOT + 2;
         // too narrow for a gauge beside the hotbar: everything moves up above the hearts
@@ -79,10 +79,10 @@ public final class Horizon {
         if (n == 0 || outer - x < 20) return;
         float from = x, to = Math.min(outer, x + 190);
         boolean words = to - from > 74;
-        float cy = foot - RADIUS, line = foot - 8 - ROW * n - rise(from) - (words ? 9.5F : 0), at = from;
+        float cy = foot - RADIUS, line = foot - 8 - ROW * n - rise(from) - 9.5F, at = from, end = to;
         for (int i = 0; i < n; i++) {
             Gauge g = side.gauges.get(i);
-            float beat = g.alarm ? 0.62F + 0.38F * (float) Math.sin(ink.time * 11) : 1, r = RADIUS - (n - 1 - i) * ROW, thick = i == 0 ? 2.5F : 1.9F;
+            float beat = g.alarm && !calm ? 0.62F + 0.38F * (float) Math.sin(ink.time * 11) : 1, r = RADIUS - (n - 1 - i) * ROW, thick = i == 0 ? 2.5F : 1.9F;
             float a0 = PI - s * (float) Math.asin(from / r), a1 = PI - s * (float) Math.asin(to / r);
             ink.bow(mid, cy, r, a0, a1, thick, g.order, g.full, g.next, g.coherence, g.drift, g.rgb, 0.96F * beat);
             for (float m : g.marks) {
@@ -90,21 +90,25 @@ public final class Horizon {
                 ink.line(mid + sin * (r - thick - 2.2F), cy + cos * (r - thick - 2.2F), mid + sin * (r + thick + 0.6F), cy + cos * (r + thick + 0.6F), 0.8F,
                     g.full >= m == g.limits ? HudInk.RED : g.limits ? HudInk.DIM : HudInk.REST, 0.8F);
             }
-            if (!words) continue;
+            if (!words && i > 0) continue;   // on a narrow screen the first number has to do
             // the numbers stand in one row, the first one largest, each with its word on the far side
             float tall = i == 0 ? 9 : 6.5F, y = line + (9 - tall), wide = ink.digits(g.number, tall), align = s < 0 ? 1 : 0;
-            if (at + wide > to) break;
+            if (at + wide > (words ? end : to + 4)) break;
             ink.digits(g.number, mid + s * at, y, tall, align, i == 0 && !g.alarm ? HudInk.REST : g.rgb, 0.95F * beat);
             at += wide + 4;
             float size = 5.3F, w = ink.width(g.name, size);
-            if (at + w < to) {
+            if (at + w < end) {
                 ink.text(g.name, mid + s * at, line + 9.6F - ink.height(size), size, align, g.alarm ? g.rgb : HudInk.DIM, 0.9F * beat);
                 at += w;
             }
             at += 11;
-            if (g.note != null && at + ink.width(g.note, size) < to + 6) {
-                float e = Math.max(at, to - ink.width(g.note, size));
-                ink.text(g.note, mid + s * e, line + 9.6F - ink.height(size) - rise(e) + rise(from), size, align, g.noteRgb, 0.9F);
+            Object said = g.note;
+            if (said instanceof String long_ && long_.length() > 8 && end - at > 24) said = Roster.fit(ink, long_, size, end + 4 - at);   // a long one is cut, not left out
+            float note = said == null ? 0 : ink.width(said, size);
+            if (note > 0 && at + note < end + 6) {
+                float e = Math.max(at, end - note);
+                end = e - 8;
+                ink.text(said, mid + s * e, line + 9.6F - ink.height(size) - rise(e) + rise(from), size, align, g.noteRgb, 0.9F);
             }
         }
     }

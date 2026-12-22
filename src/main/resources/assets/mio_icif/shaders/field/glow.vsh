@@ -6,10 +6,10 @@ in vec4 Color;
 uniform mat4 ViewProj;
 
 out vec4 vLight;
-out float vDistance;
+out vec3 vRel;     // the place itself: the distance between two far corners is not the mean of theirs
 
 void main() {
     gl_Position = ViewProj * vec4(Position, 1.0);
     vLight = Color;
-    vDistance = max(length(Position), 0.05);
+    vRel = Position;
 }

@@ -37,7 +37,7 @@ void main() {
     if (kind == LENS) {
         power = -soft * b * 0.62;                     // mass: what is behind closes in round it
         off = radial * power * size;
-        dark = vP2.z * smoothstep(0.42, 0.18, b);
+        dark = vP2.z * (1.0 - smoothstep(0.18, 0.42, b));
     } else if (kind == BUBBLE) {
         // space short in front, long behind: the picture is pushed along the axis, the most at the wall
         float wall = smoothstep(0.25, 0.62, b) * sq(1.0 - smoothstep(0.62, 1.0, b));

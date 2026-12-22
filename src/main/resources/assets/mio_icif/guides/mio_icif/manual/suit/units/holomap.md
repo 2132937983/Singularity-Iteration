@@ -26,7 +26,7 @@ Diamonds on stalks show creatures within 24 blocks at their height. A white arro
 - A new hostile on the map gets a red ring around its marker and a light beep (once per creature in 10 s, at most one beep a second).
 - A hostile on the map that dies leaves a white X for a moment.
 - While you hold the detail view, the players near see a small green-cyan wire cube in front of your visor (and so do you in third person).
-- The Mk.II map panel has gold corner marks.
+- The rim of the Mk.II map panel is gold.
 
 ## Power data
 

@@ -18,8 +18,14 @@ import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.HudMotion;
 import com.miophas.singularity_iteration.common.client.hud.HudView;
 import com.miophas.singularity_iteration.common.client.hud.Roster;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /** The visor without a game (0.1.11.444): what it writes for the graphics card, where it stands, and who may speak. */
@@ -73,7 +79,7 @@ class VisorTest {
 
     private static void horizon(HudInk ink) {
         Horizon.draw(ink, new Horizon.Side(List.of(slot(HudInk.WAVE)), List.of(gauge(HudInk.WAVE, 0.8F), gauge(HudInk.CELL, 0))),
-            new Horizon.Side(List.of(slot(HudInk.CELL)), List.of(gauge(HudInk.RELAY, 1))), true, true, true);
+            new Horizon.Side(List.of(slot(HudInk.CELL)), List.of(gauge(HudInk.RELAY, 1))), true, true, true, false);
     }
 
     @Test
@@ -113,7 +119,7 @@ class VisorTest {
     void everyPartWritesWholeTrianglesAtEverySize() {
         for (int[] w : WINDOWS) for (float time : new float[]{0, 0.4F, 3599.9F}) {
             draw(w, time, "icons", ink -> { for (HudIcon icon : HudIcon.values()) icon.draw(ink, 50, 50, 1, HudInk.REST, 1); });
-            draw(w, time, "brow", ink -> Brow.draw(ink, 100, 10, List.of(new Brow.Line(Brow.DANGER, "shot", "left", 0, 0), new Brow.Line(Brow.NOTE, "note", null, 0.1F, 2)),
+            draw(w, time, "brow", ink -> Brow.draw(ink, 100, 10, 40, List.of(new Brow.Line(Brow.DANGER, "shot", "left", 0, 0), new Brow.Line(Brow.NOTE, "note", null, 0.1F, 2)),
                 List.of(new Brow.Clock(HudIcon.PHASE, HudInk.WAVE, HudInk.BLUE, 0, 0, 0), new Brow.Clock(HudIcon.MESH, HudInk.CELL, HudInk.REST, 1, -1, 3)), HudInk.WAVE, false));
             for (int core = 0; core < 3; core++) {
                 FlightRing.State s = new FlightRing.State();
@@ -124,6 +130,11 @@ class VisorTest {
                 s.load = 7;
                 s.ground = 0;
                 draw(w, time, "flight ring " + core, ink -> FlightRing.draw(ink, s, 200, 100, 1, false));
+                draw(w, time, "flight ring at rest " + core, ink -> FlightRing.draw(ink, s, 200, 100, 0, true));
+                s.inside = true;
+                s.pathX = s.horizonX0 = 10;
+                s.way_ = new float[]{5, 5, Float.NaN, 0, 9, 9, 20, 3};
+                draw(w, time, "flight marks " + core, ink -> FlightRing.world(ink, s, 200, 100));
             }
             draw(w, time, "roster", ink -> {
                 Roster.Card a = new Roster.Card(), b = new Roster.Card();
@@ -256,6 +267,87 @@ class VisorTest {
         assertTrue(whole(ink, "bearings") > 0);
         b.clear();
         assertTrue(b.size() == 0 && Float.isNaN(b.evade));
+    }
+
+    /** The ring is the ground plan round the wearer, whatever the height: a step lower and right ahead is ahead. */
+    @Test
+    void bearingsAreOnTheLevelOfTheWorld() {
+        assertEquals(0, Bearings.azimuth(0, 5, 0), 1.0E-5);                    // yaw 0 looks along +z
+        assertEquals(Math.PI / 2, Bearings.azimuth(-5, 0, 0), 1.0E-5);         // and has -x on the right
+        assertEquals(-Math.PI / 2, Bearings.azimuth(5, 0, 0), 1.0E-5);
+        assertEquals(Math.PI, Math.abs(Bearings.azimuth(0, -5, 0)), 1.0E-5);
+        for (int yaw = -720; yaw <= 720; yaw += 15) {
+            double a = Math.toRadians(yaw);
+            assertEquals(0, Bearings.azimuth(-Math.sin(a) * 9, Math.cos(a) * 9, yaw), 1.0E-4, "ahead at yaw " + yaw);
+            assertEquals(Math.PI / 2, Bearings.azimuth(-Math.cos(a) * 9, -Math.sin(a) * 9, yaw), 1.0E-4, "right at yaw " + yaw);
+        }
+    }
+
+    /** Messages give way to the flight ring under them: one line stays, the clocks go beside it. */
+    @Test
+    void messagesEndAboveTheRing() {
+        var lines = List.of(new Brow.Line(Brow.DANGER, "one", "more", 1, 1), new Brow.Line(Brow.NOTE, "two", null, 1, 1));
+        var clocks = List.of(new Brow.Clock(HudIcon.PHASE, HudInk.WAVE, HudInk.BLUE, 0.5F, 3, 0));
+        for (int[] w : WINDOWS) {
+            HudInk free = ink(w, 1, 1), tight = ink(w, 1, 1);
+            float all = Brow.draw(free, 100, 10, Float.MAX_VALUE, lines, clocks, HudInk.WAVE, false), less = Brow.draw(tight, 100, 10, 24, lines, clocks, HudInk.WAVE, false);
+            assertTrue(less < all && tight.words.stream().noneMatch(x -> "two".equals(x.text())), "nothing but the first line");
+            assertTrue(tight.words.stream().anyMatch(x -> "one".equals(x.text())), "the first line always");
+        }
+    }
+
+    @Test
+    void aPanelOverTheLeftSideTakesItsPlaceForAWhile() {
+        HudFocus f = new HudFocus();
+        for (int i = 0; i < 40; i++) f.cover(0.05F, true);
+        assertEquals(0, f.aside);
+        for (int i = 0; i < 80; i++) f.cover(0.05F, false);
+        assertEquals(1, f.aside);
+    }
+
+    /** A narrow screen has no room for names; how much is left has to be there all the same. */
+    @Test
+    void theFirstNumberIsAlwaysThere() {
+        for (int[] w : WINDOWS) for (float size : new float[]{0.7F, 1, 1.5F}) {
+            HudInk ink = ink(w, size, 1);
+            Horizon.Gauge g = gauge(HudInk.CELL, 0.5F);
+            g.number = "57%";
+            Horizon.draw(ink, new Horizon.Side(List.of(), List.of(g)), new Horizon.Side(List.of(), List.of()), false, false, false, false);
+            HudInk bare = ink(w, size, 1);
+            g.number = "";
+            Horizon.draw(bare, new Horizon.Side(List.of(), List.of(g)), new Horizon.Side(List.of(), List.of()), false, false, false, false);
+            if (ink.view.wing(false) > 24) assertTrue(marks(ink) > marks(bare), "no number at " + w[0] + "x" + w[1] + " gui " + w[2] + " size " + size);
+        }
+    }
+
+    private static int marks(HudInk ink) {
+        int n = 0;
+        for (int l = 0; l < ink.layers(); l++) n += ink.layer(l).light.vertices();
+        return n;
+    }
+
+    /** Words the visor asks for by a whole key, and those it puts together, are there in every language. */
+    @Test
+    void everyWordOfTheVisorHasATranslation() throws IOException {
+        Path root = Path.of("src/main/java/com/miophas/singularity_iteration/common/client"), lang = Path.of("src/main/resources/assets/mio_icif/lang");
+        Set<String> asked = new HashSet<>();
+        for (String part : "decoherent coherence blocked no_target no_wingman no_unit overheat cooldown reserve offline conflict mounted charging".split(" ")) asked.add("hud.mio_icif.deny." + part);
+        for (String part : "standby ready arc".split(" ")) asked.add("hud.mio_icif.skill." + part);
+        String core = Files.readString(root.resolve("suit/nano/CoreHud.java"));
+        var icon = Pattern.compile("case [A-Z_]+ -> HudIcon\\.([A-Z]+);").matcher(core);
+        while (icon.find()) asked.add("hud.mio_icif.skill." + icon.group(1).toLowerCase(java.util.Locale.ROOT));
+        var whole = Pattern.compile("translatable\\(\"((?:hud|gui|screen)\\.mio_icif\\.[a-z0-9_.]*[a-z0-9_])\"\\s*[,)]");
+        try (var files = Files.walk(root)) {
+            for (Path p : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                var m = whole.matcher(Files.readString(p));
+                while (m.find()) asked.add(m.group(1));
+            }
+        }
+        assertTrue(asked.size() > 100, "the search finds nothing: " + asked.size());
+        for (String l : new String[]{"en_us", "zh_cn", "ja_jp", "ru_ru"}) {
+            String text = Files.readString(lang.resolve(l + ".json"));
+            assertEquals(List.of(), asked.stream().filter(k -> !text.contains("\"" + k + "\":")).sorted().toList(), l);
+        }
     }
 
     private static int length(List<CellOutline.Edge> edges) { return edges.stream().mapToInt(CellOutline.Edge::length).sum(); }

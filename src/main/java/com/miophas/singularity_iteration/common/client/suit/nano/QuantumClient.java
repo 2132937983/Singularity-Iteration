@@ -114,7 +114,7 @@ public final class QuantumClient {
     static void acceptSync(QuantumPackets.CoreSync s) {
         QuantumPackets.CoreSync old = sync;
         sync = s;
-        // 0.1.11.335: a spent Mk.II blink charge is back: a light chime, the pip flashes (QuantumHud)
+        // 0.1.11.335: a spent Mk.II blink charge is back: a light chime, its tooth flashes (Horizon)
         if (old != null && s.blinkMax() >= 2 && old.blinkMax() == s.blinkMax() && s.blinkCharges() > old.blinkCharges()) {
             chargeBackAt = NanoClient.ticks;
             var mc = Minecraft.getInstance();
@@ -223,6 +223,7 @@ public final class QuantumClient {
                 if (self) {
                     recohereAt = NanoClient.ticks;
                     NanoClient.play(mio_icif_sounds.VISOR_BOOT.get(), 1.35F, 0.35F);
+                    QuantumActionFx.recohere(fx.entityId());
                 }
             }
             default -> { }

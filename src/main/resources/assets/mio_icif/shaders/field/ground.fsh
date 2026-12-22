@@ -15,8 +15,9 @@ void main() {
     vec3 o, d;
     pixelRay(uv, o, d);
     float t = sceneDistance(uv, o, d);
-    if (t >= FAR_AWAY) discard;
     vec3 p = o + d * t - vP0.xyz;
+    vec3 face = cross(dFdx(p), dFdy(p));   // before any pixel is left out
+    if (t >= FAR_AWAY || t < 0.3) discard;   // so near is only the hand, which a shader pack may draw into the level
     float reach = vP0.w, kind = vP1.x, phase = vP1.y, coherence = vP1.z;
     float dist = length(p);
     if (dist > reach) discard;
@@ -49,7 +50,7 @@ void main() {
         float along = -dot(p.xz, dir.xz), side = abs(dot(p.xz, vec2(-dir.z, dir.x)));
         float slope = vP2.w;
         float arm = side - along * slope;
-        float inside = smoothstep(0.25, -0.35, arm) * smoothstep(-0.8, 0.6, along);
+        float inside = (1.0 - smoothstep(-0.35, 0.25, arm)) * smoothstep(-0.8, 0.6, along);
         // feathers along the arms, crests across between them, as behind a boat
         float open = 0.30 + 0.09 * max(along, 0.0);
         float feather = fringe(along * 3.2 - side * 4.4 - phase, fin * 0.12, foot * 5.5) * exp(-sq((arm + open * 0.5) / open));
@@ -79,8 +80,7 @@ void main() {
         dark = (0.55 * (1.0 - rings) + 0.15) * pull;
     } else if (kind == CELLS) {
         // nano: the ground is taken cell by cell; each lights once as the front reaches it
-        vec3 n = normalize(cross(dFdx(p), dFdy(p)));
-        vec2 at = facePlane(p, n) * vP2.w;
+        vec2 at = facePlane(p, face) * vP2.w;
         vec3 cell = hexCell(at);
         float cellAt = length(cell.xy) / vP2.w, front = reach * (1.0 - sq(1.0 - phase));
         float since = front - cellAt - 0.5 * hash1(vec3(cell.xy, 5.0));
@@ -97,5 +97,5 @@ void main() {
     }
     if (kind == SLOW) edge = 1.0;   // the dial stands at the very rim
     e *= edge;
-    fragColor = vec4(col * vColor.rgb * e, min(dark * edge, 0.8)) * vColor.a;
+    fragColor = vec4(col * vColor.rgb * e * vColor.a, min(min(dark * edge, 0.8) * vColor.a, 1.0));
 }

@@ -16,8 +16,8 @@ item_ids:
 ## Function
 
 The unit reads the EU grid of the block in view and of the chunk of the wearer.
-For the block in view, the panel shows the voltage tier, the packet size, the EU flow and the cable rating.
-For the chunk, the panel shows generators, consumers, storage blocks, cables, stored EU and overvoltage risks.
+For the block in view, a panel beside the aim point shows the voltage tier, the packet size, the EU flow and the cable rating.
+For the chunk, the detail view shows its coordinates, the highest voltage tier and the EU made and used each tick.
 
 ## Power data
 
@@ -31,18 +31,18 @@ For the chunk, the panel shows generators, consumers, storage blocks, cables, st
 
 1. Install the unit into the quantum leggings or helmet.
 2. Look at a machine or a cable within 24 blocks.
-3. Read the LOS lines of the telemetry panel.
-4. Compare the packet size with the cable rating.
-5. Replace the cable when the panel shows OVER.
+3. Read the Grid panel to the left of the aim point.
+4. Look at the gauge: it shows how much of the cable rating one packet takes.
+5. Replace the cable when the panel turns red and shows Overload.
 
 ## Notes
 
-- The OV counter shows machines in the chunk that receive packets above their voltage tier.
+- In the detail view the used EU turns amber when the chunk uses more than it makes.
 
 ## What you see
 
 - Each reading sends a yellow pulse out along the cables connected to the block in view and up to the machines on them; it fades out after 24 blocks. More EU flowing makes it brighter. Only you see it.
-- OVER: the box flickers red, thin arcs leave the face to the cable, the pulse runs red and a broken crackle sounds.
+- Overload: the box flickers red, thin arcs leave the face to the cable, the pulse runs red and a broken crackle sounds.
 - A light beep when the sensor picks up a new block.
 - Other players see a faint yellow beam from your visor sweep down a block when you pick it up.
 

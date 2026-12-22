@@ -65,7 +65,7 @@ public final class BreachFx {
             return;
         }
         double distance = me.getEyePosition().distanceTo(pos);
-        if (distance <= ManeuverRules.TRANSIT_SYNC_RANGE)
+        if (distance <= ManeuverRules.TRANSIT_SYNC_RANGE && THUNDERS.size() < 24)
             THUNDERS.add(new Thunder(mc.level.getGameTime() + ManeuverRules.soundDelayTicks(distance), pos, cue.kind(), distance));
     }
 

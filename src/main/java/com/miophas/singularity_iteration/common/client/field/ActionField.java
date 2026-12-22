@@ -248,11 +248,15 @@ public final class ActionField {
         });
     }
 
-    /** The field or the suit stops a blow: a small disc where it was. */
     public static void deflect(FieldMoments all, double now, double x, double y, double z, float nx, float ny, float nz, float force) {
+        deflect(all, now, x, y, z, nx, ny, nz, force, 0.7F);
+    }
+
+    /** The field or the suit stops a blow: a small disc where it was. @param shift of its start: blue with much in reserve, red with little */
+    public static void deflect(FieldMoments all, double now, double x, double y, double z, float nx, float ny, float nz, float force, float shift) {
         all.add(now, 0.38F, (f, age, t) -> {
             f.light((0.9F + 0.8F * force) * (1 - t));
-            f.cone(x, y, z, nx, ny, nz, (0.25F + 0.75F * (float) Math.sqrt(t)) * (0.7F + 0.6F * force), DISC - 0.12F, 1, mix(0.7F, -0.4F, t), age * 34, 0.45F * t);
+            f.cone(x, y, z, nx, ny, nz, (0.25F + 0.75F * (float) Math.sqrt(t)) * (0.7F + 0.6F * force), DISC - 0.12F, 1, mix(shift, Math.min(-0.4F, shift), t), age * 34, 0.45F * t);
         });
     }
 

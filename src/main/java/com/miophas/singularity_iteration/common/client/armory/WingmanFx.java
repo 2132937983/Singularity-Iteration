@@ -79,7 +79,7 @@ public final class WingmanFx {
 
     /** Client tick: reads the synced counters, starts effects, spawns the particle parts. */
     public static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null || mc.isPaused() || !mc.level.tickRateManager().runsNormally()) return;   // nothing moves: nothing to add
         ticks++;
         if (!FcsClientConfig.wingmanFx()) return;
         for (WingmanEntity w : near(mc)) {
@@ -109,12 +109,12 @@ public final class WingmanFx {
     private static void fly(WingmanEntity w, State s) {
         Vec3 moved = w.position().subtract(w.xo, w.yo, w.zo);
         double speed = moved.length();
-        boolean cut = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId()), flying = !w.landed() && !w.onFoot() && !cut;
+        boolean off = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId()), flying = !w.landed() && !w.onFoot();
         float hover = flying ? Mth.clamp(1F - (float) speed / 0.35F, 0F, 1F) : 0;
         float brake = speed < 0.4 ? 0 : (float) Mth.clamp(-s.accel.dot(moved) / speed * 5, 0, 1);
         double yaw = Math.toRadians(w.yBodyRot), roll = Math.toRadians(w.anim.lean(1)[1]);
         Vec3 right = new Vec3(-Math.cos(yaw) * Math.cos(roll), -Math.sin(roll), -Math.sin(yaw) * Math.cos(roll));
-        FlightLight.wingman(w, flying, hover, brake, right, WingmanHeat.glow(w));
+        FlightLight.wingman(w, flying, off, hover, brake, right, WingmanHeat.glow(w));
     }
 
     /** Muzzle point: the end of the barrel as it is drawn (0.1.11.434), else a point before the right hand, along the look. */

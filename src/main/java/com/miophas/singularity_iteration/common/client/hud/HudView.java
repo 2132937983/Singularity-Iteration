@@ -33,7 +33,11 @@ public record HudView(int pxW, int pxH, float guiScale, float unit) {
      * Whole screen pixels of one pixel of the font, for words about {@code size} units high. The font of the visor has 16 rows: at
      * whole steps no row is lost, which is what makes small Chinese characters readable.
      */
-    public int step(float size) { return Math.max(1, Math.round(size * unit / 16F)); }
+    public int step(float size) {
+        float s = size * unit / 16F;
+        // between one and two the larger one wins early: twice as large can be read, half as large cannot
+        return s < 2 ? s < 1.3F ? 1 : 2 : Math.round(s);
+    }
     /** The height that {@link #step} really gives, in units. */
     public float textHeight(float size) { return step(size) * 16F / unit; }
 

@@ -40,6 +40,17 @@ public final class Bearings {
         evadeWord = null;
     }
 
+    /**
+     * Where a place lies round the wearer, clockwise from straight ahead, on the level of the world. Not where it would be on the
+     * screen: something right ahead and a step lower is ahead, and the lower half of the ring is behind.
+     *
+     * @param dx  the way to it, x and z; @param yaw of the view in degrees
+     */
+    public static float azimuth(double dx, double dz, float yaw) {
+        double a = Math.toRadians(yaw), sin = Math.sin(a), cos = Math.cos(a);
+        return (float) Math.atan2(-cos * dx - sin * dz, -sin * dx + cos * dz);
+    }
+
     public int size() { return size; }
     public int many(int i) { return many[i]; }
 
@@ -78,7 +89,8 @@ public final class Bearings {
     public void draw(HudInk ink, float cx, float cy, float r, boolean calm) {
         for (int i = 0; i < size; i++) {
             float a = at[i], sin = (float) Math.sin(a), cos = (float) -Math.cos(a), k = near[i];
-            float beat = calm ? 1 : 0.68F + 0.32F * (float) Math.sin(ink.time * (6 + 12 * k));
+            // the nearer it is the deeper it beats; the pace stays, or each step nearer would make it jump
+            float beat = calm ? 1 : 1 - (0.12F + 0.5F * k) * (0.5F - 0.5F * (float) Math.sin(ink.time * 13));
             ink.push();
             ink.move(cx + sin * r, cy + cos * r);
             ink.turn(a);   // now up is outwards

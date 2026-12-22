@@ -236,6 +236,11 @@ public final class Flyers {
     private static void fly(Player p, FlyerState s, boolean local) {
         float thr = throttleOf(p, 1.0F);
         Vec3 moved = lastMove(p);
+        if (s.jumps < FlightLight.JUMP_TICKS && FlightLight.isJump(moved.length(), s.speed)) {   // a teleport: no barrier, no wall, no brake
+            s.jumps++;
+            return;
+        }
+        s.jumps = 0;
         impacts(p, s, moved, local);
         throttleEvents(p, s, moved, thr, local);
         s.wasFlying = true;

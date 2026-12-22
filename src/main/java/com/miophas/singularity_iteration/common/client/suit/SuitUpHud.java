@@ -240,6 +240,8 @@ public final class SuitUpHud {
     /** Half widths of the four pieces of the figure, feet first. */
     private static final float[] FIGURE = {10, 8, 14, 5.5F};
     private static final float LIST_SIZE = 5.6F;
+    /** Units: where the list ends on the right. */
+    public static final float LIST_END = 150;
 
     /** The suit checks itself: a figure whose four pieces come in, what it has in store, then its units one by one. */
     private static void list(HudInk ink, Visor.Frame f, Seq s, float age, float done) {

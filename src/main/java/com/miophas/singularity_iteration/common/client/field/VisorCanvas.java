@@ -20,6 +20,8 @@ public final class VisorCanvas {
     public static final class Look {
         /** Coherence of the wearer's core: 1 sharp, 0 lost. */
         public float clarity = 1;
+        /** How often a second the grains of a lost phase change; slow for a wearer who wants no flicker. */
+        public float grain = 18;
         /** While it comes on: the middle, and the radius and width of the front, in pixels; a radius below 0: all is there. */
         public float frontX, frontY, front = -1, frontWidth;
         /** Pixels that a red and a blue copy stand apart, and how strong they are. */
@@ -74,6 +76,7 @@ public final class VisorCanvas {
                 taught = hud;
             }
             hud.set("Clarity", look.clarity);
+            hud.set("Grain", look.grain);
             hud.set("Front", look.frontX, look.frontY, look.front, Math.max(1, look.frontWidth));
             if (look.ghost > 0.01F && look.slip != 0) {   // the picture is in two places at once
                 copy(hud, ink, look.slip, 1, 0.22F, 0.14F, look.ghost);

@@ -175,6 +175,36 @@ KEYS = {
     'mio_icif.configuration.nano_hf_jitter': v('High-frequency jitter', '高频抖动', '高周波の震え', 'Высокочастотная дрожь'),
     'mio_icif.configuration.weapons': v('Weapons', '武器', '武器', 'Оружие'),
     'mio_icif.configuration.sound': v('Sound', '声音', 'サウンド', 'Звук'),
+    # words of the slots beside the hotbar
+    'hud.mio_icif.deny.no_unit': v('No unit', '无单元', 'ユニットなし', 'Нет модуля'),
+    'hud.mio_icif.deny.charging': v('Charging', '蓄能中', 'チャージ中', 'Заряжается'),
+    'hud.mio_icif.skill.ready': v('Ready', '就绪', '準備完了', 'Готов'),
+    'hud.mio_icif.skill.standby': v('Standby', '待机', '待機', 'Ожид.'),
+    'hud.mio_icif.msg.blast.detail.untimed': v('%1$s · %2$s m · armed', '%1$s · %2$s 米 · 已布设', '%1$s · %2$s m · 設置済み', '%1$s · %2$s м · установлен'),
+    'hud.mio_icif.msg.blast.inside.untimed': v('In radius · %1$s · armed', '在范围内 · %1$s · 已布设', '範囲内 · %1$s · 設置済み', 'В радиусе · %1$s · установлен'),
+    # options that mean something else now
+    'mio_icif.configuration.quantum_fx_intensity': v('Light of the suits', '战甲光效强度', 'スーツの光の強さ', 'Сила света костюмов'),
+    'mio_icif.configuration.quantum_fx_intensity.tooltip': v(
+        'Strength of the quantum actions, of maneuver flight and its wake, of the pattern on the armour and of the thrusters. 0 = none of it.',
+        '量子行动、机动飞行及其尾迹、装甲表面图案和推进器光效的强度。0 = 全部关闭。',
+        '量子アクション、機動飛行とその航跡、装甲表面の模様、スラスターの光の強さ。0 = すべてオフ。',
+        'Сила света квантовых действий, манёвренного полёта и его следа, узора на броне и двигателей. 0 = всё выключено.'),
+    'mio_icif.configuration.photon_fx': v('Shield on the body', '身体上的护盾效果', '体のシールド効果', 'Щит на теле'),
+    'mio_icif.configuration.photon_fx.tooltip': v(
+        'The front of light where the deflector throws a shot back, and the shield points that break and that come back.',
+        '偏转器弹开攻击处的光波，以及护盾值破裂和恢复时的效果。',
+        'ディフレクターが攻撃を弾いた場所の光の波と、シールド値が破れるとき、戻るときの効果。',
+        'Фронт света там, где дефлектор отбрасывает выстрел, а также разрушение и возвращение щита.'),
+    'mio_icif.configuration.hit_ripple.tooltip': v(
+        'A blow sends a wave over powered armour from where it was hit: squares on basic electric armour, cells on nano suits, interference on quantum suits. When the Armory locks the last piece, the suit boots.',
+        '电力装甲挨打时，一道波从受击点沿表面扩散：基础电力装甲是方格，纳米套装是六角元胞，量子套装是干涉条纹。武装库扣上最后一个部件时套装启动。',
+        '電力装甲が攻撃を受けると、被弾点から表面に波が広がります。基本の電動装甲は四角い格子、ナノスーツは六角セル、量子スーツは干渉縞です。武装庫が最後のパーツを固定するとスーツが起動します。',
+        'Удар пускает волну по силовой броне от места попадания: квадраты на простой электроброне, ячейки на нанокостюме, интерференция на квантовом. Когда арсенал фиксирует последнюю деталь, костюм запускается.'),
+    'mio_icif.configuration.motion_fx.tooltip': v(
+        'In normal mode, also seen on other players: the standing waves under the thrusters of a jetpack, the wave of a boost jump and of a hard landing, the threads of light of the sprint. In first person also the streaks at the rim of the view in fast flight.',
+        '普通模式下（其他玩家也能看到）：喷气背包喷口下的驻波、强化跳跃和重落地时地面的波、疾跑时拖出的光丝。第一人称高速飞行时，画面边缘的流线也用这个开关。',
+        '通常モードでは（他のプレイヤーにも見えます）：ジェットパックの噴射口の下の定在波、ブーストジャンプと強い着地で地面に広がる波、ダッシュの光の糸。一人称の高速飛行で画面の端を流れる線もこの設定に従います。',
+        'В обычном режиме (видно и другим игрокам): стоячие волны под соплами ранца, волна по земле при усиленном прыжке и жёстком приземлении, нити света при беге. От первого лица также полосы по краю обзора в быстром полёте.'),
 }
 
 REMOVE = [
@@ -185,9 +215,9 @@ REMOVE = [
     'hud.mio_icif.quantum.decoherent', 'hud.mio_icif.quantum.bandwidth', 'hud.mio_icif.quantum.saturated', 'hud.mio_icif.quantum.combo',
     'hud.mio_icif.quantum.phase', 'hud.mio_icif.quantum.field', 'hud.mio_icif.quantum.dilation', 'hud.mio_icif.quantum.out_of_phase',
     'hud.mio_icif.nano.reserve', 'hud.mio_icif.nano.heat', 'hud.mio_icif.nano.vent', 'hud.mio_icif.nano.recon', 'hud.mio_icif.nano.camo',
-    'hud.mio_icif.nano.mesh', 'hud.mio_icif.nano.overheat', 'hud.mio_icif.nano.hf_sync', 'hud.mio_icif.holo.title', 'hud.mio_icif.skill.ready',
-    'hud.mio_icif.skill.active', 'hud.mio_icif.skill.standby', 'hud.mio_icif.nano_bow.ready', 'hud.mio_icif.nano_bow.locked',
-    'hud.mio_icif.nano_bow.steady', 'hud.mio_icif.deny.no_unit', 'hud.mio_icif.suitup.locked', 'hud.mio_icif.suitup.online',
+    'hud.mio_icif.nano.mesh', 'hud.mio_icif.nano.overheat', 'hud.mio_icif.nano.hf_sync', 'hud.mio_icif.holo.title',
+    'hud.mio_icif.skill.active', 'hud.mio_icif.nano_bow.ready', 'hud.mio_icif.nano_bow.locked',
+    'hud.mio_icif.nano_bow.steady', 'hud.mio_icif.suitup.locked', 'hud.mio_icif.suitup.online',
 ]
 
 

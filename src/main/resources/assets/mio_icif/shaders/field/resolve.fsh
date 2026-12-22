@@ -75,15 +75,12 @@ void main() {
     vec4 light = texture(Light, vUv);
     vec3 e = (light.rgb + texture(Bloom, vUv).rgb * Grade.z) * Grade.w;
     float top = max(e.r, max(e.g, e.b));
+    // over a bright sky light is hard to see: the brighter the background, the more of it the wave takes away
+    col *= 1.0 - clamp(light.a, 0.0, 1.0) * mix(0.55, 1.0, smoothstep(0.35, 0.85, luma));
     if (top > 1.0e-4) {
         float lit = 1.0 - exp(-top);
         vec3 tone = mix(e / top, vec3(1.0), smoothstep(1.2, 5.0, top) * 0.75) * lit;
-        // over a bright sky light is hard to see: the brighter the background, the more of it the wave takes away
-        float cover = clamp(light.a, 0.0, 1.0) * mix(0.55, 1.0, smoothstep(0.35, 0.85, luma));
-        col = col * (1.0 - cover);
-        col = col + tone * (1.0 - col * 0.72);
-    } else {
-        col *= 1.0 - clamp(light.a, 0.0, 1.0);
+        col += tone * (1.0 - col * 0.72);
     }
     fragColor = vec4(col, 1.0);
 }

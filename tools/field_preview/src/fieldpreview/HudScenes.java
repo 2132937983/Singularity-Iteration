@@ -142,8 +142,8 @@ final class HudScenes {
                 heat.note = "散热 1.3x";
                 Horizon.Slot dash = slot(HudIcon.DASH, HudInk.CELL, "V", "动能冲刺", HudInk.REST, 1, 0), emp = slot(HudIcon.EMP, HudInk.CELL, "B", "电磁脉冲", HudInk.BLUE, 0.4F, 6.4F);
                 dash.sinceReady = t % 1.5F;
-                Horizon.draw(ink, new Horizon.Side(List.of(dash), List.of(energy)), new Horizon.Side(List.of(emp), List.of(heat)), false, false, true);
-                Brow.draw(ink, cx, 14, List.of(new Brow.Line(Brow.WARN, "热量", "散热片已到上限", 1, 2)), List.of(new Brow.Clock(HudIcon.CAMO, HudInk.CELL, HudInk.REST, 0.6F, 7.2F, 0),
+                Horizon.draw(ink, new Horizon.Side(List.of(dash), List.of(energy)), new Horizon.Side(List.of(emp), List.of(heat)), false, false, true, false);
+                Brow.draw(ink, cx, 14, Float.MAX_VALUE, List.of(new Brow.Line(Brow.WARN, "热量", "散热片已到上限", 1, 2)), List.of(new Brow.Clock(HudIcon.CAMO, HudInk.CELL, HudInk.REST, 0.6F, 7.2F, 0),
                     new Brow.Clock(HudIcon.MESH, HudInk.CELL, HudInk.AMBER, 0.2F, 1.4F, 0)), HudInk.CELL, false);
             }
             case "quantum" -> {
@@ -158,11 +158,11 @@ final class HudScenes {
                 blink.more = 0.6F;
                 field.active = true;
                 field.left = 0.7F;
-                Horizon.draw(ink, new Horizon.Side(List.of(blink), List.of(coherence, reserve)), new Horizon.Side(List.of(field), List.of(load)), true, false, true);
-                Brow.draw(ink, cx, 14, List.of(new Brow.Line(Brow.DANGER, "来袭", "相干度过低", 1, 2), new Brow.Line(Brow.NOTE, "护盾", "充能完毕", 1, 2)),
+                Horizon.draw(ink, new Horizon.Side(List.of(blink), List.of(coherence, reserve)), new Horizon.Side(List.of(field), List.of(load)), true, false, true, false);
+                Brow.draw(ink, cx, 14, Float.MAX_VALUE, List.of(new Brow.Line(Brow.DANGER, "来袭", "相干度过低", 1, 2), new Brow.Line(Brow.NOTE, "护盾", "充能完毕", 1, 2)),
                     List.of(new Brow.Clock(HudIcon.PHASE, HudInk.WAVE, HudInk.BLUE, 0.45F, 2.6F, 0), new Brow.Clock(HudIcon.FIELD, HudInk.WAVE, HudInk.REST, 0.7F, 8, 0)), HudInk.WAVE, false);
             }
-            case "relay" -> Horizon.draw(ink, new Horizon.Side(List.of(), List.of(gauge(HudInk.RELAY, "储备", "44%", 0.44F, 0.5F, HudInk.REST))), new Horizon.Side(List.of(), List.of()), false, false, true);
+            case "relay" -> Horizon.draw(ink, new Horizon.Side(List.of(), List.of(gauge(HudInk.RELAY, "储备", "44%", 0.44F, 0.5F, HudInk.REST))), new Horizon.Side(List.of(), List.of()), false, false, true, false);
             case "flight", "flight_thrust", "flight_well" -> {
                 FlightRing.State s = new FlightRing.State();
                 s.core = name.equals("flight") ? FlightRing.PLAIN : name.equals("flight_well") ? FlightRing.WELL : FlightRing.THRUST;
@@ -193,6 +193,7 @@ final class HudScenes {
                 s.horizonY1 = (cy + 8) * v.unit() / v.guiScale();
                 float breach = (0.55F - 0.25F) / 0.25F;
                 if (t > breach) s.sinceBreach = t - breach;
+                FlightRing.world(ink, s, cx, cy);
                 FlightRing.draw(ink, s, cx, cy, 1, false);
             }
             case "threat" -> {
@@ -242,7 +243,7 @@ final class HudScenes {
                 Horizon.Gauge coherence = gauge(HudInk.WAVE, "相干", "84", 0.84F, 0.95F, HudInk.REST), reserve = gauge(HudInk.WAVE, "储备", "61%", 0.61F, 0.61F, HudInk.BLUE);
                 ink.push();
                 ink.fade(0.5F);
-                Horizon.draw(ink, new Horizon.Side(List.of(), List.of(coherence, reserve)), new Horizon.Side(List.of(), List.of(gauge(HudInk.WAVE, "算力", "9/14", 0.64F, 0.64F, HudInk.BLUE))), false, false, false);
+                Horizon.draw(ink, new Horizon.Side(List.of(), List.of(coherence, reserve)), new Horizon.Side(List.of(), List.of(gauge(HudInk.WAVE, "算力", "9/14", 0.64F, 0.64F, HudInk.BLUE))), false, false, false, false);
                 ink.pop();
                 ink.rim(HudInk.RIM_STREAKS, HudInk.WAVE, 0, HudInk.PI, 1, 1, t, 1, HudInk.BLUE, 0.5F);
             }

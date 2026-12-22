@@ -30,7 +30,7 @@ Open the Singularity Management Panel, select the quantum chestplate and click t
 - You can also **drag** one unit onto another. While you drag, the synergy of the pair is shown; release to link or unlink.
 - The footer shows the links in use and the compute bandwidth.
 
-On the HUD the working synergies show as small chips beside the crosshair.
+On the HUD, the names of the working synergies stand in blue beside the load gauge, to the right of the hotbar.
 
 ## Synergies
 
@@ -67,7 +67,7 @@ Every active unit on a quantum piece loads the suit computer, measured in QB. A 
 | 1 | ballistic computer, blast warning, grid telemetry, deflector, resonance field |
 | 0 | all other units |
 
-The budget is **20 QB**, plus 8 QB for each active compute core (36 QB with two). Every suit that 0.1.9.2 allowed fits in 20 QB. Over the budget the suit **saturates**: the sensors refresh at half rate and the coherence regenerates at half speed. Nothing switches off. The QB meter near the crosshair turns red.
+The budget is **20 QB**, plus 8 QB for each active compute core (36 QB with two). Every suit that 0.1.9.2 allowed fits in 20 QB. Over the budget the suit **saturates**: the sensors refresh at half rate and the coherence regenerates at half speed. Nothing switches off. The load gauge to the right of the hotbar turns red and reads "Saturated".
 
 ## Quantum Compute Core
 

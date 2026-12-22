@@ -26,8 +26,9 @@ import net.minecraft.world.phys.Vec3;
  *
  * <ul>
  *   <li><b>Deflector.</b> A stopped hit is a small disc where it would have come in, blue as it is pressed together and red as it
- *       lets go, and the wave runs on over the suit ({@link SuitFieldLayer#hit}). When its last point is gone the pattern breaks
- *       off the body; when it fills again the pattern closes in.</li>
+ *       lets go, and the wave runs on over the suit ({@link SuitFieldLayer#hit}); the less is left of the shield the redder both
+ *       are. When its last point is gone the pattern breaks off the body, for everyone; that it fills again after a break only its
+ *       wearer is told, and sees it from outside as the pattern closing in.</li>
  *   <li><b>Active scan.</b> 0.1.11.5: passive. With an entity sensor (ESP, threat sensor, behaviour predictor, holomap) on, one
  *       wave runs out over the ground when a sensor comes on, when a hostile creature comes into range that was not seen in the
  *       last 10 s, and when the detail key goes down; at most one every 4 s, none in Special Maneuver flight. Corner brackets
@@ -62,11 +63,12 @@ public final class QuantumFx {
         if (e == null) return;
         Vec3 n = new Vec3(hit.dx(), hit.dy(), hit.dz());
         n = n.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : n.normalize();
-        SuitFieldLayer.hit(hit.entityId(), n, 0.6F + 0.6F * hit.strength(), 0.8F);
+        float shift = FieldFrame.mix(-0.85F, 0.8F, FieldFrame.smooth(0.15F, 0.6F, hit.charge()));   // everyone can see how much is left of it
+        SuitFieldLayer.hit(hit.entityId(), n, 0.6F + 0.6F * hit.strength(), shift);
         // the own eyes are inside: further out, so that it shows the direction and does not cover it
         Vec3 at = eyes(mc, e) ? e.getEyePosition().add(n.scale(1.9))
             : e.position().add(n.x * (e.getBbWidth() * 0.5 + 0.35), e.getBbHeight() * (0.55 + 0.5 * n.y), n.z * (e.getBbWidth() * 0.5 + 0.35));
-        ActionField.deflect(LIGHT, FieldPipeline.now(), at.x, at.y, at.z, (float) n.x, (float) n.y, (float) n.z, eyes(mc, e) ? 0.3F * hit.strength() : hit.strength());
+        ActionField.deflect(LIGHT, FieldPipeline.now(), at.x, at.y, at.z, (float) n.x, (float) n.y, (float) n.z, eyes(mc, e) ? 0.3F * hit.strength() : hit.strength(), shift);
         mc.level.playLocalSound(at.x, at.y, at.z, mio_icif_sounds.PHOTON_BARRIER.get(), SoundSource.PLAYERS, 0.5F + 0.5F * hit.strength(), 0.95F + mc.level.random.nextFloat() * 0.1F, false);
     }
 

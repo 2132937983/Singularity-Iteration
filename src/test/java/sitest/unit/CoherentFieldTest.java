@@ -13,6 +13,7 @@ import com.miophas.singularity_iteration.common.client.field.FieldMoments;
 import com.miophas.singularity_iteration.common.client.field.FieldQuality;
 import com.miophas.singularity_iteration.common.client.field.FlightField;
 import com.miophas.singularity_iteration.common.client.field.FlightLook;
+import com.miophas.singularity_iteration.common.client.field.ThrustField;
 import com.miophas.singularity_iteration.common.client.field.Wake;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -125,6 +126,75 @@ class CoherentFieldTest {
         assertFalse(w.isDark(2.5, FlightField.WAKE_SECONDS));
     }
 
+    /** The light of the last push counts, not the last push: a flyer that stands dark for a while leaves nothing. */
+    @Test
+    void aWakeWithoutLightIsDark() {
+        var w = new Wake();
+        w.push(0, 0, 0, 1, 0, 0, 1, 0, 1, 100);
+        for (int i = 1; i < 100; i++) w.push(0, 0, 0, 1, 0, 0, 0, 0, 0, 100 + i * 0.05);
+        assertTrue(w.isDark(105, FlightField.WAKE_SECONDS));
+    }
+
+    /** A teleport in flight: the wake stays where it was, and no light runs from there to here. */
+    @Test
+    void noLightCrossesAJump() {
+        for (boolean graviton : new boolean[]{false, true}) {
+            var s = new FlightLook();
+            s.graviton = graviton;
+            s.index = 1.4F;
+            s.speed = s.vx = 1.2F;
+            s.present = s.slip = 1;
+            s.sinceBreach = 99;
+            s.ground = 60;
+            s.wake = new Wake();
+            for (int i = 0; i < 30; i++) {
+                if (i == 20) s.wake.tear();
+                s.wake.push(s.x = i * s.vx + (i < 20 ? 0 : 500), s.y = 64, 0, 0, 0, 1, 1.4F, 1, 1, i * 0.05);
+            }
+            var f = frame(s.x - 4, 65, 1);
+            FlightField.show(f, s, 29 * 0.05);
+            assertTrue(whole(f) > 0);
+            for (var m : FieldMaterial.values()) {
+                float[] d = f.mesh(m).data();
+                for (int v = 0; v < f.mesh(m).vertices(); v += 3) for (int k = 1; k < 3; k++) {
+                    int p = v * FieldMesh.STRIDE, q = p + k * FieldMesh.STRIDE;
+                    assertTrue(Math.abs(d[p] - d[q]) < 200, m + " reaches across the jump");
+                }
+            }
+        }
+    }
+
+    /** Thrust: always whole, nothing without power, and one coil after the other. */
+    @Test
+    void everyThrusterIsWhole() {
+        for (float power : new float[]{0, 0.05F, 1, 7}) {
+            var f = frame(0, 0, 0);
+            ThrustField.electric(f, 1, 2, 3, 1, 0, 1, power, 0, 0.5F, 0);
+            ThrustField.quantum(f, 1, 2, 3, 1, power, 1, 0.3F, 0, false);
+            ThrustField.quantum(f, 1, 2, 3, 1, power, 0.2F, 0.3F, 0, true);
+            assertEquals(power > 0, whole(f) > 0, "power " + power);
+        }
+        for (int n = 2; n <= 5; n++) for (int k = 0; k < 20; k++) {
+            int full = 0;
+            for (int i = 0; i < n; i++) if (ThrustField.coil(i, n, (k + 0.5F) * ThrustField.SWITCH) == 1) full++;
+            assertEquals(1, full, "one coil has its turn");
+        }
+    }
+
+    /** Suits that only stand there are drawn the cheap way; a blow or an act ends that. */
+    @Test
+    void onlySuitsAtRestAreCalm() {
+        var f = frame(0, 0, 0);
+        assertTrue(f.isCalm());
+        f.light(1).skin(new FieldFrame.Skin(2, 1, 1, 0, 0, 0, false), new float[36]);
+        assertTrue(f.isCalm() && !f.isEmpty());
+        f.light(1).skin(new FieldFrame.Skin(2, 1, 1, 0, 0, 1, false), new float[36]);
+        assertFalse(f.isCalm());
+        f.begin(0, 0, 0, 0, 0, 1, 1);
+        f.light(1).shell(1, 1, 1, 2, FieldFrame.HOLD, 1, 0, 0, 0, 0, 0, 0);
+        assertFalse(f.isCalm());
+    }
+
     /** Every act begins, is whole at every age, and is over by itself. */
     @Test
     void everyActEnds() {
@@ -189,6 +259,24 @@ class CoherentFieldTest {
         for (int i = 0; i < 2000; i++) q.measured(2);
         assertEquals(FieldQuality.Level.LOW, q.level(FieldQuality.Level.AUTO));   // between the two limits it stays
         assertEquals(FieldQuality.Level.MEDIUM, q.level(FieldQuality.Level.MEDIUM));
+    }
+
+    /** A card between two levels: each try that fails doubles the wait for the next one, so the picture does not swing. */
+    @Test
+    void aTryThatFailsWaitsLongerNextTime() {
+        var q = new FieldQuality();
+        for (int i = 0; i < 400; i++) q.measured(9);
+        int last = 0;
+        for (int round = 0; round < 3; round++) {
+            int wait = 0;
+            while (q.level(FieldQuality.Level.AUTO) == FieldQuality.Level.LOW) {
+                q.measured(0.2);
+                assertTrue(++wait < 20_000, "it never tries again");
+            }
+            assertTrue(wait > last * 1.8, "try " + round + " after " + wait + ", the one before after " + last);
+            last = wait;
+            for (int i = 0; i < 400; i++) q.measured(9);
+        }
     }
 
     /** A place on the armour stays the same whichever way the wearer looks. */

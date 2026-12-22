@@ -242,6 +242,14 @@ public final class ShockGelFx {
     /** Seconds of the HUD bar: the ghost of the whole cost, the saved part filling blue, the fade. */
     static final float GHOST = 0.4F, FILL = 1.1F, GONE = 1.7F;
 
+    /** The bar is up. */
+    public static boolean showing(float partial) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || savedAt == Long.MIN_VALUE || full <= 0) return false;
+        float s = (level.getGameTime() - savedAt + partial) / 20F;
+        return s >= 0 && s <= GONE;
+    }
+
     /**
      * Over the reserve on the visor: a short row of cells stands for the whole cost of the fall. The part the gel saved lights blue
      * from the left while the part paid goes white and out.

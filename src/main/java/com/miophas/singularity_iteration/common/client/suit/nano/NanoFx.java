@@ -182,7 +182,7 @@ public final class NanoFx {
             Entity t = mc.level.getEntity(id);
             if (t != null && to.size() < 24) to.add(new double[]{t.getX(), t.getY() + t.getBbHeight() * 0.6, t.getZ()});
         }
-        CellField.burst(LIGHT, FieldPipeline.now(), fx.x(), fx.y(), fx.z(), fx.a(), rgb, force * Math.min(1, fx()), to.toArray(new double[0][]));
+        CellField.burst(LIGHT, FieldPipeline.now(), fx.x(), fx.y(), fx.z(), fx.a(), rgb, force, to.toArray(new double[0][]));
     }
 
     static void camoOn(int entity, boolean hidden, boolean fresh) {

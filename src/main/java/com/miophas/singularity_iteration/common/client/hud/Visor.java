@@ -22,6 +22,7 @@ import com.miophas.singularity_iteration.common.client.suit.PassiveModuleFx;
 import com.miophas.singularity_iteration.common.client.suit.SensorHud;
 import com.miophas.singularity_iteration.common.client.suit.ShieldHud;
 import com.miophas.singularity_iteration.common.client.suit.SmartGuidanceClient;
+import com.miophas.singularity_iteration.common.client.suit.SuitUpHud;
 import com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightHud;
 import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
@@ -32,6 +33,7 @@ import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -40,10 +42,12 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
@@ -73,6 +77,9 @@ public final class Visor {
         public HudView view;
         /** The aim point in units. */
         public float cx, cy;
+        /** Where the view looks, in degrees, and the place of who looks: the ring of bearings goes by them. */
+        public float yaw;
+        public Vec3 at = Vec3.ZERO;
         public boolean firstPerson, flying, detail;
         /** The wearer wants no pulsing. */
         public boolean calm;
@@ -81,6 +88,11 @@ public final class Visor {
         /** The technology of the visor: {@link HudInk#RELAY}, {@link HudInk#CELL} or {@link HudInk#WAVE}. */
         public int order;
 
+        /** The slot of the off hand, or the bar of the attack, stands beside the hotbar: left, right. */
+        public boolean besideLeft, besideRight;
+
+        /** Where a place in the world lies round the wearer. */
+        public float azimuth(Vec3 place) { return Bearings.azimuth(place.x - at.x, place.z - at.z, yaw); }
         public float guiW() { return view.pxW() / view.guiScale(); }
         public float guiH() { return view.pxH() / view.guiScale(); }
         /** Units of a GUI pixel. */
@@ -137,6 +149,11 @@ public final class Visor {
         f.calm = FcsClientConfig.flashScale() < 0.5F;
         f.sensors = FcsClientConfig.hudEnabled() && FcsState.anyHud();
         f.order = order(mc.player);
+        f.yaw = mc.gameRenderer.getMainCamera().getYRot();
+        f.at = (mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity()).getPosition(f.partial);   // or the Wingman that is flown
+        boolean right = mc.player.getMainArm() == HumanoidArm.RIGHT, off = !mc.player.getOffhandItem().isEmpty(), bar = mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR;
+        f.besideLeft = right ? off : bar;
+        f.besideRight = right ? bar : off;
         return f;
     }
 
@@ -154,12 +171,14 @@ public final class Visor {
 
         if (f.firstPerson) {
             ShieldHud.rim(INK, f);
-            ThermalCamoFx.rim(INK, f);
             PassiveModuleFx.rim(INK, f);
         }
-        if (on) {
-            CoreHud.rim(INK, f);
-            if (f.flying) FlightHud.rim(INK, f);
+        ThermalCamoFx.rim(INK, f);   // seen through: that counts in every view
+        if (on) CoreHud.rim(INK, f);
+        boolean flight = on && f.flying;
+        if (flight) {
+            FlightHud.rim(INK, f);
+            FlightHud.read(f);
         }
 
         // on the world: it does not move with the visor
@@ -169,14 +188,15 @@ public final class Visor {
         }
         SmartGuidanceClient.world(INK, f);
         if (on) SquadHud.world(INK, f, BEARINGS);
+        if (flight) FlightHud.world(INK, f);
 
         focus(f, on);
         motion(f);
         INK.over();
         INK.push();
         INK.move(MOTION.x, MOTION.y);
-        float ring = 98;
-        if (f.flying && on) ring = FlightHud.draw(INK, f, FOCUS.flight) + 17;
+        float ring = FlightRing.base(f.view);
+        if (flight) ring = FlightHud.draw(INK, f, FOCUS.flight) + Math.max(11, 17 * ring / FlightRing.LARGEST);
         BEARINGS.draw(INK, f.cx, f.cy, ring, f.calm);
         if (on) {
             INK.over();
@@ -185,13 +205,15 @@ public final class Visor {
             INK.move(-MOTION.x * 0.4F, -MOTION.y * 0.5F);   // the far line moves less than the near ring
             CoreHud.horizon(INK, f, FOCUS.suit);
             INK.pop();
-            var messages = FcsClientConfig.Panel.MESSAGES;
-            Brow.draw(INK, (float) messages.x() * f.view.w(), (float) messages.y() * f.view.h(), HudMessages.lines(), CLOCKS, f.order, f.calm);
+            brow(f, flight);
+            INK.push();
+            INK.fade(FOCUS.aside);
             INK.push();
             INK.fade(FOCUS.squad);
             float below = SquadHud.draw(INK, f);
             INK.pop();
             CalloutHud.draw(INK, f, below);
+            INK.pop();
             INK.push();
             INK.fade(FOCUS.cards);
             if (f.sensors) AimHud.cards(INK, f);
@@ -214,6 +236,29 @@ public final class Visor {
         PilotClient.draw(INK, f);
         look(f, on);
         flush(g);
+    }
+
+    /** GUI pixels down to which the bars of the bosses reach, and when that was seen. */
+    private static float bossEnd;
+    private static long bossAt;
+
+    @SubscribeEvent
+    static void boss(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        bossEnd = event.getY() + 7;
+        bossAt = System.currentTimeMillis();
+    }
+
+    /** The messages: below the bars of the bosses and the compass, and above the flight ring. */
+    private static void brow(Frame f, boolean flight) {
+        var panel = FcsClientConfig.Panel.MESSAGES;
+        float x = (float) panel.x() * f.view.w(), y = (float) panel.y() * f.view.h(), bottom = Float.MAX_VALUE;
+        if (Math.abs(x - f.cx) < 130) {
+            if (System.currentTimeMillis() - bossAt < 300) y = Math.max(y, f.unit(bossEnd) + 3);
+            if (f.detail && !f.flying && FcsClientConfig.showCompass()) y = Math.max(y, DetailHud.COMPASS_END);
+            float top = flight && FOCUS.flight > 0.1F ? FlightHud.top(INK, f) : Float.MAX_VALUE;
+            if (y < top) bottom = top;
+        }
+        Brow.draw(INK, x, y, bottom, HudMessages.lines(), CLOCKS, f.order, f.calm);
     }
 
     private static void begin(HudView view) {
@@ -268,6 +313,8 @@ public final class Visor {
     private static void focus(Frame f, boolean on) {
         if (!on) return;
         FOCUS.step(f.seconds, FcsClientConfig.hudDensity(), SensorHud.danger(), f.flying, FlightHud.still(), CoreHud.busy(f), f.detail);
+        float squad = (float) FcsClientConfig.Panel.SQUAD.x() * f.view.w();
+        FOCUS.cover(f.seconds, SuitUpHud.active() && squad < SuitUpHud.LIST_END || f.detail && squad < DetailHud.SUIT_END);
     }
 
     private static float lastYaw = Float.NaN, lastPitch;
@@ -315,7 +362,8 @@ public final class Visor {
         float lost = QuantumClient.glitch(f.partial);
         LOOK.clarity = 1 - 0.72F * lost;
         if (lost > 0.02F) {
-            float t = INK.time, jump = (float) (Math.sin(t * 61) * Math.sin(t * 23.7) * Math.sin(t * 9.1));
+            float t = INK.time, soft = Math.min(1, FcsClientConfig.flashScale()), jump = soft * (float) (Math.sin(t * 61) * Math.sin(t * 23.7) * Math.sin(t * 9.1));
+            LOOK.grain = f.calm ? 1.5F : 18;
             LOOK.slip = (2.2F + 5 * jump) * lost * f.view.unit();
             LOOK.ghost = 0.7F * lost;
         }

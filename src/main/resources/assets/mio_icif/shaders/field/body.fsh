@@ -22,7 +22,7 @@ void main() {
     float visible = 1.0 - smoothstep(0.03 + dist * 0.0015, 0.06 + dist * 0.003, behind);
     if (visible <= 0.0) discard;
     vec3 n = normalize(vNormal);
-    float facing = abs(dot(n, d)), rim = pow(1.0 - facing, 2.2), foot = dist * PixelAngle / max(facing, 0.2);
+    float facing = abs(dot(n, d)), rim = turned(facing, 2.2), foot = dist * PixelAngle / max(facing, 0.2);
     float order = vKind.x, coherence = vKind.y, boot = vP2.x;
 
     float hot = 0.0, wave = 0.0, spark = 0.0;
@@ -83,5 +83,5 @@ void main() {
     }
     light = light * up + vColor.rgb * seam * 1.6 + vec3(1.0) * seam * 0.5;
     float a = vColor.a * visible;
-    fragColor = vec4(light * a, min(cover * up + seam * 0.2, 0.82) * a);
+    fragColor = vec4(light * a, min(min(cover * up + seam * 0.2, 0.82) * a, 1.0));
 }

@@ -62,8 +62,10 @@ public final class Roster {
             ink.arc(x + 9, my, 6, 0, TAU * Math.min(1, finisher.charge), 1.5F, rgb, 0.95F * beat);
             HudIcon.VOLLEY.draw(ink, x + 9, my, 0.62F, rgb, 0.95F * beat);
             float wide = ink.width(finisher.text, SIZE);
-            ink.text(finisher.name, x + 20, my - tall / 2, SIZE, 0, HudInk.REST, 0.9F);
-            if (ink.width(finisher.name, SIZE) + wide + 26 < WIDTH) ink.text(finisher.text, x + WIDTH - 5, my - tall / 2, SIZE, 1, rgb, 0.95F * beat);
+            if (ink.width(finisher.name, SIZE) + wide + 26 < WIDTH) {
+                ink.text(finisher.name, x + 20, my - tall / 2, SIZE, 0, HudInk.REST, 0.9F);
+                ink.text(finisher.text, x + WIDTH - 5, my - tall / 2, SIZE, 1, rgb, 0.95F * beat);
+            } else ink.text(fit(ink, finisher.text, SIZE, WIDTH - 24), x + 20, my - tall / 2, SIZE, 0, rgb, 0.95F * beat);   // the sign has said its name
             y += 16;
         }
         if (boss != null) {

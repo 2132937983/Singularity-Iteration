@@ -38,6 +38,8 @@ public final class ShieldHud {
     /** Wall time (ms) of the last break and of the last refill start; the direction of the last change (-1, 0, 1). */
     private static long breakAt = -100_000, rechargeAt = -100_000;
     private static int trend;
+    /** It was down, and has not begun to fill since. */
+    private static boolean broken;
 
     @SubscribeEvent
     static void layers(RegisterGuiLayersEvent event) {
@@ -56,12 +58,16 @@ public final class ShieldHud {
             return;
         }
         if (now < before - 0.01F) {
-            if (now <= 0.01F && before > 0.01F) breakAt = ms;
+            if (now <= 0.01F && before > 0.01F) {
+                breakAt = ms;
+                broken = true;
+            }
             trend = -1;
         } else if (now > before + 0.01F) {
             if (trend < 0 && !SuitSensorData.shieldBooting()) {
                 rechargeAt = ms;
-                if (Minecraft.getInstance().player != null) QuantumFx.shield(Minecraft.getInstance().player, true);
+                if (broken && Minecraft.getInstance().player != null) QuantumFx.shield(Minecraft.getInstance().player, true);
+                broken = false;
                 // 0.1.11.333: a low beacon rise as the refill starts (own only)
                 play(SoundEvents.BEACON_ACTIVATE, 0.9F, 0.28F);
             }
@@ -98,8 +104,8 @@ public final class ShieldHud {
             float beat = (low || down) && !f.calm ? 0.68F + 0.32F * Mth.sin(ink.time * (down ? 5 : 13)) : 1;
             ink.gui();
             ink.soften(x0, y, 81, 9, 0.45F);
-            ink.pitch = f.unit(8.1F);
-            ink.band(x0, y + 4.5F, x0 + 81, y + 4.5F, f.unit(3), HudInk.WAVE, share, down ? 0 : Math.min(1, share + (back ? 0.05F : 0)), down ? 0.35F : 0.55F + 0.45F * share, 0,
+            ink.pitch = 8.1F;   // these are GUI pixels already
+            ink.band(x0, y + 4.5F, x0 + 81, y + 4.5F, 3, HudInk.WAVE, share, down ? 0 : Math.min(1, share + (back ? 0.05F : 0)), down ? 0.35F : 0.55F + 0.45F * share, 0,
                 low || down ? HudInk.RED : HudInk.BLUE, (down ? 0.75F : 0.98F) * beat);
         });
         mc.gui.leftHeight += 10;
@@ -154,6 +160,6 @@ public final class ShieldHud {
     }
 
     static {
-        ClientState.onSessionEnd(() -> { breakAt = rechargeAt = -100_000; trend = 0; });
+        ClientState.onSessionEnd(() -> { breakAt = rechargeAt = -100_000; trend = 0; broken = false; });
     }
 }

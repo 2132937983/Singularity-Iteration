@@ -44,7 +44,7 @@ public class HudLayoutScreen extends Screen {
 
     @Override
     protected void init() {
-        int l = width / 2 - WIDE - 2, r = width / 2 + 2, y = height / 2 - 2 * ROW + 6;
+        int l = width / 2 - WIDE - 2, r = width / 2 + 2, y = height / 2 - 3 * ROW + 6;   // clear of the sight, which stands below the middle
         addRenderableWidget(new Slide(l, y, "hud_scale", 0.7, 1.5, FcsClientConfig.hudScale(), v -> FcsClientConfig.HUD_SCALE.set(v)));
         addRenderableWidget(new Slide(r, y, "hud_opacity", 0.4, 1, FcsClientConfig.hudOpacity(), v -> FcsClientConfig.HUD_OPACITY.set(v)));
         addRenderableWidget(new Slide(l, y + ROW, "hud_motion", 0, 1, FcsClientConfig.hudMotion(), v -> FcsClientConfig.HUD_MOTION.set(v)));
@@ -172,9 +172,9 @@ public class HudLayoutScreen extends Screen {
         one.ready = true;
         two.charged = 0.45F;
         two.seconds = 6;
-        Horizon.draw(ink, new Horizon.Side(List.of(one), List.of(store)), new Horizon.Side(List.of(two), List.of(wave)), false, false, false);
+        Horizon.draw(ink, new Horizon.Side(List.of(one), List.of(store)), new Horizon.Side(List.of(two), List.of(wave)), false, false, false, true);
         float[] m = rect(FcsClientConfig.Panel.MESSAGES, v), s = rect(FcsClientConfig.Panel.SQUAD, v), b = rect(FcsClientConfig.Panel.BALLISTIC, v), h = rect(FcsClientConfig.Panel.HOLOMAP, v);
-        Brow.draw(ink, m[0] + m[2] / 2, m[1] + 3, List.of(new Brow.Line(Brow.NOTE, Component.translatable(KEY + "messages"), null, 2, 2)), List.of(), order, true);
+        Brow.draw(ink, m[0] + m[2] / 2, m[1] + 3, Float.MAX_VALUE, List.of(new Brow.Line(Brow.NOTE, Component.translatable(KEY + "messages"), null, 2, 2)), List.of(), order, true);
         Roster.draw(ink, s[0], s[1], v.h(), SQUAD, null, null, true);
         AimHud.shot(ink, b[0], b[1], order, "on_target", 42, 0.6F, 1.8F);
         HoloMap.draw(ink, h[0] + h[2] / 2, h[1] + h[3] / 2, h[2], yaw, order, false);
@@ -203,7 +203,7 @@ public class HudLayoutScreen extends Screen {
             }
             sample(ink, order, hot, player == null ? 0 : player.getYRot());
         });
-        int y = height / 2 - 2 * ROW - 22;
+        int y = height / 2 - 3 * ROW - 22;
         g.drawCenteredString(font, title, width / 2, y, 0xFFFFFF);
         g.drawCenteredString(font, Component.translatable("screen.mio_icif.hud_layout.hint"), width / 2, y + 12, 0xB9CBDB);
         super.render(g, mouseX, mouseY, partial);

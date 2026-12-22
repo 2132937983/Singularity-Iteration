@@ -46,6 +46,8 @@ public final class QuantumPackets {
      */
     public static final byte FX_BLINK = 32, FX_PHASE_ON = 33, FX_PHASE_OFF = 34, FX_FIELD_ON = 35, FX_FIELD_KEEP = 36, FX_FIELD_OFF = 37,
         FX_FIELD_CATCH = 38, FX_DILATION_ON = 39, FX_DILATION_KEEP = 40, FX_DILATION_OFF = 41, FX_VOLLEY = 42, FX_DECOHERE = 43, FX_RECOHERE = 44;
+    /** Blocks within which a decoherence is told. */
+    public static final double DECOHERE_RANGE = 64;
     /**
      * 0.1.10.1. COMBO: a = combo (0 quantum tunnel, 1 frozen volley, 2 static barrage).
      * RESONANCE: Resonant Deflection burst at x,y,z, a = radius, b = damage, targets = creatures hit.

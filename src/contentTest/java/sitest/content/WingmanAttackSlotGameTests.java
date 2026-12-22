@@ -84,13 +84,16 @@ public final class WingmanAttackSlotGameTests {
         WingmanEntity[] w = new WingmanEntity[4];
         for (int i = 0; i < 4; i++) w[i] = deploy(h, owner, new Vec3(8.5 + i * 2.5, 4, 4.5));
         Set<Integer> struck = new HashSet<>();
+        java.util.Map<Integer, Integer> waiting = new java.util.HashMap<>();   // 0.1.11.426: ticks each has waited (one that has just given up its slot is still peeling off)
         int[] tick = {0}, waitedFar = {0}, waitSamples = {0};
         h.onEachTick(() -> {
             tick[0]++;
             int striking = 0;
             for (WingmanEntity x : w) {
                 if (x.slots.striking()) { striking++; struck.add(x.getId()); }
-                if (x.slots.waiting() && tick[0] > 80) {
+                int waited = x.slots.waiting() ? waiting.merge(x.getId(), 1, Integer::sum) : 0;
+                if (waited == 0) waiting.remove(x.getId());
+                if (waited > 20 && tick[0] > 80) {
                     waitSamples[0]++;
                     if (Math.hypot(x.getX() - z.getX(), x.getZ() - z.getZ()) > 2.4) waitedFar[0]++;
                 }

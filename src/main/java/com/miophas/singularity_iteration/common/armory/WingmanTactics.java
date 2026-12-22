@@ -175,6 +175,7 @@ public final class WingmanTactics {
         double wounded = 1 - e.getHealth() / Math.max(1, e.getMaxHealth());
         score += 14 * wounded;
         if (e == current && keep) score += 22;
+        score += answer(self, e, current);
         // 0.1.11.305 (A2): the roles weigh the targets differently
         WingmanRole role = self.duty.role();
         boolean shared = !called && !fusing && squad.engages(e);
@@ -193,6 +194,24 @@ public final class WingmanTactics {
         }
         return score;
     }
+
+    /** 0.1.11.426: score of a mob that goes for this Wingman, and more of the one that has just hit it. */
+    static final double ON_ME = 15, HIT_ME = 40;
+    /** 0.1.11.426: ticks a blow is answered. */
+    static final int ANSWER_TICKS = 60;
+
+    /**
+     * 0.1.11.426: a Wingman answers its own attacker (a mob that hit it was left to the squad; a Wingman waiting its turn at
+     * another mob never turned round). While its target is one that goes for it, a blow of another does not pull it off, so
+     * that a crowd hitting it in turns does not make it switch at every blow. Threats to the owner still weigh more.
+     */
+    private static double answer(WingmanEntity self, LivingEntity e, @Nullable LivingEntity current) {
+        if (!onMe(self, e)) return 0;
+        boolean hit = e == self.getLastHurtByMob() && self.tickCount - self.getLastHurtByMobTimestamp() < ANSWER_TICKS;
+        return hit && (current == null || current == e || !onMe(self, current)) ? ON_ME + HIT_ME : ON_ME;
+    }
+
+    private static boolean onMe(WingmanEntity self, LivingEntity e) { return e instanceof Mob m && m.isAlive() && m.getTarget() == self; }
 
     /**
      * 0.1.11.307 (audit C1, decision two): a neutral creature that is not angry at the owner or one of the owner's Wingmen.

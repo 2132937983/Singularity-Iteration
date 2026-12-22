@@ -114,9 +114,13 @@ public final class WingmanMelee {
             tickSlam(enemy, player);
             return;
         }
-        if (dashCooldown == 0 && self.combat.attackCooldown == 0 && d > DASH_MIN && d < DASH_MAX && self.hasLineOfSight(enemy)) {
+        if (dashCooldown == 0 && self.combat.attackCooldown == 0 && d > DASH_MIN && d < DASH_MAX && !wasted(enemy, WingmanStrikes.Action.DASH.impact) && self.hasLineOfSight(enemy)
+            && (!self.ground() || WingmanSpace.safeLine(self.level(), self, standOff(aim, enemy)))) {   // 0.1.11.426: on foot not across lava or fire
             self.helm.boostCooldown = 0;
             self.helm.boost(enemy.position().subtract(self.position()));
+            Vec3 dash = dashSpeed(standOff(aim.add(enemy.getDeltaMovement().scale(WingmanStrikes.Action.DASH.impact)), enemy));
+            self.setDeltaMovement(self.ground() ? new Vec3(dash.x, self.getDeltaMovement().y, dash.z) : dash);
+            self.helm.skateTicks = 0;   // on foot the boost is a skate that only a blade's fight plays: here the dash itself moves it
             dashCooldown = DASH_COOLDOWN;
             strikeOn = enemy;
             startStrike(WingmanStrikes.Action.DASH);
@@ -127,6 +131,19 @@ public final class WingmanMelee {
             strikeOn = enemy;
             startStrike(pickStrike(enemy, player));
         }
+    }
+
+    /** 0.1.11.426: the fastest dash stab, blocks per tick. */
+    static final double DASH_SPEED = 1.5;
+
+    /**
+     * 0.1.11.426: the velocity of a dash stab that brings the Wingman to {@code to} on the tick the blow lands. The thruster
+     * boost pushes along the ground and a little up, so a dash begun above the target (where a peel-off ends) flew over it, and on foot it did not speed up at all.
+     */
+    private Vec3 dashSpeed(Vec3 to) {
+        Vec3 v = to.subtract(self.position()).scale(1.0 / WingmanStrikes.Action.DASH.impact);
+        if (v.lengthSqr() > DASH_SPEED * DASH_SPEED) v = v.normalize().scale(DASH_SPEED);
+        return WingmanTactics.avoid(self, v);
     }
 
     /** 0.1.11.316 (N2): blocks from the target where the flank offset is whole, and where it is gone. */
@@ -283,7 +300,9 @@ public final class WingmanMelee {
             enemy.knockback(1.6, -away.x, -away.z);
         }
         // 0.1.9.1 hit and away, 0.1.11.229: after the combo's finisher (the first two cuts chain on); none when the target is down
-        if (!enemy.isAlive() || !a.finisher) {
+        // 0.1.11.426: nor after a miss (a missed dash paused and flew off again): it closes in at once
+        if (!enemy.isAlive() || !a.finisher || !hit) {
+            if (a == WingmanStrikes.Action.DASH && !hit) self.setDeltaMovement(self.getDeltaMovement().scale(0.4));
             hitPause = 0;
             retreatTicks = 0;
         } else {

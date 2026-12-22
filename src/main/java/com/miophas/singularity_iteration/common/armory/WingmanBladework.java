@@ -120,7 +120,11 @@ public final class WingmanBladework {
             playChain(enemy, player, running, style, now, d);
             return;
         }
-        if (!chain.free(now)) { holdAtBlade(enemy, player, false); return; }
+        if (!chain.free(now)) {
+            self.slots.roundDone();   // 0.1.11.426: the chain is over: a waiting Wingman goes in while this one rests
+            holdAtBlade(enemy, player, false);
+            return;
+        }
         // 0.1.11.425: between chains, no strike slot on this mob: keep the waiting place in its ring
         if (!self.slots.mayStrike(enemy, player)) { self.slots.hold(enemy, player); return; }
         // Ground Skate + Rapid Slash gap-closer: dash straight into reach from 3.8..9.5 blocks with clear LOS

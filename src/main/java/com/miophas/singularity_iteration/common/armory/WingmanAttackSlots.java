@@ -98,10 +98,7 @@ public final class WingmanAttackSlots {
             double d = self.distanceTo(enemy) - enemy.getBbWidth() / 2;
             if (d <= IN_REACH || d < me.closest - PROGRESS) { me.closest = Math.min(me.closest, d); me.closerAt = now; }
             if (next != null && (me.roundDone || now - me.since > LEASE || now - me.closerAt > STALL)) {
-                me.striking = false;
-                me.roundDone = false;
-                me.restUntil = now + REST;
-                me.waitingSince = now;
+                giveUp(me, now);
                 return false;
             }
             me.roundDone = false;
@@ -116,8 +113,29 @@ public final class WingmanAttackSlots {
         if (mine != null && on == enemy) mine.seen = self.level().getGameTime();
     }
 
-    /** The combo's finisher or a slam landed: the slot goes to a waiting Wingman, if any. */
-    void roundDone() { if (mine != null && mine.striking) mine.roundDone = true; }
+    /**
+     * The combo's finisher or a slam landed: the slot goes to a waiting Wingman, if any. 0.1.11.426: at once, so the next one
+     * goes in while this one peels off (the slot stood empty until it had flown out and back).
+     */
+    void roundDone() {
+        if (!striking()) return;
+        long now = self.level().getGameTime();
+        Ring ring = RINGS.get(on);
+        if (ring == null) return;
+        for (Member m : ring.members) {
+            if (m == mine || m.striking || now < m.restUntil || now - m.seen > GONE) continue;
+            giveUp(mine, now);
+            return;
+        }
+        mine.roundDone = true;
+    }
+
+    private static void giveUp(Member m, long now) {
+        m.striking = false;
+        m.roundDone = false;
+        m.restUntil = now + REST;
+        m.waitingSince = now;
+    }
 
     /** Leaves the ring (another activity, another target). */
     void leave() {

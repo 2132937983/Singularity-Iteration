@@ -116,9 +116,11 @@ public final class WingmanDuty {
 
     // ---- modes
     void tickOffensive(ServerPlayer player) {
-        // 0.1.11.305 (A2): the guard of the squad stays by the owner as an escort does
-        if (role == WingmanRole.GUARD && self.level() instanceof ServerLevel world) { tickEscort(world, player); return; }
-        double leash = WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
+        // 0.1.11.305 (A2): the guard of the squad stays by the owner as an escort does; 0.1.11.426: while nothing goes for the
+        // owner, an automatic guard fights too, near the owner (it only looked on)
+        boolean guard = role == WingmanRole.GUARD;
+        if (guard && (lockedRole() != null || ownerThreatened(player)) && self.level() instanceof ServerLevel world) { tickEscort(world, player); return; }
+        double leash = guard ? GUARD_LEASH : WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
         if (holdFire) { self.target = null; self.footing.idle(self.formation.place(player), player, false); return; }   // 0.1.11.310 (audit P4): cease fire
         LivingEntity focus = self.targeting.ownerFocus(player);
         if (focus != null) {                                           // the owner's new target first, at once
@@ -131,6 +133,18 @@ public final class WingmanDuty {
         }
         if (self.target != null) self.combat.engage(self.target, player);
         else self.footing.idle(self.formation.place(player), player, false);
+    }
+
+    /** 0.1.11.426: blocks from the owner within which the squad's guard joins a fight; ticks it stays by the owner after a threat. */
+    static final double GUARD_LEASH = 16;
+    static final int GUARD_STAYS = 60;
+    private int threatenedAt = -GUARD_STAYS;
+
+    /** 0.1.11.426: something goes for the owner (a mob near, a blow, a projectile), or did in the last {@link #GUARD_STAYS} ticks. */
+    private boolean ownerThreatened(ServerPlayer player) {
+        if (self.targeting.nearestThreat(player) != null || player.getLastHurtByMob() != null && player.tickCount - player.getLastHurtByMobTimestamp() < GUARD_STAYS
+            || self.targeting.due(5) && self.targeting.hunterOf(player, 10) != null) threatenedAt = self.tickCount;
+        return self.tickCount - threatenedAt < GUARD_STAYS;
     }
 
     void tickDispersal(ServerPlayer player) {

@@ -14,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -23,9 +22,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -64,7 +61,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
 /**
  * Client controller of the nano suit (0.1.8.5): burst keys (V primary, B secondary), the synced
  * nano core state, the Kinetic Dash motion of the local player and the effect timeline that
- * {@link NanoFx} and {@link NanoHud} draw.
+ * {@link NanoFx} and {@link CoreHud} draw.
  */
 public final class NanoClient {
     private NanoClient() {}
@@ -157,11 +154,6 @@ public final class NanoClient {
             event.register(PRIMARY_KEY);
             event.register(SECONDARY_KEY);
             event.register(CORE_KEY);
-        }
-
-        @SubscribeEvent
-        static void layers(RegisterGuiLayersEvent event) {
-            event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "nano_hud"), NanoHud::render);
         }
 
         @SubscribeEvent

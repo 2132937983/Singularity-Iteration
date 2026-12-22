@@ -246,7 +246,8 @@ public final class FieldPipeline {
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
     }
 
-    private static void fill(FieldMesh mesh) {
+    /** Hands a mesh to the graphics card; its vertex array stays bound. */
+    static void fill(FieldMesh mesh) {
         int floats = mesh.vertices() * FieldMesh.STRIDE;
         if (upload == null || upload.capacity() < floats) {
             if (upload != null) MemoryUtil.memFree(upload);
@@ -261,7 +262,7 @@ public final class FieldPipeline {
 
     // ------------------------------------------------------------------ what it needs
 
-    private static @Nullable FieldProgram program(String vertex, String fragment) {
+    static @Nullable FieldProgram program(String vertex, String fragment) {
         if (!PROGRAMS.containsKey(fragment)) PROGRAMS.put(fragment, FieldProgram.load(vertex, fragment, new HashMap<>()));
         return PROGRAMS.get(fragment);
     }
@@ -287,6 +288,17 @@ public final class FieldPipeline {
 
     /** The state of vanilla goes, and the clock starts. */
     private static void begin() {
+        prepare();
+        GL11.glCullFace(GL11.GL_BACK);
+        if (!timed) return;
+        int i = stamp % 4 * 2;
+        if (stamp >= 4 && GL15.glGetQueryObjecti(STAMPS[i + 1], GL15.GL_QUERY_RESULT_AVAILABLE) == GL11.GL_TRUE)
+            QUALITY.measured((GL33.glGetQueryObjecti64(STAMPS[i + 1], GL15.GL_QUERY_RESULT) - GL33.glGetQueryObjecti64(STAMPS[i], GL15.GL_QUERY_RESULT)) * 1.0E-6);
+        GL33.glQueryCounter(STAMPS[i], GL33.GL_TIMESTAMP);
+    }
+
+    /** Our vertex arrays are there, and nothing of vanilla is in the way; also for the visor. */
+    static void prepare() {
         BufferUploader.reset();   // vanilla binds its vertex array again by itself
         if (vao == 0) {
             vao = GlStateManager._glGenVertexArrays();
@@ -311,13 +323,6 @@ public final class FieldPipeline {
         GlStateManager._disableDepthTest();
         GlStateManager._depthMask(false);
         GlStateManager._disableScissorTest();
-        GL11.glCullFace(GL11.GL_BACK);
-        if (timed) {
-            int i = stamp % 4 * 2;
-            if (stamp >= 4 && GL15.glGetQueryObjecti(STAMPS[i + 1], GL15.GL_QUERY_RESULT_AVAILABLE) == GL11.GL_TRUE)
-                QUALITY.measured((GL33.glGetQueryObjecti64(STAMPS[i + 1], GL15.GL_QUERY_RESULT) - GL33.glGetQueryObjecti64(STAMPS[i], GL15.GL_QUERY_RESULT)) * 1.0E-6);
-            GL33.glQueryCounter(STAMPS[i], GL33.GL_TIMESTAMP);
-        }
     }
 
     private static void stop() {
@@ -325,14 +330,20 @@ public final class FieldPipeline {
     }
 
     private static void restore(RenderTarget main) {
-        GlStateManager._glUseProgram(0);
-        GlStateManager._glBindVertexArray(0);
-        GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
-        BufferUploader.invalidate();
         for (int unit = 4; unit >= 0; unit--) {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
             GlStateManager._bindTexture(0);
         }
+        giveBack();
+        main.bindWrite(true);
+    }
+
+    /** What {@link #prepare} took away. The textures and the target were not touched. */
+    static void giveBack() {
+        GlStateManager._glUseProgram(0);
+        GlStateManager._glBindVertexArray(0);
+        GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+        BufferUploader.invalidate();
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.disableBlend();
         RenderSystem.defaultBlendFunc();
@@ -341,7 +352,6 @@ public final class FieldPipeline {
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.enableDepthTest();
         RenderSystem.clearColor(0, 0, 0, 0);
-        main.bindWrite(true);
     }
 
     private static void free() {

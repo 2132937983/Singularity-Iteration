@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import net.minecraft.client.DeltaTracker;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.minecraft.Util;
 
 /**
@@ -21,7 +14,6 @@ import net.minecraft.Util;
  * crosshair and pings; a kill draws larger red strokes and a deeper cue. No new sound files: a high arrow hit for a hit, a
  * low one with a bass note under it for a kill.
  */
-@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 public final class HitMarkerOverlay {
     private HitMarkerOverlay() {}
 
@@ -51,33 +43,17 @@ public final class HitMarkerOverlay {
         }
     }
 
-    @SubscribeEvent
-    static void layers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "hit_marker"),
-            HitMarkerOverlay::render);
-    }
-
-    private static void render(GuiGraphics g, DeltaTracker delta) {
+    /** Four strokes that jump out and settle; a kill sends a ring after them. */
+    public static void draw(HudInk ink, Visor.Frame f) {
         if (shownAt < 0) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || !mc.options.getCameraType().isFirstPerson()) return;
         long age = Util.getMillis() - shownAt;
-        int life = kill ? KILL_MS : HIT_MS;
+        int life = kill ? KILL_MS : HIT_MS, rgb = kill ? HudInk.RED : HudInk.REST;
         if (age > life) { shownAt = -1; return; }
-        float t = age / (float) life;
-        int alpha = Math.round(255 * (1 - t * t));
-        int rgb = kill ? 0xFF3030 : 0xFFFFFF;
-        // the strokes jump out a little at first, then settle
-        int gap = (kill ? 4 : 3) + Math.round(2 * (1 - Mth.clamp(age / 60F, 0, 1)));
-        int len = kill ? 5 : 3;
-        int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
-        int color = alpha << 24 | rgb;
-        for (int i = 0; i < len; i++) {
-            int d = gap + i;
-            g.fill(cx + d, cy + d, cx + d + 1, cy + d + 1, color);
-            g.fill(cx - d - 1, cy + d, cx - d, cy + d + 1, color);
-            g.fill(cx + d, cy - d - 1, cx + d + 1, cy - d, color);
-            g.fill(cx - d - 1, cy - d - 1, cx - d, cy - d, color);
+        float t = age / (float) life, a = 1 - t * t, jump = 1 - Mth.clamp(age / 70F, 0, 1), from = (kill ? 6 : 4.6F) + 3 * jump, to = from + (kill ? 6.5F : 4);
+        for (int k = 0; k < 4; k++) {
+            float x = (k & 1) == 0 ? 0.7071F : -0.7071F, y = (k & 2) == 0 ? 0.7071F : -0.7071F;
+            ink.line(f.cx + x * from, f.cy + y * from, f.cx + x * to, f.cy + y * to, kill ? 1.7F : 1.3F, rgb, a);
         }
+        if (kill) ink.circle(f.cx, f.cy, 9 + 15 * (float) Math.sqrt(t), 1.6F * (1 - t) + 0.4F, rgb, 0.8F * (1 - t));
     }
 }

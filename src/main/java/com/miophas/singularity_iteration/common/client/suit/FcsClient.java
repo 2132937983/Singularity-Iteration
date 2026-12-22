@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.client.suit.flight.BreachFx;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -31,10 +30,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.armory.BladeFxRenderer;
@@ -123,12 +120,6 @@ public final class FcsClient {
         event.setCanceled(true);
     }
 
-    @SubscribeEvent
-    public static void onLayers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "fcs_hud"), FcsHud::render);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "smart_guidance"), SmartGuidanceClient::render);
-    }
-
     /** 0.1.8.0: projectiles of the local player feed the learned ballistic profiles. */
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
@@ -163,7 +154,7 @@ public final class FcsClient {
         // 0.1.10.0: the visor boots when the HUD comes on (helmet on, HUD key, first HUD unit)
         boolean visor = hud && FcsState.anyHud();
         if (visor && !visorOn && FcsClientConfig.visorBoot() && !SuitUpHud.ownsBoot()) {
-            FcsHud.boot();
+            Visor.boot();
             SuitBoot.visor(player);                                     // 0.1.10.32 the visor lights from its centre
             play(mc, mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F);
         }

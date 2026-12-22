@@ -13,8 +13,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -241,22 +242,20 @@ public final class JammerFx {
 
     // ---- another player's smart-guidance frame: static over a jammer wearer
 
-    /** Draws static over each jammer wearer inside the frame (x0, y0)-(x1, y1); called by the smart-guidance HUD. */
-    public static void frameStatic(GuiGraphics g, float x0, float y0, float x1, float y1, float partial) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer self = mc.player;
-        if (mc.level == null || self == null) return;
-        long now = mc.level.getGameTime();
-        for (Player p : mc.level.players()) {
-            if (p == self || p.isSpectator() || p.isInvisible() || self.isAlliedTo(p) || p.distanceToSqr(self) > 64 * 64) continue;
+    /** Static over each jammer wearer inside the frame (units): the lock finds no wave to hold on to. */
+    static void frameStatic(HudInk ink, Visor.Frame f, float x0, float y0, float x1, float y1) {
+        long now = f.mc.level.getGameTime();
+        for (Player p : f.mc.level.players()) {
+            if (p == f.player || p.isSpectator() || p.isInvisible() || f.player.isAlliedTo(p) || p.distanceToSqr(f.player) > 64 * 64) continue;
             if (NanoSuit.level(p, SuitModuleType.JAMMER) <= 0) continue;
-            float[] at = FcsProjection.project(p.getPosition(partial).add(0, p.getBbHeight() * 0.55, 0));
-            if (at == null || at[0] < x0 || at[0] > x1 || at[1] < y0 || at[1] > y1) continue;
+            float[] at = FcsProjection.project(p.getPosition(f.partial).add(0, p.getBbHeight() * 0.55, 0));
+            if (at == null) continue;
+            float cx = f.unit(at[0]), cy = f.unit(at[1]);
+            if (cx < x0 || cx > x1 || cy < y0 || cy > y1) continue;
             RandomSource r = RandomSource.create(now / 2 * 613L + p.getId());
             for (int i = 0; i < 26; i++) {
-                float x = at[0] + (r.nextFloat() - 0.5F) * 26, y = at[1] + (r.nextFloat() - 0.5F) * 26;
-                int a = 90 + r.nextInt(130);
-                g.fill((int) x, (int) y, (int) x + 1 + r.nextInt(2), (int) y + 1, (a << 24) | 0xF59BFF);
+                float x = cx + (r.nextFloat() - 0.5F) * 34, y = cy + (r.nextFloat() - 0.5F) * 34;
+                ink.rect(x, y, 1.4F + r.nextInt(3), 1.2F, 0xF59BFF, 0.35F + 0.5F * r.nextFloat());
             }
         }
     }

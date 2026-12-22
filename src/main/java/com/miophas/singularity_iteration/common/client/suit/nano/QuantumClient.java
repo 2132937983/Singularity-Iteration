@@ -11,14 +11,11 @@ import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumCore;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.client.armory.CommandFx;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth;
@@ -33,7 +30,7 @@ import net.minecraft.util.Mth;
  * the quantum actions (blink lens kick, dilation zoom), and the gate of the action keys. The keys
  * themselves are the nano burst keys ({@link NanoClient}); this class answers whether a quantum
  * action may be asked for and routes the quantum effect kinds to {@link QuantumActionFx} and
- * {@link QuantumHud}. It lives next to the nano client classes because both share the effect
+ * {@link CoreHud}. It lives next to the nano client classes because both share the effect
  * timeline and the render passes.
  */
 public final class QuantumClient {
@@ -91,11 +88,6 @@ public final class QuantumClient {
                 if (s == null || player != Minecraft.getInstance().player) return null;
                 return new float[]{s.coherence(), s.max(), s.decoherent()};
             };
-        }
-
-        @SubscribeEvent
-        static void layers(RegisterGuiLayersEvent event) {
-            event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "quantum_hud"), QuantumHud::render);
         }
     }
 

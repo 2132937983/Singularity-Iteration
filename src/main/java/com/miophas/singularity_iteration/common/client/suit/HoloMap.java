@@ -5,7 +5,6 @@ import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -25,6 +24,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -512,22 +512,16 @@ public final class HoloMap {
      * <p>Contacts use the live player position. The voxels use the sample centre, which can be up
      * to {@link #RESAMPLE_TICKS} ticks old.
      *
-     * @param cx      the x of the map centre, in GUI pixels.
-     * @param cy      the y of the map centre, in GUI pixels.
-     * @param size    the frame width in GUI pixels.
-     * @param yawDeg  the view yaw of the wearer in degrees (Minecraft convention).
-     * @param primary the HUD colour, 0xRRGGBB.
-     * @param partial the partial tick. The method does not use it.
+     * <p>{@code detail} is the large view of the detail key (its own zoom and elevation, a legend). The shown heading eases toward
+     * {@code yawDeg} (about 90 % in 0.15 s) so the box does not jitter while turning.
+     *
+     * @param cx     the middle of the map, in the frame of the ink.
+     * @param size   the width of the frame.
+     * @param yawDeg the view yaw of the wearer in degrees (Minecraft convention).
+     * @param order  the technology of the glass.
      */
-    public static void render(GuiGraphics g, float cx, float cy, float size, float yawDeg, int primary, float partial) {
-        render(g, cx, cy, size, yawDeg, primary, partial, false);
-    }
-
-    /**
-     * 0.1.11.5: draws the map; {@code detail} is the large view of the detail key (its own zoom and elevation, a legend).
-     * The shown heading eases toward {@code yawDeg} (about 90 % in 0.15 s) so the box does not jitter while turning.
-     */
-    public static void render(GuiGraphics g, float cx, float cy, float size, float yawDeg, int primary, float partial, boolean detail) {
+    public static void draw(HudInk g, float cx, float cy, float size, float yawDeg, int order, boolean detail) {
+        int primary = HudInk.REST;
         long now = System.currentTimeMillis();
         float dt = yawKnown ? Math.min(0.25F, (now - lastFrameMs) / 1000F) : 1F;
         lastFrameMs = now;
@@ -543,27 +537,17 @@ public final class HoloMap {
         cosT = Mth.cos(tilt); sinT = Mth.sin(tilt);
         dist = RADIUS * 5.5F;
         float half = size / 2;
-        float panelH = size * 0.92F;
+        float panelH = size * TALLNESS;
         float k = Math.max(1F, size / 220F);   // marker and label scale
         // at depth dist, a width of SIDE * 1.18 blocks fills 84 % of the frame width (66 % before 0.1.11.5)
         focal = dist * (size * 0.84F * zoom) / (SIDE * 1.18F);
         cx0 = cx;
-        cy0 = cy + panelH * 0.06F;
+        cy0 = cy + panelH * 0.02F;
 
-        // panel
-        FcsDraw.panel(g, (int) (cx - half), (int) (cy - panelH / 2), (int) size, (int) panelH,
-            Component.translatable("hud.mio_icif.holo.title", SIDE, TALL, SIDE).getString(), primary);
-        if (mk2) {
-            // 0.1.11.338: Mk.II gold corner marks
-            int gold = FcsDraw.argb(0xFFC94D, 0.95F);
-            float L = Math.max(6, size * 0.07F), px0 = cx - half, py0 = cy - panelH / 2, px1 = cx + half, py1 = cy + panelH / 2;
-            for (float[] q : new float[][] {{px0, py0, 1, 1}, {px1, py0, -1, 1}, {px0, py1, 1, -1}, {px1, py1, -1, -1}}) {
-                FcsDraw.line(g, q[0], q[1], q[0] + q[2] * L, q[1], 1.4F, gold);
-                FcsDraw.line(g, q[0], q[1], q[0], q[1] + q[3] * L, 1.4F, gold);
-            }
-        }
+        g.over();
+        g.plate(cx - half, cy - panelH / 2, size, panelH, order, mk2 ? 0xFFC94D : primary, 1, detail ? 0.72F : 0.55F);
         // 0.1.11.5: the map stays inside its panel (a zoomed view, labels of creatures beyond the box)
-        g.enableScissor((int) (cx - half) + 1, (int) (cy - panelH / 2) + 12, (int) (cx + half) - 1, (int) (cy + panelH / 2) - 1);
+        g.clip(cx - half + 1, cy - panelH / 2 + 1, size - 2, panelH - 2);
         labels.clear();
 
         float[] a = new float[3], b = new float[3], c = new float[3], d = new float[3];
@@ -652,7 +636,6 @@ public final class HoloMap {
                 FcsDraw.line(g, a[0], a[1], c[0], c[1], 0.6F, hot);
             }
         }
-        g.flush();
         if (build < 1F) {
             // 0.1.11.338: the scan plane at the top of the built part
             float yb = y0 + build * TALL;
@@ -664,8 +647,7 @@ public final class HoloMap {
             FcsDraw.line(g, c[0], c[1], d[0], d[1], 1.2F, scan);
             FcsDraw.line(g, d[0], d[1], a[0], a[1], 1.2F, scan);
             boxEdges(g, primary, true);
-            g.flush();
-            g.disableScissor();
+            g.over();
             return;
         }
 
@@ -681,16 +663,16 @@ public final class HoloMap {
             }
             project(0.5F + fwdX * r, 0, 0.5F + fwdZ * r, a);
             String rl = r + "m";
-            float[] at = place(a[0] + 2, a[1] - 8 * k, FcsDraw.width(rl, 0.65F * k), 6.5F * k);
-            if (at != null) FcsDraw.text(g, rl, at[0], at[1], FcsDraw.argb(primary, 0.9F), 0.65F * k);
+            float[] at = place(a[0] + 2, a[1] - 8 * k, g.width(rl, SMALL * k), g.height(SMALL * k));
+            if (at != null) g.plain(rl, at[0], at[1], SMALL * k, 0, primary, 0.9F);
         }
         String[] dirs = {tr("hud.mio_icif.holo.s"), tr("hud.mio_icif.holo.w"), tr("hud.mio_icif.holo.n"), tr("hud.mio_icif.holo.e")};   // +z, -x, -z, +x
         float[][] dv = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
         for (int i = 0; i < 4; i++) {
             project(0.5F + dv[i][0] * (RADIUS + 0.2F), 0, 0.5F + dv[i][1] * (RADIUS + 0.2F), a);
-            float dw = FcsDraw.width(dirs[i], 0.8F * k);
+            float dw = g.width(dirs[i], LARGE * k);
             labels.add(new float[] {a[0] - dw / 2, a[1] - 5 * k, dw, 7 * k});   // directions always show; others step aside
-            FcsDraw.textCentered(g, dirs[i], a[0], a[1] - 5 * k, FcsDraw.argb(i == 2 ? 0xFFFFFF : primary, i == 2 ? 1F : 0.75F), 0.8F * k);
+            g.plain(dirs[i], a[0], a[1] - 5 * k, LARGE * k, 0.5F, i == 2 ? 0xFFFFFF : HudInk.DIM, i == 2 ? 1F : 0.85F);
         }
 
         // contacts
@@ -711,9 +693,9 @@ public final class HoloMap {
                 int col = FcsDraw.argb(ct.color, ct.threat == 2 ? pulse : 0.9F);
                 FcsDraw.triangle(g, a[0] + ax * s3, a[1] + ay * s3, a[0] - ay * s3 * 0.7F, a[1] + ax * s3 * 0.7F, a[0] + ay * s3 * 0.7F, a[1] - ax * s3 * 0.7F, col);
                 String far = Math.round(ct.dist) + "m";
-                float fw = FcsDraw.width(far, 0.7F * k);
-                float[] at = place(a[0] + ax * 9 * k - fw / 2, a[1] + ay * 9 * k - 4 * k, fw, 7 * k);
-                if (at != null) FcsDraw.text(g, far, at[0], at[1], FcsDraw.argb(ct.color, 0.9F), 0.7F * k);
+                float fw = g.width(far, SMALL * k);
+                float[] at = place(a[0] + ax * 9 * k - fw / 2, a[1] + ay * 9 * k - 4 * k, fw, g.height(SMALL * k));
+                if (at != null) g.plain(far, at[0], at[1], SMALL * k, 0, ct.color, 0.9F);
                 continue;
             }
             float uy = (float) Mth.clamp(ct.dy, -BELOW, ABOVE + 1);
@@ -736,8 +718,8 @@ public final class HoloMap {
                 labelled++;
                 int h = (int) Math.round(ct.dy);
                 String tag = Math.round(ct.dist) + "m " + (h > 0 ? "\u2191" + h : h < 0 ? "\u2193" + (-h) : "=");
-                float[] at = place(a[0] + r + 2, a[1] - r - 4 * k, FcsDraw.width(tag, 0.75F * k), 7.5F * k);
-                if (at != null) FcsDraw.text(g, tag, at[0], at[1], FcsDraw.argb(ct.color, 1F), 0.75F * k);
+                float[] at = place(a[0] + r + 2, a[1] - r - 4 * k, g.width(tag, SMALL * k), g.height(SMALL * k));
+                if (at != null) g.plain(tag, at[0], at[1], SMALL * k, 0, ct.color, 1);
             }
         }
         // 0.1.11.338: killed hostiles: a white X and a few red sparks where they were, half a second
@@ -778,25 +760,23 @@ public final class HoloMap {
         // front edges of the box
         boxEdges(g, primary, true);
 
-        g.flush();   // draw the batched lines while the scissor is still on
-        g.disableScissor();
+        g.over();   // the read-outs lie on the frame, not in it
         // read-outs: the wearer's height, the roof cut, hostiles / all
-        float ty = cy + panelH / 2 - 8;
-        float ts = detail ? 0.7F : 0.5F;
-        FcsDraw.text(g, String.format(Locale.ROOT, "Y%+d", centreY) + (cutFrom <= ABOVE ? "  " + tr("hud.mio_icif.holo.roof", cutFrom) : ""),
-            cx - half + 5, ty, FcsDraw.argb(primary, 0.9F), ts);
+        float read = detail ? 5.8F : SMALL, tall = g.height(read), ty = cy + panelH / 2 - tall - 3;
+        float after = g.digits(String.format(Locale.ROOT, "%d", centreY), cx - half + 6, ty + tall / 2 - 3, 6, 0, primary, 0.9F);
+        if (cutFrom <= ABOVE) g.plain(tr("hud.mio_icif.holo.roof", cutFrom), after + 5, ty, read, 0, HudInk.DIM, 0.85F);
         long hostile = contacts.stream().filter(ct -> ct.kind == HOSTILE).count();
-        FcsDraw.textRight(g, tr("hud.mio_icif.holo.hostile", hostile, contacts.size()), cx + half - 4, ty,
-            FcsDraw.argb(hostile > 0 ? 0xFF6A4D : primary, 0.9F), ts);
+        g.plain(tr("hud.mio_icif.holo.hostile", hostile, contacts.size()), cx + half - 6, ty, read, 1, hostile > 0 ? HudInk.RED : HudInk.DIM, 0.95F);
         if (detail) {
             // legend and controls under the read-outs
-            FcsDraw.text(g, tr("hud.mio_icif.holo.legend"), cx - half + 5, ty - 11, FcsDraw.argb(0xEAF6FF, 0.85F), 0.6F);
-            FcsDraw.text(g, tr("hud.mio_icif.holo.controls", Math.round(detailZoom * 100), Math.round(detailTiltDeg)),
-                cx - half + 5, ty - 21, FcsDraw.argb(primary, 0.75F), 0.6F);
+            g.plain(tr("hud.mio_icif.holo.legend"), cx - half + 6, ty - tall - 2, read, 0, primary, 0.85F);
+            g.plain(tr("hud.mio_icif.holo.controls", Math.round(detailZoom * 100), Math.round(detailTiltDeg)), cx - half + 6, ty - 2 * tall - 4, read, 0, HudInk.DIM, 0.85F);
         }
-        long age = now - sampledAtMs;
-        if (age < 250) FcsDraw.textRight(g, "SCAN", cx + half - 4, cy - panelH / 2 + 2, FcsDraw.argb(0x050A0C, 0.9F), 0.5F);
     }
+
+    /** The height of the frame as a share of its width. */
+    static final float TALLNESS = 0.92F;
+    private static final float SMALL = 5, LARGE = 6;
 
     /** 0.1.11.5: label boxes placed in this frame {x, y, w, h}, so labels do not cover each other. */
     private static final List<float[]> labels = ClientState.perLevel(new ArrayList<>());
@@ -822,7 +802,7 @@ public final class HoloMap {
     }
 
     /** 0.1.11.5: the contact marker of a kind; hollow without line of sight. (x, y) is the centre. */
-    private static void marker(GuiGraphics g, int kind, float x, float y, float r, int argb, boolean filled) {
+    private static void marker(HudInk g, int kind, float x, float y, float r, int argb, boolean filled) {
         switch (kind) {
             case HOSTILE -> {
                 if (filled) FcsDraw.triangle(g, x, y - r, x + r, y + r * 0.8F, x - r, y + r * 0.8F, argb);
@@ -850,7 +830,7 @@ public final class HoloMap {
     }
 
     /** 0.1.10.1 Ore Hologram: each scanned ore inside the box as a wire cube with a pulsing core (at most 160). */
-    private static void oreVoxels(GuiGraphics g, long now, float[] a, float[] b) {
+    private static void oreVoxels(HudInk g, long now, float[] a, float[] b) {
         int drawn = 0;
         float pulse = 0.65F + 0.35F * (float) Math.sin(now / 180.0);
         float[][] p = new float[8][3];
@@ -909,7 +889,7 @@ public final class HoloMap {
      *
      * @param front true to draw the front edges and the corner marks, false to draw the back edges.
      */
-    private static void boxEdges(GuiGraphics g, int primary, boolean front) {
+    private static void boxEdges(HudInk g, int primary, boolean front) {
         float x0 = -RADIUS, x1 = RADIUS + 1, y0 = -BELOW, y1 = ABOVE + 1, z0 = -RADIUS, z1 = RADIUS + 1;
         float[][] p = new float[8][3];
         float[] xs = {x0, x1}, ys = {y0, y1}, zs = {z0, z1};

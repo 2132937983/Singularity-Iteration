@@ -122,10 +122,10 @@ public final class Round111288GameTests {
         h.assertTrue(full == 0F, "step when full " + full);
         h.assertTrue((int) call(s, "maxFor", 1) == 20 && (int) call(s, "maxFor", 2) == 30 && (int) call(s, "maxFor", 0) == 0, "pool sizes");
         h.assertTrue((long) call(s, "euPerPoint", 1) == 4000L && (long) call(s, "euPerPoint", 2) == 3000L, "EU per point");
-        // the side of a hit patch on screen: x to the right, z ahead
+        // 0.1.11.444: the bearing of a hit at the rim of the view: x to the right, z ahead
         Class<?> fx = Round33GameTests.common("client.suit.ShieldFxRules");
-        h.assertTrue((char) call(fx, "side", 0.0, 1.0) == 'F' && (char) call(fx, "side", 0.0, -1.0) == 'B'
-            && (char) call(fx, "side", 1.0, 0.3) == 'R' && (char) call(fx, "side", -1.0, 0.3) == 'L', "hit sides");
+        h.assertTrue(Math.abs((float) call(fx, "bearing", 0.0, 1.0)) < 1e-4 && Math.abs(Math.abs((float) call(fx, "bearing", 0.0, -1.0)) - Math.PI) < 1e-4
+            && (float) call(fx, "bearing", 1.0, 0.3) > 1.2F && (float) call(fx, "bearing", -1.0, 0.3) < -1.2F, "hit bearings");
         h.succeed();
     }
 }

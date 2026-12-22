@@ -13,8 +13,8 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.miophas.singularity_iteration.common.client.hud.Brow;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -28,9 +28,9 @@ import net.minecraft.world.phys.HitResult;
 
 /**
  * 0.1.11.5: the situational messages of the passive suit HUD. Each source posts a message while its situation holds
- * (a threat, an incoming projectile, a charge about to blow, low visor energy, a sonar result); the HUD shows the two
- * with the highest priority as a text log at the top of the view and a small status line at the bottom left. A
- * message stays {@link #HOLD_MS} after its last post. The detail view lists the recent ones.
+ * (a threat, an incoming projectile, a charge about to blow, low visor energy, a sonar result); the visor shows the two
+ * with the highest priority ({@link Brow}). A message stays {@link #HOLD_MS} after its last post. The detail view lists
+ * the recent ones.
  *
  * <p>Priorities: threat 100 &gt; incoming 95 &gt; blast 90 &gt; ground 80 &gt; energy 60 &gt; sonar 20.
  */
@@ -38,15 +38,15 @@ public final class HudMessages {
     private HudMessages() {}
 
     /** Levels: note, warning, critical. */
-    public static final int NOTE = 0, WARN = 1, CRIT = 2;
+    public static final int NOTE = Brow.NOTE, WARN = Brow.WARN, CRIT = Brow.DANGER;
     public static final int P_THREAT = 100, P_INCOMING = 95, P_BLAST = 90, P_GROUND = 80, P_ENERGY = 60, P_SONAR = 20;
     /** How long a message stays after its last post, in milliseconds. */
     public static final long HOLD_MS = 1500;
     /** Messages on screen at once. */
-    public static final int SHOWN = 2;
+    private static final int SHOWN = 2;
 
     /** A live message: a label ("Threat") and its detail line. */
-    public record Msg(String id, int priority, int level, Component label, Component detail, long until) { }
+    public record Msg(String id, int priority, int level, Component label, Component detail, long since, long until) { }
     /** A logged message for the detail view: the game time it first came up. */
     public record Logged(long gameTime, int level, Component label, Component detail) { }
 
@@ -57,7 +57,9 @@ public final class HudMessages {
     /** Posts or refreshes the message {@code id}. */
     public static void post(String id, int priority, int level, Component label, Component detail) {
         long now = System.currentTimeMillis();
-        Msg old = LIVE.put(id, new Msg(id, priority, level, label, detail, now + HOLD_MS));
+        Msg old = LIVE.get(id);
+        if (old != null && old.until < now) old = null;
+        LIVE.put(id, new Msg(id, priority, level, label, detail, old == null ? now : old.since, now + HOLD_MS));
         if (old == null || old.level < level) {
             var mc = Minecraft.getInstance();
             HISTORY.addFirst(new Logged(mc.level == null ? 0 : mc.level.getGameTime(), level, label, detail));
@@ -74,8 +76,18 @@ public final class HudMessages {
         return list;
     }
 
-    public static List<Logged> history() { return List.copyOf(HISTORY); }
+    /** What the visor says now. */
+    public static List<Brow.Line> lines() {
+        long now = System.currentTimeMillis();
+        List<Brow.Line> out = new ArrayList<>(SHOWN);
+        for (Msg m : live()) {
+            if (out.size() == SHOWN) break;
+            out.add(new Brow.Line(m.level, m.label, m.detail, (now - m.since) / 1000F, (m.until - now) / 1000F));
+        }
+        return out;
+    }
 
+    public static List<Logged> history() { return List.copyOf(HISTORY); }
 
     // ------------------------------------------------------------------ sources
 
@@ -108,7 +120,7 @@ public final class HudMessages {
             long max = armor.getMaxEnergy(chest);
             float f = max <= 0 ? 1 : SuitModules.energy(chest) / (float) max;
             if (f < 0.2F) post("flight_energy", P_ENERGY + 1, f < 0.08F ? CRIT : WARN, Component.translatable("hud.mio_icif.msg.flight_energy"),
-                Component.translatable("hud.mio_icif.msg.energy.detail", AsciiHud.bar(f, 10), Math.round(f * 100)));
+                Component.translatable("hud.mio_icif.msg.energy.detail", Math.round(f * 100)));
         }
     }
 
@@ -168,7 +180,7 @@ public final class HudMessages {
         float f = SuitModules.energy(helmet) / (float) max;
         if (f >= 0.2F) return;
         post("energy", P_ENERGY, f < 0.08F ? CRIT : WARN, Component.translatable("hud.mio_icif.msg.energy"),
-            Component.translatable("hud.mio_icif.msg.energy.detail", AsciiHud.bar(f, 10), Math.round(f * 100)));
+            Component.translatable("hud.mio_icif.msg.energy.detail", Math.round(f * 100)));
     }
 
     private static void sonar() {
@@ -186,46 +198,5 @@ public final class HudMessages {
         int sector = Math.floorMod(Math.round(rel / 45F), 8);
         String[] keys = {"ahead", "ahead_right", "right", "behind_right", "behind", "behind_left", "left", "ahead_left"};
         return Component.translatable("hud.mio_icif.dir." + keys[sector]);
-    }
-
-    // ------------------------------------------------------------------ drawing
-
-    /** The message log at the top of the view: at most {@link #SHOWN} lines. */
-    public static void render(GuiGraphics g, int w, int top, float scale) {
-        List<Msg> list = live();
-        if (list.isEmpty()) return;
-        int n = Math.min(SHOWN, list.size());
-        float lh = AsciiHud.LINE * scale;
-        // one width for both lines, measured
-        float labelW = 0, wid = 0;
-        for (int i = 0; i < n; i++) labelW = Math.max(labelW, AsciiHud.width(list.get(i).label, scale));
-        float prefix = AsciiHud.width("> !! ", scale);
-        for (int i = 0; i < n; i++) wid = Math.max(wid, prefix + labelW + AsciiHud.width("  ", scale) + AsciiHud.width(list.get(i).detail, scale));
-        float x = (w - wid) / 2F, pad = 3 * scale;
-        g.fill((int) (x - pad), (int) (top - pad), (int) (x + wid + pad), (int) (top + n * lh + pad - 2 * scale), AsciiHud.GLASS);
-        float pulse = 0.65F + 0.35F * (float) Math.sin(System.currentTimeMillis() / 120.0);
-        for (int i = 0; i < n; i++) {
-            Msg m = list.get(i);
-            float y = top + i * lh;
-            int col = m.level == CRIT ? AsciiHud.CRIT : m.level == WARN ? AsciiHud.WARN : AsciiHud.OK;
-            String mark = m.level == CRIT ? "!!" : m.level == WARN ? "! " : "· ";
-            AsciiHud.text(g, ">", x, y, AsciiHud.DIM, scale);
-            FcsDraw.text(g, AsciiHud.t(mark), x + AsciiHud.width("> ", scale), y, m.level == CRIT ? FcsDraw.argb(col, pulse) : FcsDraw.argb(col, 1F), scale);
-            AsciiHud.text(g, m.label, x + prefix, y, col, scale);
-            AsciiHud.text(g, m.detail, x + prefix + labelW + AsciiHud.width("  ", scale), y, AsciiHud.TEXT, scale);
-        }
-        if (list.size() > n) AsciiHud.textRight(g, "+" + (list.size() - n), x + wid, top + n * lh, AsciiHud.DIM, scale * 0.8F);
-    }
-
-    /** The status line at the bottom left: "visor OK" or "visor · n messages". */
-    public static void status(GuiGraphics g, int h, float scale) {
-        int n = live().size();
-        int top = 0;
-        for (Msg m : live()) top = Math.max(top, m.level);
-        int col = n == 0 ? AsciiHud.DIM : top == CRIT ? AsciiHud.CRIT : top == WARN ? AsciiHud.WARN : AsciiHud.OK;
-        Component c = n == 0 ? Component.translatable("hud.mio_icif.status.ok") : Component.translatable("hud.mio_icif.status.messages", n);
-        float y = h - 14 - AsciiHud.LINE * scale;
-        AsciiHud.text(g, "■ ", 12, y, col, scale);
-        AsciiHud.text(g, c, 12 + AsciiHud.width("■ ", scale), y, col, scale);
     }
 }

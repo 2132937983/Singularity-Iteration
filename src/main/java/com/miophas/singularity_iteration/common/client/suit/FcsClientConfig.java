@@ -2,12 +2,14 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
 import com.miophas.singularity_iteration.common.client.field.FieldQuality;
+import com.miophas.singularity_iteration.common.client.hud.HudFocus;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Client settings of the FCS HUD (file {@code mio_icif-client.toml}). Panel positions are the
- * panel centre as a fraction of the screen, so a layout survives a window resize. The HUD layout
- * editor writes them; players do not have to edit numbers.
+ * Client settings of the visor and the suit effects (file {@code mio_icif-client.toml}). Places of panels are a
+ * fraction of the screen, so a layout survives a window resize. The HUD layout editor writes them; players do not have
+ * to edit numbers.
  */
 public final class FcsClientConfig {
     private FcsClientConfig() {}
@@ -15,7 +17,10 @@ public final class FcsClientConfig {
     /** 0.1.10.38: anchor of the tool HUD panels. */
     public enum ToolHudAnchor { AUTO, BELOW_CROSSHAIR, ABOVE_CROSSHAIR, TOP_LEFT, TOP_RIGHT }
 
-    public enum Palette {
+    /** 0.1.11.444: the colour of all that is calm on the visor. Care and danger keep their colours. */
+    public enum Tone {
+        /** The colours of the field: cold white at rest, blue for what is gathered. */
+        FIELD(0),
         /** Green phosphor (thermal sight). */
         GREEN(0x7CFFB2),
         /** Amber (day sight). */
@@ -23,23 +28,19 @@ public final class FcsClientConfig {
         /** Cyan (digital). */
         CYAN(0x6FE6FF);
         public final int rgb;
-        Palette(int rgb) { this.rgb = rgb; }
+        Tone(int rgb) { this.rgb = rgb; }
     }
 
+    /** What the player can move. A place is the middle of the panel; of the messages its top middle, of the squad its top left. */
     public enum Panel {
-        // 0.1.11.5: the status, telemetry and blast panels are gone from the passive HUD (a status line, a card at the
-        // aim point, a message); their config entries stay so older files load, but the layout editor no longer lists them
-        STATUS("status", 0.13, 0.20, false),
-        TELEMETRY("telemetry", 0.86, 0.60, false),
-        HOLOMAP("holomap", 0.87, 0.20, true),
-        BALLISTIC("ballistic", 0.62, 0.72, true),
-        BLAST("blast", 0.38, 0.72, false);
+        HOLOMAP("holomap", 0.87, 0.20),
+        BALLISTIC("ballistic", 0.62, 0.72),
+        MESSAGES("messages", 0.5, 0.045),
+        SQUAD("squad", 0.012, 0.17);
         public final String id;
         public final double defaultX, defaultY;
-        /** 0.1.11.5: shown and movable in the HUD layout editor. */
-        public final boolean editable;
         ModConfigSpec.DoubleValue x, y;
-        Panel(String id, double x, double y, boolean editable) { this.id = id; this.defaultX = x; this.defaultY = y; this.editable = editable; }
+        Panel(String id, double x, double y) { this.id = id; this.defaultX = x; this.defaultY = y; }
         public double x() { return x == null ? defaultX : x.get(); }
         public double y() { return y == null ? defaultY : y.get(); }
         public void set(double nx, double ny) {
@@ -52,7 +53,10 @@ public final class FcsClientConfig {
 
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue HUD_ENABLED;
-    public static final ModConfigSpec.EnumValue<Palette> PALETTE;
+    /** 0.1.11.444: the look of the visor. */
+    public static final ModConfigSpec.EnumValue<Tone> HUD_TONE;
+    public static final ModConfigSpec.EnumValue<HudFocus.Density> HUD_DENSITY;
+    public static final ModConfigSpec.DoubleValue HUD_SCALE, HUD_OPACITY, HUD_MOTION;
     public static final ModConfigSpec.BooleanValue ESP_OUTLINES;
     public static final ModConfigSpec.DoubleValue HOLOMAP_SCALE;
     public static final ModConfigSpec.BooleanValue SHOW_COMPASS;
@@ -128,10 +132,16 @@ public final class FcsClientConfig {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("fcs_hud");
         HUD_ENABLED = b.comment("Master switch of the FCS HUD (the HUD key toggles it).").define("hud_enabled", true);
-        PALETTE = b.comment("Main HUD colour: GREEN, AMBER or CYAN. Warnings stay yellow and red.").defineEnum("palette", Palette.GREEN);
+        HUD_TONE = b.comment("Colour of the calm half of the visor: FIELD (cold white and blue), GREEN, AMBER or CYAN. Warnings stay amber and red.")
+            .defineEnum("hud_tone", Tone.FIELD);
+        HUD_DENSITY = b.comment("How much the visor shows by itself. QUIET: danger and what just changed. ADAPTIVE: what matters now. FULL: everything, always.")
+            .defineEnum("hud_density", HudFocus.Density.ADAPTIVE);
+        HUD_SCALE = b.comment("Size of the visor. It does not follow the GUI scale.").defineInRange("hud_scale", 1.0, 0.7, 1.5);
+        HUD_OPACITY = b.comment("How strong the visor is drawn.").defineInRange("hud_opacity", 1.0, 0.4, 1.0);
+        HUD_MOTION = b.comment("How much the visor swings behind your turns (0 = it stands still).").defineInRange("hud_motion", 1.0, 0.0, 1.0);
         ESP_OUTLINES = b.comment("Entity ESP draws a see-through outline around each tagged creature.").define("esp_outlines", true);
         HOLOMAP_SCALE = b.comment("Size of the tactical holomap.").defineInRange("holomap_scale", 1.0, 0.6, 1.8);
-        SHOW_COMPASS = b.comment("Show the heading tape (compass) at the top of the HUD.").define("show_compass", true);
+        SHOW_COMPASS = b.comment("Show the heading tape (compass) in the detail view.").define("show_compass", true);
         b.pop();
         b.push("flight");
         FLIGHT_CAMERA_ROLL = b.comment("The camera banks in turns in Special Maneuver Mode.").define("camera_roll", true);
@@ -209,7 +219,7 @@ public final class FcsClientConfig {
             .defineInRange("fx_budget", 4, 1, 16);
         b.pop();
         b.push("nano_suit");
-        NANO_HUD = b.comment("Nano core HUD around the crosshair (reserve ring, heat meter, burst keys).").define("nano_hud", true);
+        NANO_HUD = b.comment("Nano core on the visor (reserve, heat, burst keys).").define("nano_hud", true);
         NANO_REFRACTION = b.comment("The cells of the optical camouflage bend what is behind the body. Off: only the light of the cells shows.")
             .define("nano_refraction", true);
         NANO_FX_INTENSITY = b.comment("Strength of the nano burst effects (afterimages, EMP rings, discharge arcs). 1.0 = default.")
@@ -217,15 +227,15 @@ public final class FcsClientConfig {
         NANO_HF_JITTER = b.comment("The nanosaber blade trembles in first person while HF sync runs.").define("nano_hf_jitter", true);
         b.pop();
         b.push("quantum_suit");
-        QUANTUM_HUD = b.comment("Quantum core HUD around the crosshair (coherence ring, action keys, action timers).").define("quantum_hud", true);
-        VISOR_BOOT = b.comment("The FCS visor runs its boot sequence when the HUD comes on (scan line, panels unfold, aim calibration).")
+        QUANTUM_HUD = b.comment("Quantum core on the visor (coherence, load, action keys, action clocks).").define("quantum_hud", true);
+        VISOR_BOOT = b.comment("The visor comes on with a front of light that runs out from the middle; it also runs the first-person suit-up.")
             .define("visor_boot", true);
         VISOR_GLASS = b.comment("Visor glass in first person while a nano or quantum helmet is worn: a faint rim, colour fringes, a reflection",
                 "that slides as you turn, raindrops in the rain and cracks when the helmet is almost empty.")
             .define("visor_glass", false);
         QUANTUM_FX_INTENSITY = b.comment("Strength of the quantum action effects (blink, phase shift, force field, time dilation, volley). 1.0 = default.")
             .defineInRange("quantum_fx_intensity", 1.0, 0.25, 1.5);
-        DECOHERENCE_GLITCH = b.comment("The HUD glitches (colour split, tearing) while the quantum core decoheres. Off: a calm dim warning.")
+        DECOHERENCE_GLITCH = b.comment("The visor loses its phase (two shifted copies, grain) while the quantum core decoheres. Off: only the warning.")
             .define("decoherence_glitch", true);
         SQUAD_HUD = b.comment("Squad panel and the edge markers of off-screen Wingmen while the quantum command link works.").define("squad_hud", true);
         ORDER_MARKERS = b.comment("World markers of your Wingmen's orders: hold points, suppression rings, focus brackets.").define("order_markers", true);
@@ -250,7 +260,14 @@ public final class FcsClientConfig {
     public static boolean loaded() { return SPEC.isLoaded(); }
     public static ToolHudAnchor toolHudAnchor() { return loaded() ? TOOL_HUD_ANCHOR.get() : ToolHudAnchor.AUTO; }
     public static boolean hudEnabled() { return !loaded() || HUD_ENABLED.get(); }
-    public static int primary() { return loaded() ? PALETTE.get().rgb : Palette.GREEN.rgb; }
+    /** For {@link HudInk#tone}: 0 for the colours of the field. */
+    public static int tone() { return loaded() ? HUD_TONE.get().rgb : 0; }
+    /** The colour of the calm half as it is seen. */
+    public static int primary() { return tone() == 0 ? HudInk.REST : tone(); }
+    public static HudFocus.Density hudDensity() { return loaded() ? HUD_DENSITY.get() : HudFocus.Density.ADAPTIVE; }
+    public static float hudScale() { return loaded() ? HUD_SCALE.get().floatValue() : 1; }
+    public static float hudOpacity() { return loaded() ? HUD_OPACITY.get().floatValue() : 1; }
+    public static float hudMotion() { return loaded() ? HUD_MOTION.get().floatValue() : 1; }
     public static boolean outlines() { return !loaded() || ESP_OUTLINES.get(); }
     public static float holomapScale() { return loaded() ? HOLOMAP_SCALE.get().floatValue() : 1.0F; }
     public static boolean showCompass() { return !loaded() || SHOW_COMPASS.get(); }

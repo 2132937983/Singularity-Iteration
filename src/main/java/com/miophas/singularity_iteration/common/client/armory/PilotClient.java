@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanPilot;
-import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.UUID;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -23,14 +23,11 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * 0.1.11.60 (gaze and Iron Man phase P8): remote piloting on the client. The pilot key (default U) asks to fly the selected
@@ -79,12 +76,6 @@ public final class PilotClient {
 
         @SubscribeEvent
         static void setup(FMLClientSetupEvent event) { WingmanPilot.HOOK = PilotClient::accept; }
-
-        @SubscribeEvent
-        static void layers(RegisterGuiLayersEvent event) {
-            event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
-                "wingman_pilot"), PilotClient::render);
-        }
     }
 
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
@@ -155,23 +146,17 @@ public final class PilotClient {
         }
     }
 
-    static void render(GuiGraphics g, DeltaTracker delta) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!piloting() || mc.player == null || mc.options.hideGui || mc.level == null) return;
-        Entity e = mc.level.getEntity(piloted);
-        if (!(e instanceof WingmanEntity w)) return;
-        int dist = (int) w.distanceTo(mc.player), max = (int) WingmanPilot.RANGE;
+    /** The view of a Wingman: a frame of light, its name and how far the link still reaches. */
+    public static void draw(HudInk ink, Visor.Frame f) {
+        if (!piloting() || !(f.mc.level.getEntity(piloted) instanceof WingmanEntity w)) return;
+        float dist = w.distanceTo(f.player), max = (float) WingmanPilot.RANGE, share = Mth.clamp(1 - dist / max, 0, 1);
+        int rgb = share < 0.2F ? HudInk.AMBER : HudInk.BLUE;
         String name = SquadClient.units().stream().filter(u -> u.entityId() == piloted).findFirst().map(SquadClient::label).orElse("W?");
-        String line = Component.translatable("gui.mio_icif.pilot.hud", name, dist, max, KEY.getTranslatedKeyMessage()).getString();
-        float cx = g.guiWidth() / 2F, warn = dist > max * 0.8F ? 1 : 0;
-        float wdt = FcsDraw.width(line, 0.7F);
-        g.fill((int) (cx - wdt / 2 - 6), 6, (int) (cx + wdt / 2 + 6), 18, FcsDraw.argb(0x01060C, 0.6F));
-        FcsDraw.textCentered(g, line, cx, 9, FcsDraw.argb(warn > 0 ? 0xFFB347 : 0x6FF3D6, 1F), 0.7F);
-        // a thin frame round the screen: the view is a remote feed
-        int w2 = g.guiWidth(), h2 = g.guiHeight(), col = FcsDraw.argb(0x6FF3D6, 0.35F);
-        g.fill(2, 2, w2 - 2, 3, col);
-        g.fill(2, h2 - 3, w2 - 2, h2 - 2, col);
-        g.fill(2, 2, 3, h2 - 2, col);
-        g.fill(w2 - 3, 2, w2 - 2, h2 - 2, col);
+        Component line = Component.translatable("gui.mio_icif.pilot.hud", name, (int) dist, (int) max, KEY.getTranslatedKeyMessage());
+        float size = 6, tall = ink.height(size), wide = ink.width(line, size), y = f.view.h() * 0.75F;
+        ink.corners(8, 8, f.view.w() - 16, f.view.h() - 16, 26, 1.4F, rgb, 0.7F);
+        ink.text(line, f.cx, y, size, 0.5F, rgb, 0.95F);
+        // the link: the farther the weaker the wave
+        ink.band(f.cx - wide / 2, y + tall + 3, f.cx + wide / 2, y + tall + 3, 1.4F, HudInk.WAVE, share, share, 0.25F + 0.75F * share, f.calm ? 0 : ink.time * 12, rgb, 0.9F);
     }
 }

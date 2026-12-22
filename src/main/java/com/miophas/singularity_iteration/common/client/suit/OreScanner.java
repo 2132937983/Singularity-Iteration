@@ -7,6 +7,10 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import com.miophas.singularity_iteration.common.client.hud.CellOutline;
+import com.miophas.singularity_iteration.common.client.hud.FlightRing;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -20,7 +24,6 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.tags.TagKey;
 
@@ -41,15 +44,15 @@ import net.minecraft.tags.TagKey;
  *
  * <p><b>Coordinate frames.</b> The sweep centre is the block position of the player at the start
  * of the sweep. It does not move during the sweep. {@link Hit#pos()} is an absolute world block
- * position. The HUD pass projects the block corners with {@link FcsProjection}, in world
+ * position. The visor projects the edges with {@link FcsProjection}, in world
  * coordinates.
  *
  * <p><b>Memory bounds.</b> The pending list holds at most the number of ore cells in the sphere.
  * The shown list holds at most {@link #MAX_SHOWN} hits. The colour and label caches hold one entry
  * per block type.
  *
- * <p><b>Rendering.</b> The HUD pass draws each hit as a see-through wireframe cell in the ore
- * colour. The cells are in screen space, with no depth test. Thus they show through rock.
+ * <p><b>Rendering.</b> The visor draws the outline of each vein ({@link CellOutline}) in the ore
+ * colour, in screen space with no depth test. Thus it shows through rock.
  *
  * <p><b>Thread.</b> Call all methods on the client thread only.
  */
@@ -146,8 +149,6 @@ public final class OreScanner {
 
     /** Echo wavefront: time in milliseconds that the sonar pulse needs to reach {@link #RADIUS}. */
     public static final long ECHO_MS = 1600;
-    /** Length in milliseconds of the glitch burst at the start of a pulse. */
-    public static final long GLITCH_MS = 850;
     /** Wall-clock start time of the last pulse, in milliseconds. The start value means "no pulse". */
     private static long echoStart = -100_000;
     /** True while the unit is on. {@link #tick} uses it to find the first tick after switch-on. */
@@ -336,247 +337,88 @@ public final class OreScanner {
         return list.size() > max ? list.subList(0, max) : list;
     }
 
-    /**
-     * The 12 cube edges as pairs of corner indices. Corner layout: corners 0..3 are the bottom
-     * (y = 0) and 4..7 are the top (y = 1). Corner i + 4 is above corner i. Around the bottom, the
-     * corners are 0 = (0, 0), 1 = (1, 0), 2 = (1, 1), 3 = (0, 1) as (x, z).
-     */
-    private static final int[][] EDGES = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
-    /** Cube faces as corner indices (bottom, top, north, south, west, east). Same layout as {@link #EDGES}. */
-    private static final int[][] FACES = {{0, 1, 2, 3}, {4, 5, 6, 7}, {0, 1, 5, 4}, {3, 2, 6, 7}, {0, 3, 7, 4}, {1, 2, 6, 5}};
-    /** Colour of the echo effects, 0xRRGGBB. */
-    static final int ECHO_RGB = 0x3FD4FF;
+    // ------------------------------------------------------------------ 0.1.11.444: on the visor
 
-    /**
-     * Deterministic hash noise from 0 to 1 (1 excluded). The same inputs always give the same
-     * value. The effects use a time bucket as one input, so the noise changes in steps.
-     */
-    static float noise(long a, long b) {
-        long h = a * 0x9E3779B97F4A7C15L + b * 0xC2B2AE3D27D4EB4FL;
-        h ^= h >>> 29; h *= 0xBF58476D1CE4E5B9L; h ^= h >>> 32;
-        return (h & 0xFFFFFF) / (float) 0x1000000;
+    /** The outline of the veins in {@link #shown}, made once for each scan. */
+    private static List<CellOutline.Edge> outline = List.of();
+    private static List<Hit> outlined = List.of();
+
+    private static List<CellOutline.Edge> outline() {
+        if (outlined == shown) return outline;
+        outlined = shown;
+        int[] cells = new int[shown.size() * 4];
+        for (int i = 0; i < shown.size(); i++) {
+            Hit h = shown.get(i);
+            cells[i * 4] = h.pos.getX();
+            cells[i * 4 + 1] = h.pos.getY();
+            cells[i * 4 + 2] = h.pos.getZ();
+            cells[i * 4 + 3] = h.color & 0xFFFFFF;
+        }
+        return outline = CellOutline.of(cells);
     }
 
     /**
-     * HUD pass. Call it on the render thread, after {@link FcsProjection#capture} for this frame.
-     *
-     * <p>While a pulse runs, a sonar wavefront sphere moves out through the terrain. Ripples cross
-     * the screen from the edges, and a digital glitch burst runs over the view. Each ore comes on
-     * when the wavefront reaches it, with a short glitch flicker. Then it stays on. Each ore is a
-     * translucent filled cell with bright edges. The cells are in screen space, so they show
-     * through rock.
-     *
-     * <p>The wavefront radius is {@code RADIUS * age / ECHO_MS} blocks. It grows at a constant
-     * speed and stops at {@code RADIUS + 2}.
-     *
-     * @param cam   the camera position in world blocks.
-     * @param pulse the alpha multiplier of the slow HUD pulse, about 0.6..1.
+     * The veins, seen through rock. A pulse runs out from the wearer as a front (its radius grows evenly and stops at the reach of
+     * the scan); what it passes lights up and stays. After that only the nearest vein of each kind has a name.
      */
-    public static void renderHud(GuiGraphics g, Vec3 cam, float pulse) {
-        long now = System.currentTimeMillis();
-        long age = now - echoStart;
-        int w = g.guiWidth(), h = g.guiHeight();
-        // wavefront radius in blocks. A start time in the future shows the full sphere.
-        // 0.1.10.1: the radius of the sweep that made the hits (Mk.II: 24)
-        int rad = shownRadius;
-        float front = age < 0 ? rad : Math.min(rad + 2, rad * age / (float) ECHO_MS);
-        boolean echo = age >= 0 && age <= ECHO_MS + 900;
-        Vec3 origin = Vec3.atCenterOf(centre);
-        if (echo) wavefront(g, origin, front, age);
-        cells(g, cam, origin, front, age, now, pulse);
-        if (echo) screenEcho(g, w, h, age, now);
-        if (!shown.isEmpty() && age > ECHO_MS) tagsNearest(g, cam, now);
-    }
-
-    /**
-     * Draws the ore cells that the wavefront has reached.
-     *
-     * <p>Each cell projects its 8 corners with {@link FcsProjection}. When one corner is behind the
-     * camera, the method skips the full cell. Then no cell is drawn with a wrong, mirrored shape.
-     * The alpha falls with the camera distance, from 1 at the camera to 0.4 at {@code 1.2 * RADIUS}
-     * and more.
-     *
-     * <p>Reveal: for 380 ms after the wavefront passes a cell, the cell flashes brighter and
-     * flickers. The flicker changes every 40 ms. In a flicker step, the cell is hidden with a
-     * probability of up to 35 % and moves sideways by up to 3 GUI pixels. Both values fall to 0 at
-     * the end of the reveal.
-     */
-    /** 0.1.11.24: the projected corners of the cell being drawn (render thread only). */
-    private static final float[][] CORNERS = new float[8][2];
-
-    private static void cells(GuiGraphics g, Vec3 cam, Vec3 origin, float front, long age, long now, float pulse) {
-        if (shown.isEmpty()) return;
-        float[][] p = CORNERS;
-        float sw = Minecraft.getInstance().getWindow().getGuiScaledWidth(), sh = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-        int drawn = 0;
-        for (Hit hit : shown) {
-            double dOrigin = Math.sqrt(hit.pos.distToCenterSqr(origin));
-            if (dOrigin > front) continue;                 // the wave has not reached it yet
-            float since = (float) (age - dOrigin / shownRadius * ECHO_MS);   // ms since the wave passed
-            double d = Math.sqrt(hit.pos.distToCenterSqr(cam));
-            float a = (float) Math.max(0.40, 1.0 - d / shownRadius * 0.5) * pulse;
-            // jx, jy: GUI pixel offset of the flicker. Only jx changes. jy stays 0.
-            float jx = 0, jy = 0;
-            if (since >= 0 && since < 380) {
-                // reveal: a flash, then some frames of glitch flicker and offset
-                float f = since / 380F;
-                long bucket = now / 40;
-                if (noise(bucket, hit.pos.asLong()) < 0.35F * (1 - f)) continue;
-                a = Math.min(1F, a + (1 - f) * 0.8F);
-                jx = (noise(bucket + 7, hit.pos.asLong()) - 0.5F) * 6 * (1 - f);
-            }
-            // 0.1.11.24: a cell whose centre is behind the near plane has a corner there too (depth is affine), and such a
-            // cell was skipped after projecting its corners; test the centre first. The corners go into reused arrays
-            // with one matrix (eight new arrays and sixteen transforms a cell before), and a cell wholly off the screen
-            // is not drawn.
-            if (FcsProjection.depth(hit.pos.getX() + 0.5, hit.pos.getY() + 0.5, hit.pos.getZ() + 0.5) <= 0.05F) continue;
-            boolean ok = true;
-            float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
-            // corner i: x = 1 for i in {1, 2, 5, 6}, z = 1 for i in {2, 3, 6, 7}, y = 1 for i >= 4
-            for (int i = 0; i < 8 && ok; i++) {
-                double x = hit.pos.getX() + ((i == 1 || i == 2 || i == 5 || i == 6) ? 1.0 : 0.0);
-                double y = hit.pos.getY() + (i >= 4 ? 1.0 : 0.0);
-                double z = hit.pos.getZ() + ((i == 2 || i == 3 || i == 6 || i == 7) ? 1.0 : 0.0);
-                ok = FcsProjection.projectInto(x, y, z, p[i]);
-                if (ok) {
-                    p[i][0] += jx; p[i][1] += jy;
-                    minX = Math.min(minX, p[i][0]); maxX = Math.max(maxX, p[i][0]);
-                    minY = Math.min(minY, p[i][1]); maxY = Math.max(maxY, p[i][1]);
+    public static void draw(HudInk ink, Visor.Frame f) {
+        if (shown.isEmpty() && echoStart <= 0) return;
+        long age = System.currentTimeMillis() - echoStart;
+        float front = age < 0 ? shownRadius : Math.min(shownRadius + 2, shownRadius * age / (float) ECHO_MS);
+        Vec3 origin = Vec3.atCenterOf(centre), cam = FcsProjection.camera();
+        ink.push();
+        ink.gui();
+        if (age >= 0 && age < ECHO_MS + 900) wavefront(ink, origin, front, age);
+        float w = f.guiW(), h = f.guiH();
+        float[] a = new float[2], b = new float[2];
+        for (CellOutline.Edge e : outline()) {
+            double x = e.x(), y = e.y(), z = e.z();
+            for (int i = 0; i < e.length(); i++) {   // block by block: the front lights them one after the other
+                double x1 = x + (e.axis() == 0 ? 1 : 0), y1 = y + (e.axis() == 1 ? 1 : 0), z1 = z + (e.axis() == 2 ? 1 : 0);
+                double from = Math.sqrt(origin.distanceToSqr((x + x1) / 2, (y + y1) / 2, (z + z1) / 2));
+                if (from <= front && FcsProjection.projectInto(x, y, z, a) && FcsProjection.projectInto(x1, y1, z1, b)
+                        && Math.max(a[0], b[0]) > 0 && Math.min(a[0], b[0]) < w && Math.max(a[1], b[1]) > 0 && Math.min(a[1], b[1]) < h) {
+                    float since = (float) (age - from / shownRadius * ECHO_MS) / 420F, flash = since < 0 || since > 1 ? 0 : (1 - since) * (1 - since);
+                    float far = (float) Math.max(0.38, 1 - Math.sqrt(cam.distanceToSqr(x, y, z)) / shownRadius * 0.55);
+                    ink.hair(a[0], a[1], b[0], b[1], 0.9F + 1.6F * flash, FlightRing.mix(e.kind(), 0xFFFFFF, flash), Math.min(1, far + flash));
                 }
+                x = x1;
+                y = y1;
+                z = z1;
             }
-            if (!ok || maxX < 0 || minX > sw || maxY < 0 || minY > sh) continue;
-            int fill = FcsDraw.argb(hit.color, 0.10F * a);
-            for (int[] f : FACES) {
-                FcsDraw.quad(g, p[f[0]][0], p[f[0]][1], p[f[1]][0], p[f[1]][1], p[f[2]][0], p[f[2]][1], p[f[3]][0], p[f[3]][1], fill);
-            }
-            int col = FcsDraw.argb(hit.color, 0.95F * a);
-            for (int[] e : EDGES) FcsDraw.line(g, p[e[0]][0], p[e[0]][1], p[e[1]][0], p[e[1]][1], 0.9F, col);
-            if (++drawn >= MAX_SHOWN) break;
         }
+        ink.pop();
+        if (age > ECHO_MS) names(ink, f, cam);
+        if (age >= 0 && age < 700 && !f.calm)   // the echo comes back from all sides
+            ink.rim(HudInk.RIM_WAVE, f.order, 0, HudInk.PI, 0.22F, 0.9F, age / 1000F, 0.5F, HudInk.BLUE, 0.5F * (1 - age / 700F));
     }
 
-    /**
-     * Draws the wavefront sphere in cyan. It has 8 latitude rings (48 segments each) and 12 faint
-     * meridians (16 segments each). Rings near the equator are brighter. Ring k = lat / 2 = 4 is
-     * thicker. With lat = 9 this ring is at 80 degrees from the top, not at the equator. A segment
-     * is not drawn when one of its ends is behind the camera. The sphere fades out in the 900 ms
-     * after {@link #ECHO_MS}.
-     *
-     * @param o   the sphere centre in world blocks.
-     * @param r   the sphere radius in blocks.
-     * @param age the time since the pulse start, in milliseconds.
-     */
-    private static void wavefront(GuiGraphics g, Vec3 o, float r, long age) {
-        float fade = age < ECHO_MS ? 1F : Math.max(0F, 1F - (age - ECHO_MS) / 900F);
-        if (fade <= 0 || r < 0.5F) return;
-        int lat = 9, seg = 48;
-        for (int k = 1; k < lat; k++) {
-            double phi = Math.PI * k / lat;               // 0 = top
-            double ry = Math.cos(phi) * r, rr = Math.sin(phi) * r;
-            float eq = (float) Math.sin(phi);
-            int col = FcsDraw.argb(ECHO_RGB, (0.18F + 0.5F * eq * eq) * fade);
-            float[] prev = null;
-            for (int i = 0; i <= seg; i++) {
-                double th = i * Math.PI * 2 / seg;
-                float[] q = FcsProjection.project(o.x + Math.cos(th) * rr, o.y + ry, o.z + Math.sin(th) * rr);
-                if (q != null && prev != null) FcsDraw.line(g, prev[0], prev[1], q[0], q[1], k == lat / 2 ? 1.6F : 0.7F, col);
-                prev = q;
-            }
+    /** The front as three great circles that grow. */
+    private static void wavefront(HudInk ink, Vec3 o, float r, long age) {
+        float left = age < ECHO_MS ? 1 : Math.max(0, 1 - (age - ECHO_MS) / 900F);
+        if (left <= 0 || r < 0.5F) return;
+        SensorHud.circle(ink, o, SensorHud.X, SensorHud.Z, r, 0, HudInk.TAU, 1.5F, HudInk.BLUE, 0.6F * left);
+        for (double tilt : new double[]{Math.PI / 5, -Math.PI / 5}) {
+            double ring = Math.cos(tilt) * r;
+            SensorHud.circle(ink, o.add(0, Math.sin(tilt) * r, 0), SensorHud.X, SensorHud.Z, ring, 0, HudInk.TAU, 0.8F, HudInk.BLUE, 0.34F * left);
         }
-        // meridians, faint
-        for (int m = 0; m < 12; m++) {
-            double th = m * Math.PI * 2 / 12;
-            float[] prev = null;
-            for (int i = 0; i <= 16; i++) {
-                double phi = Math.PI * i / 16;
-                float[] q = FcsProjection.project(o.x + Math.cos(th) * Math.sin(phi) * r, o.y + Math.cos(phi) * r, o.z + Math.sin(th) * Math.sin(phi) * r);
-                if (q != null && prev != null) FcsDraw.line(g, prev[0], prev[1], q[0], q[1], 0.5F, FcsDraw.argb(ECHO_RGB, 0.16F * fade));
-                prev = q;
-            }
-        }
+        // behind the front its last waves
+        for (int k = 1; k < 4; k++) if (r > k * 1.4F + 0.5F)
+            SensorHud.circle(ink, o, SensorHud.X, SensorHud.Z, r - k * 1.4F, 0, HudInk.TAU, 0.8F, HudInk.BLUE, 0.3F * left / k);
     }
 
-    /**
-     * Screen-space echo. Three ripple rings start at the edge of the view and close in on the
-     * centre. This shows the pulse as it comes back to the wearer from all sides. Each ring has a
-     * red and a cyan copy, offset by 1.6 GUI pixels (RGB split). Ring k starts 170 ms after ring
-     * k - 1 and lives 1100 ms. For {@link #GLITCH_MS} after the pulse start, a digital glitch burst
-     * also runs: offset slices, noise blocks and a scan bar. The glitch pattern changes every 45 ms.
-     */
-    private static void screenEcho(GuiGraphics g, int w, int h, long age, long now) {
-        float cx = w / 2F, cy = h / 2F;
-        float maxR = (float) Math.sqrt(cx * cx + cy * cy);
-        for (int k = 0; k < 3; k++) {
-            float t = (age - k * 170) / 1100F;
-            if (t < 0 || t > 1) continue;
-            // ease-out: the ring moves fast at the start and slows near the centre
-            float e = 1 - (1 - t) * (1 - t);
-            float r = maxR * (1.05F - e * 0.95F);
-            float a = (float) Math.sin(t * Math.PI) * (0.55F - k * 0.12F);
-            FcsDraw.circle(g, cx - 1.6F, cy, r, 2.2F, FcsDraw.argb(0xFF3050, a * 0.35F));
-            FcsDraw.circle(g, cx + 1.6F, cy, r, 2.2F, FcsDraw.argb(0x30FFFF, a * 0.35F));
-            FcsDraw.circle(g, cx, cy, r, 1.2F, FcsDraw.argb(0xDFFBFF, a));
-            FcsDraw.circle(g, cx, cy, r + 5, 5F, FcsDraw.argb(ECHO_RGB, a * 0.12F));
-        }
-        // edge tint that drains towards the centre
-        float edge = Math.max(0, 1 - age / 900F);
-        if (edge > 0) {
-            int c = FcsDraw.argb(ECHO_RGB, 0.20F * edge);
-            int b = (int) (6 + 30 * (1 - edge));
-            g.fill(0, 0, w, b, c); g.fill(0, h - b, w, h, c);
-            g.fill(0, b, b, h - b, c); g.fill(w - b, b, w, h - b, c);
-        }
-        if (age < GLITCH_MS) {
-            float f = 1 - age / (float) GLITCH_MS;
-            long bucket = now / 45;
-            // offset slices: thin full-width bars, some with an RGB split
-            int slices = (int) (6 + 16 * f);
-            for (int i = 0; i < slices; i++) {
-                float y = noise(bucket, i) * h;
-                float hh = 1 + noise(bucket, i + 100) * 6 * f;
-                float off = (noise(bucket, i + 200) - 0.5F) * 40 * f;
-                g.fill((int) off, (int) y, (int) (w + off), (int) (y + hh), FcsDraw.argb(ECHO_RGB, 0.14F + 0.30F * f));
-                if (noise(bucket, i + 300) < 0.4F) {
-                    g.fill((int) (off + 3), (int) y, (int) (w * 0.6F + off), (int) (y + 1), FcsDraw.argb(0xFF3050, 0.35F * f));
-                    g.fill((int) (off - 3), (int) (y + hh - 1), (int) (w * 0.8F + off), (int) (y + hh), FcsDraw.argb(0x30FFFF, 0.35F * f));
-                }
-            }
-            // noise blocks
-            for (int i = 0; i < (int) (26 * f); i++) {
-                int bx = (int) (noise(bucket, i + 400) * w), by = (int) (noise(bucket, i + 500) * h);
-                int bw = 3 + (int) (noise(bucket, i + 600) * 18), bh = 2 + (int) (noise(bucket, i + 700) * 5);
-                g.fill(bx, by, bx + bw, by + bh, FcsDraw.argb(noise(bucket, i + 800) < 0.5F ? 0xDFFBFF : ECHO_RGB, 0.45F * f));
-            }
-            // fast scan bar
-            float sy = (age / (float) GLITCH_MS) * h;
-            g.fill(0, (int) sy, w, (int) sy + 2, FcsDraw.argb(0xDFFBFF, 0.35F * f));
-        }
-        // pulse read-out under the crosshair
-        float ta = age < ECHO_MS ? 1F : Math.max(0, 1 - (age - ECHO_MS) / 900F);
-        String label = age < ECHO_MS ? String.format(Locale.ROOT, "SONAR PULSE  %02dm", (int) (shownRadius * age / ECHO_MS))
-            : String.format(Locale.ROOT, "ECHO  %d CONTACTS", shown.size());
-        if (sweepFilter != null) label += "  [" + filterName() + "]";
-        if (ta > 0) {
-            float jitter = age < GLITCH_MS && noise(now / 60, 9) < 0.3F ? 2 : 0;
-            FcsDraw.textCentered(g, label, cx + jitter, cy + 18, FcsDraw.argb(ECHO_RGB, ta), 0.62F);
-        }
-        g.flush();
-    }
-
-    /**
-     * Small tags on up to 6 ores, one for each label (see {@link #nearestPerKind}). Each tag shows
-     * the label and the distance from the camera in blocks (1 block = 1 m). The tag is 0.5 blocks
-     * above the block centre. A tag is not drawn when its point is behind the camera.
-     */
-    private static void tagsNearest(GuiGraphics g, Vec3 cam, long now) {
-        for (Hit hit : nearestPerKind(6)) {
+    private static void names(HudInk ink, Visor.Frame f, Vec3 cam) {
+        for (Hit hit : nearestPerKind(f.detail ? 8 : 4)) {
             Vec3 c = Vec3.atCenterOf(hit.pos);
-            float[] q = FcsProjection.project(c.x, c.y + 0.5, c.z);
-            if (q == null) continue;
-            String s = String.format(Locale.ROOT, "%s %.0fm", hit.label, c.distanceTo(cam));
-            FcsDraw.line(g, q[0], q[1], q[0] + 6, q[1] - 6, 0.7F, FcsDraw.argb(hit.color, 0.9F));
-            FcsDraw.line(g, q[0] + 6, q[1] - 6, q[0] + 10 + FcsDraw.width(s, 0.5F), q[1] - 6, 0.7F, FcsDraw.argb(hit.color, 0.6F));
-            FcsDraw.text(g, s, q[0] + 8, q[1] - 11.5F, FcsDraw.argb(hit.color, 1F), 0.5F);
+            float[] p = FcsProjection.project(c.x, c.y + 0.5, c.z);
+            if (p == null || p[0] < 0 || p[0] > f.guiW() || p[1] < 0 || p[1] > f.guiH()) continue;
+            ink.push();
+            ink.at(p[0], p[1]);
+            ink.line(0, 0, 5, -5, 0.9F, hit.color, 0.8F);
+            float size = 5, y = -6 - ink.height(size) / 2;
+            float x = ink.text(f.mc.level.getBlockState(hit.pos).getBlock().getName(), 7, y, size, 0, hit.color, 0.92F);
+            ink.digits(Integer.toString((int) Math.round(c.distanceTo(cam))), x + 4, -8.6F, 5.2F, 0, HudInk.REST, 0.85F);
+            ink.pop();
         }
     }
 }

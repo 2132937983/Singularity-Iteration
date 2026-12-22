@@ -41,6 +41,15 @@ public final class Preview {
                 send(x, "text/plain", new byte[0]);
             }
         });
+        server.createContext("/hud", x -> {
+            try {
+                send(x, "application/octet-stream", HudScenes.pack(query(x)));
+            } catch (Exception e) {
+                e.printStackTrace();
+                send(x, "text/plain", new byte[0]);
+            }
+        });
+        server.createContext("/huds", x -> send(x, "application/json", ("[\"" + String.join("\",\"", HudScenes.NAMES) + "\"]").getBytes(StandardCharsets.UTF_8)));
         server.createContext("/shot", x -> {   // a picture of the page, to look at
             String name = query(x).getOrDefault("name", "shot").replaceAll("[^a-z0-9_-]", "");
             Files.write(shots.resolve(name + ".png"), x.getRequestBody().readAllBytes());

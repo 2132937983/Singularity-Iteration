@@ -28,16 +28,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.armory.WingmanCallouts;
 import com.miophas.singularity_iteration.common.armory.WingmanCleanSlate;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 /**
@@ -84,14 +81,6 @@ public final class CommandWheelClient {
             WingmanCleanSlate.HOOK = b -> {
                 if (Minecraft.getInstance().level != null) FlightLight.cleanSlate(b.at());
             };
-        }
-
-        @SubscribeEvent
-        static void layers(RegisterGuiLayersEvent event) {
-            event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
-                "squad_hud"), SquadHud::render);
-            event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID,
-                "wingman_callouts"), CalloutHud::render);   // 0.1.11.58 (P6)
         }
     }
 

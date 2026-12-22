@@ -293,9 +293,67 @@ export async function frame(options) {
   gl.uniform4fv(r.u('Grade'), o.effects ? [head.grade[0], head.grade[1], head.grade[2] * 0.16, 1.0] : [0, 0, 0, 1]);
   gl.uniform1f(r.u('HasWarp'), bends ? 1 : 0);
   screen();
+  head.words = o.hud ? await visor(o) : [];
   const error = gl.getError();
   if (error) say('gl error ' + error);
   return head;
+}
+
+/** The visor over the picture, as VisorCanvas.java draws it; returns the words, which the page writes itself. */
+async function visor(o) {
+  const data = await (await fetch('/hud?' + new URLSearchParams({hud: o.hud, t: o.t, w: W, h: H, ...(o.gui ? {gui: o.gui} : {}), ...(o.size ? {size: o.size} : {})}))).arrayBuffer();
+  const size = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size))), floats = new Float32Array(data, 4 + size);
+  const marks = await program('hud', 'hud'), rim = await program('hud', 'rim');
+  into(null);
+  gl.disable(gl.CULL_FACE);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const use = p => {
+    p.use();
+    gl.uniform2f(p.u('TargetSize'), W, H);
+    gl.uniform2f(p.u('Slip'), 0, 0);
+    gl.uniform1f(p.u('Time'), o.t);
+    gl.uniform1f(p.u('PixelScale'), head.unit);
+    gl.uniform1f(p.u('Clarity'), o.clarity ?? head.clarity);
+    gl.uniform4fv(p.u('Front'), head.front);
+    gl.uniform4f(p.u('Tint'), 0, 0, 0, 0);
+    gl.uniform4fv(p.u('Strokes'), floats.subarray(head.strokes, head.strokes + 176 * 4));
+  };
+  const some = (first, count) => { if (count) { fieldMesh.fill(floats.subarray(first, first + count * 19)); gl.drawArrays(gl.TRIANGLES, 0, count); } };
+  use(rim);
+  some(...head.rim);
+  use(marks);
+  for (const [a, n, b, m] of head.layers) { some(a, n); some(b, m); }
+  gl.disable(gl.BLEND);
+  return {list: head.words, gui: head.gui};
+}
+
+/** Words, and where the game has its own things: hotbar, hearts, crosshair. */
+function overlay(g, x, y, w, h, words) {
+  if (!words.list) return;
+  const u = words.gui, mid = x + w / 2, foot = y + h;
+  g.save();
+  g.fillStyle = 'rgba(20,20,20,.55)';
+  g.strokeStyle = 'rgba(190,190,190,.7)';
+  g.lineWidth = Math.max(1, u);
+  for (let i = 0; i < 9; i++) { g.fillRect(mid + (-91 + i * 20) * u, foot - 22 * u, 21 * u, 21 * u); g.strokeRect(mid + (-90.5 + i * 20) * u, foot - 21.5 * u, 20 * u, 20 * u); }
+  for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(200,30,30,.9)'; g.fillRect(mid + (-90 + i * 8) * u, foot - 38 * u, 7 * u, 7 * u); g.fillStyle = 'rgba(150,100,50,.9)'; g.fillRect(mid + (12 + i * 8) * u, foot - 38 * u, 7 * u, 7 * u); }
+  g.fillStyle = 'rgba(120,230,60,.8)';
+  g.fillRect(mid - 91 * u, foot - 28 * u, 182 * u, 4 * u);
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  g.fillRect(mid - 4.5 * u, y + h / 2 - .5 * u, 9 * u, u);
+  g.fillRect(mid - .5 * u, y + h / 2 - 4.5 * u, u, 9 * u);
+  for (const [text, tx, ty, step, rgb, a] of words.list) {
+    let at = x + tx;
+    g.fillStyle = `rgba(${rgb >> 16 & 255},${rgb >> 8 & 255},${rgb & 255},${a})`;
+    for (const c of text) {
+      const wide = c.codePointAt(0) >= 0x2000;
+      g.font = `${(wide ? 15 : 13) * step}px ${wide ? '"PingFang SC"' : 'Menlo'}`;
+      g.fillText(c, at, y + ty + 13 * step);
+      at += (wide ? 18 : 8) * step;
+    }
+  }
+  g.restore();
 }
 
 /** Several frames in one picture, saved by the server. shots: options of frame(). */
@@ -307,6 +365,7 @@ export async function sheet(name, shots, columns = 2, w = 960, h = 540) {
     const head = await frame({...shots[i], w, h});
     const x = i % columns * w, y = Math.floor(i / columns) * h;
     g.drawImage(canvas, x, y);
+    overlay(g, x, y, w, h, head.words);
     g.fillStyle = '#fff';
     g.font = '15px sans-serif';
     g.fillText(`${head.note} t=${shots[i].t} ${shots[i].eye ?? 'tp'} ${shots[i].sky ?? 'day'}`, x + 10, y + h - 12);

@@ -1,6 +1,5 @@
 package fieldpreview;
 
-import com.miophas.singularity_iteration.common.armory.WingmanRig;
 import com.miophas.singularity_iteration.common.client.field.ActionField;
 import com.miophas.singularity_iteration.common.client.field.CellField;
 import com.miophas.singularity_iteration.common.client.field.FieldFrame;
@@ -15,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /** Short plays: each is a function of time, worked out again from its start for every frame. */
 final class Scenes {

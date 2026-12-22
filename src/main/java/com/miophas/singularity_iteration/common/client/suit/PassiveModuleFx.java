@@ -17,9 +17,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.DeltaTracker;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -30,7 +30,6 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -45,8 +44,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
 import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
@@ -60,7 +57,7 @@ import net.minecraft.world.level.block.Blocks;
  *
  * <ul>
  *   <li><b>Toxin filter</b> (server {@code FX_FILTER}): a pale green puff from each side of the helmet and a flash at the
- *   visor; for the wearer a short note right of the hotbar ("Filtered: Poison") and, in first person, a faint green edge.
+ *   visor; for the wearer a line at the top of the visor ("Filtered: Poison") and, in first person, cells at the rim.
  *   A hiss.</li>
  *   <li><b>Compute core</b>: a few cyan points run up the spine, faster with the bandwidth load (own HUD load; others
  *   middling). Stops when it is off or out of power.</li>
@@ -100,12 +97,11 @@ public final class PassiveModuleFx {
     // own capacitor state: the coherence of the last tick, when it filled up, when it was spent
     private static float lastCoherence = -1;
     private static long fullAt = Long.MIN_VALUE, spentAt = Long.MIN_VALUE;
-    // own toxin note
-    private static Component note;
-    private static long noteAt = Long.MIN_VALUE;
+    // own toxin filter: when it last worked
+    private static long filteredAt = -1000;
 
     static {
-        ClientState.onLevelEnd(() -> { lastCoherence = -1; note = null; });
+        ClientState.onLevelEnd(() -> { lastCoherence = -1; filteredAt = -1000; });
     }
 
     /** The unit is installed, switched on and (when it needs it) has power. */
@@ -142,8 +138,8 @@ public final class PassiveModuleFx {
                 case NanoPackets.FILTER_RADIATION -> mio_icif_effects.RADIATION.get().getDisplayName();
                 default -> MobEffects.POISON.value().getDisplayName();
             };
-            note = Component.translatable("hud.mio_icif.toxin_filtered", what);
-            noteAt = now;
+            HudMessages.post("toxin", HudMessages.P_SONAR, HudMessages.NOTE, Component.translatable("hud.mio_icif.toxin_filtered", what), Component.empty());
+            filteredAt = now;
         }
     }
 
@@ -471,38 +467,13 @@ public final class PassiveModuleFx {
         }
     }
 
-    // ---- own HUD: the filter note and, in first person, the green edge
+    // ---- own screen: the cells at the rim let nothing through
 
-    @SubscribeEvent
-    static void layers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "toxin_filter"),
-            PassiveModuleFx::hud);
-    }
+    private static final int EDGE_TICKS = 12;
 
-    static final int NOTE_TICKS = 24, EDGE_TICKS = 10;
-
-    private static void hud(GuiGraphics g, DeltaTracker delta) {
-        Minecraft mc = Minecraft.getInstance();
-        if (note == null || mc.level == null || mc.options.hideGui) return;
-        float age = mc.level.getGameTime() - noteAt + delta.getGameTimeDeltaPartialTick(false);
-        if (age < 0 || age > NOTE_TICKS) return;
-        float a = age < 3 ? age / 3 : age > NOTE_TICKS - 8 ? (NOTE_TICKS - age) / 8 : 1;
-        int alpha = Mth.clamp(Math.round(255 * a), 4, 255);
-        int w = mc.font.width(note) + 10, x = g.guiWidth() / 2 + 98, y = g.guiHeight() - 20;
-        if (x + w > g.guiWidth() - 2) x = g.guiWidth() - 2 - w;
-        g.fill(x, y, x + w, y + 14, (Math.round(0xD0 * a) << 24) | 0x0A141A);
-        g.renderOutline(x, y, w, 14, (alpha << 24) | TOXIN);
-        g.drawString(mc.font, note, x + 5, y + 3, (alpha << 24) | TOXIN, false);
-        if (age < EDGE_TICKS && mc.options.getCameraType().isFirstPerson() && strength() > 0) {
-            float e = (1 - age / EDGE_TICKS) * 0.28F * FcsClientConfig.flashScale();
-            int W = g.guiWidth(), H = g.guiHeight();
-            for (int i = 0; i < 12; i++) {
-                int col = (Math.round(255 * e * (1 - i / 12F)) << 24) | TOXIN;
-                g.fill(i * 2, 0, i * 2 + 2, H, col);
-                g.fill(W - i * 2 - 2, 0, W - i * 2, H, col);
-                g.fill(0, i * 2, W, i * 2 + 2, col);
-                g.fill(0, H - i * 2 - 2, W, H - i * 2, col);
-            }
-        }
+    public static void rim(HudInk ink, Visor.Frame f) {
+        float age = f.mc.level.getGameTime() - filteredAt + f.partial;
+        if (age < 0 || age > EDGE_TICKS || strength() <= 0) return;
+        ink.rim(HudInk.RIM_WAVE, HudInk.CELL, 0, HudInk.PI, 0.15F, 1, age / 20 * 0.5F, 3, TOXIN, 0.55F * (1 - age / EDGE_TICKS) * FcsClientConfig.flashScale());
     }
 }

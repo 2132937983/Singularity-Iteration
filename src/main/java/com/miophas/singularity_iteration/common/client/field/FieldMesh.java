@@ -25,7 +25,7 @@ public final class FieldMesh {
         return at;
     }
 
-    void vertex(float x, float y, float z, float[] color, float[] p0, float[] p1, float[] p2) {
+    public void vertex(float x, float y, float z, float[] color, float[] p0, float[] p1, float[] p2) {
         int i = next();
         float[] d = data;
         d[i] = x;

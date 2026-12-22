@@ -14,8 +14,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -242,31 +242,19 @@ public final class ShockGelFx {
     static final float GHOST = 0.4F, FILL = 1.1F, GONE = 1.7F;
 
     /**
-     * Under the reserve wing: a short bar standing for the whole fall protection cost. First all of it shows as a faint
-     * blue ghost, then the part the gel saved lights blue from the left while the part paid fades, then all fades out.
+     * Over the reserve on the visor: a short row of cells stands for the whole cost of the fall. The part the gel saved lights blue
+     * from the left while the part paid goes white and out.
      */
-    public static void hud(GuiGraphics g, float cx, float y, float alpha, float partial) {
+    public static void hud(HudInk ink, float cx, float y, float partial) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || savedAt == Long.MIN_VALUE) return;
         float s = (level.getGameTime() - savedAt + partial) / 20F;
         if (s < 0 || s > GONE || full <= 0) return;
-        float share = Mth.clamp(1 - paid / full, 0F, 1F);
-        int col = savedTier >= 2 ? DEEP_RGB : GEL_RGB;
-        float w = 56F, x0 = cx - w / 2, x1 = cx + w / 2, xs = x0 + w * share;
-        float fade = s < FILL ? 1F : 1 - (s - FILL) / (GONE - FILL);
-        float a = alpha * fade;
-        // the outline of the whole cost
-        FcsDraw.line(g, x0, y - 2.5F, x1, y - 2.5F, 0.8F, FcsDraw.argb(col, 0.5F * a));
-        FcsDraw.line(g, x0, y + 2.5F, x1, y + 2.5F, 0.8F, FcsDraw.argb(col, 0.5F * a));
-        if (s < GHOST) {
-            FcsDraw.fill(g, x0, y - 2F, x1, y + 2F, FcsDraw.argb(col, 0.3F * a));
-            return;
-        }
-        float k = Math.min(1F, (s - GHOST) / (FILL - GHOST) * 1.4F);
-        // the saved part lights blue from the left
-        FcsDraw.fill(g, x0, y - 2F, Mth.lerp(k, x0, xs), y + 2F, FcsDraw.argb(col, 0.95F * a));
-        FcsDraw.fill(g, Mth.lerp(k, x0, xs), y - 2F, xs, y + 2F, FcsDraw.argb(col, 0.3F * a));
-        // the part paid turns white and fades
-        FcsDraw.fill(g, xs, y - 2F, x1, y + 2F, FcsDraw.argb(0xFFFFFF, 0.6F * (1 - k) * a));
+        float share = Mth.clamp(1 - paid / full, 0F, 1F), half = 36, cut = cx - half + 2 * half * share;
+        int rgb = savedTier >= 2 ? DEEP_RGB : GEL_RGB;
+        float a = s < FILL ? 1F : 1 - (s - FILL) / (GONE - FILL), k = Mth.clamp((s - GHOST) / (FILL - GHOST) * 1.4F, 0, 1);
+        if (share > 0.02F) ink.band(cx - half, y, cut, y, 2.2F, HudInk.CELL, k, 1, 1, 0, rgb, 0.95F * a);
+        if (share < 0.98F) ink.band(cut, y, cx + half, y, 2.2F, HudInk.CELL, 1, 1, 1, 0, 0xFFFFFF, 0.7F * (1 - k) * a);
+        if (k > 0) ink.digits("-" + Math.round(share * 100) + "%", cx + half + 4, y - 3, 6, 0, rgb, 0.95F * a * k);
     }
 }

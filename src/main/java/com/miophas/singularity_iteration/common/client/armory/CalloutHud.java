@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
+import com.miophas.singularity_iteration.common.client.hud.Roster;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCallouts;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 /**
- * 0.1.11.58 (gaze and Iron Man phase P6): the Wingman callouts on screen. Up to three subtitle lines (0.1.11.309: under the squad panel),
+ * 0.1.11.58 (gaze and Iron Man phase P6): the Wingman callouts on screen. Up to three subtitle lines (0.1.11.309: under the squad),
  * newest at the bottom: each types itself out (about 50 characters a second), stays {@link #HOLD} ticks and fades;
  * urgent lines are amber. A chirp with each line (client options {@code wingman_callouts}, {@code wingman_callout_sound};
  * with the subtitles off a line goes to the action bar).
@@ -73,30 +73,32 @@ public final class CalloutHud {
         }
     }
 
-
-    public static void render(GuiGraphics g, DeltaTracker delta) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || LINES.isEmpty()) return;
-        float now = SquadClient.ticks + delta.getGameTimeDeltaPartialTick(false);
+    /**
+     * Under the roster, or to its right when there is no room. The words come as they are spoken.
+     *
+     * @param below the y below the roster in units, -1 without one
+     */
+    public static void draw(HudInk ink, Visor.Frame f, float below) {
+        if (LINES.isEmpty()) return;
+        float now = SquadClient.ticks + f.partial, size = 6, step = ink.height(size) + 2.5F, bottom = f.view.h() - 84;
         LINES.removeIf(l -> now - l.start() > HOLD + FADE);
-        int x = 10, y = (int) (g.guiHeight() * 0.38F) - 6 - LINES.size() * 10;
-        // 0.1.11.309 (audit U1): under the squad panel (the lines covered its cards, HELP and DOWN the first), or right of it
-        int bottom = SquadHud.panelBottom;
-        if (bottom >= 0) {
-            if (bottom + 4 + LINES.size() * 10 <= g.guiHeight() - SquadHud.BOTTOM_ROOM) y = bottom + 4;
-            else { x = SquadHud.PANEL_X + SquadHud.PANEL_W + 8; y = SquadHud.PANEL_Y; }
+        var panel = FcsClientConfig.Panel.SQUAD;
+        float x = (float) panel.x() * f.view.w() + 3, top = (float) panel.y() * f.view.h(), y = below < 0 ? top : below + 5;
+        if (y + LINES.size() * step > bottom) {
+            x += Roster.WIDTH + 14;
+            y = top;
         }
         for (Shown l : LINES) {
-            float age = now - l.start();
-            float alpha = age < HOLD ? 1F : Mth.clamp(1 - (age - HOLD) / FADE, 0, 1);
-            int chars = Math.min(l.text().length(), (int) (age * CHARS_PER_TICK) + 1);
-            String typed = l.text().substring(0, chars);
-            float w = FcsDraw.width(l.text(), 0.6F);
-            g.fill(x - 2, y - 1, (int) (x + w + 6), y + 8, FcsDraw.argb(0x01060C, 0.55F * alpha));
-            g.fill(x - 2, y - 1, x - 1, y + 8, FcsDraw.argb(l.urgent() ? 0xFFB347 : 0x5CEBFF, alpha));
-            FcsDraw.text(g, "▸ " + typed + (chars < l.text().length() && ((int) age / 3) % 2 == 0 ? "_" : ""), x + 1, y + 1,
-                FcsDraw.argb(l.urgent() ? 0xFFC66B : 0x8FE2FF, alpha), 0.6F);
-            y += 10;
+            float age = now - l.start(), a = age < HOLD ? 1 : Mth.clamp(1 - (age - HOLD) / FADE, 0, 1), mid = y + ink.height(size) / 2;
+            int chars = Math.min(l.text().length(), (int) (age * CHARS_PER_TICK) + 1), rgb = l.urgent() ? HudInk.AMBER : HudInk.BLUE;
+            // a voice: three strokes that move while it speaks
+            boolean speaks = chars < l.text().length();
+            for (int k = 0; k < 3; k++) {
+                float h = speaks ? 1.2F + 2.4F * Math.abs(Mth.sin(ink.time * 17 + k * 1.9F)) : 1.2F + 0.8F * (k & 1);
+                ink.line(x + k * 2.2F, mid - h, x + k * 2.2F, mid + h, 1, rgb, 0.95F * a);
+            }
+            ink.text(l.text().substring(0, chars), x + 9, y, size, 0, l.urgent() ? HudInk.AMBER : HudInk.REST, 0.95F * a);
+            y += step;
         }
     }
 }

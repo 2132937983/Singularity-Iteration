@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.hud.FlightRing;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.fcs.MobTrack;
 import com.miophas.singularity_iteration.common.suit.SmartGuidance;
@@ -11,10 +14,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -45,13 +48,13 @@ import net.minecraft.sounds.SoundEvents;
  * the middle of the view ({@link #FRAME_W} x {@link #FRAME_H} of the screen). A hostile creature
  * (or one that attacks the player, or the last one the player hit) inside the frame, in line of
  * sight and within {@link SmartGuidance#RANGE} blocks, builds up a lock in {@link #LOCK_TICKS}
- * ticks: three triangles close in on it. A full lock shows a red diamond and its number. The
+ * ticks: three arcs close in on it. A full lock is a closed ring with its number. The
  * lock decays in {@link #DECAY_TICKS} ticks outside the frame. At most
  * {@link SmartGuidance#MAX_LOCKS} locks; the client sends the locked ids when they change.
  *
  * <p>0.1.10.23 (P5): a full lock whose creature goes behind cover or out of the frame stays in
  * memory for {@link SmartGuidance#lockMemory} ticks (1 s, Mk.II 2 s) at its predicted position
- * ({@code fcs.MobTrack}, a hollow diamond "MEM"): it is locked again at once when the creature
+ * ({@code fcs.MobTrack}, a broken ring): it is locked again at once when the creature
  * shows up inside the gate around that position, and dropped when the memory runs out, the creature
  * shows up elsewhere (a teleport) or the track keeps missing. Before, a lock was lost on the first
  * tick out of sight and took 0.6 s in the frame to come back. (P6): the locks are ordered by the
@@ -64,7 +67,6 @@ public final class SmartGuidanceClient {
 
     static final float FRAME_W = 0.46F, FRAME_H = 0.36F;
     static final int LOCK_TICKS = 12, DECAY_TICKS = 6, MAX_CANDIDATES = 24;
-    private static final int RED = 0xFF4D6D, WHITE = 0xFFFFFF;
 
     private static final Map<Integer, Float> PROGRESS = ClientState.perLevel(new HashMap<>());
     private static final List<Integer> LOCKED = ClientState.perLevel(new ArrayList<>());
@@ -228,66 +230,48 @@ public final class SmartGuidanceClient {
         ClientState.onSessionEnd(() -> { sent = new int[0]; active = false; });
     }
 
-    // ------------------------------------------------------------------ HUD
-    public static void render(GuiGraphics g, DeltaTracker delta) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!active || mc.level == null || mc.options.hideGui) return;
-        float w = g.guiWidth(), h = g.guiHeight();
-        float fx = w * (0.5F - FRAME_W / 2), fy = h * (0.5F - FRAME_H / 2), fw = w * FRAME_W, fh = h * FRAME_H;
-        long time = mc.level.getGameTime();
-        float pulse = 0.55F + 0.2F * (float) Math.sin(time * 0.25F);
-        FcsDraw.brackets(g, fx, fy, fw, fh, Math.min(fw, fh) * 0.12F, 1.5F, FcsDraw.argb(RED, 0.85F * pulse + 0.15F));
-        // fine scan line moving down the frame
-        float scan = fy + fh * ((time % 40 + delta.getGameTimeDeltaPartialTick(false)) / 40F);
-        FcsDraw.line(g, fx + 4, scan, fx + fw - 4, scan, 0.6F, FcsDraw.argb(RED, 0.25F));
-        float partial = delta.getGameTimeDeltaPartialTick(false);
-        int memoryTicks = mc.player == null ? MobTrack.MEMORY_MK1 : SmartGuidance.lockMemory(mc.player);
-        for (var en : PROGRESS.entrySet()) {
-            if (!(mc.level.getEntity(en.getKey()) instanceof LivingEntity e)) continue;
-            MobTrack track = TRACKS.get(en.getKey());
-            if (track != null && track.unseen() > 0 && LOCKED.contains(en.getKey())) {
-                // 0.1.10.23 (P5): memory: a hollow diamond at the predicted position, the memory left as a bar
-                double[] at = new double[3];
-                track.predicted(at);
-                float[] mp = FcsProjection.project(new Vec3(at[0], at[1] + e.getBbHeight() * 0.55, at[2]));
-                if (mp == null) continue;
-                float left = 1 - track.unseen() / (float) memoryTicks;
-                int col = FcsDraw.argb(RED, 0.55F + 0.35F * left);
-                FcsDraw.line(g, mp[0], mp[1] - 6, mp[0] + 6, mp[1], 1F, col);
-                FcsDraw.line(g, mp[0] + 6, mp[1], mp[0], mp[1] + 6, 1F, col);
-                FcsDraw.line(g, mp[0], mp[1] + 6, mp[0] - 6, mp[1], 1F, col);
-                FcsDraw.line(g, mp[0] - 6, mp[1], mp[0], mp[1] - 6, 1F, col);
-                FcsDraw.text(g, "MEM " + (LOCKED.indexOf(en.getKey()) + 1), mp[0] + 9, mp[1] - 9, col, 0.55F);
-                g.fill((int) (mp[0] - 6), (int) (mp[1] + 9), (int) (mp[0] - 6 + 12 * Math.max(0, left)), (int) (mp[1] + 10), col);
-                continue;
-            }
-            Vec3 c = e.getPosition(partial).add(0, e.getBbHeight() * 0.55, 0);
-            float[] p = FcsProjection.project(c);
-            if (p == null) continue;
-            float k = en.getValue();
-            boolean locked = LOCKED.contains(en.getKey());
-            float r = locked ? 7 : 22 - 15 * k;
-            float spin = locked ? 0 : time * 0.15F + partial * 0.15F;
-            int color = locked ? FcsDraw.argb(RED, 1.0F) : FcsDraw.argb(lerp(WHITE, RED, k), 0.5F + 0.5F * k);
-            for (int i = 0; i < 3; i++) {
-                double a = spin + i * Math.PI * 2 / 3;
-                float tx = p[0] + (float) Math.cos(a) * r, ty = p[1] + (float) Math.sin(a) * r;
-                float ix = p[0] + (float) Math.cos(a) * (r - 4), iy = p[1] + (float) Math.sin(a) * (r - 4);
-                float px = (float) -Math.sin(a) * 3, py = (float) Math.cos(a) * 3;
-                FcsDraw.triangle(g, ix, iy, tx + px, ty + py, tx - px, ty - py, color);
-            }
-            if (locked) {
-                FcsDraw.quad(g, p[0], p[1] - 4, p[0] + 4, p[1], p[0], p[1] + 4, p[0] - 4, p[1], FcsDraw.argb(RED, 0.9F));
-                FcsDraw.text(g, String.valueOf(LOCKED.indexOf(en.getKey()) + 1), p[0] + 9, p[1] - 9, FcsDraw.argb(RED, 1.0F), 0.6F);
-            }
-        }
-        JammerFx.frameStatic(g, fx, fy, fx + fw, fy + fh, partial);   // 0.1.11.348
-        String label = "SMART LOCK " + LOCKED.size() + "/" + (mc.player == null ? SmartGuidance.MAX_LOCKS : SmartGuidance.maxLocks(mc.player));
-        FcsDraw.textCentered(g, label, w / 2, fy + fh + 4, FcsDraw.argb(RED, 0.9F), 0.6F);
-    }
+    // ------------------------------------------------------------------ on the visor
 
-    private static int lerp(int a, int b, float t) {
-        int ar = a >> 16 & 255, ag = a >> 8 & 255, ab = a & 255, br = b >> 16 & 255, bg = b >> 8 & 255, bb = b & 255;
-        return (int) (ar + (br - ar) * t) << 16 | (int) (ag + (bg - ag) * t) << 8 | (int) (ab + (bb - ab) * t);
+    /** Three arcs close round what comes into the frame; closed they are the lock. Behind cover it stays as a broken ring that runs out. */
+    public static void world(HudInk ink, Visor.Frame f) {
+        if (!active) return;
+        float w = f.view.w() * FRAME_W, h = f.view.h() * FRAME_H, x = f.cx - w / 2, y = f.cy - h / 2;
+        boolean building = PROGRESS.size() > LOCKED.size();
+        ink.corners(x, y, w, h, Math.min(w, h) * 0.13F, 1.2F, building ? HudInk.BLUE : HudInk.DIM, building ? 0.9F : 0.5F);
+        int memoryTicks = SmartGuidance.lockMemory(f.player);
+        for (var en : PROGRESS.entrySet()) {
+            if (!(f.mc.level.getEntity(en.getKey()) instanceof LivingEntity e)) continue;
+            MobTrack track = TRACKS.get(en.getKey());
+            int at = LOCKED.indexOf(en.getKey());
+            boolean memory = track != null && track.unseen() > 0 && at >= 0;
+            Vec3 c = e.getPosition(f.partial);
+            if (memory) {
+                double[] there = new double[3];
+                track.predicted(there);
+                c = new Vec3(there[0], there[1], there[2]);
+            }
+            float[] p = FcsProjection.project(c.x, c.y + e.getBbHeight() * 0.55, c.z);
+            if (p == null) continue;
+            ink.push();
+            ink.at(p[0], p[1]);
+            if (memory) {
+                float left = Mth.clamp(1 - track.unseen() / (float) memoryTicks, 0, 1);
+                for (int k = 0; k < 8; k++) if (k < Math.ceil(left * 8)) ink.arc(0, 0, 8.5F, k * HudInk.TAU / 8, (k + 0.55F) * HudInk.TAU / 8, 1.2F, HudInk.BLUE, 0.45F + 0.4F * left);
+            } else if (at >= 0) {
+                ink.circle(0, 0, 8.5F, 1.4F, HudInk.BLUE, 1);
+                ink.dot(0, 0, 1.6F, HudInk.BLUE, 1);
+            } else {
+                float k = en.getValue(), r = 24 - 15.5F * k, spin = ink.time * 3, open = 0.35F + 0.7F * k;
+                for (int i = 0; i < 3; i++) ink.arc(0, 0, r, spin + i * HudInk.TAU / 3 - open, spin + i * HudInk.TAU / 3 + open, 1.2F, FlightRing.mix(HudInk.REST, HudInk.BLUE, k), 0.45F + 0.5F * k);
+            }
+            if (at >= 0) ink.digits(Integer.toString(at + 1), 12, -10, 6, 0, HudInk.BLUE, memory ? 0.6F : 1);
+            ink.pop();
+        }
+        JammerFx.frameStatic(ink, f, x, y, x + w, y + h);   // 0.1.11.348
+        float size = 5.3F, tall = ink.height(size);
+        Component word = Component.translatable("hud.mio_icif.sight.lock");
+        String count = LOCKED.size() + "/" + SmartGuidance.maxLocks(f.player);
+        float wide = ink.width(word, size) + 4 + ink.digits(count, 5.6F), end = ink.text(word, f.cx - wide / 2, y + h + 5, size, 0, LOCKED.isEmpty() ? HudInk.DIM : HudInk.BLUE, 0.9F);
+        ink.digits(count, end + 4, y + h + 5 + tall / 2 - 2.8F, 5.6F, 0, LOCKED.isEmpty() ? HudInk.DIM : HudInk.BLUE, 0.95F);
     }
 }

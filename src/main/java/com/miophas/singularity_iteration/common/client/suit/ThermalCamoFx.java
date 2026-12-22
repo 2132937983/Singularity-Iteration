@@ -15,9 +15,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
-import net.minecraft.client.DeltaTracker;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
+import com.miophas.singularity_iteration.common.client.hud.Visor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -27,7 +27,6 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -41,8 +40,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -278,27 +275,12 @@ public final class ThermalCamoFx {
         }
     }
 
-    // ---- own screen: the dark red edge when spotted
+    // ---- own screen: the rim breaks up when spotted
 
-    @SubscribeEvent
-    static void layers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "thermal_spotted"),
-            ThermalCamoFx::edge);
-    }
-
-    private static void edge(GuiGraphics g, DeltaTracker delta) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.options.hideGui) return;
-        float f = flash(mc.level.getGameTime());
-        if (f <= 0) return;
-        int w = g.guiWidth(), h = g.guiHeight(), d = Math.max(24, Math.min(w, h) / 6);
-        int c = (Math.round(0x70 * f * FcsClientConfig.flashScale()) << 24) | 0x8A1410;
-        g.fillGradient(0, 0, w, d, c, 0);
-        g.fillGradient(0, h - d, w, h, 0, c);
-        for (int x = 0; x < d; x += 2) {
-            int a = Math.round((0x70 * f * FcsClientConfig.flashScale()) * (1F - x / (float) d));
-            g.fill(x, 0, x + 2, h, (a << 24) | 0x8A1410);
-            g.fill(w - x - 2, 0, w - x, h, (a << 24) | 0x8A1410);
-        }
+    public static void rim(HudInk ink, Visor.Frame f) {
+        float k = flash(f.mc.level.getGameTime()) * FcsClientConfig.flashScale();
+        if (k <= 0) return;
+        ink.rim(HudInk.RIM_DARK, HudInk.CELL, 0, HudInk.PI, 0.34F, 1, ink.time, 0.5F, 0x5A0E0A, 0.75F * k);
+        ink.rim(HudInk.RIM_WAVE, HudInk.CELL, 0, HudInk.PI, 0.16F, 1, (1 - k) * 0.35F, 3, HudInk.RED, 0.6F * k);
     }
 }

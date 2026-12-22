@@ -505,7 +505,7 @@ tasks.register('checkClientState') {
     def constants = ['TooltipInteractionHandler', 'compat/geckolib/GeckoSuit', 'armory/ArmoryPieceRenderer',
         'render/CropModels', 'render/AdvancedMinerRenderer', 'integration/jei/ChargedInputs', 'render/BakedArmorModel', 'render/GlowMasks',
         'render/MinerRigRenderer', 'molecular/MolecularAtomCache', 'machine/MachineRunState', 'machine/MachineSoundManager',
-        'render/CoreAttachmentModel', 'machine/MachinePartAnimator', 'screen/SlotSilhouettes', 'suit/VisorHudPrimitives', 'suit/QuantumFx',
+        'render/CoreAttachmentModel', 'machine/MachinePartAnimator', 'screen/SlotSilhouettes', 'suit/QuantumFx',
         'suit/BlastDetector', 'suit/LearnedBallistics', 'suit/FcsDraw', 'builder/BlueprintBuilderRenderer', 'state/ClientState'] as Set
     doLast {
         def table = ~/static (final )?(?!.*\bclass\b)[^=(]*= ?new (java\.util\.|it\.unimi\.dsi\.fastutil\.\w+\.)?\w*(Map|Set|List|Deque|Queue)\b[^(]*\(/

@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -266,5 +267,24 @@ public final class FcsDraw {
         if (a >= 1.0E4) return String.format(Locale.ROOT, "%.1fk", v / 1.0E3);
         if (a >= 100) return String.format(Locale.ROOT, "%.0f", v);
         return String.format(Locale.ROOT, "%.1f", v);
+    }
+
+    // ------------------------------------------------------------------ 0.1.11.444: the same figures with the ink of the visor
+    // (places in the frame of the ink, which is HudInk.gui() for the maps and the sights)
+
+    private static float alpha(int argb) { return (argb >>> 24) / 255F; }
+
+    public static void line(HudInk g, float x1, float y1, float x2, float y2, float width, int argb) { g.hair(x1, y1, x2, y2, width, argb & 0xFFFFFF, alpha(argb)); }
+
+    public static void quad(HudInk g, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int argb) {
+        g.fill(x1, y1, x2, y2, x3, y3, x4, y4, argb & 0xFFFFFF, alpha(argb));
+    }
+
+    public static void triangle(HudInk g, float x1, float y1, float x2, float y2, float x3, float y3, int argb) { quad(g, x1, y1, x2, y2, x3, y3, x3, y3, argb); }
+    public static void circle(HudInk g, float cx, float cy, float r, float width, int argb) { g.circle(cx, cy, r, width, argb & 0xFFFFFF, alpha(argb)); }
+    public static void disc(HudInk g, float cx, float cy, float r, int argb) { g.dot(cx, cy, r, argb & 0xFFFFFF, alpha(argb)); }
+
+    public static void dashed(HudInk g, float x1, float y1, float x2, float y2, float dash, float width, int argb) {
+        g.line(x1, y1, x2, y2, width, argb & 0xFFFFFF, alpha(argb), dash * 2, 0.5F, 0);
     }
 }

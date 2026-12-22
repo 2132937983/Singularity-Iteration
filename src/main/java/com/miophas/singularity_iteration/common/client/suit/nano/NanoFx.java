@@ -174,7 +174,7 @@ public final class NanoFx {
     static void startDischarge(NanoPackets.Fx fx, boolean self) { burst(fx, self, AMBER, 1.3F); }
 
     private static void burst(NanoPackets.Fx fx, boolean self, float[] rgb, float force) {
-        if (self) NanoHud.NanoFxEmpClock.last = NanoClient.ticks;
+        if (self) CoreHud.burst();
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         List<double[]> to = new ArrayList<>();

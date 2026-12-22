@@ -11,12 +11,12 @@ navigation:
 ## Function
 
 Special Maneuver Mode is a flight mode of the quantum chestplate and the advanced quantum chestplate.
-One switch starts all parts of the mode: free flight, the throttle, the drift, the flight pose, the vapor effects and the flight HUD.
+One switch starts all parts of the mode: free flight, the throttle, the drift, the flight pose, the light of the flight and the flight HUD.
 The sprint key or the boost key opens the throttle. When you release the key, the throttle closes.
 The suit flies along the view axis. Speed is throttle x 80 m/s.
 At high speed the suit does not turn at once. It drifts wide through the turn and then follows the view axis.
-At throttle 60 % (48 m/s) the suit breaks the shock barrier: a boom sounds, and a vapor cone and a shock ring flash up for about 0.6 s. The cone does not stay in front of the view while you cruise.
-Wake trails come from the hands and the feet at high speed.
+At throttle 60 % (48 m/s) the suit goes through the phase barrier: a boom sounds, and a disc of light folds back into a cone. The cone does not stand in front of the view.
+A fan of thin threads of light follows the hands.
 
 ## Procedure
 
@@ -41,7 +41,7 @@ The quantum suit flies via reactionless electromagnetic and metric-phase fields 
 
 - **Stage 1 · Lorentz Hover (0 ~ 47 km/h)**: precision attitude hold that eliminates the vanilla 5x airborne mining penalty.
 - **Stage 2 · Deflection Cruise (47 ~ 230 km/h)**: the aerodynamic deflection field forms, cutting speed power draw by up to 30 %.
-- **Stage 3 · Phase Breach (230 ~ 324 km/h; up to 396 km/h with Advanced Propulsion Core)**: a brief vacuum-hush medium evacuation precedes a dual-ring phase gate breach, broadcasting a high-altitude spectral flash and speed-of-sound delayed thunder up to 512 blocks away.
+- **Stage 3 · Phase Breach (230 ~ 324 km/h; up to 396 km/h with Advanced Propulsion Core)**: the wind falls silent for a moment before the breach, and the breach broadcasts a high-altitude spectral flash and speed-of-sound delayed thunder up to 512 blocks away.
 - **Stage 4 · Metric Slipstream (up to 634 km/h, Advanced Propulsion Core exclusive)**: **double-tap and hold Boost/Sprint** at speed to ignite Metric Slipstream (draining 10 Coherence/s). Releasing Boost exits cleanly; exhausting Coherence triggers a 4 s Decoherence Collapse back to cruise. Approaching unloaded chunks automatically engages a soft Phase Buffer speed ceiling.
 - **Graviton Bulwark Core Archetype (Graviton Anchor)**: capped just below Phase Breach (230 km/h) with razor-sharp vectoring and instant zero-drift hover lock on key release. **Double-tapping Sneak** while hovering at least 6 blocks above ground triggers **Graviton Collapse Slam** — a pure-physics zero-damage launch shockwave that marks launched foes for escorting Wingmen.
 
@@ -49,13 +49,14 @@ The quantum suit flies via reactionless electromagnetic and metric-phase fields 
 
 - **Palm Electromagnetic Air-Brake**: release Boost and hold `S` in cruise to fire palm reverse-thrust rings and halt into hover in ~1 s.
 - **Vector Speed Lock**: single-tap Sneak in cruise to lock current airspeed.
-- **Geodesic Autopilot**: double-tap Sneak in cruise to lock heading and altitude with automatic forward terrain-clearance lift and a cyan holographic flight path on the visor; any movement key overrides immediately.
+- **Geodesic Autopilot**: double-tap Sneak in cruise to lock heading and altitude with automatic forward terrain-clearance lift and a flight path on the visor; any movement key overrides immediately.
 
-## Optical Visor HUD, Wingman Escort & Flight Combos
+## Flight HUD, Wingman Escort & Flight Combos
 
-- **First-Person Optical Visor**: displays the flight path marker, true 3D G-load, barometric and radar altitude (`RALT`), and flashing terrain pull-up warnings.
+- **Flight ring**: one ring round the aim point. Speed is on the left, height is on the right, the heading is on top and the energy is below. The lines of the ring crowd before the barrier. The ring turns blue as you gain speed and red as you lose it. In a hover without input the ring fades out.
+- **Flight path and terrain**: a marker shows where the flight goes. A pull-up warning comes up before the ground does.
 - **Wingman 3D Slipstream Escort**: airborne Wingmen tilt in 3D pitch and bank roll with their owner, pay 50 % less EU speed upkeep inside the owner's phase wake, and scatter onto forward flanking arcs when the owner air-brakes.
-- **Momentum Tunneling**: casting Quantum Blink during Phase Breach or Metric Slipstream extends blink range by 35 %, leaves a phase ring at departure and preserves full flight momentum on arrival.
+- **Momentum Tunneling**: casting Quantum Blink during Phase Breach or Metric Slipstream extends blink range by 35 %, leaves a phase wave at departure and preserves full flight momentum on arrival.
 - **Kinetic Discharge**: triggering Propulsion Core Discharge or Quantum Force Field within 0.8 s of a high-speed Air-Brake channels shed kinetic energy into a boosted forward directional electromagnetic shockcone.
 
 ## Power data
@@ -71,12 +72,25 @@ If you hit a wall, the throttle closes.
 While you ride (boat, minecart, horse or a seat), the jetpack and the maneuver thrusters stay off and use no energy.
 Set the camera roll and the speed field of view in the mod configuration screen.
 
-## Propulsion
+## What the flight looks like
 
-Since 0.1.11.124 the quantum suit flies electromagnetically and throws out no reaction mass: the thruster flames, heat haze, shock diamonds, landing dust and ignition sounds are gone, and the client options thruster_fx and classic_flight_fx were removed. The flight shows by state:
+The suit flies on fields and throws out no reaction mass. Each stage has one form, so you can tell it without the HUD. Other players see the same forms.
 
-- **Hover** (throttle under 35%): the ring over the head and the float on the back rise and sink every 3.2 seconds, their light swelling with them. A thin ring of light lies under each quantum boot and sends a ripple out on every stroke; within 6 blocks of the ground a wide ripple runs over it too, fainter the higher you are.
-- **Maneuvering**: an attitude port that fires shows one electromagnetic pulse at the shoulder, waist or calf (a point of light, a ring snapping out, two jagged micro arcs) for 2 ticks; firing on, it crackles every tick.
-- **High speed** (past the sound barrier: in at Mach 1, out below Mach 0.9): the two acceleration pods on the back swing out in half a second and light up; each pod leaves a red light trail (a thin bright red line with a red curtain hanging under it, fading downwards); a net of flickering white, pale yellow and violet arcs covers the body. Slowing down, the pods fold back first. A graviton frame has no pods.
-- The light trail grows from Mach 0.3 and is full from Mach 0.9; the arc net from Mach 0.95, full from Mach 1.3. In first person you do not see your own trail or net.
-- In normal mode (jetpack flight) the suit hums electromagnetically, with no ignition or shutdown cue; for now the hum is the vanilla beacon's, until the suit has its own sound.
+- **Hover**: a standing wave between the soles and the ground. The number of its discs is the height.
+- **Cruise**: two hands, two sources of light: their waves meet, and a fan of thin threads stays in the air.
+- **Phase breach**: a disc of light at the barrier folds back into a cone. The faster you fly, the narrower the cone.
+- **Metric slipstream**: the cone closes, the threads run together into one, and space bends round you. A scar of bent light stays behind.
+- **Air-brake**: the waves in front of you pile up and turn red.
+- **Graviton core**: no threads and no cone. Rings of light fall towards you.
+- **Launch and landing**: a wave runs out over the ground. A hard landing throws a stronger wave.
+- Colour shows the change: blue for more speed, red for less, cold white for steady flight.
+
+The ring over the head and the float on the back rise and sink in a hover. Past the barrier the two pods on the back swing out. A graviton frame has no pods.
+In first person the view shows only what helps you to fly: threads at the edge, points that pass, and light that bends at high speed.
+
+## Client options
+
+- field_quality: the quality of the light. AUTO follows the time that your graphics card needs. LOW removes the glow, the bent light and the motion blur.
+- motion_blur: the blur at speed. 0 switches it off.
+- quantum_fx_intensity: the strength of the light.
+- reduced_flashes: dims each flash to about a third.

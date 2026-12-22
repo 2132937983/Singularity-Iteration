@@ -78,6 +78,7 @@ final class Scenes {
             me.hits.add(new float[]{0.1F, 1.25F, -0.2F, (float) t, 1});
             ActionField.deflect(all, 0, 0.1, 67.25, 0.35, 0, 0, 1, 0.6F);
         });
+        act("units", (f, all, t, me) -> units(f, t));
         act("field", (f, all, t, me) -> {
             int first = 0, n = 0;
             if (t > 0.9) { first = f.hit(0.3F, 0.35F, 0.88F, (float) (t - 0.9), 1, 0); n++; }
@@ -178,6 +179,56 @@ final class Scenes {
         n = 0;
         for (float[] m : meshes) { System.arraycopy(m, 0, model, n, m.length); n += m.length; }
         return new Shot(f, model, look, up, 70, name);
+    }
+
+    /** The marks of the units as FxDraw writes them: the little map, a print, the ring of the gel, a guided shot, the ring of a repair. */
+    private static void units(FieldFrame f, double t) {
+        double c = Math.cos(t), s = Math.sin(t);
+        double[][] p = new double[8][];
+        for (int i = 0; i < 8; i++) {
+            double a = (i & 1) == 0 ? -0.13 : 0.13, b = (i & 2) == 0 ? -0.09 : 0.09, d = (i & 4) == 0 ? -0.13 : 0.13;
+            p[i] = new double[]{c * a - s * d, 67.5 + b, 0.62 + s * a + c * d};
+        }
+        for (int i = 0; i < 8; i++) for (int bit = 1; bit < 8; bit <<= 1) if ((i | bit) != i) line(f, p[i], p[i | bit], 0.012, 0x4DE8C8, 0.85F);
+        double[] eye = {0, 67.6, 0.3};
+        line(f, eye, p[0], 0.006, 0x4DE8C8, 0.42F);
+        line(f, eye, p[1], 0.006, 0x4DE8C8, 0.42F);
+        for (int i = 0; i < 6; i++) {
+            double a = i * Math.PI / 3, b = a + Math.PI / 3;
+            line(f, new double[]{1.4 + 0.2 * Math.cos(a), 66.02, 0.8 + 0.2 * Math.sin(a)}, new double[]{1.4 + 0.2 * Math.cos(b), 66.02, 0.8 + 0.2 * Math.sin(b)}, 0.03, 0x70E060, 0.7F);
+        }
+        ring(f, 0, 66.03, 0, 0.9, 0.06, 0x4FC3F7, 0.75F);
+        ring(f, 0, 67.1, 0, 0.42, 0.07, 0xC9FFE6, 0.7F);
+        for (int i = 0; i < 8; i++) {
+            double[] a = {-2.4 + i * 0.5, 67.4 + 0.3 * Math.sin(i * 0.5), 2.5}, b = {-2.4 + (i + 1) * 0.5, 67.4 + 0.3 * Math.sin((i + 1) * 0.5), 2.5};
+            line(f, a, b, 0.085, 0xFFC94D, 0.45F * (i + 1) / 8);
+            line(f, a, b, 0.035, 0xFF4D6D, 0.85F * (i + 1) / 8);
+        }
+    }
+
+    private static void corner(FieldFrame f, double x, double y, double z, int rgb, float a) {
+        f.quads.place((float) (x - f.eyeX), (float) (y - f.eyeY), (float) (z - f.eyeZ));
+        f.quads.color((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, a);
+    }
+
+    private static void line(FieldFrame f, double[] a, double[] b, double width, int rgb, float alpha) {
+        double ax = b[0] - a[0], ay = b[1] - a[1], az = b[2] - a[2];
+        double mx = (a[0] + b[0]) / 2 - f.eyeX, my = (a[1] + b[1]) / 2 - f.eyeY, mz = (a[2] + b[2]) / 2 - f.eyeZ;
+        double sx = ay * mz - az * my, sy = az * mx - ax * mz, sz = ax * my - ay * mx, k = width / 2 / Math.max(1.0E-9, Math.sqrt(sx * sx + sy * sy + sz * sz));
+        corner(f, a[0] + sx * k, a[1] + sy * k, a[2] + sz * k, rgb, alpha);
+        corner(f, a[0] - sx * k, a[1] - sy * k, a[2] - sz * k, rgb, alpha);
+        corner(f, b[0] - sx * k, b[1] - sy * k, b[2] - sz * k, rgb, alpha);
+        corner(f, b[0] + sx * k, b[1] + sy * k, b[2] + sz * k, rgb, alpha);
+    }
+
+    private static void ring(FieldFrame f, double x, double y, double z, double r, double width, int rgb, float alpha) {
+        for (int i = 0; i < 36; i++) {
+            double a = i * Math.PI / 18, b = a + Math.PI / 18;
+            corner(f, x + r * Math.cos(a), y, z + r * Math.sin(a), rgb, alpha);
+            corner(f, x + r * Math.cos(b), y, z + r * Math.sin(b), rgb, alpha);
+            corner(f, x + (r + width) * Math.cos(b), y, z + (r + width) * Math.sin(b), rgb, 0);
+            corner(f, x + (r + width) * Math.cos(a), y, z + (r + width) * Math.sin(a), rgb, 0);
+        }
     }
 
     private void flight(String name, double x, double y, double z, Plan plan) { flights.put(name, new Object[]{x, y, z, plan}); }

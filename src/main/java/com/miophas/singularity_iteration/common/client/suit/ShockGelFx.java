@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -141,7 +142,7 @@ public final class ShockGelFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer glow = SiFxBuffers.glow(buffers);
+        VertexConsumer glow = FieldGlow.of(buffers);
         Vec3 up = new Vec3(0, 1, 0);
         for (Ripple r : RIPPLES) {
             float[] c = r.tier() >= 2 ? DEEP : GEL;
@@ -177,7 +178,7 @@ public final class ShockGelFx {
             Vec3 at = mc.player.getPosition(partial).add(0, 0.03, 0).subtract(cam);
             FxDraw.ring(glow, m, at, up, 0.08F + 0.8F * u, 0.05F, c[0], c[1], c[2], 0.85F * k, 32);
         }
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
     }
 
     // ---- the soles: a flash on landing, a pulse while the window is open

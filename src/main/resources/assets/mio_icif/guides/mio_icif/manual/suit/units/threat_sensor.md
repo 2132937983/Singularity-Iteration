@@ -17,7 +17,7 @@ item_ids:
 The server checks all creatures within 32 blocks four times per second.
 A yellow warning means that a player or a neutral creature looks at the wearer.
 A red warning means that a creature targets the wearer or that a hostile creature looks at the wearer.
-Markers on the outer ring of the HUD point to each threat. The holomap shows the same colors.
+Marks on the ring round the aim point show the direction of each threat. An arrowhead is a hunter, a short arc is a creature that only looks. The holomap shows the same colors.
 
 ## Power data
 

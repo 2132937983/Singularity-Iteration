@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -122,7 +123,7 @@ public final class JammerFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         Vec3 left = new Vec3(event.getCamera().getLeftVector()), up = new Vec3(event.getCamera().getUpVector());
         if (ringAlpha > 0 && range > 0.5F) {
             // the static changes every other tick
@@ -177,7 +178,7 @@ public final class JammerFx {
                 }
             }
         }
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
     }
 
     /** A small square speck facing the camera. */

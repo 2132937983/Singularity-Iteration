@@ -2,7 +2,7 @@
 package com.miophas.singularity_iteration.common.client.item;
 
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.BeamFx;
@@ -215,7 +215,7 @@ public final class NanoBowClient implements IClientItemExtensions {
             Vec3 tail = head.subtract(dir.scale(back));
             Vec3 toCam = cam.subtract(head);
             toCam = toCam.lengthSqr() < 1.0E-8 ? new Vec3(0, 0, 1) : toCam.normalize();
-            if (vc == null) vc = SiFxBuffers.beam(buffers);
+            if (vc == null) vc = FieldGlow.beam(buffers);
             float width = switch (mode) {
                 case RAPID -> 0.014F;
                 case SNIPER -> 0.045F;
@@ -234,7 +234,7 @@ public final class NanoBowClient implements IClientItemExtensions {
                 strong ? 0xBFFBFF : color, width * 1.8F, scale);
         }
         vc = chainFx(level, m, cam, buffers, vc, time, partial, scale);
-        if (vc != null) SiFxBuffers.endBeam(buffers);
+        if (vc != null) FieldGlow.endBeam(buffers);
         if (TRAILS.size() > 256) TRAILS.keySet().removeIf(id -> level.getEntity(id) == null);
         if (MARKS.size() > 256) MARKS.keySet().removeIf(id -> level.getEntity(id) == null);
     }
@@ -245,7 +245,7 @@ public final class NanoBowClient implements IClientItemExtensions {
         ARCS.removeIf(a -> time - a.at > ARC_TICKS);
         CHAIN_MARKS.values().removeIf(at -> time - at > MARK_TICKS);
         if (ARCS.isEmpty() && CHAIN_MARKS.isEmpty()) return vc;
-        if (vc == null) vc = SiFxBuffers.beam(buffers);
+        if (vc == null) vc = FieldGlow.beam(buffers);
         int violet = NanoBowMode.CHAIN.color;
         Random rnd = new Random(time * 31);
         for (Arc arc : ARCS) {

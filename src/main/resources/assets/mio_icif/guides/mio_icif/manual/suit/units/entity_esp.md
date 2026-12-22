@@ -16,7 +16,8 @@ item_ids:
 ## Function
 
 The unit tags every creature within 32 blocks.
-Each tag shows corner brackets, the name, the distance and a health bar.
+The form of a tag shows the kind of creature: a triangle is hostile, a diamond is neutral, a point is harmless, a circle is a player.
+The creature near the aim point and each creature that hunts you get corners, the name, the distance and a health bar.
 The visor draws a see-through outline around each tagged creature.
 
 ## Power data

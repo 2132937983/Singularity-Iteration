@@ -6,7 +6,7 @@ import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -130,7 +130,7 @@ public final class SuitUpFx {
         pose.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = pose.last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
 
         for (LockRing r : RINGS) {
             float dur = r.purge ? SuitUpFxRules.PURGE_RING_TICKS : SuitUpFxRules.LOCK_RING_TICKS;
@@ -168,7 +168,7 @@ public final class SuitUpFx {
             drawFullBoot(vc, m, wearer, partial, sec, b.tier, ownFirstPerson, camLeft, camUp);
         }
 
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
         pose.popPose();
     }
 

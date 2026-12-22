@@ -48,6 +48,7 @@ public final class FieldFrame {
 
     public void begin(double x, double y, double z, float lookX, float lookY, float lookZ, float seconds) {
         for (FieldMesh m : meshes.values()) m.clear();
+        quads.corner = 0;
         post.clear();
         impacts = 0;
         eyeX = x;
@@ -378,6 +379,36 @@ public final class FieldFrame {
                 mesh.copy(v, 0);
                 mesh.copy(v, FieldMesh.STRIDE * 3);
                 mesh.copy(v, FieldMesh.STRIDE * 2);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ plain faces
+
+    /** Faces of light, corner after corner, four to a face, relative to the eye. The caller has its own strength in the alpha. */
+    public final Quads quads = new Quads();
+
+    public final class Quads {
+        private final float[] at = new float[12], none = new float[4];
+        private final float[][] tint = {new float[4], new float[4], new float[4], new float[4]};
+        private int corner;
+
+        public void place(float x, float y, float z) {
+            at[corner * 3] = x;
+            at[corner * 3 + 1] = y;
+            at[corner * 3 + 2] = z;
+        }
+
+        /** The colour ends a corner. */
+        public void color(float r, float g, float b, float a) {
+            set(tint[corner], r, g, b, a);
+            if (++corner < 4) return;
+            corner = 0;
+            if (tint[0][3] <= 0 && tint[1][3] <= 0 && tint[2][3] <= 0 && tint[3][3] <= 0) return;
+            FieldMesh mesh = meshes.get(FieldMaterial.GLOW);
+            for (int i = 0; i < 6; i++) {
+                int k = i == 3 ? 0 : i > 3 ? i - 2 : i;
+                mesh.vertex(at[k * 3], at[k * 3 + 1], at[k * 3 + 2], tint[k], none, none, none);
             }
         }
     }

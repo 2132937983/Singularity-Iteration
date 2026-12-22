@@ -5,7 +5,7 @@ import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.suit.SmartGuidance;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -157,7 +157,7 @@ public final class SmartGuidanceFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         float[] red = FxDraw.rgb(RED), gold = FxDraw.rgb(GOLD);
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         boolean any = false;
@@ -202,7 +202,7 @@ public final class SmartGuidanceFx {
             Vec3 c = (e != null ? e.getPosition(partial).add(0, e.getBbHeight() * 0.55, 0) : h.at).subtract(cam);
             any |= diamond(vc, m, c, u, h.tier, red, gold, k);
         }
-        if (any) SiFxBuffers.endGlow(buffers);
+        if (any) FieldGlow.end(buffers);
     }
 
     /** The lock diamond closing on a hit creature: from 1.2 to 0.25 blocks in the first half, then a flash and gone. */

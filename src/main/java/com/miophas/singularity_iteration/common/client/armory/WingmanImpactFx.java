@@ -12,7 +12,7 @@ import com.miophas.singularity_iteration.common.armory.WingmanImpact;
 import com.miophas.singularity_iteration.common.armory.WingmanStrikes;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.PhaseFx;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.suit.PhaseRules;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -399,7 +399,7 @@ public final class WingmanImpactFx {
         float now = ticks + partial, flash = FcsClientConfig.flashScale();
         Vec3 cam = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         for (Flash f : FLASHES) flash(vc, f, now - f.start(), cam, flash);
         for (var en : STAGGERS.int2ObjectEntrySet()) {
             Entity e = mc.level.getEntity(en.getIntKey());
@@ -420,7 +420,7 @@ public final class WingmanImpactFx {
             float[] glint = GLINTS.get(w.getId());
             if (glint != null) glint(vc, w, now - glint[0], glint[1], partial, cam, flash);
         }
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
         WingmanStrikeFx.render(event);
     }
 

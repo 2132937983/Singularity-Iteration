@@ -17,10 +17,10 @@ item_ids:
 
 The unit calculates the path of the projectile of the held weapon.
 It uses the same gravity and drag steps as the game, so the path matches the real flight.
-The visor shows the path as a line of moving dots. The dots become brighter near the impact point.
-A turning ring on the surface marks the impact point. A tag next to it shows the range and the time of flight.
-When the path hits a creature, red brackets lock on to it and a lock tone sounds.
-For a moving creature near the aim line, a yellow LEAD diamond shows the point to aim at.
+The visor shows the path as a thin thread. Crests of light run along it with the shot.
+A circle on the surface marks the impact point. It is wide and broken while the weapon is not ready, and closes when the weapon is ready. The card shows the range and the time of flight.
+When the path hits a creature, corners close round it and a lock tone sounds.
+For a moving creature near the aim line, a LEAD mark shows the point to aim at.
 
 ## Power data
 

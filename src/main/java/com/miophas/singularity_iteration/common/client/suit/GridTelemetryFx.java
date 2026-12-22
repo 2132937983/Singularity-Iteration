@@ -6,7 +6,7 @@ import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -224,7 +224,7 @@ public final class GridTelemetryFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         boolean any = false;
         MeterHudPacket.Reply r = pos == null ? null : reading();
         if (r != null) {
@@ -242,7 +242,7 @@ public final class GridTelemetryFx {
             if (mk >= 2) { corners(vc, m, cam, pos, k); any = true; }
         }
         for (Scan s : SCANS) any |= scanBeam(vc, m, cam, level, mc, s, time, partial, k);
-        if (any) SiFxBuffers.endGlow(buffers);
+        if (any) FieldGlow.end(buffers);
     }
 
     /** One reading pulse with its front {@code front} blocks out. */

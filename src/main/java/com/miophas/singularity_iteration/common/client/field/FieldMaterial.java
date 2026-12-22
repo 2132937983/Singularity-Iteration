@@ -18,6 +18,8 @@ public enum FieldMaterial {
     BODY("body", "body", Target.LIGHT, false),
     /** Threads of light. */
     LINE("line", "line", Target.LIGHT, false),
+    /** Plain faces of light in the colour they are given; see {@link FieldGlow}. */
+    GLOW("glow", "glow", Target.LIGHT, false),
     /** Bent light in a sphere: a lens, a bubble, a front. */
     WARP("volume", "warp", Target.WARP, true),
     /** Bent light through a body out of phase. */

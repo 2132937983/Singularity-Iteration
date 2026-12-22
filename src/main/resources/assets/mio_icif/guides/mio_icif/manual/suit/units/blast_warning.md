@@ -16,9 +16,9 @@ item_ids:
 
 The unit measures the fuse of the explosives within 28 blocks (a nuke from up to 100 blocks): see Detected explosives.
 A round icon floats above each explosive. Its ring empties as the fuse burns, and a tag shows the seconds left.
-A zone on the ground shows the blast radius. The zone fills as the fuse burns.
-When an explosive is near you, an icon with an arrow appears around the aim point and points to the explosive. A beep sounds faster as the fuse burns.
-Inside the blast radius, the edge of the view flashes red.
+A dashed circle on the ground shows the blast radius. A front runs out from the explosive and reaches the circle at the blast.
+When an explosive is near you, a mark on the ring round the aim point shows its direction and the seconds left. A beep sounds faster as the fuse burns.
+Inside the blast radius, the edge of the view turns dark red.
 
 ## Detected explosives
 

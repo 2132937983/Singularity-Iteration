@@ -5,7 +5,7 @@ import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -76,7 +76,7 @@ public final class HoloViewFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         boolean any = false;
         for (var e : VIEWS.int2ObjectEntrySet()) {
             Entity ent = level.getEntity(e.getIntKey());
@@ -88,11 +88,11 @@ public final class HoloViewFx {
             cube(vc, m, cam, wearer, partial, time, a, k);
             any = true;
         }
-        if (any) SiFxBuffers.endGlow(buffers);
+        if (any) FieldGlow.end(buffers);
     }
 
     private static void cube(VertexConsumer vc, Matrix4f m, Vec3 cam, LivingEntity wearer, float partial, double time, float a, float k) {
-        Vec3 eye = wearer.getEyePosition(partial);
+        Vec3 eye = wearer.getEyePosition(partial).subtract(cam);   // 0.1.11.444: was left out, so nobody ever saw the cube
         Vec3 look = wearer.getViewVector(partial);
         Vec3 flat = new Vec3(look.x, 0, look.z);
         flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
@@ -110,7 +110,7 @@ public final class HoloViewFx {
             for (int bit = 1; bit < 8; bit <<= 1) {
                 int j = i | bit;
                 if (j == i) continue;
-                FxDraw.line(vc, m, p[i], p[j], cam, 0.012F, col[0], col[1], col[2], al);
+                FxDraw.line(vc, m, p[i], p[j], Vec3.ZERO, 0.012F, col[0], col[1], col[2], al);
             }
         }
         // the floor grid of the little map and its flickering points (two red: the hostiles)
@@ -119,11 +119,11 @@ public final class HoloViewFx {
             Vec3 q = c.add(ax.scale((r.nextDouble() - 0.5) * 1.6 * s)).add(ay.scale((r.nextDouble() - 0.7) * 1.0 * s)).add(az.scale((r.nextDouble() - 0.5) * 1.6 * s));
             float tw = 0.5F + 0.5F * (float) Math.sin(time * 0.6 + i * 1.7);
             float[] cc = i < 2 ? red : col;
-            FxDraw.line(vc, m, q, q.add(0, 0.018, 0), cam, 0.018F, cc[0], cc[1], cc[2], al * tw);
+            FxDraw.line(vc, m, q, q.add(0, 0.018, 0), Vec3.ZERO, 0.018F, cc[0], cc[1], cc[2], al * tw);
         }
         // two thin rays from the visor to the near corners
         Vec3 visor = eye.add(flat.scale(0.28)).add(0, -0.02, 0);
-        FxDraw.line(vc, m, visor, p[0], cam, 0.006F, col[0], col[1], col[2], al * 0.5F);
-        FxDraw.line(vc, m, visor, p[1], cam, 0.006F, col[0], col[1], col[2], al * 0.5F);
+        FxDraw.line(vc, m, visor, p[0], Vec3.ZERO, 0.006F, col[0], col[1], col[2], al * 0.5F);
+        FxDraw.line(vc, m, visor, p[1], Vec3.ZERO, 0.006F, col[0], col[1], col[2], al * 0.5F);
     }
 }

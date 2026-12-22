@@ -24,7 +24,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 
 /**
  * World effects of the quantum command (0.1.10.2), additive light after the particles.
@@ -111,7 +111,7 @@ public final class CommandFx {
         Vector3f left = event.getCamera().getLeftVector(), up = event.getCamera().getUpVector();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = pose.last().pose();
@@ -119,7 +119,7 @@ public final class CommandFx {
         for (Order o : ORDERS) orderGlow(vc, m, o, cam, t, partial, mc, flash);
         if (markers) markers(vc, m, cam, left, up, t, partial, mc);
         for (Recall r : RECALLS) recallGlow(vc, m, r, cam, left, up, t, flash);
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
         pose.popPose();
     }
 

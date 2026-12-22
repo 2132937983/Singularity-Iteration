@@ -16,8 +16,8 @@ item_ids:
 ## Function
 
 When you switch on the unit, it sends a sonar pulse through the ground in a 16-block radius.
-The pulse spreads out from the wearer as a ring of light. A short glitch effect runs over the visor.
-Each ore block lights up when the echo reaches it. The ore shows as a glowing cell in the color of the ore, also through rock.
+The pulse spreads out from the wearer as a ring of light. A wave runs over the edge of the visor.
+Each ore lights up when the echo reaches it. A vein shows as one outline in the color of the ore, also through rock.
 After the pulse, a small tag shows the nearest ore of each type and its distance.
 
 ## Power data

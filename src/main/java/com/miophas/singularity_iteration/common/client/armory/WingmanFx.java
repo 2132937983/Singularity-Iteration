@@ -6,7 +6,7 @@ import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -145,7 +145,7 @@ public final class WingmanFx {
         float flash = FcsClientConfig.flashScale();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = pose.last().pose();
@@ -185,7 +185,7 @@ public final class WingmanFx {
             float swing = swingOf(w, partial);
             if (swing > 0.02F && !isRanged(w)) slashLight(vc, w, pos.subtract(cam), Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot)), swing);
         }
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
         pose.popPose();
     }
 

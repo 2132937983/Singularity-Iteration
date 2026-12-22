@@ -11,6 +11,7 @@ import com.miophas.singularity_iteration.common.armory.WingmanMode;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -229,7 +230,7 @@ public final class WingmanDeployFx {
         }
 
         // Pass 2: additive electromagnetic rings, spiral arms, starbursts, shockwaves & body scans
-        VertexConsumer glow = SiFxBuffers.glow(buffers);
+        VertexConsumer glow = FieldGlow.of(buffers);
         Vector3f camLeft = new Vector3f(event.getCamera().getLeftVector());
         Vector3f camUp = new Vector3f(event.getCamera().getUpVector());
 
@@ -262,7 +263,7 @@ public final class WingmanDeployFx {
             }
         }
 
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
         pose.popPose();
     }
 

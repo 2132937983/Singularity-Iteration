@@ -7,7 +7,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoRender;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -312,7 +312,7 @@ public final class SelfRepairClient {
             if (p == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) continue;
             float age = scanAge(p, partial);
             if (age < 0 || age > SCAN + 4) continue;
-            if (vc == null) vc = SiFxBuffers.glow(buffers);
+            if (vc == null) vc = FieldGlow.of(buffers);
             Vec3 feet = p.getPosition(partial).subtract(cam);
             float h = p.getBbHeight();
             if (age <= SCAN) {
@@ -324,7 +324,7 @@ public final class SelfRepairClient {
                 FxDraw.star(vc, m, feet.add(0, en.getValue().mk2 ? h * 0.55 : h + 0.15, 0), left, up, 0.45F, mint[0], mint[1], mint[2], 0.6F * f * k);
             }
         }
-        if (vc != null) SiFxBuffers.endGlow(buffers);
+        if (vc != null) FieldGlow.end(buffers);
     }
 
     // ---- own HUD: the cross while repairing, the healed heart flashing

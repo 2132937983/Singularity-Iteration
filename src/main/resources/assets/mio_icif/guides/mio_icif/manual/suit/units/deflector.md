@@ -15,13 +15,13 @@ item_ids:
 
 ## Function
 
-The unit gives the suit a shield of 20 points (Mk.II 30), shown as a row of hexagons above the armor bar, a tenth of the pool each.
+The unit gives the suit a shield of 20 points (Mk.II 30), shown as ten wave crests above the armor bar, a tenth of the pool each. The wave gets softer as the shield gets lower.
 A hit takes the shield first, then the quantum armor's EU absorption, and only then your health (armor points still reduce the hit before all of this). A hit can take as much as the shield holds; there is no cap per hit.
 3 s after the last hit the shield refills at 4 points a second. Each point refilled costs 4000 EU from the chestplate; without the EU it stops.
 When the unit comes online (chestplate on, login, respawn, the unit switch) the shield charges from 0 to full in 0.7 s, at the same price per point.
-First person: the screen edge the hit came from lights with hex cells; below 30 % the row turns red and flickers; when it breaks, shards fly out, the screen rim glows red and "SHIELD DOWN" shows; when the refill starts, a band of hex cells runs in from the screen rim.
+First person: a wave runs in from the screen edge the hit came from; below 30 % the row turns red and pulses; when it breaks, the pattern at the screen rim falls apart in red and "SHIELD DOWN" shows; when the refill starts, the pattern at the rim comes together again in blue.
 Sounds: a break is a low glass break with a falling beacon tone, heard by the players near; the refill starts with a low beacon rise and ends with a light amethyst chime when full (you only).
-Others still see the hex cells and deflector plates at the impact point, coloured by the shield left: cyan, orange below half, red below a quarter.
+Others see a wave run over the suit from the impact point: blue while the shield is strong, red when it is nearly gone.
 The unit does not stop damage that bypasses armor (except explosions), nor radiation.
 
 ## Power data

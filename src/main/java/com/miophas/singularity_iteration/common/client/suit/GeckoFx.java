@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -213,7 +214,7 @@ public final class GeckoFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer glow = SiFxBuffers.glow(buffers);
+        VertexConsumer glow = FieldGlow.of(buffers);
         for (Mark mk : MARKS) {
             float age = (float) (time - mk.born());
             if (age < 0 || mk.kind() == SNOW_PRINT) continue;
@@ -247,7 +248,7 @@ public final class GeckoFx {
                 }
             }
         }
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
 
         // Snow prints use the shared translucent builder after the glow pass is complete.
         VertexConsumer tint = null;

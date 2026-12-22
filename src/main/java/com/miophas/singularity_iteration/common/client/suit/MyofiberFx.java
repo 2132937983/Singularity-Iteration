@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -150,7 +151,7 @@ public final class MyofiberFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer glow = SiFxBuffers.glow(buffers);
+        VertexConsumer glow = FieldGlow.of(buffers);
         boolean drew = false;
         for (var e : TRACKS.int2ObjectEntrySet()) {
             if (!(level.getEntity(e.getIntKey()) instanceof Player p) || p.isInvisible()) continue;
@@ -178,7 +179,7 @@ public final class MyofiberFx {
                 drew = true;
             }
         }
-        if (drew) SiFxBuffers.endGlow(buffers);
+        if (drew) FieldGlow.end(buffers);
     }
 
     // ---- the fibers

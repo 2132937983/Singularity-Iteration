@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.effect.mio_icif_effects;
@@ -321,7 +322,7 @@ public final class PassiveModuleFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         float k = strength(), flash = FcsClientConfig.flashScale();
         boolean any = false;
         for (Mark mk : MARKS) {
@@ -374,7 +375,7 @@ public final class PassiveModuleFx {
             }
             any = true;
         }
-        if (any) SiFxBuffers.endGlow(buffers);
+        if (any) FieldGlow.end(buffers);
     }
 
     /** The toxin filter's puff: two jets from the sides of the helmet, a flash at the visor. */

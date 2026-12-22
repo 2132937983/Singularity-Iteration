@@ -6,7 +6,7 @@ import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -97,7 +97,7 @@ public final class PieceFx {
         boolean emReentry = SuitUpFxRules.isElectromagneticReentry(tech);
 
         Matrix4f m = pose.last().pose();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         Vec3 here = at.subtract(origin);
         if (trail) {
             float r, gr, b, widthScale = 1F, alphaScale = 0.55F;
@@ -174,7 +174,7 @@ public final class PieceFx {
             : 0.45F * Math.min(1F, sinceHover / 4F);
 
         Matrix4f m = pose.last().pose();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         Vec3 dir = here.subtract(dock).normalize();
         Vec3 side = Math.abs(dir.y) < 0.95 ? dir.cross(new Vec3(0, 1, 0)).normalize() : dir.cross(new Vec3(1, 0, 0)).normalize();
         Vec3 up = side.cross(dir).normalize();
@@ -307,7 +307,7 @@ public final class PieceFx {
             }
         }
         float span = Math.max(0.5F, bottom - top);
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         pose.pushPose();
         part.translateAndRotate(pose);
         Matrix4f m = pose.last().pose();

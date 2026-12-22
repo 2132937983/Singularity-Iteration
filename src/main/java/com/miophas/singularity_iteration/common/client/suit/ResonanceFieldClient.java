@@ -7,7 +7,7 @@ import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
-import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.suit.ResonanceField;
 import com.miophas.singularity_iteration.common.suit.ResonancePulse;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -190,7 +190,7 @@ public final class ResonanceFieldClient {
         }
 
         Matrix4f m = pose.last().pose();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         Vector3f left = new Vector3f(event.getCamera().getLeftVector()), up = new Vector3f(event.getCamera().getUpVector());
         float[] v = FxDraw.rgb(VIOLET), vl = FxDraw.rgb(LIGHT), gold = FxDraw.rgb(GOLD);
         Vec3 origin = Vec3.ZERO;
@@ -241,7 +241,7 @@ public final class ResonanceFieldClient {
             }
             any = true;
         }
-        if (any) SiFxBuffers.endGlow(buffers);
+        if (any) FieldGlow.end(buffers);
     }
 
     static float ease(float u) {

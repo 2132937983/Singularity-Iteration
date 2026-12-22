@@ -10,6 +10,7 @@ import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
 import com.miophas.singularity_iteration.common.client.render.RenderTypeTextures;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoRender;
@@ -97,7 +98,7 @@ public final class GateFx {
             if (open > 0.01F) hole(veil, m, g, open);
         }
         SiFxBuffers.endTranslucent(buffers);
-        VertexConsumer glow = SiFxBuffers.glow(buffers);
+        VertexConsumer glow = FieldGlow.of(buffers);
         Vector3f left = new Vector3f(event.getCamera().getLeftVector()), up = new Vector3f(event.getCamera().getUpVector());
         for (Gate g : GATES.values()) {
             float t = now - g.pass;
@@ -108,7 +109,7 @@ public final class GateFx {
             float flash = g.returning ? 0F : ArmoryFxRules.flash(t);
             if (flash > 0F) FxDraw.star(glow, m, g.centre, left, up, 1.2F * flash + 0.3F, 0.85F, 0.7F, 1F, flash);
         }
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
         pose.popPose();
     }
 

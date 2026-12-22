@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
+import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -192,7 +193,7 @@ public final class ThermalCamoFx {
         Vec3 cam = event.getCamera().getPosition();
         Matrix4f m = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
+        VertexConsumer vc = FieldGlow.of(buffers);
         if (ringAlpha > 0 && ringRadius > 0.5F) {
             float r = Mth.lerp(partial, prevRadius, ringRadius);
             Vec3 c = self.getPosition(partial).add(0, 0.06, 0).subtract(cam);
@@ -231,7 +232,7 @@ public final class ThermalCamoFx {
             FxDraw.line(vc, m, at.add(up.scale(-0.02)), at.add(up.scale(0.28)), Vec3.ZERO, 0.07F, BANG[0], BANG[1], BANG[2], a);
             FxDraw.disc(vc, m, at.add(up.scale(-0.12)), at.scale(-1), 0.045F, BANG[0], BANG[1], BANG[2], a, 8);
         }
-        SiFxBuffers.endGlow(buffers);
+        FieldGlow.end(buffers);
     }
 
     // ---- the cold ripple on the body

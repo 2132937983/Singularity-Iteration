@@ -205,4 +205,26 @@ class CoherentFieldTest {
             assertEquals(-front, at[3], 1.0E-4, "back at yaw " + yaw);
         }
     }
+
+    /** Light written corner after corner: a dark face is left out, and half a face does not spoil the next frame. */
+    @Test
+    void plainFacesOfLightAreWhole() {
+        var f = frame(0, 0, 0);
+        for (int i = 0; i < 12; i++) {
+            f.quads.place(i, i % 4, 5);
+            f.quads.color(1, 0.5F, 0, i < 4 ? 0 : 0.5F);
+        }
+        assertEquals(12, f.mesh(FieldMaterial.GLOW).vertices());
+        assertTrue(whole(f) == 12 && !f.isEmpty());
+        f.quads.place(0, 0, 0);
+        f.quads.color(1, 1, 1, 1);
+        f.begin(0, 0, 0, 0, 0, 1, 1);
+        assertTrue(f.isEmpty());
+        for (int i = 0; i < 4; i++) {
+            f.quads.place(i, 0, 5);
+            f.quads.color(1, 1, 1, 1);
+        }
+        assertEquals(0, f.mesh(FieldMaterial.GLOW).data()[0]);
+        assertEquals(6, whole(f));
+    }
 }

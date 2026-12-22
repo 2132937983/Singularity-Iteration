@@ -75,7 +75,7 @@ vec4 face(vec3 n, vec3 dir, float t, float sceneAt, bool far, float centreCut) {
     }
     if (mode == BREAK) {
         // it goes along its own pattern: the dark parts first, the nodes last
-        float order = value * 0.5 + 0.5 + 0.25 * (noise3(n * radius * 2.2 + seed) - 0.5);
+        float order = value * 0.5 + 0.5 + 0.25 * (waver(n * radius * 2.2 + seed) - 0.5);
         float left = smoothstep(age * 1.25 - 0.18, age * 1.25 - 0.02, order);
         float burn = left * (1.0 - smoothstep(age * 1.25 - 0.02, age * 1.25 + 0.10, order));
         light = light * left * (1.0 - age * age) + shiftColor(shift > 0.05 ? 0.8 : -0.9) * burn * (0.9 + 1.4 * line + node) * (1.0 - age * age);

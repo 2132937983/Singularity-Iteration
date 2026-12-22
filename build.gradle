@@ -835,6 +835,7 @@ dependencies {
     testImplementation sourceSets.core.output
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+    testRuntimeOnly 'it.unimi.dsi:fastutil:8.5.12'   // the one of the game
 }
 tasks.named('test', Test) {
     useJUnitPlatform()

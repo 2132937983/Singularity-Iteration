@@ -43,7 +43,7 @@ float hash1(vec3 p) {
     return fract((p.x + p.y) * p.z);
 }
 
-float noise3(vec3 p) {
+float waver(vec3 p) {
     vec3 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
     float a = mix(hash1(i), hash1(i + vec3(1.0, 0.0, 0.0)), f.x);
@@ -94,7 +94,7 @@ const vec3 A5 = vec3(-0.525731, 0.850651, 0.0);
 // blur 0..1 loses the phase relation. Returns the value -1..1 and its gradient.
 vec4 quasi(vec3 x, float drift, float blur) {
     float n = blur * 5.0;
-    vec3 j = blur > 0.001 ? vec3(noise3(x * 1.3 + 7.0), noise3(x * 1.7 + 31.0), noise3(x * 2.1 + 53.0)) - 0.5 : vec3(0.0);
+    vec3 j = blur > 0.001 ? vec3(waver(x * 1.3 + 7.0), waver(x * 1.7 + 31.0), waver(x * 2.1 + 53.0)) - 0.5 : vec3(0.0);
     float p0 = dot(A0, x) + drift + n * j.x;
     float p1 = dot(A1, x) - drift * 0.83 + n * j.y;
     float p2 = dot(A2, x) + drift * 0.71 + n * j.z;

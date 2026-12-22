@@ -201,12 +201,13 @@ public final class Round111219GameTests {
     public static void uuPipedInWakesASleepingReplicator(GameTestHelper h) throws ReflectiveOperationException {
         h.setBlock(new BlockPos(1, 1, 1), BuiltInRegistries.BLOCK.get(si("producer/block_replicator_elc")));
         BlockEntity replicator = h.getBlockEntity(new BlockPos(1, 1, 1));
-        var asleep = Class.forName("com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity").getDeclaredField("asleep");
+        Object sleep = ArmoryServiceGameTests.field(replicator, "sleep");
+        var asleep = sleep.getClass().getDeclaredField("asleep");
         asleep.setAccessible(true);
-        asleep.setBoolean(replicator, true);
+        asleep.setBoolean(sleep, true);
         var port = (IFluidHandler) call(replicator, "getFluidHandlerCapability", (Object) null);
         int filled = port.fill(new FluidStack(BuiltInRegistries.FLUID.get(si("uumatter")), 1000), IFluidHandler.FluidAction.EXECUTE);
-        h.assertTrue(filled == 1000 && !asleep.getBoolean(replicator), "UU piped in did not wake the replicator (filled " + filled + ")");
+        h.assertTrue(filled == 1000 && !asleep.getBoolean(sleep), "UU piped in did not wake the replicator (filled " + filled + ")");
         h.succeed();
     }
 }

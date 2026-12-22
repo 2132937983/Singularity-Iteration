@@ -452,7 +452,7 @@ public final class Round1138GameTests {
         smelting(h, at);
         h.runAfterDelay(20, () -> {
             h.assertTrue(machine(h, at).isWorking(), "the furnace does not work");
-            setField(machine(h, at), "redstoneReadAt", h.getLevel().getGameTime());   // the input was just read
+            setField(field(machine(h, at), "redstone"), "readAt", h.getLevel().getGameTime());   // the input was just read
             h.getLevel().setBlock(h.absolutePos(side), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             h.runAfterDelay(3, () -> {
                 h.assertTrue(machine(h, at).isWorking(), "the furnace read its redstone input on every tick");

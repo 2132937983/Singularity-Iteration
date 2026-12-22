@@ -42,6 +42,14 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>0.1.11.437: one way to move items ({@link ItemMoves}) for every machine; a neighbour that says itself that it changed is
  * not told a second time, the others once a tick; a face that has nothing for an empty input slot is left alone for a while.
+ *
+ * <p>0.1.10.6, no items back and forth: a furnace that pulled dust from a macerator and ejected its ingots back into it fed
+ * the macerator, which made dust again, forever. An ejector without a direction tries storage neighbours first (chests,
+ * barrels, crates, the tag mio_icif:automation/storage), other blocks next and processing machines last (an SI machine, a
+ * vanilla furnace or brewing stand, the tag mio_icif:automation/processor). Nothing goes into a machine that this one pulled
+ * from in the last {@link AbstractProcessingMachineBlockEntity#PING_PONG_TICKS} ticks or whose own ejector reaches this one,
+ * and nothing is pulled from a machine that this one ejected into. Storage is never restricted, so ore from a chest and
+ * ingots into the same chest work.
  */
 final class MachineAutomation {
     private final AbstractProcessingMachineBlockEntity machine;
@@ -282,11 +290,11 @@ final class MachineAutomation {
         }
         long tanks = fluidSignature();
         if (fluidsPaced && !fluidPace.due(now) && tanks == tanksSeen) return;
-        long movesBefore = fluidPace.moves, builtInBefore = builtInRuns, stampBefore = machine.sleepStamp;
+        long movesBefore = fluidPace.moves, builtInBefore = builtInRuns, stampBefore = machine.sleep.stamp;
         machine.handleFluidUpgrades();
         fluidsPaced = builtInRuns != builtInBefore;
         tanksSeen = fluidSignature();
-        fluidPace.ran(now, !fluidsPaced || fluidPace.moves != movesBefore || tanksSeen != tanks || machine.sleepStamp != stampBefore
+        fluidPace.ran(now, !fluidsPaced || fluidPace.moves != movesBefore || tanksSeen != tanks || machine.sleep.stamp != stampBefore
             || fluidAutomation.outputBuffer().hasPending() || fluidAutomation.inputBuffer().hasPending());
     }
 

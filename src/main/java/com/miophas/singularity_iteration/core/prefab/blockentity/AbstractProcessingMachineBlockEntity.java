@@ -1,65 +1,63 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
-import org.jetbrains.annotations.ApiStatus;
-import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.api.energy.ICableTier;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyTileAccess;
+import com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources;
+import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
+import com.miophas.singularity_iteration.core.api.item.IItemAPI;
+import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
+import com.miophas.singularity_iteration.core.api.machine.INeighbourSignalTracking;
+import com.miophas.singularity_iteration.core.api.machine.IProducerBlock;
+import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
+import com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.api.recipe.IRecipeAPI;
+import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
 import com.miophas.singularity_iteration.core.prefab.inventory.ISlotValidator;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import com.miophas.singularity_iteration.core.prefab.item.EmergencyChargePolicy;
-import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
-import com.miophas.singularity_iteration.core.api.energy.ICableTier;
-import com.miophas.singularity_iteration.core.api.energy.IEnergyTileAccess;
-import com.miophas.singularity_iteration.core.api.item.IItemAPI;
-import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
-import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
-import com.miophas.singularity_iteration.core.api.machine.IWorkCompleteCallback;
-import com.miophas.singularity_iteration.core.api.recipe.IRecipeAPI;
-import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.EnumMap;
-import java.util.List;
-import com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources;
-import com.miophas.singularity_iteration.core.api.machine.INeighbourSignalTracking;
-import com.miophas.singularity_iteration.core.api.machine.IProducerBlock;
-import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
-import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
+import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.PerfCounters;
 import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
-import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
+import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Containers;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * <p><b>EN:</b> Base class of the electric production machines (EU, no fuel). It gives the work
@@ -76,207 +74,44 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  */
 @SuppressWarnings("null")
 public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnergyBlockEntity implements WorldlyContainer, ISlotValidator, IProducerBlock {
-    /** The ejector and pulling upgrades, for items and for fluids. */
-    private final MachineAutomation automation = new MachineAutomation(this);
-    /**
-     * 0.1.10.8 idle sleep (see {@code MachineSleep}): quiet idle ticks in a row, the change stamp
-     * (every {@code setChanged}, so every inventory change too), the stored energy at the end of the
-     * last full tick, and while asleep: the stamp at sleep and the game time of the safety recheck.
-     */
-    private int sleepQuietTicks;
-    long sleepStamp;   // also read by MachineAutomation
-    private long sleepStampSeen, sleepEnergy, sleepUntil;
-    private boolean asleep;
-
-
     protected final SlotLayout slotLayout;
     protected MachineItemHandler itemHandler;
+
     // Capability wrappers are immutable views; reuse one per side instead of allocating on every lookup.
     private final EnumMap<Direction, SidedItemHandler> sidedItemHandlers = new EnumMap<>(Direction.class);
     private SidedItemHandler unsidedItemHandler;
 
-    protected int progress;
-    protected int maxProgress;
-    protected final int baseMaxProgress;
-    protected final long baseMaxReceive;
-
-    protected final long baseCapacity;
-
-    protected boolean isWorking;
-
-    // Change detection for input slot items (used to reset progress)
-    protected ItemStack[] lastInputStacks;
-
-    public static final int WORK_SOUND_INTERVAL = 40;
-    protected int workSoundTick;
-
-    protected final long energyPerTick;
-    protected final int slotCount;
     // SlotLayout is immutable. Keep the hot-path index arrays once per machine instead
     // of allocating a new int[] for every recipe and automation check.
     private final int[] inputSlotIndices;
     private final int[] outputSlotIndices;
     private final int[] sideSlotIndices;
+    protected final int slotCount;
+    protected int progress;
+    protected int maxProgress;
+    protected final int baseMaxProgress;
+    protected final long baseMaxReceive;
+    protected final long baseCapacity;
+    protected final long energyPerTick;
+    protected boolean isWorking;
 
+    /** What was in the input slots, to set the progress back when it changes. */
+    protected ItemStack[] lastInputStacks;
     protected IMachineUpgradeStats upgradeStats = MachineUpgradeStats.empty();
+
     /** 0.1.11.158: wireless upgrades in the upgrade slots (see {@link #chargeWirelessly()}). */
     protected int wirelessUpgrades;
+
     // Upgrade slots change infrequently; rebuild the immutable snapshot only after a slot mutation.
     private boolean upgradeStatsDirty = true;
 
-    // ==================== API method layer ====================
-    // All recipe and energy operations go through these protected methods. Subclasses can override them to change the behavior.
-
-    /**
-     * Gets the recipe API instance.
-     */
-    protected IRecipeAPI getRecipeAPI() {
-        return MioIcifAPI.instance().getRecipeAPI();
-    }
-
-    /**
-     * Gets the item API instance.
-     */
-    protected IItemAPI getItemAPI() {
-        return MioIcifAPI.instance().getItemAPI();
-    }
-
-    /**
-     * Gets the energy API access interface (through the parent class).
-     */
-    @Override
-    protected IEnergyTileAccess getEnergyAPI() {
-        return super.getEnergyAPI();
-    }
-
-    /**
-     * Finds a recipe through the API.
-     * Subclasses can override this method to supply custom recipe lookup logic.
-     */
-    @SuppressWarnings("deprecation")
-    protected <T extends Recipe<?>> Optional<RecipeHolder<T>> apiFindRecipe(
-            RecipeType<T> type, ItemStack input, Level level) {
-        return getRecipeAPI().findRecipe(type, input, level);
-    }
-
-    /**
-     * Gets the recipe output through the API.
-     */
-    protected ItemStack apiGetRecipeOutput(RecipeHolder<?> recipe) {
-        return getRecipeAPI().getRecipeOutput(recipe);
-    }
-
-    /**
-     * Gets the recipe processing time through the API.
-     */
-    protected int apiGetRecipeProcessTime(RecipeHolder<?> recipe) {
-        return getRecipeAPI().getRecipeProcessTime(recipe);
-    }
-
-    /**
-     * Gets the recipe energy cost through the API.
-     */
-    protected long apiGetRecipeEnergyCost(RecipeHolder<?> recipe) {
-        return getRecipeAPI().getRecipeEnergyCost(recipe);
-    }
-
-    /**
-     * Checks through the API if the item is a battery.
-     * Subclasses can override this method to support custom battery types.
-     */
-    protected boolean apiIsBattery(ItemStack stack) {
-        return getItemAPI().isBattery(stack);
-    }
-
-    /**
-     * Charges a battery through the API.
-     */
-    protected long apiChargeBattery(ItemStack stack, long amount, boolean simulate) {
-        return getItemAPI().chargeBattery(stack, amount, simulate);
-    }
-
-    /**
-     * Discharges a battery through the API.
-     */
-    protected long apiDischargeBattery(ItemStack stack, long amount, boolean simulate) {
-        return getItemAPI().dischargeBattery(stack, amount, simulate);
-    }
-
-    /**
-     * Gets the battery capacity through the API.
-     */
-    protected long apiGetBatteryCapacity(ItemStack stack) {
-        return getItemAPI().getBatteryCapacity(stack);
-    }
-
-    /**
-     * Gets the current battery energy through the API.
-     */
-    protected long apiGetBatteryStored(ItemStack stack) {
-        return getItemAPI().getBatteryStored(stack);
-    }
-
-    /**
-     * Gets the battery charge rate through the API.
-     */
-    protected long apiGetChargeRate(ItemStack stack) {
-        return getItemAPI().getChargeRate(stack);
-    }
-
-    /**
-     * Charges electric armor through the API.
-     */
-    protected long apiChargeElectricArmor(ItemStack stack, long amount, boolean simulate) {
-        return getItemAPI().chargeElectricArmor(stack, amount, simulate);
-    }
-
-    /**
-     * Discharges electric armor through the API.
-     */
-    protected long apiDischargeElectricArmor(ItemStack stack, long amount, boolean simulate) {
-        return getItemAPI().dischargeElectricArmor(stack, amount, simulate);
-    }
-
-    /**
-     * Checks through the API if the item is electric armor.
-     */
-    protected boolean apiIsElectricArmor(ItemStack stack) {
-        return getItemAPI().isElectricArmor(stack);
-    }
-
-    /**
-     * Checks through the API if the item is an electric tool.
-     */
-    protected boolean apiIsElectricTool(ItemStack stack) {
-        return getItemAPI().isElectricTool(stack);
-    }
-
-    /**
-     * Uses energy through the API (internal work).
-     * It uses apiUseEnergy, which ignores the maxExtract limit.
-     */
-    protected boolean apiConsumeEnergy(long amount) {
-        long consumed = apiUseEnergy(amount, false);
-        return consumed >= amount;
-    }
-
-    /**
-     * Gets the current stored energy through the API.
-     * It accesses energyStorage directly, because a call through getEnergyAPI() causes infinite recursion.
-     */
-    @Override
-    protected long apiGetStoredEnergy() {
-        return energyStorage.getAmount();
-    }
-
-    /**
-     * Receives energy through the API.
-     * It accesses energyStorage directly, because a call through getEnergyAPI() causes infinite recursion.
-     */
-    @Override
-    protected long apiReceiveEnergy(long amount, boolean simulate) {
-        return energyStorage.receive(amount, simulate);
-    }
+    /** The parts of the machine that have a state of their own. */
+    private final MachineAutomation automation = new MachineAutomation(this);
+    final WorkCycle cycle = new WorkCycle(this);
+    final IdleSleep sleep = new IdleSleep(this);
+    private final Overclock overclock = new Overclock(this);
+    private final RedstoneInput redstone = new RedstoneInput();
+    private final LitLamp lamp = new LitLamp();
 
     /**
      * Simplified constructor, for NeoForge BlockEntityType.Builder.of().
@@ -304,13 +139,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         this.outputSlotIndices = slotLayout.getSlotsOfType(SlotType.OUTPUT);
         this.sideSlotIndices = Stream.of(inputSlotIndices, slotLayout.getSlotsOfType(SlotType.BATTERY), outputSlotIndices)
             .flatMapToInt(Arrays::stream).toArray();
-        this.progress = 0;
-        this.isWorking = false;
-        this.workSoundTick = 0;
-        this.lastInputStacks = null;
-
-        this.setAsConsumer();
-
+        setAsConsumer();
         this.itemHandler = createItemHandler(slotLayout);
     }
 
@@ -321,388 +150,189 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
              SlotLayout.fromISlotLayout(slotLayout), energyPerTick, CableTier.fromICableTier(cableTier));
     }
 
+    // ------------------------------------------------------------------ the tick
 
-
-    protected MachineItemHandler createItemHandler(SlotLayout layout) {
-        MachineItemHandler handler = new MachineItemHandler(layout) {
-            @Override protected void onContentsChanged(int slot) {
-                AbstractProcessingMachineBlockEntity.this.onInventoryChanged(slot);
-            }
-        };
-        handler.setValidator(this);
-        return handler;
-    }
-
-    /** Custom inventories must propagate this hook, including deserialization and atomic commits. */
-    protected final void onInventoryChanged(int slot) {
-        if (slotLayout.isType(slot, SlotType.UPGRADE)) upgradeStatsDirty = true;
-        automation.wake();
-        setChanged();
-    }
-
-    /**
-     * 0.1.10.7: tells the item automation pacing that an item upgrade moved something (subclasses
-     * with their own item transfers call it; the built-in transfers do).
-     */
-    protected final void noteAutomationMove() {
-        automation.noteMove();
-    }
-
-    /** @deprecated Does nothing. The slot layout ({@code SlotType.UPGRADE}) sets the upgrade slots. */
-    @Deprecated(since = "0.1.7.14")
-    protected void initUpgradeSlots() {
-    }
-
-    /** @deprecated Does nothing. Put the upgrade slots in the slot layout ({@code SlotType.UPGRADE}). */
-    @Deprecated(since = "0.1.7.14")
-    protected void setUpgradeSlots(int start, int count) {
-    }
-
-    @Override
-    public ISlotLayout getSlotLayout() {
-        return slotLayout;
-    }
-
-    @Override
-    public boolean isValidForSlot(int slot, ItemStack stack, SlotType type) {
-        return isItemValidForSlot(slot, stack);
-    }
-
-    protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return true;
-    }
-
-    protected int getSlotLimit(int slot) {
-        SlotType type = slotLayout.getInternalSlotType(slot);
-        // Scanner slots, memory slots, tool slots and similar slots hold only 1 item
-        if (type == SlotType.SCANNER || type == SlotType.MEMORY || type == SlotType.TOOL) {
-            return 1;
-        }
-        return 64;
-    }
-
-    /**
-     * Gets the slots that are accessible from the given side.
-     * The default (0.1.11.415) is the same for all sides: the input slots, the battery slot and the output slots of the
-     * layout, in this order. Hoppers try the slots in the order of the array.
-     * @param side the side
-     * @return the array of accessible slots; never modify it
-     */
-    protected int[] getSlotsForDirection(Direction side) {
-        return sideSlotIndices;
-    }
-
-    /**
-     * 0.1.11.415: the rule of the slots that mean the same in every machine: the battery slot takes batteries, the upgrade
-     * slots take upgrades, and all the others refuse. A machine's {@link #isItemValidForSlot} answers for its own slots
-     * and leaves the rest to this.
-     */
-    protected final boolean acceptsCommonSlot(int slot, ItemStack stack) {
-        SlotType type = slotLayout.getInternalSlotType(slot);
-        return type == SlotType.BATTERY ? isBattery(stack) : type == SlotType.UPGRADE && getItemAPI().isUpgrade(stack);
-    }
-
-    /**
-     * Checks if an item can be inserted into the given slot from the given side.
-     * It finds the slot type automatically from the SlotLayout.
-     */
-    protected boolean canInsertItem(int slot, ItemStack stack, @Nullable Direction side) {
-        SlotType type = slotLayout.getInternalSlotType(slot);
-        if (type == null) return false;
-
-        if (!itemHandler.isItemValid(slot, stack)) {
-            return false;
-        }
-
-        ItemStack currentStack = itemHandler.getStackInSlot(slot);
-        if (!currentStack.isEmpty()) {
-            if (!ItemStack.isSameItem(currentStack, stack)) {
-                return false;
-            }
-            if (currentStack.getCount() >= currentStack.getMaxStackSize()) {
-                return false;
-            }
-        }
-
-        return switch (type) {
-            case INPUT -> !isBattery(stack);
-            case BATTERY -> isBattery(stack);
-            case UPGRADE -> false; // Automation cannot insert into upgrade slots (same as original IC2)
-            case OUTPUT -> false;
-            case FILTER -> isItemValidForSlot(slot, stack);
-            default -> isItemValidForSlot(slot, stack);
-        };
-    }
-
-    protected boolean isUpgradeSlot(int slot) {
-        return slotLayout.isType(slot, SlotType.UPGRADE);
-    }
-
-    /** This old constant stays for compatibility. For the real policy, see {@link EmergencyChargePolicy}. */
-    public static final long REDSTONE_ENERGY_VALUE = EmergencyChargePolicy.DEFAULT_ENERGY_VALUE;
-
-    protected boolean isBattery(ItemStack stack) {
-        return getItemAPI().isBattery(stack)
-            || EmergencyChargePolicy.applies(stack)
-            || FeMachineBridge.dischargeable(stack);
-    }
-
-    protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        SlotType type = slotLayout.getInternalSlotType(slot);
-        return type == SlotType.OUTPUT;
-    }
-
-    protected int getBatterySlot() {
-        return slotLayout.getStart(SlotType.BATTERY);
-    }
-
-    /**
-     * Update logic for each tick.
-     */
     public static void tick(Level level, BlockPos pos, BlockState state, AbstractProcessingMachineBlockEntity blockEntity) {
-        if (level.isClientSide()) {
-            return;
-        }
+        if (level.isClientSide()) return;
         blockEntity.holdChanges();
-        try {
-            serverTick(level, pos, state, blockEntity);
-        } finally {
-            blockEntity.releaseChanges();
-        }
+        try { blockEntity.fullTick(level, pos, state); } finally { blockEntity.releaseChanges(); }
     }
 
-    private static void serverTick(Level level, BlockPos pos, BlockState state, AbstractProcessingMachineBlockEntity blockEntity) {
-        // 0.1.10.8: an idle machine sleeps (see MachineSleep). Its automation upgrades keep running;
-        // anything they move changes the inventory and wakes the machine at the next tick.
-        if (blockEntity.asleep) {
-            if (blockEntity.stillAsleep(level)) {
-                MachineSleep.noteSkipped();
-                blockEntity.chargeWirelessly();
-                blockEntity.handleAutomationUpgrades();
-                return;
-            }
-            blockEntity.asleep = false;
-            // 0.1.10.38: woken only by the recheck timer (nothing changed), one quiet tick puts it back to sleep. It used to
-            // count QUIET_TICKS full ticks again, so an idle machine ran every second tick in full (20 awake, 20 asleep).
-            blockEntity.sleepQuietTicks = blockEntity.wokeByTimerOnly()
-                ? MachineSleep.QUIET_TICKS - 1 : 0;
-        }
-        long stampBefore = blockEntity.sleepStamp;
-        boolean production = false;
-        PerfCounters.add(PerfCounters.Kind.MACHINE_TICKS);
-
-        // Refresh the upgrade statistics and apply their effects.
-        blockEntity.recalculateUpgradeStats();
-        blockEntity.chargeWirelessly();
-
-        // Run the energy transfer logic of the parent class
-        AbstractEnergyBlockEntity.tick(level, pos, state, blockEntity);
-
-        // Detect changes of the input slot items. If they changed, reset the progress
-        blockEntity.checkInputChanged();
-
-        // Per-tick hook for subclasses (for example the tick callback of GenericMachineBlockEntity)
-        blockEntity.onTick();
-
-        // Redstone inversion upgrade: it controls whether the redstone signal stops the machine
-        if (!blockEntity.canWorkRedstone()) {
-            blockEntity.stopWork();
-        } else {
-            production = true;
-            blockEntity.tickProduction();
-        }
-
-        // Discharge the battery slot (only take energy from the battery, do not charge the battery)
-        blockEntity.handleBatterySlot();
-
-        // Run automation upgrades (eject, import and similar)
-        // Note: automation upgrades must continue to run also when the redstone signal stops the machine
-        blockEntity.handleAutomationUpgrades();
-
-        // Work sound: play it periodically while the machine works
-        if (blockEntity.isWorking) {
-            blockEntity.workSoundTick++;
-            if (blockEntity.workSoundTick >= WORK_SOUND_INTERVAL) {
-                blockEntity.workSoundTick = 0;
-                var workSound = blockEntity.getWorkSound();
-                if (workSound != null) level.playSound(null, pos, workSound,
-                    SoundSource.BLOCKS, 0.5F, 1.0F);
-            }
-        } else {
-            blockEntity.workSoundTick = 0;
-        }
-        blockEntity.noteQuiet(level, production, stampBefore);
-    }
-
-    /**
-     * 0.1.10.8: true when this machine may sleep while idle (see {@code MachineSleep}). Return true
-     * only when {@code canWork()} depends on nothing but the inventory, the saved state (every change
-     * of it calls {@code setChanged()}) and the stored energy: those wake the machine. Otherwise a
-     * change can be noticed up to {@code MachineSleep.RECHECK_TICKS} ticks late. Default: false.
-     */
-    protected boolean idleSleepAllowed() {
-        return false;
-    }
-
-    /** 0.1.10.8: true while the machine sleeps (for tests and diagnostics). */
-    public final boolean isIdleAsleep() {
-        return asleep;
-    }
-
-    /** 0.1.10.8: wakes the machine for its next tick (for code that changes it without {@code setChanged()}). */
-    public final void wakeFromIdleSleep() {
-        asleep = false;
-        sleepQuietTicks = 0;
-    }
-
-    /** The sleep holds while nothing changed: stamp, work, progress, stored energy, and the recheck time. */
-    private boolean stillAsleep(Level level) {
-        return MachineSleep.enabled()
-            && sleepStamp == sleepStampSeen && !isWorking && progress == 0
-            && level.getGameTime() < sleepUntil && apiGetStoredEnergy() == sleepEnergy && !isRemoved();
-    }
-
-    // ------------------------------------------------------------------ 0.1.10.38: redstone tracking and the lit state
-
-    /** Ticks after which a tracked redstone input is read again anyway (inputs of mods that skip neighbour updates). */
-    private static final int REDSTONE_REFRESH = 20;
-    private boolean redstoneKnown, redstoneCached;
-    private long redstoneReadAt;
-
-    /**
-     * 0.1.10.38: whether a neighbour powers this machine. On a block that reports neighbour changes (INeighbourSignalTracking)
-     * the input is kept from those reports and read again at most every REDSTONE_REFRESH ticks; it used to cost six neighbour
-     * signals (and their neighbours for conductors: up to 42 block reads) on every tick of every awake machine.
-     */
-    protected final boolean redstoneSignal() {
-        if (level == null) return false;
+    private void fullTick(Level level, BlockPos pos, BlockState state) {
         long now = level.getGameTime();
-        boolean tracked = getBlockState().getBlock() instanceof INeighbourSignalTracking;
-        if (!tracked || !redstoneKnown || now - redstoneReadAt >= REDSTONE_REFRESH) {
-            redstoneCached = level.hasNeighborSignal(worldPosition);
-            redstoneKnown = true;
-            redstoneReadAt = now;
-            PerfCounters.add(PerfCounters.Kind.REDSTONE_READS);
-        }
-        return redstoneCached;
-    }
-
-    /**
-     * 0.1.10.38: a neighbour changed (called by the block, INeighbourSignalTracking). Reads the redstone input once; when it
-     * changed, the machine wakes from its idle sleep, so a lever starts or stops it at its next tick.
-     */
-    public final void neighbourSignalChanged() {
-        if (level == null || level.isClientSide()) return;
-        boolean powered = level.hasNeighborSignal(worldPosition);
-        boolean changed = !redstoneKnown || powered != redstoneCached;
-        redstoneCached = powered;
-        redstoneKnown = true;
-        redstoneReadAt = level.getGameTime();
-        if (changed) wakeFromIdleSleep();
-    }
-
-    /** 0.1.10.38: ticks a machine stays lit after it stopped working. */
-    public static final int LIT_OFF_DELAY = LitLamp.OFF_DELAY;
-    private final LitLamp lamp = new LitLamp();
-
-    /**
-     * 0.1.10.38: sets the machine's lit block state from {@code isWorking}: on at once, off after LIT_OFF_DELAY ticks without
-     * work. Each change is a full block update (clients rebuild the chunk section, neighbours and the energy topology are told),
-     * and a machine short of power or fed slowly used to switch every tick or two.
-     */
-    protected final void syncLit(Level level, BlockPos pos, BlockState state, BooleanProperty lit) {
-        lamp.sync(level, pos, state, lit, isWorking);
-    }
-
-    /**
-     * 0.1.11.361: {@link #syncLit(Level, BlockPos, BlockState, net.minecraft.world.level.block.state.properties.BooleanProperty)}
-     * for the block's boolean property named {@code lit}; nothing when the block has none.
-     *
-     * <p><b>EN:</b> Call it once a tick after the work. Machines that set the lamp straight from {@code isWorking} switched it on
-     * and off around every operation; each switch is a full block update (the electric blast furnace with 8 overclockers spent
-     * most of its tick there).
-     * <p><b>ZH:</b> 每刻工作后调用一次。原来直接按 {@code isWorking} 设置指示灯的机器，每次加工前后都会开关一次，
-     * 每次开关都是一次完整的方块更新（装 8 个超频的电力高炉大部分时间花在这里）。
-     * <p><b>JA:</b> 毎 tick、作業の後に一度呼ぶ。{@code isWorking} から直接ランプを設定していた機械は加工のたびに
-     * 点滅し、その都度ブロック全体の更新が起きていた（オーバークロッカー 8 個の電気高炉は tick の大半をそこで使っていた）。
-     */
-    protected final void syncLit() {
-        if (level == null || level.isClientSide) return;
-        BlockState state = getBlockState();
-        var lit = LitLamp.litProperty(state);
-        if (lit != null) syncLit(level, worldPosition, state, lit);
-    }
-
-    /** 0.1.10.38: the sleep ended only because its recheck time came: stamp, work, progress and stored energy are unchanged. */
-    private boolean wokeByTimerOnly() {
-        return MachineSleep.enabled()
-            && sleepStamp == sleepStampSeen && !isWorking && progress == 0 && apiGetStoredEnergy() == sleepEnergy && !isRemoved();
-    }
-
-    /** After a full tick: count a quiet idle tick, and sleep after {@code MachineSleep.QUIET_TICKS} of them. */
-    private void noteQuiet(Level level, boolean production, long stampBefore) {
-        // most machines do not sleep: nothing more to do for them
-        if (!idleSleepAllowed() || !MachineSleep.enabled()) {
-            sleepQuietTicks = 0;
+        // 0.1.10.8: an idle machine sleeps. Its automation upgrades keep running; what they move wakes it at the next tick.
+        if (sleep.skips(now)) {
+            chargeWirelessly();
+            handleAutomationUpgrades();
             return;
         }
-        long energy = apiGetStoredEnergy();
-        int battery = getBatterySlot();
-        boolean quiet = production && !isWorking && progress == 0 && !cycle.held && sleepStamp == stampBefore && energy == sleepEnergy
-            && (battery < 0 || battery >= itemHandler.getSlots() || itemHandler.getStackInSlot(battery).isEmpty());
-        sleepEnergy = energy;
-        if (!quiet) { sleepQuietTicks = 0; return; }
-        if (++sleepQuietTicks < MachineSleep.QUIET_TICKS) return;
-        asleep = true;
-        sleepStampSeen = sleepStamp;
-        sleepUntil = level.getGameTime() + MachineSleep.RECHECK_TICKS;
+        long stampBefore = sleep.stamp;
+        PerfCounters.add(PerfCounters.Kind.MACHINE_TICKS);
+        recalculateUpgradeStats();
+        chargeWirelessly();
+        AbstractEnergyBlockEntity.tick(level, pos, state, this);
+        checkInputChanged();
+        onTick();
+        boolean allowed = canWorkRedstone();
+        if (allowed) tickProduction();
+        else stopWork();
+        handleBatterySlot();
+        handleAutomationUpgrades();   // also while redstone stops the machine
+        tickWorkSound(level, pos);
+        sleep.afterTick(now, allowed, stampBefore);
     }
 
-    /** Override for an addon-specific sound, or return null for a silent machine. */
-    protected @org.jetbrains.annotations.Nullable SoundEvent getWorkSound() {
-        return MachinePresentation.workSound();
+    private void tickWorkSound(Level level, BlockPos pos) {
+        if (!isWorking) { workSoundTick = 0; return; }
+        if (++workSoundTick < WORK_SOUND_INTERVAL) return;
+        workSoundTick = 0;
+        SoundEvent sound = getWorkSound();
+        if (sound != null) level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.5F, 1.0F);
     }
 
-    // SCEX: extension point for machines with a measured, discrete operation cycle.
-    // Keep the existing scheduler for machines with their own heat/fluid/continuous logic.
+    @Override
+    public void serverTick() {
+        if (getLevel() == null || getLevel().isClientSide) return;
+        tick(getLevel(), getBlockPos(), getBlockState(), this);
+    }
+
+    /** Called once in every full tick, before the production. */
+    protected void onTick() { }
+
+    /**
+     * 0.1.11.437: how often changes are held now (nested), and whether one waits. A tick changes the same machine many times
+     * (operations, slots, upgrades), and every {@code setChanged()} asks twelve blocks around it whether a comparator reads
+     * the machine: 45 % of the time of a hall of overclocked machines. Held, they become one call at the end of the tick.
+     */
+    private int changesHeld;
+    private boolean changeWaits;
+
+    final void holdChanges() { changesHeld++; }
+
+    final void releaseChanges() {
+        if (--changesHeld > 0 || !changeWaits) return;
+        changeWaits = false;
+        super.setChanged();
+    }
+
+    @Override
+    public void setChanged() {
+        sleep.stamp++;   // 0.1.10.8: wakes a sleeping machine
+        if (changesHeld > 0) changeWaits = true;   // 0.1.11.437: once at the end of the tick
+        else super.setChanged();
+    }
+
+    // ------------------------------------------------------------------ work: what a machine overrides
+
+    /** Whether the machine can work now: its input, its output room, its energy. */
+    protected abstract boolean canWork();
+
+    /** One tick of work; at the end of an operation it takes the input, puts the output and calls {@link #finishWork()}. */
+    protected abstract void doWork();
+
+    /**
+     * Whether the input matches a recipe; when it does not, the progress goes back to 0. The default says yes, so a machine
+     * without recipes keeps its progress.
+     */
+    protected boolean hasValidRecipe() { return true; }
+
+    /**
+     * Whether the progress goes back to 0 while the machine cannot work. Default: the input is gone or matches no recipe; a
+     * loss of power keeps it.
+     */
+    protected boolean shouldResetProgress() {
+        int[] slots = getInputSlots();
+        return slots.length > 0 && (itemHandler.getStackInSlot(slots[0]).isEmpty() || !hasValidRecipe());
+    }
+
+    protected void stopWork() { isWorking = false; }
+
+    /** The end of one operation. */
+    protected void finishWork() {
+        countFinishedOperation();   // 0.1.11.2: counted for the work cycle dispatch
+        progress = 0;
+        isWorking = false;
+        cycle.noteTime();
+        playCompletionCue();
+    }
+
+    /**
+     * The production of one tick, when redstone allows it: one operation over several ticks, or several operations in one tick
+     * once the overclock makes them shorter than that. A machine with its own heat, fluid or continuous work overrides it.
+     */
     protected void tickProduction() {
-        if (runsParallel()) { tickParallel(); return; }   // 0.1.11.286: one operation is shorter than a tick
-        operationCarry = 0;
-        lastTickOperations = 0;
-        if (canWork()) {
-            // 0.1.11.2: work cycle upgrades and MachineWorkStartEvent. A hold behaves like a wait for energy.
-            if (!cycle.open && progress == 0 && !beginWorkCycle()) {
-                stopWork();
-                updateProgress();
-                return;
-            }
-            int finished = finishedOperations;
-            int progressBefore = progress;
-            doWork();
-            if (finished != finishedOperations) {
-                completeWorkCycles(finishedOperations - finished);
-                // The next cycle starts in this tick when the machine goes on working.
-                if (isWorking && progress == 0 && !beginWorkCycle()) stopWork();
-            } else if (cycle.open && progressBefore > 0 && progress == 0) {
-                // 0.1.11.3: a machine that ends its operation without finishWork() or countFinishedOperation() (an
-                // addon machine, for example) still ends the cycle; its factors stuck for good and a hold was never
-                // asked again. No completion callback, since nothing says an output was made.
-                closeWorkCycle();
-            }
-        } else {
-            if (shouldResetProgress()) progress = 0;
-            stopWork();
-            cycle.held = false;   // 0.1.11.3: a hold ends with the work, so the idle machine can sleep again
-            if (progress == 0) closeWorkCycle();
-        }
-        updateProgress();
+        if (runsParallel()) { tickParallel(); return; }
+        overclock.rest();
+        cycle.tick();
     }
 
-    // ------------------------------------------------------------------ 0.1.11.2: work cycle upgrades
+    /** Adds the progress of this tick while the machine works; else the progress stays where it is. */
+    protected void updateProgress() {
+        if (isWorking) progress = Math.min(maxProgress, progress + takeProgressStep());
+    }
 
-    private final WorkCycle cycle = new WorkCycle(this);
-    /** Operations finished through {@link #finishWork()} so far (not saved). */
-    private int finishedOperations;
+    /**
+     * Sets the progress back when another item (or other data) is in an input slot. A change of the count does not, so
+     * automation can add more of the same item.
+     */
+    protected void checkInputChanged() {
+        int[] slots = getInputSlots();
+        if (slots.length == 0) return;
+        if (lastInputStacks != null && lastInputStacks.length == slots.length) {
+            int i = 0;
+            while (i < slots.length && ItemMoves.same(itemHandler.getStackInSlot(slots[i]), lastInputStacks[i])) i++;
+            if (i == slots.length) return;
+            progress = 0;
+            isWorking = false;
+            closeWorkCycle();   // 0.1.11.2
+        }
+        lastInputStacks = new ItemStack[slots.length];
+        for (int i = 0; i < slots.length; i++) lastInputStacks[i] = itemHandler.getStackInSlot(slots[i]).copy();
+    }
+
+    /**
+     * Starts the work by force (for API calls).
+     */
+    public void forceStartWork() {
+        // 0.1.11.3: a forced start opens a work cycle like any start (upgrades and MachineWorkStartEvent are asked;
+        // a hold keeps the machine stopped). It used to skip both.
+        if (!cycle.open && progress == 0 && !beginWorkCycle()) return;
+        this.isWorking = true;
+        this.progress = Math.min(this.progress + 1, this.maxProgress);
+    }
+
+    /**
+     * Stops the work by force (for API calls).
+     */
+    public void forceStopWork() {
+        this.isWorking = false;
+        this.progress = 0;
+        closeWorkCycle();   // 0.1.11.3: the next run starts a new cycle (it kept the old factors and recipe)
+    }
+
+    public int getProgress() { return progress; }
+
+    public int getMaxProgress() { return maxProgress; }
+
+    /** The length of an operation without upgrades. */
+    public int getBaseMaxProgress() { return baseMaxProgress; }
+
+    /** The progress in percent. */
+    public int getWorkProgress() { return maxProgress <= 0 ? 0 : progress * 100 / maxProgress; }
+
+    /**
+     * Progress for the GUI. An overclocked machine can finish an operation in the same tick in
+     * which it starts the next one, so the progress the client receives is always 0 and the bar
+     * looked still (0.1.10.5 report: the recycler). Right after an operation the bar shows full.
+     */
+    public int getDisplayProgress() { return progress == 0 && cycle.justFinished() ? maxProgress : progress; }
+
+    public boolean isWorking() { return isWorking; }
+
+    /** The items processed so far, for a machine that counts them. */
+    public long getTotalProcessed() { return 0; }
+
+    // ------------------------------------------------------------------ work cycles and their upgrades (WorkCycle)
 
     /**
      * 0.1.11.2: the id of the recipe that the machine uses now, or null (default) when it has no recipe concept.
@@ -760,14 +390,14 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     }
 
     /** Operations finished through {@link #finishWork()} so far (for the cycle dispatch of subclasses with their own scheduler). */
-    protected final int finishedOperations() { return finishedOperations; }
+    protected final int finishedOperations() { return cycle.finished; }
 
     /**
      * 0.1.11.3: counts one finished operation that made an output, for a machine that ends its operation without
      * {@link #finishWork()} (it sets the progress back itself). The default scheduler then calls the work cycle
      * upgrades' {@code onCycleComplete} and posts MachineWorkCompleteEvent, as for {@code finishWork()}.
      */
-    protected final void countFinishedOperation() { finishedOperations++; }
+    protected final void countFinishedOperation() { cycle.finished++; }
 
     /**
      * 0.1.11.3: takes the recipe the machine uses now as the recipe of the open cycle, when a work cycle upgrade asked
@@ -783,58 +413,11 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     protected void addBonusOutput(ItemStack bonus) {
         if (bonus == null || bonus.isEmpty()) return;
-        ItemStack rest = bonus.copy();
-        int[] outputs = getOutputSlots();
-        for (int pass = 0; pass < 2 && !rest.isEmpty(); pass++) {
-            for (int slot : outputs) {
-                if (rest.isEmpty()) break;
-                if (slot < 0 || slot >= itemHandler.getSlots()) continue;
-                ItemStack current = itemHandler.getStackInSlot(slot);
-                int limit = Math.min(itemHandler.getSlotLimit(slot), rest.getMaxStackSize());
-                if (pass == 0 && !current.isEmpty() && ItemStack.isSameItemSameComponents(current, rest)) {
-                    int move = Math.min(rest.getCount(), Math.min(itemHandler.getSlotLimit(slot), current.getMaxStackSize()) - current.getCount());
-                    if (move <= 0) continue;
-                    ItemStack grown = current.copyWithCount(current.getCount() + move);
-                    itemHandler.setStackInSlot(slot, grown);
-                    rest.shrink(move);
-                } else if (pass == 1 && current.isEmpty() && limit > 0) {
-                    int move = Math.min(rest.getCount(), limit);
-                    itemHandler.setStackInSlot(slot, rest.copyWithCount(move));
-                    rest.shrink(move);
-                }
-            }
-        }
+        RecipeSlots.insertOutput(itemHandler, getOutputSlots(), bonus);
         setChanged();
     }
 
-    /**
-     * 0.1.11.158: the wireless upgrade. Inside a wireless field (a TESU's wireless output port or a relay linked to it, see
-     * {@link com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources}) the machine's storage is filled every tick,
-     * whatever its voltage, as far as the source has energy.
-     */
-    protected void chargeWirelessly() {
-        if (wirelessUpgrades <= 0 || !(level instanceof ServerLevel server)) return;
-        long room = energyStorage.getCapacity() - energyStorage.getAmount();
-        if (room <= 0) return;
-        long got = WirelessEnergySources.draw(server, worldPosition, room);
-        if (got > 0) energyStorage.generateEnergyInternal(got, false);
-    }
-
-    /**
-     * 0.1.11.204: the wireless upgrades in the slots {@code start} .. {@code start + count - 1}. A machine that counts its own
-     * upgrades (its own {@code recalculateUpgradeStats}) calls it too, and a machine with its own tick calls
-     * {@link #chargeWirelessly()}: the UU-Matter Fabricator and the Oil Refinery did neither, so their wireless upgrade did
-     * nothing.
-     */
-    protected int countWirelessUpgrades(int start, int count) {
-        int wireless = 0;
-        var itemApi = MioIcifAPI.instance().getItemAPI();
-        for (int i = start; i < start + count && i < itemHandler.getSlots(); i++) {
-            var stack = itemHandler.getStackInSlot(i);
-            if (!stack.isEmpty() && "wireless".equals(itemApi.getUpgradeType(stack))) wireless += stack.getCount();
-        }
-        return wireless;
-    }
+    // ------------------------------------------------------------------ upgrades
 
     /**
      * Updates the upgrade statistics.
@@ -856,181 +439,44 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         upgradeStatsDirty = false;
     }
 
-    protected long getProcessingCapacity() {
-        // 0.1.11.286: in parallel mode the buffer also holds one tick of operations
-        return baseCapacity + upgradeStats.getEnergyCapacityBonus() + parallelBufferExtra();
+    /** Overclockers add progress per tick and leave the length alone; an old save may have another one, so it is set here. */
+    protected void updateProcessingParameters() {
+        int target = cycleScaledTicks(baseMaxProgress);   // 0.1.11.2: baseMaxProgress without a cycle factor
+        if (maxProgress == target) return;
+        maxProgress = target;
+        progress = Math.min(progress, maxProgress);
     }
 
-    /** 0.1.11.286: energy for one tick of parallel operations (0 in normal mode). */
-    protected final long parallelBufferExtra() {
-        // 0.1.11.294: sized by the overclock alone (a slow rotor or a cold chamber does not make it 1.6^n EU/t again)
-        return pastOneTick() ? fullTickEnergy() : 0;
+    @Override
+    public IMachineUpgradeStats getUpgradeStats() { return upgradeStats; }
+
+    public int getUpgradeSlotStart() { return slotLayout.getStart(SlotType.UPGRADE); }
+
+    public int getUpgradeSlotCount() { return slotLayout.getCount(SlotType.UPGRADE); }
+
+    protected boolean isUpgradeSlot(int slot) {
+        return slotLayout.isType(slot, SlotType.UPGRADE);
     }
 
-    /**
-     * 0.1.11.294: the energy of a tick at full overclock past one operation a tick: its operations (at most 64) at the
-     * frozen energy of one. A tick that runs the normal way while past that point (a rotor spinning up) pays this, not the
-     * overclock's 1.6^n EU/t.
-     */
-    protected final long fullTickEnergy() {
-        long perOperation = parallelEnergyPerOperation();
-        int operations = (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.max(1, Math.ceil(overclockOperationsPerTick() - 1e-9)));
-        return perOperation > Long.MAX_VALUE / 2 / operations ? Long.MAX_VALUE / 2 : perOperation * operations;
+    @Override
+    public List<ItemStack> getUpgrades() {
+        List<ItemStack> upgrades = new ArrayList<>();
+        int start = getUpgradeSlotStart();
+        for (int slot = start; slot < start + getUpgradeSlotCount(); slot++) {
+            ItemStack stack = itemHandler.getStackInSlot(slot);
+            if (!stack.isEmpty()) upgrades.add(stack);
+        }
+        return upgrades;
     }
 
-    /** 0.1.11.294: the energy a normal (not parallel) working tick pays. */
-    protected final long normalTickEnergy() {
-        return pastOneTick() ? fullTickEnergy() : getEffectiveEnergyPerTick();
-    }
+    /** Null: the base has no callback. */
+    @Override
+    public IWorkCompleteCallback getWorkCompleteCallback() { return null; }
 
-    // ------------------------------------------------------------------ 0.1.11.286: overclock parallel
-    /** At most this many operations in one tick (one stack): 1,280 a second. */
-    public static final int MAX_OPERATIONS_PER_TICK = 64;
-    /** Fraction of an operation carried to the next tick in parallel mode (not saved). */
-    private double operationCarry;
-    /** Operations done in the last tick (for the screen; not saved). */
-    private int lastTickOperations;
-    /** True while a parallel batch runs: the batch pays for each operation itself. */
-    private boolean parallelPaid;
-    /**
-     * 0.1.11.437: how often changes are held now (nested), and whether one waits. A tick changes the same machine many times
-     * (operations, slots, upgrades), and every {@code setChanged()} asks twelve blocks around it whether a comparator reads
-     * the machine: 45 % of the time of a hall of overclocked machines. Held, they become one call at the end of the tick.
-     */
-    private int changesHeld;
-    private boolean changeWaits;
-
-    private void holdChanges() { changesHeld++; }
-
-    private void releaseChanges() {
-        if (--changesHeld > 0 || !changeWaits) return;
-        changeWaits = false;
-        super.setChanged();
-    }
-
-    /**
-     * 0.1.11.286: whether this machine turns overclock speed beyond one operation a tick into several operations in the
-     * same tick ({@link #tickParallel()}). Off by default: a machine opts in when one call of {@link #doWork()} with the
-     * progress at {@code maxProgress} finishes exactly one operation, or it overrides {@link #runParallelOperations}.
-     */
-    protected boolean parallelCapable() {
-        return false;
-    }
-
-    /** 0.1.11.286: operations per tick at the current speed; 1 or less means one operation takes a tick or longer. */
-    public final double operationsPerTick() {
-        return overclockOperationsPerTick() * speedShare();
-    }
-
-    /** 0.1.11.287: operations per tick from the overclock alone (the length of one operation at full speed). */
-    protected double overclockOperationsPerTick() {
-        return exactProgressPerTick() / Math.max(1, maxProgress);
-    }
-
-    /**
-     * 0.1.11.287: the share of full speed the machine runs at now (a rotor spinning up, a cool melt): 1 by default. It
-     * scales the operations, not the energy of one.
-     */
-    protected double speedShare() {
-        return 1;
-    }
-
-    /**
-     * 0.1.11.287: past one operation a tick the energy of an operation stops rising. Each overclocker multiplies the time by
-     * 0.7 and the power by 1.6, so one operation costs 1.12 times more per overclocker; beyond the overclock that makes an
-     * operation exactly one tick long, further overclockers only add operations at that energy. In closed form: the tick's
-     * power divided by {@code ops^(1 + ln(1.6 x 0.7) / -ln 0.7)}, ops being the overclock's operations a tick.
-     */
-    public static final double PARALLEL_ENERGY_EXPONENT = 1 + Math.log(
-        MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER
-            * MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER)
-        / -Math.log(MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER);
-
-    /** 0.1.11.287: the energy of one parallel operation for a tick's power {@code power} (see {@link #PARALLEL_ENERGY_EXPONENT}). */
-    protected final long parallelEnergyFor(long power) {
-        return parallelEnergyFor(power, unclockedEnergyPerTick());
-    }
-
-    /**
-     * 0.1.11.294: as {@link #parallelEnergyFor(long)}, with {@code unclocked} the same power with no overclocker. Past about
-     * 88 overclockers the overclocked power no longer fits a long and stops at its limit, which made an operation cheaper
-     * the more overclockers there were; then the power is taken from {@code unclocked} times the overclock's factor.
-     */
-    protected final long parallelEnergyFor(long power, double unclocked) {
-        double ops = Math.max(1.0, overclockOperationsPerTick());
-        double p = power;
-        if (power >= SATURATED_POWER && unclocked > 0) p = unclocked * upgradeStats.getEnergyUsageMultiplier();
-        if (p == energyOfPower && ops == energyOfOperations) return energyOfOne;   // asked several times a tick
-        double e = Math.exp(Math.log(Math.max(1e-300, p)) - PARALLEL_ENERGY_EXPONENT * Math.log(ops));
-        energyOfPower = p;
-        energyOfOperations = ops;
-        return energyOfOne = Math.max(0L, (long) Math.ceil(e - 1e-9));
-    }
-
-    /** 0.1.11.437: the last answer of {@link #parallelEnergyFor(long, double)} and what it was for. */
-    private double energyOfPower = -1, energyOfOperations = -1;
-    private long energyOfOne;
-
-    /** 0.1.11.294: an overclocked power at or above this may have stopped at the long limit. */
-    private static final long SATURATED_POWER = 1L << 52;
-
-    /** 0.1.11.294: the machine's EU/t with no overclocker (the work cycle factor included). */
-    protected long unclockedEnergyPerTick() {
-        return cycleScaledEnergy(getEnergyPerTick());
-    }
-
-    /**
-     * 0.1.11.294: the energy of one operation {@code raw} (at the current overclock, 1.12 times more per overclocker) as at
-     * the overclock that makes it one tick: past that point it does not grow any more ({@link #PARALLEL_ENERGY_EXPONENT}).
-     * Buffers sized from it stop growing there, so more overclockers no longer make a buffer the grid can never fill.
-     */
-    protected final double frozenOperationEnergy(double raw) {
-        double ops = Math.max(1.0, overclockOperationsPerTick());
-        return raw / Math.pow(ops, PARALLEL_ENERGY_EXPONENT - 1);
-    }
-
-    /** 0.1.11.294: true when the overclock alone makes an operation shorter than a tick (a slow rotor or a cold melt aside). */
-    protected final boolean pastOneTick() {
-        return parallelByOverclock() && overclockOperationsPerTick() > 1 + 1e-9;
-    }
-
-    /**
-     * 0.1.11.294: whether this kind of machine runs several operations a tick once overclocked (a furnace does even while
-     * its chamber is still cold, when {@link #parallelCapable()} says no for now). Sizes the buffer.
-     */
-    protected boolean parallelByOverclock() {
-        return parallelCapable();
-    }
-
-    /**
-     * 0.1.11.294: the buffer past one operation a tick: the stock buffer, the storage upgrades and one tick of operations
-     * (at least one operation at its frozen energy, so it does not jump while a rotor spins up).
-     */
-    protected final long parallelCapacity() {
-        long fixed = baseCapacity + (long) upgradeStats.getEnergyStorageCount() * MachineUpgradeStats.ENERGY_STORAGE_BONUS;
-        long extra = Math.max(parallelEnergyPerOperation(), parallelBufferExtra());
-        return extra > Long.MAX_VALUE - fixed ? Long.MAX_VALUE : fixed + extra;
-    }
-
-    /** 0.1.11.286: true when this machine runs several operations a tick now. */
-    public final boolean runsParallel() {
-        return parallelCapable() && operationsPerTick() > 1 + 1e-9;
-    }
-
-    /** 0.1.11.286: the energy of one operation in parallel mode (0.1.11.287: as at one operation a tick). */
-    protected long parallelEnergyPerOperation() {
-        return parallelEnergyFor(getEffectiveEnergyPerTick());   // 0.1.11.287: no dearer than at one operation a tick
-    }
-
-    /** 0.1.11.287: ticks of one operation with no overclocker at full speed (for the overclock slider's estimate). */
-    public final double baseOperationTicks() {
-        double ops = overclockOperationsPerTick() * upgradeStats.getProcessTimeMultiplier();
-        return ops > 0 ? 1.0 / ops : 0;
-    }
-
-    /** 0.1.11.287: the power with no overclocker (EU/t; for the overclock slider's estimate). */
-    public final double baseEnergyPerTick() {
-        return getEffectiveEnergyPerTick() / Math.max(1e-12, upgradeStats.getEnergyUsageMultiplier());
+    /** 0.1.11.287: the installed transformer upgrades. */
+    public final int getTransformerUpgrades() {
+        recalculateUpgradeStats();
+        return upgradeStats.getTransformerCount();
     }
 
     /** 0.1.11.287: the voltage tier the machine has without transformer upgrades (index into CableTier.allTiers()). */
@@ -1041,152 +487,46 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return tiers.size() - 1;
     }
 
-    /** 0.1.11.287: the installed transformer upgrades. */
-    public final int getTransformerUpgrades() {
-        recalculateUpgradeStats();
-        return upgradeStats.getTransformerCount();
-    }
-
-    /** 0.1.11.287: in parallel mode the power the machine draws (the tick's operations at their energy), not the overclock's EU/t. */
-    @Override
-    public long getDisplayedEnergyPerTick() {
-        if (!runsParallel()) return getEffectiveEnergyPerTick();
-        long perOperation = parallelEnergyPerOperation();
-        int operations = (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.floor(operationsPerTick() + 1e-9));
-        return perOperation > Long.MAX_VALUE / Math.max(1, operations) ? Long.MAX_VALUE : perOperation * operations;
-    }
-
-    /** 0.1.11.286: operations the buffer must hold for one tick: 1, or up to 64 in parallel mode. */
-    protected final int bufferedOperations() {
-        return runsParallel() ? (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.ceil(operationsPerTick() - 1e-9)) : 1;
-    }
-
-    /** 0.1.11.286: operations done in the last tick (0 when idle; 1 a tick or less in normal mode reads 0 or 1). */
-    public int getLastTickOperations() {
-        return lastTickOperations;
-    }
-
     /**
-     * 0.1.11.286 (overclock parallel): one tick when an operation is shorter than a tick. The speed gives the operations of
-     * this tick (the fraction is carried, at most {@link #MAX_OPERATIONS_PER_TICK}); they run while the input, the output
-     * room and the energy last, and each one pays its own energy. Operations the machine could not do (no input, output
-     * full, short of energy) are dropped, not saved up.
+     * 0.1.11.204: the wireless upgrades in the slots {@code start} .. {@code start + count - 1}. A machine that counts its own
+     * upgrades (its own {@code recalculateUpgradeStats}) calls it too, and a machine with its own tick calls
+     * {@link #chargeWirelessly()}: the UU-Matter Fabricator and the Oil Refinery did neither, so their wireless upgrade did
+     * nothing.
      */
-    protected final void tickParallel() {
-        long perOperation = parallelEnergyPerOperation();
-        fitBuffer();
-        boolean ready;
-        parallelPaid = true;
-        try { ready = canWork(); } finally { parallelPaid = false; }
-        if (!ready || apiGetStoredEnergy() < perOperation) {
-            boolean changed = isWorking || progress != 0;
-            operationCarry = 0;
-            lastTickOperations = 0;
-            if (!ready) { progress = 0; closeWorkCycle(); cycle.held = false; }
-            stopWork();
-            if (changed) setChanged();
-            return;
+    protected int countWirelessUpgrades(int start, int count) {
+        int wireless = 0;
+        var itemApi = MioIcifAPI.instance().getItemAPI();
+        for (int i = start; i < start + count && i < itemHandler.getSlots(); i++) {
+            var stack = itemHandler.getStackInSlot(i);
+            if (!stack.isEmpty() && "wireless".equals(itemApi.getUpgradeType(stack))) wireless += stack.getCount();
         }
-        if (!cycle.open && !beginWorkCycle()) { stopWork(); return; }
-        double v = operationsPerTick() + operationCarry;
-        int wanted = (int) Math.min(MAX_OPERATIONS_PER_TICK, Math.floor(v + 1e-9));
-        operationCarry = wanted >= MAX_OPERATIONS_PER_TICK ? 0 : Math.max(0, v - wanted);
-        int finished = finishedOperations, done;
-        parallelPaid = true;
-        holdChanges();   // also for a machine with a tick of its own
-        try {
-            done = runParallelOperations(wanted, perOperation);
-            if (done > 0) setChanged();
-        } finally { parallelPaid = false; progress = 0; releaseChanges(); }
-        if (done < wanted) operationCarry = 0;
-        lastTickOperations = done;
-        isWorking = done > 0;
-        if (done > 0 && level != null) lastFinishTick = level.getGameTime();
-        completeWorkCycles(finishedOperations - finished);
+        return wireless;
     }
 
     /**
-     * 0.1.11.286: runs up to {@code operations} operations of one tick and returns how many were done. The default runs
-     * {@link #doWork()} with the progress at its end once per operation, while {@link #canWork()} holds and the energy for the
-     * next one is stored, and pays {@code energyPerOperation} after each one that finished. A machine that can do the batch
-     * in one step (one recipe lookup, take N, put N) overrides it; it pays with {@link #payParallelOperations}.
+     * 0.1.11.158: the wireless upgrade. Inside a wireless field (a TESU's wireless output port or a relay linked to it, see
+     * {@link com.miophas.singularity_iteration.core.api.energy.WirelessEnergySources}) the machine's storage is filled every tick,
+     * whatever its voltage, as far as the source has energy.
      */
-    protected int runParallelOperations(int operations, long energyPerOperation) {
-        int done = 0;
-        while (done < operations) {
-            if (apiGetStoredEnergy() < energyPerOperation || !canWork() || !beforeParallelOperation()) break;
-            int before = finishedOperations;
-            progress = maxProgress;
-            doWork();
-            if (finishedOperations == before) break;
-            payParallelOperations(1, energyPerOperation);
-            done++;
-        }
-        return done;
+    protected void chargeWirelessly() {
+        if (wirelessUpgrades <= 0 || !(level instanceof ServerLevel server)) return;
+        long room = energyStorage.getCapacity() - energyStorage.getAmount();
+        if (room <= 0) return;
+        long got = WirelessEnergySources.draw(server, worldPosition, room);
+        if (got > 0) energyStorage.generateEnergyInternal(got, false);
     }
 
-    /** 0.1.11.286: true inside a parallel batch (each {@link #doWork()} call is one whole, already paid operation). */
-    protected final boolean inParallelBatch() {
-        return parallelPaid;
+    /** @deprecated Does nothing. The slot layout ({@code SlotType.UPGRADE}) sets the upgrade slots. */
+    @Deprecated(since = "0.1.7.14")
+    protected void initUpgradeSlots() {
     }
 
-    /** 0.1.11.286: called before each operation of a default parallel batch; false stops the batch (washer: its water). */
-    protected boolean beforeParallelOperation() {
-        return true;
+    /** @deprecated Does nothing. Put the upgrade slots in the slot layout ({@code SlotType.UPGRADE}). */
+    @Deprecated(since = "0.1.7.14")
+    protected void setUpgradeSlots(int start, int count) {
     }
 
-    /**
-     * 0.1.11.286: the batch of one tick in one step for a recipe that takes {@code consumed} items from {@code inputSlot}
-     * and gives {@code results} (one stack per output slot) every time: as many operations as the input, the output room
-     * and the stored energy allow, at most {@code operations}; one inventory change, one payment. Returns the count.
-     */
-    protected final int settleBatch(int operations, long energyPerOperation, int inputSlot, int consumed, int[] outputSlots,
-                                    List<ItemStack> results) {
-        int n = RecipeSlots.batchFits(itemHandler, inputSlot, consumed,
-            outputSlots, results, affordableOperations(operations, energyPerOperation));
-        if (n <= 0) return 0;
-        RecipeSlots.runBatch(itemHandler, inputSlot, consumed, outputSlots, results, n);
-        payParallelOperations(n, energyPerOperation);
-        countFinishedOperations(n);
-        return n;
-    }
-
-    /** 0.1.11.286: {@code n} operations a batch finished (work cycle count and the completion cue). */
-    protected final void countFinishedOperations(int n) {
-        if (n <= 0) return;
-        finishedOperations += n;
-        playCompletionCue();
-    }
-
-    /** 0.1.11.286: pays {@code operations} parallel operations. */
-    protected final void payParallelOperations(int operations, long energyPerOperation) {
-        if (operations > 0 && energyPerOperation > 0) apiUseEnergy(energyPerOperation * operations, false);
-    }
-
-    /** 0.1.11.286: the most operations the stored energy pays for, at most {@code operations}. */
-    protected final int affordableOperations(int operations, long energyPerOperation) {
-        if (energyPerOperation <= 0) return operations;
-        return (int) Math.min(operations, apiGetStoredEnergy() / energyPerOperation);
-    }
-
-    /**
-     * The buffer follows the need (the speed also changes with the recipe, not only with the upgrades). 0.1.11.437: the
-     * storage has the only capacity; the grid and the wireless induction read it there. They filled a machine only up to a
-     * size without the operations of one tick, so an overclocked metal former got 34,000 of the 723,000 EU it needed.
-     */
-    final void fitBuffer() {
-        long want = getProcessingCapacity();
-        IEnergyTileAccess api = getEnergyAPI();
-        if (want != api.getMaxEnergy()) api.setCapacity(want);
-    }
-
-    // ------------------------------------------------------------------ 0.1.10.6: overclock throttle
-    /** Share of the installed overclockers that work, in percent (the overclock slider of the GUI; saved). */
-    private int overclockThrottle = 100;
-    /** Overclockers in the upgrade slots, before the throttle. */
-    private int installedOverclockers;
-    /** Game time of the last finished operation (for the progress display of fast machines). */
-    private long lastFinishTick = Long.MIN_VALUE / 2;
+    // ------------------------------------------------------------------ overclock: the slider and the speed (Overclock)
 
     /** Active overclockers for {@code installed} ones at {@code percent} throttle: round(installed x percent / 100). */
     public static int activeOverclockers(int installed, int percent) {
@@ -1194,63 +534,26 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     }
 
     /** The statistics with the throttle applied; records the installed overclocker count. */
-    protected MachineUpgradeStats throttled(MachineUpgradeStats raw) {
-        installedOverclockers = raw.getOverclockerCount();
-        return raw.withActiveOverclockers(activeOverclockers(installedOverclockers, overclockThrottle));
-    }
+    protected MachineUpgradeStats throttled(MachineUpgradeStats raw) { return overclock.throttled(raw); }
 
+    /** Overclockers in the upgrade slots, before the throttle. */
     public int getInstalledOverclockers() {
         recalculateUpgradeStats();
-        return installedOverclockers;
+        return overclock.installed();
     }
 
-    public int getOverclockThrottle() { return overclockThrottle; }
+    /** Share of the installed overclockers that work, in percent (the overclock slider of the GUI; saved). */
+    public int getOverclockThrottle() { return overclock.throttle(); }
 
     /** Overclockers that work now (installed x throttle). */
-    public int getActiveOverclockers() { return activeOverclockers(getInstalledOverclockers(), overclockThrottle); }
+    public int getActiveOverclockers() { return activeOverclockers(getInstalledOverclockers(), overclock.throttle()); }
 
     /** Sets the throttle (0..100 %); the speed and the energy use follow from the next tick. */
     public void setOverclockThrottle(int percent) {
-        int value = Math.max(0, Math.min(100, percent));
-        if (value == overclockThrottle) return;
-        overclockThrottle = value;
+        if (!overclock.setThrottle(percent)) return;
         upgradeStatsDirty = true;
         recalculateUpgradeStats();
         setChanged();
-    }
-
-    /** Progress per tick for the GUI (with the throttle). */
-    public int getDisplayProgressPerTick() {
-        recalculateUpgradeStats();
-        return getProgressPerTick();
-    }
-
-    /** Ticks of one operation at the current speed. */
-    public int getTicksPerOperation() {
-        recalculateUpgradeStats();
-        return Math.max(1, (int) Math.ceil(maxProgress / exactProgressPerTick() - 1e-9));   // 0.1.11.111: exact 0.7^n
-    }
-
-    /**
-     * Progress for the GUI. An overclocked machine can finish an operation in the same tick in
-     * which it starts the next one, so the progress the client receives is always 0 and the bar
-     * looked still (0.1.10.5 report: the recycler). Right after an operation the bar shows full.
-     */
-    public int getDisplayProgress() {
-        if (progress == 0 && level != null && level.getGameTime() - lastFinishTick <= 1) return maxProgress;
-        return progress;
-    }
-
-    protected void updateProcessingParameters() {
-        // The overclocker upgrade now adds more progress per tick. It does not decrease the maximum progress.
-        // Thus this code only resets a maxProgress that an old save possibly changed back to the base value.
-        int target = cycleScaledTicks(this.baseMaxProgress);   // 0.1.11.2: baseMaxProgress without a cycle factor
-        if (this.maxProgress != target) {
-            this.maxProgress = target;
-            if (this.progress > this.maxProgress) {
-                this.progress = this.maxProgress;
-            }
-        }
     }
 
     /**
@@ -1260,9 +563,6 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     protected int getProgressPerTick() {
         return Math.max(1, (int) Math.ceil(1.0 / upgradeStats.getProcessTimeMultiplier()));
     }
-
-    /** 0.1.11.111: fraction of a progress step carried to the next tick ({@link #takeProgressStep()}; not saved). */
-    private double progressCarry;
 
     /**
      * 0.1.11.111 (processing overhaul M4): the exact progress per tick, {@code 1 / 0.7^n} for n active overclockers, so an
@@ -1278,327 +578,361 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * 0.1.11.111: the whole progress for this tick at the exact speed: the fraction is carried, so over an operation the
      * steps add up to {@code base × 0.7^n} ticks. Call it once per working tick.
      */
-    protected final int takeProgressStep() {
-        double v = exactProgressPerTick() + progressCarry;
-        int step = Math.max(1, (int) Math.floor(v));
-        progressCarry = Math.max(0, v - step);
-        return step;
+    protected final int takeProgressStep() { return overclock.takeProgressStep(); }
+
+    /** Progress per tick for the GUI (with the throttle). */
+    public int getDisplayProgressPerTick() {
+        recalculateUpgradeStats();
+        return getProgressPerTick();
+    }
+
+    /** Ticks of one operation at the current speed. */
+    public int getTicksPerOperation() {
+        recalculateUpgradeStats();
+        return Math.max(1, (int) Math.ceil(maxProgress / exactProgressPerTick() - 1e-9));   // 0.1.11.111: exact 0.7^n
+    }
+
+    /** 0.1.11.287: ticks of one operation with no overclocker at full speed (for the overclock slider's estimate). */
+    public final double baseOperationTicks() {
+        double ops = overclockOperationsPerTick() * upgradeStats.getProcessTimeMultiplier();
+        return ops > 0 ? 1.0 / ops : 0;
+    }
+
+    /** 0.1.11.287: the power with no overclocker (EU/t; for the overclock slider's estimate). */
+    public final double baseEnergyPerTick() {
+        return getEffectiveEnergyPerTick() / Math.max(1e-12, upgradeStats.getEnergyUsageMultiplier());
+    }
+
+    // ------------------------------------------------------------------ overclock: several operations a tick (Overclock)
+
+    /** At most this many operations in one tick (one stack): 1,280 a second. */
+    public static final int MAX_OPERATIONS_PER_TICK = 64;
+
+    /**
+     * 0.1.11.287: past one operation a tick the energy of an operation stops rising. Each overclocker multiplies the time by
+     * 0.7 and the power by 1.6, so one operation costs 1.12 times more per overclocker; beyond the overclock that makes an
+     * operation exactly one tick long, further overclockers only add operations at that energy. In closed form: the tick's
+     * power divided by {@code ops^(1 + ln(1.6 x 0.7) / -ln 0.7)}, ops being the overclock's operations a tick.
+     */
+    public static final double PARALLEL_ENERGY_EXPONENT = 1 + Math.log(
+        MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER
+            * MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER)
+        / -Math.log(MachineUpgradeStats.OVERCLOCKER_SPEED_MULTIPLIER);
+
+    /**
+     * 0.1.11.286: whether this machine turns overclock speed beyond one operation a tick into several operations in the
+     * same tick ({@link #tickParallel()}). Off by default: a machine opts in when one call of {@link #doWork()} with the
+     * progress at {@code maxProgress} finishes exactly one operation, or it overrides {@link #runParallelOperations}.
+     */
+    protected boolean parallelCapable() {
+        return false;
     }
 
     /**
-     * Gets the current upgrade statistics.
+     * 0.1.11.294: whether this kind of machine runs several operations a tick once overclocked (a furnace does even while
+     * its chamber is still cold, when {@link #parallelCapable()} says no for now). Sizes the buffer.
      */
+    protected boolean parallelByOverclock() {
+        return parallelCapable();
+    }
+
+    /** 0.1.11.287: operations per tick from the overclock alone (the length of one operation at full speed). */
+    protected double overclockOperationsPerTick() {
+        return exactProgressPerTick() / Math.max(1, maxProgress);
+    }
+
+    /**
+     * 0.1.11.287: the share of full speed the machine runs at now (a rotor spinning up, a cool melt): 1 by default. It
+     * scales the operations, not the energy of one.
+     */
+    protected double speedShare() {
+        return 1;
+    }
+
+    /** 0.1.11.286: operations per tick at the current speed; 1 or less means one operation takes a tick or longer. */
+    public final double operationsPerTick() { return overclock.operationsPerTick(); }
+
+    /** 0.1.11.294: true when the overclock alone makes an operation shorter than a tick (a slow rotor or a cold melt aside). */
+    protected final boolean pastOneTick() { return overclock.pastOneTick(); }
+
+    /** 0.1.11.286: true when this machine runs several operations a tick now. */
+    public final boolean runsParallel() { return overclock.parallel(); }
+
+    /**
+     * 0.1.11.286 (overclock parallel): one tick when an operation is shorter than a tick: as many operations as the speed
+     * gives (at most {@link #MAX_OPERATIONS_PER_TICK}) while the input, the output room and the energy last. For a machine
+     * with its own {@link #tickProduction()}.
+     */
+    protected final void tickParallel() { overclock.tick(); }
+
+    /**
+     * 0.1.11.286: runs up to {@code operations} operations of one tick and returns how many were done. The default runs
+     * {@link #doWork()} with the progress at its end once per operation, while {@link #canWork()} holds and the energy for the
+     * next one is stored, and pays {@code energyPerOperation} after each one that finished. A machine that can do the batch
+     * in one step (one recipe lookup, take N, put N) overrides it; it pays with {@link #payParallelOperations}.
+     */
+    protected int runParallelOperations(int operations, long energyPerOperation) {
+        return overclock.runOneByOne(operations, energyPerOperation);
+    }
+
+    /** 0.1.11.286: called before each operation of a default parallel batch; false stops the batch (washer: its water). */
+    protected boolean beforeParallelOperation() {
+        return true;
+    }
+
+    /** 0.1.11.286: true inside a parallel batch (each {@link #doWork()} call is one whole, already paid operation). */
+    protected final boolean inParallelBatch() { return overclock.inBatch(); }
+
+    /**
+     * 0.1.11.286: the batch of one tick in one step for a recipe that takes {@code consumed} items from {@code inputSlot}
+     * and gives {@code results} (one stack per output slot) every time: as many operations as the input, the output room
+     * and the stored energy allow, at most {@code operations}; one inventory change, one payment. Returns the count.
+     */
+    protected final int settleBatch(int operations, long energyPerOperation, int inputSlot, int consumed, int[] outputSlots,
+                                    List<ItemStack> results) {
+        return overclock.settle(operations, energyPerOperation, inputSlot, consumed, outputSlots, results);
+    }
+
+    /** 0.1.11.286: the most operations the stored energy pays for, at most {@code operations}. */
+    protected final int affordableOperations(int operations, long energyPerOperation) {
+        return overclock.affordable(operations, energyPerOperation);
+    }
+
+    /** 0.1.11.286: pays {@code operations} parallel operations. */
+    protected final void payParallelOperations(int operations, long energyPerOperation) { overclock.pay(operations, energyPerOperation); }
+
+    /** 0.1.11.286: {@code n} operations a batch finished (work cycle count and the completion cue). */
+    protected final void countFinishedOperations(int n) {
+        if (n <= 0) return;
+        cycle.finished += n;
+        playCompletionCue();
+    }
+
+    /** 0.1.11.286: operations done in the last tick (0 when idle; 1 a tick or less in normal mode reads 0 or 1). */
+    public int getLastTickOperations() { return overclock.lastOperations(); }
+
+    /** 0.1.11.294: the machine's EU/t with no overclocker (the work cycle factor included). */
+    protected long unclockedEnergyPerTick() {
+        return cycleScaledEnergy(getEnergyPerTick());
+    }
+
+    /** 0.1.11.286: the energy of one operation in parallel mode (0.1.11.287: as at one operation a tick). */
+    protected long parallelEnergyPerOperation() {
+        return parallelEnergyFor(getEffectiveEnergyPerTick());   // 0.1.11.287: no dearer than at one operation a tick
+    }
+
+    /** 0.1.11.287: the energy of one parallel operation for a tick's power {@code power} (see {@link #PARALLEL_ENERGY_EXPONENT}). */
+    protected final long parallelEnergyFor(long power) { return overclock.energyFor(power, unclockedEnergyPerTick()); }
+
+    /**
+     * 0.1.11.294: as {@link #parallelEnergyFor(long)}, with {@code unclocked} the same power with no overclocker, for a power
+     * that no longer fits a long.
+     */
+    protected final long parallelEnergyFor(long power, double unclocked) { return overclock.energyFor(power, unclocked); }
+
+    /**
+     * 0.1.11.294: the energy of one operation {@code raw} (at the current overclock, 1.12 times more per overclocker) as at
+     * the overclock that makes it one tick: past that point it does not grow any more ({@link #PARALLEL_ENERGY_EXPONENT}).
+     * Buffers sized from it stop growing there, so more overclockers no longer make a buffer the grid can never fill.
+     */
+    protected final double frozenOperationEnergy(double raw) { return overclock.frozen(raw); }
+
+    /**
+     * 0.1.11.294: the energy of a tick at full overclock past one operation a tick: its operations (at most 64) at the
+     * frozen energy of one.
+     */
+    protected final long fullTickEnergy() { return overclock.fullTickEnergy(); }
+
+    /** 0.1.11.294: the energy a normal (not parallel) working tick pays; past one operation a tick (a rotor spinning up) that is {@link #fullTickEnergy()}. */
+    protected final long normalTickEnergy() { return overclock.normalTickEnergy(); }
+
+    /** 0.1.11.286: energy for one tick of parallel operations (0 in normal mode). */
+    protected final long parallelBufferExtra() { return overclock.bufferExtra(); }
+
+    /**
+     * 0.1.11.294: the buffer past one operation a tick: the stock buffer, the storage upgrades and one tick of operations.
+     */
+    protected final long parallelCapacity() { return overclock.capacity(); }
+
+    /** 0.1.11.286: operations the buffer must hold for one tick: 1, or up to 64 in parallel mode. */
+    protected final int bufferedOperations() { return overclock.bufferedOperations(); }
+
+    // ------------------------------------------------------------------ energy
+
+    /** EU/t without upgrades. */
+    public long getEnergyPerTick() { return energyPerTick; }
+
+    /** EU/t with the overclockers and the open cycle. It asks {@link #getEnergyPerTick()}, so a draw that follows the state counts. */
+    public long getEffectiveEnergyPerTick() { return cycleScaledEnergy(upgradeStats.getEnergyPerTick(getEnergyPerTick())); }
+
+    /** 0.1.11.287: in parallel mode the power the machine draws (the tick's operations at their energy), not the overclock's EU/t. */
     @Override
-    public IMachineUpgradeStats getUpgradeStats() {
-        return upgradeStats;
+    public long getDisplayedEnergyPerTick() { return overclock.shownEnergy(); }
+
+    /** Whether the stored energy pays for a working tick (in parallel mode for one operation). */
+    protected boolean hasEnoughEnergy() {
+        return overclock.inBatch() || apiGetStoredEnergy() >= energyToStart();   // 0.1.11.286: a batch pays each operation itself
+    }
+
+    private long energyToStart() { return runsParallel() ? parallelEnergyPerOperation() : normalTickEnergy(); }
+
+    /** Pays for a working tick; false when the energy did not suffice. */
+    protected boolean consumeEnergy() {
+        if (overclock.inBatch()) return true;
+        long energy = normalTickEnergy();
+        return getEnergyAPI().useEnergy(energy, false) >= energy;
+    }
+
+    protected long getProcessingCapacity() {
+        // 0.1.11.286: in parallel mode the buffer also holds one tick of operations
+        return baseCapacity + upgradeStats.getEnergyCapacityBonus() + parallelBufferExtra();
     }
 
     /**
-     * Gets the start index of the upgrade slots.
+     * The buffer follows the need (the speed also changes with the recipe, not only with the upgrades). 0.1.11.437: the
+     * storage has the only capacity; the grid and the wireless induction read it there. They filled a machine only up to a
+     * size without the operations of one tick, so an overclocked metal former got 34,000 of the 723,000 EU it needed.
      */
-    public int getUpgradeSlotStart() {
-        return slotLayout.getStart(SlotType.UPGRADE);
+    final void fitBuffer() {
+        long want = getProcessingCapacity();
+        IEnergyTileAccess api = getEnergyAPI();
+        if (want != api.getMaxEnergy()) api.setCapacity(want);
+    }
+
+    @Override
+    public ICableTier getEffectiveCableTier() { return upgradeStats.getEffectiveCableTier((ICableTier) energyStorage.getCableTier()); }
+
+    @Override
+    public long getEffectiveMaxReceive() {
+        // The transformer upgrade increases the maximum receive rate to the voltage rating of the effective tier
+        return Math.max(baseMaxReceive, getEffectiveCableTier().getPowerRating());
+    }
+
+    /** This old constant stays for compatibility. For the real policy, see {@link EmergencyChargePolicy}. */
+    public static final long REDSTONE_ENERGY_VALUE = EmergencyChargePolicy.DEFAULT_ENERGY_VALUE;
+
+    protected boolean isBattery(ItemStack stack) {
+        return getItemAPI().isBattery(stack)
+            || EmergencyChargePolicy.applies(stack)
+            || FeMachineBridge.dischargeable(stack);
+    }
+
+    protected int getBatterySlot() {
+        return slotLayout.getStart(SlotType.BATTERY);
+    }
+
+    /** Takes energy from the battery slot; a production machine never charges a battery. */
+    protected void handleBatterySlot() {
+        int slot = getBatterySlot();
+        if (slot >= 0 && !itemHandler.getStackInSlot(slot).isEmpty()) scexFeBridge().discharge(itemHandler, slot);
+    }
+
+    // ------------------------------------------------------------------ idle sleep, redstone, lamp and sound (IdleSleep, RedstoneInput, LitLamp)
+
+    /**
+     * 0.1.10.8: true when this machine may sleep while idle (see {@link MachineSleep}). Return true
+     * only when {@code canWork()} depends on nothing but the inventory, the saved state (every change
+     * of it calls {@code setChanged()}) and the stored energy: those wake the machine. Otherwise a
+     * change can be noticed up to {@code MachineSleep.RECHECK_TICKS} ticks late. Default: false.
+     */
+    protected boolean idleSleepAllowed() {
+        return false;
+    }
+
+    /** 0.1.10.8: true while the machine sleeps (for tests and diagnostics). */
+    public final boolean isIdleAsleep() { return sleep.asleep(); }
+
+    /** 0.1.10.8: wakes the machine for its next tick (for code that changes it without {@code setChanged()}). */
+    public final void wakeFromIdleSleep() { sleep.wake(); }
+
+    /** Whether a neighbour powers this machine; on a block that reports neighbour changes this costs almost nothing. */
+    protected final boolean redstoneSignal() {
+        return level != null && redstone.powered(level, worldPosition, getBlockState());
     }
 
     /**
-     * Gets the number of upgrade slots.
+     * 0.1.10.38: a neighbour changed (called by the block, {@link INeighbourSignalTracking}). When the redstone input is another one
+     * now, the machine wakes from its idle sleep, so a lever starts or stops it at its next tick.
      */
-    public int getUpgradeSlotCount() {
-        return slotLayout.getCount(SlotType.UPGRADE);
+    public final void neighbourSignalChanged() {
+        if (level == null || level.isClientSide()) return;
+        if (redstone.neighbourChanged(level, worldPosition)) wakeFromIdleSleep();
+    }
+
+    /** Redstone stops the machine; with the redstone inversion upgrade it is what lets it work. */
+    protected boolean canWorkRedstone() {
+        if (level == null) return true;
+        return !isRemotelyDisabled() && redstoneSignal() == upgradeStats.isRedstoneInverted();
     }
 
     /** For the machine API: what {@link #canWorkRedstone()} says now. */
     @ApiStatus.Internal
     public final boolean redstoneAllowsWork() { return canWorkRedstone(); }
 
+    /** 0.1.10.38: ticks a machine stays lit after it stopped working. */
+    public static final int LIT_OFF_DELAY = LitLamp.OFF_DELAY;
+
     /**
-     * Checks if the machine can work under redstone control.
-     * Default: the machine works when there is no redstone signal, and stops when there is a signal.
-     * Redstone inversion upgrade: the machine works when there is a signal, and stops when there is no signal.
+     * 0.1.10.38: sets the machine's lit block state from {@code isWorking}: on at once, off after LIT_OFF_DELAY ticks without
+     * work. Each change is a full block update (clients rebuild the chunk section, neighbours and the energy topology are told),
+     * and a machine short of power or fed slowly used to switch every tick or two.
      */
-    protected boolean canWorkRedstone() {
-        if (level == null) {
-            return true;
-        }
-        if (isRemotelyDisabled()) {
-            return false;
-        }
-        boolean powered = redstoneSignal();
-        if (upgradeStats.isRedstoneInverted()) {
-            return powered;
-        }
-        return !powered;
+    protected final void syncLit(Level level, BlockPos pos, BlockState state, BooleanProperty lit) {
+        lamp.sync(level, pos, state, lit, isWorking);
     }
 
     /**
-     * Gets the array of input slot indices. Subclasses can override it.
+     * 0.1.11.361: {@link #syncLit(Level, BlockPos, BlockState, net.minecraft.world.level.block.state.properties.BooleanProperty)}
+     * for the block's boolean property named {@code lit}; nothing when the block has none.
+     *
+     * <p><b>EN:</b> Call it once a tick after the work. Machines that set the lamp straight from {@code isWorking} switched it on
+     * and off around every operation; each switch is a full block update (the electric blast furnace with 8 overclockers spent
+     * most of its tick there).
+     * <p><b>ZH:</b> 每刻工作后调用一次。原来直接按 {@code isWorking} 设置指示灯的机器，每次加工前后都会开关一次，
+     * 每次开关都是一次完整的方块更新（装 8 个超频的电力高炉大部分时间花在这里）。
+     * <p><b>JA:</b> 毎 tick、作業の後に一度呼ぶ。{@code isWorking} から直接ランプを設定していた機械は加工のたびに
+     * 点滅し、その都度ブロック全体の更新が起きていた（オーバークロッカー 8 個の電気高炉は tick の大半をそこで使っていた）。
      */
-    protected int[] getInputSlots() {
-        return inputSlotIndices;
-    }
-
-    /**
-     * Gets the array of output slot indices. Subclasses can override it.
-     */
-    protected int[] getOutputSlots() {
-        return outputSlotIndices;
-    }
-
-    /**
-     * Runs the automation upgrades.
-     * Subclasses can override it to add more specific fluid or item interaction.
-     */
-    protected void handleAutomationUpgrades() {
-        holdChanges();
-        try { automation.run(); } finally { releaseChanges(); }
-    }
-
-    // ------------------------------------------------------------------ 0.1.10.6: item routing
-    /*
-     * Ping-pong: a furnace that pulls dust from a macerator and ejects its ingots back into it fed
-     * the macerator, which made dust again, forever (the energy of both machines went nowhere).
-     * Now (1) a directionless ejector tries storage neighbours first (chests, barrels, crates, the
-     * block tag mio_icif:automation/storage), other blocks next and processing machines last; and
-     * (2) items never go back and forth with a processing machine (an SI machine, a vanilla furnace
-     * or brewing stand, the tag mio_icif:automation/processor): no eject into a machine that this
-     * one pulled from in the last PING_PONG_TICKS, no pull from a machine that this one ejected
-     * into, and no eject into a machine whose own ejector reaches this one. Storage neighbours are
-     * never restricted, so "pull ore from a chest, put ingots into the same chest" keeps working.
-     */
-
-    /** Ticks after a transfer with a processing machine during which items do not go the other way. */
-    public static final int PING_PONG_TICKS = 200;
-    public static final TagKey<Block> AUTOMATION_STORAGE =
-        TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/storage"));
-    public static final TagKey<Block> AUTOMATION_PROCESSOR =
-        TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/processor"));
-
-    /**
-     * Kind of the neighbour on {@code face} for the routing order: 0 storage, 1 other, 2 processing
-     * machine. 0.1.10.7: kept per face until the block there changes (capability invalidation of
-     * that position), at most 200 ticks.
-     */
-    protected int neighbourKind(Direction face) {
-        return automation.kind(face);
-    }
-
-    /** {@code faces} sorted by target priority: storage, other, processing machine (stable). */
-    protected Direction[] byTargetPriority(Iterable<Direction> faces) {
-        return automation.sorted(faces);
-    }
-
-    /** True when an eject ({@code eject}) or a pull on {@code face} would send items back and forth with a machine. */
-    protected boolean pingPong(Direction face, boolean eject) {
-        return automation.returns(face, eject);
-    }
-
-    /** True when an item ejector of this machine can put items out through {@code face}. */
-    public boolean ejectsToward(Direction face) {
-        if (upgradeStats.getEjectorCount() <= 0) return false;
-        List<Direction> dirs = upgradeStats.getEjectorDirections();
-        return dirs.isEmpty() || dirs.contains(face);
-    }
-
-    /**
-     * Ejector upgrade: pushes output slot items into adjacent containers.
-     * @param upgradeCount the number of ejector upgrades
-     */
-    protected void ejectItems(int upgradeCount) {
-        automation.ejectItems(automationBatch(upgradeCount));
-    }
-
-    /** 0.1.11.286: items an ejector or pulling upgrade moves per slot and run: a whole stack while the machine runs parallel. */
-    protected final int automationBatch(int upgradeCount) {
-        return runsParallel() ? MAX_OPERATIONS_PER_TICK : Math.max(1, upgradeCount);
-    }
-
-    /**
-     * Import upgrade: pulls items from adjacent containers into the input slots.
-     * @param upgradeCount the number of import upgrades
-     */
-    protected void pullItems(int upgradeCount) {
-        automation.pullItems(automationBatch(upgradeCount));
-    }
-
-    /** Called only for block replacement, never for chunk unload or normal save. */
-    public final void dropPendingItems() {
+    protected final void syncLit() {
         if (level == null || level.isClientSide) return;
-        dropMachineSpecificPending(stack -> Containers.dropItemStack(
-                level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack));
+        BlockState state = getBlockState();
+        var lit = LitLamp.litProperty(state);
+        if (lit != null) syncLit(level, worldPosition, state, lit);
     }
 
-    /** Machines buffering items outside their inventory (mined loot, ...) spill them here on removal. */
-    protected void dropMachineSpecificPending(Consumer<ItemStack> drop) {
-    }
-
-    /**
-     * Gets the item handler at the adjacent position.
-     */
-    @Nullable
-    protected IItemHandler getAdjacentItemHandler(BlockPos pos, @Nullable Direction side) {
-        return automation.items.at(pos, side);
+    @Override
+    public void setLit(boolean lit) {
+        if (getLevel() == null || getLevel().isClientSide) return;
+        BlockState state = getBlockState();
+        BooleanProperty lamp = LitLamp.litProperty(state);
+        if (lamp != null && state.getValue(lamp) != lit) getLevel().setBlock(getBlockPos(), state.setValue(lamp, lit), 3);
     }
 
     /**
-     * Gets the fluid handler at the adjacent position.
+     * Lamp state of a processing machine: green while working; blinking amber when it has input
+     * (or needs none) but too little energy; red when stopped by redstone, starved of input, or
+     * holding input with energy but unable to run (output full / no valid recipe); dark when it is
+     * empty and unpowered.
      */
-    @Nullable
-    protected IFluidHandler getAdjacentFluidHandler(BlockPos pos, @Nullable Direction side) {
-        return automation.fluids.at(pos, side);
+    @Override
+    public MachineStatus machineStatus() {
+        if (isWorking || runFlag()) return MachineStatus.RUNNING;
+        if (!canWorkRedstone()) return MachineStatus.BLOCKED;
+        long stored = apiGetStoredEnergy();
+        int[] inputs = getInputSlots();
+        boolean ready = inputs.length == 0;
+        for (int slot : inputs)
+            ready |= slot >= 0 && slot < itemHandler.getSlots() && !itemHandler.getStackInSlot(slot).isEmpty();
+        if (ready) return stored < Math.max(1, energyToStart()) ? MachineStatus.NO_POWER : MachineStatus.BLOCKED;
+        return stored > 0 ? MachineStatus.BLOCKED : MachineStatus.OFF;
     }
 
-    /**
-     * Runs the fluid automation upgrades.
-     * Subclasses with more than one fluid tank or special output sides can override it.
-     */
-    protected void handleFluidUpgrades() {
-        automation.runFluids();
-    }
+    public static final int WORK_SOUND_INTERVAL = 40;
+    protected int workSoundTick;
 
-    /**
-     * Fluid ejector upgrade: pushes fluid from the output tank into adjacent tanks.
-     * By default, the last tank is the output tank.
-     * @param own the fluid handler of this machine
-     * @param upgradeCount the number of fluid ejector upgrades
-     */
-    protected void ejectFluids(IFluidHandler own, int upgradeCount) {
-        automation.ejectFluids(own, upgradeCount);
-    }
-
-    /**
-     * Fluid import upgrade: pulls fluid from adjacent tanks into the input tank.
-     * By default, the first tank is the input tank.
-     * @param own the fluid handler of this machine
-     * @param upgradeCount the number of fluid import upgrades
-     */
-    protected void pullFluids(IFluidHandler own, int upgradeCount) {
-        automation.pullFluids(own, upgradeCount);
-    }
-
-    /**
-     * Subclasses return the fluid handler of this machine, or null if the machine does not support fluids.
-     */
-    @Nullable
-    protected IFluidHandler getFluidHandlerCapability(@Nullable Direction side) {
-        return null;
-    }
-
-    /** Gives the fluid handler of this machine to other code, so that addons can register a fluid capability. It is null if the machine has no fluid support. */
-    @Nullable
-    public final IFluidHandler fluidHandler(@Nullable Direction side) {
-        return getFluidHandlerCapability(side);
-    }
-
-    /**
-     * Updates the work progress.
-     * The overclocker upgrade increases the progress added per tick.
-     */
-    protected void updateProgress() {
-        if (isWorking) {
-            progress = Math.min(maxProgress, progress + takeProgressStep());   // 0.1.11.111: exact 0.7^n
-        }
-        // Progress does not go back. It stays at the current value until the work completes
-    }
-
-    /**
-     * Checks if the machine can work.
-     * @return true if the machine can work
-     */
-    protected abstract boolean canWork();
-
-    /**
-     * Checks if there is a valid recipe (used to decide if the progress must be reset).
-     * Subclasses must override this method to check if the input items match a recipe.
-     * By default it returns true, which means that the progress is not reset (conservative policy).
-     * @return true if there is a valid recipe
-     */
-    protected boolean hasValidRecipe() {
-        return true;
-    }
-
-    /**
-     * Does the production work.
-     */
-    protected abstract void doWork();
-
-    /**
-     * Stops the work.
-     */
-    protected void stopWork() {
-        isWorking = false;
-    }
-
-    /**
-     * Detects if the input slot items changed.
-     * It resets the work progress only when the item type or NBT changes. A change of count does not reset it.
-     * Thus, when automation adds more of the same item, the work progress continues.
-     */
-    protected void checkInputChanged() {
-        int[] inputSlots = getInputSlots();
-        if (inputSlots.length == 0) return;
-
-        // Initialize lastInputStacks
-        if (lastInputStacks == null || lastInputStacks.length != inputSlots.length) {
-            lastInputStacks = new ItemStack[inputSlots.length];
-            for (int i = 0; i < inputSlots.length; i++) {
-                lastInputStacks[i] = itemHandler.getStackInSlot(inputSlots[i]).copy();
-            }
-            return;
-        }
-
-        // Check each input slot for a change
-        boolean changed = false;
-        for (int i = 0; i < inputSlots.length; i++) {
-            ItemStack current = itemHandler.getStackInSlot(inputSlots[i]);
-            ItemStack last = lastInputStacks[i];
-
-            // Detect only item type or NBT changes, not count changes
-            // Thus, when automation adds more of the same item, the progress is not reset
-            if (!ItemMoves.same(current, last)) {
-                changed = true;
-                break;
-            }
-        }
-
-        if (changed) {
-            // The input items changed. Reset the progress
-            progress = 0;
-            isWorking = false;
-            closeWorkCycle();   // 0.1.11.2
-            // Update the cache
-            for (int i = 0; i < inputSlots.length; i++) {
-                lastInputStacks[i] = itemHandler.getStackInSlot(inputSlots[i]).copy();
-            }
-        }
-    }
-
-    /**
-     * Checks if the progress must be reset (when the input slot items change).
-     * Default implementation: reset only when the input slot is empty or the recipe does not match. Keep the progress when power is lost.
-     * Subclasses can override this method to use custom reset logic.
-     * @return true if the progress must be reset
-     */
-    protected boolean shouldResetProgress() {
-        int[] inputSlots = getInputSlots();
-        if (inputSlots.length == 0) return false;
-        ItemStack input = itemHandler.getStackInSlot(inputSlots[0]);
-        if (input.isEmpty()) {
-            return true;
-        }
-        return !hasValidRecipe();
-    }
-
-    /**
-     * Completes the production.
-     */
-    protected void finishWork() {
-        countFinishedOperation();   // 0.1.11.2: counted for the work cycle dispatch
-        progress = 0;
-        isWorking = false;
-        if (level != null) lastFinishTick = level.getGameTime();
-        playCompletionCue();
+    /** Override for an addon-specific sound, or return null for a silent machine. */
+    protected @Nullable SoundEvent getWorkSound() {
+        return MachinePresentation.workSound();
     }
 
     /** Minimum ticks between two completion cues of one machine (fast, overclocked machines stay quiet). */
@@ -1617,114 +951,34 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
             SoundSource.BLOCKS, 0.35F, 0.96F + level.random.nextFloat() * 0.08F);
     }
 
-    /**
-     * Per-tick hook for subclasses (does nothing by default).
-     */
-    protected void onTick() {
-        // hook for subclasses
-    }
+    // ------------------------------------------------------------------ slots
 
-    /**
-     * Starts the work by force (for API calls).
-     */
-    public void forceStartWork() {
-        // 0.1.11.3: a forced start opens a work cycle like any start (upgrades and MachineWorkStartEvent are asked;
-        // a hold keeps the machine stopped). It used to skip both.
-        if (!cycle.open && progress == 0 && !beginWorkCycle()) return;
-        this.isWorking = true;
-        this.progress = Math.min(this.progress + 1, this.maxProgress);
-    }
-
-    /**
-     * Stops the work by force (for API calls).
-     */
-    public void forceStopWork() {
-        this.isWorking = false;
-        this.progress = 0;
-        closeWorkCycle();   // 0.1.11.3: the next run starts a new cycle (it kept the old factors and recipe)
-    }
-
-    @Override
-    public void setLit(boolean lit) {
-        if (getLevel() != null && !getLevel().isClientSide) {
-            BlockState state = getBlockState();
-            for (var property : state.getProperties()) {
-                if (property instanceof BooleanProperty boolProp
-                    && "lit".equals(boolProp.getName())) {
-                    if (state.getValue(boolProp) != lit) {
-                        getLevel().setBlock(getBlockPos(), state.setValue(boolProp, lit), 3);
-                    }
-                    return;
-                }
+    protected MachineItemHandler createItemHandler(SlotLayout layout) {
+        MachineItemHandler handler = new MachineItemHandler(layout) {
+            @Override protected void onContentsChanged(int slot) {
+                AbstractProcessingMachineBlockEntity.this.onInventoryChanged(slot);
             }
-        }
+        };
+        handler.setValidator(this);
+        return handler;
     }
 
-    /**
-     * Lamp state of a processing machine: green while working; blinking amber when it has input
-     * (or needs none) but too little energy; red when stopped by redstone, starved of input, or
-     * holding input with energy but unable to run (output full / no valid recipe); dark when it is
-     * empty and unpowered.
-     */
-    @Override
-    public MachineStatus machineStatus() {
-        if (isWorking || runFlag()) return MachineStatus.RUNNING;
-        if (!canWorkRedstone()) return MachineStatus.BLOCKED;
-        long stored = apiGetStoredEnergy();
-        long need = Math.max(1, runsParallel() ? parallelEnergyPerOperation() : normalTickEnergy());   // 0.1.11.294
-        int[] inputs = getInputSlots();
-        boolean hasInput = false;
-        for (int slot : inputs) {
-            if (slot >= 0 && slot < itemHandler.getSlots() && !itemHandler.getStackInSlot(slot).isEmpty()) { hasInput = true; break; }
-        }
-        if (inputs.length == 0 || hasInput) {
-            return stored < need ? MachineStatus.NO_POWER
-                : MachineStatus.BLOCKED;
-        }
-        return stored > 0 ? MachineStatus.BLOCKED
-            : MachineStatus.OFF;
+    /** Custom inventories must propagate this hook, including deserialization and atomic commits. */
+    protected final void onInventoryChanged(int slot) {
+        if (slotLayout.isType(slot, SlotType.UPGRADE)) upgradeStatsDirty = true;
+        automation.wake();
+        setChanged();
     }
 
     @Override
-    public void serverTick() {
-        if (getLevel() == null || getLevel().isClientSide) return;
-        tick(getLevel(), getBlockPos(), getBlockState(), this);
+    public ISlotLayout getSlotLayout() {
+        return slotLayout;
     }
 
-    /**
-     * Gets the total number of processed items.
-     * Subclasses must override this method to return the real total.
-     */
-    public long getTotalProcessed() {
-        return 0;
-    }
+    /** All slots, without the rules of the sides. */
+    public IItemHandler getItemHandler() { return itemHandler; }
 
-    /**
-     * Discharges the battery slot (only takes energy from the battery into the machine, does not charge the battery).
-     * A production machine can only use battery energy. It cannot charge the battery.
-     *
-     * <p>Battery operations go through IItemAPI, so addons can register custom battery types.
-     */
-    protected void handleBatterySlot() {
-        int slot = getBatterySlot();
-        if (slot >= 0 && !itemHandler.getStackInSlot(slot).isEmpty()) scexFeBridge().discharge(itemHandler, slot);
-    }
-
-    /**
-     * Gets the item handler.
-     *
-     * @return the item handler
-     */
-    public IItemHandler getItemHandler() {
-        return itemHandler;
-    }
-
-    /**
-     * Gets the item handler for the given side (with side restrictions).
-     * The capability system uses it to limit extraction.
-     * @param side the side
-     * @return the IItemHandler with side restrictions
-     */
+    /** The slots as the block on {@code side} may use them (hoppers, pipes); without a side ({@code null}) by the same rules. */
     public IItemHandler getItemHandlerCapability(@Nullable Direction side) {
         if (side == null) {
             if (unsidedItemHandler == null) unsidedItemHandler = new SidedItemHandler(null);
@@ -1733,186 +987,87 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return sidedItemHandlers.computeIfAbsent(side, SidedItemHandler::new);
     }
 
-    /**
-     * Gets the current work progress.
-     * @return the work progress
-     */
-    public int getProgress() {
-        return progress;
-    }
+    /** The input slots; never modify the array. */
+    protected int[] getInputSlots() { return inputSlotIndices; }
 
-    /**
-     * Gets the maximum work progress.
-     * @return the maximum work progress
-     */
-    public int getMaxProgress() {
-        return maxProgress;
-    }
-
-    /**
-     * Gets the base maximum progress (upgrades do not change it).
-     * @return the base maximum progress
-     */
-    public int getBaseMaxProgress() {
-        return baseMaxProgress;
-    }
-
-    /**
-     * Checks if the machine is working.
-     * @return true if the machine is working
-     */
-    public boolean isWorking() {
-        return isWorking;
-    }
-
-    /**
-     * Gets the energy that each work operation uses.
-     * @return the energy cost
-     */
-    public long getEnergyPerTick() {
-        return energyPerTick;
-    }
-
-    /**
-     * Gets the work progress as a percentage (for GUI display).
-     * @return a value from 0 to 100
-     */
-    public int getWorkProgress() {
-        if (maxProgress <= 0) {
-            return 0;
-        }
-        return (progress * 100) / maxProgress;
-    }
-
-    /**
-     * Gets the real energy use per tick (with the overclocker upgrade effect), in EU/tick.
-     */
-    public long getEffectiveEnergyPerTick() {
-        // Use the overridable getEnergyPerTick(), not the field, so that machines whose energy use changes with their state (for example the condenser, which charges per heat vent) are included in the overclocker statistics.
-        return cycleScaledEnergy(upgradeStats.getEnergyPerTick(getEnergyPerTick()));   // 0.1.11.2: cycle energy factor
-    }
-
-    /**
-     * Checks if there is sufficient energy to work.
-     * @return true if there is sufficient energy
-     */
-    protected boolean hasEnoughEnergy() {
-        if (parallelPaid) return true;   // 0.1.11.286: the batch checks and pays each operation itself
-        return apiGetStoredEnergy() >= (runsParallel() ? parallelEnergyPerOperation() : normalTickEnergy());   // 0.1.11.294
-    }
-
-    /**
-     * Uses energy.
-     * @return true if the energy was used
-     */
-    protected boolean consumeEnergy() {
-        if (parallelPaid) return true;   // 0.1.11.286: paid per operation by the batch
-        long effectiveEnergy = normalTickEnergy();   // 0.1.11.294: not 1.6^n EU/t past one operation a tick
-        long used = getEnergyAPI().useEnergy(effectiveEnergy, false);
-        return used >= effectiveEnergy;
-    }
+    /** The output slots; never modify the array. */
+    protected int[] getOutputSlots() { return outputSlotIndices; }
 
     @Override
-    public ICableTier getEffectiveCableTier() {
-        ICableTier baseTier = (ICableTier) energyStorage.getCableTier();
-        return upgradeStats.getEffectiveCableTier(baseTier);
+    public boolean isValidForSlot(int slot, ItemStack stack, SlotType type) {
+        return isItemValidForSlot(slot, stack);
     }
 
-    @Override
-    public long getEffectiveMaxReceive() {
-        // The transformer upgrade increases the maximum receive rate to the voltage rating of the effective tier
-        return Math.max(baseMaxReceive, getEffectiveCableTier().getPowerRating());
-    }
-
-    // 0.1.11.272: getDemandedEnergy (the old grid's demand: the free buffer) is gone; the independent network reads the
-    // machine's storage itself, and the base class answers 0.
-
-    // ==================== Container interface implementation ====================
-
-    @Override
-    public int getContainerSize() {
-        return itemHandler.getSlots();
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            if (!itemHandler.getStackInSlot(i).isEmpty()) {
-                return false;
-            }
-        }
+    protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         return true;
     }
 
-    @Override
-    public ItemStack getItem(int slot) {
-        return itemHandler.getStackInSlot(slot);
+    /**
+     * 0.1.11.415: the rule of the slots that mean the same in every machine: the battery slot takes batteries, the upgrade
+     * slots take upgrades, and all the others refuse. A machine's {@link #isItemValidForSlot} answers for its own slots
+     * and leaves the rest to this.
+     */
+    protected final boolean acceptsCommonSlot(int slot, ItemStack stack) {
+        SlotType type = slotLayout.getInternalSlotType(slot);
+        return type == SlotType.BATTERY ? isBattery(stack) : type == SlotType.UPGRADE && getItemAPI().isUpgrade(stack);
     }
 
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        return itemHandler.extractItem(slot, amount, false);
+    protected int getSlotLimit(int slot) {
+        SlotType type = slotLayout.getInternalSlotType(slot);
+        // Scanner slots, memory slots, tool slots and similar slots hold only 1 item
+        if (type == SlotType.SCANNER || type == SlotType.MEMORY || type == SlotType.TOOL) {
+            return 1;
+        }
+        return 64;
     }
 
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        ItemStack stack = itemHandler.getStackInSlot(slot);
-        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
-        return stack;
+    /**
+     * Gets the slots that are accessible from the given side.
+     * The default (0.1.11.415) is the same for all sides: the input slots, the battery slot and the output slots of the
+     * layout, in this order. Hoppers try the slots in the order of the array.
+     * @param side the side
+     * @return the array of accessible slots; never modify it
+     */
+    protected int[] getSlotsForDirection(Direction side) {
+        return sideSlotIndices;
     }
 
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        itemHandler.setStackInSlot(slot, stack);
-    }
+    /**
+     * Checks if an item can be inserted into the given slot from the given side.
+     * It finds the slot type automatically from the SlotLayout.
+     */
+    protected boolean canInsertItem(int slot, ItemStack stack, @Nullable Direction side) {
+        SlotType type = slotLayout.getInternalSlotType(slot);
+        if (type == null) return false;
 
-    @Override
-    public void setChanged() {
-        sleepStamp++;   // 0.1.10.8: wakes a sleeping machine (see MachineSleep)
-        if (changesHeld > 0) changeWaits = true;   // 0.1.11.437: once at the end of the tick
-        else super.setChanged();
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        if (player == null || this.level == null || this.isRemoved()
-                || this.level.getBlockEntity(this.worldPosition) != this) {
+        if (!itemHandler.isItemValid(slot, stack)) {
             return false;
         }
-        return player.distanceToSqr(
-            this.worldPosition.getX() + 0.5,
-            this.worldPosition.getY() + 0.5,
-            this.worldPosition.getZ() + 0.5
-        ) <= 64.0;
-    }
 
-    @Override
-    public void clearContent() {
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
+        ItemStack currentStack = itemHandler.getStackInSlot(slot);
+        if (!currentStack.isEmpty()) {
+            if (!ItemStack.isSameItem(currentStack, stack)) {
+                return false;
+            }
+            if (currentStack.getCount() >= currentStack.getMaxStackSize()) {
+                return false;
+            }
         }
+
+        return switch (type) {
+            case INPUT -> !isBattery(stack);
+            case BATTERY -> isBattery(stack);
+            case UPGRADE -> false; // Automation cannot insert into upgrade slots (same as original IC2)
+            case OUTPUT -> false;
+            case FILTER -> isItemValidForSlot(slot, stack);
+            default -> isItemValidForSlot(slot, stack);
+        };
     }
 
-    // ==================== WorldlyContainer interface implementation ====================
-
-    @Override
-    public int[] getSlotsForFace(Direction side) {
-        // Internal hot paths may reuse arrays; public automation must not mutate
-        // the machine's cached layout (or a subclass's shared static layout).
-        return getSlotsForDirection(side).clone();
+    protected boolean canExtractItem(int slot, @Nullable Direction side) {
+        SlotType type = slotLayout.getInternalSlotType(slot);
+        return type == SlotType.OUTPUT;
     }
-
-    @Override
-    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-        return canInsertItem(slot, stack, side);
-    }
-
-    @Override
-    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return canExtractItem(slot, side);
-    }
-
-    // ==================== SidedItemHandler inner class ====================
 
     /**
      * IItemHandler wrapper with side restrictions.
@@ -1971,6 +1126,194 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         }
     }
 
+    // ------------------------------------------------------------------ automation upgrades (MachineAutomation)
+
+    /** Ticks after a transfer with a processing machine during which items do not go the other way. */
+    public static final int PING_PONG_TICKS = 200;
+
+    public static final TagKey<Block> AUTOMATION_STORAGE =
+        TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/storage"));
+
+    public static final TagKey<Block> AUTOMATION_PROCESSOR =
+        TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath("mio_icif", "automation/processor"));
+
+    /**
+     * Runs the automation upgrades.
+     * Subclasses can override it to add more specific fluid or item interaction.
+     */
+    protected void handleAutomationUpgrades() {
+        holdChanges();
+        try { automation.run(); } finally { releaseChanges(); }
+    }
+
+    /**
+     * 0.1.10.7: tells the item automation pacing that an item upgrade moved something (subclasses
+     * with their own item transfers call it; the built-in transfers do).
+     */
+    protected final void noteAutomationMove() {
+        automation.noteMove();
+    }
+
+    /** 0.1.11.286: items an ejector or pulling upgrade moves per slot and run: a whole stack while the machine runs parallel. */
+    protected final int automationBatch(int upgradeCount) {
+        return runsParallel() ? MAX_OPERATIONS_PER_TICK : Math.max(1, upgradeCount);
+    }
+
+    /**
+     * Ejector upgrade: pushes output slot items into adjacent containers.
+     * @param upgradeCount the number of ejector upgrades
+     */
+    protected void ejectItems(int upgradeCount) {
+        automation.ejectItems(automationBatch(upgradeCount));
+    }
+
+    /**
+     * Import upgrade: pulls items from adjacent containers into the input slots.
+     * @param upgradeCount the number of import upgrades
+     */
+    protected void pullItems(int upgradeCount) {
+        automation.pullItems(automationBatch(upgradeCount));
+    }
+
+    /**
+     * Runs the fluid automation upgrades.
+     * Subclasses with more than one fluid tank or special output sides can override it.
+     */
+    protected void handleFluidUpgrades() {
+        automation.runFluids();
+    }
+
+    /**
+     * Fluid ejector upgrade: pushes fluid from the output tank into adjacent tanks.
+     * By default, the last tank is the output tank.
+     * @param own the fluid handler of this machine
+     * @param upgradeCount the number of fluid ejector upgrades
+     */
+    protected void ejectFluids(IFluidHandler own, int upgradeCount) {
+        automation.ejectFluids(own, upgradeCount);
+    }
+
+    /**
+     * Fluid import upgrade: pulls fluid from adjacent tanks into the input tank.
+     * By default, the first tank is the input tank.
+     * @param own the fluid handler of this machine
+     * @param upgradeCount the number of fluid import upgrades
+     */
+    protected void pullFluids(IFluidHandler own, int upgradeCount) {
+        automation.pullFluids(own, upgradeCount);
+    }
+
+    /**
+     * Subclasses return the fluid handler of this machine, or null if the machine does not support fluids.
+     */
+    @Nullable
+    protected IFluidHandler getFluidHandlerCapability(@Nullable Direction side) {
+        return null;
+    }
+
+    /** Gives the fluid handler of this machine to other code, so that addons can register a fluid capability. It is null if the machine has no fluid support. */
+    @Nullable
+    public final IFluidHandler fluidHandler(@Nullable Direction side) {
+        return getFluidHandlerCapability(side);
+    }
+
+    /**
+     * Kind of the neighbour on {@code face} for the routing order: 0 storage, 1 other, 2 processing
+     * machine. 0.1.10.7: kept per face until the block there changes (capability invalidation of
+     * that position), at most 200 ticks.
+     */
+    protected int neighbourKind(Direction face) {
+        return automation.kind(face);
+    }
+
+    /** {@code faces} sorted by target priority: storage, other, processing machine (stable). */
+    protected Direction[] byTargetPriority(Iterable<Direction> faces) {
+        return automation.sorted(faces);
+    }
+
+    /** True when an eject ({@code eject}) or a pull on {@code face} would send items back and forth with a machine. */
+    protected boolean pingPong(Direction face, boolean eject) {
+        return automation.returns(face, eject);
+    }
+
+    /** True when an item ejector of this machine can put items out through {@code face}. */
+    public boolean ejectsToward(Direction face) {
+        if (upgradeStats.getEjectorCount() <= 0) return false;
+        List<Direction> dirs = upgradeStats.getEjectorDirections();
+        return dirs.isEmpty() || dirs.contains(face);
+    }
+
+    /**
+     * Gets the item handler at the adjacent position.
+     */
+    @Nullable
+    protected IItemHandler getAdjacentItemHandler(BlockPos pos, @Nullable Direction side) {
+        return automation.items.at(pos, side);
+    }
+
+    /**
+     * Gets the fluid handler at the adjacent position.
+     */
+    @Nullable
+    protected IFluidHandler getAdjacentFluidHandler(BlockPos pos, @Nullable Direction side) {
+        return automation.fluids.at(pos, side);
+    }
+
+    // ------------------------------------------------------------------ container
+
+    @Override
+    public int getContainerSize() { return itemHandler.getSlots(); }
+
+    @Override
+    public boolean isEmpty() {
+        for (int i = 0; i < itemHandler.getSlots(); i++) if (!itemHandler.getStackInSlot(i).isEmpty()) return false;
+        return true;
+    }
+
+    @Override
+    public ItemStack getItem(int slot) { return itemHandler.getStackInSlot(slot); }
+
+    @Override
+    public ItemStack removeItem(int slot, int amount) { return itemHandler.extractItem(slot, amount, false); }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        ItemStack stack = itemHandler.getStackInSlot(slot);
+        itemHandler.setStackInSlot(slot, ItemStack.EMPTY);
+        return stack;
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) { itemHandler.setStackInSlot(slot, stack); }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return player != null && level != null && !isRemoved() && level.getBlockEntity(worldPosition) == this
+            && player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= 64.0;
+    }
+
+    @Override
+    public void clearContent() {
+        for (int i = 0; i < itemHandler.getSlots(); i++) itemHandler.setStackInSlot(i, ItemStack.EMPTY);
+    }
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        // Internal hot paths may reuse arrays; public automation must not mutate
+        // the machine's cached layout (or a subclass's shared static layout).
+        return getSlotsForDirection(side).clone();
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return canInsertItem(slot, stack, side); }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return canExtractItem(slot, side); }
+
+    // ------------------------------------------------------------------ saved state and removal
+
     @Override
     protected void state(StateIO s) {
         super.state(s);
@@ -1978,13 +1321,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         automation.state(s);
         progress = s.io("progress", progress, StateIO.SYNC, StateIO.PLACE);
         isWorking = s.io("is_working", isWorking, StateIO.SYNC, StateIO.PLACE);
-        overclockThrottle = s.opt("scex_oc_throttle", overclockThrottle, 100);   // 0.1.10.6
+        overclock.state(s);
         cycle.state(s);
         if (s.loading()) afterLoad(s);
     }
 
     private void afterLoad(StateIO s) {
-        overclockThrottle = Math.max(0, Math.min(100, overclockThrottle));
         upgradeStatsDirty = true;
         lastInputStacks = null;   // the next tick fills the cache of the input slots
         recalculateUpgradeStats();
@@ -2019,24 +1361,60 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return false;
     }
 
-    // ==================== IProducerBlock interface implementation ====================
-
-    @Override
-    public List<ItemStack> getUpgrades() {
-        List<ItemStack> upgrades = new ArrayList<>();
-        int start = getUpgradeSlotStart();
-        int count = getUpgradeSlotCount();
-        for (int i = 0; i < count; i++) {
-            ItemStack stack = itemHandler.getStackInSlot(start + i);
-            if (!stack.isEmpty()) {
-                upgrades.add(stack);
-            }
-        }
-        return upgrades;
+    /** Called only for block replacement, never for chunk unload or normal save. */
+    public final void dropPendingItems() {
+        if (level == null || level.isClientSide) return;
+        dropMachineSpecificPending(stack -> Containers.dropItemStack(
+                level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack));
     }
 
-    @Override
-    public IWorkCompleteCallback getWorkCompleteCallback() {
-        return null; // The base class has no callback. Subclasses can override it
+    /** Machines buffering items outside their inventory (mined loot, ...) spill them here on removal. */
+    protected void dropMachineSpecificPending(Consumer<ItemStack> drop) {
     }
+
+    // ------------------------------------------------------------------ the services that a machine asks; override one to change its answer for this machine
+
+    protected IRecipeAPI getRecipeAPI() { return MioIcifAPI.instance().getRecipeAPI(); }
+
+    protected IItemAPI getItemAPI() { return MioIcifAPI.instance().getItemAPI(); }
+
+    /** Override it for a recipe lookup of your own. */
+    @SuppressWarnings("deprecation")
+    protected <T extends Recipe<?>> Optional<RecipeHolder<T>> apiFindRecipe(RecipeType<T> type, ItemStack input, Level level) {
+        return getRecipeAPI().findRecipe(type, input, level);
+    }
+
+    protected ItemStack apiGetRecipeOutput(RecipeHolder<?> recipe) { return getRecipeAPI().getRecipeOutput(recipe); }
+
+    protected int apiGetRecipeProcessTime(RecipeHolder<?> recipe) { return getRecipeAPI().getRecipeProcessTime(recipe); }
+
+    protected long apiGetRecipeEnergyCost(RecipeHolder<?> recipe) { return getRecipeAPI().getRecipeEnergyCost(recipe); }
+
+    /** Override it for battery types of your own. */
+    protected boolean apiIsBattery(ItemStack stack) { return getItemAPI().isBattery(stack); }
+
+    protected long apiChargeBattery(ItemStack stack, long amount, boolean simulate) { return getItemAPI().chargeBattery(stack, amount, simulate); }
+
+    protected long apiDischargeBattery(ItemStack stack, long amount, boolean simulate) { return getItemAPI().dischargeBattery(stack, amount, simulate); }
+
+    protected long apiGetBatteryCapacity(ItemStack stack) { return getItemAPI().getBatteryCapacity(stack); }
+
+    protected long apiGetBatteryStored(ItemStack stack) { return getItemAPI().getBatteryStored(stack); }
+
+    protected long apiGetChargeRate(ItemStack stack) { return getItemAPI().getChargeRate(stack); }
+
+    protected long apiChargeElectricArmor(ItemStack stack, long amount, boolean simulate) {
+        return getItemAPI().chargeElectricArmor(stack, amount, simulate);
+    }
+
+    protected long apiDischargeElectricArmor(ItemStack stack, long amount, boolean simulate) {
+        return getItemAPI().dischargeElectricArmor(stack, amount, simulate);
+    }
+
+    protected boolean apiIsElectricArmor(ItemStack stack) { return getItemAPI().isElectricArmor(stack); }
+
+    protected boolean apiIsElectricTool(ItemStack stack) { return getItemAPI().isElectricTool(stack); }
+
+    /** Uses energy for the machine's own work, whatever its output limit; true when all of it was there. */
+    protected boolean apiConsumeEnergy(long amount) { return apiUseEnergy(amount, false) >= amount; }
 }

@@ -295,7 +295,6 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected boolean pingPong(net.minecraft.core.Direction, boolean);
   protected boolean shouldResetProgress();
   protected boolean syncInventoryToClient();
-  protected com.miophas.singularity_iteration.core.api.energy.IEnergyTileAccess getEnergyAPI();
   protected com.miophas.singularity_iteration.core.api.item.IItemAPI getItemAPI();
   protected com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats upgradeStats;
   protected com.miophas.singularity_iteration.core.api.recipe.IRecipeAPI getRecipeAPI();
@@ -365,8 +364,6 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected long apiGetBatteryStored(net.minecraft.world.item.ItemStack);
   protected long apiGetChargeRate(net.minecraft.world.item.ItemStack);
   protected long apiGetRecipeEnergyCost(net.minecraft.world.item.crafting.RecipeHolder<?>);
-  protected long apiGetStoredEnergy();
-  protected long apiReceiveEnergy(long, boolean);
   protected long getProcessingCapacity();
   protected long parallelEnergyPerOperation();
   protected long unclockedEnergyPerTick();

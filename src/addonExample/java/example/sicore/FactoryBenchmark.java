@@ -152,8 +152,10 @@ final class FactoryBenchmark {
             int[] tick = {0};
             timed = level;
             tickStart = 0;
+            long[][] counted = {null};
             h.onEachTick(() -> {
                 int now = tick[0]++;
+                if (now == WARMUP) counted[0] = counters();
                 if (now > WARMUP && now <= WARMUP + TICKS) {
                     int i = now - WARMUP - 1;
                     total[i] = tickNanos; grid[i] = gridNanos;
@@ -179,6 +181,12 @@ final class FactoryBenchmark {
                 }
                 if (now < WARMUP + TICKS) return;
                 timed = null;
+                // the same work must give the same counts in two versions; the times above are noisy
+                long[] after = counters();
+                var counts = new StringBuilder();
+                for (int i = 0; i < after.length; i++) if (after[i] != counted[0][i])
+                    counts.append(' ').append(COUNTERS[i]).append(' ').append((after[i] - counted[0][i]) / TICKS);
+                LOG.info("[bench] factory {} | counted a tick:{}", load, counts);
                 long[] sorted = total.clone();
                 Arrays.sort(sorted);
                 double all = Arrays.stream(total).average().orElse(0) / 1000, net = Arrays.stream(grid).average().orElse(0) / 1000;
@@ -297,4 +305,22 @@ final class FactoryBenchmark {
     }
 
     private static String f(double v) { return String.format(Locale.ROOT, "%.1f", v); }
+
+    private static final Object[] COUNTERS = kinds();
+
+    private static Class<?> counterClass(String nested) {
+        try { return Class.forName("com.miophas.singularity_iteration.core." + "runtime.PerfCounters" + nested); }
+        catch (ClassNotFoundException e) { throw new AssertionError(e); }
+    }
+
+    private static Object[] kinds() { return counterClass("$Kind").getEnumConstants(); }
+
+    private static long[] counters() {
+        try {
+            var total = counterClass("").getMethod("total", counterClass("$Kind"));
+            long[] all = new long[COUNTERS.length];
+            for (int i = 0; i < all.length; i++) all[i] = (Long) total.invoke(null, COUNTERS[i]);
+            return all;
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+    }
 }

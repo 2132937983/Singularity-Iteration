@@ -28,6 +28,9 @@ final class WorkCycle {
     boolean open;
     /** True while an upgrade or a listener holds the start: the machine does not sleep then. */
     boolean held;
+    /** Operations that made their output so far, and the game time of the last one (not saved). */
+    int finished;
+    private long finishedAt = Long.MIN_VALUE / 2;
     /** Factors of the open cycle (1 = none). */
     float duration = 1, energy = 1;
     /** maxProgress before the duration factor (-1 = not recorded). */
@@ -39,6 +42,41 @@ final class WorkCycle {
     private long baseEnergy = -1;
 
     WorkCycle(AbstractProcessingMachineBlockEntity machine) { this.machine = machine; }
+
+    /** The default schedule: one tick of a machine whose operation takes a tick or longer. */
+    void tick() {
+        if (machine.canWork()) {
+            if (!open && machine.progress == 0 && !begin()) {   // a hold is the same as a wait for energy
+                machine.stopWork();
+                machine.updateProgress();
+                return;
+            }
+            int before = finished, progress = machine.progress;
+            machine.doWork();
+            if (finished != before) {
+                complete(finished - before);
+                // the next cycle starts in this tick when the machine goes on working
+                if (machine.isWorking && machine.progress == 0 && !begin()) machine.stopWork();
+            } else if (open && progress > 0 && machine.progress == 0) {
+                // 0.1.11.3: an operation that ended without finishWork() or countFinishedOperation() (an addon machine)
+                // still ends the cycle; the upgrades are not told, since nothing says an output was made
+                close();
+            }
+        } else {
+            if (machine.shouldResetProgress()) machine.progress = 0;
+            machine.stopWork();
+            held = false;   // 0.1.11.3: a hold ends with the work, so the idle machine can sleep again
+            if (machine.progress == 0) close();
+        }
+        machine.updateProgress();
+    }
+
+    void noteTime() {
+        if (machine.getLevel() != null) finishedAt = machine.getLevel().getGameTime();
+    }
+
+    /** True in the tick of the last finished operation and in the one after it. */
+    boolean justFinished() { return machine.getLevel() != null && machine.getLevel().getGameTime() - finishedAt <= 1; }
 
     int unscaledTicks() { return unscaled >= 0 ? unscaled : machine.maxProgress; }
 

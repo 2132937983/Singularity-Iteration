@@ -2,13 +2,13 @@
 package com.miophas.singularity_iteration.common.processing.scanner;
 
 import com.miophas.singularity_iteration.common.processing.UuCopyCost;
-import com.miophas.singularity_iteration.common.processing.UuMachineRecipes;
 import com.miophas.singularity_iteration.common.processing.UuNeverReplicated;
+import com.miophas.singularity_iteration.common.processing.UuPricing;
+import com.miophas.singularity_iteration.common.processing.UuRecipes;
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail.Kind;
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail.Row;
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail.Target;
-import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
-import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex.Key;
+import com.miophas.singularity_iteration.core.runtime.uu.UuKey;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import com.miophas.singularity_iteration.core.runtime.uu.UuRecipeSolver.Route;
 import com.miophas.singularity_iteration.core.runtime.uu.UuRecipeSolver.Rule;
@@ -20,7 +20,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -31,78 +30,44 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 0.1.11.260: tells what a price is made of, one level at a time, from the recipes the solver chose for it
- * ({@link ScannerPricing}): nothing is worked out a second time, so the parts add up to the price. Server thread only.
+ * 0.1.11.260: tells what a price is made of, one level at a time, from the recipes the solver chose for it ({@link UuPricing}):
+ * nothing is worked out a second time, so the parts add up to the price. Server thread only.
  */
 public final class ScannerDetails {
     private ScannerDetails() {}
 
     /** A level, and the key of each of its rows (to open it). */
-    public record View(ScannerDetail detail, List<Key> keys) {}
+    public record View(ScannerDetail detail, List<UuKey> keys) {}
 
     /** The level of an item in the Scanner: {@code form} is the stack a scan would save. */
     public static View of(MinecraftServer server, ItemStack form) {
-        var quote = UuQuoteBook.quote(server, form);
-        Target target = new Target(form.copyWithCount(1), FluidStack.EMPTY);
-        if (UuQuoteBook.publishedQuote(server, form) != null) return plain(server, Kind.FIXED, target, quote.buckets(), true);
-        var price = ScannerPricing.price(server, form);
-        if (price == null) return quote == null ? unpriced(server, form.getItem(), target) : plain(server, Kind.SAVED, target, quote.buckets(), true);
-        var graph = ScannerPricing.graph(server);
-        Key key = null;
-        for (Key row : ScannerPricing.keys(form.getItem())) if (key == null && graph.solved().getOrDefault(row, 0.0) > 0) key = row;
-        double taken = quote == null ? price.buckets() : quote.buckets();
-        double calculated = Math.abs(price.buckets() - taken) > 1e-6 * taken ? price.buckets() : 0;
-        View view = key == null ? plain(server, estimate(form.getItem(), graph, server, price.buckets()), target, price.buckets(), true) : priced(server, graph, key, target, true);
-        ScannerDetail d = view.detail();
-        return new View(new ScannerDetail(d.kind(), target, taken, calculated, d.recipeCost(), true,
-            UuCopyCost.eu(taken, UuQuoteBook.energy(server, form)), d.maker(), d.outputs(), d.eu(), d.euCost(), d.fee(), d.rows()), view.keys());
+        UuKey key = UuRecipes.key(form);
+        var graph = UuPricing.graph(server);
+        return graph != null && UuQuoteBook.quote(server, form) == null ? unpriced(server, graph, key, target(key)) : of(server, key);
     }
 
-    /** The level of an input. */
-    public static View of(MinecraftServer server, Key key) {
-        var graph = ScannerPricing.graph(server);
+    /** The level of an input. It may have a price and still not be copied. */
+    public static View of(MinecraftServer server, UuKey key) {
         Target target = target(key);
-        if (graph.solved().containsKey(key)) {
-            boolean copyable = !target.isFluid() && (UuQuoteBook.publishedQuote(server, target.item()) != null || ScannerPricing.price(server, target.item()) != null);
-            return priced(server, graph, key, target, copyable);
-        }
-        if (target.isFluid()) return none(Kind.NO_RECIPE, target, Component.empty());
-        return unpriced(server, target.item().getItem(), target);
-    }
-
-    private static View priced(MinecraftServer server, ScannerPricing.Graph graph, Key key, Target target, boolean copyable) {
-        double price = graph.solved().get(key);
-        var route = graph.routes().get(key);
-        if (route != null) return recipe(server, graph, Kind.RECIPE, target, price, 0, copyable, route);
-        if (UuMachineRecipes.isFluid(key)) return plain(server, Kind.FLUID, target, price, false);
-        if (!graph.estimatedLeaves().contains(key)) return plain(server, Kind.FIXED, target, price, copyable);
-        Item item = target.item().getItem();
-        if (!graph.policy().materials().containsKey(item)) return plain(server, estimate(item, graph, server, price), target, price, copyable);
-        route = ScannerPricing.cheapest(graph.producers().getOrDefault(key, List.of()), graph.solved(), key, graph.routes()::get);
-        return route == null ? plain(server, Kind.MINIMUM, target, price, copyable)
-            : recipe(server, graph, Kind.MINIMUM, target, price, route.cost(), copyable, route);
-    }
-
-    private static Kind estimate(Item item, ScannerPricing.Graph graph, MinecraftServer server, double price) {
-        if (graph.policy().materials().containsKey(item)) return Kind.MINIMUM;
-        Double peer = ScannerEstimates.materialPeer(item, UuQuoteBook.publishedPrices(server));
-        return peer != null && peer == price ? Kind.SAME_MATERIAL : Kind.ESTIMATE;
-    }
-
-    /** A price that is not made of parts. */
-    private static View plain(MinecraftServer server, Kind kind, Target target, double price, boolean copyable) {
+        var graph = UuPricing.graph(server);
+        if (graph == null) return none(Kind.NO_RECIPE, target, Component.empty());
+        Double price = graph.prices().get(key);
+        if (price == null) return unpriced(server, graph, key, target);
+        boolean copyable = !target.isFluid() && UuQuoteBook.quote(server, target.item()) != null;
         long eu = copyable ? UuCopyCost.eu(price, UuQuoteBook.energy(server, target.item())) : 0;
-        return new View(new ScannerDetail(kind, target, price, 0, 0, copyable, eu, Component.empty(), 1, 0, 0, 0, List.of()), List.of());
+        var route = graph.routes().get(key);
+        if (route != null) return recipe(server, graph, target, price, copyable, eu, route);
+        Kind kind = target.isFluid() ? Kind.FLUID : graph.written().contains(key) ? Kind.FIXED : graph.peers().contains(key) ? Kind.SAME_MATERIAL : Kind.ESTIMATE;
+        return new View(new ScannerDetail(kind, target, price, copyable, eu, Component.empty(), 1, 0, 0, 0, List.of()), List.of());
     }
 
     private static View none(Kind kind, Target target, Component maker) {
-        return new View(new ScannerDetail(kind, target, 0, 0, 0, false, 0, maker, 1, 0, 0, 0, List.of()), List.of());
+        return new View(new ScannerDetail(kind, target, 0, false, 0, maker, 1, 0, 0, 0, List.of()), List.of());
     }
 
-    private static View recipe(MinecraftServer server, ScannerPricing.Graph graph, Kind kind, Target target, double price, double recipeCost,
-            boolean copyable, Route<Key> route) {
+    private static View recipe(MinecraftServer server, UuPricing.Graph graph, Target target, double price, boolean copyable, long copyEu, Route<UuKey> route) {
         // the same input of several slots is one row (but not when one of them gives a container back)
-        record Same(Key key, boolean returns) {}
+        record Same(UuKey key, boolean returns) {}
         Map<Same, double[]> parts = new LinkedHashMap<>();
         for (var part : route.parts()) {
             double[] sum = parts.computeIfAbsent(new Same(part.choice().consumed(), part.choice().returned() != null), ignored -> new double[2]);
@@ -110,47 +75,47 @@ public final class ScannerDetails {
             sum[1] += part.amount();
         }
         List<Row> rows = new ArrayList<>();
-        List<Key> keys = new ArrayList<>();
+        List<UuKey> keys = new ArrayList<>();
         parts.forEach((same, sum) -> {
             rows.add(new Row(target(same.key()), (int) sum[0], sum[1], same.returns()));
             keys.add(same.key());
         });
         double euCost = Math.min(route.rule().overhead(), route.rule().eu() * graph.policy().bucketsPerEu());
-        long copyEu = copyable ? UuCopyCost.eu(price, UuQuoteBook.energy(server, target.item())) : 0;
-        return new View(new ScannerDetail(kind, target, price, 0, recipeCost, copyable, copyEu, maker(server, route.rule().id()),
+        return new View(new ScannerDetail(Kind.RECIPE, target, price, copyable, copyEu, maker(server, route.rule().id()),
             route.rule().outputCount(), route.rule().eu(), euCost, route.rule().overhead() - euCost, List.copyOf(rows)), List.copyOf(keys));
     }
 
-    /** Why an item has no price. */
-    private static View unpriced(MinecraftServer server, Item item, Target target) {
-        var graph = ScannerPricing.graph(server);
-        if (UuNeverReplicated.holdsFluid(target.item()) || UuNeverReplicated.holdsFluid(item.getDefaultInstance())) return none(Kind.HOLDS_FLUID, target, Component.empty());
-        if (UuNeverReplicated.test(item.getDefaultInstance())) return none(Kind.NEVER, target, Component.empty());
-        if (graph.policy().excluded(item)) return none(Kind.EXCLUDED, target, Component.empty());
-        var denied = UuQuoteBook.publishedDenied(server);
-        List<Key> keys = new ArrayList<>(ScannerPricing.keys(item));
-        if (!target.item().isEmpty()) keys.addFirst(IndependentUuValueIndex.keyOf(target.item()));
-        for (Key key : keys) if (denied.contains(key)) return none(Kind.DENIED, target, Component.empty());
+    /** What forbids to copy an item, or null. */
+    public static @Nullable Kind forbidden(UuPricing.Graph graph, ItemStack item) {
+        return UuNeverReplicated.holdsFluid(item) ? Kind.HOLDS_FLUID : UuNeverReplicated.test(item) ? Kind.NEVER
+            : graph.policy().excluded(item.getItem()) ? Kind.EXCLUDED : graph.denied().contains(UuKey.of(item.getItem())) ? Kind.DENIED : null;
+    }
+
+    /** Why an item cannot be copied. */
+    private static View unpriced(MinecraftServer server, UuPricing.Graph graph, UuKey item, Target target) {
+        if (target.isFluid()) return none(Kind.NO_RECIPE, target, Component.empty());
+        Kind forbidden = forbidden(graph, target.item());
+        if (forbidden != null) return none(forbidden, target, Component.empty());
         // the recipe that lacks the fewest
-        List<Key> missing = null;
-        Rule<Key> nearest = null;
-        for (Key key : keys) for (Rule<Key> rule : graph.producers().getOrDefault(key, List.of())) {
-            List<Key> lacks = new ArrayList<>();
+        List<UuKey> missing = null;
+        Rule<UuKey> nearest = null;
+        for (Rule<UuKey> rule : graph.producers().getOrDefault(item, List.of())) {
+            List<UuKey> lacks = new ArrayList<>();
             for (var slot : rule.slots())
-                if (slot.stream().noneMatch(choice -> graph.solved().containsKey(choice.consumed()))) lacks.add(slot.getFirst().consumed());
+                if (slot.stream().noneMatch(choice -> graph.prices().containsKey(choice.consumed()))) lacks.add(slot.getFirst().consumed());
             if (missing == null || lacks.size() < missing.size()) { missing = lacks; nearest = rule; }
         }
         if (missing != null) {
-            Map<Key, Integer> counts = new LinkedHashMap<>();
-            for (Key key : missing) counts.merge(key, 1, Integer::sum);
+            Map<UuKey, Integer> counts = new LinkedHashMap<>();
+            for (UuKey key : missing) counts.merge(key, 1, Integer::sum);
             List<Row> rows = new ArrayList<>();
             counts.forEach((key, count) -> rows.add(new Row(target(key), count, 0, false)));
-            return new View(new ScannerDetail(missing.isEmpty() ? Kind.LOOP : Kind.MISSING, target, 0, 0, 0, false, 0,
+            return new View(new ScannerDetail(missing.isEmpty() ? Kind.LOOP : Kind.MISSING, target, 0, false, 0,
                 maker(server, nearest.id()), nearest.outputCount(), 0, 0, 0, List.copyOf(rows)), List.copyOf(counts.keySet()));
         }
         for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
             try {
-                if (holder.value().getResultItem(server.registryAccess()).is(item)) return none(Kind.UNREADABLE, target, maker(holder.value()));
+                if (holder.value().getResultItem(server.registryAccess()).is(item.item())) return none(Kind.UNREADABLE, target, maker(holder.value()));
             } catch (RuntimeException ignored) {
                 // a special recipe without a fixed result
             }
@@ -158,18 +123,17 @@ public final class ScannerDetails {
         return none(Kind.NO_RECIPE, target, Component.empty());
     }
 
-    private static Target target(Key key) {
-        if (UuMachineRecipes.isFluid(key)) {
-            Fluid fluid = UuMachineRecipes.fluidOf(key);
+    private static Target target(UuKey key) {
+        if (UuRecipes.isFluid(key)) {
+            Fluid fluid = UuRecipes.fluidOf(key);
             return new Target(ItemStack.EMPTY, fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(fluid, 1000));
         }
-        ItemStack stack = key.stack();
-        Item item = stack.isEmpty() ? ScannerPricing.item(key) : null;
-        return new Target(item == null ? stack : item.getDefaultInstance(), FluidStack.EMPTY);
+        return new Target(UuPricing.form(key), FluidStack.EMPTY);
     }
 
     private static Component maker(MinecraftServer server, String id) {
-        if (id.startsWith(UuMachineRecipes.FILL)) return Component.translatable("gui.mio_icif.scanner.filling");
+        if (id.startsWith(UuRecipes.FILL)) return Component.translatable("gui.mio_icif.scanner.filling");
+        if (id.startsWith(UuRecipes.HARDEN)) return Component.translatable("gui.mio_icif.scanner.hardening");
         ResourceLocation name = ResourceLocation.tryParse(id);
         return name == null ? Component.empty() : server.getRecipeManager().byKey(name).map(holder -> maker(holder.value())).orElse(Component.empty());
     }

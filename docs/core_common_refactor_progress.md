@@ -64,7 +64,7 @@ com.miophas.singularity_iteration
 - `battery_energy` 的定义和 codec 移到 core，common 引用同一个 holder；运行时只注册一次。
 - 客户端屏幕注册移到仅在客户端构造的入口，船只渲染器也移入 `common.client`。两份 Mixin 配置及字符串反射类名已更新。
 - 多方块结构生命周期下沉为 `core.runtime.multiblock` 的通用实现：`ActiveMultiblocks` 统一活动结构存储，`GenericMultiblockBuilder` 构建的附属结构会真实执行 `onFormed`/`onBroken` 回调并发布事件（旧实现保存回调但从不执行）。控制方块到验证器的映射改为注册式（`MultiblockControllers`），GESU、大型制造机、流体反应堆由 `common.multiblock.BuiltinMultiblockControllers` 在启动装配时注册，通用结构发现不再对具体机器类做 `instanceof` 判断。
-- UU 报价与值索引下沉为 `core.runtime.uu`（`UuQuoteBook`、`IndependentUuValueIndex`、`UuScanResult`）。扫描结果使用 core 值模型，内置扫描机的 `ScanResult` 只是兼容外壳；`StoredPattern`、模式存储与复制路径不再反向依赖内置扫描机类型。
+- UU 报价与值索引下沉为 `core.runtime.uu`（`UuQuoteBook`、`UuKey`、`UuScanResult`）。扫描结果使用 core 值模型，内置扫描机的 `ScanResult` 只是兼容外壳；`StoredPattern`、模式存储与复制路径不再反向依赖内置扫描机类型。
 - 旧 Java 根包 `com.singularity_iteration` 已按方案 9.2 清除：目录内已无 Java 代码，仅剩过时 README 与 `.bak` 备份。REI 服务声明同步指向新 `REIPlugin` 类名；`build.gradle` 的旧包残留检查保留。
 - 机器组件细化（方案 §6.2）：`IMachineUpgradeStats` 补上 HU 容量推导，`AbstractHeatBlockEntity` 的字段与 getter 改为接口类型，与 EU/标准机一致；新增 `core.prefab.item.EmergencyChargePolicy`，把放电槽“红石应急充能”（物品、800 EU/份、堆叠上限）从 `MachineItemHandler`/生产机/`MachineItemDischarging` 抽成可由宿主装配的策略，行为不变。
 - 新增 `core.prefab.blockentity.AbstractTankBlockEntity`：可垂直堆叠连通的储罐骨架（容量参数化、连通组按具体子类判定、多罐合并读写、放置后均衡、NBT 键 `FluidTank` 不变）。5 个内置储罐实体（青铜 16000 / 铁 32000 / 钛 64000 / 精炼铁 128000 / 铱 1024000）由原先各 258 行同构代码改为继承该骨架，只保留容量与实体类型。
@@ -146,4 +146,4 @@ com.miophas.singularity_iteration
 
 尚需外部环境验收：用户重构前存档、客户端 GUI/渲染、完整 HU/KU/升级组合、真实区块/世界生命周期及可选集成矩阵，按 [实机清单](core_refactor_acceptance_checklist.md) 记录；没有测试证据的项目不勾选。远程发布需要实际仓库地址和凭据，本轮仅完成配置入口及本地发布验证。
 
-后续可选维护：继续细化大型机器的库存、升级与流体组件。`RecipeFactoryBridge`/`RecipeTypeBridge` 的内置类型绑定及 `UuReferenceCatalog`/`UuProcessingRecipes` 的内置数据装配留在 common 符合职责划分，不作为未完成迁移。独立 core 前置模组仍是可选后续形态。
+后续可选维护：继续细化大型机器的库存、升级与流体组件。`RecipeFactoryBridge`/`RecipeTypeBridge` 的内置类型绑定及 `UuPricing`/`UuRecipes` 的内置数据装配留在 common 符合职责划分，不作为未完成迁移。独立 core 前置模组仍是可选后续形态。

@@ -4,12 +4,10 @@ package com.miophas.singularity_iteration.common.processing;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
+import com.miophas.singularity_iteration.core.runtime.uu.UuKey;
 import com.mojang.logging.LogUtils;
 import java.io.Reader;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -31,13 +29,10 @@ import org.slf4j.Logger;
 /**
  * Replication lists of data packs (0.1.10.5): {@code data/<namespace>/uu_replication/*.json}.
  *
- * <p>The UU prices of the replicator come from the reviewed IC2 reference catalog and from the
- * recipes that lead to an item ({@link UuPricingLifecycle}). A replication list adds items to that
- * table, changes their price, gives them an energy cost, or takes them out. Its entries are fixed
- * prices: they win over the reference catalog and over recipe prices, and recipes made from them
- * get prices too (copper ingots from raw copper, for example). SI ships its own list in
- * {@code data/mio_icif/uu_replication/defaults.json}; a data pack replaces it with a file at the
- * same path, or adds its own files.
+ * <p>A replication list gives an item a price, gives it an energy cost, or forbids to copy it. Its prices are exact: they win
+ * over the raw materials ({@code uu/scanner/base_materials.json}) and over recipes, and what is made of the item follows
+ * ({@link UuPricing}). SI ships its own list in {@code data/mio_icif/uu_replication/defaults.json}; a data pack replaces it with
+ * a file at the same path, or adds its own files.
  *
  * <pre>{@code
  * {
@@ -56,7 +51,7 @@ import org.slf4j.Logger;
  *   <li>{@code eu}: optional EU per copy. Without it the replicator uses its standard rate,
  *       512 EU per 0.1 mB ({@link #STANDARD_EU_PER_MB} EU per mB). The replicator spreads it over
  *       the work, at most 8 192 EU per tick.</li>
- *   <li>{@code deny: true}: the item cannot be scanned and replicated.</li>
+ *   <li>{@code deny: true}: the item cannot be scanned and replicated. What is made of it can be.</li>
  *   <li>{@code required: false}: an unknown item or tag is skipped without a warning (for
  *       items of mods that may be absent).</li>
  * </ul>
@@ -76,24 +71,9 @@ public final class UuReplicationOverrides {
     private static final long MAX_EU = 1_000_000_000_000L;
 
     /** The merged lists: fixed prices (buckets), EU per copy, denied items, and counts for the log. */
-    public record Overrides(Map<IndependentUuValueIndex.Key, Double> prices, Map<IndependentUuValueIndex.Key, Long> energy,
-                            Set<IndependentUuValueIndex.Key> denied, int files, int entries, int skipped) {
+    public record Overrides(Map<UuKey, Double> prices, Map<UuKey, Long> energy,
+                            Set<UuKey> denied, int files, int entries, int skipped) {
         public static final Overrides EMPTY = new Overrides(Map.of(), Map.of(), Set.of(), 0, 0, 0);
-
-        /** The reference catalog with these entries applied (a price wins over a denial and the other way round). */
-        public UuReferenceCatalog.Catalog apply(UuReferenceCatalog.Catalog base) {
-            var prices = new HashMap<>(base.prices());
-            var denied = new HashSet<>(base.denied());
-            for (var key : this.denied) {
-                prices.remove(key);
-                denied.add(key);
-            }
-            for (var row : this.prices.entrySet()) {
-                denied.remove(row.getKey());
-                prices.put(row.getKey(), row.getValue());
-            }
-            return new UuReferenceCatalog.Catalog(Map.copyOf(prices), Set.copyOf(denied), base.unmapped(), base.entries() + entries);
-        }
     }
 
     /** Reads every replication list. Never throws: a broken file or entry is skipped with a warning. */
@@ -105,9 +85,9 @@ public final class UuReplicationOverrides {
             LOGGER.warn("[UU] Replication lists cannot be listed: {}", e.toString());
             return Overrides.EMPTY;
         }
-        var prices = new LinkedHashMap<IndependentUuValueIndex.Key, Double>();
-        var energy = new LinkedHashMap<IndependentUuValueIndex.Key, Long>();
-        var denied = new LinkedHashSet<IndependentUuValueIndex.Key>();
+        var prices = new LinkedHashMap<UuKey, Double>();
+        var energy = new LinkedHashMap<UuKey, Long>();
+        var denied = new LinkedHashSet<UuKey>();
         int files = 0, entries = 0, skipped = 0;
         for (var file : found.entrySet()) {
             JsonObject root;
@@ -139,7 +119,7 @@ public final class UuReplicationOverrides {
                         continue;
                     }
                     for (Item item : items) {
-                        var key = IndependentUuValueIndex.keyOf(new ItemStack(item));
+                        var key = UuKey.of(item);
                         if (!prices.containsKey(key) && !denied.contains(key) && prices.size() + denied.size() >= MAX_ITEMS) {
                             throw new IllegalArgumentException("more than " + MAX_ITEMS + " items in replication lists");
                         }

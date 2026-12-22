@@ -33,8 +33,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.processing.scanner.ScannedPrices;
-import com.miophas.singularity_iteration.common.processing.scanner.ScannerPricing;
 import com.miophas.singularity_iteration.core.runtime.uu.UuScanResult;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,67 +76,20 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     protected boolean serverThread(){return level instanceof ServerLevel s&&s.getServer().isSameThread();}
     protected long gameTime(){return level.getGameTime();}
     protected UuQuoteBook.Quote trustedQuote(ItemStack item){return level instanceof ServerLevel s?UuQuoteBook.quote(s.getServer(),item):null;}
-    protected UuQuoteBook.Assessment trustedAssessment(ItemStack item) {
-        // Preserve the finite quote port used by existing machine contracts and public adapters.
-        var finite = trustedQuote(item);
-        if (finite != null) {
-            priceSource = level instanceof ServerLevel s && UuQuoteBook.isScanned(s.getServer(), item) ? scannedSource(s, item) : SOURCE_PUBLISHED;
-            return new UuQuoteBook.Assessment(UuQuoteBook.Disposition.FINITE, finite, finite.generation(), false);
-        }
-        if (!(level instanceof ServerLevel s)) return new UuQuoteBook.Assessment(UuQuoteBook.Disposition.UNAVAILABLE, null, -1, false);
-        var assessment = UuQuoteBook.classify(s.getServer(), item);
-        // 0.1.10.36: an item without a published price (another mod's item): the Scanner works one out - from recipes,
-        // else an estimate - and registers it, so the Replicator copies it as it copies any priced item.
-        if (assessment.disposition() == UuQuoteBook.Disposition.UNSUPPORTED) {
-            var price = ScannerPricing.price(s.getServer(), item);
-            if (price != null && UuQuoteBook.registerScanned(s.getServer(), item, price.buckets())) {
-                ScannedPrices.get(s.getServer()).put(item, price);
-                var quote = UuQuoteBook.quote(s.getServer(), item);
-                if (quote != null) {
-                    priceSource = price.source() == ScannerPricing.Source.RECIPE
-                        ? SOURCE_RECIPE : SOURCE_ESTIMATE;
-                    return new UuQuoteBook.Assessment(UuQuoteBook.Disposition.FINITE, quote, quote.generation(), false);
-                }
-            }
-            priceSource = ScannerPricing.excluded(s.getServer(), item)
-                ? SOURCE_EXCLUDED : SOURCE_NONE;
-        }
-        return assessment;
-    }
-
-    /** 0.1.10.36: where the price of the scanned item comes from (synced, shown by the GUI). */
-    public static final int SOURCE_PUBLISHED = 0, SOURCE_RECIPE = 1, SOURCE_ESTIMATE = 2, SOURCE_EXCLUDED = 3;
-    /** 0.1.11.258: nothing to price the item from (no recipe, written material or price), so it cannot be copied. */
-    public static final int SOURCE_NONE = 4;
-    private int priceSource = SOURCE_PUBLISHED;
-    public int priceSource() { return priceSource; }
-
-    private static int scannedSource(ServerLevel level, ItemStack item) {
-        var saved = ScannedPrices.get(level.getServer()).get(item);
-        return saved != null && saved.source() == ScannerPricing.Source.RECIPE
-            ? SOURCE_RECIPE : SOURCE_ESTIMATE;
-    }
 
     /**
-     * 0.1.10.36: the form of {@code stack} that is scanned and copied: the stack itself when that exact variant has a price or a
-     * denial (a potion, an enchanted book), else the item with its default components, so a named, damaged or filled item is
-     * scanned as a fresh one and its contents are never copied.
+     * 0.1.10.36: the form of {@code stack} that is scanned and copied: the stack itself when that exact variant has a price, else
+     * the item with its default components, so a named, damaged, charged or filled item is scanned as a fresh one and its
+     * contents are never copied.
      */
     protected ItemStack scanForm(ItemStack stack) {
         if (stack.isEmpty()) return ItemStack.EMPTY;
         var exact = stack.copyWithCount(1);
-        if (!(level instanceof ServerLevel s) || ItemStack.isSameItemSameComponents(exact, stack.getItem().getDefaultInstance())) return exact;
-        if (UuQuoteBook.quote(s.getServer(), exact) != null
-                || UuQuoteBook.classify(s.getServer(), exact).disposition() == UuQuoteBook.Disposition.KNOWN_DENIED) return exact;
-        return stack.getItem().getDefaultInstance();
+        return !(level instanceof ServerLevel) || trustedQuote(exact) != null ? exact : stack.getItem().getDefaultInstance();
     }
     /** 0.1.11.260: the item whose price the screen shows, as a scan would save it: the scanned one, else the one in the slot. */
     public ItemStack viewedItem() {
         return result != null ? result.item() : scanForm(itemHandler.getStackInSlot(SCANNER_SLOT));
-    }
-    public boolean isDeniedScanComplete() {
-        return session != null && session.completionKind() == IndependentScanSession.CompletionKind.KNOWN_DENIED
-                && session.state() == IndependentScanSession.State.COMPLETED;
     }
     public boolean hasHeldScanData(){return held!=null||session!=null&&session.state()==IndependentScanSession.State.FAILED;}
     public boolean hasStoredScanData(){return hasHeldScanData()||result!=null||session!=null&&(session.progress()>0||session.paidTick()>0||session.pendingPayment()>0);}
@@ -198,15 +149,10 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         var input=scanForm(raw);
         // 0.1.10.14: IC2 TileEntityScanner: the item taken out or swapped ends the scan (IDLE, progress 0, no refund).
         if(active()&&(input.isEmpty()||!ItemStack.isSameItemSameComponents(input,session.sourceStack()))){resetScan();state=State.IDLE;return;}
-        if(isDeniedScanComplete()){state=State.FAILED;return;}
         if(input.isEmpty()){state=State.IDLE;return;}
-        var assessment=trustedAssessment(input.copyWithCount(1));
-        boolean denied=assessment.disposition()==UuQuoteBook.Disposition.KNOWN_DENIED && assessment.deniedScanEligible();
-        var quote=assessment.finite();
-        // 0.1.11.261: the screen says at once that the price table forbids the item. It used to take the 844,800 EU of a scan
-        // and to fail then; a scan of one that an old save began ends here.
-        if(quote==null){if(denied&&active())resetScan();state=State.FAILED;return;}
-        if(active()&&session.completionKind()==IndependentScanSession.CompletionKind.KNOWN_DENIED){state=State.FAILED;return;}
+        var quote=trustedQuote(input);
+        // 0.1.11.261: an item that cannot be copied says so at once, without a scan. A scan that began before the prices changed ends.
+        if(quote==null){if(active()&&UuQuoteBook.generation(level.getServer())>0)resetScan();state=State.FAILED;return;}
         // 0.1.10.14: like IC2 (NO_STORAGE / ALREADY_RECORDED call reset()), no usable storage ends the scan
         // instead of freezing it with the item locked in.
         if(!storageAvailable(input)){
@@ -225,10 +171,6 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
             isWorking=debit>0;updateProgress();
             state=session.state()==IndependentScanSession.State.WAITING_ENERGY?State.NO_ENERGY:session.state()==IndependentScanSession.State.FAILED?State.FAILED:State.SCANNING;
             if(session.state()==IndependentScanSession.State.COMPLETED){
-                if(session.completionKind()==IndependentScanSession.CompletionKind.KNOWN_DENIED){
-                    // Expected paid negative result: keep the input and terminal work, never create a StoredPattern.
-                    state=State.FAILED;progress=DEFAULT_SCAN_TIME;ContainerToTank.markUnsaved(this);return;
-                }
                 var before=raw.copy();var after=raw.copy();after.shrink(1);
                 var completed=new StoredPattern(session.sourceStack(),quote.buckets(),TOTAL_ENERGY_COST);
                 if(!itemHandler.scexCommitSlots(new int[]{SCANNER_SLOT},new ItemStack[]{before},new ItemStack[]{after},()->{
@@ -319,13 +261,13 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
             if(own.contains("result")){result=StoredPattern.load(own.getCompound("result"),s.registries());if(result==null||session.state()!=IndependentScanSession.State.IDLE){held=tag.copy();result=null;}}
             if(own.contains("held")&&held==null)held=own.getCompound("held").copy();
             if(active()&&(itemHandler.getStackInSlot(SCANNER_SLOT).isEmpty()||!ItemStack.isSameItemSameComponents(itemHandler.getStackInSlot(SCANNER_SLOT),session.sourceStack())))held=tag.copy();
-            if(hasHeldScanData()&&!isDeniedScanComplete()&&(level==null||!level.isClientSide())){
+            if(hasHeldScanData()&&(level==null||!level.isClientSide())){
                 // previously-locked scanners (held record or unreadable session) come back usable
                 Singularity_Iteration.LOGGER.warn("Pattern scanner at {}: discarding held scan record on load",worldPosition);
                 held=null;session=newSession();
                 if(result!=null&&session.state()!=IndependentScanSession.State.IDLE)result=null;
             }
-            state=hasHeldScanData()||isDeniedScanComplete()?State.FAILED:result!=null?State.COMPLETED:active()?State.NO_ENERGY:State.IDLE;updateProgress();
+            state=hasHeldScanData()?State.FAILED:result!=null?State.COMPLETED:active()?State.NO_ENERGY:State.IDLE;updateProgress();
         }
     }
 

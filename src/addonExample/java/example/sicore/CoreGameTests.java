@@ -9,7 +9,7 @@ import com.miophas.singularity_iteration.core.api.machine.IMultiblockValidator;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractTankBlockEntity;
-import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
+import com.miophas.singularity_iteration.core.runtime.uu.UuKey;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import com.miophas.singularity_iteration.core.runtime.uu.UuScanResult;
 import net.minecraft.core.BlockPos;
@@ -32,6 +32,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @GameTestHolder(CoreExampleMod.ID)
@@ -372,24 +373,29 @@ public final class CoreGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void uuQuoteBookStateLifecycle(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        var index = new IndependentUuValueIndex(16);
-        helper.assertTrue(index.register(new ItemStack(Items.CLAY), 1.5), "Finite UU price rejected");
-        helper.assertTrue(!index.register(new ItemStack(Items.CLAY), -1), "Negative UU price accepted");
-        var dirt = IndependentUuValueIndex.keyOf(new ItemStack(Items.DIRT));
-        long generation = UuQuoteBook.install(server, index, Set.of(dirt), Set.of(dirt));
+        var clay = UuKey.of(Items.CLAY);
+        var full = new ItemStack(Items.CLAY);
+        full.set(net.minecraft.core.component.DataComponents.REPAIR_COST, 7);
+        long generation = UuQuoteBook.install(server, Map.of(clay, 1.5, UuKey.of(Items.DIRT), 0.1), Set.of(UuKey.of(Items.DIRT)), Map.of(clay, 700L));
         try {
             helper.assertTrue(generation > 0 && UuQuoteBook.generation(server) == generation,
                 "Published generation is not observable");
             var quote = UuQuoteBook.quote(server, new ItemStack(Items.CLAY));
-            helper.assertTrue(quote != null && quote.generation() == generation && Double.compare(quote.buckets(), 1.5) == 0,
-                "Finite quote is wrong");
-            helper.assertTrue(UuQuoteBook.classify(server, new ItemStack(Items.CLAY)).disposition() == UuQuoteBook.Disposition.FINITE,
-                "Finite item misclassified");
-            var denied = UuQuoteBook.classify(server, new ItemStack(Items.DIRT));
-            helper.assertTrue(denied.disposition() == UuQuoteBook.Disposition.KNOWN_DENIED && denied.deniedScanEligible(),
-                "Denied item misclassified");
-            helper.assertTrue(UuQuoteBook.classify(server, new ItemStack(Items.DIAMOND)).disposition() == UuQuoteBook.Disposition.UNSUPPORTED,
-                "Unknown item misclassified");
+            helper.assertTrue(quote != null && quote.generation() == generation && Double.compare(quote.buckets(), 1.5) == 0
+                && UuQuoteBook.publishedQuote(server, new ItemStack(Items.CLAY)) == quote, "The quote is wrong");
+            helper.assertTrue(UuQuoteBook.energy(server, new ItemStack(Items.CLAY)) == 700 && UuQuoteBook.energy(server, new ItemStack(Items.DIRT)) == -1,
+                "The energy is wrong");
+            helper.assertTrue(UuQuoteBook.quote(server, full) == null && !UuKey.of(full).equals(clay) && !UuKey.of(full).plain(), "Another form of the item has the price");
+            helper.assertTrue(UuQuoteBook.quote(server, new ItemStack(Items.DIRT)) != null && UuQuoteBook.publishedQuote(server, new ItemStack(Items.DIRT)) == null,
+                "An estimate counts as a known price");
+            helper.assertTrue(UuQuoteBook.quote(server, new ItemStack(Items.DIAMOND)) == null, "An unknown item has a price");
+            for (double wrong : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY}) try {
+                UuQuoteBook.install(server, Map.of(clay, wrong), Set.of(), Map.of());
+                helper.fail("A price of " + wrong + " was accepted");
+            } catch (IllegalArgumentException expected) {
+                // expected
+            }
+            helper.assertTrue(UuQuoteBook.generation(server) == generation, "Refused prices replaced the good ones");
             var result = new UuScanResult(new ItemStack(Items.CLAY), 1.5, 100);
             helper.assertTrue(result.getUuMatterCostMB() == 1500, "Scan result MB conversion is wrong");
             try {
@@ -404,7 +410,7 @@ public final class CoreGameTests {
         helper.assertTrue(UuQuoteBook.generation(server) == -1 && UuQuoteBook.quote(server, new ItemStack(Items.CLAY)) == null,
             "Server-bound UU state was not released");
         // 0.1.10.42: publish the real prices again; later tests (replication lists, market fundamentals) read them
-        Round33GameTests.call(Round33GameTests.common("processing.UuPricingLifecycle"), "rebuild", server);
+        Round33GameTests.call(Round33GameTests.common("processing.UuPricing"), "rebuild", server);
         helper.succeed();
     }
 }

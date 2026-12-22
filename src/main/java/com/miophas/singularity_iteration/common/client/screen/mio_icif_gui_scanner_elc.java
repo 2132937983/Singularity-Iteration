@@ -76,7 +76,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
 
     private void updateButtons() {
         save.visible = menu.scanComplete.on();
-        discard.visible = menu.scanComplete.on() || state() == State.FAILED && menu.progress.get() >= menu.maxProgress.get() && menu.maxProgress.get() > 0;
+        discard.visible = menu.scanComplete.on();
     }
 
     private State state() {
@@ -121,44 +121,32 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
             return lines;
         }
         Component price = Component.translatable(K + "mb", UuFormat.mb(d.price()));
-        int ink = d.calculated() > 0 || d.kind() == Kind.SAVED ? SiGuiTheme.WARN : SiGuiTheme.GOOD;
         if (menu.depth() == 0) {
-            lines.add(new Line(Component.translatable(K + "copy_price"), price, ink));
+            lines.add(new Line(Component.translatable(K + "copy_price"), price, SiGuiTheme.GOOD));
             lines.add(new Line(Component.translatable(K + "copy_eu", UuFormat.eu(d.copyEu())), MinerReadout.time((int) Math.min(Integer.MAX_VALUE, UuCopyCost.seconds(d.price()))), SiGuiTheme.DIM));
         } else {
-            lines.add(new Line(Component.translatable(K + (d.target().isFluid() ? "fluid_price" : "unit_price")), price, ink));
+            lines.add(new Line(Component.translatable(K + (d.target().isFluid() ? "fluid_price" : "unit_price")), price, SiGuiTheme.GOOD));
             if (!d.target().isFluid())
                 lines.add(new Line(Component.translatable(K + (d.copyable() ? "copyable" : "input_only")), none, d.copyable() ? SiGuiTheme.DIM : SiGuiTheme.WARN));
-        }
-        if (d.calculated() > 0) lines.add(new Line(Component.translatable(K + "now", UuFormat.mb(d.calculated())), none, SiGuiTheme.WARN));
-        if (d.kind() == Kind.MINIMUM && d.recipeCost() > 0) {
-            lines.add(new Line(Component.translatable(K + "recipe_cost", UuFormat.mb(d.recipeCost())), none, SiGuiTheme.WARN));
-            lines.add(new Line(Component.translatable(K + "minimum", UuFormat.mb(d.price())), none, SiGuiTheme.WARN));
         }
         return lines;
     }
 
     /** Where the rows begin, relative to the panel. */
-    private int listY(ScannerDetail d) { return WIN_Y + 4 + (1 + notes(d).size()) * LINE + (d.kind().priced() ? LINE : 0) + (shares(d) ? SHARE_H + 2 : 0) + 3; }
+    private int listY(ScannerDetail d) { return WIN_Y + 4 + LINE + (d.kind().priced() ? LINE : 0) + (shares(d) ? SHARE_H + 2 : 0) + 3; }
 
     private int listH(ScannerDetail d) { return WIN_Y + WIN_H - 1 - listY(d); }
 
     private static boolean hasList(ScannerDetail d) { return !d.rows().isEmpty(); }
 
     /** The rows below the inputs. */
-    private static ScannerDetail costsFor, notesFor;
+    private static ScannerDetail costsFor;
     private static List<Line> costsMemo;
-    private static List<Component> notesMemo;
 
     /** 0.1.11.299: made once a detail (several times a frame before). */
     private static List<Line> costs(ScannerDetail d) {
         if (d != costsFor) { costsFor = d; costsMemo = makeCosts(d); }
         return costsMemo;
-    }
-
-    private static List<Component> notes(ScannerDetail d) {
-        if (d != notesFor) { notesFor = d; notesMemo = makeNotes(d); }
-        return notesMemo;
     }
 
     private static List<Line> makeCosts(ScannerDetail d) {
@@ -197,16 +185,6 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         }
     }
 
-    /** The lines below the first two: a saved price that differs, a minimum above the recipes. */
-    private static List<Component> makeNotes(ScannerDetail d) {
-        List<Component> out = new ArrayList<>();
-        if (!d.kind().priced()) return out;
-        if (d.calculated() > 0) out.add(Component.translatable(K + "now", UuFormat.mb(d.calculated())));
-        if (d.kind() == Kind.MINIMUM && d.recipeCost() > 0)
-            out.add(Component.translatable(K + "recipe_cost", UuFormat.mb(d.recipeCost())).append("  ").append(Component.translatable(K + "minimum", UuFormat.mb(d.price()))));
-        return out;
-    }
-
     private static boolean shares(ScannerDetail d) { return d.kind().priced() && !d.rows().isEmpty(); }
 
     /**
@@ -224,7 +202,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         boolean priced = d.kind().priced(), forbidden = d.kind().ordinal() >= Kind.DENIED.ordinal();
         Component price = priced ? Component.translatable(K + "mb", UuFormat.mb(d.price()))
             : Component.translatable(K + (forbidden ? "cannot_copy" : "no_price"));
-        int pw = Math.min(70, font.width(price)), priceInk = !priced ? SiGuiTheme.BAD : d.calculated() > 0 || d.kind() == Kind.SAVED ? SiGuiTheme.WARN : SiGuiTheme.GOOD;
+        int pw = Math.min(70, font.width(price)), priceInk = !priced ? SiGuiTheme.BAD : SiGuiTheme.GOOD;
         drawFitted(g, font, d.target().name(), nameX, y, x + TEXT_W - pw - 4 - nameX, SiGuiTheme.INK, false);
         drawFittedRight(g, font, price, x + TEXT_W, y, 70, priceInk, false);
         y += LINE;
@@ -241,10 +219,6 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         drawFitted(g, font, left, x, y, TEXT_W - mw - 6, menu.depth() > 0 && !d.copyable() ? SiGuiTheme.WARN : SiGuiTheme.DIM, false);
         if (mw > 0) drawFittedRight(g, font, maker, x + TEXT_W, y, TEXT_W / 2, SiGuiTheme.DIM, false);
         y += LINE;
-        for (Component note : notes(d)) {
-            drawFitted(g, font, note, x, y, TEXT_W, SiGuiTheme.WARN, false);
-            y += LINE;
-        }
         if (!hasList(d)) {
             text(g, why(d), y + 1, SiGuiTheme.DIM);
             return;
@@ -494,7 +468,6 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
             for (Line line : head(d)) tip.addAll(font.split(line.left().copy().append(line.right().getString().isEmpty() ? "" : " · ").append(line.right())
                 .withStyle(ChatFormatting.GRAY), 200));
             for (FormattedCharSequence line : font.split(why(d).copy().withStyle(ChatFormatting.GRAY), 200)) tip.add(line);
-            if (d.calculated() > 0) tip.addAll(font.split(Component.translatable(K + "now.hint", UuFormat.mb(d.price())).withStyle(ChatFormatting.GOLD), 200));
             if (menu.depth() == 0 && d.kind().priced()) tip.addAll(font.split(Component.translatable(K + "copy.hint").withStyle(ChatFormatting.GRAY), 200));
         }
         if (!tip.isEmpty()) g.renderTooltip(font, tip, mouseX, mouseY);

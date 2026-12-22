@@ -418,7 +418,7 @@ These rules are a proposal for the API. The project has not adopted them formall
 
 ### 12.1 Replication lists (`data/<namespace>/uu_replication/*.json`)
 
-The replicator prices come from the IC2 reference table and from the recipes. A replication list adds fixed prices, energy costs or denials on top. Its entries are fixed prices: they win over the reference table and the recipe prices, and items made from them get derived prices.
+Since 0.1.11.441 each item has one price: that of a raw material is written in `data/mio_icif/uu/scanner/base_materials.json`, and everything else costs its cheapest recipe (the IC2 reference table is gone). A replication list adds fixed prices, energy costs or denials on top: its prices win over the raw materials and the recipes, and items made from them follow. So an addon only prices its raw materials, not what can be made.
 
 ```json
 {

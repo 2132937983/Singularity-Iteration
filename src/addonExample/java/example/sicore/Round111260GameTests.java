@@ -3,7 +3,7 @@ package example.sicore;
 import static example.sicore.Round33GameTests.call;
 import static example.sicore.Round33GameTests.common;
 
-import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex.Key;
+import com.miophas.singularity_iteration.core.runtime.uu.UuKey;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import com.miophas.singularity_iteration.core.runtime.uu.UuRecipeSolver;
 import com.miophas.singularity_iteration.core.runtime.uu.UuRecipeSolver.Choice;
@@ -66,7 +66,7 @@ public final class Round111260GameTests {
     private static List<?> rows(Object detail) { return (List<?>) call(detail, "rows"); }
 
     @SuppressWarnings("unchecked")
-    private static List<Key> keys(Object view) { return (List<Key>) call(view, "keys"); }
+    private static List<UuKey> keys(Object view) { return (List<UuKey>) call(view, "keys"); }
 
     private static String name(Object detail) { return ((Component) call(call(detail, "target"), "name")).getString(); }
 
@@ -78,7 +78,7 @@ public final class Round111260GameTests {
     @GameTest(template = "empty", batch = "round111260_detail", timeoutTicks = 400)
     public static void thePartsAddUpToThePrice(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
-        Set<Key> seen = new HashSet<>();
+        Set<UuKey> seen = new HashSet<>();
         ArrayDeque<Object> queue = new ArrayDeque<>();
         TreeMap<String, Integer> kinds = new TreeMap<>();
         List<String> wrong = new ArrayList<>(), stale = new ArrayList<>();
@@ -93,7 +93,7 @@ public final class Round111260GameTests {
             if (priced != number(detail, "price") > 0) wrong.add(name(detail) + " " + kind(detail) + " " + number(detail, "price"));
             if (rows(detail).size() != keys(view).size()) wrong.add(name(detail) + ": rows without a key");
             for (int i = 0; i < keys(view).size(); i++) {
-                Key key = keys(view).get(i);
+                UuKey key = keys(view).get(i);
                 Object row = rows(detail).get(i), next = view(server, key);
                 if (priced && !(Boolean) call(row, "returns")) {
                     double each = number(row, "cost") / number(row, "count"), now = number(detail(next), "price");
@@ -103,15 +103,15 @@ public final class Round111260GameTests {
             }
             if (!priced || rows(detail).isEmpty()) continue;
             double each = number(detail, "total") / number(detail, "outputs"),
-                expected = kind(detail).equals("MINIMUM") ? number(detail, "recipeCost") : number(detail, "calculated") > 0 ? number(detail, "calculated") : number(detail, "price");
-            if (Math.abs(each - expected) > 1e-9 * expected || each > number(detail, "price") * (1 + 1e-9) && number(detail, "calculated") == 0)
+                expected = number(detail, "price");
+            if (Math.abs(each - expected) > 1e-9 * expected)
                 wrong.add(name(detail) + " " + kind(detail) + ": " + each + " of " + expected);
             if (number(detail, "fee") <= 0 || number(detail, "euCost") < 0) wrong.add(name(detail) + ": fee " + number(detail, "fee"));
         }
         com.mojang.logging.LogUtils.getLogger().info("[UU Scanner] details {}, {} levels below; parts of another price: {}", kinds, seen.size(), stale);
         h.assertTrue(wrong.isEmpty(), wrong.size() + " wrong: " + wrong.subList(0, Math.min(8, wrong.size())));
         h.assertTrue(stale.isEmpty(), stale.size() + " parts cost something else than their own level: " + stale.subList(0, Math.min(8, stale.size())));
-        h.assertTrue(kinds.getOrDefault("RECIPE", 0) > 300 && kinds.getOrDefault("FIXED", 0) > 300, "details: " + kinds);
+        h.assertTrue(kinds.getOrDefault("RECIPE", 0) > 1000 && kinds.getOrDefault("FIXED", 0) > 200, "details: " + kinds);
         h.succeed();
     }
 
@@ -124,21 +124,20 @@ public final class Round111260GameTests {
         near(h, "shard EU", number(detail(shard), "eu"), 15_500_000);
         near(h, "shard EU cost", number(detail(shard), "euCost"), 0.093);
         near(h, "shard fee", number(detail(shard), "fee"), 0.00014);
-        h.assertTrue(kind(detail(view(server, keys(shard).getFirst()))).equals("FIXED"), "plutonium: " + detail(view(server, keys(shard).getFirst())));
+        h.assertTrue(number(detail(view(server, keys(shard).getFirst())), "price") > 0.3, "plutonium: " + detail(view(server, keys(shard).getFirst())));
         double price = number(detail(rod), "price");
         near(h, "EU of a copy", number(detail(rod), "copyEu"), Math.ceil(price / 1e-4) * 512);
-        // a minimum above the cost of the recipe
+        // a written price is not split, though a recipe makes the item
         Object circuit = detail(view(server, si("normal/item_super_circuit")));
-        h.assertTrue(kind(circuit).equals("MINIMUM") && number(circuit, "recipeCost") > 0.8 && number(circuit, "recipeCost") < 0.9 && rows(circuit).size() == 1, "circuit: " + circuit);
+        h.assertTrue(kind(circuit).equals("FIXED") && rows(circuit).isEmpty(), "circuit: " + circuit);
         near(h, "circuit", number(circuit, "price"), 1.824);
         // several made at once
         h.assertTrue(number(detail(view(server, si("fusion/block_fusion_blanket"))), "outputs") == 8, "blanket: " + detail(view(server, si("fusion/block_fusion_blanket"))));
         // an input that cannot be copied
-        Object eesu = view(server, si("wiring/block_eesu"));
-        Object mfsu = keys(eesu).stream().filter(key -> key.itemId().endsWith("block_mfsu")).map(key -> detail(view(server, key))).findFirst().orElseThrow();
-        h.assertTrue(kind(mfsu).equals("RECIPE") && !(Boolean) call(mfsu, "copyable") && number(mfsu, "copyEu") == 0, "MFSU: " + mfsu);
+        Object water = detail(view(server, UuKey.of(si("cell/item_cell_water").getItem())));
+        h.assertTrue(kind(water).equals("RECIPE") && !(Boolean) call(water, "copyable") && number(water, "copyEu") == 0, "water cell: " + water);
         // fluids
-        Object lava = detail(view(server, call(common("processing.UuMachineRecipes"), "fluid", net.minecraft.world.level.material.Fluids.LAVA)));
+        Object lava = detail(view(server, call(common("processing.UuRecipes"), "fluid", net.minecraft.world.level.material.Fluids.LAVA)));
         h.assertTrue(kind(lava).equals("FLUID") && (Boolean) call(call(lava, "target"), "isFluid"), "lava: " + lava);
         near(h, "lava", number(lava, "price"), 0.1);
         h.succeed();
@@ -149,33 +148,15 @@ public final class Round111260GameTests {
     public static void itemsWithoutAPriceTellWhy(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
         Object[][] expected = {{"generator/block_steam_turbine_rotor_netherite", "UNREADABLE"}, {"cell/item_cell_uumatter", "HOLDS_FLUID"},
-            {"wiring/block_mfsu", "DENIED"}};
+            {"normal/item_coin", "NEVER"}};
         for (Object[] row : expected) {
             Object detail = detail(view(server, si((String) row[0])));
             h.assertTrue(kind(detail).equals(row[1]) && number(detail, "price") == 0 && !(Boolean) call(detail, "copyable"), row[0] + ": " + detail);
         }
         Component maker = (Component) call(detail(view(server, si("generator/block_steam_turbine_rotor_netherite"))), "maker");
         h.assertTrue(maker.getContents() instanceof TranslatableContents text && text.getKey().equals("block.minecraft.smithing_table"), "maker: " + maker);
+        h.assertTrue(kind(detail(view(server, new ItemStack(Items.DRAGON_EGG)))).equals("DENIED"), "dragon egg: " + detail(view(server, new ItemStack(Items.DRAGON_EGG))));
         h.assertTrue(kind(detail(view(server, new ItemStack(Items.COMMAND_BLOCK)))).equals("EXCLUDED"), "command block: " + detail(view(server, new ItemStack(Items.COMMAND_BLOCK))));
-        h.succeed();
-    }
-
-    /** Raw titanium and its block are made from each other: that must not raise the written price. */
-    @GameTest(template = "empty", batch = "round111260_detail", timeoutTicks = 100)
-    public static void aMinimumDoesNotRaiseItself(GameTestHelper h) {
-        MinecraftServer server = h.getLevel().getServer();
-        Object policy = call(common("processing.scanner.ScannerPolicy"), "load", server.getResourceManager());
-        int checked = 0;
-        for (Map.Entry<?, ?> row : ((Map<?, ?>) call(policy, "materials")).entrySet()) {
-            Item item = (Item) row.getKey();
-            String id = BuiltInRegistries.ITEM.getKey(item).toString();
-            if (!id.contains("raw_titanium") && !id.contains("raw_niobium") && !id.contains("titanium_raw") && !id.contains("niobium_raw")) continue;
-            checked++;
-            Object detail = detail(view(server, item.getDefaultInstance()));
-            if (kind(detail).equals("MINIMUM")) near(h, id, number(detail, "price"), (Double) row.getValue());
-            else com.mojang.logging.LogUtils.getLogger().info("[UU Scanner] {} {}", id, detail);
-        }
-        h.assertTrue(checked > 0, "no raw titanium or niobium among the written prices");
         h.succeed();
     }
 
@@ -185,7 +166,7 @@ public final class Round111260GameTests {
         var dear = new Rule<>("dear", "out", 1, List.of(List.of(new Choice<>("a", (String) null))), 10);
         var cheap = new Rule<>("cheap", "out", 2, List.of(List.of(new Choice<>("a", (String) null), new Choice<>("b", (String) null)),
             List.of(new Choice<>("full", "empty"))), 1.5, 40);
-        var solution = new UuRecipeSolver<String>(16, 1000).solve(Map.of("a", 5.0, "b", 3.0, "full", 7.0, "empty", 2.0), Set.of(), List.of(dear, cheap));
+        var solution = new UuRecipeSolver<String>(1000).solve(Map.of("a", 5.0, "b", 3.0, "full", 7.0, "empty", 2.0), List.of(dear, cheap));
         var route = solution.routes().get("out");
         h.assertTrue(route != null && route.rule() == cheap && route.rule().eu() == 40 && solution.routes().size() == 1, "routes: " + solution.routes());
         h.assertTrue(route.parts().getFirst().choice().consumed().equals("b") && route.parts().getLast().choice().returned().equals("empty")
@@ -194,7 +175,7 @@ public final class Round111260GameTests {
         h.succeed();
     }
 
-    /** The open Scanner: the price is there at once and for nothing, rows open, late clicks do nothing, a saved price is named. */
+    /** The open Scanner: the price is there at once and for nothing, rows open, late clicks do nothing. */
     @GameTest(template = "empty", batch = "round111260_menu", timeoutTicks = 200)
     @SuppressWarnings("unchecked")
     public static void theScannerShowsAndOpensPrices(GameTestHelper h) {
@@ -244,21 +225,7 @@ public final class Round111260GameTests {
             menu.broadcastChanges();
             h.assertTrue((int) call(menu, "depth") == 0 && kind(call(menu, "detail")).equals("HOLDS_FLUID"), "the cell: " + call(menu, "detail"));
             slots.setStackInSlot(0, ItemStack.EMPTY);
-            // a saved price that differs from the recipes: what the Replicator takes is the price
-            ItemStack circuit = si("normal/item_super_circuit");
-            h.assertTrue(UuQuoteBook.registerScanned(server, circuit, 0.1), "the old price was refused");
-            try {
-                slots.insertItem(0, circuit.copy(), false);
-                menu.broadcastChanges();
-                Object saved = call(menu, "detail");
-                near(h, "the saved price", number(saved, "price"), 0.1);
-                near(h, "the price now", number(saved, "calculated"), 1.824);
-                near(h, "EU of a copy", number(saved, "copyEu"), 512_000);
-            } finally {
-                UuQuoteBook.forgetScanned(server, circuit);
-                slots.setStackInSlot(0, ItemStack.EMPTY);
-                player.containerMenu = player.inventoryMenu;
-            }
+            player.containerMenu = player.inventoryMenu;
             h.succeed();
         });
     }

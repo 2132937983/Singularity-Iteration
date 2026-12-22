@@ -26,7 +26,7 @@ import net.minecraft.world.level.material.Fluid;
 import java.util.ArrayList;
 
 /**
- * 0.1.10.36: the datapack settings of the Scanner's pricing (reloaded with the recipes).
+ * 0.1.10.36: what data packs set for the UU prices ({@code UuPricing}), read again with the recipes.
  *
  * <pre>{@code
  * data/<ns>/uu/scanner/excluded_namespaces.json   merged over all packs: { "namespaces": ["botania", "ars_*", ...] }
@@ -34,12 +34,12 @@ import java.util.ArrayList;
  * data/mio_icif/uu/scanner/estimate_policy.json  the top pack wins: { "item_base": 0.1, "rarity": [1, 3, 10, 30],
  *     "stack": {"64": 1, "16": 2, "1": 5}, "block_tiers": [none, stone, iron, diamond, netherite], "ore_factor": 3,
  *     "hardness_min": 0.5, "hardness_max": 3 }   (buckets of UU-matter; other mods' items only, see the config)
- * data/mio_icif/uu/scanner/base_materials.json   merged, the top pack wins: { "materials": { "mio_icif:block_ore_titanium": 3.3 } } (mB;
- *     a minimum: an item whose recipes cost more takes their cost)
+ * data/mio_icif/uu/scanner/base_materials.json   merged, the top pack wins: { "materials": { "mio_icif:block_ore_titanium": 3.3 } } (mB,
+ *     the price of a raw material; replication lists win over it)
  * data/mio_icif/uu/scanner/machine_costs.json    { "mb_per_million_eu": 6, "fluids": { "minecraft:water": 0.1 } } (mB, for 1000 mB of the fluid)
  * }</pre>
  * Creative-only items (spawn eggs, command and structure blocks, the debug stick, barrier, light, items tagged
- * {@code c:hidden_from_recipe_viewers}) and unbreakable blocks are never priced.
+ * {@code c:hidden_from_recipe_viewers}), unbreakable blocks and the excluded namespaces only have a price that is written down.
  */
 public record ScannerPolicy(Set<String> namespaces, List<String> prefixes, double itemBase, double[] rarity, double stack64,
                             double stack16, double stack1, double[] blockTiers, double oreFactor, double hardnessMin, double hardnessMax,
@@ -56,7 +56,7 @@ public record ScannerPolicy(Set<String> namespaces, List<String> prefixes, doubl
             new double[]{0.0002, 0.0011, 0.006, 0.03, 0.3}, 3, 0.5, 3, Map.of(), Map.of(), 6e-9);
     }
 
-    /** True when the Scanner never prices {@code item}. */
+    /** True when neither a recipe nor an estimate gives {@code item} a price. */
     public boolean excluded(Item item) {
         var id = BuiltInRegistries.ITEM.getKey(item);
         if (namespaces.contains(id.getNamespace())) return true;
@@ -67,7 +67,7 @@ public record ScannerPolicy(Set<String> namespaces, List<String> prefixes, doubl
         return item instanceof BlockItem block && block.getBlock().defaultDestroyTime() < 0;
     }
 
-    static ScannerPolicy load(ResourceManager resources) {
+    public static ScannerPolicy load(ResourceManager resources) {
         Set<String> namespaces = new HashSet<>();
         List<String> prefixes = new ArrayList<>();
         for (var resource : resources.getResourceStack(EXCLUDED)) {

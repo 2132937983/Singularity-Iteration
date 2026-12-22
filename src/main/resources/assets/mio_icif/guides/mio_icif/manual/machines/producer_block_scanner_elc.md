@@ -46,23 +46,23 @@ The game measured these values from the block entity of this version.
 - The scan cost is separate. It is below the window.
 - The list shows what the price is made of: the ingredients, the power of the machine and a fixed cost. Click an ingredient to see its own price. Use the arrow at the top left to go back, and the mouse wheel to scroll.
 - When a recipe makes more than one item, the list shows the cost of all of them. The last line shows the cost of each one.
-- When a minimum price applies, the window shows both the recipe cost and the minimum.
-- When a saved price differs from the recipes of today, the window shows both. The Replicator uses the saved price.
 - Without a price, the window shows the reason and the ingredients that have no price.
 - A scan starts only if there is a blank crystal, or a Pattern Storage with room next to the machine. Without them you can look at the price. This uses no EU and keeps the item.
-- An item that the price table forbids is not scanned, and uses no EU.
+- The machine does not scan an item that cannot be copied, and uses no EU.
 
 ## Which items have a price
 
-- The scanner works out a price from known prices and the recipes it can read. Without a recipe it uses a set material price, or the known price of the same material.
-- Without any of these, an item cannot be copied. The GUI shows "No price source". The scanner cannot read smithing table recipes, so netherite equipment cannot be copied.
+- A raw material (an ore, an ingot, a log, a plant or a drop) has a set price. All other items cost what their cheapest recipe costs.
+- Without a recipe, an item costs the lowest price of the same material.
+- Without any of these, an item cannot be copied, and the GUI shows the reason. The scanner cannot read smithing table recipes, so netherite equipment cannot be copied.
 - The power of a machine recipe counts too: each 1,000,000 EU adds 6 mB. When a recipe has more than one product, each product costs all of the ingredients, divided by its own count.
 - Fluids that a recipe uses also count. If a fluid has no price, that recipe cannot give a price.
-- A set material price is a minimum. If the recipe costs more, the scanner uses the recipe cost.
-- Industrial Coins, creative items and all filled fluid containers of any mod cannot be scanned. The GUI shows "Cannot be copied". This rule does not apply to empty containers. The other rules decide if they can be copied.
+- A set price does not change, also when a recipe costs more or less.
+- A battery or an electric tool is copied without energy.
+- Industrial Coins, creative items, dragon eggs and all filled fluid containers of any mod cannot be copied. Empty containers can be copied.
 - Items of other mods without a price source cannot be copied by default. The config option `ScannerPricing.estimateOtherMods` lets the scanner estimate them, but the estimate is often too low.
-- A data pack can set the price of an item in `uu_replication`. It can set minimum material prices in `data/mio_icif/uu/scanner/base_materials.json`, and the cost of power and the prices of fluids in `data/mio_icif/uu/scanner/machine_costs.json` (in mB, for the scanner only).
-- Scanned prices in old worlds are worked out again. Prices without a source are deleted. Crystals stay, but the item must have a price before it can be copied again.
+- A data pack can set the price of an item in `uu_replication`, or forbid copies of it. It can set the prices of raw materials in `data/mio_icif/uu/scanner/base_materials.json`, and the cost of power and the prices of fluids in `data/mio_icif/uu/scanner/machine_costs.json` (in mB).
+- The game calculates all prices when a world starts and after `/reload`. Patterns in crystals and in a Pattern Storage use the new price.
 
 ## Notes
 

@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
-import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_scanner_elc;
 import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
 import com.miophas.singularity_iteration.common.network.ScannerDetailPacket;
@@ -8,7 +7,7 @@ import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetails;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
-import com.miophas.singularity_iteration.core.runtime.uu.IndependentUuValueIndex;
+import com.miophas.singularity_iteration.core.runtime.uu.UuKey;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,16 +65,15 @@ public class ScannerElcMenu extends ElectricMenu<mio_icif_scanner_elc> {
 
     // ---- 0.1.11.260: what the price is made of. The server keeps the opened levels and sends the one that is shown.
 
-    /** What a level depends on: the item, its price, the recipes and the config. */
-    private record Shown(ItemStack item, long generation, double price, Object recipes, boolean estimates) {
+    /** What a level depends on: the item and the prices. */
+    private record Shown(ItemStack item, long generation) {
         boolean same(Shown other) {
-            return other != null && ItemStack.matches(item, other.item) && generation == other.generation && Double.compare(price, other.price) == 0
-                && recipes == other.recipes && estimates == other.estimates;
+            return other != null && ItemStack.matches(item, other.item) && generation == other.generation;
         }
     }
 
-    private final List<IndependentUuValueIndex.Key> path = new ArrayList<>();
-    private List<IndependentUuValueIndex.Key> rows = List.of();
+    private final List<UuKey> path = new ArrayList<>();
+    private List<UuKey> rows = List.of();
     private @Nullable Shown shown;
     private @Nullable ScannerDetail detail;
     private int serial, depth;
@@ -103,11 +101,8 @@ public class ScannerElcMenu extends ElectricMenu<mio_icif_scanner_elc> {
     public void broadcastChanges() {
         super.broadcastChanges();
         if (blockEntity == null || !(viewer.level() instanceof ServerLevel level)) return;
-        var server = level.getServer();
         ItemStack item = blockEntity.viewedItem();
-        var quote = UuQuoteBook.quote(server, item);
-        Shown now = new Shown(item, UuQuoteBook.generation(server), quote == null ? 0 : quote.buckets(), server.getRecipeManager(),
-            Singularity_Iteration_Config.SCANNER_ESTIMATE_OTHER_MODS.get());
+        Shown now = new Shown(item, UuQuoteBook.generation(level.getServer()));
         if (now.same(shown)) return;
         shown = now;
         path.clear();

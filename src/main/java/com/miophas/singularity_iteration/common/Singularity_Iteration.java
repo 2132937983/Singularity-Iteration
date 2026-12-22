@@ -81,7 +81,7 @@ import com.miophas.singularity_iteration.common.item.tools.OreScannerItem;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_steel_shield;
 import com.miophas.singularity_iteration.common.logistics.LogisticsRegistry;
 import com.miophas.singularity_iteration.common.processing.PipeRecoveryCommand;
-import com.miophas.singularity_iteration.common.processing.UuPricingLifecycle;
+import com.miophas.singularity_iteration.common.processing.UuPricing;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
 import com.miophas.singularity_iteration.core.runtime.crop.CropGrowthMath;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
@@ -251,7 +251,7 @@ public class Singularity_Iteration {
         // Removing this call is blocked until their side/packet/ABI adapters exist.
         GridEventHandler.init();
         IndependentSiEnergy.install();
-        UuPricingLifecycle.install();
+        UuPricing.install();
         OwnedChunkTickets.install(modEventBus);
         ChunkLoaderPolicy.install();   // 0.1.10.11
 
@@ -292,8 +292,10 @@ public class Singularity_Iteration {
                 ||event instanceof ModConfigEvent.Unloading)return;
         syncVoltageOverloadConfig();
         // 0.1.11.279: the cable tooltip of each client names the server's line loss model
-        if (event instanceof ModConfigEvent.Reloading)
+        if (event instanceof ModConfigEvent.Reloading) {
             GridRulesPacket.broadcast();
+            UuPricing.configChanged();
+        }
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -365,7 +367,7 @@ public class Singularity_Iteration {
     public void onServerStarting(ServerStartingEvent event) {
         LOGGER.info("Server starting for Singularity Iteration");
 
-        // Authoritative UU initialization belongs to UuPricingLifecycle after recipes are ready.
+        // Authoritative UU initialization belongs to UuPricing after recipes are ready.
         // The quarantined predecessor graph is no longer initialized as an alternate authority.
     }
 

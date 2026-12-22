@@ -3,7 +3,7 @@ package sitest.content;
 
 import com.google.gson.JsonParser;
 import com.miophas.singularity_iteration.common.client.integration.MachinePages;
-import com.miophas.singularity_iteration.common.processing.UuMachineRecipes;
+import com.miophas.singularity_iteration.common.processing.UuRecipes;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipeKind;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
@@ -124,7 +124,7 @@ public final class ItemRecipeGameTests {
     @GameTest(template = "empty")
     public static void uuPriceCountsTheItemsOfAMaceratorRecipe(GameTestHelper h) {
         var holder = new RecipeHolder<Recipe<?>>(ResourceLocation.fromNamespaceAndPath(ContentTestMod.ID, "chaff"), read(h, ItemRecipes.POWDER, ", \"count\": 8"));
-        var rules = UuMachineRecipes.read(List.of(holder), h.getLevel().registryAccess(), Set.of(), 1e-6).rules().stream()
+        var rules = UuRecipes.read(List.of(holder), h.getLevel().registryAccess(), 1e-6).rules().stream()
             .filter(r -> r.id().contains("chaff")).toList();
         h.assertTrue(rules.size() == 1 && rules.getFirst().slots().size() == 8, "rules " + rules);
         h.succeed();

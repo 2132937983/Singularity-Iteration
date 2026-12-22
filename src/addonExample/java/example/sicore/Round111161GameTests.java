@@ -130,7 +130,7 @@ public final class Round111161GameTests {
         // the replicator makes an item as registered (full, for these): none of them may have a UU price
         var server = h.getLevel().getServer();
         if (UuQuoteBook.quote(server, new ItemStack(Items.IRON_INGOT)) == null)
-            Round33GameTests.call(Round33GameTests.common("processing.UuPricingLifecycle"), "rebuild", server);
+            Round33GameTests.call(Round33GameTests.common("processing.UuPricing"), "rebuild", server);
         h.assertTrue(UuQuoteBook.quote(server, new ItemStack(Items.IRON_INGOT)) != null, "no UU prices loaded to check against");
         List<String> priced = new ArrayList<>();
         for (Item item : full) if (UuQuoteBook.quote(server, new ItemStack(item)) != null) priced.add(id(item));

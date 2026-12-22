@@ -162,28 +162,32 @@ public final class Round111261GameTests {
         });
     }
 
-    /** The MFSU is one of the items the price table forbids. */
+    /** The dragon egg is what the replication list of the mod forbids. */
     @GameTest(template = "empty", batch = "round111261_scanner", timeoutTicks = 100)
-    public static void theScannerTakesNoEuForAForbiddenItem(GameTestHelper h) throws ReflectiveOperationException {
+    public static void theScannerTakesNoEuForAForbiddenItem(GameTestHelper h) {
         BlockEntity scanner = place(h, new BlockPos(1, 1, 1), "producer/block_scanner_elc");
-        ItemStack mfsu = si("wiring/block_mfsu");
+        ItemStack egg = new ItemStack(Items.DRAGON_EGG);
         slots(scanner).insertItem(2, si("resource/item_crystal_memory"), false);
-        h.assertTrue(slots(scanner).insertItem(0, mfsu.copy(), false).isEmpty(), "the scanner did not take the MFSU");
+        h.assertTrue(slots(scanner).insertItem(0, egg.copy(), false).isEmpty(), "the scanner did not take the egg");
         store(scanner, 400_000);
         h.runAfterDelay(20, () -> {
             h.assertTrue(stored(scanner) == 400_000 && call(scanner, "getScanState").toString().equals("FAILED") && (int) call(scanner, "getPercentageDone") == 0,
                 (400_000 - stored(scanner)) + " EU used, " + call(scanner, "getScanState"));
-            // a scan that an old save began
-            try {
-                var session = common("blockentity.producer.mio_icif_scanner_elc").getDeclaredField("session");
-                session.setAccessible(true);
-                h.assertTrue((Boolean) call(session.get(scanner), "beginDenied", mfsu), "no old scan");
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
-            }
+            // a scan of an old save, which went on to the end and then failed
+            var registries = h.getLevel().registryAccess();
+            var tag = scanner.saveWithoutMetadata(registries);
+            var session = tag.getCompound("scex_scanner_v1").getCompound("session");
+            session.putString("completion_kind", "KNOWN_DENIED");
+            session.putString("item_key", "minecraft:dragon_egg");
+            session.put("item", egg.save(registries));
+            session.putBoolean("item_backed", true);
+            session.putInt("progress", 5);
+            session.putInt("state", 1);
+            session.remove("uu_buckets");
+            scanner.loadWithComponents(tag, registries);
         });
         h.runAfterDelay(30, () -> {
-            h.assertTrue(stored(scanner) == 400_000 && slots(scanner).getStackInSlot(0).is(mfsu.getItem()) && !(Boolean) call(scanner, "hasStoredScanData"),
+            h.assertTrue(stored(scanner) == 400_000 && slots(scanner).getStackInSlot(0).is(egg.getItem()) && !(Boolean) call(scanner, "hasStoredScanData"),
                 "the old scan goes on: " + (400_000 - stored(scanner)) + " EU");
             slots(scanner).extractItem(0, 1, false);
             slots(scanner).insertItem(0, new ItemStack(Items.DIAMOND), false);

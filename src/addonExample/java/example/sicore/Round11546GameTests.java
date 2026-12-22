@@ -105,14 +105,14 @@ public final class Round11546GameTests {
         Round33GameTests.call(w, "engageMelee", zombie, owner);   // the wind-up starts
         h.assertTrue(intField(w, "hitPause") == 0 && ((Enum<?>) Round33GameTests.call(w, "action")).name().equals("MELEE_3"),
             "the finisher does not wind up: pause " + intField(w, "hitPause") + ", action " + Round33GameTests.call(w, "action"));
-        for (int i = 0; i < 5; i++) Round33GameTests.call(w, "engageMelee", zombie, owner);   // it lands on the fifth tick
-        h.assertTrue(intField(w, "hitPause") == 3 && (Integer) Round33GameTests.call(w, "boostCount") == boosts,
+        for (int i = 0; i < 7; i++) Round33GameTests.call(w, "engageMelee", zombie, owner);   // it lands on the seventh tick (0.1.11.428)
+        h.assertTrue(intField(w, "hitPause") == 2 && (Integer) Round33GameTests.call(w, "boostCount") == boosts,
             "after the hit: pause " + intField(w, "hitPause") + ", boosts " + Round33GameTests.call(w, "boostCount"));
-        // 0.1.11.302: the hit-stop of the finisher (3 ticks) comes first, then the pause
-        h.assertTrue(intField(w, "freeze") == 3, "hit-stop " + intField(w, "freeze"));
-        for (int i = 0; i < 3; i++) Round33GameTests.call(w, "engageMelee", zombie, owner);
-        h.assertTrue(intField(w, "freeze") == 0 && intField(w, "hitPause") == 3, "after the hit-stop: pause " + intField(w, "hitPause"));
-        for (int i = 0; i < 3; i++) Round33GameTests.call(w, "engageMelee", zombie, owner);
+        // 0.1.11.302: the hit-stop of the finisher (4 ticks) comes first, then the pause
+        h.assertTrue(intField(w, "freeze") == 4, "hit-stop " + intField(w, "freeze"));
+        for (int i = 0; i < 4; i++) Round33GameTests.call(w, "engageMelee", zombie, owner);
+        h.assertTrue(intField(w, "freeze") == 0 && intField(w, "hitPause") == 2, "after the hit-stop: pause " + intField(w, "hitPause"));
+        for (int i = 0; i < 2; i++) Round33GameTests.call(w, "engageMelee", zombie, owner);
         h.assertTrue(intField(w, "hitPause") == 0 && (Integer) Round33GameTests.call(w, "boostCount") == boosts + 1,
             "after the pause: " + intField(w, "hitPause") + ", boosts " + Round33GameTests.call(w, "boostCount"));
         zombie.discard();

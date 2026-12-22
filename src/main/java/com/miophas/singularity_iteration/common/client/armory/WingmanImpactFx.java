@@ -29,6 +29,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import org.joml.Quaternionf;
 import com.miophas.singularity_iteration.common.armory.WingmanTension;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.Arrays;
@@ -42,8 +43,9 @@ import net.minecraft.core.particles.DustParticleOptions;
  *       shakes its target along the blow.</li>
  *   <li><b>Flashes.</b> A cut flashes in the colour of the weapon; a heavy blow flashes wider; the dive slam throws a ring along
  *       the ground; a shot that hits sparks; a kill bursts on the body with a ring round it.</li>
- *   <li><b>Wind-up.</b> Before a cut the blade gathers light where its arc will start (a heavy blow longer, with a ring
- *       closing on it); while a Wingman climbs for a dive slam and falls, a warning ring lies round its target.</li>
+ *   <li><b>Strikes.</b> 0.1.11.428: what a cut, a heavy blow and a slam leave is {@link WingmanStrikeFx}'s; the flashes here are for
+ *       the rest.</li>
+ *   <li><b>Wind-up.</b> While a Wingman climbs for a dive slam and falls, a warning ring lies round its target.</li>
  *   <li><b>Tones (the owner only).</b> A shot of one's own Wingman that hits ticks; a kill rings; its squad card flashes.</li>
  * </ul>
  * Client option {@code suit_visuals.wingman_fx}; flashes follow the reduced-flashes option.
@@ -133,21 +135,21 @@ public final class WingmanImpactFx {
         if (mine(p.wingman())) heat(p.kind());   // 0.1.11.318 (T6)
         // 0.1.11.317 (T2): only your own Wingman's slam, or one that lands within SHAKE_NEAR blocks of you, shakes the view
         boolean near = mc.player != null && mc.player.position().distanceToSqr(p.at()) < SHAKE_NEAR * SHAKE_NEAR;
-        if (p.kind() == WingmanImpact.SLAM && (near || mine(p.wingman()))) BladeShake.add(p.at(), 1.3F, 8);
         if (p.kind() == WingmanImpact.FINISH && (near || mine(p.wingman()))) BladeShake.add(p.at(), 2.2F, 12);   // 0.1.11.311 (P8): the squad finisher   // 0.1.11.304 (B4): the slam lands near you
-        if (w != null && p.stop() > 0) w.anim.hitStop(p.stop());
+        if (w != null && p.stop() > 0) w.anim.hitStop(p.stop(), mc.getTimer().getGameTimeDeltaPartialTick(false));
         Entity victim = p.victim() >= 0 ? mc.level.getEntity(p.victim()) : null;
         if (p.kind() == WingmanImpact.STAGGER) {
             if (victim != null) STAGGERS.put(victim.getId(), new float[]{ticks, p.stop() & 0xFF});
             return;
         }
-        float amp = amplitude(p.kind());
+        boolean shown = w != null && WingmanStrikeFx.hit(w, victim, p.kind(), p.stop(), p.at());   // 0.1.11.428: a strike's own traces
+        float amp = shown ? 0 : amplitude(p.kind());
         if (victim != null && amp > 0) {
             Vec3 d = w == null ? Vec3.ZERO : victim.position().subtract(w.position()).multiply(1, 0, 1);
             d = d.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : d.normalize();
             SHAKES.put(victim.getId(), new Shake(ticks, Math.max(2, p.stop()) + 2, d, amp));
         }
-        if (FcsClientConfig.wingmanFx()) {
+        if (!shown && FcsClientConfig.wingmanFx()) {
             float[] rgb = switch (p.kind()) {
                 case WingmanImpact.SHOT -> new float[]{1.0F, 0.85F, 0.5F};
                 case WingmanImpact.KILL -> w != null ? WingmanFx.modeColour(w.mode()) : PhaseRules.CYAN;
@@ -215,6 +217,7 @@ public final class WingmanImpactFx {
             return;
         }
         ticks++;
+        WingmanStrikeFx.tick();
         WingmanHeat.tick(mc);   // 0.1.11.318 (T6)
         GATHERS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1] + 2);
         GLINTS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1] + 10);
@@ -240,10 +243,14 @@ public final class WingmanImpactFx {
     static void onRenderPre(RenderLivingEvent.Pre<?, ?> event) {
         Vec3 o = shake(event.getEntity().getId(), event.getPartialTick());
         if (o != null) event.getPoseStack().translate(o.x, o.y, o.z);
+        Quaternionf back = WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
+        if (back != null) event.getPoseStack().mulPose(back);
     }
 
     @SubscribeEvent
     static void onRenderPost(RenderLivingEvent.Post<?, ?> event) {
+        Quaternionf back = WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
+        if (back != null) event.getPoseStack().mulPose(back.conjugate());
         Vec3 o = shake(event.getEntity().getId(), event.getPartialTick());
         if (o != null) event.getPoseStack().translate(-o.x, -o.y, -o.z);
     }
@@ -276,6 +283,7 @@ public final class WingmanImpactFx {
             if (glint != null) glint(vc, w, now - glint[0], glint[1], partial, cam, flash);
         }
         SiFxBuffers.endGlow(buffers);
+        WingmanStrikeFx.render(event);
     }
 
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -411,7 +419,7 @@ public final class WingmanImpactFx {
         PhaseFx.blob(vc, to.add(from.subtract(to).normalize().scale(target.getBbWidth() * 0.5 + 0.1)), 0.06F + 0.1F * p, rgb, a + 0.2F * last);
     }
 
-    /** The cues before a blow: the blade gathering light, the warning ring of a dive slam, the aim of a shot. */
+    /** The cues before a blow: the warning ring of a dive slam, the aim of a shot (a blade gathers its light in {@link WingmanStrikeFx}). */
     private static void cues(VertexConsumer vc, WingmanEntity w, float partial, Vec3 cam, float scale) {
         aimLaser(vc, w, partial, cam, scale);
         WingmanStrikes.Action a = w.action();
@@ -427,22 +435,6 @@ public final class WingmanImpactFx {
             PhaseFx.ring(vc, feet, UP, 3.0F, 0.05F, rgb, 0.8F * pulse * scale);
             PhaseFx.ring(vc, feet, UP, 3.0F * (1 - closing), 0.04F, rgb, 0.6F * scale);
             PhaseFx.ring(vc, feet, UP, 0.5F, 0.05F, PhaseRules.WHITE, 0.6F * pulse * scale);
-            return;
         }
-        float charge = WingmanStrikes.charge(a, since);
-        if (Float.isNaN(charge)) return;
-        boolean heavy = a == WingmanStrikes.Action.HEAVY;
-        double yaw = Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot));
-        Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-        Vec3 centre = w.getPosition(partial).add(0, 1.15, 0);
-        int arc = WingmanStrikes.arc(a);
-        Vec3 start = arc == 2 ? centre.add(0, 1.0, 0).add(fwd.scale(0.25))   // the cleave starts overhead
-            : centre.add(right.scale(arc == 1 ? -1.5 : 1.5)).add(fwd.scale(0.2));
-        start = start.subtract(cam);
-        float[] pal = WingmanFx.slashPalette(w);
-        float[] rgb = {pal[0], pal[1], pal[2]};
-        float r = heavy ? 0.12F + 0.3F * charge : 0.08F + 0.18F * charge;
-        PhaseFx.blob(vc, start, r, rgb, (0.4F + 0.6F * charge) * scale);
-        if (heavy) PhaseFx.ring(vc, start, start, 0.9F * (1 - charge) + 0.15F, 0.035F, rgb, 0.8F * charge * scale);
     }
 }

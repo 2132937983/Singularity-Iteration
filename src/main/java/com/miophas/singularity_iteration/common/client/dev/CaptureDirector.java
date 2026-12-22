@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.dev;
 
+import com.miophas.singularity_iteration.common.armory.WingmanStrikes;
+import com.miophas.singularity_iteration.common.armory.WingmanImpact;
 import com.miophas.singularity_iteration.common.client.suit.flight.LocalFlight;
 import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -328,6 +330,32 @@ public final class CaptureDirector {
             });
         }));
     }
+
+    private static Runnable film;
+
+    /** Four pictures a tick (of a slowed game: what lies between the ticks shows), {@code each} on the server before it. */
+    static void film(String name, int frames, Consumer<ServerPlayer> each) {
+        int[] f = {0};
+        float[] last = {-1};
+        client(0, () -> film = () -> {
+            Minecraft mc = Minecraft.getInstance();
+            float now = mc.player.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(false);
+            if (now - last[0] < 0.24F) return;
+            last[0] = now;
+            new File(OUT, "screenshots/" + name + ".png").getParentFile().mkdirs();
+            Screenshot.grab(new File(OUT), String.format("%s_%03d.png", name, f[0]), mc.getMainRenderTarget(), c -> { });
+            var server = mc.getSingleplayerServer();
+            if (server != null && mc.player != null) {
+                var uuid = mc.player.getUUID();
+                server.execute(() -> { var sp = server.getPlayerList().getPlayer(uuid); if (sp != null) each.accept(sp); });
+            }
+            if (++f[0] >= frames) film = null;
+        });
+        until(4000, () -> film == null);
+    }
+
+    @SubscribeEvent
+    static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) { if (film != null) film.run(); }
 
     static void shot(int delay, String name) {
         client(delay, () -> {
@@ -4212,6 +4240,111 @@ public final class CaptureDirector {
         if (OUT != null && "wingman_impact".equals(System.getProperty("si.capture.scene"))) {
             new File(OUT).mkdirs();
             sceneWingmanImpact();
+        }
+    }
+
+    private static long stagedAt;
+    private static boolean stagedHit;
+
+    /** Holds the Wingman before the mob of the scene and lets it do {@code act}, begun at {@link #stagedAt}, the blow on its tick. */
+    private static void stageStrike(ServerPlayer sp, WingmanStrikes.Action act, boolean begin) {
+        var level = sp.serverLevel();
+        var box = sp.getBoundingBox().inflate(80);
+        if (begin) { stagedAt = level.getGameTime(); stagedHit = false; }
+        long t = level.getGameTime() - stagedAt;
+        boolean slam = act == WingmanStrikes.Action.SLAM_IMPACT, land = act != WingmanStrikes.Action.NONE && !stagedHit && t >= (slam ? 5 : act.impact);
+        for (var w : level.getEntitiesOfClass(WingmanEntity.class, box))
+            for (var z : level.getEntitiesOfClass(Husk.class, box)) {
+                w.setNoAi(true);
+                w.setDeltaMovement(Vec3.ZERO);
+                w.moveTo(8.5, -60 + (slam ? Math.max(0, 5 - t) : 0), 8.0, 0, 0);
+                w.setYBodyRot(0);
+                w.setYHeadRot(0);
+                if (begin && act != WingmanStrikes.Action.NONE || land && slam)
+                    try {
+                        var m = WingmanEntity.class.getDeclaredMethod("act", WingmanStrikes.Action.class);
+                        m.setAccessible(true);
+                        m.invoke(w, begin && slam ? WingmanStrikes.Action.SLAM_FALL : act);
+                    } catch (ReflectiveOperationException e) { Singularity_Iteration.LOGGER.error("stage", e); }
+                if (land) {
+                    stagedHit = true;
+                    z.invulnerableTime = 0;
+                    z.hurt(w.damageSources().mobAttack(w), 1);
+                    z.setDeltaMovement(Vec3.ZERO);
+                    WingmanImpact.send(w, z, WingmanImpact.kindOf(act), WingmanStrikes.hitStop(act, false, false), WingmanImpact.hitPoint(z, w.position()));
+                }
+            }
+    }
+
+    /**
+     * Scene "wingman_strikes" (-Dsi.capture.scene=wingman_strikes), 0.1.11.428: the strikes of WingmanMoves from the side, a frame
+     * every tick, by day and by night: a sword in iron, an axe in the quantum suit, a mace, each against a mob that does not die.
+     */
+    private static void sceneWingmanStrikes() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        BlockPos armoryAt = new BlockPos(-10, -60, -10);
+        ItemStack[] iron = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS), new ItemStack(Items.IRON_BOOTS)};
+        String[] names = {"sword", "axe", "mace"};
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            level.getServer().setDifficulty(Difficulty.NORMAL, true);
+            sp.setGameMode(GameType.SURVIVAL);
+            look(sp, 0.5, -60, -6.5, 0, 8);
+            sp.getAbilities().flying = false;
+            sp.getAbilities().invulnerable = true;
+            sp.onUpdateAbilities();
+            place(level, armoryAt, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                var inv = armory.getItemHandler();
+                ItemStack[] quantum = {item("armor/item_armor_quantum_helmet"), item("armor/item_armor_quantum_chestplate"), item("armor/item_armor_quantum_leggings"),
+                    item("armor/item_armor_quantum_boots")};
+                Item[] weapons = {Items.IRON_SWORD, Items.IRON_AXE, Items.MACE};
+                for (int s = 0; s < 3; s++)
+                    for (int c = 0; c < 5; c++)
+                        inv.insertItem(mio_icif_armory.slotOf(s, ArmoryPiece.COLUMNS[c]), c == 4 ? new ItemStack(weapons[s]) : (s == 1 ? quantum : iron)[c].copy(), false);
+            }
+            lightTrailCamera(sp, 0.5, -59.0, 4.5, 8.5, -59.0, 4.5);
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
+        client(3, CaptureDirector::attachCaptureCamera);
+        for (int s = 0; s < 3; s++) {
+            int set = s;
+            server(5, sp -> {
+                for (var e : sp.serverLevel().getEntitiesOfClass(Husk.class, sp.getBoundingBox().inflate(60))) e.discard();
+                WingmanService.recall(sp, -1);
+                sp.serverLevel().setDayTime(set == 1 ? 18000 : 6000);
+                if (sp.serverLevel().getBlockEntity(armoryAt) instanceof mio_icif_armory armory) WingmanService.deploy(sp, armory, set, WingmanMode.AUTO);
+            });
+            server(40, sp -> {
+                var z = mob(sp.serverLevel(), EntityType.HUSK, 8.5, -60, 9.5, true, sp);
+                tough(z);
+                lightTrailCamera(sp, 5.0, -59.6, 7.2, 8.5, -59.0, 8.8);
+            });
+            client(2, CaptureDirector::attachCaptureCamera);
+            // each strike by itself, the two standing still
+            for (var act : set == 0 ? new WingmanStrikes.Action[]{WingmanStrikes.Action.MELEE_1, WingmanStrikes.Action.MELEE_2, WingmanStrikes.Action.MELEE_3, WingmanStrikes.Action.SLAM_IMPACT}
+                : new WingmanStrikes.Action[]{WingmanStrikes.Action.HEAVY, WingmanStrikes.Action.SLAM_IMPACT}) {
+                server(1, sp -> stageStrike(sp, WingmanStrikes.Action.NONE, true));
+                server(12, sp -> { sp.getServer().tickRateManager().setTickRate(4); stageStrike(sp, act, true); });
+                film(String.format("wingman_strikes/%s_%s", names[set], act.name().toLowerCase(Locale.ROOT)), 90, sp -> stageStrike(sp, act, false));
+                server(0, sp -> sp.getServer().tickRateManager().setTickRate(20));
+                server(4, sp -> { });
+            }
+            server(1, sp -> { for (var w : sp.serverLevel().getEntitiesOfClass(WingmanEntity.class, sp.getBoundingBox().inflate(80))) w.setNoAi(false); });
+            for (int f = 0; f < 30; f++) shot(1, String.format("wingman_strikes/%s_free_%03d", names[set], f));
+        }
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    static {
+        if (OUT != null && "wingman_strikes".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneWingmanStrikes();
         }
     }
 

@@ -216,20 +216,34 @@ public final class WingmanAnimation {
      */
     public float sinceAction(float partialTick) { return self.tickCount - actionAt + partialTick - (frozen(partialTick) - frozenAtAction); }
 
+    /** Client (0.1.11.428): the strike under way ({@link WingmanMoves}), or null. A SlashBlade has its own motion. */
+    @Nullable
+    public WingmanMoves.Move move(float partialTick) {
+        WingmanMoves.Move m = self.action().move;
+        return m != null && sinceAction(partialTick) < m.end && !SlashBladeCombat.isBlade(self.getMainHandItem()) ? m : null;
+    }
+
     // ---- 0.1.11.302 (Wingman combat batch 1): the hit-stop on the clients
 
-    private int stopAt = -1000, stopLen;
-    private float stopBank, frozenAtAction;
+    /** 0.1.11.428: how fast the pose still moves in a hit-stop (a held breath, not a dead frame). */
+    public static final float CREEP = 0.05F;
+
+    private int stopLen;
+    private float stopAt = -1000, stopBank, frozenAtAction;
 
     /** Client: a blow landed, hold the pose for {@code ticks} (a new stop ends the last one where it is). */
-    public void hitStop(int ticks) {
-        stopBank += Mth.clamp(self.tickCount - stopAt, 0, stopLen);
-        stopAt = self.tickCount;
+    public void hitStop(int ticks, float partialTick) {
+        // 0.1.11.428: the pose is on the target when it stops, though the news of the hit came a little before the blade did
+        WingmanMoves.Move m = self.action().move;
+        if (m != null) frozenAtAction += Math.max(0, m.hit - sinceAction(partialTick));
+        float now = self.tickCount + partialTick;
+        stopBank += (1 - CREEP) * Mth.clamp(now - stopAt, 0, stopLen);
+        stopAt = now;
         stopLen = Math.max(0, ticks);
     }
 
     /** Client: ticks the pose has stood still so far (all hit-stops). */
-    public float frozen(float partialTick) { return stopBank + Mth.clamp(self.tickCount + partialTick - stopAt, 0, stopLen); }
+    public float frozen(float partialTick) { return stopBank + (1 - CREEP) * Mth.clamp(self.tickCount + partialTick - stopAt, 0, stopLen); }
 
     /** Client: the animation clock, the ticks lived less the hit-stops. */
     public float animTime(float partialTick) { return self.tickCount + partialTick - frozen(partialTick); }

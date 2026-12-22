@@ -414,10 +414,9 @@ public final class WingmanFx {
     }
 
     /**
-     * 0.1.11.302 (Wingman combat batch 1): how far a slash is across. A strike of the Wingman's own runs on its timeline
-     * ({@link WingmanStrikes#sweep}): the arc starts two ticks before the blow and is half across when it lands (before, it
-     * followed the vanilla swing, which starts on the blow, so the light came after the hit); it holds in a hit-stop. A
-     * SlashBlade still follows the swing; a kick, a shove and the slam draw no arc.
+     * 0.1.11.302 (Wingman combat batch 1): how far a slash is across. A dash stab runs on its timeline
+     * ({@link WingmanStrikes#sweep}): the arc starts two ticks before the blow and is half across when it lands; it holds in a
+     * hit-stop. A SlashBlade follows the swing; the other strikes draw no arc (0.1.11.428: {@link WingmanStrikeFx}).
      */
     static float swingOf(WingmanEntity w, float partial) {
         WingmanStrikes.Action a = w.action();
@@ -429,10 +428,9 @@ public final class WingmanFx {
         return SlashBladeCombat.isBlade(w.getMainHandItem()) ? w.getAttackAnim(partial) : 0;
     }
 
-    /** The arc of the slash now: the strike's own ({@link WingmanStrikes#arc}), or the swing count for a SlashBlade. */
+    /** The arc of the slash now: a dash stab's cut from the left, or the swing count for a SlashBlade. */
     private static int arcOf(WingmanEntity w) {
-        WingmanStrikes.Action a = w.action();
-        return WingmanStrikes.cuts(a) ? WingmanStrikes.arc(a) : WingmanRenderer.Model.comboOf(w);
+        return w.action() == WingmanStrikes.Action.DASH ? 0 : WingmanRenderer.Model.comboOf(w);
     }
 
     /** Weapon-specific {outerR, outerG, outerB, coreR, coreG, coreB} slash palette. */

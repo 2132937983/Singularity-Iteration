@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import com.miophas.singularity_iteration.common.client.armory.BladeHoleFx;
+import com.miophas.singularity_iteration.common.client.armory.WingmanStrikeFx;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -161,18 +162,40 @@ public final class SiRenderTypes extends RenderType {
     });
     private static final Set<RenderType> BLADE_GLOWS = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
+    private static final TransparencyStateShard PREMULTIPLIED = new TransparencyStateShard("mio_icif_premultiplied", () -> {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+    }, () -> {
+        RenderSystem.disableBlend();
+        RenderSystem.defaultBlendFunc();
+    });
+
+    /** 0.1.11.428: the light a Wingman's strike leaves in the air and on the ground (thin lines, veils, glows). */
+    public static final RenderType STRIKE_LIGHT = create("mio_icif_strike_light", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 32768, false, false,
+        CompositeState.builder()
+            .setShaderState(new ShaderStateShard(WingmanStrikeFx::lightShader))
+            .setTransparencyState(PREMULTIPLIED)
+            .setCullState(NO_CULL)
+            .setWriteMaskState(COLOR_WRITE)
+            .createCompositeState(false));
+
+    /** 0.1.11.428: the faces of a body by their texture, lit by a strike near it and marked where one hit; drawn over the body. */
+    public static final Function<ResourceLocation, RenderType> STRIKE_SURFACE = Util.memoize(texture -> create("mio_icif_strike_surface",
+        DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096, false, false,
+        CompositeState.builder()
+            .setShaderState(new ShaderStateShard(WingmanStrikeFx::surfaceShader))
+            .setTextureState(new TextureStateShard(texture, false, false))
+            .setTransparencyState(PREMULTIPLIED)
+            .setLayeringState(POLYGON_OFFSET_LAYERING)
+            .setCullState(NO_CULL)
+            .setWriteMaskState(COLOR_WRITE)
+            .createCompositeState(false)));
+
     /** 0.1.11.247: the small black hole of the singularity blade; its shader gives colours already multiplied by their alpha. */
     public static final RenderType BLADE_HOLE = create("mio_icif_blade_hole", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, false,
         CompositeState.builder()
             .setShaderState(new ShaderStateShard(BladeHoleFx::shader))
-            .setTransparencyState(new TransparencyStateShard("mio_icif_premultiplied", () -> {
-                RenderSystem.enableBlend();
-                RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE,
-                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-            }, () -> {
-                RenderSystem.disableBlend();
-                RenderSystem.defaultBlendFunc();
-            }))
+            .setTransparencyState(PREMULTIPLIED)
             .setCullState(NO_CULL)
             .setWriteMaskState(COLOR_WRITE)
             .createCompositeState(false));

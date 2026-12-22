@@ -678,6 +678,20 @@ public class WingmanEntity extends Mob {
         return InteractionResult.PASS;
     }
 
+    /** 0.1.11.428: the landing of a slam is drawn on the ground at once, with its blow. */
+    @Override
+    public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_ACTION.equals(key) && level().isClientSide && tickCount > 0 && action() == WingmanStrikes.Action.SLAM_IMPACT)
+            moveTo(lerpTargetX(), lerpTargetY(), lerpTargetZ(), getYRot(), getXRot());
+    }
+
+    /** 0.1.11.428: a slam is drawn where it is: three ticks behind, its blow landed while it still hung in the air. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        super.lerpTo(x, y, z, yRot, xRot, action() == WingmanStrikes.Action.SLAM_FALL || action() == WingmanStrikes.Action.SLAM_IMPACT ? 1 : steps);
+    }
+
     @Override
     public void tick() {
         super.tick();

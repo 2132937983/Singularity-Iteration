@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.WingmanMoves;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.armory.WingmanPoise;
 
@@ -8,6 +9,7 @@ import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanPose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,6 +18,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -28,6 +31,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.ShieldItem;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 /**
  * Wingman renderer (0.1.8.0). The Wingman is an empty suit: the body is not drawn, only the
@@ -86,6 +91,13 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         if (drop != 0) pose.translate(0, drop * scale, 0);
         float slide = entity.anim.jolt(partialTick)[1];
         if (slide != 0) pose.translate(-slide * scale, 0, 0);   // the model's x points to its left
+        // 0.1.11.428: a strike draws the body out or presses it together, and has the lean of the flight mostly to itself
+        WingmanMoves.Move move = entity.anim.move(partialTick);
+        if (move != null) {
+            float high = move.height(entity.anim.sinceAction(partialTick)), wide = Mth.invSqrt(high);
+            if (high != 1) pose.scale(wide, high, wide);
+        }
+        float strike = WingmanMotion.weight(entity, partialTick);
         // 0.1.11.61 (Q0, decision two A): on the ground a blade combo moves the whole body as it moves a player
         if (entity.onGround() && SlashBladeResharpedBridge.isBlade(entity.getMainHandItem())) {
             float[] b = SlashBladeMotion.bodyTransform(SlashBladeMotion.update(entity), partialTick);
@@ -99,20 +111,39 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         }
         if (entity.ground() && entity.onGround()) {   // 0.1.11.226 (G3): on foot no flight tilt
             // 0.1.11.324 (escort C2): the weight of a start and a stop: over the feet into a start, back out of a stop
-            float lean = WingmanPoise.footPitch(entity.anim.footAccel());
+            float lean = WingmanPoise.footPitch(entity.anim.footAccel()) * (1 - strike);
             if (Math.abs(lean) > 0.05F) pose.mulPose(Axis.XP.rotationDegrees(-lean));
             return;
         }
         float[] lean = entity.anim.lean(partialTick);
         // 0.1.11.58 (P6): a badly damaged suit flies unsteadily
         float[] shake = entity.anim.damageShake(partialTick);
-        lean = new float[]{lean[0] + shake[0], lean[1] + shake[1]};
+        lean = new float[]{(lean[0] + shake[0]) * (1 - 0.7F * strike), (lean[1] + shake[1]) * (1 - 0.7F * strike)};
         if (Math.abs(lean[0]) + Math.abs(lean[1]) <= 0.01F) return;
         // pivot at the waist; negative x rotation tips the head forward, negative z rotation tips it to the right
         pose.translate(0, 0.9F * scale, 0);
         pose.mulPose(Axis.XP.rotationDegrees(-lean[0]));
         pose.mulPose(Axis.ZP.rotationDegrees(-lean[1]));
         pose.translate(0, -0.9F * scale, 0);
+    }
+
+    /**
+     * 0.1.11.428: the matrix from the model of {@code w} (blocks, y down) to the world as seen from {@code cam}, as {@link #render}
+     * makes it, for light drawn on the weapon after the Wingman itself; null when something else draws it.
+     */
+    @Nullable
+    static Matrix4f frame(WingmanEntity w, float partialTick, Vec3 cam) {
+        if (!((Object) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(w) instanceof WingmanRenderer r)) return null;
+        PoseStack pose = new PoseStack();
+        Vec3 at = w.getPosition(partialTick).add(r.getRenderOffset(w, partialTick)).subtract(cam);
+        pose.translate(at.x, at.y, at.z);
+        float scale = w.getScale();
+        pose.scale(scale, scale, scale);
+        r.setupRotations(w, pose, r.getBob(w, partialTick), Mth.rotLerp(partialTick, w.yBodyRotO, w.yBodyRot), partialTick, scale);
+        pose.scale(-1, -1, 1);
+        r.scale(w, pose, partialTick);
+        pose.translate(0, -1.501F, 0);
+        return pose.last().pose();
     }
 
     /** 0 (hover or landed) .. 1 (full speed), smoothed by the entity and interpolated. */
@@ -151,6 +182,8 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             return ((int) c[1]) % 3;
         }
 
+        private boolean weaponLeft;
+
         public Model(ModelPart root) { super(root); }
 
         @Override
@@ -167,7 +200,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             float landed = entity.ground() ? 1 : entity.anim.landBlend(partial);
             float air = 1 - landed;
             float sway = Mth.sin((age + WingmanPose.phase(entity.getId())) * 0.08F) * 0.05F * air;   // 0.1.11.317 (T8)
-            boolean leftHanded = entity.getMainArm() == HumanoidArm.LEFT;
+            boolean leftHanded = weaponLeft = entity.getMainArm() == HumanoidArm.LEFT;
             boolean blade = SlashBladeResharpedBridge.isBlade(entity.getMainHandItem());
             WingmanPose.Hold hold = WingmanPose.holdOf(entity.getMainHandItem(), blade);
             float pitch = headPitch * Mth.DEG_TO_RAD, yaw = netHeadYaw * Mth.DEG_TO_RAD;
@@ -296,7 +329,17 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
             float[] look = entity.anim.glance(partial);
             head.yRot += look[0];
             head.xRot += look[1];
-            hat.copyFrom(head);
+            WingmanMotion.apply(entity, this, partial, age, netHeadYaw, headPitch);   // 0.1.11.428: the strikes
+        }
+
+        /** 0.1.11.428: the turn of the wrist (radians) and the length of the blade in a strike. */
+        float wrist, blade = 1;
+
+        @Override
+        public void translateToHand(HumanoidArm side, PoseStack pose) {
+            ModelPart arm = getArm(side);
+            if (wrist == 0 && blade == 1 && arm.yScale == 1 || side == HumanoidArm.LEFT != weaponLeft) super.translateToHand(side, pose);
+            else WingmanMotion.toHand(arm, weaponLeft, wrist, blade, pose);
         }
 
         /** Per Wingman: the last keyframe pose of the six parts (6 values each), their fade weights, the age of the last frame. */

@@ -70,7 +70,7 @@ public final class WingmanRig {
      * The turns (x, y, z) with {@code R = Rz(z) Ry(y) Rx(x)} (the vanilla part order), for a rotation matrix. Near the
      * gimbal lock (y at +-90 degrees) x takes the whole turn about the remaining axis.
      */
-    static Vector3f eulerZYX(Matrix3f m) {
+    public static Vector3f eulerZYX(Matrix3f m) {
         // R = Rz Ry Rx: m20 = -sin(y), m21 = cos(y) sin(x), m22 = cos(y) cos(x), m10 = sin(z) cos(y), m00 = cos(z) cos(y)
         float sy = -m.m02;   // joml: mCR is column C, row R; row 2 column 0 is m02
         sy = Math.max(-1, Math.min(1, sy));

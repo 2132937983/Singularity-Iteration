@@ -37,36 +37,28 @@ public final class Round111302GameTests {
         }
     }
 
-    /** A cut holds 2 ticks, the finisher 3, a heavy blow 4, the slam 5; a crit and a kill one more each, never past 6. */
+    /** 0.1.11.428: a cut holds 3 ticks, the finisher 4, a heavy blow 5, the slam 6; a crit and a kill one more each, never past 6. */
     @GameTest(template = "empty", batch = "round111302_feel", timeoutTicks = 5)
     public static void hitStopGrowsWithTheBlow(GameTestHelper h) {
-        h.assertTrue(stop("MELEE_1", false, false) == 2, "a cut: " + stop("MELEE_1", false, false));
-        h.assertTrue(stop("MELEE_3", false, false) == 3, "the finisher: " + stop("MELEE_3", false, false));
-        h.assertTrue(stop("HEAVY", false, false) == 4, "a heavy blow: " + stop("HEAVY", false, false));
-        h.assertTrue(stop("SLAM_IMPACT", false, false) == 5, "the slam: " + stop("SLAM_IMPACT", false, false));
-        h.assertTrue(stop("MELEE_1", true, true) == 4, "a critical killing cut: " + stop("MELEE_1", true, true));
+        h.assertTrue(stop("MELEE_1", false, false) == 3, "a cut: " + stop("MELEE_1", false, false));
+        h.assertTrue(stop("MELEE_3", false, false) == 4, "the finisher: " + stop("MELEE_3", false, false));
+        h.assertTrue(stop("HEAVY", false, false) == 5, "a heavy blow: " + stop("HEAVY", false, false));
+        h.assertTrue(stop("SLAM_IMPACT", false, false) == 6, "the slam: " + stop("SLAM_IMPACT", false, false));
+        h.assertTrue(stop("MELEE_1", true, true) == 5, "a critical killing cut: " + stop("MELEE_1", true, true));
         h.assertTrue(stop("SLAM_IMPACT", true, true) == 6, "at most 6: " + stop("SLAM_IMPACT", true, true));
         h.assertTrue(stop("INTERCEPT", false, false) == 0 && stop("FLOURISH", false, false) == 0, "no stop without a blow");
         h.succeed();
     }
 
-    /** The arc is under way when the blow lands (it used to start on the blow); a heavy blow gathers light first; a kick draws none. */
+    /** The arc of a dash stab is under way when its blow lands; no other strike draws one (0.1.11.428: the blade leaves its own light). */
     @GameTest(template = "empty", batch = "round111302_feel", timeoutTicks = 5)
     public static void slashArcMeetsTheBlow(GameTestHelper h) {
-        for (String name : new String[]{"MELEE_1", "MELEE_2", "MELEE_3", "HEAVY", "DASH"}) {
-            float at = (Float) Round33GameTests.call(strikes(), "sweep", action(name), (float) impact(name));
-            h.assertTrue(at > 0.3F && at < 0.6F, name + " is " + at + " across when it lands");
-            float before = (Float) Round33GameTests.call(strikes(), "sweep", action(name), 0F);
-            h.assertTrue(before <= 0F, name + " starts before the wind-up: " + before);
-        }
-        float gather = (Float) Round33GameTests.call(strikes(), "charge", action("HEAVY"), 4F);
-        h.assertTrue(gather > 0.4F && gather < 0.5F, "a heavy blow gathers light over its wind-up: " + gather);
-        h.assertTrue(Float.isNaN((Float) Round33GameTests.call(strikes(), "charge", action("HEAVY"), (float) impact("HEAVY"))),
-            "no gathering once the arc runs");
-        h.assertTrue(Float.isNaN((Float) Round33GameTests.call(strikes(), "sweep", action("KICK"), 5F)), "a kick draws no arc");
-        h.assertTrue(Float.isNaN((Float) Round33GameTests.call(strikes(), "sweep", action("MELEE_1"), 20F)), "the arc is over");
-        h.assertTrue((Integer) Round33GameTests.call(strikes(), "arc", action("MELEE_2")) == 1
-            && (Integer) Round33GameTests.call(strikes(), "arc", action("HEAVY")) == 2, "the arcs of the combo");
+        float at = (Float) Round33GameTests.call(strikes(), "sweep", action("DASH"), (float) impact("DASH"));
+        h.assertTrue(at > 0.3F && at < 0.6F, "the dash is " + at + " across when it lands");
+        h.assertTrue((Float) Round33GameTests.call(strikes(), "sweep", action("DASH"), 0F) <= 0F, "it starts before the wind-up");
+        h.assertTrue(Float.isNaN((Float) Round33GameTests.call(strikes(), "sweep", action("DASH"), 20F)), "the arc is over");
+        for (String name : new String[]{"MELEE_1", "MELEE_2", "MELEE_3", "HEAVY", "KICK"})
+            h.assertTrue(Float.isNaN((Float) Round33GameTests.call(strikes(), "sweep", action(name), (float) impact(name))), name + " draws an arc");
         h.succeed();
     }
 

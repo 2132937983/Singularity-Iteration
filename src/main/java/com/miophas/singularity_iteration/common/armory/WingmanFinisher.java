@@ -308,7 +308,8 @@ public final class WingmanFinisher {
                     WingmanImpact.send(v, r.target, WingmanImpact.SLAM, 3, c);
                     if (f != null) f.special.finisherMove(c.subtract(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)).add(0, 0.4, 0), r.target, 9);
                 } else if (t == 8 && f != null) f.special.finisherMove(c.subtract(r.target.getLookAngle().multiply(1, 0, 1).normalize().scale(1.4)), r.target, 9);
-                if (t == 16 && alive && f != null) { f.special.finisherStrike(r.target); blow(r, f, r.target, f.combat.strikePower() * RELAY_CUT * boss, 3); }
+                if (t == 16 - (f == null ? 0 : f.special.finisherLead()) && alive && f != null) f.special.finisherStrike(r.target);
+                if (t == 16 && alive && f != null) blow(r, f, r.target, f.combat.strikePower() * RELAY_CUT * boss, 3);
                 if (t == 16 && s != null) {
                     s.special.finisherStrike(r.target);
                     for (LivingEntity e : around(level, r.target, CROWD_RADIUS + 2, true)) {
@@ -360,10 +361,10 @@ public final class WingmanFinisher {
     private static boolean stagedStrikes(Run r, int t, int start, boolean alive, float boss) {
         int n = r.squad.size();
         for (int i = 0; i < n; i++) {
-            if (t != WingmanTension.strikeAt(start, i)) continue;
             WingmanEntity w = r.squad.get(i);
-            w.special.finisherStrike(r.target);
-            if (!alive) continue;
+            int at = WingmanTension.strikeAt(start, i);
+            if (t == at - w.special.finisherLead()) w.special.finisherStrike(r.target);
+            if (t != at || !alive) continue;
             r.target.invulnerableTime = 0;
             r.target.hurt(w.damageSources().mobAttack(w), w.combat.strikePower() * boss);
             WingmanImpact.send(w, r.target, WingmanImpact.HEAVY, 2, WingmanImpact.hitPoint(r.target, w.position()));

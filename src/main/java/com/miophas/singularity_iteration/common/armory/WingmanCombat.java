@@ -108,9 +108,9 @@ public final class WingmanCombat {
     }
 
     /** 0.1.11.61 (Q0): the weight class of a melee weapon, for its sounds. */
-    enum Heft { LIGHT, BLADE, HEAVY }
+    public enum Heft { LIGHT, BLADE, HEAVY }
 
-    static Heft heftOf(ItemStack weapon) {
+    public static Heft heftOf(ItemStack weapon) {
         var item = weapon.getItem();
         if (item instanceof AxeItem || item instanceof MaceItem) return Heft.HEAVY;
         if (item instanceof SwordItem || item instanceof TridentItem) return Heft.BLADE;

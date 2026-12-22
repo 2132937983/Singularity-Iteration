@@ -271,9 +271,18 @@ public final class WingmanSpecialFlights {
         switch (self.combat.weaponKind()) {
             case RANGED -> self.count(WingmanEntity.DATA_SHOTS);
             case BLADE -> self.slash(2);
-            default -> self.act(self.duty.role == WingmanRole.VANGUARD ? WingmanStrikes.Action.SLAM_IMPACT
-                : self.duty.role == WingmanRole.FLANKER ? WingmanStrikes.Action.DASH : WingmanStrikes.Action.MELEE_3);
+            default -> self.act(finisherAction());
         }
+    }
+
+    private WingmanStrikes.Action finisherAction() {
+        return self.duty.role == WingmanRole.VANGUARD ? WingmanStrikes.Action.SLAM_IMPACT
+            : self.duty.role == WingmanRole.FLANKER ? WingmanStrikes.Action.DASH : WingmanStrikes.Action.MELEE_3;
+    }
+
+    /** 0.1.11.428: how many ticks before its damage {@link #finisherStrike} begins, so that the blow is seen to land with it. */
+    int finisherLead() {
+        return switch (self.combat.weaponKind()) { case RANGED, BLADE -> 0; default -> finisherAction().impact; };
     }
 
     void tickFinisher() {

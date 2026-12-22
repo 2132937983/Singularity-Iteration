@@ -100,8 +100,9 @@ public final class Round111229GameTests {
         h.assertTrue("cover_crouch".equals(act("RANGED", false, 1, 8, 30, "NONE", 99, 99, 2, true)), "no crouch in cover between shots");
         h.assertTrue("peek_right".equals(act("RANGED", false, 1, 25, 30, "NONE", 99, 99, 2, true)), "no lean out before a shot from cover");
         h.assertTrue("peek_left".equals(act("RANGED", false, 1, 1, 30, "NONE", 99, 99, 1, true)), "no lean out to the left right after a shot");
-        h.assertTrue("melee_2".equals(act("HELD", false, 1, 99, 20, "MELEE_2", 3, 99, 0, false)), "the second cut is not played");
-        h.assertTrue(act("HELD", false, 1, 99, 20, "MELEE_2", 30, 99, 0, false) == null, "a cut plays on after its length");
+        h.assertTrue("kick".equals(act("HELD", false, 1, 99, 20, "KICK", 3, 99, 0, false)), "the kick is not played");
+        h.assertTrue(act("HELD", false, 1, 99, 20, "MELEE_2", 3, 99, 0, false) == null, "a cut of WingmanMoves plays a keyframe animation too");
+        h.assertTrue(act("HELD", false, 1, 99, 20, "KICK", 30, 99, 0, false) == null, "a kick plays on after its length");
         h.assertTrue("glare".equals(act("HELD", false, 1, 99, 20, "NONE", 99, 2, 0, false)), "no glare at a new lock");
         h.assertTrue(act("BLADE", false, 1, 1, 20, "MELEE_1", 1, 1, 0, false) == null, "a blade plays the keyframe strikes over SlashBlade's");
         h.succeed();

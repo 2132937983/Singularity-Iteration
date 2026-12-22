@@ -151,6 +151,17 @@ public final class WingmanAttackSlots {
         mine = null;
     }
 
+    /** 0.1.11.428: another of the ring already swings at {@code enemy}, and one of the two blows would land while it cannot be hurt. */
+    boolean mateLands(LivingEntity enemy, int impact) {
+        Ring ring = RINGS.get(enemy);
+        if (ring == null) return false;
+        for (Member m : ring.members) {
+            int in = m.w == self ? -1 : m.w.melee.landsIn(enemy);
+            if (in >= 0 && Math.abs(impact - in) < enemy.invulnerableDuration / 2) return true;
+        }
+        return false;
+    }
+
     /** Keeps the waiting place: its eighth of the circle round {@code enemy}, turning slowly, facing it. */
     void hold(LivingEntity enemy, ServerPlayer player) {
         if (mine == null) return;

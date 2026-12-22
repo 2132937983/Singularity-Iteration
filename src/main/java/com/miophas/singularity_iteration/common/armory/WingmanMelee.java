@@ -114,7 +114,7 @@ public final class WingmanMelee {
             tickSlam(enemy, player);
             return;
         }
-        if (dashCooldown == 0 && self.combat.attackCooldown == 0 && d > DASH_MIN && d < DASH_MAX && !wasted(enemy, WingmanStrikes.Action.DASH.impact) && self.hasLineOfSight(enemy)
+        if (dashCooldown == 0 && self.combat.attackCooldown == 0 && d > DASH_MIN && d < DASH_MAX && !spoiled(enemy, WingmanStrikes.Action.DASH.impact) && self.hasLineOfSight(enemy)
             && (!self.ground() || WingmanSpace.safeLine(self.level(), self, standOff(aim, enemy)))) {   // 0.1.11.426: on foot not across lava or fire
             self.helm.boostCooldown = 0;
             self.helm.boost(enemy.position().subtract(self.position()));
@@ -127,7 +127,7 @@ public final class WingmanMelee {
             return;
         }
         self.helm.steer(approach, WingmanHelm.COMBAT, player);
-        if (self.combat.attackCooldown == 0 && self.isWithinMeleeAttackRange(enemy) && !wasted(enemy, WingmanStrikes.Action.MELEE_1.impact)) {
+        if (self.combat.attackCooldown == 0 && self.isWithinMeleeAttackRange(enemy) && !spoiled(enemy, WingmanStrikes.Action.MELEE_1.impact)) {
             strikeOn = enemy;
             startStrike(pickStrike(enemy, player));
         }
@@ -280,14 +280,14 @@ public final class WingmanMelee {
     /** One tick of a strike: the wind-up holds the Wingman on the enemy (a dash keeps its speed); the blow lands on its impact tick. */
     private void tickStrike(LivingEntity enemy, ServerPlayer player) {
         WingmanStrikes.Action a = strike;
-        if (a != WingmanStrikes.Action.DASH) self.setDeltaMovement(self.getDeltaMovement().scale(0.6));
+        if (a != WingmanStrikes.Action.DASH) self.setDeltaMovement(follow(enemy));
         if (++strikeTicks < a.impact) return;
         strike = WingmanStrikes.Action.NONE;
         boolean reach = self.isWithinMeleeAttackRange(enemy) || self.distanceTo(enemy) < (a == WingmanStrikes.Action.DASH ? 3.6 : 3.0);
         self.swing(InteractionHand.MAIN_HAND);
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = reach && land(enemy, a.damage);
-        meleeImpact(enemy, hit);
+        blowSound(enemy, hit, a.move == null);
         if (hit) impact(enemy, a, crit);
         if (hit && a.knockback > 0) {
             Vec3 from = a == WingmanStrikes.Action.SHOVE && shoveFrom != null ? shoveFrom : self.position();
@@ -307,12 +307,28 @@ public final class WingmanMelee {
             retreatTicks = 0;
         } else {
             hitPause = HIT_PAUSE;
-            retreatTicks = 8;
+            retreatTicks = 6;
             self.slots.roundDone();   // 0.1.11.425: the next Wingman of the ring goes in
             self.helm.strafeSign = -self.helm.strafeSign;
             float r = self.getRandom().nextFloat();   // 0.1.11.317 (T7)
             retreatStyle = r < 0.55F ? RETREAT_ASIDE : r < 0.8F ? RETREAT_BACK : RETREAT_UNDER;
         }
+    }
+
+    /** 0.1.11.428: blocks a tick a Wingman goes after its target while it gathers a strike. */
+    static final double FOLLOW = 0.35;
+
+    /**
+     * 0.1.11.428: the velocity while a strike gathers: it goes after a target that walks off (a blow gathers two ticks longer
+     * than before, and would land on air), and otherwise comes to rest.
+     */
+    private Vec3 follow(LivingEntity enemy) {
+        Vec3 rest = self.getDeltaMovement().scale(0.6), to = standOff(enemy.position().add(0, enemy.getBbHeight() * 0.5, 0), enemy).subtract(self.position());
+        if (self.ground()) to = to.multiply(1, 0, 1);
+        double d = to.length();
+        if (d < 0.3 || self.ground() && !WingmanSpace.safeLine(self.level(), self, self.position().add(to))) return rest;
+        Vec3 go = to.scale(Math.min(FOLLOW, d * 0.5) / d);
+        return self.ground() ? new Vec3(go.x, rest.y, go.z) : WingmanTactics.avoid(self, go);
     }
 
     /** The blow of a strike with a damage factor (the finisher hits harder, a kick or a shove softer). */
@@ -358,11 +374,9 @@ public final class WingmanMelee {
         self.swing(InteractionHand.MAIN_HAND);
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = self.distanceTo(enemy) < 2.8 && land(enemy, WingmanStrikes.Action.SLAM_IMPACT.damage);
-        meleeImpact(enemy, hit);
+        blowSound(enemy, hit, false);
         if (hit) impact(enemy, WingmanStrikes.Action.SLAM_IMPACT, crit);
         if (self.level() instanceof ServerLevel world) {
-            world.sendParticles(ParticleTypes.EXPLOSION, self.getX(), self.getY() + 0.2, self.getZ(), 1, 0, 0, 0, 0);
-            world.sendParticles(ParticleTypes.POOF, self.getX(), self.getY() + 0.1, self.getZ(), 14, 1.0, 0.05, 1.0, 0.05);
             self.sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.0F, 0.9F);
             for (Mob m : world.getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(SLAM_RADIUS),
                     m -> m instanceof Enemy && m.isAlive() && !self.isAlliedTo(m))) {
@@ -390,7 +404,10 @@ public final class WingmanMelee {
      * low heavy blow for an axe or mace, a knock for the rest) under a deep thud, crit sparks and the crit sound in a dive,
      * the sweep mark for a blade; a miss: the whiff. Before, a Wingman struck in silence.
      */
-    void meleeImpact(@Nullable LivingEntity enemy, boolean hit) {
+    void meleeImpact(@Nullable LivingEntity enemy, boolean hit) { blowSound(enemy, hit, true); }
+
+    /** {@code marks}: with the vanilla sweep and sparks; a strike of {@link WingmanMoves} leaves its own light (0.1.11.428). */
+    private void blowSound(@Nullable LivingEntity enemy, boolean hit, boolean marks) {
         if (!(self.level() instanceof ServerLevel world)) return;
         WingmanCombat.Heft heft = WingmanCombat.heftOf(self.getMainHandItem());
         Vec3 at = enemy != null ? enemy.position().add(0, enemy.getBbHeight() * 0.6, 0) : self.getEyePosition().add(self.getLookAngle().scale(2));
@@ -408,11 +425,11 @@ public final class WingmanMelee {
         // 0.1.11.317 (T4): the body layer is the drone's own metal knock (the player's attack sound made its hits sound like the
         // player's), and only one Wingman of the squad sounds it every SQUAD_THUD_GAP ticks (four blades piled up 12-16 sounds a second)
         if (squadThud()) self.sound(at, SoundEvents.IRON_GOLEM_ATTACK, 0.45F, 1.25F * voice());
-        if (heft == WingmanCombat.Heft.BLADE) world.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        if (marks && heft == WingmanCombat.Heft.BLADE) world.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0, 0, 0, 0);
         if (crit) {
             self.sound(at, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.0F);
             world.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 14, 0.3, 0.4, 0.3, 0.4);
-        } else {
+        } else if (marks) {
             world.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 4, 0.2, 0.3, 0.2, 0.2);
         }
     }
@@ -432,8 +449,8 @@ public final class WingmanMelee {
         if (stagger > 0 && enemy.isAlive()) WingmanImpact.stagger(self, enemy, stagger);
     }
 
-    /** Ticks a melee Wingman stays at its target after a hit before it boosts away (0.1.11.46). */
-    static final int HIT_PAUSE = 3;
+    /** Ticks a melee Wingman stays at its target after a hit before it boosts away (0.1.11.46; 0.1.11.428: 2, it was 3; the longer strike and hit-stop take that time). */
+    static final int HIT_PAUSE = 2;
     int hitPause;
 
     // ---- electric weapons (0.1.10.4)
@@ -476,4 +493,10 @@ public final class WingmanMelee {
     static boolean wasted(LivingEntity enemy, int impact) {
         return enemy.invulnerableTime - impact > enemy.invulnerableDuration / 2;
     }
+
+    /** 0.1.11.428: {@link #wasted}, now or by the blow another of the ring is already swinging at it. */
+    private boolean spoiled(LivingEntity enemy, int impact) { return wasted(enemy, impact) || self.slots.mateLands(enemy, impact); }
+
+    /** The ticks until the blow it is swinging at {@code enemy} lands, or -1. */
+    int landsIn(LivingEntity enemy) { return strike == WingmanStrikes.Action.NONE || strikeOn != enemy ? -1 : freeze + strike.impact - strikeTicks; }
 }

@@ -46,13 +46,12 @@ public class ScannerElcMenu extends ElectricMenu<mio_icif_scanner_elc> {
         player(inventory, 160, 218);
     }
 
-    /** Discards the result, stores it, goes a level up or opens a row. */
+    /** Discards the result, goes a level up or opens a row. */
     @Override
     protected boolean pressed(mio_icif_scanner_elc scanner, Player player, int button) {
         if (!MachineMenuAccess.action(player, this, scanner)) return false;
         switch (button) {
             case 0 -> { scanner.discardResult(); return true; }
-            case 1 -> { return scanner.storeResult(); }
             case BACK_BUTTON -> {
                 if (path.isEmpty()) return false;
                 path.removeLast();

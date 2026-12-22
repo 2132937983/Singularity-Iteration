@@ -18,7 +18,7 @@ item_ids:
 
 The Pattern Scanner uses EU to scan an item and record its pattern.
 The GUI also shows what a copy costs, and why, as soon as an item is in the slot.
-A completed scan consumes the scanned item. The machine saves the pattern to a Pattern Storage Crystal or to an adjacent Pattern Storage.
+A completed scan consumes the scanned item. The machine then saves the pattern to a blank Pattern Storage Crystal in the memory slot. Without a blank crystal, it saves the pattern to an adjacent Pattern Storage.
 
 ## Power data
 
@@ -38,7 +38,7 @@ The game measured these values from the block entity of this version.
 1. Connect an HV cable to the machine.
 2. Put the item to scan into the scanner slot.
 3. Put a blank Pattern Storage Crystal into the memory slot, or place a Pattern Storage next to the machine.
-4. Save the result in the GUI when the scan is complete.
+4. Wait until the scan is complete. The machine saves the pattern automatically.
 
 ## The price in the GUI
 
@@ -48,6 +48,8 @@ The game measured these values from the block entity of this version.
 - When a recipe makes more than one item, the list shows the cost of all of them. The last line shows the cost of each one.
 - Without a price, the window shows the reason and the ingredients that have no price.
 - A scan starts only if there is a blank crystal, or a Pattern Storage with room next to the machine. Without them you can look at the price. This uses no EU and keeps the item.
+- If the crystal or the room is gone during a scan, the scan stops and uses no EU. It continues when there is a blank crystal or a Pattern Storage with room.
+- If the machine cannot save the pattern, the GUI shows the reason.
 - The machine does not scan an item that cannot be copied, and uses no EU.
 
 ## Which items have a price

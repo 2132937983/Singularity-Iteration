@@ -116,7 +116,7 @@ public class mio_icif_block_scanner_elc extends mio_icif_entity_block {
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof mio_icif_scanner_elc scanner) {
-            if (scanner.isScanComplete()) {
+            if (scanner.isDone()) {
                 return 15;
             }
             if (scanner.isWorking()) {
@@ -145,7 +145,7 @@ public class mio_icif_block_scanner_elc extends mio_icif_entity_block {
 
                 // Update the block state.
             boolean isScanning = scanner.isWorking();
-                boolean isComplete = scanner.isScanComplete();
+                boolean isComplete = scanner.isDone();
                 boolean hasPower = scanner.getEnergyStorage().getAmount() > 0;
 
                 if (blockState.getValue(SCANNING) != isScanning ||

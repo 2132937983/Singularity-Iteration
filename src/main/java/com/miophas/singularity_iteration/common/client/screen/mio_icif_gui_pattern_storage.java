@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pattern_storage;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu;
 import com.miophas.singularity_iteration.common.processing.UuCopyCost;
@@ -68,8 +69,9 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         previous.active = next.active = menu.maxIndex.get() > 1;
         ItemStack crystal = menu.getSlot(PatternStorageMenu.MEMORY_SLOT).getItem();
         boolean full = crystal.getItem() instanceof mio_icif_memory memory && memory.hasData(crystal);
-        load.active = full;
-        store.active = !crystal.isEmpty() && !full && menu.maxIndex.get() > 0;
+        // 0.1.11.442: a button that could do nothing (a full library, no EU for the crystal) is grey
+        load.active = full && menu.maxIndex.get() < PatternStorageMenu.LIBRARY;
+        store.active = !crystal.isEmpty() && !full && menu.maxIndex.get() > 0 && menu.energy.get() >= mio_icif_pattern_storage.ENERGY_PER_OPERATION;
     }
 
     @Override

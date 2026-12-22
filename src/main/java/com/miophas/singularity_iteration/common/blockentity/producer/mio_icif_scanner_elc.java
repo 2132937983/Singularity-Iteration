@@ -46,7 +46,11 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     public static final long DEFAULT_CAPACITY=512000,DEFAULT_MAX_RECEIVE=512,DEFAULT_MAX_EXTRACT=0;
     public static final int DEFAULT_SCAN_TIME=3300;
     public static final long DEFAULT_ENERGY_PER_TICK=256,TOTAL_ENERGY_COST=844800;
-    public enum State { IDLE,SCANNING,NO_ENERGY,NO_STORAGE,COMPLETED,FAILED,TRANSFER_ERROR,ALREADY_RECORDED }
+    /**
+     * What the screen says. The pattern has no place: NO_STORAGE (neither a crystal nor a pattern storage), CRYSTAL_USED (another
+     * pattern is on the crystal), STORAGE_FULL. COMPLETED: a finished pattern waits for a place.
+     */
+    public enum State { IDLE,SCANNING,NO_ENERGY,NO_STORAGE,COMPLETED,FAILED,CRYSTAL_USED,ALREADY_RECORDED,STORAGE_FULL,SAVED_CRYSTAL,SAVED_STORAGE }
     /** Compatibility shell over the core scan-result value model. */
     public static class ScanResult extends UuScanResult {
         public ScanResult(ItemStack item,double buckets,long energy){super(item,buckets,energy);}
@@ -62,6 +66,8 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     private static final SlotLayout LAYOUT=SlotLayout.builder().scanner().battery().memory().build();
     private IndependentScanSession session;
     private StoredPattern result;
+    /** 0.1.11.442: the pattern that was saved last, on the screen until the next item comes. */
+    private ItemStack saved=ItemStack.EMPTY;
     private CompoundTag held;
     private boolean changing;
     private long lastTick=Long.MIN_VALUE;
@@ -87,9 +93,11 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         var exact = stack.copyWithCount(1);
         return !(level instanceof ServerLevel) || trustedQuote(exact) != null ? exact : stack.getItem().getDefaultInstance();
     }
-    /** 0.1.11.260: the item whose price the screen shows, as a scan would save it: the scanned one, else the one in the slot. */
+    /** 0.1.11.260: the item whose price the screen shows, as a scan would save it: the scanned one, the one in the slot, or the one just saved. */
     public ItemStack viewedItem() {
-        return result != null ? result.item() : scanForm(itemHandler.getStackInSlot(SCANNER_SLOT));
+        if(result!=null)return result.item();
+        var input=itemHandler.getStackInSlot(SCANNER_SLOT);
+        return input.isEmpty()&&isSaved()?saved:scanForm(input);
     }
     public boolean hasHeldScanData(){return held!=null||session!=null&&session.state()==IndependentScanSession.State.FAILED;}
     public boolean hasStoredScanData(){return hasHeldScanData()||result!=null||session!=null&&(session.progress()>0||session.paidTick()>0||session.pendingPayment()>0);}
@@ -118,49 +126,56 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
         var found=new ArrayList<mio_icif_pattern_storage>();
         if(level instanceof ServerLevel s)for(var side:Direction.values()){
             var pos=worldPosition.relative(side);var chunk=s.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
-            if(chunk!=null&&chunk.getBlockEntity(pos) instanceof mio_icif_pattern_storage storage&&!storage.hasUnresolvedPatterns())found.add(storage);
+            if(chunk!=null&&chunk.getBlockEntity(pos) instanceof mio_icif_pattern_storage storage&&storage.operational())found.add(storage);
         }
         return found;
     }
-    private boolean storageAvailable(ItemStack item){
+    private static boolean blank(ItemStack crystal){
+        return crystal.getCount()==1&&crystal.getItem() instanceof mio_icif_memory memory&&!memory.hasData(crystal)&&!crystal.has(DataComponents.CONTAINER);
+    }
+    /**
+     * True when the pattern of this item can be saved now; else {@link #state} says why not. 0.1.11.442: a blank crystal, else a
+     * pattern storage beside the machine, also when a written crystal lies in the slot.
+     */
+    private boolean hasPlace(ItemStack item){
         var crystal=itemHandler.getStackInSlot(MEMORY_SLOT);
-        if(!crystal.isEmpty()){
-            if(crystal.getCount()==1&&crystal.getItem() instanceof mio_icif_memory memory){
-                if(!memory.hasData(crystal)&&!crystal.has(DataComponents.CONTAINER))return true;
-                state=ItemStack.isSameItemSameComponents(item,memory.getStoredItemStack(crystal))?State.ALREADY_RECORDED:State.TRANSFER_ERROR;
-            }else state=State.TRANSFER_ERROR;
-            return false;
-        }
-        var storage=nearbyStorage();
-        for(var library:storage)if(library.hasPattern(item)){state=State.ALREADY_RECORDED;return false;}
-        for(var library:storage)if(!library.isFull())return true;
-        state=State.NO_STORAGE;return false;
+        if(blank(crystal))return true;
+        if(crystal.getItem() instanceof mio_icif_memory memory&&ItemStack.isSameItemSameComponents(item,memory.getStoredItemStack(crystal))){state=State.ALREADY_RECORDED;return false;}
+        var storages=nearbyStorage();
+        for(var storage:storages)if(storage.hasPattern(item)){state=State.ALREADY_RECORDED;return false;}
+        for(var storage:storages)if(!storage.isFull())return true;
+        state=!crystal.isEmpty()?State.CRYSTAL_USED:storages.isEmpty()?State.NO_STORAGE:State.STORAGE_FULL;
+        return false;
     }
     @Override protected void tickProduction(){
         isWorking=false;
         if(!serverThread()||changing||gameTime()==lastTick)return;
         lastTick=gameTime();
         if(hasHeldScanData()){recover(held!=null?held.getString("reason"):"scan session failed");return;}
-        if(result!=null){state=State.COMPLETED;return;}
         var raw=itemHandler.getStackInSlot(SCANNER_SLOT);
         // 0.1.11.299: waiting for a storage with the same item and memory slot: looked at again once a second
-        if(!active()&&raw==waitRaw&&itemHandler.getStackInSlot(MEMORY_SLOT)==waitMemory&&lastTick<waitUntil&&lastTick>=waitUntil-STORAGE_RECHECK)return;
+        if(raw==waitRaw&&itemHandler.getStackInSlot(MEMORY_SLOT)==waitMemory&&lastTick<waitUntil&&lastTick>=waitUntil-STORAGE_RECHECK)return;
+        waitRaw=null;
+        if(result!=null){save();return;}
         // 0.1.10.36: the scanned form (default components unless that exact variant is priced); the slot itself is committed below
         var input=scanForm(raw);
         // 0.1.10.14: IC2 TileEntityScanner: the item taken out or swapped ends the scan (IDLE, progress 0, no refund).
         if(active()&&(input.isEmpty()||!ItemStack.isSameItemSameComponents(input,session.sourceStack()))){resetScan();state=State.IDLE;return;}
-        if(input.isEmpty()){state=State.IDLE;return;}
+        if(input.isEmpty()){
+            // 0.1.11.442: "saved" stays on the screen until the next item comes, or the written crystal is taken out
+            if(state==State.SAVED_CRYSTAL&&itemHandler.getStackInSlot(MEMORY_SLOT)!=savedCrystal||!isSaved())state=State.IDLE;
+            return;
+        }
         var quote=trustedQuote(input);
         // 0.1.11.261: an item that cannot be copied says so at once, without a scan. A scan that began before the prices changed ends.
         if(quote==null){if(active()&&UuQuoteBook.generation(level.getServer())>0)resetScan();state=State.FAILED;return;}
-        // 0.1.10.14: like IC2 (NO_STORAGE / ALREADY_RECORDED call reset()), no usable storage ends the scan
-        // instead of freezing it with the item locked in.
-        if(!storageAvailable(input)){
-            if(active())resetScan();
-            else{waitRaw=raw;waitMemory=itemHandler.getStackInSlot(MEMORY_SLOT);waitUntil=lastTick+STORAGE_RECHECK;}
+        // 0.1.11.442: without a place for the pattern the scan waits and goes on later (it ended before, and its EU was lost); the
+        // item can still be taken out. A pattern that is there already ends it.
+        if(!hasPlace(input)){
+            if(active()&&state==State.ALREADY_RECORDED)resetScan();
+            waitForPlace(raw);
             return;
         }
-        waitRaw=null;
         if(!active()&&!session.begin(input.copyWithCount(1),quote.buckets(),TOTAL_ENERGY_COST)){state=State.FAILED;return;}
         changing=true;
         try{
@@ -179,31 +194,46 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
             }
             ContainerToTank.markUnsaved(this);
         }finally{changing=false;}
+        if(result!=null)save();
     }
     /** 0.1.11.299: ticks between looks for a storage while one is missing (it looked at its six sides each tick). */
     private static final int STORAGE_RECHECK=20;
     private ItemStack waitRaw,waitMemory;
     private long waitUntil;
-    public boolean storeResult(){
-        if(!serverThread()||changing||hasHeldScanData()||result==null)return false;
-        var quote=trustedQuote(result.item());if(quote==null)return false;
-        var updated=new StoredPattern(result.item(),quote.buckets(),TOTAL_ENERGY_COST);
+    private void waitForPlace(ItemStack raw){waitRaw=raw;waitMemory=itemHandler.getStackInSlot(MEMORY_SLOT);waitUntil=lastTick+STORAGE_RECHECK;}
+    /** The crystal that was written last, as it lies in the slot. */
+    private ItemStack savedCrystal=ItemStack.EMPTY;
+    /**
+     * 0.1.11.442: puts the finished pattern on the blank crystal, else into a pattern storage beside the machine, by itself and
+     * without a click. While there is no place for it, it waits here, the state says why, and the machine looks again.
+     */
+    private void save(){
         changing=true;
         try{
-            var before=itemHandler.getStackInSlot(MEMORY_SLOT).copy();
-            if(!before.isEmpty()){
-                if(before.getCount()!=1||!(before.getItem() instanceof mio_icif_memory memory)||memory.hasData(before)){state=State.TRANSFER_ERROR;return false;}
-                var after=before.copy();
-                if(!memory.tryStoreData(after,updated.item(),updated.buckets(),updated.energy())){state=State.TRANSFER_ERROR;return false;}
-                return itemHandler.scexCommitSlots(new int[]{MEMORY_SLOT},new ItemStack[]{before},new ItemStack[]{after},this::finishStorage);
-            }
-            for(var storage:nearbyStorage())if(storage.storePattern(updated.legacyView())){finishStorage();return true;}
-            state=State.TRANSFER_ERROR;return false;
+            var item=result.item();var quote=trustedQuote(item);
+            if(quote==null)state=State.FAILED;
+            else if(!hasPlace(item)){if(state==State.NO_STORAGE)state=State.COMPLETED;}
+            else if(write(new StoredPattern(item,quote.buckets(),TOTAL_ENERGY_COST))){saved=item;return;}
+            else state=State.COMPLETED;
+            waitForPlace(itemHandler.getStackInSlot(SCANNER_SLOT));
         }finally{changing=false;ContainerToTank.markUnsaved(this);}
     }
-    private void finishStorage(){result=null;session=newSession();progress=0;state=State.IDLE;}
-    public void discardResult(){if(serverThread()&&!changing&&!hasHeldScanData()){finishStorage();isWorking=false;ContainerToTank.markUnsaved(this);}}
-    public void clearScanResult(){discardResult();}
+    private boolean write(StoredPattern pattern){
+        var before=itemHandler.getStackInSlot(MEMORY_SLOT).copy();
+        if(blank(before)){
+            var after=before.copy();
+            if(!((mio_icif_memory)after.getItem()).tryStoreData(after,pattern.item(),pattern.buckets(),pattern.energy())
+                ||!itemHandler.scexCommitSlots(new int[]{MEMORY_SLOT},new ItemStack[]{before},new ItemStack[]{after},()->finish(State.SAVED_CRYSTAL)))return false;
+            savedCrystal=itemHandler.getStackInSlot(MEMORY_SLOT);
+            return true;
+        }
+        for(var storage:nearbyStorage())if(storage.storePattern(pattern.legacyView())){finish(State.SAVED_STORAGE);return true;}
+        return false;
+    }
+    private void finish(State next){result=null;session=newSession();progress=0;state=next;waitRaw=null;}
+    /** True until the next item comes: the last scan is finished and its pattern is saved. */
+    public boolean isSaved(){return state==State.SAVED_CRYSTAL||state==State.SAVED_STORAGE;}
+    public void discardResult(){if(serverThread()&&!changing&&!hasHeldScanData()){finish(State.IDLE);isWorking=false;ContainerToTank.markUnsaved(this);}}
     public void reset(){discardResult();}
     public boolean isScanComplete(){return result!=null;}
     public ScanResult getScanResult(){return result==null?null:new ScanResult(result.item(),result.buckets(),result.energy());}
@@ -213,7 +243,8 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     public State getScanState(){return state;}
     public int getStateOrdinal(){return state.ordinal();}
     public int getPercentageDone(){return getProgress()*100/DEFAULT_SCAN_TIME;}
-    public boolean isDone(){return isScanComplete();}
+    /** The scan is finished, whether its pattern is saved already or still waits for a place: for comparators and the look of the block. */
+    public boolean isDone(){return isScanComplete()||isSaved();}
     @Override protected void checkInputChanged(){/* Session owns the input until explicit cancellation or completion. */}
     @Override protected boolean shouldResetProgress(){return false;}
     @Override protected void doWork(){tickProduction();}

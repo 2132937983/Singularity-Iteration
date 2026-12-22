@@ -93,18 +93,17 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
     public boolean hasEnoughEnergy(){return energyStorage.getAmount()>=ENERGY_PER_OPERATION;}
     public boolean consumeOperationEnergy(){return !changing&&operational()&&hasEnoughEnergy()&&energyStorage.consumeEnergyInternal(ENERGY_PER_OPERATION,false)==ENERGY_PER_OPERATION;}
     private int findIndex(ItemStack item){for(int i=0;i<storedPatterns.size();i++)if(storedPatterns.get(i).sameItem(item))return i;return -1;}
+    /** 0.1.11.442: to store a pattern takes no EU (100 EU before), so a storage without power takes them too; to write a crystal still does. */
     public boolean storePattern(UuScanResult result){return storePrepared(StoredPattern.from(result));}
     private boolean storePrepared(StoredPattern prepared){
         if(prepared==null||changing||!operational())return false;
         prepared=UuPatternMigration.reprice(prepared,trustedQuote(prepared.item()));
         int index=findIndex(prepared.item());
         if(index>=0&&storedPatterns.get(index).same(prepared))return true;
-        if(index<0&&isFull()||!hasEnoughEnergy())return false;
-        long expectedRevision=revision;var balance=energyStorage.scexNetworkQuote();changing=true;
+        if(index<0&&isFull())return false;
+        changing=true;
         try{
             try{prepared.save(patternRegistries());}catch(RuntimeException invalid){return false;}
-            if(revision!=expectedRevision||!operational()||!balance.equals(energyStorage.scexNetworkQuote())||!hasEnoughEnergy())return false;
-            if(energyStorage.consumeEnergyInternal(ENERGY_PER_OPERATION,false)!=ENERGY_PER_OPERATION)throw new IllegalStateException("Owned pattern payment changed");
             if(index>=0)storedPatterns.set(index,prepared);else storedPatterns.add(prepared);
             revision++;setChanged();return true;
         }finally{changing=false;}

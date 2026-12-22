@@ -201,9 +201,9 @@ public final class PlayerFeedbackGameTests {
     private static int progress(BlockEntity scanner) { return (Integer) call(scanner, "getProgress"); }
     private static String state(BlockEntity scanner) { return String.valueOf(call(scanner, "getScanState")); }
 
-    /** No storage left: the scan ends (IC2 reset) and the item can be taken out. */
+    /** No storage left: the item can be taken out. 0.1.11.442: the scan waits instead of ending. */
     @GameTest(batch = "player_feedback", template = "empty", timeoutTicks = 100)
-    public static void scannerEndsTheScanWhenItsCrystalIsTakenOut(GameTestHelper h) {
+    public static void scannerWaitsWhenItsCrystalIsTakenOut(GameTestHelper h) {
         BlockEntity scanner = scanner(h, new BlockPos(1, 1, 1));
         var slots = (IItemHandler) call(scanner, "getItemHandler");
         h.startSequence()
@@ -211,8 +211,8 @@ public final class PlayerFeedbackGameTests {
             .thenExecute(() -> h.assertTrue(!slots.extractItem(MEMORY_SLOT, 1, false).isEmpty(), "the crystal did not come out"))
             .thenIdle(2)
             .thenExecute(() -> {
-                h.assertTrue(progress(scanner) == 0 && state(scanner).equals("NO_STORAGE"),
-                    "scan kept without storage: " + progress(scanner) + " " + state(scanner));
+                h.assertTrue(progress(scanner) > 0 && state(scanner).equals("NO_STORAGE"),
+                    "scan ended without storage: " + progress(scanner) + " " + state(scanner));
                 ItemStack out = slots.extractItem(SCANNER_SLOT, 1, false);
                 h.assertTrue(out.is(item(STONE_DUST)), "the scanned item is stuck: " + out);
             })

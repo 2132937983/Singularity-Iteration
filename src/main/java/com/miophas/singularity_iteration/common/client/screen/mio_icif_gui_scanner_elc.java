@@ -44,9 +44,9 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     /** The colours of the inputs in the share bar and beside their rows; EU and the fixed cost have their own. */
     private static final int[] SHARES = {0xFF3F76E4, 0xFFC47840, 0xFF4FA36A, 0xFFB0508F, 0xFF6A6FD0, 0xFF9A8C3A};
     private static final int SHARE_EU = 0xFFF2C14E, SHARE_FEE = SiGuiTheme.DIM;
-    private static final int BUTTON_W = 38, BUTTON_H = 14, SAVE_X = 91, DISCARD_X = 131, BUTTON_Y = 136;
+    private static final int BUTTON_W = 38, BUTTON_H = 14, DISCARD_X = 131, BUTTON_Y = 136;
 
-    private SiButton save, discard;
+    private SiButton discard;
     private int scroll, shownSerial = -1;
 
     public mio_icif_gui_scanner_elc(ScannerElcMenu menu, Inventory playerInventory, Component title) {
@@ -61,9 +61,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     @Override
     protected void init() {
         super.init();
-        save = addRenderableWidget(new SiButton(leftPos + SAVE_X, topPos + BUTTON_Y, BUTTON_W, BUTTON_H, Component.translatable(K + "save"), b -> press(1)));
         discard = addRenderableWidget(new SiButton(leftPos + DISCARD_X, topPos + BUTTON_Y, BUTTON_W, BUTTON_H, Component.translatable(K + "discard"), b -> press(0)));
-        save.setTooltip(Tooltip.create(Component.translatable(K + "save.hint")));
         discard.setTooltip(Tooltip.create(Component.translatable(K + "discard.hint")));
         updateButtons();
     }
@@ -75,7 +73,6 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     }
 
     private void updateButtons() {
-        save.visible = menu.scanComplete.on();
         discard.visible = menu.scanComplete.on();
     }
 
@@ -83,6 +80,12 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         State[] all = State.values();
         return all[Math.clamp(menu.state.get(), 0, all.length - 1)];
     }
+
+    /** 0.1.11.442: the pattern is saved. */
+    private boolean saved() { return state() == State.SAVED_CRYSTAL || state() == State.SAVED_STORAGE; }
+
+    /** The pattern has no place, or the item has no price. */
+    private boolean stuck() { return state() == State.FAILED || state() == State.CRYSTAL_USED || state() == State.STORAGE_FULL; }
 
     @Override
     protected ItemStack slotGhost(Slot slot) {
@@ -251,7 +254,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
      * goes into the screen in the middle, where the item appears cell by cell; the crystal on the right grows its facets.
      */
     private void machine(GuiGraphics g, int x, int y, double time) {
-        boolean run = state() == State.SCANNING, done = menu.scanComplete.on();
+        boolean run = state() == State.SCANNING, done = menu.scanComplete.on() || saved();
         int lift = run ? (int) Math.round(Math.sin(time * 4)) : 0;
         for (int[] leg : new int[][]{{14, 15, 4, 6}, {38, 15, 4, 6}, {16, 51, 4, 6}, {36, 51, 4, 6}, {8, 33, 5, 6}, {43, 33, 5, 6}})
             g.fill(x + leg[0], y + leg[1], x + leg[0] + leg[2], y + leg[1] + leg[3], UuMachineArt.COPPER_DARK);
@@ -263,7 +266,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         g.fill(x + 15, y + 22, x + 41, y + 23, 0xFFDFDFDF);
         ScannerDetail d = menu.detail();
         UuMachineArt.lamp(g, x + 21, y + 44, 0xFF50E080, run || done);
-        UuMachineArt.lamp(g, x + 31, y + 44, 0xFFF04030, state() == State.FAILED || state() == State.TRANSFER_ERROR || d != null && !d.kind().priced());
+        UuMachineArt.lamp(g, x + 31, y + 44, 0xFFF04030, stuck() || d != null && !d.kind().priced());
         UuMachineArt.pipe(g, x + 48, x + SCREEN_X - 2, y + 36, 0xFF2A2E32, UuMachineArt.COPPER, run, time);
         UuMachineArt.pipe(g, x + SCREEN_X + 42, x + 116, y + 36, 0xFF2A2E32, UuMachineArt.CYAN, run, time);
         MachineArt.iron(g, x + SCREEN_X - 2, y + SCREEN_Y - 2, 44, 39);
@@ -286,7 +289,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
 
     /** The data screen and the beam, over the slots (the item in the slot is drawn later, the beam goes over it there). */
     private void screen(GuiGraphics g, int x, int y, double time) {
-        boolean run = state() == State.SCANNING, done = menu.scanComplete.on();
+        boolean run = state() == State.SCANNING, done = menu.scanComplete.on() || saved();
         ScannerDetail d = menu.detail();
         ItemStack item = d == null || d.target().isFluid() ? ItemStack.EMPTY : d.target().item();
         double share = done ? 1 : run && menu.maxProgress.get() > 0 ? menu.progress.get() / (double) menu.maxProgress.get() : 0;
@@ -395,25 +398,27 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         State state = state();
         ScannerDetail d = menu.detail();
         if (state == State.FAILED && d != null && !d.kind().priced()) return "not_scannable";
+        if (state == State.NO_STORAGE && menu.progress.get() > 0) return "paused";
         return state.name().toLowerCase(Locale.ROOT);
     }
 
     private int stateInk() {
         return switch (state()) {
-            case SCANNING, COMPLETED -> SiGuiTheme.GOOD;
-            case IDLE, NO_STORAGE -> SiGuiTheme.DIM;
-            case NO_ENERGY, ALREADY_RECORDED -> SiGuiTheme.WARN;
-            case FAILED, TRANSFER_ERROR -> SiGuiTheme.BAD;
+            case SCANNING, SAVED_CRYSTAL, SAVED_STORAGE -> SiGuiTheme.GOOD;
+            case IDLE -> SiGuiTheme.DIM;
+            case NO_STORAGE -> menu.progress.get() > 0 ? SiGuiTheme.WARN : SiGuiTheme.DIM;
+            case NO_ENERGY, ALREADY_RECORDED, COMPLETED -> SiGuiTheme.WARN;
+            case FAILED, CRYSTAL_USED, STORAGE_FULL -> SiGuiTheme.BAD;
         };
     }
 
     private void status(GuiGraphics g, int x, int y) {
         int ticks = Math.max(1, menu.maxProgress.get()), left = Math.max(0, ticks - menu.progress.get());
-        boolean buttons = save.visible || discard.visible;
+        boolean buttons = discard.visible;
         Component state = Component.translatable(K + "state." + stateKey(), menu.progress.get() * 100 / ticks);
         Component time = MinerReadout.time((left + 19) / 20);
         boolean timed = !buttons && (state() == State.SCANNING || state() == State.NO_ENERGY);
-        int room = buttons ? (save.visible ? SAVE_X : DISCARD_X) - 12 : 160 - (timed ? font.width(time) + 6 : 0);
+        int room = buttons ? DISCARD_X - 12 : 160 - (timed ? font.width(time) + 6 : 0);
         drawFitted(g, font, state, x + 8, y + STATE_Y, room, stateInk(), false);
         if (timed) g.drawString(font, time, x + 168 - font.width(time), y + STATE_Y, SiGuiTheme.DIM, false);
         if (!buttons) drawFitted(g, font, Component.translatable(K + "scan_cost", UuFormat.eu(mio_icif_scanner_elc.TOTAL_ENERGY_COST),
@@ -474,7 +479,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     }
 
     private boolean overButton(double mouseX, double mouseY) {
-        return save.visible && save.isMouseOver(mouseX, mouseY) || discard.visible && discard.isMouseOver(mouseX, mouseY);
+        return discard.visible && discard.isMouseOver(mouseX, mouseY);
     }
 
     private void add(List<FormattedCharSequence> tip, String key) { tip.addAll(font.split(Component.translatable(K + key), 200)); }

@@ -2603,15 +2603,15 @@
     "function": {
       "en": [
         "The Pattern Scanner uses EU to scan an item and record its pattern with the UU-Matter cost and the EU cost.",
-        "A completed scan consumes the scanned item. The machine saves the pattern to a Pattern Storage Crystal or to an adjacent Pattern Storage."
+        "A completed scan consumes the scanned item. The machine then saves the pattern to a blank Pattern Storage Crystal in the memory slot. Without a blank crystal, it saves the pattern to an adjacent Pattern Storage."
       ],
       "zh": [
         "模式扫描机消耗EU扫描物品，并记录其模式、UU物质消耗和EU消耗。",
-        "扫描完成后，机器消耗该物品。机器把模式存入模式存储水晶或相邻的模式存储机。"
+        "扫描完成后，机器消耗该物品。机器自动把模式存入空白模式存储水晶。没有空白水晶时，存入相邻的模式存储机。"
       ],
       "ja": [
         "パターンスキャナーはEUを使ってアイテムをスキャンし、そのパターンとUU物質とEUの消費量を記録する。",
-        "スキャン完了でアイテムを消費する。機械はパターンをパターン保存クリスタルか隣のパターン保管機に保存する。"
+        "スキャン完了でアイテムを消費する。機械はメモリースロットの空のパターン保存クリスタルに、パターンを自動で保存する。空のクリスタルがなければ、隣のパターン保管機に保存する。"
       ]
     },
     "usage": {
@@ -2619,19 +2619,19 @@
         "Connect an HV cable to the machine.",
         "Put the item to scan into the scanner slot.",
         "Put a blank Pattern Storage Crystal into the memory slot, or place a Pattern Storage next to the machine.",
-        "Save the result in the GUI when the scan is complete."
+        "Wait until the scan is complete. The machine saves the pattern automatically."
       ],
       "zh": [
         "将HV导线连接到机器。",
         "把要扫描的物品放入扫描槽位。",
         "放入空白模式存储水晶，或在旁边放置模式存储机。",
-        "扫描完成后，在界面中保存结果。"
+        "等待扫描完成。机器自动保存模式。"
       ],
       "ja": [
         "HVケーブルを機械に接続する。",
         "スキャンするアイテムをスキャナースロットに入れる。",
         "空のパターン保存クリスタルを入れるか、隣にパターン保管機を置く。",
-        "スキャンが終わったら、GUIで結果を保存する。"
+        "スキャンが終わるまで待つ。機械は自動でパターンを保存する。"
       ]
     },
     "notes": {
@@ -2708,36 +2708,36 @@
     "function": {
       "en": [
         "The Pattern Storage holds up to 64 item patterns for UU-Matter replication.",
-        "The machine imports and exports patterns with a Pattern Storage Crystal. Each operation costs EU.",
-        "An adjacent Pattern Scanner saves new patterns here. An adjacent Replicator uses the selected pattern."
+        "The machine imports and exports patterns with a Pattern Storage Crystal. An export uses 100 EU. An import uses no EU.",
+        "An adjacent Pattern Scanner saves new patterns here. This uses no EU. An adjacent Replicator uses the patterns."
       ],
       "zh": [
         "模式存储机最多保存64个用于UU物质复制的物品模式。",
-        "机器通过模式存储水晶导入和导出模式。每次操作消耗EU。",
-        "相邻的模式扫描机把新模式存到这里。相邻的复制机使用选中的模式。"
+        "机器通过模式存储水晶导入和导出模式。导出一次消耗100 EU，导入不耗电。",
+        "相邻的模式扫描机自动把新模式存到这里，不耗电。相邻的复制机使用这里的模式。"
       ],
       "ja": [
         "パターン保管機はUU物質の複製用に最大64個のアイテムパターンを保存する。",
-        "機械はパターン保存クリスタルでパターンを読み込み、書き出す。各操作でEUを使う。",
-        "隣のパターンスキャナーは新しいパターンをここに保存する。隣の複製機は選んだパターンを使う。"
+        "機械はパターン保存クリスタルでパターンを読み込み、書き出す。書き出しは100 EUを使う。読み込みはEUを使わない。",
+        "隣のパターンスキャナーは新しいパターンを自動でここに保存する。EUは使わない。隣の複製機はここのパターンを使う。"
       ]
     },
     "usage": {
       "en": [
         "Place the Pattern Storage between a Pattern Scanner and a Replicator.",
-        "Connect an LV cable to the machine.",
+        "To export patterns, connect an LV cable to the machine.",
         "Use the arrow buttons in the GUI to select a pattern.",
         "Put a Pattern Storage Crystal into the slot to import or export a pattern."
       ],
       "zh": [
         "把模式存储机放在模式扫描机和复制机之间。",
-        "将LV导线连接到机器。",
+        "要导出模式，将LV导线连接到机器。",
         "使用界面中的箭头按钮选择模式。",
         "把模式存储水晶放入槽位，导入或导出模式。"
       ],
       "ja": [
         "パターンスキャナーと複製機の間にパターン保管機を置く。",
-        "LVケーブルを機械に接続する。",
+        "パターンを書き出すときは、LVケーブルを機械に接続する。",
         "GUIの矢印ボタンでパターンを選ぶ。",
         "パターンを読み込むか書き出すため、パターン保存クリスタルをスロットに入れる。"
       ]

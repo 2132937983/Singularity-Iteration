@@ -60,7 +60,7 @@ public final class WingmanHomeward {
         // far away or in a different dimension: climb out, then the Armory recalls the suit
         self.setDeltaMovement(self.getDeltaMovement().scale(0.8).add(0, 0.12, 0));
         if (self.stateTicks > 30) {
-            world.sendParticles(ParticleTypes.FLASH, self.getX(), self.getY() + 1, self.getZ(), 1, 0, 0, 0, 0);
+            world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 24, 0.12, 0.55, 0.12, 0.35);
             self.sound(mio_icif_sounds.ARMORY_LAUNCH.get(), 1.0F, 1.2F);
             secure();
             self.discard();
@@ -260,7 +260,7 @@ public final class WingmanHomeward {
         if (!crash) return;
         world.sendParticles(ParticleTypes.EXPLOSION, self.getX(), self.getY() + 0.5, self.getZ(), 1, 0, 0, 0, 0);
         world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 0.5, self.getZ(), 14, 0.5, 0.3, 0.5, 0.04);
-        world.sendParticles(ParticleTypes.FLASH, self.getX(), self.getY() + 1, self.getZ(), 1, 0, 0, 0, 0);
+        world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 0.6, self.getZ(), 24, 0.3, 0.3, 0.3, 0.5);
         self.sound(SoundEvents.GENERIC_EXPLODE.value(), 0.7F, 1.35F);
         self.sound(mio_icif_sounds.ARMORY_LAUNCH.get(), 0.8F, 1.4F);
         secure();   // the gear to the Armory (the owner, the ground), the repair starts

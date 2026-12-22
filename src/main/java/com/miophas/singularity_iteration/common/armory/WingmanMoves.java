@@ -30,7 +30,7 @@ public final class WingmanMoves {
     public static final float HAND_X = 1, HAND_Y = 9.2F;
 
     /** The head keeps looking at the target whatever the body does. */
-    private static float[] pose(float tilt, float[] body, float[] rightArm, float[] leftArm, float[] rightLeg, float[] leftLeg, float forward, float up,
+    static float[] pose(float tilt, float[] body, float[] rightArm, float[] leftArm, float[] rightLeg, float[] leftLeg, float forward, float up,
                                 float wrist, float roll) {
         return new float[]{tilt, body[0], body[1], body[2], 6 - (tilt * 0.75F + body[0] * 0.9F), -body[1] * 0.9F, -body[2],
             rightArm[0], rightArm[1], rightArm[2], leftArm[0], leftArm[1], leftArm[2], rightLeg[0], rightLeg[1], rightLeg[2],
@@ -40,7 +40,7 @@ public final class WingmanMoves {
     private static float[] v(float x, float y, float z) { return new float[]{x, y, z}; }
 
     /** The guard every strike starts from and comes back to. */
-    private static final float[] GUARD = pose(4, v(8, -14, 0), v(-66, -26, 8), v(-40, 26, -14), v(-38, 0, 7), v(24, 0, -8), 0, 0, 8, 0);
+    static final float[] GUARD = pose(4, v(8, -14, 0), v(-66, -26, 8), v(-40, 26, -14), v(-38, 0, 7), v(24, 0, -8), 0, 0, 8, 0);
 
     /** One strike. */
     public abstract static class Move {
@@ -235,6 +235,65 @@ public final class WingmanMoves {
 
         @Override public float blend() { return 0.35F; }
     };
+
+    // 0.1.11.434: what it does with its body besides striking (these were keyframe clips of GeckoLib)
+
+    /** Poses at set ticks: it snaps into the first two, goes over the rest smoothly, and ends in the guard. No edge, no light. */
+    private static final class Gesture extends Move {
+        private final float[] at;
+        private final float[][] poses;
+
+        Gesture(float hit, int stop, float[] at, float[]... poses) {
+            super(hit, at[at.length - 1], stop, 1, 0, 1);
+            this.at = at;
+            this.poses = poses;
+        }
+
+        @Override public float[] pose(float x) {
+            float from = 0;
+            float[] old = GUARD;
+            for (int i = 0; i < at.length; i++) {
+                float[] next = i < poses.length ? poses[i] : GUARD;
+                if (x < at[i]) return mix(old, next, i < 2 ? out((x - from) / (at[i] - from)) : i == at.length - 1 ? back((x - from) / (at[i] - from)) : ease((x - from) / (at[i] - from)));
+                from = at[i];
+                old = next;
+            }
+            return GUARD;
+        }
+
+        @Override public float blend() { return 1.6F; }
+    }
+
+    private static float[] head(float down, float[] pose) {
+        pose[HEAD] = down;
+        return pose;
+    }
+
+    /** The open hand out, all of the body behind it. */
+    public static final Move SHOVE = new Gesture(3, 2, new float[]{1.3F, 3, 5, 8},
+        pose(-10, v(-6, -44, 0), v(-30, -10, 24), v(-44, -20, -20), v(-50, 0, 6), v(24, 0, -8), -0.15F, 0, 10, 0),
+        pose(30, v(10, 40, 0), v(34, 0, 26), v(-104, 14, 0), v(36, 0, 6), v(-46, 0, -8), 0.4F, -0.06F, 40, 0),
+        pose(32, v(12, 44, 0), v(38, 0, 28), v(-100, 14, 0), v(38, 0, 6), v(-48, 0, -8), 0.42F, -0.06F, 44, 0));
+    /** The weapon snaps up into the way of a shot. */
+    public static final Move INTERCEPT = new Gesture(2, 0, new float[]{0.6F, 2, 3.8F, 6},
+        pose(6, v(10, 20, 0), v(-20, 20, 10), v(-30, 10, -24), v(-44, 0, 7), v(26, 0, -8), 0, 0, 30, 0),
+        pose(-12, v(-8, -40, 0), v(-128, -24, 10), v(20, 0, -44), v(-20, 0, 7), v(34, 0, -8), 0.1F, 0.05F, 0, 0),
+        pose(-10, v(-6, -38, 0), v(-124, -24, 10), v(22, 0, -42), v(-20, 0, 7), v(32, 0, -8), 0.1F, 0.05F, 2, 0));
+    /** After the last one: the blade across the chest, swept clean to the side in one flick, held low. */
+    public static final Move FLOURISH = new Gesture(0, 0, new float[]{4, 6.5F, 16, 24},
+        pose(-4, v(4, 38, 0), v(-88, 44, 0), v(-20, 0, -16), v(-16, 0, 6), v(12, 0, -6), 0, 0, 14, 0),
+        pose(6, v(4, -34, 0), v(16, -14, 52), v(14, 0, -18), v(-30, 0, 9), v(24, 0, -9), 0, -0.05F, 58, 0),
+        pose(4, v(2, -30, 0), v(14, -12, 46), v(12, 0, -16), v(-28, 0, 9), v(22, 0, -9), 0, -0.05F, 60, 0));
+    /** The power goes: it sags, everything hanging, then comes to with a start. */
+    public static final Move LOW_POWER = new Gesture(0, 0, new float[]{5, 12, 25, 29, 40},
+        head(34, pose(12, v(26, 6, 0), v(-20, 0, 8), v(-14, 0, -8), v(-10, 0, 3), v(16, 0, -3), 0, -0.14F, 40, 0)),
+        head(46, pose(18, v(36, 8, 0), v(-32, 0, 6), v(-28, 0, -6), v(-14, 0, 3), v(22, 0, -3), 0, -0.26F, 52, 0)),
+        head(50, pose(19, v(38, 8, 0), v(-34, 0, 5), v(-30, 0, -5), v(-15, 0, 3), v(23, 0, -3), 0, -0.3F, 54, 0)),
+        pose(-12, v(-14, -8, 0), v(-24, 0, 34), v(-20, 0, -38), v(-20, 0, 7), v(12, 0, -7), 0, 0.08F, 10, 0));
+    /** A heavy blow took it: thrown back, arms wide, until it has itself in hand again. */
+    public static final Move REELED = new Gesture(0, 0, new float[]{1.6F, 6, 18},
+        pose(-36, v(-18, 26, 0), v(-26, 0, 66), v(-46, 0, -62), v(-56, 0, 10), v(-22, 0, -10), -0.3F, 0.05F, 20, 0),
+        pose(-30, v(-12, 22, 0), v(-14, 0, 52), v(-34, 0, -50), v(-46, 0, 9), v(-10, 0, -9), -0.36F, 0, 26, 0));
 
     // ---- the shape of a movement
 

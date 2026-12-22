@@ -119,9 +119,7 @@ public final class WingmanKeyframeChoice {
      * 0.1.11.229 (AN1 part 2): the action animation of a Wingman, played over its gait or its flight pose, or null.
      *
      * <ul>
-     *   <li>A combat action of the server ({@link WingmanStrikes.Action}: the combo cuts, the heavy blow, the kick, the dash
-     *       stab, the dive slam, the shove, the intercept, the flourish) for its length.</li>
-     *   <li>Otherwise the stare at a new lock ({@code glare}).</li>
+     *   <li>The stare at a new lock ({@code glare}).</li>
      *   <li>With a ranged weapon in a fight: the bow's release after a shot, then its draw; the crossbow's reload after a
      *       shot; the trident's throw; a gun's recoil (heavy for a splash gun) after a shot, else its aim. On foot behind
      *       cover a gun crouches between shots and leans out to the open side a moment before and after each.</li>
@@ -135,7 +133,6 @@ public final class WingmanKeyframeChoice {
                              WingmanStrikes.Action act, float sinceAction, int actionAt, float sinceGlare, int glareAt, byte cover, boolean onFloor) {
         boolean body = act == WingmanStrikes.Action.LOW_POWER || act == WingmanStrikes.Action.REELED;   // 0.1.11.318 (T3): any weapon
         if (hold == WingmanPose.Hold.BLADE && !(body && sinceAction < act.length)) return null;
-        if (act != WingmanStrikes.Action.NONE && act.animation != null && sinceAction < act.length) return new Act(act.animation, actionAt);
         if (sinceGlare < GLARE_TICKS) return new Act("glare", glareAt);
         if (combat < 0.3F) return null;
         switch (hold) {

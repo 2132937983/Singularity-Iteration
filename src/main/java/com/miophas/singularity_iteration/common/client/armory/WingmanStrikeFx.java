@@ -553,6 +553,7 @@ public final class WingmanStrikeFx {
         // the edge itself: it heats up as the strike gathers, and motes run into it
         WingmanMoves.Move move = w.anim.move(partial);
         if (move == null || e.frame == null || move.weight == 1 && w.anim.sinceAction(partial) < move.cutFrom()) return;
+        if (move.cutTo() <= move.cutFrom() && move.charge(w.anim.sinceAction(partial)) <= 0) return;   // 0.1.11.434: a kick, a gesture: the blade stays cold
         float x = w.anim.sinceAction(partial), charge = move.charge(x), hot = charge > 0 ? charge : x < move.hit ? 1 : 1 - (x - move.hit) / 5;
         if (move == WingmanMoves.SLAM_FALL) hot = 1;
         if (hot <= 0.02F) return;

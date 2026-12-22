@@ -5,11 +5,12 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import java.util.function.BooleanSupplier;
@@ -24,30 +25,27 @@ public final class WingmanAnimation {
 
     // 0.1.10.11 client animation state: the flight factor and the landing blend are filtered per
     // tick and read with the partial tick (before, the lean and the arms jumped at every tick with
-    // the raw speed of the last tick); the slash counter starts the arm cut.
+    // the raw speed of the last tick).
     float flight, flightO, land, landO;
-    int seenSlash = Integer.MIN_VALUE, slashStart = -100, slashKind;
     // 0.1.10.13: combat (a target is locked: the weapon guard, the aim) and the recoil of firing, both
     // filtered per tick like the flight factor; the recoil holds while shots keep coming, so a fast gun
     // gives a steady braced pose instead of a kick every 2 ticks
     float combat, combatO, recoil, recoilO;
-    // 0.1.11.44 (motion audit M0, M-4): the smoothed horizontal velocity in the body frame (forward, right), for the lean
-    private float moveF, moveFO, moveR, moveRO;
-    // 0.1.11.45 (M1): the smoothed climb, turn rate and braking, and the tick of the last thruster boost (the leg tuck)
-    private float moveU, moveUO, turn, turnO, brake, brakeO;
+    // 0.1.11.434: the velocity in the body frame (ahead, right, up), its change along the ground, the turn rate, and the body on its springs
+    private float ahead, aheadO, right, rightO, up, upO, speed, push, pushO, turn, turnO;
+    private final WingmanBearing.Sense sense = new WingmanBearing.Sense();
+    private final WingmanBearing.Body body = new WingmanBearing.Body();
     private int seenBoosts = Integer.MIN_VALUE, boostAt = -100;
     /** 0.1.11.51 (F2): the smoothed weight of the high-speed pose, and its smoothing per tick. */
     private float prone, proneO;
     static final float PRONE_SMOOTH = 0.12F;
     // 0.1.11.47 (M4): the ticks of the last touchdown and take-off (the cushion, the push-off)
     private boolean wasDown;
-    private int landedAt = -100, tookOffAt = -100;
-    /** Smoothing per tick of the turn rate and the braking (the attitude test checks them as the entity uses them). */
-    public static final float TURN_SMOOTH = 0.20F, BRAKE_SMOOTH = 0.15F;   // 0.1.11.323 (B5): the turn rate was smoothed by 0.10
-    // 0.1.11.323 (escort B1, B2): the forward acceleration, the pitch spring and its last value, the ready-hover weight, the
-    // station-keeping corrections (start, side, count, next), the brace
-    float accelF, lastRawF, pitchSO, ready, readyO, brace, braceO;
-    private final float[] pitchSpring = new float[2];
+    private int landedAt = -100;
+    /** Smoothing per tick of the velocity and of the turn rate; the springs of the body do the rest. */
+    public static final float MOVE_SMOOTH = 0.6F, TURN_SMOOTH = 0.35F;
+    // 0.1.11.323 (escort B2): the ready-hover weight, the station-keeping corrections (start, side, count, next), the brace
+    float ready, readyO, brace, braceO;
     private int joltAt = -1000, joltSide = 1, nextJolt = -1;
     private long joltN;
     int seenShots = Integer.MIN_VALUE, lastShot = -100, shotCooldown = 20;
@@ -124,60 +122,60 @@ public final class WingmanAnimation {
     private void tickAnimation() {
         flightO = flight;
         landO = land;
-        moveFO = moveF;
+        aheadO = ahead;
+        rightO = right;
+        upO = up;
+        pushO = push;
         proneO = prone;
-        moveRO = moveR;
-        moveUO = moveU;
         turnO = turn;
-        brakeO = brake;
         combatO = combat;
         recoilO = recoil;
         boolean down = self.landed();
         if (down != wasDown) {
             if (down) landedAt = self.tickCount;
-            else tookOffAt = self.tickCount;
             wasDown = down;
         }
         double dx = self.getX() - self.xo, dz = self.getZ() - self.zo;
         float want = down ? 0 : (float) Mth.clamp(Math.sqrt(dx * dx + dz * dz) * 1.6, 0, 1);
         flight += (want - flight) * 0.2F;
         float[] frame = WingmanPose.bodyFrame(down ? 0 : dx, down ? 0 : dz, self.yBodyRot);
-        moveF += (frame[0] - moveF) * 0.2F;
-        // 0.1.11.323 (B1): the acceleration the pitch reads (a dip into a start, a flare on a stop), then the pitch spring
-        accelF += ((down ? 0 : frame[0] - lastRawF) - accelF) * WingmanPoise.ACCEL_SMOOTH;
-        lastRawF = down ? 0 : frame[0];
-        moveR += (frame[1] - moveR) * 0.2F;
-        moveU += ((down ? 0 : (float) (self.getY() - self.yo)) - moveU) * 0.2F;
+        ahead += (frame[0] - ahead) * MOVE_SMOOTH;
+        right += (frame[1] - right) * MOVE_SMOOTH;
+        up += ((down ? 0 : (float) (self.getY() - self.yo)) - up) * MOVE_SMOOTH;
+        float was = speed;
+        speed = Mth.sqrt(ahead * ahead + right * right);
+        push += (speed - was - push) * MOVE_SMOOTH;
         // 0.1.11.51 (F2): the high-speed pose comes and goes over about a second
-        prone += (WingmanPose.proneTarget(moveF, down ? 0 : 1) - prone) * PRONE_SMOOTH;
+        prone += (WingmanPose.proneTarget(ahead, down ? 0 : 1) - prone) * PRONE_SMOOTH;
         turn += (Mth.wrapDegrees(self.yBodyRot - self.yBodyRotO) - turn) * TURN_SMOOTH;   // slow: a snap turn in combat must not snap the bank
-        // lost forward speed per tick (moveF is smoothed by 0.2), at most a full brake: a reversal must not snap the flare
-        brake += (Math.min(WingmanPose.FULL_BRAKE, Math.max(0, moveFO - moveF) * 5) - brake) * BRAKE_SMOOTH;
         int boosts = self.boostCount();
         if (boosts != seenBoosts) {
-            if (seenBoosts != Integer.MIN_VALUE) boostAt = self.tickCount;
+            if (seenBoosts != Integer.MIN_VALUE) { boostAt = self.tickCount; body.boost(); }
             seenBoosts = boosts;
         }
         land += ((down ? 1 : 0) - land) * 0.2F;
         combat += ((self.lockedTargetId() >= 0 ? 1 : 0) - combat) * 0.25F;
+        sense.hold = WingmanPose.holdOf(self.getMainHandItem(), SlashBladeCombat.isBlade(self.getMainHandItem()));
+        sense.left = self.getMainArm() == HumanoidArm.LEFT;
         int shots = self.shotCount();
         if (shots != seenShots) {
-            if (seenShots != Integer.MIN_VALUE) lastShot = self.tickCount;
-            seenShots = shots;
             shotCooldown = Math.max(2, self.getEntityData().get(WingmanEntity.DATA_FIRE_CD));
+            if (seenShots != Integer.MIN_VALUE) {
+                lastShot = self.tickCount;
+                body.shot(sense.hold, shotCooldown, WingmanGunnery.heavyGun(self.getMainHandItem()));
+            }
+            seenShots = shots;
         }
         recoil += ((self.tickCount - lastShot <= RECOIL_HOLD ? 1 : 0) - recoil) * 0.35F;
         glance.tick(self.level().getGameTime(), (1 - combat) * (1 - flight) * (1 - prone), self.getRandom(), GLANCES, this::glancePick);
         tickPoise();
-        int s = self.slashData();
-        if (s != seenSlash) {
-            if (seenSlash != Integer.MIN_VALUE) { slashStart = self.tickCount; slashKind = s & 3; }
-            seenSlash = s;
-        }
+        sense.shield = self.getOffhandItem().getItem() instanceof ShieldItem && self.mode() == WingmanMode.CLOSE;
+        if (self.hurtTime > hurtO) body.hurt(self.getHurtDir());
+        hurtO = self.hurtTime;
         // 0.1.11.226 (G3): on foot: the hops, the touch-downs (and how hard), the speed on the floor
         int hopsNow = self.hops();
         if (hopsNow != seenHops) {
-            if (seenHops != Integer.MIN_VALUE) { hopAt = self.tickCount; hopThrust = (hopsNow & 1) != 0; }
+            if (seenHops != Integer.MIN_VALUE) { hopAt = self.tickCount; body.hop(hopThrust = (hopsNow & 1) != 0); }
             seenHops = hopsNow;
         }
         boolean onFloor = self.onGround();
@@ -185,12 +183,10 @@ public final class WingmanAnimation {
         if (!onFloor) fallSpeed = Math.max(fallSpeed, -vy);
         if (onFloor && !wasOnFloor) { touchAt = self.tickCount; heavyTouch = fallSpeed > HEAVY_TOUCH; fallSpeed = 0; }
         // 0.1.11.324 (escort C2): the feet climbed a step (a step is a lift of up to 0.6 blocks in one tick, floor to floor)
-        if (onFloor && wasOnFloor && vy > STEP_RISE && vy < 0.65 && sinceHop(0) > WingmanKeyframeChoice.JUMP_TICKS) stepAt = self.tickCount;
+        if (onFloor && wasOnFloor && vy > STEP_RISE && vy < 0.65 && sinceHop(0) > WingmanKeyframeChoice.JUMP_TICKS) { stepAt = self.tickCount; body.climb(); }
         if (onFloor) fallSpeed = 0;
         wasOnFloor = onFloor;
         float foot = (float) Math.sqrt((self.getX() - self.xo) * (self.getX() - self.xo) + (self.getZ() - self.zo) * (self.getZ() - self.zo));
-        // 0.1.11.324 (C2): the change of the foot speed, for the lean into a start and back out of a stop
-        footAccel += ((foot - footSpeed) - footAccel) * 0.4F;
         footSpeed += (foot - footSpeed) * 0.5F;
         // 0.1.11.324 (C5): a hostile near a guard keeps its eyes up (a scan every half second)
         if ((self.tickCount + self.getId()) % 10 == 0) alert = !self.level().getEntitiesOfClass(Mob.class,
@@ -203,7 +199,7 @@ public final class WingmanAnimation {
         }
         int lock = self.lockedTargetId();
         if (lock != seenLock) {
-            if (lock >= 0 && seenLock != Integer.MIN_VALUE) glareAt = self.tickCount;
+            if (lock >= 0 && seenLock != Integer.MIN_VALUE) { glareAt = self.tickCount; body.lock(); }
             seenLock = lock;
         }
     }
@@ -220,7 +216,8 @@ public final class WingmanAnimation {
     @Nullable
     public WingmanMoves.Move move(float partialTick) {
         WingmanMoves.Move m = self.action().move;
-        return m != null && sinceAction(partialTick) < m.end && !SlashBladeCombat.isBlade(self.getMainHandItem()) ? m : null;
+        return m != null && sinceAction(partialTick) < m.end && (m == WingmanMoves.LOW_POWER || m == WingmanMoves.REELED
+            || !SlashBladeCombat.isBlade(self.getMainHandItem())) ? m : null;
     }
 
     // ---- 0.1.11.302 (Wingman combat batch 1): the hit-stop on the clients
@@ -262,7 +259,8 @@ public final class WingmanAnimation {
     private int seenHops = Integer.MIN_VALUE, hopAt = -1000, touchAt = -1000;
     boolean hopThrust, wasOnFloor = true, heavyTouch;
     private double fallSpeed;
-    float footSpeed, footAccel;
+    float footSpeed;
+    private int hurtO;
     /** 0.1.11.324 (C2, C5): the tick the feet last climbed a step; a hostile within the alert range. */
     private int stepAt = -1000;
     boolean alert;
@@ -285,9 +283,6 @@ public final class WingmanAnimation {
     /** Horizontal speed on foot, smoothed (client; blocks per tick). */
     public float footSpeed() { return footSpeed; }
 
-    /** Client (0.1.11.324, C2): the change of the foot speed per tick, smoothed (negative: slowing). */
-    public float footAccel() { return footAccel; }
-
     /** Client (0.1.11.324, C2): ticks since the feet last climbed a step. */
     public float sinceStep(float partialTick) { return self.tickCount - stepAt + partialTick; }
 
@@ -302,40 +297,56 @@ public final class WingmanAnimation {
     /** Client: the weapon's cooldown at the last shot, ticks. */
     public int shotCooldown() { return shotCooldown; }
 
-    /** Client: the distance to the locked target, or a large value without one (0.1.11.46: the melee wind-up). */
-    public float targetDistance() {
-        int id = self.lockedTargetId();
-        Entity e = id < 0 ? null : self.level().getEntity(id);
-        return e == null ? 99 : self.distanceTo(e);
-    }
-
     /** Client: 0 (no target) .. 1 (target locked), smoothed (0.1.10.13). */
     public float combat(float partialTick) { return Mth.lerp(partialTick, combatO, combat); }
     /** Client: 0 .. 1 while firing, smoothed (0.1.10.13). */
     public float recoil(float partialTick) { return Mth.lerp(partialTick, recoilO, recoil); }
 
-    /** Client: the tilt {pitch, roll} in degrees from the smoothed flight direction (0.1.11.44, {@link WingmanPose#lean}). */
-    public float[] lean(float partialTick) {
-        // 0.1.11.322 (escort audit C10): standing or walking on foot there is no flight attitude (it tilted the effects' anchor
-        // and the aim of the arms though the body was drawn upright)
-        if (self.onFoot()) return new float[]{0, 0};
-        // 0.1.11.45 (M1): with the bank of a turn, the climb or dive and the flare of a brake; 0.1.11.51 (F2): lying into
-        // the flight at high speed. 0.1.11.323 (B1, B2, B5): the pitch from the spring (speed and acceleration), the bank at
-        // escort speeds and the tilt of a hover correction
-        float[] att = attitude(partialTick);
-        float air = 1 - landBlend(partialTick);
-        att[0] = Mth.lerp(partialTick, pitchSO, pitchSpring[0]);
-        float f = Mth.lerp(partialTick, moveFO, moveF) / WingmanPose.FULL_SPEED, r = Mth.lerp(partialTick, moveRO, moveR) / WingmanPose.FULL_SPEED;
-        att[1] += WingmanPoise.bank(Mth.lerp(partialTick, turnO, turn), Math.min(1, Mth.sqrt(f * f + r * r)), air) + jolt(partialTick)[0];
-        att[1] = Mth.clamp(att[1], -WingmanPose.MAX_ROLL, WingmanPose.MAX_ROLL);
-        return WingmanPose.prone(att, proneBlend(partialTick));
+    /** A landed guard looks over its suit this often and for so long, ticks; not with a hostile near. */
+    private static final int CHECK_EVERY = 640, CHECK_TICKS = 46;
+
+    /** Client (0.1.11.434): how it carries itself now ({@link WingmanBearing}); its springs run on to this frame the first time it is asked. */
+    public float[] bearing(float partialTick) {
+        WingmanBearing.Sense s = sense;
+        s.time = animTime(partialTick);
+        s.ahead = Mth.lerp(partialTick, aheadO, ahead);
+        s.right = Mth.lerp(partialTick, rightO, right);
+        s.up = Mth.lerp(partialTick, upO, up);
+        s.push = Mth.lerp(partialTick, pushO, push);
+        s.turn = bodyTurn(partialTick);
+        s.combat = combat(partialTick);
+        s.brace = brace(partialTick);
+        s.landed = self.landed() ? 1 : 0;
+        s.foot = self.ground() && !self.landed();
+        s.onFloor = self.onGround();
+        s.touched = s.foot ? sinceTouch(partialTick) : sinceLanding(partialTick);
+        s.heavy = s.foot && heavyTouch;
+        s.pace = s.foot && s.onFloor ? footSpeed : 0;
+        s.boosted = boostAge(partialTick);
+        s.shot = shotAge(partialTick);
+        s.cooldown = shotCooldown;
+        s.check = self.landed() && !alert && s.combat < 0.1F && s.touched > 60 && (self.tickCount + self.getId() * 131) % CHECK_EVERY < CHECK_TICKS;
+        // behind cover it crouches between shots and leans out a moment before and after each
+        s.cover = s.foot && s.onFloor && s.hold == WingmanPose.Hold.RANGED && self.coverSide() != 0;
+        s.side = s.cover && (s.shot < 4 || s.cooldown - s.shot <= 8) ? self.coverSide() : 0;
+        body.step(s);
+        return body.pose;
     }
 
-    /** 0.1.11.323 (B1, B2, B4): the client's poise per tick: the pitch spring, the ready hover, its corrections, the brace. */
+    /** Client (0.1.11.434): the parts of the body as it carries itself, the eyes along {@code yaw} and {@code pitch} (degrees, against the body). */
+    public WingmanRig.Part[] parts(float partialTick, float yaw, float pitch) {
+        return WingmanBearing.parts(bearing(partialTick), body.stride, animTime(partialTick) + WingmanPose.phase(self.getId()), yaw, pitch,
+            self.getMainArm() == HumanoidArm.LEFT);
+    }
+
+    /** Client: the tilt {pitch, roll} of the whole body, degrees. */
+    public float[] lean(float partialTick) {
+        float[] p = bearing(partialTick), shake = damageShake(partialTick);   // 0.1.11.58 (P6): a badly damaged suit flies unsteadily
+        return new float[]{p[WingmanMoves.TILT] + shake[0], p[WingmanMoves.ROLL] + shake[1] + jolt(partialTick)[0]};
+    }
+
+    /** 0.1.11.323 (B1, B2, B4): the client's poise per tick: the ready hover, its corrections, the brace. */
     private void tickPoise() {
-        pitchSO = pitchSpring[0];
-        float base = WingmanPose.attitude(moveF, moveR, moveU, turn, brake, 1 - land)[0];
-        WingmanPoise.spring(pitchSpring, WingmanPoise.pitch(base, moveF, accelF, 1 - land));
         readyO = ready;
         ready += ((1 - flight) * (1 - combat) * (1 - land) * (1 - prone) - ready) * 0.15F;
         if (ready > 0.5F) {
@@ -369,22 +380,11 @@ public final class WingmanAnimation {
         return new float[]{j[0] * WingmanPoise.JOLT_TILT * joltSide * k, j[1] * WingmanPoise.JOLT_SLIDE * joltSide * k, j[2] * k, joltSide};
     }
 
-    /** Client (0.1.11.323, B1): the forward acceleration the pitch reads, blocks per tick per tick (negative: braking). */
-    public float accelF() { return accelF; }
-
     /** Client: weight 0..1 of the high-speed pose (0.1.11.51), interpolated. */
     public float proneBlend(float partialTick) { return Mth.lerp(partialTick, proneO, prone) * (1 - landBlend(partialTick)); }
 
-    private float[] attitude(float partialTick) {
-        return WingmanPose.attitude(Mth.lerp(partialTick, moveFO, moveF), Mth.lerp(partialTick, moveRO, moveR),
-            Mth.lerp(partialTick, moveUO, moveU), Mth.lerp(partialTick, turnO, turn), Mth.lerp(partialTick, brakeO, brake),
-            1 - landBlend(partialTick));
-    }
-
     /** Client: ticks since the last touchdown, with the partial tick (0.1.11.47: the cushion). */
     public float sinceLanding(float partialTick) { return self.tickCount - landedAt + partialTick; }
-    /** Client: ticks since the last take-off, with the partial tick (0.1.11.47: the push-off). */
-    public float sinceTakeoff(float partialTick) { return self.tickCount - tookOffAt + partialTick; }
 
     /** Client: ticks since the last thruster boost (with the partial tick), for the leg tuck (0.1.11.45). */
     public float boostAge(float partialTick) {
@@ -395,15 +395,6 @@ public final class WingmanAnimation {
     public float flight(float partialTick) { return Mth.lerp(partialTick, flightO, flight); }
     /** Client: 0 (flying) .. 1 (standing on the ground), smoothed. */
     public float landBlend(float partialTick) { return Mth.lerp(partialTick, landO, land); }
-    /** Client: progress 0..1 of the current blade slash, or -1 without one. */
-    public float slashProgress(float partialTick) {
-        int ticks = slashKind == WingmanEntity.SLASH_ARTS ? 14 : slashKind == WingmanEntity.SLASH_DASH ? 7 : WingmanBladework.BLADE_COMBO_TICKS;
-        float t = (self.tickCount - slashStart + partialTick) / ticks;
-        return t < 0 || t > 1 ? -1 : t;
-    }
-    /** Client: kind of the current slash ({@link WingmanEntity#SLASH_COMBO}, {@link WingmanEntity#SLASH_DASH}, {@link WingmanEntity#SLASH_ARTS}). */
-    public int slashKind() { return slashKind; }
-
     void tickClient() {
         tickAnimation();
         tickDamageFx();

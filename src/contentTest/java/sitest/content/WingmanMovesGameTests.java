@@ -45,9 +45,8 @@ public final class WingmanMovesGameTests {
     @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_moves")
     public static void aStrikeHasOneClock(GameTestHelper h) {
         for (Action a : Action.values()) {
-            Move m = a.move;
-            if (m == null) continue;
-            h.assertTrue(a.animation == null, a + " still names a keyframe animation");
+            if (a == Action.NONE) continue;
+            Move m = a.move;   // 0.1.11.434: each has one
             h.assertTrue(a.impact == Math.round(m.hit) && a.length >= m.end, a + ": " + a.impact + " / " + a.length + " but its motion " + m.hit + " / " + m.end);
             h.assertTrue(WingmanStrikes.hitStop(a, false, false) == m.stop, a + " stops " + WingmanStrikes.hitStop(a, false, false));
         }

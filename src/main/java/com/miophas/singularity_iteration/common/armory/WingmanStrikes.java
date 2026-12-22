@@ -5,21 +5,20 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 0.1.11.229 (Wingman motion, AN1 part 2): the Wingman's combat actions and their timing, shared by the server (when a blow
- * lands) and the client (which keyframe animation plays). The ticks come from {@code docs/art/an1/spec.json}: a strike
- * starts, the blow lands on its {@code impact} tick (the wind-up before it is what gives it weight), and the animation runs
- * on for its recovery.
+ * lands) and the client (which motion of {@link WingmanMoves} plays): a strike starts, the blow lands on its {@code impact}
+ * tick (the wind-up before it is what gives it weight), and the motion runs on for its recovery.
  *
  * <p>The action kinds are synced in the low {@link #KIND_BITS} bits of a counter ({@code WingmanEntity.DATA_ACTION}); a new
- * value starts the animation again on every client, even for the same kind twice in a row.
+ * value starts the motion again on every client, even for the same kind twice in a row.
  */
 public final class WingmanStrikes {
     private WingmanStrikes() {}
 
     public static final int KIND_BITS = 5, KIND_MASK = (1 << KIND_BITS) - 1;
 
-    /** One action: its id, keyframe animation (short name), impact and length in ticks, damage factor, finisher, knockback. */
+    /** One action: its id, motion, damage factor, finisher, knockback; its impact and length in ticks are those of the motion. */
     public enum Action {
-        NONE(0, null, 0, 0, 0, false, 0),
+        NONE(0, null, 0, false, 0),
         MELEE_1(1, WingmanMoves.MELEE_1, 1.0, false, 0),
         MELEE_2(2, WingmanMoves.MELEE_2, 1.0, false, 0),
         MELEE_3(3, WingmanMoves.MELEE_3, 1.25, true, 0.6),
@@ -28,38 +27,28 @@ public final class WingmanStrikes {
         DASH(6, WingmanMoves.DASH, 1.0, true, 0.5),
         SLAM_FALL(7, WingmanMoves.SLAM_FALL, 0, false, 0),
         SLAM_IMPACT(8, WingmanMoves.SLAM_IMPACT, 1.5, true, 1.0),
-        SHOVE(9, "shove", 3, 8, 0.5, true, 1.6),
-        INTERCEPT(10, "intercept", 2, 6, 0, false, 0),
-        FLOURISH(11, "kill_flourish", 0, 24, 0, false, 0),
+        SHOVE(9, WingmanMoves.SHOVE, 0.5, true, 1.6),
+        INTERCEPT(10, WingmanMoves.INTERCEPT, 0, false, 0),
+        FLOURISH(11, WingmanMoves.FLOURISH, 0, false, 0),
         /** 0.1.11.302: the climb before a dive slam ; the clients draw the warning ring on the target. */
         SLAM_RISE(12, WingmanMoves.SLAM_RISE, 0, false, 0),
-        /** 0.1.11.318 (T3): low on flight time, it sags once and comes to (lowpower_slump then lowpower_wake), and a heavy blow staggers it. */
-        LOW_POWER(13, "lowpower_slump", 0, 40, 0, false, 0),
-        REELED(14, "stagger", 0, 18, 0, false, 0),
+        /** 0.1.11.318 (T3): low on flight time, it sags once and comes to, and a heavy blow staggers it. */
+        LOW_POWER(13, WingmanMoves.LOW_POWER, 0, false, 0),
+        REELED(14, WingmanMoves.REELED, 0, false, 0),
         /** 0.1.11.431: from below, it sends the target up ({@link WingmanRelay}). */
         UPPER(15, WingmanMoves.UPPER, 1.25, true, 0.6);
 
         public final int id, impact, length;
-        @Nullable public final String animation;
-        /** 0.1.11.428: the strike itself, which holds its times and poses; null for an action that plays a keyframe animation. */
+        /** 0.1.11.428: the motion itself, which holds its times and poses (since 0.1.11.434 of every action; null for none). */
         @Nullable public final WingmanMoves.Move move;
         public final double damage, knockback;
         public final boolean finisher;
 
-        Action(int id, WingmanMoves.Move move, double damage, boolean finisher, double knockback) {
-            this(id, null, move, Math.round(move.hit), (int) Math.ceil(move.end), damage, finisher, knockback);
-        }
-
-        Action(int id, @Nullable String animation, int impact, int length, double damage, boolean finisher, double knockback) {
-            this(id, animation, null, impact, length, damage, finisher, knockback);
-        }
-
-        Action(int id, @Nullable String animation, @Nullable WingmanMoves.Move move, int impact, int length, double damage, boolean finisher, double knockback) {
+        Action(int id, @Nullable WingmanMoves.Move move, double damage, boolean finisher, double knockback) {
             this.id = id;
-            this.animation = animation;
             this.move = move;
-            this.impact = impact;
-            this.length = length;
+            this.impact = move == null ? 0 : Math.round(move.hit);
+            this.length = move == null ? 0 : (int) Math.ceil(move.end);
             this.damage = damage;
             this.finisher = finisher;
             this.knockback = knockback;
@@ -99,15 +88,11 @@ public final class WingmanStrikes {
 
     /**
      * The hit-stop of a blow that landed, in ticks: the Wingman and its target hold still for a moment so the hit reads as a
-     * hit. A strike of {@link WingmanMoves} says it itself (0.1.11.428); a critical dive and a kill add one each.
+     * hit. Its motion says how long (0.1.11.428); a critical dive and a kill add one each.
      */
     public static int hitStop(Action a, boolean crit, boolean kill) {
-        int base = a.move != null ? a.move.stop : switch (a) {
-            case SHOVE -> 2;
-            default -> 0;
-        };
-        if (base == 0) return 0;
-        return Math.min(MAX_STOP, base + (crit ? 1 : 0) + (kill ? 1 : 0));
+        if (a.move == null || a.move.stop == 0) return 0;
+        return Math.min(MAX_STOP, a.move.stop + (crit ? 1 : 0) + (kill ? 1 : 0));
     }
 
     // ---- 0.1.11.303 (Wingman combat batch 2)

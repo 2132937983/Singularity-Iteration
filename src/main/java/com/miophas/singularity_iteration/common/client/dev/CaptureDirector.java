@@ -334,14 +334,17 @@ public final class CaptureDirector {
     private static Runnable film;
 
     /** Four pictures a tick (of a slowed game: what lies between the ticks shows), {@code each} on the server before it. */
-    static void film(String name, int frames, Consumer<ServerPlayer> each) {
+    static void film(String name, int frames, Consumer<ServerPlayer> each) { film(name, frames, 0.24F, each); }
+
+    /** A picture every {@code apart} ticks at the most. */
+    static void film(String name, int frames, float apart, Consumer<ServerPlayer> each) {
         int[] f = {0};
         float[] last = {-1};
         client(0, () -> film = () -> {
             Minecraft mc = Minecraft.getInstance();
             float now = mc.player.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(false);
-            if (now - last[0] < 0.24F) return;
-            last[0] = now;
+            if (now - last[0] < apart) return;
+            last[0] = now - last[0] < 2 * apart ? last[0] + apart : now;
             new File(OUT, "screenshots/" + name + ".png").getParentFile().mkdirs();
             Screenshot.grab(new File(OUT), String.format("%s_%03d.png", name, f[0]), mc.getMainRenderTarget(), c -> { });
             var server = mc.getSingleplayerServer();
@@ -4274,6 +4277,150 @@ public final class CaptureDirector {
                     WingmanImpact.send(w, z, WingmanImpact.kindOf(act), WingmanStrikes.hitStop(act, false, false), WingmanImpact.hitPoint(z, w.position()));
                 }
             }
+    }
+
+    /**
+     * Scene "wingman_flight" (-Dsi.capture.scene=wingman_flight), 0.1.11.434: how a Wingman carries itself between its strikes. One
+     * Wingman without its mind is moved over a set course (start, cruise, stop, turns, slides, climb, dive, landing, walk, run) and
+     * shoots each kind of weapon, with a camera that stays beside it.
+     */
+    private static void sceneWingmanFlight() {
+        client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
+        BlockPos armoryAt = new BlockPos(-10, -60, -10);
+        server(40, sp -> {
+            var level = sp.serverLevel();
+            level.setDayTime(6000);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            sp.setGameMode(GameType.SURVIVAL);
+            look(sp, 0.5, -60, -6.5, 0, 8);
+            place(level, armoryAt, "producer/block_armory", Direction.NORTH);
+            if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
+                armory.getEnergyStorageInternal().setStored(900_000);
+                armory.tryBind(sp);
+                Item[] set = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.IRON_SWORD};
+                for (int c = 0; c < 5; c++) armory.getItemHandler().insertItem(mio_icif_armory.slotOf(0, ArmoryPiece.COLUMNS[c]), new ItemStack(set[c]), false);
+                WingmanService.deploy(sp, armory, 0, WingmanMode.AUTO);
+            }
+        });
+        client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
+        server(40, sp -> {
+            var w = WingmanService.of(sp).getFirst();
+            w.setNoAi(true);
+            Course.wingman = w;
+            sp.setGameMode(GameType.SPECTATOR);   // nobody calls it back
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> Course.tick());
+            NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> Course.camera(e.getPartialTick().getGameTimeDeltaPartialTick(true)));
+            lightTrailCamera(sp, 0, -40, 0, 1, -40, 0);
+        });
+        client(10, CaptureDirector::attachCaptureCamera);
+        String only = System.getProperty("si.capture.course");
+        course(only, "dash", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{10, 0, 0, 0, 0}, {12, .9, 0, 0, 0}, {24, 0, 0, 0, 0}});
+        course(only, "boost", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{6, 0, 0, 0, 0}, {14, 1.6, 0, 0, 0, 1}, {20, 0, 0, 0, 0}});
+        course(only, "turn", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{8, .7, 0, 0, 0}, {14, .7, 0, 0, 10}, {14, .7, 0, 0, -10}, {6, .7, 0, 0, 0}});
+        course(only, "slide", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{6, 0, 0, 0, 0, 2}, {12, 0, .7, 0, 0, 2}, {14, 0, -.7, 0, 0, 2}, {12, 0, 0, 0, 0, 2}});
+        course(only, "climb", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{6, 0, 0, 0, 0}, {12, 0, 0, .8, 0}, {10, 0, 0, 0, 0}, {12, .6, 0, -.8, 0}, {12, 0, 0, 0, 0}});
+        course(only, "fast", -40, () -> Items.IRON_SWORD, 1.5F, new double[][]{{40, 3, 0, 0, 0}, {30, 0, 0, 0, 0}});
+        course(only, "land", -57.5, () -> Items.IRON_SWORD, 1.5F, new double[][]{{6, 0, 0, 0, 0}, {14, 0, 0, -.35, 0}, {30, 0, 0, 0, 0, 4}, {4, 0, 0, 0, 0, 8}, {14, 0, 0, .32, 0}});
+        course(only, "foot", -60, () -> Items.IRON_SWORD, 1.5F, new double[][]{{8, 0, 0, 0, 0, 16}, {24, .12, 0, 0, 0, 16}, {24, .36, 0, 0, 0, 16}, {16, 0, 0, 0, 0, 16}});
+        course(only, "gun", -40, () -> item("item_tool_tactical_laser_rifle").getItem(), 1.5F, new double[][]{{6, 0, 0, 0, 0}, {10, 0, 0, 0, 0, 2}, {12, 0, 0, 0, 0, 2 + 32, 3}, {24, 0, 0, 0, 0, 2 + 32, 12},
+            {10, .7, 0, 0, 0, 2 + 32, 3}, {12, 0, -.6, 0, 0, 2 + 32, 3}, {12, 0, 0, 0, 0}});
+        course(only, "bow", -40, () -> Items.BOW, 1.5F, new double[][]{{6, 0, 0, 0, 0}, {50, 0, 0, 0, 0, 2 + 32, 20}, {12, 0, 0, 0, 0}});
+        course(only, "crossbow", -40, () -> Items.CROSSBOW, 1.5F, new double[][]{{6, 0, 0, 0, 0, 2}, {50, 0, 0, 0, 0, 2 + 32, 25}});
+        course(only, "spear", -40, () -> Items.TRIDENT, 1.5F, new double[][]{{6, 0, 0, 0, 0, 2}, {50, 0, 0, 0, 0, 2 + 32, 20}});
+        course(only, "guard", -60, () -> item("item_tool_tactical_laser_rifle").getItem(), 1.5F, new double[][]{{30, 0, 0, 0, 0, 4}, {12, 0, 0, 0, 9, 16}, {10, 0, 0, 0, 0, 16}, {20, .12, 0, 0, 0, 16}});
+        client(10, () -> Minecraft.getInstance().stop());
+    }
+
+    /**
+     * Films one course: {@code legs} of {ticks, speed ahead, to the right, up (blocks per tick), degrees of turn per tick, flags, ticks between shots};
+     * flags: 1 a boost, 2 a target, 4 landed, 8 the brace before a lift, 16 on foot, 32 shoots.
+     */
+    private static void course(String only, String name, double y, Supplier<Item> weapon, float perTick, double[][] legs) {
+        if (only != null && !Arrays.asList(only.split(",")).contains(name)) return;
+        int ticks = 0;
+        for (double[] leg : legs) ticks += (int) leg[0];
+        server(1, sp -> {
+            Course.wingman.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon.get()));
+            Course.at = new Vec3(0.5, y, 0.5);
+            Course.v = Vec3.ZERO;
+            Course.yaw = -90;
+            Course.t = 0;
+            Course.legs = new double[][]{{30, 0, 0, 0, 0, legs[0].length > 5 ? (int) legs[0][5] & 22 : 0}};
+        });
+        server(30, sp -> { Course.t = 0; Course.legs = legs; });
+        film("wingman_flight/" + name, Math.round(ticks * perTick), 1 / perTick, sp -> { });
+    }
+
+    /** The Wingman on its course, a tick at a time as {@code WingmanHelm} flies: at most 0.14 blocks per tick more or less. */
+    private static final class Course {
+        static WingmanEntity wingman;
+        static double[][] legs;
+        static Vec3 at = Vec3.ZERO, v = Vec3.ZERO;
+        static float yaw;
+        static int t;
+
+        static <T> void show(String field, T value) {
+            try {
+                var f = WingmanEntity.class.getDeclaredField(field);
+                f.setAccessible(true);
+                @SuppressWarnings("unchecked") var data = (net.minecraft.network.syncher.EntityDataAccessor<T>) f.get(null);
+                wingman.getEntityData().set(data, value);
+            } catch (ReflectiveOperationException e) { Singularity_Iteration.LOGGER.error("course", e); }
+        }
+
+        static void tick() {
+            if (wingman == null || legs == null) return;
+            int left = t++;
+            double[] leg = legs[legs.length - 1];
+            for (double[] l : legs) { if (left < l[0]) { leg = l; break; } left -= (int) l[0]; }
+            int flags = leg.length > 5 ? (int) leg[5] : 0;
+            yaw += (float) leg[4];
+            double r = Math.toRadians(yaw);
+            Vec3 ahead = new Vec3(-Math.sin(r), 0, Math.cos(r)), right = new Vec3(-Math.cos(r), 0, -Math.sin(r));
+            Vec3 want = ahead.scale(leg[1]).add(right.scale(leg[2])).add(0, leg[3], 0), dv = want.subtract(v);
+            boolean foot = (flags & 16) != 0;
+            if ((flags & 1) != 0 && left == 0) { v = v.scale(0.3).add(ahead.scale(1.1)); show("DATA_BOOSTS", wingman.boostCount() + 1); }
+            else v = v.add(dv.length() > 0.14 && !foot ? dv.normalize().scale(0.14) : foot ? dv.scale(0.35) : dv);
+            at = at.add(v);
+            if ((flags & 20) != 0 || at.y < -60) { at = new Vec3(at.x, -60, at.z); }
+            wingman.setNoAi(true);
+            wingman.setDeltaMovement(v);
+            wingman.moveTo(at.x, at.y, at.z, yaw, 0);
+            wingman.setYBodyRot(yaw);
+            wingman.setYHeadRot(yaw);
+            wingman.setOnGround((flags & 20) != 0);
+            show("DATA_TARGET", (flags & 2) != 0 ? 999_999 : -1);
+            show("DATA_LANDED", (flags & 4) != 0);
+            show("DATA_BRACE", (flags & 8) != 0);
+            show("DATA_GROUND", foot);
+            if ((flags & 32) != 0 && left % (int) leg[6] == 0) { show("DATA_FIRE_CD", (int) leg[6]); show("DATA_SHOTS", wingman.shotCount() + 1); }
+        }
+
+        static void camera(float partial) {
+            Minecraft mc = Minecraft.getInstance();
+            if (wingman == null || mc.level == null || !(mc.level.getEntity(wingman.getId()) instanceof WingmanEntity w) || !(mc.getCameraEntity() instanceof ArmorStand cam)) return;
+            Vec3 p = w.getPosition(partial);
+            // it flies east: seen from its right and a little ahead
+            double x = p.x + 1.7, y = p.y - 0.75, z = p.z + 3.2;
+            cam.setPos(x, y, z);
+            cam.xo = cam.xOld = x;
+            cam.yo = cam.yOld = y;
+            cam.zo = cam.zOld = z;
+            float turn = (float) Math.toDegrees(Math.atan2(1.7, -3.2)), down = 0;
+            cam.setYRot(turn);
+            cam.setYHeadRot(turn);
+            cam.yRotO = cam.yHeadRotO = turn;
+            cam.setXRot(down);
+            cam.xRotO = down;
+        }
+    }
+
+    static {
+        if (OUT != null && "wingman_flight".equals(System.getProperty("si.capture.scene"))) {
+            new File(OUT).mkdirs();
+            sceneWingmanFlight();
+        }
     }
 
     /**

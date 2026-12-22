@@ -8,11 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -34,12 +31,15 @@ public final class WingmanSpecialFlights {
     @Nullable UUID pilot;
     WingmanPilot.Input pilotInput = new WingmanPilot.Input(0, 0, 0, false, 0, 0, false, false);
     private boolean pilotAttackHeld;
+    /** 0.1.11.434: ticks until the cut it flies lands: the owner's cuts are the strikes of {@link WingmanMoves} too. */
+    private int pilotCut;
 
     /** 0.1.11.60: the owner flying this Wingman (null: its own AI). */
     @Nullable public UUID pilot() { return pilot; }
 
     void setPilot(@Nullable UUID who) {
         pilot = who;
+        pilotCut = 0;
         self.target = null;
         self.duty.clearOrder();
         pilotInput = new WingmanPilot.Input(0, 0, 0, false, self.gaze.facing(), self.getXRot(), false, false);
@@ -62,7 +62,8 @@ public final class WingmanSpecialFlights {
         if (in.use() && self.helm.boostCooldown == 0) self.helm.boost(look);
         boolean pressed = in.attack() && !pilotAttackHeld;
         pilotAttackHeld = in.attack();
-        if (in.attack()) pilotAttack(look, pressed);
+        if (pilotCut > 0 && --pilotCut == 0) self.melee.pilotBlow(aimed(look, 3.5));
+        else if (in.attack()) pilotAttack(look, pressed);
     }
 
     /** The creature in the crosshair within {@code range}, or null. */
@@ -98,11 +99,7 @@ public final class WingmanSpecialFlights {
                 self.combat.attackCooldown = 2;
             }
             default -> {
-                LivingEntity hit = aimed(look, 3.5);
-                self.swing(InteractionHand.MAIN_HAND);
-                if (hit != null) self.melee.meleeImpact(hit, self.doHurtTarget(hit));
-                else self.melee.meleeImpact(null, false);
-                self.combat.attackCooldown = Mth.ceil(20.0 / Math.max(0.5, self.getAttributeValue(Attributes.ATTACK_SPEED)));
+                pilotCut = self.melee.pilotStrike();
             }
         }
     }

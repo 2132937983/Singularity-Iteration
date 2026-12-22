@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanMoves;
+import com.miophas.singularity_iteration.common.armory.WingmanPose;
 import com.miophas.singularity_iteration.common.armory.WingmanRig;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
@@ -20,16 +21,19 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.ClientHooks;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 0.1.11.428: plays the strikes of {@link WingmanMoves} on the Wingman's model, with or without GeckoLib, last of all that
- * poses it. A change of motion (into a strike, from one strike to the next, back to what it did) starts from the picture of the
+ * 0.1.11.428: plays the strikes of {@link WingmanMoves} on the Wingman's model, and since 0.1.11.434 all it does between them
+ * ({@code WingmanBearing}), with or without GeckoLib. A change of motion (into a strike, from one strike to the next, back to what it did) starts from the picture of the
  * frame before and lets the difference run out, so nothing jumps and no strike waits for a blend.
  */
 @OnlyIn(Dist.CLIENT)
@@ -69,15 +73,7 @@ final class WingmanMotion {
             boolean left = w.getMainArm() == HumanoidArm.LEFT;
             float[] pose = move.pose(x);
             WingmanRig.Part[] bones = WingmanMoves.flatten(pose, left);
-            for (int i = 0; i < PARTS; i++) {
-                WingmanRig.Part b = bones[BONES[i]];
-                parts[i].x = b.x();
-                parts[i].y = b.y();
-                parts[i].z = b.z();
-                parts[i].xRot = b.xRot();
-                parts[i].yRot = b.yRot();
-                parts[i].zRot = b.zRot();
-            }
+            place(parts, bones);
             model.head.yRot += headYaw * Mth.DEG_TO_RAD;
             model.head.xRot += headPitch * Mth.DEG_TO_RAD;
             ModelPart arm = left ? model.leftArm : model.rightArm;
@@ -85,6 +81,14 @@ final class WingmanMotion {
             arm.xScale = arm.zScale = Mth.invSqrt(arm.yScale);
             model.wrist = pose[WingmanMoves.WRIST] * Mth.DEG_TO_RAD;
             model.blade = move.blade(x);
+        } else {
+            // 0.1.11.434: how it carries itself; an idle one looks round (0.1.11.52)
+            float[] look = w.anim.glance(partial);
+            place(parts, w.anim.parts(partial, headYaw + look[0] * Mth.RAD_TO_DEG, headPitch + look[1] * Mth.RAD_TO_DEG));
+            model.wrist = w.anim.bearing(partial)[WingmanMoves.WRIST] * Mth.DEG_TO_RAD;
+            // 0.1.11.48 (M3): with a SlashBlade the arms and the body, on the ground the legs too, follow SlashBlade's own motion of the combo
+            Object combo = SlashBladeResharpedBridge.isBlade(w.getMainHandItem()) ? SlashBladeMotion.update(w) : null;
+            if (combo != null) SlashBladeMotion.apply(combo, partial, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg, model.body, w.onGround());
         }
         State s = STATES.getOrCreate(w, State::new);
         int key = move == null ? -1 : w.anim.actionAt();
@@ -124,6 +128,18 @@ final class WingmanMotion {
         model.hat.copyFrom(model.head);
     }
 
+    private static void place(ModelPart[] parts, WingmanRig.Part[] bones) {
+        for (int i = 0; i < PARTS; i++) {
+            WingmanRig.Part b = bones[BONES[i]];
+            parts[i].x = b.x();
+            parts[i].y = b.y();
+            parts[i].z = b.z();
+            parts[i].xRot = b.xRot();
+            parts[i].yRot = b.yRot();
+            parts[i].zRot = b.zRot();
+        }
+    }
+
     /** 0..1: how much a strike has the body, for the lean of the flight under it. */
     static float weight(WingmanEntity w, float partial) {
         WingmanMoves.Move move = w.anim.move(partial);
@@ -155,6 +171,22 @@ final class WingmanMotion {
         Vector3f tip = new Vector3f(TIPS.computeIfAbsent(model, WingmanMotion::measure));
         if (w.getMainArm() == HumanoidArm.LEFT) tip.x = -tip.x;
         return tip;
+    }
+
+    /** 0.1.11.434: the end of the barrel as it is drawn, in the world; null for a weapon without one, or when something else draws the Wingman. */
+    @Nullable
+    static Vec3 muzzle(WingmanEntity w, float partial) {
+        WingmanPose.Hold hold = WingmanPose.holdOf(w.getMainHandItem(), false);
+        if (hold != WingmanPose.Hold.RANGED && hold != WingmanPose.Hold.CROSSBOW) return null;
+        Vec3 at = w.getPosition(partial);
+        Matrix4f frame = WingmanRenderer.frame(w, partial, at);
+        if (frame == null) return null;
+        boolean left = w.getMainArm() == HumanoidArm.LEFT;
+        float yaw = Mth.wrapDegrees(Mth.rotLerp(partial, w.yHeadRotO, w.yHeadRot) - Mth.rotLerp(partial, w.yBodyRotO, w.yBodyRot));
+        WingmanRig.Part arm = w.anim.parts(partial, yaw, w.getViewXRot(partial))[left ? WingmanRig.LEFT_ARM : WingmanRig.RIGHT_ARM];
+        Vector3f tip = tip(w).add(left ? WingmanMoves.HAND_X : -WingmanMoves.HAND_X, WingmanMoves.HAND_Y, 0);
+        frame.transformPosition(new Matrix3f().rotationZYX(arm.zRot(), arm.yRot(), arm.xRot()).transform(tip).add(arm.x(), arm.y(), arm.z()).div(16));
+        return at.add(tip.x, tip.y, tip.z);
     }
 
     private static Vector3f measure(BakedModel model) {

@@ -21,8 +21,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 0.1.11.229 (Wingman motion, AN1 part 2): the combat actions. Every strike lands on the impact tick of its keyframe
- * animation and lasts as long as it (so the blow and the picture meet); the client picks the bow's release and draw, a gun's
+ * 0.1.11.229 (Wingman motion, AN1 part 2): the combat actions (their times and motions: 0.1.11.434,
+ * {@code WingmanMovesGameTests}); the client picks the bow's release and draw, a gun's
  * recoil and aim, the crouch and lean of a Wingman in cover, the glare, and nothing for a blade; a block at the waist towards
  * the target is cover with the open side to lean out of; in the open a Wingman dives onto a target from above, and on foot in
  * a low hall it strikes with the wind-up. The common classes are reached by reflection.
@@ -34,47 +34,8 @@ public final class Round111229GameTests {
 
     private static Class<?> strikes() { return Round33GameTests.common("armory.WingmanStrikes"); }
 
-    private static JsonObject animations() {
-        try (InputStream in = strikes().getResourceAsStream("/assets/mio_icif/animations/entity/wingman.animation.json")) {
-            if (in == null) throw new AssertionError("missing wingman.animation.json");
-            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("animations");
-        } catch (java.io.IOException e) {
-            throw new AssertionError(e);
-        }
-    }
-
     @GameTest(template = "empty", batch = "round111229_timing", timeoutTicks = 20)
-    public static void strikesLandOnTheirImpactFrame(GameTestHelper h) {
-        JsonObject anims = animations();
-        Class<?> action = Round33GameTests.common("armory.WingmanStrikes$Action");
-        for (Object a : action.getEnumConstants()) {
-            String name = ((Enum<?>) a).name();
-            try {
-                String anim = (String) action.getField("animation").get(a);
-                if (anim == null) continue;
-                int impact = action.getField("impact").getInt(a), length = action.getField("length").getInt(a);
-                JsonObject an = anims.getAsJsonObject("animation.wingman." + anim);
-                h.assertTrue(an != null, name + ": no animation " + anim);
-                int len = (int) Math.round(an.get("animation_length").getAsDouble() * 20);
-                // 0.1.11.318 (T3): the low-power sag plays lowpower_slump, then lowpower_wake
-                if (anim.equals("lowpower_slump"))
-                    len += (int) Math.round(anims.getAsJsonObject("animation.wingman.lowpower_wake").get("animation_length").getAsDouble() * 20);
-                boolean loops = an.has("loop") && an.get("loop").isJsonPrimitive() && an.get("loop").getAsJsonPrimitive().isBoolean()
-                    && an.get("loop").getAsBoolean();
-                // a looping one (the slam's fall) lasts as long as the action, its cycle is shorter
-                h.assertTrue(loops || Math.abs(len - length) <= 1, name + " lasts " + length + " ticks, its animation " + len);
-                if (an.has("timeline")) {
-                    for (var e : an.getAsJsonObject("timeline").entrySet()) {
-                        String marker = e.getValue().getAsString().replace(";", "").trim();
-                        if (!marker.equals("impact")) continue;
-                        int at = (int) Math.round(Double.parseDouble(e.getKey()) * 20);
-                        h.assertTrue(Math.abs(at - impact) <= 1, name + " lands at tick " + impact + ", its animation's impact is at " + at);
-                    }
-                }
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(name, e);
-            }
-        }
+    public static void theComboGoesOnAndACountRestartsAStrike(GameTestHelper h) {
         Object step3 = Round33GameTests.call(strikes(), "combo", 2);
         h.assertTrue(((Enum<?>) step3).name().equals("MELEE_3"), "the third cut is " + step3);
         int v = (Integer) Round33GameTests.call(strikes(), "next", 0, Round1102GameTests.constant("armory.WingmanStrikes$Action", "KICK"));
@@ -100,7 +61,6 @@ public final class Round111229GameTests {
         h.assertTrue("cover_crouch".equals(act("RANGED", false, 1, 8, 30, "NONE", 99, 99, 2, true)), "no crouch in cover between shots");
         h.assertTrue("peek_right".equals(act("RANGED", false, 1, 25, 30, "NONE", 99, 99, 2, true)), "no lean out before a shot from cover");
         h.assertTrue("peek_left".equals(act("RANGED", false, 1, 1, 30, "NONE", 99, 99, 1, true)), "no lean out to the left right after a shot");
-        h.assertTrue("shove".equals(act("HELD", false, 1, 99, 20, "SHOVE", 3, 99, 0, false)), "the shove is not played");   // 0.1.11.431: the kick has a motion of its own
         h.assertTrue(act("HELD", false, 1, 99, 20, "MELEE_2", 3, 99, 0, false) == null, "a cut of WingmanMoves plays a keyframe animation too");
         h.assertTrue(act("HELD", false, 1, 99, 20, "KICK", 30, 99, 0, false) == null, "a kick plays on after its length");
         h.assertTrue("glare".equals(act("HELD", false, 1, 99, 20, "NONE", 99, 2, 0, false)), "no glare at a new lock");

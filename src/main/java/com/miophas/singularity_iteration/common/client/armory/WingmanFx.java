@@ -103,7 +103,7 @@ public final class WingmanFx {
             boolean classic = FcsClientConfig.classicFlightFx();
             if (s.shots != Integer.MIN_VALUE && w.shotCount() != s.shots) {
                 s.shotTick = ticks;
-                Vec3 muzzle = muzzle(w, 1.0F);
+                Vec3 muzzle = muzzle(w, 0);
                 Vec3 look = w.getViewVector(1.0F);
                 for (int i = 0; classic && i < 6; i++) {
                     mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, muzzle.x, muzzle.y, muzzle.z,
@@ -134,8 +134,10 @@ public final class WingmanFx {
         STATES.int2ObjectEntrySet().removeIf(e -> ticks - e.getValue().seen > 40);
     }
 
-    /** Muzzle point: in front of the right hand, along the look. */
+    /** Muzzle point: the end of the barrel as it is drawn (0.1.11.434), else a point before the right hand, along the look. */
     static Vec3 muzzle(WingmanEntity w, float partial) {
+        Vec3 drawn = WingmanMotion.muzzle(w, partial);
+        if (drawn != null) return drawn;
         Vec3 look = w.getViewVector(partial);
         double yaw = Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot));
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
@@ -443,7 +445,7 @@ public final class WingmanFx {
         Vec3 centre = pos.add(0, 1.15, 0);
         Matrix4f id = new Matrix4f();
         float[] pal = slashPalette(w);
-        int combo = WingmanRenderer.Model.comboOf(w);
+        int combo = (w.slashData() >> 2) % 3;
         boolean reverse = combo == 1;
         boolean cleave = combo == 2;
         double outerR = cleave ? 1.85 : 1.72;
@@ -533,7 +535,7 @@ public final class WingmanFx {
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3 centre = pos.add(0, 1.15, 0);
         float[] pal = slashPalette(w);
-        int combo = WingmanRenderer.Model.comboOf(w);
+        int combo = (w.slashData() >> 2) % 3;
         boolean reverse = combo == 1;
         int seg = 18;
         float head = swing;                                   // 0..1 across the arc

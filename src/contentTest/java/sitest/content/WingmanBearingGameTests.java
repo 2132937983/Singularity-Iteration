@@ -1,0 +1,210 @@
+package sitest.content;
+
+import com.miophas.singularity_iteration.common.armory.WingmanBearing;
+import com.miophas.singularity_iteration.common.armory.WingmanBearing.Body;
+import com.miophas.singularity_iteration.common.armory.WingmanBearing.Sense;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
+import com.miophas.singularity_iteration.common.armory.WingmanMoves;
+import com.miophas.singularity_iteration.common.armory.WingmanPilot;
+import com.miophas.singularity_iteration.common.armory.WingmanPose.Hold;
+import com.miophas.singularity_iteration.common.armory.WingmanRig;
+import com.miophas.singularity_iteration.common.armory.WingmanStrikes;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Matrix3f;
+import org.joml.Vector3f;
+
+/** 0.1.11.434: how a Wingman carries itself between its strikes ({@link WingmanBearing}), checked as the renderer draws it: tilt and roll about the waist, then the parts. */
+@GameTestHolder(ContentTestMod.ID)
+@PrefixGameTestTemplate(false)
+public final class WingmanBearingGameTests {
+    private WingmanBearingGameTests() {}
+
+    private static final float RAD = (float) Math.PI / 180;
+
+    private static Sense sense(Consumer<Sense> as) {
+        Sense s = new Sense();
+        s.hold = Hold.HELD;
+        as.accept(s);
+        return s;
+    }
+
+    /** The body after {@code ticks} of {@code s}, {@code step} ticks a frame. */
+    private static void run(Body b, Sense s, float ticks, float step) {
+        float to = s.time + ticks;
+        b.step(s);
+        while (s.time < to - 1.0E-3F) {
+            s.time = Math.min(to, s.time + step);
+            b.step(s);
+        }
+    }
+
+    private static float[] settled(Consumer<Sense> as) {
+        Body b = new Body();
+        run(b, sense(as), 40, 0.5F);
+        return b.pose;
+    }
+
+    private static Matrix3f lean(float[] p) { return new Matrix3f().rotationX(p[WingmanMoves.TILT] * RAD).rotateZ(-p[WingmanMoves.ROLL] * RAD); }
+
+    /** Where the end of a limb is against the neck, model pixels in the world's frame: y down, ahead is -z. */
+    private static Vector3f end(float[] p, int part, float stride, boolean left) {
+        WingmanRig.Part a = WingmanBearing.parts(p, stride, 0, 0, 0, left)[part];
+        return lean(p).transform(new Matrix3f().rotationZYX(a.zRot(), a.yRot(), a.xRot()).transform(new Vector3f(0, 12, 0)).add(a.x(), a.y(), a.z()));
+    }
+
+    private static Vector3f feet(float[] p) { return end(p, WingmanRig.RIGHT_LEG, 0, false).add(end(p, WingmanRig.LEFT_LEG, 0, false)).mul(0.5F); }
+
+    /** A start, a dash, a stop, a slide, a climb and a dive each have an outline of their own. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void whatItDoesReadsInItsOutline(GameTestHelper h) {
+        float[] hover = settled(s -> { }), coil = settled(s -> s.push = 0.12F), dash = settled(s -> s.ahead = 1), stop = settled(s -> { s.ahead = 0.4F; s.push = -0.12F; });
+        h.assertTrue(feet(hover).y > 22, "a hover does not stand upright: " + feet(hover));
+        h.assertTrue(feet(coil).y < feet(hover).y - 3 && feet(coil).z < -4, "a start does not draw the legs up: " + feet(coil));
+        h.assertTrue(feet(dash).z > 16 && feet(dash).y < 14, "a dash does not lie along its way: " + feet(dash));
+        h.assertTrue(end(dash, WingmanRig.RIGHT_ARM, 0, false).z > 6, "a dash does not trail the weapon: " + end(dash, WingmanRig.RIGHT_ARM, 0, false));
+        h.assertTrue(feet(stop).z < -14, "a stop does not throw the legs ahead: " + feet(stop));
+        float[] right = settled(s -> s.right = 0.6F), left = settled(s -> s.right = -0.6F);
+        h.assertTrue(right[WingmanMoves.ROLL] > 25 && left[WingmanMoves.ROLL] < -25, "a slide does not lean to its side: " + right[WingmanMoves.ROLL] + " " + left[WingmanMoves.ROLL]);
+        float apart = end(right, WingmanRig.LEFT_LEG, 0, false).distance(end(right, WingmanRig.RIGHT_LEG, 0, false));
+        h.assertTrue(apart > 11, "the legs stay together in a slide: " + apart);
+        float[] climb = settled(s -> s.up = 0.6F), sink = settled(s -> s.up = -0.6F);
+        float[] check = settled(s -> { s.landed = 1; s.onFloor = s.check = true; });
+        h.assertTrue(end(check, WingmanRig.LEFT_ARM, 0, false).z < -8 && check[WingmanBearing.LOOK] > 30, "it does not look over its suit: " + end(check, WingmanRig.LEFT_ARM, 0, false));
+        h.assertTrue(feet(climb).y > feet(sink).y && Math.abs(feet(climb).z) < 5, "a climb is not drawn out: " + feet(climb) + " " + feet(sink));
+        h.succeed();
+    }
+
+    /** The springs are exact: 7 or 240 frames a second give the same body, no number jumps, and at rest it is in the pose it goes for. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void theBodyDoesNotHangOnTheFrameRate(GameTestHelper h) {
+        List<Consumer<Sense>> flight = List.of(s -> { }, s -> { s.ahead = 0.2F; s.push = 0.12F; }, s -> { s.ahead = 1.1F; s.push = 0; }, s -> { s.ahead = 0.5F; s.push = -0.12F; },
+            s -> { s.ahead = 0; s.push = 0; s.right = 0.6F; s.combat = 1; }, s -> { s.right = 0; s.combat = 0; s.landed = 1; s.onFloor = true; });
+        Body[] bodies = {new Body(), new Body(), new Body()};
+        float[] frames = {3, 1, 1 / 12F};
+        Sense[] senses = {sense(s -> { }), sense(s -> { }), sense(s -> { })};
+        for (int leg = 0; leg < flight.size(); leg++) {
+            for (int i = 0; i < 3; i++) {
+                flight.get(leg).accept(senses[i]);
+                if (leg == 1) bodies[i].boost();
+                if (leg == 3) bodies[i].hurt(70);
+                float[] last = bodies[i].pose.clone();
+                if (i < 2) run(bodies[i], senses[i], 6, frames[i]);
+                else for (int f = 0; f < 72; f++) {
+                    run(bodies[i], senses[i], frames[i], frames[i]);
+                    for (int c = 0; c < WingmanBearing.SIZE; c++) {
+                        float now = bodies[i].pose[c];
+                        h.assertTrue(Float.isFinite(now) && (leg == 0 || Math.abs(now - last[c]) < 6), "number " + c + " jumps from " + last[c] + " to " + now + " in leg " + leg);
+                        last[c] = now;
+                    }
+                }
+            }
+            for (int c = 0; c < WingmanBearing.SIZE; c++)
+                h.assertTrue(Math.abs(bodies[0].pose[c] - bodies[2].pose[c]) < 0.6F && Math.abs(bodies[1].pose[c] - bodies[2].pose[c]) < 0.6F,
+                    "number " + c + " after leg " + leg + ": " + bodies[0].pose[c] + " " + bodies[1].pose[c] + " " + bodies[2].pose[c]);
+        }
+        run(bodies[1], senses[1], 60, 1);
+        float[] to = WingmanBearing.target(senses[1]);
+        for (int c = 0; c < WingmanBearing.SIZE; c++) h.assertTrue(Math.abs(bodies[1].pose[c] - to[c]) < 1.5F, "number " + c + " rests at " + bodies[1].pose[c] + ", not at " + to[c]);
+        h.succeed();
+    }
+
+    /** A gun, a crossbow and a bow point where the Wingman looks, however the body lies in the air, in either hand. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void anAimedWeaponPointsAtItsTarget(GameTestHelper h) {
+        List<Consumer<Sense>> flights = List.of(s -> { }, s -> s.ahead = 0.9F, s -> s.ahead = -0.5F, s -> s.right = 0.6F, s -> s.right = -0.6F, s -> s.push = -0.12F, s -> { s.landed = 1; s.onFloor = true; });
+        for (Hold hold : new Hold[]{Hold.RANGED, Hold.CROSSBOW, Hold.BOW})
+            for (int i = 0; i < flights.size(); i++)
+                for (int look = 0; look < 6; look++)
+                    for (boolean left : new boolean[]{false, true}) {
+                        float yaw = (look % 3 - 1) * 35, pitch = look < 3 ? -25 : 40;
+                        var flight = flights.get(i);
+                        float[] p = settled(s -> { flight.accept(s); s.hold = hold; s.combat = 1; s.left = left; });
+                        WingmanRig.Part arm = WingmanBearing.parts(p, 0, 0, yaw, pitch, left)[left ? WingmanRig.LEFT_ARM : WingmanRig.RIGHT_ARM];
+                        Vector3f along = lean(p).transform(new Matrix3f().rotationZYX(arm.zRot(), arm.yRot(), arm.xRot()).transform(new Vector3f(0, 1, 0)));
+                        Vector3f sight = new Matrix3f().rotationY(yaw * RAD).rotateX(pitch * RAD).transform(new Vector3f(0, 0, -1));
+                        float off = (float) Math.toDegrees(along.angle(sight));
+                        h.assertTrue(off < 9 && p[WingmanMoves.WRIST] == 0, hold + " in flight " + i + " looking " + yaw + " " + pitch + " points " + off + " degrees off");
+                    }
+        h.succeed();
+    }
+
+    /** On its feet a foot is on the floor, the legs go past each other, and the steps carry it as far as it goes. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void itsStepsCarryIt(GameTestHelper h) {
+        Body turning = new Body();
+        Sense about = sense(v -> { v.landed = 1; v.onFloor = true; v.turn = 8; });
+        float apart = 0;
+        for (int i = 0; i < 60; i++) {
+            run(turning, about, 0.5F, 0.5F);
+            apart = Math.max(apart, Math.abs(end(turning.pose, WingmanRig.RIGHT_LEG, turning.stride, false).z - end(turning.pose, WingmanRig.LEFT_LEG, turning.stride, false).z));
+        }
+        h.assertTrue(turning.stride != 0 && apart > 4, "it turns on fixed feet: " + apart);
+        for (float pace : new float[]{0, 0.08F, 0.13F, 0.25F, 0.34F}) {
+            Body b = new Body();
+            Sense s = sense(v -> { v.foot = v.onFloor = true; v.pace = pace; v.ahead = pace; });
+            run(b, s, 40, 0.5F);
+            float turned = 0, most = 0, last = b.stride, floorAt = 0;
+            for (int i = 0; i < 200; i++) {
+                run(b, s, 0.2F, 0.2F);
+                turned += (b.stride - last + (float) Math.PI * 2) % ((float) Math.PI * 2);
+                last = b.stride;
+                Vector3f r = end(b.pose, WingmanRig.RIGHT_LEG, b.stride, false), l = end(b.pose, WingmanRig.LEFT_LEG, b.stride, false);
+                most = Math.max(most, Math.abs(r.z - l.z));
+                floorAt = Math.max(floorAt, Math.abs(Math.max(r.y, l.y) - 24));
+            }
+            if (pace == 0) {
+                h.assertTrue(turned == 0 && floorAt < 1, "standing it steps " + turned + ", its feet are " + floorAt + " pixels off the floor");
+                continue;
+            }
+            float cycle = turned == 0 ? 99 : 40 * pace / (turned / ((float) Math.PI * 2)), reach = 2 * most / 16;   // blocks; two steps as long as the legs are apart
+            h.assertTrue(most > 8, "at " + pace + " the legs are never more than " + most + " pixels apart");
+            h.assertTrue(cycle < reach * 1.25F && cycle > reach * 0.75F, "at " + pace + " it goes " + cycle + " blocks in two steps of " + reach / 2);
+            h.assertTrue(floorAt < 3.5F, "at " + pace + " the lower foot is " + floorAt + " pixels off the floor");
+        }
+        h.succeed();
+    }
+
+    /** In the left hand all of it is mirrored: a slide to the right is the mirror of one to the left. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void theLeftHandMirrorsIt(GameTestHelper h) {
+        for (Hold hold : Hold.values()) {
+            float[] r = settled(s -> { s.hold = hold; s.combat = 0.7F; s.ahead = 0.4F; s.right = 0.5F; }), l = settled(s -> { s.hold = hold; s.combat = 0.7F; s.ahead = 0.4F; s.right = -0.5F; s.left = true; });
+            int[][] pairs = {{WingmanRig.RIGHT_ARM, WingmanRig.LEFT_ARM}, {WingmanRig.LEFT_ARM, WingmanRig.RIGHT_ARM}, {WingmanRig.RIGHT_LEG, WingmanRig.LEFT_LEG}, {WingmanRig.LEFT_LEG, WingmanRig.RIGHT_LEG}};
+            for (int[] pair : pairs) {
+                Vector3f a = end(r, pair[0], 0, false), b = end(l, pair[1], 0, true);
+                h.assertTrue(Math.abs(a.x + b.x) < 0.05F && Math.abs(a.y - b.y) < 0.05F && Math.abs(a.z - b.z) < 0.05F, hold + ": " + a + " is not mirrored by " + b);
+            }
+        }
+        h.succeed();
+    }
+
+    /** Flown by its owner, a cut is a strike of {@link WingmanMoves} too: it winds up, and lands on what is in the owner's sight. */
+    @GameTest(template = "arena", timeoutTicks = 40, batch = "wingman_bearing_pilot")
+    public static void anOwnersCutIsAStrike(GameTestHelper h) {
+        ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, new Vec3(12.5, 1, 3.5));
+        WingmanEntity w = WingmanAttackSlotGameTests.deploy(h, owner, new Vec3(12.5, 2, 6.5));
+        Zombie z = WingmanMeleeGameTests.husk(h, new Vec3(12.5, 2, 8.7), 100, true);
+        h.assertTrue(WingmanPilot.start(owner, w) == null, "the flight did not start");
+        WingmanPilot.input(owner, new WingmanPilot.Input(0, 0, 0, false, 0, 12, true, false));
+        int[] struck = {-1};
+        h.onEachTick(() -> {
+            if (struck[0] < 0 && w.action() != WingmanStrikes.Action.NONE) struck[0] = (int) h.getTick();
+            if (struck[0] >= 0 && h.getTick() < struck[0] + w.action().impact - 1) h.assertTrue(z.getHealth() == 100, "it lands before the wind-up is over");
+            if (h.getTick() < 24) return;
+            float hp = z.getHealth();
+            WingmanPilot.stop(owner, null);
+            WingmanMeleeGameTests.end(h, owner, List.of(z), w);
+            h.assertTrue(struck[0] >= 0, "no strike");
+            h.assertTrue(hp < 100, "the cut did not land");
+            h.succeed();
+        });
+    }
+}

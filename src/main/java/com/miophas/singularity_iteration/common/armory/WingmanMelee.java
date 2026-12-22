@@ -338,7 +338,7 @@ public final class WingmanMelee {
         self.swing(InteractionHand.MAIN_HAND);
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = reach && land(enemy, relay && pass.last() ? a.damage * WingmanRelay.LAST : a.damage);
-        blowSound(enemy, hit, a.move == null);
+        blowSound(enemy, hit, a == WingmanStrikes.Action.SHOVE);
         Vec3 from = a == WingmanStrikes.Action.SHOVE && shoveFrom != null ? shoveFrom : self.position();
         boolean thrown = hit && impact(enemy, a, crit, from);   // 0.1.11.430
         if (hit && !thrown && a.knockback > 0) {
@@ -461,6 +461,27 @@ public final class WingmanMelee {
      * the sweep mark for a blade; a miss: the whiff. Before, a Wingman struck in silence.
      */
     void meleeImpact(@Nullable LivingEntity enemy, boolean hit) { blowSound(enemy, hit, true); }
+
+    // 0.1.11.434: the cuts of an owner who flies it
+
+    private WingmanStrikes.Action pilotAct = WingmanStrikes.Action.NONE;
+
+    /** Starts the next cut; the ticks until it lands. */
+    int pilotStrike() {
+        if (self.tickCount - lastStrikeAt > WingmanStrikes.COMBO_GAP) comboStep = 0;
+        startStrike(pilotAct = WingmanCombat.heftOf(self.getMainHandItem()) == WingmanCombat.Heft.HEAVY ? WingmanStrikes.Action.HEAVY : WingmanStrikes.combo(comboStep++));
+        strike = WingmanStrikes.Action.NONE;   // it lands by the owner's aim, not on a target of its own
+        return pilotAct.impact;
+    }
+
+    /** It lands on what is in the owner's sight now. */
+    void pilotBlow(@Nullable LivingEntity enemy) {
+        self.swing(InteractionHand.MAIN_HAND);
+        boolean hit = enemy != null && self.doHurtTarget(enemy);
+        blowSound(enemy, hit, false);
+        if (hit) impact(enemy, pilotAct, self.getDeltaMovement().y < -CRIT_DIVE, self.position());
+        freeze = 0;   // the owner keeps the controls
+    }
 
     /** {@code marks}: with the vanilla sweep and sparks; a strike of {@link WingmanMoves} leaves its own light (0.1.11.428). */
     private void blowSound(@Nullable LivingEntity enemy, boolean hit, boolean marks) {

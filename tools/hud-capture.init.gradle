@@ -15,6 +15,8 @@ allprojects { project ->
             if (project.findProperty('siWingmanKeyframe')) systemProperty 'si.wingman.keyframe', project.findProperty('siWingmanKeyframe')
             // 0.1.11.245: -PsiCaptureBlade=0..2 chooses the blade of the scenes blade_look and blade_extra (nano, quantum, singularity)
             if (project.findProperty('siCaptureBlade')) systemProperty 'si.capture.blade', project.findProperty('siCaptureBlade')
+            // 0.1.11.434: -PsiCaptureCourse=dash,turn films only these courses of the scene wingman_flight
+            if (project.findProperty('siCaptureCourse')) systemProperty 'si.capture.course', project.findProperty('siCaptureCourse')
             programArguments.addAll '--width', '1600', '--height', '900'
             jvmArguments.addAll '-Xmx3G', '-Xms512m'
             logLevel = org.slf4j.event.Level.INFO

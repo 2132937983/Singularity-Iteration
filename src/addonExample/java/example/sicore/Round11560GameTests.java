@@ -74,7 +74,7 @@ public final class Round11560GameTests {
         float health = zombie.getHealth();
         Round33GameTests.call(PILOT, "start", owner, w);
         Round33GameTests.call(PILOT, "input", owner, input(0, 0, 0, false, 0, 10, true));
-        Round33GameTests.call(w, "tickPiloted");
+        for (int i = 0; i < 8; i++) Round33GameTests.call(w, "tickPiloted");   // 0.1.11.434: a cut winds up first
         h.assertTrue(zombie.getHealth() < health, "the zombie in the crosshair was not hit");
         Round33GameTests.call(PILOT, "stop", owner, null);
         zombie.discard();

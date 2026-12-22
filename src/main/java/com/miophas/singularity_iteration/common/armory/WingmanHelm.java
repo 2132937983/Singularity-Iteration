@@ -242,8 +242,7 @@ public final class WingmanHelm {
 
     private void catchUpFlash(Vec3 at) {
         if (!(self.level() instanceof ServerLevel world)) return;
-        world.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + self.getBbHeight() * 0.5, at.z, 14, 0.3, 0.4, 0.3, 0.15);
-        world.sendParticles(ParticleTypes.FLASH, at.x, at.y + self.getBbHeight() * 0.5, at.z, 1, 0, 0, 0, 0);
+        world.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + self.getBbHeight() * 0.5, at.z, 24, 0.12, 0.55, 0.12, 0.35);   // 0.1.11.434: no white plate
         self.sound(at, mio_icif_sounds.WINGMAN_BOOST.get(), 0.5F, 1.3F);
     }
     long lastTickedAt = Long.MIN_VALUE;

@@ -569,8 +569,9 @@ public class WingmanEntity extends Mob {
             if (modules.dodge() > 0 && attacker != null && getRandom().nextFloat() < modules.dodge()) return false;
             lastHurtTick = tickCount;
         }
-        float shieldBefore = getAbsorptionAmount();
+        float shieldBefore = getAbsorptionAmount(), healthBefore = getHealth();
         boolean hit = super.hurt(source, scaled);
+        if (healthBefore > getHealth()) lastBlow = healthBefore - getHealth();
         if (hit && !level().isClientSide && isAlive() && state() != DOWNED) {
             targeting.afterHit(attacker, scaled);   // 0.1.11.304 (C3, C5)
             // 0.1.11.318 (T3): the shield breaking shows and sounds; a heavy blow staggers it
@@ -764,6 +765,8 @@ public class WingmanEntity extends Mob {
 
     WingmanModules.Profile modules = WingmanModules.Profile.NONE;
     int lastHurtTick = -1000;
+    /** 0.1.11.433: the health the last hit cost it. */
+    float lastBlow;
 
     public WingmanModules.Profile modules() { return modules; }
 

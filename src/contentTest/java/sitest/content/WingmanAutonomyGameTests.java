@@ -2,6 +2,7 @@ package sitest.content;
 
 import com.miophas.singularity_iteration.common.armory.WingmanActivity;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.armory.WingmanDuty;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandState;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanIntent;
@@ -61,8 +62,8 @@ public final class WingmanAutonomyGameTests {
         });
     }
 
-    /** Badly hurt it breaks off by itself; the mob on it turns to a squadmate; it goes back in later. */
-    @GameTest(template = "arena", timeoutTicks = 260, batch = "wingman_auto_withdraw")
+    /** Badly hurt it breaks off by itself; the mob on it turns to a squadmate; it mends and goes back in at 60 % health, not before. */
+    @GameTest(template = "arena", timeoutTicks = 420, batch = "wingman_auto_withdraw")
     public static void badlyHurtItBreaksOff(GameTestHelper h) {
         ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, OWNER);
         Zombie z = husk(h, new Vec3(12.5, 2, 13.5));
@@ -79,10 +80,45 @@ public final class WingmanAutonomyGameTests {
             h.assertTrue(b.activity() == WingmanActivity.AUTO || b.activity() == WingmanActivity.ASSIST, "the squadmate does " + b.activity());
         });
         h.runAtTickTime(110, () -> h.assertTrue(a.distanceTo(owner) < 8, "it stayed " + a.distanceTo(owner) + " blocks from its owner"));
-        h.runAtTickTime(245, () -> {
+        // 0.1.11.433: it went back in after 8 s with the health it had left with, and plain gear never mended
+        h.onEachTick(() -> {
+            if (h.getTick() <= 110 || a.activity() == WingmanActivity.WITHDRAW && h.getTick() < 400) return;
             var now = a.activity();
+            float health = a.getHealth() / a.getMaxHealth();
             WingmanMeleeGameTests.end(h, owner, List.of(z), a, b);
-            h.assertTrue(now == WingmanActivity.AUTO, "it never went back in: " + now);
+            h.assertTrue(now == WingmanActivity.AUTO || now == WingmanActivity.ASSIST, "it never went back in: " + now);
+            h.assertTrue(health >= WingmanDuty.WITHDRAWN_UNTIL, "it went back in at " + health);
+            h.succeed();
+        });
+    }
+
+    /** 0.1.11.433: it breaks off when another blow like the last would shoot it down, keeps over the heads of what is near, and comes back for an owner as badly off. */
+    @GameTest(template = "arena", timeoutTicks = 200, batch = "wingman_auto_next_blow")
+    public static void itLeavesBeforeTheBlowThatWouldEndIt(GameTestHelper h) {
+        ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, OWNER);
+        Zombie z = husk(h, new Vec3(12.5, 2, 7.5));
+        WingmanEntity w = deploy(h, owner, new Vec3(12.5, 4, 5.5));
+        float max = w.getMaxHealth();
+        h.runAtTickTime(40, () -> {
+            w.setHealth(max * 0.55F);
+            w.hurt(h.getLevel().damageSources().mobAttack(z), max * 0.1F);
+        });
+        h.runAtTickTime(43, () -> {
+            h.assertTrue(w.activity() == WingmanActivity.AUTO, "a scratch at " + w.getHealth() + " health makes it " + w.activity());
+            w.invulnerableTime = 0;
+            w.setHealth(max * 0.65F);
+            w.hurt(h.getLevel().damageSources().mobAttack(z), max * 0.37F);
+        });
+        h.runAtTickTime(46, () -> h.assertTrue(w.getHealth() > max * WingmanDuty.WITHDRAW_AT && w.activity() == WingmanActivity.WITHDRAW,
+            "with " + w.getHealth() + " health left by a blow of " + max * 0.37F + " it does " + w.activity()));
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(w.getY() - owner.getY() > 2.8, "it keeps " + (w.getY() - owner.getY()) + " blocks up with an enemy near");
+            owner.setHealth(owner.getMaxHealth() * 0.2F);
+        });
+        h.runAtTickTime(84, () -> {
+            var now = w.activity();
+            WingmanMeleeGameTests.end(h, owner, List.of(z), w);
+            h.assertTrue(now == WingmanActivity.AUTO, "its owner is badly off and it does " + now);
             h.succeed();
         });
     }

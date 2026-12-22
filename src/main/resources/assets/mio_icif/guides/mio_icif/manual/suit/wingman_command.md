@@ -82,7 +82,7 @@ Since 0.1.11.312 the suit itself sets what a Wingman can take: each nano piece +
 | Resonance Field | +4 max health (Mk.II +8), damage taken x0.85 (Mk.II x0.75). It breaks no blocks. |
 | Deflector | Intercept range 5 → 7.5 blocks (Mk II 8.5) with a shorter interval; intercepts 4 → 6 (Mk II 8). |
 | Solar Array Frame Core, Solar Skin | Charge the suit and the upkeep reserve under open sky. |
-| Any nano or quantum piece | After 5 s out of combat it heals every second, 160 EU each. An energy weapon in hand that runs dry is charged straight from the suit and the reserve, leaving 2 minutes of upkeep. |
+| Any nano or quantum piece | After 5 s out of combat it heals every second, 160 EU each, to full health (other gear repairs only a badly hurt Wingman, to 60 %). An energy weapon in hand that runs dry is charged straight from the suit and the reserve, leaving 2 minutes of upkeep. |
 | Propulsion core (chest frame core) | With 3 or more hostiles within 5 blocks: arc discharge, 8 damage each and a knockback. Cooldown 15 s, 400k EU. |
 | Graviton core (chest frame core) | With 3 or more hostiles within 6 blocks of its target: a gravity well pulls them in and slows them for 2 s. Cooldown 20 s, 400k EU. |
 | Nano suit (any piece) | Against a target of 40 max health or more: nano burst, ×1.3 damage and faster for 4 s. Cooldown 30 s, 200k EU. |

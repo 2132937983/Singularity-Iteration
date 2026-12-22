@@ -28,7 +28,8 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
  *   <li><b>Max Health scaling</b>: Living Nano Lining (+2.5 HP/piece) and Resonance Field (+4/+8 HP)
  *       raise the Wingman's durability above its base 20 HP.</li>
  *   <li><b>Out-of-combat self-repair</b>: Nano/Quantum Wingmen regenerate HP after 5 s out of combat
- *       at a modest EU cost (doubled with Living Nano Lining or Bio-Stim).</li>
+ *       at a modest EU cost (doubled with Living Nano Lining or Bio-Stim); any other Wingman mends enough to fight on after it
+ *       broke off badly hurt (0.1.11.433).</li>
  *   <li><b>Solar recharging</b>: Solar Array Frame Cores and Solar Skin recharge the Wingman's suit
  *       and sortie reserve under open sky.</li>
  *   <li><b>Weapon power direct feed</b>: Electric weapons draw charge directly from the Wingman's
@@ -43,6 +44,8 @@ public final class WingmanSuitSynergy {
     private static final ResourceLocation HP_MOD_ID = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_suit_hp");
     /** Out-of-combat delay before self-repair starts (5 seconds). */
     public static final int SELF_REPAIR_DELAY_TICKS = 100;
+    /** 0.1.11.433: the same for one that broke off badly hurt. */
+    public static final int MEND_DELAY_TICKS = 40;
     /** EU paid per self-repair pulse (1/s). */
     public static final long SELF_REPAIR_EU = 160L;
     /** Base and Deflector-boosted point-defense intercept radii (blocks). */
@@ -105,7 +108,8 @@ public final class WingmanSuitSynergy {
             long cap = Math.round(WingmanConfig.reserveEu() * w.modules().reserve());
             if (w.upkeep.reserve() < cap) w.upkeep.setReserve(Math.min(cap, w.upkeep.reserve() + gen));
         }
-        if (outOfCombatTicks >= w.modules().repairDelay()) {
+        // 0.1.11.433: one that broke off mends as soon as nothing has hit it for a moment
+        if (outOfCombatTicks >= (w.duty.withdrawing() ? Math.min(MEND_DELAY_TICKS, w.modules().repairDelay()) : w.modules().repairDelay())) {
             tickSelfRepair(w, world);
         }
     }
@@ -142,7 +146,10 @@ public final class WingmanSuitSynergy {
         }
     }
 
-    /** Self-repairs Nano/Quantum Wingmen out of combat using suit/reserve EU. */
+    /**
+     * Self-repairs a Wingman out of combat using suit/reserve EU: a Nano/Quantum suit to the full, 0.1.11.433: any other only
+     * while it is badly hurt ({@link WingmanDuty#withdrawing}), enough to go back in. Before, plain armor never mended.
+     */
     private static void tickSelfRepair(WingmanEntity w, ServerLevel world) {
         if (w.getHealth() >= w.getMaxHealth()) return;
         boolean hasSuit = false;
@@ -153,8 +160,8 @@ public final class WingmanSuitSynergy {
             hasSuit = true;
             if (SuitModules.hasLivingLining(piece)) hasLining = true;
         }
-        if (!hasSuit) return;
-        if (!paySuitOrReserve(w, SELF_REPAIR_EU)) return;
+        if (!hasSuit && !w.duty.withdrawing()) return;
+        if (!payMending(w, world)) return;
         float heal = (hasLining ? 2.0F : 1.0F) + w.modules().repairHeal();   // 0.1.11.312 (P6): self-repair module
         w.heal(heal);
         world.sendParticles(hasLining ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.ELECTRIC_SPARK,
@@ -254,6 +261,16 @@ public final class WingmanSuitSynergy {
             drawn += take;
         }
         return drawn;
+    }
+
+    /** 0.1.11.433: the repair is paid like the flight: by the suit, the reserve, then the Armory; free where the flight is. */
+    private static boolean payMending(WingmanEntity w, ServerLevel world) {
+        if (WingmanConfig.upkeepEuPerSecond() <= 0 || paySuitOrReserve(w, SELF_REPAIR_EU)) return true;
+        mio_icif_armory home = w.loadedArmory(world);
+        var payment = home == null ? null : home.reserveEnergy(SELF_REPAIR_EU);
+        if (payment == null) return false;
+        payment.commit();
+        return true;
     }
 
     /** Pays exactly {@code cost} EU if available across suit + reserve, returning true on success. */

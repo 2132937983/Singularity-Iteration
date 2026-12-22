@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -226,37 +227,36 @@ public final class WingmanDuty {
     // ---- breaking off by itself (0.1.11.427)
     //
     // A Wingman fought until it was shot down (two minutes of repairs), its call for help was all it did about it.
+    // 0.1.11.433: its health alone says how long it stays away. It went back in after 8 s, mended or not, could not break off
+    // again for 10 s, and was shot down with the health it had left with.
 
-    /** Health fractions at which it breaks off and goes back in; the longest it stays away; ticks before it may break off again. */
+    /** Health fractions at which it breaks off and goes back in; it mends meanwhile ({@link WingmanSuitSynergy}). */
     public static final float WITHDRAW_AT = 0.25F, WITHDRAWN_UNTIL = 0.6F;
-    static final int WITHDRAW_TICKS = 160, WITHDRAW_GAP = 200;
-    private int withdrawTicks, withdrawAgainAt;
+    private boolean withdrawn, chased;
+    private static final double CHASED_FROM = 10;
 
     /** True while it keeps out of the fight because it is badly hurt. */
-    public boolean withdrawing() { return withdrawTicks > 0; }
+    public boolean withdrawing() { return withdrawn; }
 
-    /** After a hit: breaks off when badly hurt, unless the owner is as badly off; a squadmate takes the mobs that are on it. */
-    void hurt(ServerPlayer player) {
-        if (withdrawTicks > 0 || self.tickCount < withdrawAgainAt || self.mode() != WingmanMode.AUTO || busy() || self.special.pilot != null
-            || self.special.finisherTicks > 0 || self.getHealth() >= self.getMaxHealth() * WITHDRAW_AT
-            || player.getHealth() < player.getMaxHealth() * WingmanTactics.OWNER_LOW) return;
-        withdrawTicks = WITHDRAW_TICKS;
-        self.target = null;
-        self.targeting.assist = null;
-        self.guns.station = null;
-        self.targeting.handOver(player);
-    }
-
+    /** Keeps by the owner while it is badly hurt (or would not live through another blow like the last), unless the owner is as badly off; a squadmate takes the mobs that are on it. */
     boolean tickWithdraw(ServerPlayer player) {
-        if (withdrawTicks <= 0) return false;
-        withdrawTicks--;
-        if (withdrawTicks == 0 || self.getHealth() >= self.getMaxHealth() * WITHDRAWN_UNTIL || order != WingmanOrder.NONE || self.mode() != WingmanMode.AUTO) {
-            withdrawTicks = 0;
-            withdrawAgainAt = self.tickCount + WITHDRAW_GAP;
-            return false;
+        boolean before = withdrawn;
+        float health = self.getHealth(), max = self.getMaxHealth();
+        boolean bad = health < max * WITHDRAWN_UNTIL && (before || health < max * WITHDRAW_AT || health <= self.lastBlow);
+        withdrawn = bad && self.mode() == WingmanMode.AUTO && !busy() && player.getHealth() >= player.getMaxHealth() * WingmanTactics.OWNER_LOW;
+        if (!withdrawn) return false;
+        if (!before) {
+            self.targeting.assist = null;
+            self.guns.station = null;
+            self.targeting.handOver(player);
         }
         if (self.level() instanceof ServerLevel world && intercept(world, player, false)) return true;
-        fallBack(player);
+        // with an enemy near the owner it keeps over their heads (at its place by the owner what had followed it shot it down)
+        if (!before || self.targeting.due(5)) chased = !self.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(CHASED_FROM), m -> m instanceof Enemy && m.isAlive()).isEmpty();
+        if (chased) {
+            self.target = null;
+            self.helm.steer(self.formation.place(player).add(0, WingmanSpace.headroom(player.level(), player), 0), WingmanHelm.COMBAT, player);
+        } else fallBack(player);
         return true;
     }
 

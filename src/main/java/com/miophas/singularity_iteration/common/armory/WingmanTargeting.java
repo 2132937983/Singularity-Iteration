@@ -191,7 +191,6 @@ public final class WingmanTargeting {
         float frac = self.getHealth() / Math.max(1, self.getMaxHealth());
         ServerPlayer player = self.ownerPlayer();
         if (player != null && amount > 0) WingmanImpact.sendOwner(self, player, WingmanImpact.HURT, Math.round(frac * 100));
-        if (player != null && player.level() == self.level()) self.duty.hurt(player);
         if (frac > HELP_RESET) calledHelp = false;
         if (calledHelp || frac >= WingmanConfig.helpAt() || player == null) return;   // 0.1.11.308 (audit C20): configurable
         calledHelp = true;

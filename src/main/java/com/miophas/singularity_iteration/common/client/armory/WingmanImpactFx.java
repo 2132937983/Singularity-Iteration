@@ -66,6 +66,17 @@ public final class WingmanImpactFx {
     /** 0.1.11.318 (T1): finisher targets gathering (by target: the tick it began, its length), and the Wingmen whose blade glows. */
     private static final Int2ObjectOpenHashMap<float[]> GATHERS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     private static final Int2ObjectOpenHashMap<float[]> GLINTS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+    /** 0.1.11.432: the wear of a stance, moving {@code from} one value {@code to} the next since {@code at}; whole: broken. */
+    private record Stance(float from, float to, int at) {
+        boolean broken() { return to >= 1; }
+
+        float now(float time) { return Mth.lerp(Mth.clamp((time - at) / 4, 0, 1), from, to); }
+
+        /** Ticks it is shown: while it is broken, or till a little after the wear begins to go. */
+        int life() { return broken() ? 40 : 100; }
+    }
+
+    private static final Int2ObjectOpenHashMap<Stance> STANCES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** 0.1.11.430: the thrown bodies, and the death time of a dead one while it is drawn (its own fall onto its side is left out). */
     private static final Int2ObjectOpenHashMap<WingmanTumble> TUMBLES = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** A thrown body's blow on a wall or the ground, shown when the drawn body, which lags {@link #BEHIND} ticks, is there. */
@@ -144,10 +155,21 @@ public final class WingmanImpactFx {
         }
         // 0.1.11.430: a thrown body tumbles; it strikes a wall or the ground
         if (p.kind() == WingmanImpact.THROWN) {
-            if (p.victim() >= 0 && mc.level.getEntity(p.victim()) instanceof LivingEntity body)
-{
+            if (p.victim() >= 0 && mc.level.getEntity(p.victim()) instanceof LivingEntity body) {
                 WingmanTumble t = new WingmanTumble(p.at(), p.stop(), body.getBbHeight() > body.getBbWidth() * 1.2F), last = TUMBLES.get(p.victim());
                 TUMBLES.put(p.victim(), last == null ? t : t.from(last));
+            }
+            return;
+        }
+        // 0.1.11.432: how far a boss's stance is worn; it breaks
+        if (p.kind() == WingmanImpact.STANCE) {
+            if (p.victim() < 0) return;
+            Stance last = STANCES.get(p.victim());
+            STANCES.put(p.victim(), new Stance(last == null || last.broken() ? 0 : last.now(ticks), p.stop() / 100F, ticks));
+            Entity body = mc.level.getEntity(p.victim());
+            if (p.stop() >= 100 && body != null) {
+                BladeShake.add(p.at(), 1.6F, 9);
+                WingmanStrikeFx.bodyStrikes(mc.level, body, p.at(), false, true);
             }
             return;
         }
@@ -248,6 +270,7 @@ public final class WingmanImpactFx {
         FLASHES.removeIf(f -> ticks - f.start() > life(f.kind()));
         SHAKES.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue().start() > en.getValue().length());
         STAGGERS.int2ObjectEntrySet().removeIf(en -> ticks - en.getValue()[0] > en.getValue()[1]);
+        STANCES.values().removeIf(s -> ticks - s.at() > s.life());
         CRASHES.removeIf(c -> {
             if (ticks < c.when()) return false;
             Entity body = mc.level.getEntity(c.body());
@@ -277,18 +300,57 @@ public final class WingmanImpactFx {
         if (o != null) event.getPoseStack().translate(o.x, o.y, o.z);
         WingmanTumble t = TUMBLES.get(event.getEntity().getId());
         if (t != null && t.seen()) { tumble(event, t, false); return; }
-        Quaternionf back = WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
+        Quaternionf back = turned(event.getEntity(), event.getPartialTick());
         if (back != null) event.getPoseStack().mulPose(back);
     }
 
     @SubscribeEvent
     static void onRenderPost(RenderLivingEvent.Post<?, ?> event) {
         WingmanTumble t = TUMBLES.get(event.getEntity().getId());
-        Quaternionf back = t != null && t.seen() ? null : WingmanStrikeFx.recoil(event.getEntity(), event.getPartialTick());
+        Quaternionf back = t != null && t.seen() ? null : turned(event.getEntity(), event.getPartialTick());
         if (t != null && t.seen()) tumble(event, t, true);
         if (back != null) event.getPoseStack().mulPose(back.conjugate());
         Vec3 o = shake(event.getEntity().getId(), event.getPartialTick());
         if (o != null) event.getPoseStack().translate(-o.x, -o.y, -o.z);
+    }
+
+    /** 0.1.11.432: with its stance broken the body hangs forward and trembles; else as the last blow holds it. */
+    private static Quaternionf turned(LivingEntity body, float partial) {
+        Stance s = STANCES.get(body.getId());
+        if (s == null || !s.broken()) return WingmanStrikeFx.recoil(body, partial);
+        float age = ticks + partial - s.at(), k = Mth.clamp(age / 3, 0, 1) * Mth.clamp((s.life() - age) / 8, 0, 1), yaw = Mth.rotLerp(partial, body.yBodyRotO, body.yBodyRot) * Mth.DEG_TO_RAD;
+        return new Quaternionf().rotationAxis(k * (0.3F + 0.03F * Mth.sin(age * 2.1F)), Mth.cos(yaw), 0, Mth.sin(yaw));
+    }
+
+    /**
+     * 0.1.11.432: the stance on the ground round a boss: a thin line that closes from behind it to its front as the stance wears,
+     * whiter near the end; when it breaks, the line bursts outward and is gone.
+     */
+    private static void stance(VertexConsumer vc, Entity e, Stance s, float now, float partial, Vec3 cam) {
+        float age = now - s.at(), worn = s.now(now), r = e.getBbWidth() * 0.75F + 0.55F, alpha = 0.75F * Mth.clamp((s.life() - age) / 15, 0, 1), width = 0.035F;
+        if (s.broken()) {
+            float k = age / 7;
+            if (k >= 1) return;
+            r *= 1 + 0.9F * (1 - (1 - k) * (1 - k));
+            alpha = 1 - k;
+            width = 0.05F * (1 - k);
+        }
+        Vec3 at = e.getPosition(partial).add(0, 0.05, 0).subtract(cam);
+        float yaw = e instanceof LivingEntity body ? Mth.rotLerp(partial, body.yBodyRotO, body.yBodyRot) * Mth.DEG_TO_RAD : 0, step = Mth.PI / 40;
+        float[] rgb = PhaseRules.mix(GOLD, PhaseRules.WHITE, worn * worn);
+        for (int side = -1; side <= 1; side += 2)
+            for (int i = 0; i < Mth.ceil(40 * worn); i++) {
+                float a = yaw + side * i * step, b = yaw + side * Math.min(i + 1, 40 * worn) * step;
+                strip(vc, at, a, b, r, width * 3, rgb, alpha * 0.2F);
+                strip(vc, at, a, b, r, width, rgb, alpha);
+            }
+    }
+
+    /** A piece of a flat ring, from behind a body that looks along 0. */
+    private static void strip(VertexConsumer vc, Vec3 at, float a, float b, float r, float width, float[] rgb, float alpha) {
+        float in = r - width / 2, out = r + width / 2;
+        for (float[] p : new float[][]{{a, in}, {a, out}, {b, out}, {b, in}})
+            vc.addVertex((float) (at.x + Mth.sin(p[0]) * p[1]), (float) at.y, (float) (at.z - Mth.cos(p[0]) * p[1])).setColor(rgb[0], rgb[1], rgb[2], alpha);
     }
 
     /**
@@ -342,6 +404,10 @@ public final class WingmanImpactFx {
         for (var en : STAGGERS.int2ObjectEntrySet()) {
             Entity e = mc.level.getEntity(en.getIntKey());
             if (e != null && e.isAlive()) reel(vc, e, now - en.getValue()[0], en.getValue()[1], partial, cam, flash);
+        }
+        for (var en : STANCES.int2ObjectEntrySet()) {   // 0.1.11.432
+            Entity e = mc.level.getEntity(en.getIntKey());
+            if (e != null && e.isAlive()) stance(vc, e, en.getValue(), now, partial, cam);
         }
         for (var en : GATHERS.int2ObjectEntrySet()) {   // 0.1.11.318 (T1)
             Entity e = mc.level.getEntity(en.getIntKey());

@@ -123,7 +123,10 @@ public final class WingmanDuty {
         // one with nothing else to do flies at it
         if (intercept(world, player, self.target == null)) return;
         if (holdFire) { self.target = null; self.footing.idle(self.formation.place(player), player, false); return; }   // 0.1.11.310 (audit P4): cease fire
-        double leash = guard ? GUARD_LEASH : WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
+        // 0.1.11.311 (P9): longer in a boss fight; 0.1.11.432: a guard goes that far too while the stance of what the squad fights is broken
+        LivingEntity down = guard ? WingmanStance.rushed(player) : null;
+        if (down != null) self.target = down;
+        double leash = guard && down == null ? GUARD_LEASH : WingmanBoss.leash(player);
         if (self.targeting.newCall(player) || self.targeting.due(5) || self.targeting.lost(self.target, player, leash)) {
             // 0.1.9.1: threat scoring (owner's call, fusing creepers, attackers, hunters, focus fire)
             self.target = WingmanTactics.select(self, player, player.position(), WingmanConfig.scanRange() * self.targeting.scanFactor(),

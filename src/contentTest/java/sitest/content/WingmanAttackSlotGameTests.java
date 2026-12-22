@@ -89,11 +89,14 @@ public final class WingmanAttackSlotGameTests {
         Zombie z = dummy(h, new Vec3(12.5, 2, 14.5));
         WingmanEntity[] w = new WingmanEntity[4];
         for (int i = 0; i < 4; i++) w[i] = deploy(h, owner, new Vec3(8.5 + i * 2.5, 4, 4.5));
+        boolean[] hurt = {false};
         Set<Integer> struck = new HashSet<>();
         java.util.Map<Integer, Integer> waiting = new java.util.HashMap<>();   // 0.1.11.426: ticks each has waited (one that has just given up its slot is still peeling off)
         int[] tick = {0}, waitedFar = {0}, waitSamples = {0};
         h.onEachTick(() -> {
             tick[0]++;
+            if (tick[0] > 1 && z.getHealth() < 99) hurt[0] = true;
+            common(z);
             int striking = 0;
             for (WingmanEntity x : w) {
                 if (x.slots.striking()) { striking++; struck.add(x.getId()); }
@@ -109,12 +112,18 @@ public final class WingmanAttackSlotGameTests {
                 h.assertTrue(struck.size() >= 3, "only " + struck.size() + " Wingmen got a turn; owner " + owner.isAlive() + owner.isRemoved() + " " + Arrays.stream(w).map(x -> x.activity() + "/" + x.slots.ringOn() + "/" + x.position()).toList());
                 h.assertTrue(waitSamples[0] > 0 && waitedFar[0] * 10 >= waitSamples[0] * 8,
                     "waiting Wingmen near the zombie: " + waitedFar[0] + " of " + waitSamples[0] + " samples away");
-                h.assertTrue(z.getHealth() < 1000, "nobody hit the zombie");
+                h.assertTrue(hurt[0], "nobody hit the zombie");
                 for (WingmanEntity x : w) x.discard();
                 h.getLevel().getServer().getPlayerList().remove(owner);
                 h.succeed();
             }
         });
+    }
+
+    /** 0.1.11.432: a mob under 100 health that does not fall: one of more is fought as a boss. */
+    static void common(Zombie z) {
+        z.getAttribute(Attributes.MAX_HEALTH).setBaseValue(99);
+        z.setHealth(99);
     }
 
     /** A zombie by the owner that goes for the owner is fought by all of them: no waiting while the owner is hit. */

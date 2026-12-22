@@ -166,6 +166,9 @@ public final class WingmanAttackSlots {
     void hold(LivingEntity enemy, ServerPlayer player) {
         if (mine == null) return;
         double angle = mine.sector * (Math.PI * 2 / SECTORS) + self.level().getGameTime() * ORBIT;
+        // 0.1.11.432: round a boss they spread evenly, so that the next blow comes from another side
+        Ring ring = WingmanImpact.unshaken(enemy) ? RINGS.get(enemy) : null;
+        if (ring != null) angle = ring.members.indexOf(mine) * Math.PI * 2 / ring.members.size() + self.level().getGameTime() * ORBIT;
         double r = (enemy.getBbWidth() + self.getBbWidth()) / 2 + WAIT_GAP;
         double y = self.ground() ? enemy.getY() : enemy.getY() + enemy.getBbHeight() * 0.5 + 1.0;
         Vec3 at = WingmanRelay.aside(new Vec3(enemy.getX() + Math.cos(angle) * r, y, enemy.getZ() + Math.sin(angle) * r), enemy, player);

@@ -58,6 +58,7 @@ public final class WingmanMelee {
         // 0.1.11.308 (audit C17): a wind-up begun on another target (the target changed later in a tick) is dropped
         if (strike != WingmanStrikes.Action.NONE && strikeOn != enemy) strike = WingmanStrikes.Action.NONE;
         // 0.1.11.431: its turn in the relay goes before all else
+        WingmanRelay.joins(self, enemy);   // 0.1.11.432
         WingmanRelay.Pass pass = WingmanRelay.mine(self, enemy);
         if (pass != null) { tickPass(pass, enemy, player); return; }
         if (strike != WingmanStrikes.Action.NONE) { tickStrike(enemy, player); return; }
@@ -264,12 +265,25 @@ public final class WingmanMelee {
 
     void takePass() { hitPause = retreatTicks = 0; }
 
+    /** 0.1.11.432: its strike when its turn comes at a boss: a thrust, then a cut, then the combo's end. */
+    WingmanStrikes.Action turn() {
+        if (WingmanCombat.heftOf(self.getMainHandItem()) == WingmanCombat.Heft.HEAVY) return WingmanStrikes.Action.HEAVY;
+        return switch (Math.floorMod(comboStep++, 3)) {
+            case 0 -> WingmanStrikes.Action.DASH;
+            case 1 -> WingmanStrikes.Action.MELEE_2;
+            default -> WingmanStrikes.Action.MELEE_3;
+        };
+    }
+
+    /** 0.1.11.432: its hardest strike. */
+    WingmanStrikes.Action hardest() { return WingmanCombat.heftOf(self.getMainHandItem()) == WingmanCombat.Heft.HEAVY ? WingmanStrikes.Action.HEAVY : WingmanStrikes.Action.MELEE_3; }
+
     /** It flies to where the mob will be when the blow is due, and winds up on the way. */
     private void tickPass(WingmanRelay.Pass pass, LivingEntity enemy, ServerPlayer player) {
         int left = (int) Math.max(1, pass.at() - self.level().getGameTime());
         Vec3 body = WingmanThrow.ahead(enemy, left), off = self.position().subtract(body).multiply(1, 0, 1);
         off = off.lengthSqr() < 1.0E-4 ? self.helm.sideOf(enemy) : off.normalize();
-        Vec3 to = WingmanRelay.aside(body.add(off.scale((enemy.getBbWidth() + self.getBbWidth()) / 2 + 0.5)), enemy, player).add(0, pass.last() ? 0.6 : 0, 0);
+        Vec3 to = WingmanRelay.aside(body.add(off.scale((enemy.getBbWidth() + self.getBbWidth()) / 2 + 0.5)), enemy, player).add(0, WingmanImpact.unshaken(enemy) ? enemy.getBbHeight() * 0.35 : pass.last() ? 0.6 : 0, 0);
         Vec3 v = to.subtract(self.position()).scale(1.0 / left);
         if (v.lengthSqr() > PASS_SPEED * PASS_SPEED) v = v.normalize().scale(PASS_SPEED);
         self.setDeltaMovement(WingmanTactics.avoid(self, v));
@@ -331,7 +345,7 @@ public final class WingmanMelee {
             Vec3 away = enemy.position().subtract(from);
             enemy.knockback(a.knockback, -away.x, -away.z);
         }
-        if (!hit) WingmanRelay.missed(self, enemy);
+        if (!hit) WingmanRelay.done(self, enemy);
         // a creeper is thrown away from the owner
         if (hit && !thrown && enemy instanceof Creeper) {
             Vec3 away = enemy.position().subtract(player.position());

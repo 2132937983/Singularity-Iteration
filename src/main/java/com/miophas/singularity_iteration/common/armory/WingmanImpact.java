@@ -68,6 +68,8 @@ public final class WingmanImpact {
      * a wall, or comes down.
      */
     public static final byte THROWN = 13, WALL = 14, GROUND = 15;
+    /** 0.1.11.432 ({@link WingmanStance}): how far a stance is worn ({@code stop}: 0 to 99), or that it breaks (100). */
+    public static final byte STANCE = 16;
 
     /** 0.1.11.303 (A1): a Wingman's blow on the mob its owner hit this many ticks before does {@link #COMBO_FACTOR} the damage. */
     public static final int COMBO_TICKS = 20;
@@ -127,7 +129,7 @@ public final class WingmanImpact {
     public static void send(WingmanEntity w, @Nullable Entity victim, byte kind, int stop, Vec3 at) {
         if (w.level().isClientSide) return;
         PacketDistributor.sendToPlayersTrackingEntity(w, new Packet(w.getId(), victim == null ? -1 : victim.getId(), kind,
-            (byte) Math.max(0, Math.min(kind == STAGGER || kind == GATHER ? 100 : WingmanStrikes.MAX_STOP, stop)), (float) at.x, (float) at.y, (float) at.z));
+            (byte) Math.max(0, Math.min(kind == STAGGER || kind == GATHER || kind == STANCE ? 100 : WingmanStrikes.MAX_STOP, stop)), (float) at.x, (float) at.y, (float) at.z));
     }
 
     /** 0.1.11.304: an event of {@code w} for its owner alone ({@link #HURT}, {@link #HELP}); {@code value} 0 to 100. */
@@ -205,10 +207,14 @@ public final class WingmanImpact {
 
     /** 0.1.11.430: {@code e} is off its feet: for {@code ticks} from now it cannot strike or walk, and it is not thrown again at once. */
     static void floor(LivingEntity e, int ticks) {
-        long until = e.level().getGameTime() + ticks;
-        STAGGERED.put(e, until);
-        IMMUNE.put(e, until + STAGGER_GRACE);
-        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Math.min(ticks, WingmanThrow.LIES), 4, false, false, false));
+        reel(e, ticks);
+        IMMUNE.put(e, e.level().getGameTime() + ticks + STAGGER_GRACE);
+    }
+
+    /** 0.1.11.432: {@code e} cannot strike for {@code ticks} and hardly walks. */
+    static void reel(LivingEntity e, int ticks) {
+        STAGGERED.put(e, e.level().getGameTime() + ticks);
+        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, unshaken(e) ? ticks : Math.min(ticks, WingmanThrow.LIES), 4, false, false, false));
         if (e instanceof Mob m) m.getNavigation().stop();
         if (e instanceof Creeper c) c.setSwellDir(-1);
         if (e.isUsingItem()) e.stopUsingItem();
@@ -270,10 +276,20 @@ public final class WingmanImpact {
     @SubscribeEvent
     static void onDamage(LivingDamageEvent.Post event) {
         if (event.getNewDamage() <= 0) return;
+        LivingEntity victim = event.getEntity();
+        // 0.1.11.432: the owner's blows wear a stance down too, and what breaks under one is the squad's
+        if (event.getSource().getEntity() instanceof ServerPlayer owner && unshaken(victim)) {
+            if (SHOT_WEAR.take(owner, owner.level().getGameTime())) for (WingmanEntity w : WingmanService.of(owner))
+                if (w.currentTarget() == victim) {
+                    if (WingmanStance.wear(w, victim, WingmanStance.OWNER)) WingmanRelay.rush(w, victim);
+                    break;
+                }
+            return;
+        }
         WingmanEntity w = wingmanOf(event.getSource().getEntity());
         Entity direct = event.getSource().getDirectEntity();
         if (w == null || !shot(w, event.getSource())) return;
-        LivingEntity victim = event.getEntity();
+        if (SHOT_WEAR.take(w, w.level().getGameTime()) && WingmanStance.wear(w, victim, WingmanStance.SHOT)) WingmanRelay.rush(w, victim);
         // 0.1.11.308 (audit C19): one spark and tone per Wingman per SHOT_GAP ticks (many-part hits, damage over time, a blast)
         long now = w.level().getGameTime();
         if (SHOT_FX.take(w, now)) {
@@ -290,6 +306,8 @@ public final class WingmanImpact {
     /** 0.1.11.308 (audit C19): ticks between two hit sparks of one Wingman's shots. */
     public static final int SHOT_GAP = 4;
     private static final Cooldown SHOT_FX = new Cooldown(SHOT_GAP);
+    /** 0.1.11.432: a fast gun does not wear a stance faster than a blade. */
+    private static final Cooldown SHOT_WEAR = new Cooldown(10);
 
     /**
      * 0.1.11.308 (audit C11): a hit by a Wingman's shot: a projectile, or the blast of its heavy gun (a rocket explodes in the

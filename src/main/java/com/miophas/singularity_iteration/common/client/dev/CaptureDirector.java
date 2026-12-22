@@ -4449,9 +4449,11 @@ public final class CaptureDirector {
 
     /**
      * Scene "wingman_pass" (-Dsi.capture.scene=wingman_pass), 0.1.11.431: three Wingmen, left to themselves, against one strong
-     * mob: the moment before, the launch, the catch and the blow into the ground.
+     * mob: the moment before, the launch, the catch and the blow into the ground. Scene "wingman_boss", 0.1.11.432: four against a
+     * ravager of 400 health: the turns, the stance and the rush.
      */
-    private static void sceneWingmanPass() {
+    private static void sceneWingmanPass(boolean boss) {
+        int squad = boss ? 4 : 3;
         client(1, () -> Minecraft.getInstance().options.pauseOnLostFocus = false);
         BlockPos armoryAt = new BlockPos(-10, -60, -10);
         server(60, sp -> {
@@ -4468,29 +4470,36 @@ public final class CaptureDirector {
             if (level.getBlockEntity(armoryAt) instanceof mio_icif_armory armory) {
                 armory.getEnergyStorageInternal().setStored(900_000);
                 armory.tryBind(sp);
-                ItemStack[] suit = {new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS), new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD)};
-                for (int i = 0; i < 3; i++)
+                ItemStack[] suit = boss ? new ItemStack[]{new ItemStack(Items.NETHERITE_HELMET), new ItemStack(Items.NETHERITE_CHESTPLATE), new ItemStack(Items.NETHERITE_LEGGINGS), new ItemStack(Items.NETHERITE_BOOTS), new ItemStack(Items.NETHERITE_SWORD)}
+                    : new ItemStack[]{new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS), new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.IRON_SWORD)};
+                for (int i = 0; i < squad; i++)
                     for (int c = 0; c < 5; c++) armory.getItemHandler().insertItem(mio_icif_armory.slotOf(i, ArmoryPiece.COLUMNS[c]), suit[c].copy(), false);
-                for (int i = 0; i < 3; i++) WingmanService.deploy(sp, armory, i, WingmanMode.AUTO);
+                for (int i = 0; i < squad; i++) WingmanService.deploy(sp, armory, i, WingmanMode.AUTO);
             }
         });
         client(5, () -> { Minecraft mc = Minecraft.getInstance(); mc.options.hideGui = true; });
         server(2, sp -> {
-            var z = (Husk) mob(sp.serverLevel(), EntityType.HUSK, 8.5, -60, 9.5, false, sp);
+            Mob z = boss ? mob(sp.serverLevel(), EntityType.RAVAGER, 8.5, -60, 9.5, false, sp) : mob(sp.serverLevel(), EntityType.HUSK, 8.5, -60, 9.5, false, sp);
             z.setBaby(false);
-            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(99);
-            z.setHealth(99);
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(boss ? 400 : 99);
+            z.setHealth(z.getMaxHealth());
             lightTrailCamera(sp, 0.5, -57.4, 9.5, 8.5, -58.6, 9.5);
         });
         client(1, CaptureDirector::attachCaptureCamera);
-        film("wingman_pass/side", 700, sp -> { });
+        film(boss ? "wingman_boss/side" : "wingman_pass/side", boss ? 1500 : 700, sp -> {   // the camera goes along with the ravager
+            if (!boss) return;
+            for (var z : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Ravager.class, sp.getBoundingBox().inflate(80)))
+                for (var cam : sp.serverLevel().getEntitiesOfClass(ArmorStand.class, sp.getBoundingBox().inflate(200), e -> e.getTags().contains("si_capture_camera")))
+                    cam.moveTo(z.getX() - 8, cam.getY(), z.getZ(), cam.getYRot(), cam.getXRot());
+        });
         client(10, () -> Minecraft.getInstance().stop());
     }
 
     static {
-        if (OUT != null && "wingman_pass".equals(System.getProperty("si.capture.scene"))) {
+        String scene = System.getProperty("si.capture.scene", "");
+        if (OUT != null && (scene.equals("wingman_pass") || scene.equals("wingman_boss"))) {
             new File(OUT).mkdirs();
-            sceneWingmanPass();
+            sceneWingmanPass(scene.equals("wingman_boss"));
         }
     }
 

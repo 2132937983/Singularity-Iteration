@@ -137,6 +137,7 @@ public final class WingmanThrow {
                 if (f.hold > 0) { v = f.speed; ticks -= f.hold; }
             }
         if (body.onGround() && v.y <= 0) return at;
+        if (!throwable(body)) return at.add(v.scale(Math.min(ticks, 6)));   // 0.1.11.432: it walks or flies by itself
         for (int i = 0; i < ticks; i++) {
             at = at.add(v);
             v = new Vec3(v.x * keeps, (v.y - 0.08) * 0.98, v.z * keeps);

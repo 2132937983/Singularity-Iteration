@@ -133,6 +133,7 @@ public final class WingmanMovesGameTests {
         long[] lands = {-100, -100};
         StringBuilder bad = new StringBuilder();
         h.onEachTick(() -> {
+            WingmanAttackSlotGameTests.common(z);
             for (int i = 0; i < 2; i++) {
                 int at = counter(w[i]);
                 if (at == last[i]) continue;

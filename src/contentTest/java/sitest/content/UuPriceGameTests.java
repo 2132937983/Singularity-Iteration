@@ -4,6 +4,9 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_scrap_entity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matter_elc;
+import com.miophas.singularity_iteration.common.exchange.ExchangeService;
+import com.miophas.singularity_iteration.common.future.CommodityCategory;
+import com.miophas.singularity_iteration.common.future.FutureCommodityManager;
 import com.miophas.singularity_iteration.common.processing.UuCopyCost;
 import com.miophas.singularity_iteration.common.processing.UuNeverReplicated;
 import com.miophas.singularity_iteration.common.processing.UuPricing;
@@ -17,6 +20,7 @@ import com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponen
 import com.miophas.singularity_iteration.core.runtime.uu.UuKey;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeMap;
@@ -25,10 +29,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -151,6 +157,62 @@ public final class UuPriceGameTests {
         near(h, "concrete", mb(h, Items.RED_CONCRETE), mb(h, Items.RED_CONCRETE_POWDER) + CRAFT + 1000 * UuPricing.graph(server(h)).prices().get(UuRecipes.fluid(net.minecraft.world.level.material.Fluids.WATER)));
         h.assertTrue(mb(h, Items.CALIBRATED_SCULK_SENSOR) > mb(h, Items.SCULK_SENSOR), "a calibrated sculk sensor costs less than the sensor in it");
         h.assertTrue(price(h, Items.PIG_SPAWN_EGG) == null, "a spawn egg can be copied");
+        h.succeed();
+    }
+
+    /** 0.1.11.443: plants kept the IC2 table's numbers, 144 B for a beetroot and 0.02 B for bamboo. Only rare ones cost more than 200 mB. */
+    @GameTest(template = "empty")
+    public static void aCropCostsLikeOtherPlants(GameTestHelper h) {
+        // the propagule is a sapling
+        Set<Item> other = Set.of(Items.MANGROVE_PROPAGULE, Items.WITHER_ROSE, Items.TORCHFLOWER, Items.TORCHFLOWER_SEEDS, Items.PITCHER_PLANT, Items.PITCHER_POD, Items.SPORE_BLOSSOM, Items.CHORUS_FLOWER);
+        Set<Item> plants = new HashSet<>(List.of(Items.WHEAT, Items.CARROT, Items.POTATO, Items.BEETROOT, Items.SUGAR_CANE, Items.CACTUS, Items.MELON_SLICE, Items.PUMPKIN,
+            Items.COCOA_BEANS, Items.BAMBOO, Items.KELP, Items.SWEET_BERRIES, Items.GLOW_BERRIES, Items.NETHER_WART, Items.LILY_PAD, Items.POISONOUS_POTATO, si("normal/item_hops"),
+            si("resource/item_coffee_bean"), si("resource/item_milk_wart"), si("resource/item_oil_berry"), si("resource/item_bobs_yer_uncle_ranks_berry")));
+        for (var tag : List.of(Tags.Items.CROPS, Tags.Items.SEEDS, Tags.Items.MUSHROOMS, ItemTags.FLOWERS))
+            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag))
+                if (BuiltInRegistries.ITEM.getKey(holder.value()).getNamespace().equals("minecraft")) plants.add(holder.value());
+        plants.removeAll(other);
+        List<String> wrong = new ArrayList<>();
+        for (Item plant : plants) if (price(h, plant) == null || mb(h, plant) < 10 || mb(h, plant) > 200) wrong.add(id(plant) + " " + price(h, plant));
+        h.assertTrue(plants.size() > 40 && wrong.isEmpty(), plants.size() + " plants, not between 10 and 200 mB: " + wrong);
+        h.assertTrue(mb(h, Items.WHEAT_SEEDS) <= mb(h, Items.WHEAT) && mb(h, Items.BEETROOT_SEEDS) <= mb(h, Items.BEETROOT) && mb(h, Items.PUMPKIN_SEEDS) < mb(h, Items.PUMPKIN),
+            "a seed costs more than its crop");
+        // nine of the berries make the dust of one emerald
+        h.assertTrue(Math.abs(mb(h, "resource/item_emerald_dust") - mb(h, Items.EMERALD)) < 0.1 * mb(h, Items.EMERALD), "emerald dust: " + mb(h, "resource/item_emerald_dust"));
+        h.succeed();
+    }
+
+    /** Bread was cheaper than one of its three wheat, because it had a price of its own. */
+    @GameTest(template = "empty")
+    public static void foodCostsWhatGoesIn(GameTestHelper h) {
+        double wheat = mb(h, Items.WHEAT);
+        near(h, "bread", mb(h, Items.BREAD), 3 * wheat + CRAFT);
+        near(h, "hay", mb(h, Items.HAY_BLOCK), 9 * wheat + CRAFT);
+        near(h, "melon", mb(h, Items.MELON), 9 * mb(h, Items.MELON_SLICE) + CRAFT);
+        near(h, "paper", mb(h, Items.PAPER), mb(h, Items.SUGAR_CANE) + CRAFT / 3);
+        near(h, "cookie", mb(h, Items.COOKIE), (2 * wheat + mb(h, Items.COCOA_BEANS) + CRAFT) / 8);
+        near(h, "beetroot soup", mb(h, Items.BEETROOT_SOUP), 6 * mb(h, Items.BEETROOT) + mb(h, Items.BOWL) + CRAFT);
+        h.assertTrue(mb(h, Items.CAKE) > 3 * wheat + mb(h, Items.EGG) + 2 * mb(h, Items.SUGAR), "cake: " + mb(h, Items.CAKE));
+        h.succeed();
+    }
+
+    /** Cheap crops must not turn UU-matter into money or energy: metals stay the best copy to sell, and burning a copy gives less than it took. */
+    @GameTest(template = "empty")
+    public static void cropsAreNoWayToMakeMoneyOrEnergy(GameTestHelper h) {
+        List<String> wrong = new ArrayList<>();
+        int farm = 0;
+        for (var goods : FutureCommodityManager.getCommodities()) {
+            if (goods.getCategory() != CommodityCategory.AGRICULTURE) continue;
+            farm++;
+            double cost = mb(h, goods.getItem()), value = cost * ExchangeService.coinsPerBucket(server(h)) / 1000;
+            if (goods.getBidPrice() / cost > 2) wrong.add(id(goods.getItem()) + " sells for " + goods.getBidPrice() + " coins and costs " + cost + " mB");
+            // the market shows this value beside its price; it was 50,000 coins for a carrot that sells for 20
+            if (value > 10 * goods.getBasePrice()) wrong.add(id(goods.getItem()) + " is worth " + value + " coins by its copy price and sells for " + goods.getBasePrice());
+        }
+        h.assertTrue(farm > 10 && wrong.isEmpty(), farm + " farm goods: " + wrong);
+        // one biochaff: 1,000 mB of biomass, 20,000 mB of biogas at 32 EU; the best Matter Generator takes 1,000,000 EU for 6 mB
+        double chaff = mb(h, "normal/item_biochaff") / 6 * 1e6;
+        h.assertTrue(chaff > 10 * 20_000 * 32, "biochaff of copies took only " + chaff + " EU");
         h.succeed();
     }
 

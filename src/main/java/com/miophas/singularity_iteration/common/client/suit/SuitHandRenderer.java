@@ -28,7 +28,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
-import com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer;
 import com.miophas.singularity_iteration.common.client.suit.nano.PhaseArm;
 import com.miophas.singularity_iteration.common.suit.SuitPalette;
 
@@ -77,9 +76,12 @@ public final class SuitHandRenderer {
         BakedArmorModel baked = MODELS.computeIfAbsent(name, n -> new BakedArmorModel(id("armor_models/" + n + ".json")));
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         var geometry = baked.wornGeometry(player, partial);
-        if (geometry.isEmpty()) return;
-
         boolean right = event.getArm() == HumanoidArm.RIGHT;
+        var plates = geometry.get(right ? "right_arm" : "left_arm");
+        if (plates == null || plates.length == 0) return;   // a partial pack must not eat the vanilla hand
+        boolean hand = FcsClientConfig.handArmorFirstPerson();
+        var glove = hand ? geometry.get(right ? "right_hand" : "left_hand") : null;
+
         PlayerModel<AbstractClientPlayer> model = renderer.getModel();
         ModelPart arm = right ? model.rightArm : model.leftArm;
         ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
@@ -104,17 +106,15 @@ public final class SuitHandRenderer {
             ResourceLocation texture = SuitPalette.texture(chest, base, layer == 1);
             var buffer = SiRenderTypes.suitFoil(buffers,
                 RenderType.armorCutoutNoCull(texture), layer == 0 && chest.hasFoil());
-            BakedArmorModel.draw(pose, buffer, arm, geometry.get(right ? "right_arm" : "left_arm"), light, OverlayTexture.NO_OVERLAY, tint);
-            if (FcsClientConfig.handArmorFirstPerson())
-                BakedArmorModel.draw(pose, buffer, arm, geometry.get(right ? "right_hand" : "left_hand"), light, OverlayTexture.NO_OVERLAY, tint);
+            BakedArmorModel.draw(pose, buffer, arm, plates, light, OverlayTexture.NO_OVERLAY, tint);
+            if (glove != null) BakedArmorModel.draw(pose, buffer, arm, glove, light, OverlayTexture.NO_OVERLAY, tint);
         }
-        PhaseArm.draw(pose, buffers, player, name, arm, geometry.get(right ? "right_arm" : "left_arm"),
-            FcsClientConfig.handArmorFirstPerson() ? geometry.get(right ? "right_hand" : "left_hand") : null, partial);
-        // 0.1.10.30: the light of the gauntlet (suit glow)
-        SuitGlowLayer.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());
-        NanoModuleLayer.drawArm(pose, buffers, light, player, arm, right, partial);
-        QuantumWornMounts.drawArm(model, pose, buffers, light, player, partial, right);
-        SelfRepairClient.drawArm(pose, buffers, player, arm, right, FcsClientConfig.handArmorFirstPerson());   // 0.1.11.330 repair scan
+        PhaseArm.draw(pose, buffers, player, name, arm, plates, glove, partial);
+        if (solid) {
+            SuitGlowLayer.drawArm(pose, buffers, player, arm, right, hand);
+            QuantumWornMounts.drawArm(model, pose, buffers, light, player, partial, right);
+            SelfRepairClient.drawArm(pose, buffers, player, arm, right, hand);
+        }
         event.setCanceled(true);
     }
 
@@ -126,6 +126,8 @@ public final class SuitHandRenderer {
         model.setAllVisible(false);
         ModelPart arm = right ? model.rightArm : model.leftArm;
         ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
+        // The previous user of this shared player model may have moved a pivot during a maneuver.
+        arm.resetPose();
         arm.visible = true;
         sleeve.visible = player.isModelPartShown(right ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
         model.rightArmPose = HumanoidModel.ArmPose.EMPTY;

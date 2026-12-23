@@ -216,6 +216,7 @@ public final class SuitFieldLayer<T extends LivingEntity, M extends HumanoidMode
         BakedArmorModel model = SuitGlowLayer.model(name);
         Map<String, float[][]> parts = model.wornGeometry(e, partial);
         ((HumanoidModel) parent).copyPropertiesTo(model);
+        if (order == 2) QuantumWornMounts.skin(f, skin, model, pose, e, slot, partial);
         boolean hands = FcsClientConfig.handArmorThirdPerson();
         switch (slot) {
             case HEAD -> part(f, skin, pose, model.head, parts.get("head"), 0, 0, 0);
@@ -269,6 +270,11 @@ public final class SuitFieldLayer<T extends LivingEntity, M extends HumanoidMode
         if (quads == null || !part.visible || part.skipDraw) return;
         pose.pushPose();
         part.translateAndRotate(pose);
+        surface(f, skin, pose, quads, px, py, pz);
+        pose.popPose();
+    }
+
+    static void surface(FieldFrame f, FieldFrame.Skin skin, PoseStack pose, float[][] quads, float px, float py, float pz) {
         var last = pose.last();
         for (float[] q : quads) {
             last.normal().transform(q[20], q[21], q[22], POINT).normalize();
@@ -288,6 +294,5 @@ public final class SuitFieldLayer<T extends LivingEntity, M extends HumanoidMode
             }
             f.skin(skin, QUAD);
         }
-        pose.popPose();
     }
 }

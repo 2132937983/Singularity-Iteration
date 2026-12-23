@@ -52,4 +52,19 @@ public final class ThrustField {
         f.light(0.35F + 0.65F * p);
         f.column(x, y, z, size * 0.075F, reach, 0.15F, f.time * (4 + 5 * p), coherence, -vx * 1.6F, -vz * 1.6F, pulls ? -0.45F : 0.15F + 0.5F * p, pulls);
     }
+
+    /** Two adjacent antinodes on the nozzle axis. Their contrast falls as the suit loses coherence. */
+    public static void fringe(FieldFrame f, double x, double y, double z, float dx, float dy, float dz,
+                              float size, float power, float coherence) {
+        float p = sat(power), c = sat(coherence);
+        if (p <= .02F || size <= 0) return;
+        float reach = size * (.09F + .25F * p);
+        f.tint(.66F, .92F, 1, p * (.26F + .45F * c));
+        var line = f.strand(FieldFrame.FILAMENT, .35F, c, f.time * (3 + 4 * p), .3F);
+        line.point(x, y, z, .044F * size, 1);
+        line.point(x + dx * reach * .45, y + dy * reach * .45, z + dz * reach * .45, .024F * size, .5F - .42F * c);
+        line.point(x + dx * reach * .7, y + dy * reach * .7, z + dz * reach * .7, .029F * size, .62F);
+        line.point(x + dx * reach, y + dy * reach, z + dz * reach, .008F * size, 0);
+        line.end();
+    }
 }

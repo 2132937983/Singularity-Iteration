@@ -82,6 +82,12 @@ public final class ResonanceFieldClient {
     private record Ghost(BlockPos pos, BlockState state, int wearer, long start, long seed) { }
 
     private static final Int2ObjectOpenHashMap<Field> FIELDS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
+
+    static float strength(Entity wearer, float partial) {
+        Field field = FIELDS.get(wearer.getId());
+        if (field == null) return 0;
+        return 1F - Mth.clamp((wearer.level().getGameTime() - field.last - LINGER + partial) / 4F, 0F, 1F);
+    }
     private static final List<Ghost> GHOSTS = ClientState.perLevel(new ArrayList<>());
     private static final Int2ObjectOpenHashMap<Hum> HUMS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** Cracks waiting for the end of their afterimage: {game tick, state id}. */

@@ -52,25 +52,25 @@ public final class QuantumNozzles {
     }
 
     private static final List<Nozzle> CHEST_RCS = List.of(
-        Nozzle.of("rcs_locator_shoulder_right_up", Part.RIGHT_ARM, -3.32F, -2.87F, 2.58F, 0,-1,0, Kind.RCS, .45F),
-        Nozzle.of("rcs_locator_shoulder_left_up", Part.LEFT_ARM, 3.32F, -2.87F, 2.58F, 0,-1,0, Kind.RCS, .45F),
-        Nozzle.of("rcs_locator_shoulder_right_front", Part.RIGHT_ARM, -4.32F, -2.34F, 2.05F, 0,0,-1, Kind.RCS, .45F),
-        Nozzle.of("rcs_locator_shoulder_left_front", Part.LEFT_ARM, 4.32F, -2.34F, 2.05F, 0,0,-1, Kind.RCS, .45F),
+        Nozzle.of("rcs_locator_shoulder_right_up", Part.RIGHT_ARM, -3.32F, -2.87F, 2.97F, 0,-1,0, Kind.RCS, .45F),
+        Nozzle.of("rcs_locator_shoulder_left_up", Part.LEFT_ARM, 3.32F, -2.87F, 2.97F, 0,-1,0, Kind.RCS, .45F),
+        Nozzle.of("rcs_locator_shoulder_right_front", Part.RIGHT_ARM, -3.68F, -1.74F, -3.18F, 0,0,-1, Kind.RCS, .45F),
+        Nozzle.of("rcs_locator_shoulder_left_front", Part.LEFT_ARM, 3.68F, -1.74F, -3.18F, 0,0,-1, Kind.RCS, .45F),
         Nozzle.of("rcs_locator_waist_right_out", Part.BODY, -3.83F, 8.97F, 3.68F, -1,0,0, Kind.RCS, .5F),
         Nozzle.of("rcs_locator_waist_left_out", Part.BODY, 3.83F, 8.97F, 3.68F, 1,0,0, Kind.RCS, .5F));
 
     private static final List<Nozzle> BOOTS = List.of(
         Nozzle.of("rcs_locator_calf_right_back", Part.RIGHT_LEG, -.19F, 7.62F, 4.24F, 0,0,1, Kind.RCS, .45F),
         Nozzle.of("rcs_locator_calf_left_back", Part.LEFT_LEG, .19F, 7.62F, 4.24F, 0,0,1, Kind.RCS, .45F),
-        Nozzle.of("rcs_locator_calf_right_down", Part.RIGHT_LEG, -1.19F, 8.15F, 3.71F, 0,1,0, Kind.RCS, .45F),
-        Nozzle.of("rcs_locator_calf_left_down", Part.LEFT_LEG, 1.19F, 8.15F, 3.71F, 0,1,0, Kind.RCS, .45F),
+        Nozzle.of("rcs_locator_calf_right_down", Part.RIGHT_LEG, -1.19F, 10.34F, 3.71F, 0,1,0, Kind.RCS, .45F),
+        Nozzle.of("rcs_locator_calf_left_down", Part.LEFT_LEG, 1.19F, 10.34F, 3.71F, 0,1,0, Kind.RCS, .45F),
         Nozzle.of("sole_right", Part.RIGHT_LEG, -.19F, 10.6F, 3.71F, 0,1,0, Kind.LIFT, 1F),
         Nozzle.of("sole_left", Part.LEFT_LEG, .19F, 10.6F, 3.71F, 0,1,0, Kind.LIFT, 1F));
 
     private static final List<Nozzle> GRAVITON = List.of(
-        Nozzle.of("gyro", Part.BODY, 0, 9.6F, 4.3F, 0,0,1, Kind.FIELD, 1.4F),
-        Nozzle.of("pad_right", Part.RIGHT_ARM, -3.32F, -2.87F, 2.58F, 0,-1,0, Kind.FIELD, .9F),
-        Nozzle.of("pad_left", Part.LEFT_ARM, 3.32F, -2.87F, 2.58F, 0,-1,0, Kind.FIELD, .9F));
+        Nozzle.of("gyro", Part.BODY, 0, 9.6F, 5.78F, 0,0,1, Kind.FIELD, 1.4F),
+        Nozzle.of("pad_right", Part.RIGHT_ARM, -3.32F, -2.87F, 2.97F, 0,-1,0, Kind.FIELD, .9F),
+        Nozzle.of("pad_left", Part.LEFT_ARM, 3.32F, -2.87F, 2.97F, 0,-1,0, Kind.FIELD, .9F));
     private static final List<Nozzle> GRAVITON_BOOTS = List.of(
         Nozzle.of("sole_right", Part.RIGHT_LEG, -.19F, 10.6F, 3.71F, 0,1,0, Kind.FIELD, .8F),
         Nozzle.of("sole_left", Part.LEFT_LEG, .19F, 10.6F, 3.71F, 0,1,0, Kind.FIELD, .8F));

@@ -1,0 +1,474 @@
+[
+  {
+    "name": "halo",
+    "kind": "halo",
+    "id": "",
+    "slot": "head",
+    "part": "head",
+    "moving": true
+  },
+  {
+    "name": "module_entity_esp_head",
+    "kind": "unit",
+    "id": "entity_esp",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_grid_telemetry_head",
+    "kind": "unit",
+    "id": "grid_telemetry",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_behavior_predictor_head",
+    "kind": "unit",
+    "id": "behavior_predictor",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_blast_warning_head",
+    "kind": "unit",
+    "id": "blast_warning",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_holomap_head",
+    "kind": "unit",
+    "id": "holomap",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_ballistic_head",
+    "kind": "unit",
+    "id": "ballistic",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_smart_guidance_head",
+    "kind": "unit",
+    "id": "smart_guidance",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_self_repair_head",
+    "kind": "unit",
+    "id": "self_repair",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_toxin_filter_head",
+    "kind": "unit",
+    "id": "toxin_filter",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_solar_array_1",
+    "kind": "frame_core",
+    "id": "solar_array_1",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_solar_array_2",
+    "kind": "frame_core",
+    "id": "solar_array_2",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_solar_array_3",
+    "kind": "frame_core",
+    "id": "solar_array_3",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "module_quantum_bay_expander_head",
+    "kind": "bay",
+    "id": "quantum_bay_expander",
+    "slot": "head",
+    "part": "head",
+    "moving": false
+  },
+  {
+    "name": "wing",
+    "kind": "wing",
+    "id": "",
+    "slot": "chest",
+    "part": "body",
+    "moving": true
+  },
+  {
+    "name": "module_blast_warning_chest",
+    "kind": "unit",
+    "id": "blast_warning",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "module_threat_sensor_chest",
+    "kind": "unit",
+    "id": "threat_sensor",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "module_deflector_chest",
+    "kind": "unit",
+    "id": "deflector",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "module_phase_modulator_chest",
+    "kind": "unit",
+    "id": "phase_modulator",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "module_graviton",
+    "kind": "frame_core",
+    "id": "graviton",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "module_propulsion",
+    "kind": "frame_core",
+    "id": "propulsion",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "module_quantum_bay_expander_chest",
+    "kind": "bay",
+    "id": "quantum_bay_expander",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_waist_left_out",
+    "kind": "rcs",
+    "id": "rcs_locator_waist_left_out",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "mach_pod_left",
+    "kind": "mach_pod",
+    "id": "left",
+    "slot": "chest",
+    "part": "body",
+    "moving": true
+  },
+  {
+    "name": "mach_rail_left",
+    "kind": "mach_rail",
+    "id": "left",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_waist_right_out",
+    "kind": "rcs",
+    "id": "rcs_locator_waist_right_out",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "mach_pod_right",
+    "kind": "mach_pod",
+    "id": "right",
+    "slot": "chest",
+    "part": "body",
+    "moving": true
+  },
+  {
+    "name": "mach_rail_right",
+    "kind": "mach_rail",
+    "id": "right",
+    "slot": "chest",
+    "part": "body",
+    "moving": false
+  },
+  {
+    "name": "module_hydrophobic_chest",
+    "kind": "unit",
+    "id": "hydrophobic",
+    "slot": "chest",
+    "part": "left_arm",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_shoulder_left_front",
+    "kind": "rcs",
+    "id": "rcs_locator_shoulder_left_front",
+    "slot": "chest",
+    "part": "left_arm",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_shoulder_left_up",
+    "kind": "rcs",
+    "id": "rcs_locator_shoulder_left_up",
+    "slot": "chest",
+    "part": "left_arm",
+    "moving": false
+  },
+  {
+    "name": "module_self_repair_chest",
+    "kind": "unit",
+    "id": "self_repair",
+    "slot": "chest",
+    "part": "right_arm",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_shoulder_right_front",
+    "kind": "rcs",
+    "id": "rcs_locator_shoulder_right_front",
+    "slot": "chest",
+    "part": "right_arm",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_shoulder_right_up",
+    "kind": "rcs",
+    "id": "rcs_locator_shoulder_right_up",
+    "slot": "chest",
+    "part": "right_arm",
+    "moving": false
+  },
+  {
+    "name": "module_entanglement_relay_chest",
+    "kind": "unit",
+    "id": "entanglement_relay",
+    "slot": "chest",
+    "part": "right_hand",
+    "moving": false
+  },
+  {
+    "name": "module_compute_core_chest",
+    "kind": "unit",
+    "id": "compute_core",
+    "slot": "chest",
+    "part": "left_hand",
+    "moving": false
+  },
+  {
+    "name": "module_ore_scanner_legs",
+    "kind": "unit",
+    "id": "ore_scanner",
+    "slot": "legs",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "module_grid_telemetry_legs",
+    "kind": "unit",
+    "id": "grid_telemetry",
+    "slot": "legs",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "module_hydrophobic_legs",
+    "kind": "unit",
+    "id": "hydrophobic",
+    "slot": "legs",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "module_phase_jump_drive_legs",
+    "kind": "unit",
+    "id": "phase_jump_drive",
+    "slot": "legs",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "module_entanglement_relay_legs",
+    "kind": "unit",
+    "id": "entanglement_relay",
+    "slot": "legs",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "module_resonance_field_legs",
+    "kind": "unit",
+    "id": "resonance_field",
+    "slot": "legs",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "module_self_repair_legs",
+    "kind": "unit",
+    "id": "self_repair",
+    "slot": "legs",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "module_kinetic_generator_legs",
+    "kind": "unit",
+    "id": "kinetic_generator",
+    "slot": "legs",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "module_coherence_capacitor_legs",
+    "kind": "unit",
+    "id": "coherence_capacitor",
+    "slot": "legs",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "module_compute_core_legs",
+    "kind": "unit",
+    "id": "compute_core",
+    "slot": "legs",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "module_quantum_bay_expander_legs",
+    "kind": "bay",
+    "id": "quantum_bay_expander",
+    "slot": "legs",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "module_resonance_field_feet",
+    "kind": "unit",
+    "id": "resonance_field",
+    "slot": "feet",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "module_self_repair_feet",
+    "kind": "unit",
+    "id": "self_repair",
+    "slot": "feet",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "module_coherence_capacitor_feet",
+    "kind": "unit",
+    "id": "coherence_capacitor",
+    "slot": "feet",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "hover_strip_left",
+    "kind": "hover_strip",
+    "id": "left",
+    "slot": "feet",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_calf_left_down",
+    "kind": "rcs",
+    "id": "rcs_locator_calf_left_down",
+    "slot": "feet",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_calf_left_back",
+    "kind": "rcs",
+    "id": "rcs_locator_calf_left_back",
+    "slot": "feet",
+    "part": "left_leg",
+    "moving": false
+  },
+  {
+    "name": "module_ore_scanner_feet",
+    "kind": "unit",
+    "id": "ore_scanner",
+    "slot": "feet",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "module_phase_jump_drive_feet",
+    "kind": "unit",
+    "id": "phase_jump_drive",
+    "slot": "feet",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "module_quantum_bay_expander_feet",
+    "kind": "bay",
+    "id": "quantum_bay_expander",
+    "slot": "feet",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "hover_strip_right",
+    "kind": "hover_strip",
+    "id": "right",
+    "slot": "feet",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_calf_right_down",
+    "kind": "rcs",
+    "id": "rcs_locator_calf_right_down",
+    "slot": "feet",
+    "part": "right_leg",
+    "moving": false
+  },
+  {
+    "name": "rcs_locator_calf_right_back",
+    "kind": "rcs",
+    "id": "rcs_locator_calf_right_back",
+    "slot": "feet",
+    "part": "right_leg",
+    "moving": false
+  }
+]

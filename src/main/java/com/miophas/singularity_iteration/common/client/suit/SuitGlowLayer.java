@@ -217,7 +217,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
                 case HEAD -> part(pose, vc, model.head, mask, "head", light);
                 case CHEST -> {
                     // 0.1.10.32 (S-8): the moving parts follow the worn model (the same offsets as BakedArmorModel)
-                    boolean moving = model.supportsChestGimmicks() && FcsClientConfig.suitGimmicks();
+                    boolean moving = model.supportsChestGimmicks(entity) && FcsClientConfig.suitGimmicks();
                     float vent = moving ? SuitGimmicks.vent(entity, partial) : 0F;
                     ventSlide = SuitFxRules.VENT_SLIDE * vent;
                     shoulderSlide = moving ? SuitGimmicks.shoulder(entity, partial) : 0F;
@@ -318,7 +318,10 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
         boolean head = light.visor() >= 0 && "head".equals(name);
         for (float[] q : quads) {
             // 0.1.10.32: the face quads of a helmet follow the visor light-up
-            boolean face = head && (q[2] + q[7] + q[12] + q[17]) / 4F < -3.5F;
+            boolean face = head && BakedArmorModel.visor(q);
+            float level = ModulePanels.intensity(q);
+            if (level <= .001F) continue;
+            int dominant = ModulePanels.glowColour(q, light.colour());
             float ox = 0, oy = 0, oz = 0;
             if (ventSlide > 0 && "body".equals(name)) {
                 float cx = (q[0] + q[5] + q[10] + q[15]) / 4F, cy = (q[1] + q[6] + q[11] + q[16]) / 4F, cz = (q[2] + q[7] + q[12] + q[17]) / 4F;
@@ -337,7 +340,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
                 float l = SuitGlowRules.vertexLight(light.strength(), SuitGlowRules.band(my, light.seconds()),
                     SuitGlowRules.powerOn((float) Math.sqrt(dx * dx + dy * dy + dz * dz), light.since()));
                 if (face) l *= SuitFxRules.visor(Math.abs(q[k]), light.visor());
-                int rgb = SuitGlowRules.scale(light.colour(), l);
+                int rgb = SuitGlowRules.scale(dominant, l * level);
                 vc.addVertex(last, (q[k] + ox) / 16F, (q[k + 1] + oy) / 16F, (q[k + 2] + oz) / 16F)
                     .setColor((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255)
                     .setUv(q[k + 3], q[k + 4])

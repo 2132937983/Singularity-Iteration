@@ -67,7 +67,7 @@ public class BakedArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        Map<String, float[][]> geo = model.geometry();
+        Map<String, float[][]> geo = model.stowedGeometry(stack, null);
         if (geo.isEmpty()) return;
         fit(geo);
         pose.pushPose();

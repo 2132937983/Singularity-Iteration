@@ -1,0 +1,2158 @@
+[
+  {
+    "id": "blast_warning",
+    "slot": "head",
+    "part": "head",
+    "side": 1,
+    "host": "H09",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_blast_warning_00_00"
+      },
+      {
+        "name": "panel_blast_warning_00_01",
+        "lamp": true
+      }
+    ],
+    "inset": 0.15,
+    "carrier": "15a293d7-1319-5d1b-bb21-3bfe3f0aa32d",
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      5.37,
+      -4.56,
+      0.53
+    ],
+    "size": [
+      3.0,
+      3.0
+    ]
+  },
+  {
+    "id": "micro_capacitor",
+    "slot": "head",
+    "part": "head",
+    "side": -1,
+    "host": "H07",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_micro_capacitor_01_00"
+      },
+      {
+        "name": "panel_micro_capacitor_01_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_micro_capacitor_01_02",
+        "mk": 2,
+        "lamp": true
+      }
+    ],
+    "inset": 0.165,
+    "carrier": "d1098bbf-5579-5c6d-a0dd-358c3b6b5154",
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      -3.71,
+      -2.38,
+      4.915
+    ],
+    "size": [
+      2.0,
+      3.0
+    ]
+  },
+  {
+    "id": "self_repair",
+    "slot": "head",
+    "part": "head",
+    "side": 1,
+    "host": "H11",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_self_repair_02_00"
+      },
+      {
+        "name": "panel_self_repair_02_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_self_repair_02_02",
+        "mk": 2
+      }
+    ],
+    "inset": 0.165,
+    "carrier": "bf058b9a-27e6-54a8-b659-5939df012ab4",
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      4.865,
+      -2.15,
+      -2.4
+    ],
+    "size": [
+      4.5,
+      4.0
+    ]
+  },
+  {
+    "id": "solar_skin",
+    "slot": "head",
+    "part": "head",
+    "side": 1,
+    "host": "H02",
+    "face": "up",
+    "groups": [
+      {
+        "name": "panel_solar_skin_03_00"
+      },
+      {
+        "name": "panel_solar_skin_03_01",
+        "mk": 1
+      },
+      {
+        "name": "panel_solar_skin_03_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_solar_skin_03_03",
+        "lamp": true
+      }
+    ],
+    "inset": 0.115,
+    "carrier": "c55a3635-939b-5045-a7fb-bcf4e30f1588",
+    "normal": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "center": [
+      0.0,
+      -8.93,
+      -0.05
+    ],
+    "size": [
+      9.5,
+      9.5
+    ]
+  },
+  {
+    "id": "jammer",
+    "slot": "head",
+    "part": "head",
+    "side": -1,
+    "host": "H06",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_jammer_04_00"
+      },
+      {
+        "name": "panel_jammer_04_01",
+        "mk": 2
+      },
+      {
+        "name": "panel_jammer_04_02",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      -3.34,
+      -5.91,
+      5.13
+    ],
+    "size": [
+      3.0,
+      3.5
+    ]
+  },
+  {
+    "id": "recon_cloud",
+    "slot": "head",
+    "part": "head",
+    "side": 1,
+    "host": "H06",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_recon_cloud_05_00"
+      },
+      {
+        "name": "panel_recon_cloud_05_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_recon_cloud_05_02",
+        "move": [
+          -0.51,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_recon_cloud_05_03",
+        "mk": 2,
+        "move": [
+          -0.51,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_recon_cloud_05_04",
+        "move": [
+          0.51,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_recon_cloud_05_05",
+        "mk": 2,
+        "move": [
+          0.51,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      3.34,
+      -5.91,
+      5.13
+    ],
+    "size": [
+      3.0,
+      3.5
+    ]
+  },
+  {
+    "id": "toxin_filter",
+    "slot": "head",
+    "part": "head",
+    "side": -1,
+    "host": "H11",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_toxin_filter_06_00"
+      },
+      {
+        "name": "panel_toxin_filter_06_01",
+        "move": [
+          0.0,
+          0.24,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_toxin_filter_06_02",
+        "mk": 2,
+        "move": [
+          0.0,
+          0.24,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_toxin_filter_06_03",
+        "move": [
+          0.0,
+          -0.24,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_toxin_filter_06_04",
+        "mk": 2,
+        "move": [
+          0.0,
+          -0.24,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_toxin_filter_06_05",
+        "lamp": true
+      }
+    ],
+    "inset": 0.165,
+    "carrier": "07fa579f-c6bf-5a30-9c01-884b33466a8f",
+    "normal": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      -4.865,
+      -2.15,
+      -2.4
+    ],
+    "size": [
+      4.5,
+      4.0
+    ]
+  },
+  {
+    "id": "blast_warning",
+    "slot": "chest",
+    "part": "left_arm",
+    "side": 1,
+    "host": "A14",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_blast_warning_07_00"
+      },
+      {
+        "name": "panel_blast_warning_07_01",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      0.98,
+      6.45,
+      2.785
+    ],
+    "size": [
+      4.0,
+      2.0
+    ]
+  },
+  {
+    "id": "self_repair",
+    "slot": "chest",
+    "part": "left_arm",
+    "side": 1,
+    "host": "A12",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_self_repair_08_00"
+      },
+      {
+        "name": "panel_self_repair_08_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_self_repair_08_02",
+        "mk": 2
+      }
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      4.05,
+      6.11,
+      0.12
+    ],
+    "size": [
+      5.0,
+      3.0
+    ]
+  },
+  {
+    "id": "solar_skin",
+    "slot": "chest",
+    "part": "left_arm",
+    "side": 1,
+    "host": "A05",
+    "face": "up",
+    "groups": [
+      {
+        "name": "panel_solar_skin_09_00"
+      },
+      {
+        "name": "panel_solar_skin_09_01",
+        "mk": 1
+      },
+      {
+        "name": "panel_solar_skin_09_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_solar_skin_09_03",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "center": [
+      1.43,
+      -2.83,
+      0.0
+    ],
+    "size": [
+      5.5,
+      5.5
+    ]
+  },
+  {
+    "id": "threat_sensor",
+    "slot": "chest",
+    "part": "right_arm",
+    "side": -1,
+    "host": "A06",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_threat_sensor_10_00"
+      },
+      {
+        "name": "panel_threat_sensor_10_01",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      -4.605,
+      0.18,
+      -0.13
+    ],
+    "size": [
+      5.5,
+      3.5
+    ]
+  },
+  {
+    "id": "emp_emitter",
+    "slot": "chest",
+    "part": "right_arm",
+    "side": -1,
+    "host": "A12",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_emp_emitter_11_00"
+      },
+      {
+        "name": "panel_emp_emitter_11_01",
+        "move": [
+          0.0,
+          0.0,
+          -0.39
+        ]
+      },
+      {
+        "name": "panel_emp_emitter_11_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_emp_emitter_11_03",
+        "move": [
+          0.0,
+          0.0,
+          0.39
+        ]
+      },
+      {
+        "name": "panel_emp_emitter_11_04",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      -4.05,
+      6.11,
+      0.12
+    ],
+    "size": [
+      5.0,
+      3.0
+    ]
+  },
+  {
+    "id": "kinetic_mesh",
+    "slot": "chest",
+    "part": "left_arm",
+    "side": 1,
+    "host": "A06",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_kinetic_mesh_12_00"
+      },
+      {
+        "name": "panel_kinetic_mesh_12_01",
+        "mk": 2,
+        "lamp": true
+      },
+      {
+        "name": "panel_kinetic_mesh_12_02",
+        "mk": 1,
+        "lamp": true
+      }
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      4.605,
+      0.18,
+      -0.13
+    ],
+    "size": [
+      5.5,
+      3.5
+    ]
+  },
+  {
+    "id": "thermoregulator",
+    "slot": "chest",
+    "part": "body",
+    "side": -1,
+    "host": "B05",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_thermoregulator_13_00"
+      },
+      {
+        "name": "panel_thermoregulator_13_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_thermoregulator_13_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_thermoregulator_13_03",
+        "pair": "!heat_sink_fins"
+      },
+      {
+        "name": "panel_thermoregulator_13_04",
+        "pair": "heat_sink_fins",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      -2.68,
+      1.91,
+      4.205
+    ],
+    "size": [
+      3.12,
+      3.490000000000002
+    ]
+  },
+  {
+    "id": "heat_sink_fins",
+    "slot": "chest",
+    "part": "body",
+    "side": -1,
+    "host": "B07#0",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_heat_sink_fins_14_00"
+      },
+      {
+        "name": "panel_heat_sink_fins_14_01",
+        "mk": 1,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          -2.76,
+          2.896226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_14_02",
+        "mk": 2,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          -2.76,
+          2.896226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_14_03",
+        "pair": "!thermoregulator",
+        "lamp": true
+      },
+      {
+        "name": "panel_heat_sink_fins_14_04",
+        "pair": "thermoregulator",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.156434,
+      0.987688
+    ],
+    "center": [
+      -2.76,
+      3.325871,
+      4.599029
+    ],
+    "size": [
+      3.21,
+      1.1199999999999974
+    ]
+  },
+  {
+    "id": "heat_sink_fins",
+    "slot": "chest",
+    "part": "body",
+    "side": -1,
+    "host": "B07#1",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_heat_sink_fins_15_00"
+      },
+      {
+        "name": "panel_heat_sink_fins_15_01",
+        "mk": 1,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          -2.76,
+          4.536226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_15_02",
+        "mk": 2,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          -2.76,
+          4.536226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_15_03",
+        "pair": "!thermoregulator",
+        "lamp": true
+      },
+      {
+        "name": "panel_heat_sink_fins_15_04",
+        "pair": "thermoregulator",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.156434,
+      0.987688
+    ],
+    "center": [
+      -2.76,
+      4.965871,
+      4.599029
+    ],
+    "size": [
+      2.95,
+      1.120000000000001
+    ]
+  },
+  {
+    "id": "heat_sink_fins",
+    "slot": "chest",
+    "part": "body",
+    "side": -1,
+    "host": "B07#2",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_heat_sink_fins_16_00"
+      },
+      {
+        "name": "panel_heat_sink_fins_16_01",
+        "mk": 1,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          -2.76,
+          6.176226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_16_02",
+        "mk": 2,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          -2.76,
+          6.176226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_16_03",
+        "pair": "!thermoregulator",
+        "lamp": true
+      },
+      {
+        "name": "panel_heat_sink_fins_16_04",
+        "pair": "thermoregulator",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.156434,
+      0.987688
+    ],
+    "center": [
+      -2.76,
+      6.605871,
+      4.599029
+    ],
+    "size": [
+      2.6900000000000004,
+      1.120000000000001
+    ]
+  },
+  {
+    "id": "thermoregulator",
+    "slot": "chest",
+    "part": "body",
+    "side": 1,
+    "host": "B05",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_thermoregulator_17_00"
+      },
+      {
+        "name": "panel_thermoregulator_17_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_thermoregulator_17_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_thermoregulator_17_03",
+        "pair": "!heat_sink_fins"
+      },
+      {
+        "name": "panel_thermoregulator_17_04",
+        "pair": "heat_sink_fins",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      2.68,
+      1.91,
+      4.205
+    ],
+    "size": [
+      3.12,
+      3.490000000000002
+    ]
+  },
+  {
+    "id": "heat_sink_fins",
+    "slot": "chest",
+    "part": "body",
+    "side": 1,
+    "host": "B07#0",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_heat_sink_fins_18_00"
+      },
+      {
+        "name": "panel_heat_sink_fins_18_01",
+        "mk": 1,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          2.76,
+          2.896226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_18_02",
+        "mk": 2,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          2.76,
+          2.896226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_18_03",
+        "pair": "!thermoregulator",
+        "lamp": true
+      },
+      {
+        "name": "panel_heat_sink_fins_18_04",
+        "pair": "thermoregulator",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.156434,
+      0.987688
+    ],
+    "center": [
+      2.76,
+      3.325871,
+      4.599029
+    ],
+    "size": [
+      3.21,
+      1.1199999999999974
+    ]
+  },
+  {
+    "id": "heat_sink_fins",
+    "slot": "chest",
+    "part": "body",
+    "side": 1,
+    "host": "B07#1",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_heat_sink_fins_19_00"
+      },
+      {
+        "name": "panel_heat_sink_fins_19_01",
+        "mk": 1,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          2.76,
+          4.536226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_19_02",
+        "mk": 2,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          2.76,
+          4.536226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_19_03",
+        "pair": "!thermoregulator",
+        "lamp": true
+      },
+      {
+        "name": "panel_heat_sink_fins_19_04",
+        "pair": "thermoregulator",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.156434,
+      0.987688
+    ],
+    "center": [
+      2.76,
+      4.965871,
+      4.599029
+    ],
+    "size": [
+      2.95,
+      1.120000000000001
+    ]
+  },
+  {
+    "id": "heat_sink_fins",
+    "slot": "chest",
+    "part": "body",
+    "side": 1,
+    "host": "B07#2",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_heat_sink_fins_20_00"
+      },
+      {
+        "name": "panel_heat_sink_fins_20_01",
+        "mk": 1,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          2.76,
+          6.176226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_20_02",
+        "mk": 2,
+        "turn": [
+          34.0,
+          1.0,
+          -0.0,
+          0.0,
+          2.76,
+          6.176226,
+          4.667078
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_20_03",
+        "pair": "!thermoregulator",
+        "lamp": true
+      },
+      {
+        "name": "panel_heat_sink_fins_20_04",
+        "pair": "thermoregulator",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.156434,
+      0.987688
+    ],
+    "center": [
+      2.76,
+      6.605871,
+      4.599029
+    ],
+    "size": [
+      2.6900000000000004,
+      1.120000000000001
+    ]
+  },
+  {
+    "id": "optical_camo",
+    "slot": "chest",
+    "part": "body",
+    "side": 1,
+    "host": "T09",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_optical_camo_21_00"
+      },
+      {
+        "name": "panel_optical_camo_21_01",
+        "mk": 2
+      },
+      {
+        "name": "panel_optical_camo_21_02",
+        "lamp": true
+      },
+      {
+        "name": "panel_optical_camo_21_03",
+        "pair": "thermal_camo"
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      0.0,
+      6.8,
+      -3.255
+    ],
+    "size": [
+      4.5,
+      1.25
+    ]
+  },
+  {
+    "id": "thermal_camo",
+    "slot": "chest",
+    "part": "body",
+    "side": 1,
+    "host": "T09#1",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_thermal_camo_22_00"
+      },
+      {
+        "name": "panel_thermal_camo_22_01",
+        "mk": 2
+      },
+      {
+        "name": "panel_thermal_camo_22_02",
+        "lamp": true
+      },
+      {
+        "name": "panel_thermal_camo_22_03",
+        "pair": "optical_camo",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      0.0,
+      8.42,
+      -3.255
+    ],
+    "size": [
+      4.0,
+      1.2499999999999982
+    ]
+  },
+  {
+    "id": "micro_capacitor",
+    "slot": "chest",
+    "part": "body",
+    "side": -1,
+    "host": "B08",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_micro_capacitor_23_00"
+      },
+      {
+        "name": "panel_micro_capacitor_23_01",
+        "mk": 1,
+        "lamp": true
+      },
+      {
+        "name": "panel_micro_capacitor_23_02",
+        "mk": 2,
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      -2.84,
+      8.16,
+      4.465
+    ],
+    "size": [
+      1.8299999999999998,
+      1.910000000000002
+    ]
+  },
+  {
+    "id": "hydrophobic",
+    "slot": "chest",
+    "part": "body",
+    "side": 1,
+    "host": "T14",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_hydrophobic_24_00"
+      },
+      {
+        "name": "panel_hydrophobic_24_01",
+        "mk": 2
+      },
+      {
+        "name": "panel_hydrophobic_24_02",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      3.49,
+      6.83,
+      -3.18
+    ],
+    "size": [
+      2.0,
+      3.0000000000000018
+    ]
+  },
+  {
+    "id": "myofiber",
+    "slot": "legs",
+    "part": "left_leg",
+    "side": 1,
+    "host": "L03",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_myofiber_25_00"
+      },
+      {
+        "name": "panel_myofiber_25_01",
+        "move": [
+          -0.19,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_myofiber_25_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_myofiber_25_03",
+        "move": [
+          0.0,
+          0.09,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_myofiber_25_04",
+        "move": [
+          0.19,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_myofiber_25_05",
+        "move": [
+          0.0,
+          -0.09,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_myofiber_25_06",
+        "lamp": true
+      },
+      {
+        "name": "panel_myofiber_25_07",
+        "pair": "kinetic_generator",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      0.26,
+      2.36,
+      -2.96
+    ],
+    "size": [
+      4.0,
+      3.500000000000001
+    ]
+  },
+  {
+    "id": "kinetic_generator",
+    "slot": "legs",
+    "part": "left_leg",
+    "side": 1,
+    "host": "L08",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_kinetic_generator_26_00"
+      },
+      {
+        "name": "panel_kinetic_generator_26_01",
+        "lamp": true,
+        "move": [
+          0.0,
+          0.87,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_kinetic_generator_26_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_kinetic_generator_26_03",
+        "pair": "myofiber"
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      0.19,
+      5.65,
+      -3.46
+    ],
+    "size": [
+      3.5,
+      2.5
+    ]
+  },
+  {
+    "id": "kinetic_generator",
+    "slot": "legs",
+    "part": "left_leg",
+    "side": 1,
+    "host": "L08",
+    "face": "up",
+    "groups": [
+      {
+        "name": "panel_kinetic_generator_27_00"
+      },
+      {
+        "name": "panel_kinetic_generator_27_01",
+        "pair": "myofiber"
+      }
+    ],
+    "normal": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "center": [
+      0.19,
+      4.4,
+      -2.71
+    ],
+    "size": [
+      3.5,
+      1.5
+    ]
+  },
+  {
+    "id": "myofiber",
+    "slot": "legs",
+    "part": "right_leg",
+    "side": -1,
+    "host": "L03",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_myofiber_28_00"
+      },
+      {
+        "name": "panel_myofiber_28_01",
+        "move": [
+          0.19,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_myofiber_28_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_myofiber_28_03",
+        "move": [
+          0.0,
+          0.09,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_myofiber_28_04",
+        "move": [
+          -0.19,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_myofiber_28_05",
+        "move": [
+          0.0,
+          -0.09,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_myofiber_28_06",
+        "lamp": true
+      },
+      {
+        "name": "panel_myofiber_28_07",
+        "pair": "kinetic_generator",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      -0.26,
+      2.39125,
+      -2.99125
+    ],
+    "size": [
+      4.0,
+      3.500000000000001
+    ]
+  },
+  {
+    "id": "kinetic_generator",
+    "slot": "legs",
+    "part": "right_leg",
+    "side": -1,
+    "host": "L08",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_kinetic_generator_29_00"
+      },
+      {
+        "name": "panel_kinetic_generator_29_01",
+        "lamp": true,
+        "move": [
+          0.0,
+          0.87,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_kinetic_generator_29_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_kinetic_generator_29_03",
+        "pair": "myofiber"
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      -0.19,
+      5.68125,
+      -3.49125
+    ],
+    "size": [
+      3.5,
+      2.5
+    ]
+  },
+  {
+    "id": "kinetic_generator",
+    "slot": "legs",
+    "part": "right_leg",
+    "side": -1,
+    "host": "L08",
+    "face": "up",
+    "groups": [
+      {
+        "name": "panel_kinetic_generator_30_00"
+      },
+      {
+        "name": "panel_kinetic_generator_30_01",
+        "pair": "myofiber"
+      }
+    ],
+    "normal": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "center": [
+      -0.19,
+      4.43125,
+      -2.74125
+    ],
+    "size": [
+      3.5,
+      1.5
+    ]
+  },
+  {
+    "id": "self_repair",
+    "slot": "legs",
+    "part": "left_leg",
+    "side": 1,
+    "host": "L07",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_self_repair_31_00"
+      },
+      {
+        "name": "panel_self_repair_31_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_self_repair_31_02",
+        "mk": 2
+      }
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      2.89,
+      2.04,
+      0.0
+    ],
+    "size": [
+      5.0,
+      3.5
+    ]
+  },
+  {
+    "id": "hydrophobic",
+    "slot": "legs",
+    "part": "right_leg",
+    "side": -1,
+    "host": "L07",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_hydrophobic_32_00"
+      },
+      {
+        "name": "panel_hydrophobic_32_01",
+        "mk": 2
+      },
+      {
+        "name": "panel_hydrophobic_32_02",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      -2.89,
+      2.07125,
+      -0.03125
+    ],
+    "size": [
+      5.0,
+      3.5
+    ]
+  },
+  {
+    "id": "micro_capacitor",
+    "slot": "legs",
+    "part": "right_leg",
+    "side": -1,
+    "host": "L04",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_micro_capacitor_33_00"
+      },
+      {
+        "name": "panel_micro_capacitor_33_01",
+        "mk": 1,
+        "lamp": true
+      },
+      {
+        "name": "panel_micro_capacitor_33_02",
+        "mk": 2,
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      -0.48,
+      2.16125,
+      2.89875
+    ],
+    "size": [
+      3.5,
+      3.999999999999999
+    ]
+  },
+  {
+    "id": "heat_sink_fins",
+    "slot": "legs",
+    "part": "left_leg",
+    "side": 1,
+    "host": "L06",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_heat_sink_fins_34_00"
+      },
+      {
+        "name": "panel_heat_sink_fins_34_01",
+        "turn": [
+          29.0,
+          1.0,
+          0.0,
+          0.0,
+          0.19,
+          4.55,
+          2.54
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_34_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_heat_sink_fins_34_03",
+        "turn": [
+          29.0,
+          1.0,
+          0.0,
+          0.0,
+          0.19,
+          5.32,
+          2.54
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_34_04",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      0.19,
+      5.38,
+      2.54
+    ],
+    "size": [
+      4.5,
+      2.0
+    ]
+  },
+  {
+    "id": "heat_sink_fins",
+    "slot": "legs",
+    "part": "right_leg",
+    "side": -1,
+    "host": "L06",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_heat_sink_fins_35_00"
+      },
+      {
+        "name": "panel_heat_sink_fins_35_01",
+        "turn": [
+          29.0,
+          1.0,
+          0.0,
+          0.0,
+          -0.19,
+          4.58125,
+          2.50875
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_35_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_heat_sink_fins_35_03",
+        "turn": [
+          29.0,
+          1.0,
+          0.0,
+          0.0,
+          -0.19,
+          5.35125,
+          2.50875
+        ]
+      },
+      {
+        "name": "panel_heat_sink_fins_35_04",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      -0.19,
+      5.41125,
+      2.50875
+    ],
+    "size": [
+      4.5,
+      2.0
+    ]
+  },
+  {
+    "id": "micro_capacitor",
+    "slot": "feet",
+    "part": "right_leg",
+    "side": -1,
+    "host": "F10",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_micro_capacitor_36_00"
+      },
+      {
+        "name": "panel_micro_capacitor_36_01",
+        "mk": 1,
+        "lamp": true
+      },
+      {
+        "name": "panel_micro_capacitor_36_02",
+        "mk": 2,
+        "lamp": true
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      -0.21,
+      8.40125,
+      3.30875
+    ],
+    "size": [
+      3.0,
+      2.5
+    ]
+  },
+  {
+    "id": "self_repair",
+    "slot": "feet",
+    "part": "left_leg",
+    "side": 1,
+    "host": "F08",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_self_repair_37_00"
+      },
+      {
+        "name": "panel_self_repair_37_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_self_repair_37_02",
+        "mk": 2
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      0.27,
+      8.28,
+      -2.97
+    ],
+    "size": [
+      3.5,
+      3.5
+    ]
+  },
+  {
+    "id": "gecko_setae",
+    "slot": "feet",
+    "part": "left_leg",
+    "side": 1,
+    "host": "F04",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_gecko_setae_38_00"
+      },
+      {
+        "name": "panel_gecko_setae_38_01",
+        "move": [
+          0.0,
+          0.15,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_gecko_setae_38_02",
+        "lamp": true,
+        "move": [
+          0.0,
+          0.15,
+          0.0
+        ]
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      0.17,
+      11.05,
+      -4.53
+    ],
+    "size": [
+      4.5,
+      1.25
+    ]
+  },
+  {
+    "id": "gecko_setae",
+    "slot": "feet",
+    "part": "left_leg",
+    "side": 1,
+    "host": "F03",
+    "face": "down",
+    "groups": [
+      {
+        "name": "panel_gecko_setae_39_00"
+      },
+      {
+        "name": "panel_gecko_setae_39_01",
+        "mk": 2
+      }
+    ],
+    "normal": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "center": [
+      0.17,
+      12.45,
+      -0.98
+    ],
+    "size": [
+      4.7299999999999995,
+      7.53
+    ]
+  },
+  {
+    "id": "shock_gel",
+    "slot": "feet",
+    "part": "left_leg",
+    "side": 1,
+    "host": "F09",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_shock_gel_40_00"
+      },
+      {
+        "name": "panel_shock_gel_40_01",
+        "move": [
+          0.0,
+          0.32,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_shock_gel_40_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_shock_gel_40_03",
+        "move": [
+          0.0,
+          -0.32,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_shock_gel_40_04",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      2.82,
+      8.44,
+      -0.02
+    ],
+    "size": [
+      4.5,
+      3.9999999999999996
+    ]
+  },
+  {
+    "id": "shock_gel",
+    "slot": "feet",
+    "part": "left_leg",
+    "side": 1,
+    "host": "F03",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_shock_gel_41_00"
+      },
+      {
+        "name": "panel_shock_gel_41_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_shock_gel_41_02",
+        "mk": 2
+      }
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      2.535,
+      12.03,
+      -0.98
+    ],
+    "size": [
+      7.53,
+      0.8400000000000001
+    ]
+  },
+  {
+    "id": "shock_gel",
+    "slot": "feet",
+    "part": "left_leg",
+    "side": 1,
+    "host": "F06",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_shock_gel_42_00"
+      },
+      {
+        "name": "panel_shock_gel_42_01",
+        "move": [
+          0.0,
+          0.12,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_shock_gel_42_02",
+        "move": [
+          0.0,
+          -0.12,
+          0.0
+        ]
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      0.18,
+      11.43,
+      2.97
+    ],
+    "size": [
+      4.5,
+      1.5
+    ]
+  },
+  {
+    "id": "gecko_setae",
+    "slot": "feet",
+    "part": "right_leg",
+    "side": -1,
+    "host": "F04",
+    "face": "north",
+    "groups": [
+      {
+        "name": "panel_gecko_setae_43_00"
+      },
+      {
+        "name": "panel_gecko_setae_43_01",
+        "move": [
+          0.0,
+          0.15,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_gecko_setae_43_02",
+        "lamp": true,
+        "move": [
+          0.0,
+          0.15,
+          0.0
+        ]
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "center": [
+      -0.17,
+      11.08125,
+      -4.56125
+    ],
+    "size": [
+      4.5,
+      1.25
+    ]
+  },
+  {
+    "id": "gecko_setae",
+    "slot": "feet",
+    "part": "right_leg",
+    "side": -1,
+    "host": "F03",
+    "face": "down",
+    "groups": [
+      {
+        "name": "panel_gecko_setae_44_00"
+      },
+      {
+        "name": "panel_gecko_setae_44_01",
+        "mk": 2
+      }
+    ],
+    "normal": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "center": [
+      -0.17,
+      12.48125,
+      -1.01125
+    ],
+    "size": [
+      4.7299999999999995,
+      7.53
+    ]
+  },
+  {
+    "id": "shock_gel",
+    "slot": "feet",
+    "part": "right_leg",
+    "side": -1,
+    "host": "F09",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_shock_gel_45_00"
+      },
+      {
+        "name": "panel_shock_gel_45_01",
+        "move": [
+          0.0,
+          0.32,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_shock_gel_45_02",
+        "mk": 2
+      },
+      {
+        "name": "panel_shock_gel_45_03",
+        "move": [
+          0.0,
+          -0.32,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_shock_gel_45_04",
+        "lamp": true
+      }
+    ],
+    "normal": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      -2.82,
+      8.47125,
+      -0.05125
+    ],
+    "size": [
+      4.5,
+      3.9999999999999996
+    ]
+  },
+  {
+    "id": "shock_gel",
+    "slot": "feet",
+    "part": "right_leg",
+    "side": -1,
+    "host": "F03",
+    "face": "east",
+    "groups": [
+      {
+        "name": "panel_shock_gel_46_00"
+      },
+      {
+        "name": "panel_shock_gel_46_01",
+        "lamp": true
+      },
+      {
+        "name": "panel_shock_gel_46_02",
+        "mk": 2
+      }
+    ],
+    "normal": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "center": [
+      -2.535,
+      12.06125,
+      -1.01125
+    ],
+    "size": [
+      7.53,
+      0.8400000000000001
+    ]
+  },
+  {
+    "id": "shock_gel",
+    "slot": "feet",
+    "part": "right_leg",
+    "side": -1,
+    "host": "F06",
+    "face": "south",
+    "groups": [
+      {
+        "name": "panel_shock_gel_47_00"
+      },
+      {
+        "name": "panel_shock_gel_47_01",
+        "move": [
+          0.0,
+          0.12,
+          0.0
+        ]
+      },
+      {
+        "name": "panel_shock_gel_47_02",
+        "move": [
+          0.0,
+          -0.12,
+          0.0
+        ]
+      }
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "center": [
+      -0.18,
+      11.46125,
+      2.93875
+    ],
+    "size": [
+      4.5,
+      1.5
+    ]
+  }
+]

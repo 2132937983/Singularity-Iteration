@@ -83,6 +83,12 @@ public final class GeckoFx {
 
     private static final Int2ObjectOpenHashMap<Track> TRACKS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
 
+    /** Reuse the tick's wall probe for both render passes. */
+    static boolean gripping(Player p) {
+        Track track = TRACKS.get(p.getId());
+        return track != null && (track.clinging || track.climbTicks > 0) && p.isShiftKeyDown() && !p.onGround();
+    }
+
     /** The wall the player leans on: the side whose neighbour blocks collide (null when none). */
     static Direction wallSide(Player p) {
         AABB box = p.getBoundingBox();

@@ -77,6 +77,14 @@ public final class SmartGuidanceClient {
 
     static boolean active() { return active; }
 
+    static float acquisition() {
+        if (!active) return 0;
+        if (!LOCKED.isEmpty()) return 1;
+        float best = 0;
+        for (float k : PROGRESS.values()) best = Math.max(best, k);
+        return best;
+    }
+
     public static void tick(Minecraft mc, LocalPlayer player) {
         boolean on = FcsClientConfig.hudEnabled() && FcsState.active(SuitModuleType.SMART_GUIDANCE) && holdsRanged(player);
         if (!on) {

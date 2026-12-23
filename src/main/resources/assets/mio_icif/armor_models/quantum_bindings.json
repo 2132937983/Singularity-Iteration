@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "model_id": "geometry.quantum_armor",
-  "source_mod_version": "0.1.11.74",
+  "source_mod_version": "0.1.11.444",
   "unit_capacity": {
     "head": 4,
     "chest": 3,
@@ -426,7 +426,7 @@
         "pivot": [
           8.32,
           24.87,
-          2.58
+          2.97
         ],
         "outward": [
           0,
@@ -441,10 +441,10 @@
           1
         ],
         "atlas_rect": [
-          48,
-          105,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -455,9 +455,9 @@
         "equipment_slot": "chest",
         "follow_bone": "armorLeftArm",
         "pivot": [
-          9.32,
-          24.34,
-          2.05
+          8.68,
+          23.74,
+          -3.18
         ],
         "outward": [
           0,
@@ -472,10 +472,10 @@
           1
         ],
         "atlas_rect": [
-          43,
-          105,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -503,10 +503,10 @@
           1
         ],
         "atlas_rect": [
-          117,
-          101,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -534,10 +534,10 @@
           1
         ],
         "atlas_rect": [
-          103,
-          94,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -549,7 +549,7 @@
         "follow_bone": "armorLeftBoot",
         "pivot": [
           3.09,
-          3.85,
+          1.66,
           3.71
         ],
         "outward": [
@@ -565,10 +565,10 @@
           1
         ],
         "atlas_rect": [
-          51,
-          94,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -581,7 +581,7 @@
         "pivot": [
           -8.32,
           24.87,
-          2.58
+          2.97
         ],
         "outward": [
           0,
@@ -596,10 +596,10 @@
           1
         ],
         "atlas_rect": [
-          61,
-          105,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -610,9 +610,9 @@
         "equipment_slot": "chest",
         "follow_bone": "armorRightArm",
         "pivot": [
-          -9.32,
-          24.34,
-          2.05
+          -8.68,
+          23.74,
+          -3.18
         ],
         "outward": [
           0,
@@ -627,10 +627,10 @@
           1
         ],
         "atlas_rect": [
-          54,
-          105,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -658,10 +658,10 @@
           1
         ],
         "atlas_rect": [
-          119,
-          101,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -689,10 +689,10 @@
           1
         ],
         "atlas_rect": [
-          82,
-          95,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       },
       {
@@ -704,7 +704,7 @@
         "follow_bone": "armorRightBoot",
         "pivot": [
           -3.09,
-          3.85,
+          1.66,
           3.71
         ],
         "outward": [
@@ -720,10 +720,10 @@
           1
         ],
         "atlas_rect": [
-          73,
-          95,
-          1,
-          1
+          13.0,
+          107.0,
+          1.0,
+          1.0
         ]
       }
     ],
@@ -783,7 +783,7 @@
     "hud": "Gate special manoeuvre on the equipped quantum chest, feature switch and available power; keep physical boots tied to the equipped boots.",
     "rcs": "Insert sockets into the RCS allocation in the owning limb frame, translating the model Y axis once. HUD/world exhaust samples use the same per-socket nozzleOutput value. Illuminate only the chosen face rectangle, and emit only while its output is positive.",
     "rcs_sample_event": "Run rcs_flight on an overlay controller with the stowed or hover base pose. Its single quantum_rcs_sample event polls every socket once per four ticks. Illuminate or emit only at sockets with positive allocator output; omit the event handler when polling continuously.",
-    "boost": "Use an independent boost state. Start mach4_boost, continue with mach4_sustain while held, end with mach4_retract, then restore the current flight state. Keep controller transitions at zero for the discrete rail gates. Sample the two main_nozzles after the pod transforms for code-driven effects.",
+    "boost": "The slide rails and pod shells share a rigid hinge. Both are visible at rest and move with the boost clip.",
     "preview": {
       "stowed": {
         "clip": "animation.quantum.stowed",

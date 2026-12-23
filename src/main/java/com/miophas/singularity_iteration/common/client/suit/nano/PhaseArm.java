@@ -6,9 +6,7 @@ import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.SuitFieldLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -33,7 +31,8 @@ public final class PhaseArm {
         if (colour == 0) colour = SuitFieldLayer.armLight(player, partial);
         if (colour == 0) return;
         var vc = buffers.getBuffer(NanoRender.of(model));
-        BakedArmorModel.draw(pose, vc, arm, armQuads, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colour);
-        if (handQuads != null) BakedArmorModel.draw(pose, vc, arm, handQuads, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colour);
+        boolean nano = model.startsWith("nano");
+        BakedArmorModel.drawPattern(pose, vc, arm, armQuads, colour, nano);
+        if (handQuads != null) BakedArmorModel.drawPattern(pose, vc, arm, handQuads, colour, nano);
     }
 }

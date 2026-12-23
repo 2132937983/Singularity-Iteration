@@ -168,6 +168,14 @@ public final class OreScanner {
     }
     /** Wall-clock start time of the sweep that runs now, in milliseconds. */
     public static long sweepStartMs() { return sweepStart; }
+
+    /** Travel of the scanning head on the current local sweep, returning before the next pass. */
+    static float probe(float partial) {
+        if (!wasActive) return 0F;
+        int side = sweepRadius * 2 + 1;
+        float progress = cursor / (float) (side * side * side) + partial / SWEEP_TICKS;
+        return .5F - .5F * (float) Math.cos(progress * 2 * Math.PI);
+    }
     /** Centre of the sweep that runs now, in world block coordinates. */
     public static BlockPos centre() { return centre; }
 

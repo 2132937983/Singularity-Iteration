@@ -21,12 +21,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -197,6 +195,7 @@ public final class SelfRepairClient {
             var geometry = model.wornGeometry(entity, partial);
             if (geometry.isEmpty()) continue;
             ((HumanoidModel) parent).copyPropertiesTo(model);
+            VERTEX.nano = name.startsWith("nano");
             VERTEX.delegate = buffers.getBuffer(NanoRender.of(name));
             switch (slot) {
                 case HEAD -> part(pose, model.head, geometry.get("head"));
@@ -236,6 +235,7 @@ public final class SelfRepairClient {
         VERTEX.age = age;
         VERTEX.two = false;
         VERTEX.colour = scale(MINT, FcsClientConfig.quantumFx());
+        VERTEX.nano = name.startsWith("nano");
         VERTEX.delegate = buffers.getBuffer(NanoRender.of(name));
         part(pose, arm, geometry.get(right ? "right_arm" : "left_arm"));
         if (hand) part(pose, arm, geometry.get(right ? "right_hand" : "left_hand"));
@@ -248,7 +248,7 @@ public final class SelfRepairClient {
 
     private static void part(PoseStack pose, ModelPart part, float[][] quads) {
         if (quads == null || quads.length == 0 || !part.visible) return;
-        BakedArmorModel.draw(pose, VERTEX, part, quads, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        BakedArmorModel.drawPattern(pose, VERTEX, part, quads, 0xFFFFFFFF, VERTEX.nano);
     }
 
     /**
@@ -257,7 +257,7 @@ public final class SelfRepairClient {
      * runs by the distance to the eye from 1.3 to 0.3 blocks.
      */
     static final class ScanVertex implements VertexConsumer {
-        boolean firstPerson, two;
+        boolean firstPerson, two, nano;
         double feet;
         float height = 1.8F, age;
         int colour;

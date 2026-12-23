@@ -31,6 +31,7 @@ import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
+import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -242,8 +243,8 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     /**
      * Segments of a baked suit piece in locking order (0.1.8.0). The chestplate locks the back
      * unit first, then the front plate, then the right and the left arm with their gauntlets; the
-     * helmet locks its shell, then the face plate. Quad centres are in part space, pixels; the
-     * front of the body is at negative z.
+     * helmet locks its shell, then the face plate. Entry 3 of each centre carries the lock
+     * from the mesh. Older packs fall back to the quad centre in part space.
      */
     private static BakedSegment[] bakedSegments(EquipmentSlot slot) {
         return SEGMENTS.get(slot);
@@ -258,13 +259,13 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     private static BakedSegment[] buildSegments(EquipmentSlot slot) {
         return switch (slot) {
             case CHEST -> new BakedSegment[]{
-                new BakedSegment("back", new String[]{"body"}, c -> c[2] >= 1.0F),
-                new BakedSegment("front", new String[]{"body"}, c -> c[2] < 1.0F),
+                new BakedSegment("back", new String[]{"body"}, c -> !SuitFxRules.front(c[3], c[2], false)),
+                new BakedSegment("front", new String[]{"body"}, c -> SuitFxRules.front(c[3], c[2], false)),
                 new BakedSegment("right_arm", new String[]{"right_arm", "right_hand"}, c -> true),
                 new BakedSegment("left_arm", new String[]{"left_arm", "left_hand"}, c -> true)};
             case HEAD -> new BakedSegment[]{
-                new BakedSegment("shell", new String[]{"head"}, c -> c[2] >= -3.5F),
-                new BakedSegment("face", new String[]{"head"}, c -> c[2] < -3.5F)};
+                new BakedSegment("shell", new String[]{"head"}, c -> !SuitFxRules.front(c[3], c[2], true)),
+                new BakedSegment("face", new String[]{"head"}, c -> SuitFxRules.front(c[3], c[2], true))};
             case LEGS -> new BakedSegment[]{
                 new BakedSegment("hip", new String[]{"body"}, c -> true),
                 new BakedSegment("right_leg", new String[]{"right_leg"}, c -> true),
@@ -310,9 +311,8 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
      */
     private static void renderBakedSegments(PoseStack pose, MultiBufferSource buffers, int light, ItemStack stack, ArmorMaterial material,
                                             IClientItemExtensions ext, int fallback, LivingEntity wearer,
-                                            BakedArmorModel baked, HumanoidModel<LivingEntity> base,
+                                            BakedArmorModel baked, HumanoidModel<LivingEntity> base, Map<String, float[][]> geometry,
                                             EquipmentSlot slot, boolean innerLayer, boolean flash, SegmentClock clock, float latch) {
-        var geometry = baked.geometry();
         base.copyPropertiesTo(baked);            // a shared model may hold the pose of the last wearer
         BakedSegment[] segs = bakedSegments(slot);
         int n = segs.length;
@@ -343,6 +343,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
     private static void drawSeams(PoseStack pose, MultiBufferSource buffers, BakedArmorModel baked,
                                   Map<String, float[][]> geometry, BakedSegment seg, float o, float age, float[] col) {
         for (String name : seg.parts()) {
+            if (name.endsWith("_hand") && !FcsClientConfig.handArmorThirdPerson()) continue;
             var part = partFor(baked, name);
             float sx = part.x, sy = part.y, sz = part.z, rx = part.xRot, ry = part.yRot, rz = part.zRot;
             displaceBaked(part, seg.id(), o);
@@ -356,6 +357,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
                                     BakedArmorModel baked,
                                     Map<String, float[][]> geometry, BakedSegment seg, float o) {
         for (String name : seg.parts()) {
+            if (name.endsWith("_hand") && !FcsClientConfig.handArmorThirdPerson()) continue;
             var part = partFor(baked, name);
             float sx = part.x, sy = part.y, sz = part.z, rx = part.xRot, ry = part.yRot, rz = part.zRot;
             displaceBaked(part, seg.id(), o);
@@ -455,7 +457,10 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
             for (float o : open) anyOpen |= o > 0.001F;
             // 0.1.8.0: baked suit models (nano, quantum) assemble in finer segments
             if (model instanceof BakedArmorModel baked) {
-                renderBakedSegments(pose, buffers, light, stack, material, ext, fallback, wearer, baked, base, slot, innerLayer, flash, clock, latch);
+                // When the target unloads the local player only supplies the client hooks, never the frame.
+                var geometry = baked.stowedGeometry(stack, target instanceof LivingEntity ? wearer : null);
+                renderBakedSegments(pose, buffers, light, stack, material, ext, fallback, wearer, baked, base,
+                    geometry, slot, innerLayer, flash, clock, latch);
                 return true;
             }
             if (model == base && anyOpen) {

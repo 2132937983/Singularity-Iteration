@@ -12019,7 +12019,7 @@
           "pivot": [
             8.32,
             24.87,
-            2.58
+            2.97
           ],
           "cubes": []
         },
@@ -12027,9 +12027,9 @@
           "name": "rcs_locator_shoulder_left_front",
           "parent": "module_rcs_shoulder_left",
           "pivot": [
-            9.32,
-            24.34,
-            2.05
+            8.68,
+            23.74,
+            -3.18
           ],
           "cubes": []
         },
@@ -12248,7 +12248,7 @@
           "parent": "module_rcs_calf_left",
           "pivot": [
             3.09,
-            3.85,
+            1.66,
             3.71
           ],
           "cubes": []
@@ -12619,7 +12619,7 @@
           "pivot": [
             -8.32,
             24.87,
-            2.58
+            2.97
           ],
           "cubes": []
         },
@@ -12627,9 +12627,9 @@
           "name": "rcs_locator_shoulder_right_front",
           "parent": "module_rcs_shoulder_right",
           "pivot": [
-            -9.32,
-            24.34,
-            2.05
+            -8.68,
+            23.74,
+            -3.18
           ],
           "cubes": []
         },
@@ -12848,7 +12848,7 @@
           "parent": "module_rcs_calf_right",
           "pivot": [
             -3.09,
-            3.85,
+            1.66,
             3.71
           ],
           "cubes": []

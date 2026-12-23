@@ -42,21 +42,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
-import com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleLayer;
 import com.miophas.singularity_iteration.common.suit.SuitPalette;
 
 /**
- * Frame core attachments (0.1.9.0): the exterior of the core in the socket of a worn nano or
- * quantum helmet or quantum chestplate. Solar Array I adds a sun panel on a mast, Solar Array II
- * a panel with two wings, Solar Array III wings, a sun core on the brow and a fan behind the head;
- * the Graviton Bulwark core a turning graviton ring on the chest, a gyro on the back and graviton
- * pads on the shoulders; the Advanced Propulsion core twin boosters with stabilisers and a chest
- * reactor.
- *
- * <p>Animations: the solar wings and panels open in daylight under open sky and fold in the dark
- * or under a roof; the fan sweeps while it collects light; the graviton ring and gyro turn while
- * the suit holds energy, and the graviton lights pulse; the propulsion nozzles and reactor glow
- * with the thrust, and the stabilisers spread in flight.
+ * Socketed hardware. Nano solar collectors use the module atlas and an independently masked
+ * emission pass. The array folds out only in daylight under open sky. Quantum cores and their
+ * flight equipment are part of {@link QuantumWornMounts}.
  *
  * <p>The layer is added to players, armour stands, Wingmen and the holo display mannequin. It
  * follows the client option {@code suit_visuals.core_attachments} and the "core exterior" switch
@@ -87,7 +78,6 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity,
                        float limbSwing, float limbSwingAmount, float partial, float age, float headYaw, float headPitch) {
         var parent = getParentModel();
-        NanoModuleLayer.draw(parent, pose, buffers, light, entity, partial);
         QuantumWornMounts.draw(parent, pose, buffers, light, entity, partial);
         if (FcsClientConfig.coreAttachments()) draw(parent, pose, buffers, light, entity, partial);
     }
@@ -97,8 +87,10 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
      * (0.1.10.30), -1 without one.
      */
     private record Job(CoreAttachmentModel attachment, boolean active, float time, float solar, float thrust, int accent) {
-        /** The texture of a segment: with a palette, the glowing segments use the luminance copy ({@code _lum}). */
+        /** Older packs supply full-colour collectors with a separate palette luminance copy. */
         ResourceLocation texture(boolean glowing) {
+            if (glowing && attachment.texture().getPath().endsWith("/nano_modules.png"))
+                return attachment.texture().withPath(p -> p.replace(".png", "_glow.png"));
             return glowing && accent >= 0 ? attachment.texture().withPath(p -> p.replace(".png", "_lum.png")) : attachment.texture();
         }
     }
@@ -133,21 +125,22 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
                 active ? motion.thrust(partial) : 0F, palette == null ? -1 : palette.accent() & 0xFFFFFF));
         }
         if (jobs == null) return;
-        // pass 1: the plates, lit by the world (emissive segments full bright; 0.1.10.30: in the palette's light colour)
+        // The collector is visible even with light effects switched off or after sunset.
         for (Job job : jobs) {
+            VertexConsumer solid = buffers.getBuffer(RenderType.armorCutoutNoCull(job.texture(false)));
             for (CoreAttachmentModel.Segment segment : job.attachment().segments()) {
                 if (!begin(model, pose, segment, job)) continue;
-                boolean tinted = segment.emissive() && job.accent() >= 0;
-                VertexConsumer solid = buffers.getBuffer(RenderType.armorCutoutNoCull(job.texture(segment.emissive())));
-                quads(pose, solid, segment.quads(), segment.emissive() ? LightTexture.FULL_BRIGHT : light, tinted ? 0xFF000000 | job.accent() : 0xFFFFFFFF);
+                quads(pose, solid, segment.quads(), light, 0xFFFFFFFF);
                 pose.popPose();
             }
         }
         // pass 2: the additive glow of the lit segments
+        if (!FcsClientConfig.suitGlow()) return;
         for (Job job : jobs) {
             VertexConsumer glowBuffer = null;
             for (CoreAttachmentModel.Segment segment : job.attachment().segments()) {
-                float glow = glow(segment, job.time(), job.solar(), job.thrust(), job.active(), entity.getId());
+                float glow = Math.min(1F, FcsClientConfig.suitGlowStrength()
+                    * glow(segment, job.time(), job.solar(), job.thrust(), job.active(), entity.getId()));
                 if (glow <= 0.02F || !begin(model, pose, segment, job)) continue;
                 if (glowBuffer == null) glowBuffer = buffers.getBuffer(RenderType.eyes(job.texture(true)));
                 int c = Mth.clamp((int) (glow * 255), 0, 255);
@@ -166,7 +159,8 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
         if (part == null || !part.visible || part.skipDraw || segment.quads().length == 0) return false;
         pose.pushPose();
         part.translateAndRotate(pose);
-        if (segment.anim() != null) animate(pose, segment.anim(), job.time(), job.solar(), job.thrust(), job.active());
+        if (segment.anim() != null && FcsClientConfig.suitGimmicks())
+            animate(pose, segment.anim(), job.time(), job.solar(), job.thrust(), job.active());
         return true;
     }
 

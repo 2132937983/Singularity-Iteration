@@ -16,6 +16,22 @@ package com.miophas.singularity_iteration.common.client.suit;
 public final class SuitFxRules {
     private SuitFxRules() {}
 
+    /** Authored locks keep a whole shell together, even when its bevels cross the old dividing plane. */
+    public static boolean front(float segment, float z, boolean helmet) {
+        return segment == 1 || segment != 2 && z < (helmet ? -3.5F : 1F);
+    }
+
+    /** Projection axes of shaders/field/field.glsl facePlane: on a side read ZY, on top XZ, on the front XY. */
+    public static int plane(float nx, float ny, float nz) {
+        float x = Math.abs(nx), y = Math.abs(ny), z = Math.abs(nz);
+        return x > y && x > z ? 0 : y > z ? 1 : 2;
+    }
+
+    // Nano: 13 cells per block, 8 sqrt(3) texels apart on the 64px mesh.
+    // Quantum: 30 radians per block, 30 cycles on the interference texture.
+    public static final float CELL_UV = (float) (13 * 8 * Math.sqrt(3) / (64 * 16));
+    public static final float WAVE_UV = (float) (1 / (2 * Math.PI * 16));
+
     public static final float VISOR_SPEED = 14F;
     /** Half width of the visor, pixels: past it the sweep is done. */
     public static final float VISOR_HALF = 5F;

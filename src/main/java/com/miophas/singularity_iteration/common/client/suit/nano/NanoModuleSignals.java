@@ -1,112 +1,81 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
-import com.miophas.singularity_iteration.core.runtime.state.EntityState;
-import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.client.suit.SensorTracker;
-import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
-import com.miophas.singularity_iteration.common.suit.SuitModules;
-import com.miophas.singularity_iteration.common.suit.SuitSensorData;
-import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
-import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
+import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import java.util.EnumMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
-import com.miophas.singularity_iteration.common.client.suit.SelfRepairClient;
 
-/** Maps the suit's synced actions and local sensor readings to indicator intensities. */
-@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
-final class NanoModuleSignals {
-    private static final EntityState<EnumMap<SuitModuleType, Long>> PULSES = EntityState.perLife();
-    private static final ResourceLocation REPAIR = ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "nano.repair");
-
+/** Short mechanical envelopes driven by the existing suit effect packets. */
+public final class NanoModuleSignals {
     private NanoModuleSignals() {}
 
-    private static void pulse(LivingEntity entity, SuitModuleType type, int ticks) {
-        PULSES.getOrCreate(entity, () -> new EnumMap<>(SuitModuleType.class)).put(type, entity.level().getGameTime() + ticks);
+    private record Pulse(long start, long end) {}
+    private static final EntityState<EnumMap<SuitModuleType, Pulse>> PULSES = EntityState.perLife();
+
+    private static void pulse(LivingEntity e, SuitModuleType type, int ticks) {
+        var signals = PULSES.getOrCreate(e, () -> new EnumMap<>(SuitModuleType.class));
+        long now = e.level().getGameTime();
+        Pulse old = signals.get(type);
+        if (ticks <= 0) {
+            if (old != null && old.end > now + 3) signals.put(type, new Pulse(old.start, now + 3));
+            return;
+        }
+        // Keep-alive packets extend the hold without restarting the opening stroke.
+        long start = old != null && old.end > now ? old.start : now;
+        signals.put(type, new Pulse(start, now + ticks));
+    }
+
+    /** Two ticks to open, three to close. Each sample is independent of render order and frame rate. */
+    public static float stroke(LivingEntity e, SuitModuleType type, float partial) {
+        var signals = PULSES.get(e);
+        Pulse p = signals == null ? null : signals.get(type);
+        if (p == null) return 0;
+        long now = e.level().getGameTime();
+        float t = Mth.clamp(Math.min((now - p.start + partial) / 2F, (p.end - now - partial) / 3F), 0F, 1F);
+        return t * t * (3F - 2F * t);
     }
 
     static void onFx(NanoPackets.Fx fx) {
         var world = Minecraft.getInstance().level;
-        if (world == null || !(world.getEntity(fx.entityId()) instanceof LivingEntity entity)) return;
-        switch (fx.kind()) {
-            case NanoPackets.FX_DASH -> pulse(entity, SuitModuleType.MYOFIBER, 6);
-            case NanoPackets.FX_EMP -> pulse(entity, SuitModuleType.EMP_EMITTER, 7);
-            case NanoPackets.FX_CAMO_ON -> pulse(entity, SuitModuleType.OPTICAL_CAMO, 4);
-            case NanoPackets.FX_CAMO_KEEP, NanoPackets.FX_CAMO_OFF -> pulse(entity, SuitModuleType.OPTICAL_CAMO, 0);
-            case NanoPackets.FX_RECON_CLOUD -> pulse(entity, SuitModuleType.RECON_CLOUD, 9);
-            case NanoPackets.FX_MESH_ON -> pulse(entity, SuitModuleType.KINETIC_MESH, Math.max(1, (int) fx.a()));
-            case NanoPackets.FX_MESH_OFF -> pulse(entity, SuitModuleType.KINETIC_MESH, 0);
-            case NanoPackets.FX_REBOUND -> pulse(entity, SuitModuleType.SHOCK_GEL, 7);
-        }
-    }
-
-    @SubscribeEvent
-    static void onSound(PlaySoundEvent event) {
-        var sound = event.getSound();
-        if (sound == null || !REPAIR.equals(sound.getLocation())) return;
-        var client = Minecraft.getInstance();
-        var level = client.level;
-        if (level == null) return;
-        double x = sound.getX(), y = sound.getY(), z = sound.getZ();
-        client.execute(() -> {
-            if (client.level != level) return;
-            Player owner = null;
-            for (var player : level.players()) {
-                if (player.distanceToSqr(x, y, z) > .07 || SuitModules.wornPieceWith(player, SuitModuleType.SELF_REPAIR).isEmpty()) continue;
-                if (owner != null) return; // This positional sound cannot distinguish two overlapping wearers.
-                owner = player;
-            }
-            if (owner != null) pulse(owner, SuitModuleType.SELF_REPAIR, 8);
-        });
-    }
-
-    static float level(LivingEntity entity, ItemStack stack, SuitModuleType type, float partial) {
-        if (!NanoConfig.enabled(type)) return 0;
-        if (type == SuitModuleType.MICRO_CAPACITOR) return SuitModules.energy(stack) > 0 ? .55F : 0;
-        if (!ArmorFeatureState.isEnabled(stack, type.featureKey())) return 0;
-        if (type.needsVisor() && !SuitModules.isSuitPiece(entity.getItemBySlot(EquipmentSlot.HEAD))) return 0;
-        if (!(entity instanceof Player player)) return 0;
-        var pulses = PULSES.get(player);
-        if (pulses != null && pulses.getOrDefault(type, Long.MIN_VALUE) > player.level().getGameTime()) return 1;
-        if (type.needsPower() && !SuitEnergyPool.canPay(player, stack, Math.max(1, type.drainPerTick()))) return 0;
-        boolean local = Minecraft.getInstance().player == player;
-        return switch (type) {
-            case MYOFIBER, EMP_EMITTER, OPTICAL_CAMO, RECON_CLOUD, KINETIC_MESH, SHOCK_GEL -> 0;
-            // 0.1.11.330: a soft steady light while the repair is under way (each step still flashes it)
-            case SELF_REPAIR -> SelfRepairClient.repairing(player) ? .45F : 0;
-            case BLAST_WARNING -> {
-                if (!local || SensorTracker.blasts().isEmpty()) yield .17F;
-                float seconds = Float.MAX_VALUE;
-                for (var blast : SensorTracker.blasts()) seconds = Math.min(seconds, blast.seconds());
-                float period = seconds < 1 ? 3 : seconds < 3 ? 6 : 12;
-                yield (player.tickCount + partial) % period < period * .5F ? 1F : .2F;
-            }
-            case THREAT_SENSOR -> local && !SuitSensorData.threats().isEmpty() ? .95F : .17F;
-            case SOLAR_SKIN -> {
-                var pos = player.blockPosition().atY(Mth.floor(player.getEyeY()));
-                yield player.level().isDay() && !player.level().isRainingAt(pos) && player.level().canSeeSky(pos) ? .85F : 0;
-            }
-            case KINETIC_GENERATOR -> {
-                double dx = player.getX() - player.xo, dz = player.getZ() - player.zo;
-                double step = dx * dx + dz * dz;
-                yield player.onGround() && !player.isPassenger() && step > .0001 && step < 2.25 ? .75F : 0;
-            }
-            case THERMAL_CAMO -> player.isShiftKeyDown() ? .12F : .48F;
-            case HYDROPHOBIC -> player.isInWater() ? .86F : .23F;
-            case GECKO_SETAE -> player.isShiftKeyDown() && player.horizontalCollision ? .85F : .22F;
-            default -> .56F;
+        // These two events use the projectile or the mob as entityId. The wearer is in b.
+        int owner = switch (fx.kind()) {
+            case NanoPackets.FX_GUIDED, NanoPackets.FX_JAM_LOST -> (int) fx.b();
+            default -> fx.entityId();
         };
+        if (world == null || !(world.getEntity(owner) instanceof LivingEntity e)) return;
+        switch (fx.kind()) {
+            case NanoPackets.FX_DASH -> pulse(e, SuitModuleType.MYOFIBER, 6);
+            case NanoPackets.FX_EMP -> pulse(e, SuitModuleType.EMP_EMITTER, 8);
+            case NanoPackets.FX_RECON_CLOUD -> pulse(e, SuitModuleType.RECON_CLOUD, 11);
+            case NanoPackets.FX_REBOUND, NanoPackets.FX_GEL_LAND -> pulse(e, SuitModuleType.SHOCK_GEL, 7);
+            case NanoPackets.FX_FILTER -> pulse(e, SuitModuleType.TOXIN_FILTER, 8);
+            case NanoPackets.FX_THERMO -> pulse(e, SuitModuleType.THERMOREGULATOR, 12);
+            case NanoPackets.FX_JAM_LOST -> pulse(e, SuitModuleType.JAMMER, 9);
+            case NanoPackets.FX_TELEMETRY_SCAN -> pulse(e, SuitModuleType.GRID_TELEMETRY, 10);
+            case NanoPackets.FX_GUIDED -> pulse(e, SuitModuleType.SMART_GUIDANCE, 6);
+            case NanoPackets.FX_HOLO_VIEW -> pulse(e, SuitModuleType.HOLOMAP, fx.a() > .5F ? 60 : 0);
+            case NanoPackets.FX_CAMO_ON, NanoPackets.FX_CAMO_KEEP -> pulse(e, SuitModuleType.OPTICAL_CAMO, 42);
+            case NanoPackets.FX_CAMO_OFF -> pulse(e, SuitModuleType.OPTICAL_CAMO, 0);
+            case NanoPackets.FX_MESH_ON -> pulse(e, SuitModuleType.KINETIC_MESH, (int) fx.a());
+            case NanoPackets.FX_MESH_OFF -> pulse(e, SuitModuleType.KINETIC_MESH, 0);
+            case QuantumPackets.FX_BLINK -> pulse(e, SuitModuleType.PHASE_JUMP_DRIVE, 9);
+            case QuantumPackets.FX_PHASE_ON -> pulse(e, SuitModuleType.PHASE_MODULATOR, (int) fx.a());
+            case QuantumPackets.FX_PHASE_OFF -> pulse(e, SuitModuleType.PHASE_MODULATOR, 0);
+            case QuantumPackets.FX_FIELD_ON, QuantumPackets.FX_FIELD_KEEP -> pulse(e, SuitModuleType.DEFLECTOR, 45);
+            case QuantumPackets.FX_FIELD_OFF -> pulse(e, SuitModuleType.DEFLECTOR, 0);
+            case QuantumPackets.FX_DILATION_ON, QuantumPackets.FX_DILATION_KEEP ->
+                pulse(e, SuitModuleType.BEHAVIOR_PREDICTOR, (int) fx.b());
+            case QuantumPackets.FX_DILATION_OFF -> pulse(e, SuitModuleType.BEHAVIOR_PREDICTOR, 0);
+            case QuantumPackets.FX_VOLLEY -> {
+                int ticks = 0;
+                for (int i = 1; i < fx.points().length; i += 3) ticks = Math.max(ticks, Math.round(fx.points()[i]));
+                if (ticks > 0) pulse(e, SuitModuleType.ENTANGLEMENT_RELAY, ticks + 3);
+            }
+        }
     }
 }

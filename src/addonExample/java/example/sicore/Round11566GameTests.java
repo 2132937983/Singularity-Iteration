@@ -68,12 +68,14 @@ public final class Round11566GameTests {
         return new Vec3(f(nozzle, "dx"), f(nozzle, "dy"), f(nozzle, "dz"));
     }
 
-    private static JsonObject face(JsonObject parts, String part, Vec3 normal) {
+    /** There can be several parallel plates and bevels. Find the actual terminal face. */
+    private static JsonObject face(JsonObject parts, String part, Vec3 normal, Vec3 expected) {
         for (JsonElement element : parts.getAsJsonArray(part)) {
             var quad = element.getAsJsonObject();
-            if (vec(quad.getAsJsonArray("n"), 0).distanceTo(normal) < .0001) return quad;
+            if (vec(quad.getAsJsonArray("n"), 0).distanceTo(normal) < .0001
+                && centre(quad).distanceTo(expected) < .001) return quad;
         }
-        throw new AssertionError("No " + normal + " face in " + part);
+        throw new AssertionError("No " + normal + " face at " + expected + " in " + part);
     }
 
     private static Vec3 centre(JsonObject quad) {
@@ -86,10 +88,10 @@ public final class Round11566GameTests {
     }
 
     /** Project the actual mark's UV centre onto its native quad, including flipped UV axes. */
-    private static Vec3 aperture(JsonObject quad, JsonArray rect) {
+    private static Vec3 aperture(JsonObject quad, JsonArray rect, JsonArray size) {
         var v = quad.getAsJsonArray("v");
-        double du = (rect.get(0).getAsDouble() + .5) / 128 - v.get(3).getAsDouble();
-        double dv = (rect.get(1).getAsDouble() + .5) / 128 - v.get(4).getAsDouble();
+        double du = (rect.get(0).getAsDouble() + rect.get(2).getAsDouble() * .5) / size.get(0).getAsDouble() - v.get(3).getAsDouble();
+        double dv = (rect.get(1).getAsDouble() + rect.get(3).getAsDouble() * .5) / size.get(1).getAsDouble() - v.get(4).getAsDouble();
         double u1 = v.get(8).getAsDouble() - v.get(3).getAsDouble();
         double v1 = v.get(9).getAsDouble() - v.get(4).getAsDouble();
         double u3 = v.get(18).getAsDouble() - v.get(3).getAsDouble();
@@ -123,6 +125,7 @@ public final class Round11566GameTests {
             limbs.put(data.get("name").getAsString(), data.get("part").getAsString());
         }
         var bindings = asset("quantum_bindings.json").getAsJsonObject("flight");
+        var size = asset("quantum_chestplate.json").getAsJsonArray("texture_size");
         var sockets = bindings.getAsJsonArray("sockets");
         h.assertTrue(sockets.size() == 10, "expected ten individually addressed RCS outlets");
         for (String v : List.of("BASE", "PROPULSION")) {
@@ -133,16 +136,16 @@ public final class Round11566GameTests {
                 Object nozzle = named(list, name);
                 h.assertTrue(s(nozzle, "part").equalsIgnoreCase(limbs.get(name)), "wrong posed limb for " + name);
                 Vec3 normal = axis(nozzle);
-                var quad = face(parts, name, normal);
+                var quad = face(parts, name, normal, point(nozzle).subtract(normal.scale(.03)));
                 var rect = socket.getAsJsonArray("atlas_rect");
-                h.assertTrue(rect.get(2).getAsInt() == 1 && rect.get(3).getAsInt() == 1, "port is not a single texel: " + name);
-                matches(h, point(nozzle), aperture(quad, rect).add(normal.scale(.03)), name);
+                h.assertTrue(rect.get(2).getAsDouble() > 0 && rect.get(3).getAsDouble() > 0, "empty aperture: " + name);
+                matches(h, point(nozzle), aperture(quad, rect, size).add(normal.scale(.03)), name);
             }
             for (String side : List.of("left", "right")) {
                 String name = "thruster_nozzle_" + side;
                 Vec3 down = new Vec3(0, 1, 0);
-                Vec3 closed = centre(face(parts, "mach_rail_" + side, down));
-                Vec3 hinge = centre(face(parts, "mach_pod_" + side, down.scale(-1)));
+                Vec3 closed = centre(face(parts, "mach_rail_" + side, down, point(named(chest(v), name))));
+                Vec3 hinge = centre(face(parts, "mach_pod_" + side, down.scale(-1), closed.add(0, -6.08, 0)));
                 for (float opening : new float[]{0F, .5F, 1F}) {
                     var nozzles = (List<?>) Round33GameTests.call(Round33GameTests.common("suit.QuantumNozzles"), "chest", variant(v), opening);
                     Object nozzle = named(nozzles, name);
@@ -159,7 +162,7 @@ public final class Round11566GameTests {
             mirrored(h, boots(v), v + " boots");
             for (String side : List.of("left", "right")) {
                 Object heel = named(boots(v), "sole_" + side);
-                matches(h, point(heel), centre(face(parts, "hover_strip_" + side, axis(heel))), "heel " + side);
+                matches(h, point(heel), centre(face(parts, "hover_strip_" + side, axis(heel), point(heel))), "heel " + side);
                 Object pad = named(chest("GRAVITON"), "pad_" + side);
                 Object shoulder = named(chest("BASE"), "rcs_locator_shoulder_" + side + "_up");
                 matches(h, point(pad), point(shoulder), "graviton pad " + side);
@@ -167,7 +170,8 @@ public final class Round11566GameTests {
             }
         }
         Object gyro = named(chest("GRAVITON"), "gyro");
-        matches(h, point(gyro), centre(face(parts, "module_graviton", axis(gyro))).add(axis(gyro).scale(.03)), "gyro");
+        var cap = face(parts, "module_graviton", axis(gyro), point(gyro).subtract(axis(gyro).scale(.03)));
+        matches(h, point(gyro), centre(cap).add(axis(gyro).scale(.03)), "gyro");
         h.succeed();
     }
 

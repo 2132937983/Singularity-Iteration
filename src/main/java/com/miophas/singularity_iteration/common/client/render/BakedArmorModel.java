@@ -24,6 +24,10 @@ import net.minecraft.world.entity.LivingEntity;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
 import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
+import com.miophas.singularity_iteration.common.client.suit.SuitShell;
+import com.miophas.singularity_iteration.common.client.suit.ModulePanels;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.client.suit.SuitGimmicks;
 import java.util.IdentityHashMap;
 import java.util.Set;
@@ -32,8 +36,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
- * Humanoid armor model whose geometry comes from a baked Blockbench export
- * ({@code assets/mio_icif/armor_models/*.json}, made by {@code tools/gen_nano_armor.py}).
+ * Humanoid armor model for the baked meshes in {@code assets/mio_icif/armor_models/*.json}.
+ * The shell is chosen for each draw, independently of the stack's palette and the wearer's pose.
  *
  * <p>The model keeps the usual humanoid parts, so the armor layer can pose it and switch parts on
  * and off as for vanilla armor; each part then draws its baked quads instead of cubes. The JSON
@@ -41,25 +45,30 @@ import java.util.function.Predicate;
  */
 public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     private static final Map<ResourceLocation, Map<String, float[][]>> CACHE = new HashMap<>();
-    private static int generation;
+    // Metadata lives outside the public 23-float format. The Armory cuts at assembly joints only.
+    private static final Map<float[], Integer> LOCKS = ClientState.perReload(new WeakHashMap<>());
+    private static final Map<BakedArmorModel, LivingEntity> WEARERS = ClientState.perLevel(new IdentityHashMap<>());
 
     static {
         ClientState.onReload(BakedArmorModel::invalidate);
     }
 
     private final ResourceLocation source;
-    private Map<String, float[][]> geometry;
-    private int loadedGeneration = -1;
+    @Nullable private final SuitShell.Piece piece;
+    @Nullable private final ResourceLocation apexSource;
 
     public BakedArmorModel(ResourceLocation source) {
         super(LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0F), 64, 32).bakeRoot());
         this.source = source;
+        this.piece = source.getNamespace().equals(Singularity_Iteration.MOD_ID) ? SuitShell.Piece.forPath(source.getPath()) : null;
+        this.apexSource = piece == null ? null : source.withPath(piece.apex);
     }
 
     /** Called by the client reload listener: the next frame reads the JSON again. */
     private static synchronized void invalidate() {
         CACHE.clear();
-        generation++;
+        STILL.clear();
+        FILTERED.clear();
     }
 
     public ResourceLocation source() { return source; }
@@ -69,10 +78,9 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
      * null for item icons and other renders): a worn quantum chestplate moves its vents and shoulder plates by
      * {@code SuitGimmicks}.
      */
-    @org.jetbrains.annotations.Nullable private LivingEntity wearer;
-
-    public BakedArmorModel wearer(@org.jetbrains.annotations.Nullable LivingEntity entity) {
-        this.wearer = entity;
+    public BakedArmorModel wearer(@Nullable LivingEntity entity) {
+        if (entity == null) WEARERS.remove(this);
+        else WEARERS.put(this, entity);
         return this;
     }
 
@@ -93,27 +101,50 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     private static final Set<ResourceLocation> STILL = ConcurrentHashMap.newKeySet();
 
     public boolean supportsChestGimmicks() {
+        return supportsChestGimmicks(null);
+    }
+
+    public boolean supportsChestGimmicks(@Nullable LivingEntity entity) {
         if (!source.getPath().endsWith("/quantum_chestplate.json")) return false;
+        if (apexSource != null && SuitShell.apex(entity)) return false;
         geometry();   // loads the file, and with it the gimmicks flag
         return !STILL.contains(source);
     }
 
-    /** Item views use the complete stowed mesh; worn flight hardware is posed by the attachment layer. */
-    public Map<String, float[][]> wornGeometry(@org.jetbrains.annotations.Nullable LivingEntity entity, float partial) {
-        var complete = geometry();
-        return entity == null ? complete
-            : QuantumWornMounts.stationaryGeometry(source, complete, entity, partial);
+    /** All worn passes, including hands, emissive masks, repair and the field, see exactly the same surface. */
+    public Map<String, float[][]> wornGeometry(@Nullable LivingEntity entity, float partial) {
+        if (entity == null) return geometry();
+        ResourceLocation id = apexSource != null && SuitShell.apex(entity) ? apexSource : source;
+        var complete = geometry(id);
+        if (id != source && complete.isEmpty()) {
+            id = source;
+            complete = geometry();
+        }
+        var fixed = QuantumWornMounts.stationaryGeometry(id, complete, entity, partial);
+        return ModulePanels.resolve(complete, fixed, entity, null, partial);
+    }
+
+    /** A loose item has no wearer. A piece flying to its wearer still carries its own stowed equipment. */
+    public Map<String, float[][]> stowedGeometry(ItemStack stack, @Nullable LivingEntity target) {
+        if (piece == null || apexSource == null) {
+            var base = geometry();
+            return ModulePanels.resolve(base, base, target, stack, 0);
+        }
+        boolean apex = piece.useApex(SuitShell.apexChest(stack), SuitShell.apex(target));
+        var shell = apex ? geometry(apexSource) : geometry();
+        if (shell.isEmpty()) shell = geometry();
+        var fixed = piece == SuitShell.Piece.CHEST || piece == SuitShell.Piece.HELMET
+            ? QuantumWornMounts.stowedCore(stack, shell) : shell;
+        return ModulePanels.resolve(shell, fixed, target, stack, 0);
     }
 
     /** Baked quads per part ("head", "body", "right_arm", ...), each float[23]: 4 x (x y z u v) + normal. */
     public Map<String, float[][]> geometry() {
-        synchronized (BakedArmorModel.class) {
-            if (geometry == null || loadedGeneration != generation) {
-                geometry = CACHE.computeIfAbsent(source, BakedArmorModel::load);
-                loadedGeneration = generation;
-            }
-            return geometry;
-        }
+        return geometry(source);
+    }
+
+    private static synchronized Map<String, float[][]> geometry(ResourceLocation source) {
+        return CACHE.computeIfAbsent(source, BakedArmorModel::load);
     }
 
     static Map<String, float[][]> load(ResourceLocation id) {
@@ -127,6 +158,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
             parts.putAll(parse(root));
             if (root.has("gimmicks") && !root.get("gimmicks").getAsBoolean()) STILL.add(id); else STILL.remove(id);
+            ModulePanels.register(id, parts, root);
         } catch (Exception e) {
             Singularity_Iteration.LOGGER.error("Cannot read baked armor model {}", id, e);
         }
@@ -138,29 +170,45 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
         Map<String, float[][]> parts = new HashMap<>();
         JsonObject partsJson = root.getAsJsonObject("parts");
         for (Map.Entry<String, JsonElement> entry : partsJson.entrySet()) {
-            List<float[]> quads = new ArrayList<>();
-            for (JsonElement q : entry.getValue().getAsJsonArray()) {
-                JsonObject o = q.getAsJsonObject();
-                JsonArray v = o.getAsJsonArray("v"), n = o.getAsJsonArray("n");
-                if (v.size() != 20 || n.size() != 3) continue;
-                float[] quad = new float[23];
-                for (int i = 0; i < 20; i++) quad[i] = v.get(i).getAsFloat();
-                for (int i = 0; i < 3; i++) quad[20 + i] = n.get(i).getAsFloat();
-                quads.add(quad);
-            }
-            parts.put(entry.getKey(), quads.toArray(new float[0][]));
+            parts.put(entry.getKey(), parseFaces(entry.getValue().getAsJsonArray()));
         }
         return parts;
+    }
+
+    public static float[][] parseFaces(JsonArray data) {
+        List<float[]> quads = new ArrayList<>();
+        for (JsonElement q : data) {
+            JsonObject o = q.getAsJsonObject();
+            JsonArray v = o.getAsJsonArray("v"), n = o.getAsJsonArray("n");
+            if (v.size() != 20 || n.size() != 3) continue;
+            float[] quad = new float[23];
+            for (int i = 0; i < 20; i++) quad[i] = v.get(i).getAsFloat();
+            for (int i = 0; i < 3; i++) quad[20 + i] = n.get(i).getAsFloat();
+            if (o.has("seg")) {
+                int segment = o.get("seg").getAsInt();
+                if (segment == 1 || segment == 2) LOCKS.put(quad, segment);
+            }
+            quads.add(quad);
+        }
+        return quads.toArray(float[][]::new);
+    }
+
+    public static float[] copyFace(float[] q) {
+        var result = q.clone();
+        var lock = LOCKS.get(q);
+        if (lock != null) LOCKS.put(result, lock);
+        return result;
     }
 
     @Override
     public void renderToBuffer(PoseStack pose, VertexConsumer vc, int light, int overlay, int color) {
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        LivingEntity wearer = WEARERS.get(this);
         Map<String, float[][]> geo = wornGeometry(wearer, partial);
         if (geo.isEmpty()) return;
         draw(pose, vc, head, geo.get("head"), light, overlay, color);
         // 0.1.10.32 (S-8): the vents slide out in flight, the shoulder plates slide back while sprinting
-        boolean moving = wearer != null && supportsChestGimmicks() && FcsClientConfig.suitGimmicks();
+        boolean moving = wearer != null && supportsChestGimmicks(wearer) && FcsClientConfig.suitGimmicks();
         float vent = moving ? SuitGimmicks.vent(wearer, partial) : 0F;
         float shoulder = moving ? SuitGimmicks.shoulder(wearer, partial) : 0F;
         if (vent > 0.001F && geo.get("body") != null) {
@@ -196,7 +244,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
      * Draws the quads of one part whose centre passes {@code filter}, with the transform of
      * {@code part} (0.1.8.0: segmented suit-up of the Armory, for example the back unit and
      * the front plate of a chestplate). The filter receives the quad centre in part space
-     * (pixels): {x, y, z}.
+     * (pixels): {x, y, z, assembly group}. Group 0 is untagged, 1 face/front and 2 shell/back.
      */
     public static void drawFiltered(PoseStack pose, VertexConsumer vc, ModelPart part, float[][] quads,
                                     Predicate<float[]> filter, int light, int overlay, int color) {
@@ -204,13 +252,21 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
         float[][] kept = filtered(quads, filter);
         boolean visible = part.visible;
         part.visible = true;
-        draw(pose, vc, part, kept, light, overlay, color);
-        part.visible = visible;
+        try {
+            draw(pose, vc, part, kept, light, overlay, color);
+        } finally {
+            part.visible = visible;
+        }
     }
 
     /** 0.1.10.31: the kept quads of {@code filter} (as {@link #drawFiltered} draws them), for the seam light of the Armory. */
     public static float[][] segment(float[][] quads, Predicate<float[]> filter) {
         return quads == null ? null : filtered(quads, filter);
+    }
+
+    /** The visor sweep and the Armory faceplate lock share a seam. */
+    public static boolean visor(float[] q) {
+        return SuitFxRules.front(LOCKS.getOrDefault(q, 0), (q[2] + q[7] + q[12] + q[17]) * 0.25F, true);
     }
 
     /** 0.1.10.30: the quads of {@code filter} per geometry array (a weak key: a reload drops them with the old geometry). */
@@ -219,11 +275,12 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     static synchronized float[][] filtered(float[][] quads, Predicate<float[]> filter) {
         return FILTERED.computeIfAbsent(quads, q -> new IdentityHashMap<>()).computeIfAbsent(filter, f -> {
             List<float[]> kept = new ArrayList<>(quads.length);
-            float[] centre = new float[3];
+            float[] centre = new float[4];
             for (float[] q : quads) {
                 centre[0] = (q[0] + q[5] + q[10] + q[15]) / 4F;
                 centre[1] = (q[1] + q[6] + q[11] + q[16]) / 4F;
                 centre[2] = (q[2] + q[7] + q[12] + q[17]) / 4F;
+                centre[3] = LOCKS.getOrDefault(q, 0);
                 if (f.test(centre)) kept.add(q);
             }
             return kept.toArray(new float[0][]);
@@ -257,16 +314,37 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
      * first-person hand renderer, which uses the posed arm of the player model.
      */
     public static void draw(PoseStack pose, VertexConsumer vc, ModelPart part, float[][] quads, int light, int overlay, int color) {
+        draw(pose, vc, part, quads, light, overlay, color, 0);
+    }
+
+    /** Project the field in standing-model space so that the hand and arm keep one scale across UV islands. */
+    public static void drawPattern(PoseStack pose, VertexConsumer vc, ModelPart part, float[][] quads, int color, boolean nano) {
+        draw(pose, vc, part, quads, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+            net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, color, nano ? SuitFxRules.CELL_UV : SuitFxRules.WAVE_UV);
+    }
+
+    private static void draw(PoseStack pose, VertexConsumer vc, ModelPart part, float[][] quads,
+                             int light, int overlay, int color, float pattern) {
         if (quads == null || quads.length == 0 || !part.visible || part.skipDraw) return;
         pose.pushPose();
         part.translateAndRotate(pose);
         PoseStack.Pose last = pose.last();
+        var pivot = part.getInitialPose();
+        // PlayerModel declares slim shoulders at y=2.5. HumanoidModel.setupAnim and the field use y=2 on both skins.
+        float standingY = Math.abs(pivot.x) == 5 && pivot.y == 2.5F ? 2 : pivot.y;
         for (float[] q : quads) {
+            int tint = pattern == 0 ? ModulePanels.tint(q, color) : color;
+            int plane = pattern == 0 ? -1 : SuitFxRules.plane(q[20], q[21], q[22]);
             for (int i = 0; i < 4; i++) {
                 int k = i * 5;
+                float u = q[k + 3], v = q[k + 4];
+                if (plane != -1) {
+                    u = (plane == 0 ? q[k + 2] + pivot.z : q[k] + pivot.x) * pattern;
+                    v = (plane == 1 ? q[k + 2] + pivot.z : 24 - q[k + 1] - standingY) * pattern;
+                }
                 vc.addVertex(last, q[k] / 16F, q[k + 1] / 16F, q[k + 2] / 16F)
-                    .setColor(color)
-                    .setUv(q[k + 3], q[k + 4])
+                    .setColor(tint)
+                    .setUv(u, v)
                     .setOverlay(overlay)
                     .setLight(light)
                     .setNormal(last, q[20], q[21], q[22]);

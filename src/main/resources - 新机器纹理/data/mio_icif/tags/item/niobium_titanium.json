@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:resource/item_niobium_titanium_ingot",
+      "required": false
+    },
+    {
+      "id": "mio_icif:resource/item_niobium_titanium_dust",
+      "required": false
+    },
+    {
+      "id": "mio_icif:resource/item_niobium_titanium_plate",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:block_ore_tin",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_uran",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_lead",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_niobium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_titanium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_silver",
+      "required": false
+    }
+  ]
+}

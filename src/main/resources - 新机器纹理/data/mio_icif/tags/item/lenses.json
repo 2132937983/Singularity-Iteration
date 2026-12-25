@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:normal/item_lens",
+      "required": false
+    },
+    {
+      "id": "mio_icif:normal/item_diamond_lens",
+      "required": false
+    }
+  ]
+}

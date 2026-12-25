@@ -1,21 +1,25 @@
 {
     "parent": "block/cube",
     "textures": {
-        "particle": "mio_icif:block/producer/block_machine","particle_ub": "mio_icif:block/hugenerator/block_solid_heat_generator",
-        "all_lbr": "mio_icif:block/hugenerator/block_solid_heat_generator",
-        "face": "mio_icif:block/hugenerator/block_solid_heat_generator"
+        "particle": "mio_icif:block/producer/block_machine",
+        "down": "mio_icif:block/casing/machine_bottom",
+        "up": "mio_icif:block/producer/block_machine",
+        "east": "mio_icif:block/casing/machine_side_pipe_dark",
+        "north": "mio_icif:block/casing/heat_port",
+        "west": "mio_icif:block/casing/machine_side_pipe_dark",
+        "south": "mio_icif:block/hugenerator/block_solid_heat_generator_south"
     },
     "elements": [
         {
-           "from": [ 0, 0, 0 ],
-            "to": [ 16, 16, 16 ],
+            "from": [0, 0, 0],
+            "to": [16, 16, 16],
             "faces": {
-                "down":  { "uv": [0,0, 1.33,16], "texture": "#particle_ub", "cullface": "down" },
-                "up":    { "uv": [1.33,0, 2.66,16], "texture": "#particle_ub", "cullface": "up" },
-                "east":  { "uv": [2.66,0, 4,16], "texture": "#all_lbr", "cullface": "east" },
-                "north": { "uv": [4,0, 5.33,16], "texture": "#all_lbr", "cullface": "north" },
-                "west":  { "uv": [5.33,0, 6.66,16], "texture": "#all_lbr", "cullface": "west" },
-                "south": { "uv": [6.66,0, 8,16], "texture": "#all_lbr", "cullface": "south" }
+                "down": { "uv": [0, 0, 16, 16], "texture": "#down", "cullface": "down" },
+                "up": { "uv": [0, 0, 16, 16], "texture": "#up", "cullface": "up" },
+                "east": { "uv": [0, 0, 16, 16], "texture": "#east", "cullface": "east" },
+                "north": { "uv": [0, 0, 16, 16], "texture": "#north", "cullface": "north" },
+                "west": { "uv": [0, 0, 16, 16], "texture": "#west", "cullface": "west" },
+                "south": { "uv": [0, 0, 16, 16], "texture": "#south", "cullface": "south" }
             }
         }
     ]

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:hotcoolant",
+      "required": false
+    },
+    {
+      "id": "mio_icif:hotcoolant_flowing",
+      "required": false
+    }
+  ]
+}

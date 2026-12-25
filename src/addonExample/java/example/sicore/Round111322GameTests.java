@@ -38,26 +38,7 @@ public final class Round111322GameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", batch = "round111322_brake", timeoutTicks = 20)
-    public static void theFormationBrakesInTime(GameTestHelper h) {
-        Class<?> flight = Round33GameTests.common("armory.WingmanFlight");
-        h.assertTrue(Math.abs((Double) Round33GameTests.call(flight, "brake", 3.0, 0.15) - 0.6) < 1.0E-9
-            && (Double) Round33GameTests.call(flight, "brake", 0.0, 0.15) == 0.15, "the brake share");
-        // an owner flying 4 blocks a tick stops dead; the Wingman, 2 blocks short of its place at 3 blocks a tick, must stop near it
-        double x = -2, v = 3, owner = 4, furthest = x;
-        for (int t = 0; t < 200; t++) {
-            owner *= 0.5;   // the smoothed owner speed falls off
-            double cap = (Double) Round33GameTests.call(flight, "cap", owner, 0.5);
-            double accel = (Double) Round33GameTests.call(flight, "brake", Math.abs(v), (Double) Round33GameTests.call(flight, "accel", owner, 0.14));
-            Vec3 want = (Vec3) Round33GameTests.call(flight, "want", new Vec3(-x, 0, 0), Vec3.ZERO, cap);
-            v = ((Vec3) Round33GameTests.call(flight, "accelerate", new Vec3(v, 0, 0), want, accel)).x;
-            x += v;
-            furthest = Math.max(furthest, x);
-        }
-        h.assertTrue(furthest < 10, "it sailed " + furthest + " blocks past its place");
-        h.assertTrue(Math.abs(x) < 0.5, "it did not settle at its place: " + x);
-        h.succeed();
-    }
+    // 0.1.11.445: the braking of the formation flight is tested without a world (EscortTest)
 
     @GameTest(template = "empty", batch = "round111322_hold", timeoutTicks = 20)
     public static void aLookRoundKeepsTheFormation(GameTestHelper h) {

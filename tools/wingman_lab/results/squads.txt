@@ -1,0 +1,6 @@
+squads 1
+1 squads, 6 Wingmen: ms a tick p50 0.01 p95 0.27 p99 0.39 max 1.07; questions the budget refused 0
+squads 4
+4 squads, 20 Wingmen: ms a tick p50 0.08 p95 0.78 p99 2.15 max 6.72; questions the budget refused 0
+squads 26
+26 squads, 136 Wingmen: ms a tick p50 0.47 p95 1.90 p99 2.90 max 7.80; questions the budget refused 34

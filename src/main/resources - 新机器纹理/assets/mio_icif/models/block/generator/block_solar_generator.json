@@ -1,0 +1,59 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "block/cube",
+	"texture_size": [80, 16],
+	"textures": {
+		"particle": "mio_icif:block/producer/block_machine",
+		"side": "mio_icif:block/generator/block_solar_generator_side",
+		"up_2": "mio_icif:block/generator/block_solar_generator_up_2",
+		"down": "mio_icif:block/casing/generator_bottom",
+		"side_2": "mio_icif:block/generator/block_solar_generator_side_2",
+		"up": "mio_icif:block/generator/solar_cell"
+	},
+	"elements": [
+		{
+			"from": [0, 0, 0],
+			"to": [16, 14, 16],
+			"faces": {
+				"north": { "uv": [0, 2, 16, 16], "texture": "#side", "cullface": "north" },
+				"east": { "uv": [0, 2, 16, 16], "texture": "#side", "cullface": "east" },
+				"south": { "uv": [0, 2, 16, 16], "texture": "#side", "cullface": "south" },
+				"west": { "uv": [0, 2, 16, 16], "texture": "#side", "cullface": "west" },
+				"up": { "uv": [0, 0, 16, 16], "texture": "#up_2" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#down", "cullface": "down" }
+			}
+		},
+		{
+			"from": [0, 13.84776, -0.76537],
+			"to": [16, 15.84776, 15.23463],
+			"rotation": { "angle": -22.5, "axis": "x", "origin": [0, 15.84776, -0.76537] },
+			"faces": {
+				"north": { "uv": [0, 6, 16, 8], "texture": "#side_2" },
+				"east": { "uv": [0, 4, 16, 6], "texture": "#side_2" },
+				"south": { "uv": [0, 0, 16, 2], "texture": "#side_2" },
+				"west": { "uv": [0, 2, 16, 4], "texture": "#side_2" },
+				"up": { "uv": [0, 0, 16, 16], "texture": "#up" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#down" }
+			}
+		},
+		{
+			"from": [7, 12.94054, 11.16894],
+			"to": [9, 20.94054, 13.16894],
+			"rotation": { "angle": 22.5, "axis": "x", "origin": [7, 18.94054, 11.16894] },
+			"faces": {
+				"north": { "uv": [6, 8, 8, 16], "texture": "#side_2" },
+				"east": { "uv": [2, 8, 4, 16], "texture": "#side_2" },
+				"south": { "uv": [4, 8, 6, 16], "texture": "#side_2" },
+				"west": { "uv": [0, 8, 2, 16], "texture": "#side_2" }
+			}
+		}
+	],
+	"display": {
+		"gui": {
+			"rotation": [30, -135, 0],
+			"translation": [0, -1, 0],
+			"scale": [0.5, 0.5, 0.5]
+		}
+	}
+}

@@ -333,7 +333,7 @@ public final class WingmanFooting {
         }
         Vec3 nv = new Vec3(v.x + ax, vy, v.z + az);
         self.setDeltaMovement(nv);
-        self.gaze.faceFlight(new Vec3(nv.x, 0, nv.z), player);
+        self.gaze.faceFlight(new Vec3(nv.x, 0, nv.z), want, player);
     }
 
     /** 0.1.11.316 (N1): blocks of drop ahead a Wingman on foot does not walk off unless its goal is that far down. */

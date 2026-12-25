@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.armory.ArmoryBlock;
 import com.miophas.singularity_iteration.common.armory.ArmoryMaintenance;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
+import com.miophas.singularity_iteration.common.armory.HangarMotion;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxLodRules;
@@ -57,8 +58,8 @@ import net.neoforged.neoforge.client.event.ModelEvent;
  * <ul>
  *   <li><b>Hologram:</b> one stored suit at a time stands on the shut iris as a small hologram (the projector's
  *       {@link ArmorShowcaseRenderer.HoloSource}), turning once while it is shown; a new suit builds up from the feet.</li>
- *   <li><b>Status lights:</b> six lights on the front rim (cyan stored, amber out as a Wingman, green being serviced, dark
- *       empty); the shown suit's light is larger. 0.1.11.301: the front screen became a port like the sides.</li>
+ *   <li><b>Keys:</b> six keys in the comb on the front, one per suit; how far a key stands out tells the state of its suit
+ *       ({@link ArmoryTableRules#key}). The slot between them carries light only while the table works or lacks something.</li>
  *   <li><b>Arms:</b> two folding arms on the back corners reach over the hologram while the table repairs and charges and
  *       when a unit goes in (the unit flashes in the chest of the hologram); sparks at the tools.</li>
  *   <li><b>Iris hatch:</b> six blades in the well open for a launch, with the launch column; the hologram steps aside.</li>
@@ -66,25 +67,25 @@ import net.neoforged.neoforge.client.event.ModelEvent;
  * Option {@code armory_fx}.
  */
 public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
-    static final ResourceLocation IRIS = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory_iris.png");
-    static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_white_panel.png");
-    static final ResourceLocation GUNMETAL = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_gunmetal.png");
-    /** 0.1.11.301 (AR1 b): on the glowing floor of the well (13 px, below the 15 px deck and 16 px rim). */
-    static final float TOP = 13.05F / 16F;
+    static final ResourceLocation IRIS = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/hall/iris.png");
+    /** 0.1.11.445: the iris lies on the floor of the rim (14.4 px, the rim ends at 15.4 px); this much of the iris of a pod fits in it. */
+    static final float TOP = 14.45F / 16F, IRIS_SIZE = 0.82F;
     private static final float PX = 1F / 16F;
     /** Arm shoulders (model space, front = north), upper arm and forearm lengths. */
     private static final float SHOULDER_Y = 17.2F / 16F, SHOULDER_Z = 14.1F / 16F, UPPER = 0.5F, FORE = 0.3F, TOOL = 3F / 16F;
     /** 0.1.11.301: the arm parts (Blockbench, batch AR1 b), each with its joint at (8, 0, 8) pointing along +y. */
-    private static final ModelResourceLocation ARM_UPPER = part("arm_upper"), ARM_FORE = part("arm_fore"), ARM_TOOL = part("arm_tool");
+    private static final ModelResourceLocation ARM_UPPER = part("arm_upper"), ARM_FORE = part("arm_fore"), ARM_TOOL = part("arm_tool"), KEY = part("key");
+    /** The west edge of the first key and the step to the next one; the middle of the slot; the length of a key (tools/hangar/table.py). */
+    private static final float KEY_X = 3.5F, KEY_STEP = 1.6F, KEY_Z = 1.35F, KEY_LONG = 4.2F;
 
     private static ModelResourceLocation part(String name) {
         return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("mio_icif", "block/producer/armory/" + name));
     }
-    private static final float[][] STATUS_RGB = {{0.22F, 0.27F, 0.32F}, {0.25F, 0.86F, 1F}, {1F, 0.70F, 0.28F}, {0.48F, 1F, 0.70F}, {0.48F, 1F, 0.55F}};
 
     private final float[] arm = new float[3];
-    private final Map<mio_icif_armory, ArmorStand> stands = new WeakHashMap<>();
-    /** Per table: {shown suit, game time it came up, arm blend, last frame time}. */
+    /** 0.1.11.445: not for longer than the world on the screen: a stand holds on to it. */
+    private static final Map<mio_icif_armory, ArmorStand> STANDS = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
+    /** Per table: {shown suit, game time it came up, arm blend, last frame time, the height of each key}. */
     private final Map<mio_icif_armory, float[]> states = new WeakHashMap<>();
     private ArmorShowcaseRenderer.MannequinRenderer mannequin;
 
@@ -121,14 +122,16 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         int maint = armory.shownMaintenance();
         long installAge = armory.installSet() >= 0 ? gameTime - armory.installTime() : Long.MAX_VALUE;
         boolean working = lit && (maint == ArmoryMaintenance.WORKING || ArmoryTableRules.installing(installAge));
-        int shown = ArmoryTableRules.featured(stored, armory.installSet(), armory.installTime(), gameTime);
+        // without power nothing is projected
+        int shown = lit ? ArmoryTableRules.featured(stored, armory.installSet(), armory.installTime(), gameTime) : -1;
 
-        float[] st = states.computeIfAbsent(armory, a -> new float[]{-2, Float.NEGATIVE_INFINITY, 0, time});
+        float[] st = states.computeIfAbsent(armory, a -> new float[]{-2, Float.NEGATIVE_INFINITY, 0, time, 0, 0, 0, 0, 0, 0});
         if (st[0] != shown) {
             st[1] = st[0] == -2 ? Float.NEGATIVE_INFINITY : time;
             st[0] = shown;
         }
-        st[2] = ArmoryTableRules.approach(st[2], working ? 1F : 0F, Math.min(4F, time - st[3]));
+        float dt = Math.max(0F, Math.min(4F, time - st[3]));
+        st[2] = ArmoryTableRules.approach(st[2], working ? 1F : 0F, dt);
         st[3] = time;
 
         // model space (front = north) for the arms and the lights
@@ -137,16 +140,13 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         pose.mulPose(Axis.YP.rotationDegrees(-(facing.toYRot() + 180F)));
         pose.translate(-0.5, 0, -0.5);
         arms(pose, buffers, armory, st[2], time, above, tier);
-        if (!IrisCompat.isShadowPass()) {
-            VertexConsumer glow = SiFxBuffers.glow(buffers);
-            lights(glow, pose.last().pose(), armory, stored, maint == ArmoryMaintenance.WORKING, shown, lit, time);
-        }
+        keys(pose, buffers, armory, stored, maint == ArmoryMaintenance.WORKING, st, dt, above);
+        if (lit && !IrisCompat.isShadowPass()) slot(pose, buffers, maint, time);
         pose.popPose();
 
         if (!FcsClientConfig.armoryFx()) return;
         float open = hatch(armory, partial, time);
         iris(pose, buffers, open, time, above, tier);
-        maintenance(pose, buffers, maint, time, tier);
         double camDistSqr = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(center);
         if (shown >= 0 && open < 0.3F && camDistSqr < ArmoryFxRules.ICON_RANGE * ArmoryFxRules.ICON_RANGE) {
             hologram(pose, buffers, armory, shown, st, time, partial, working ? 3F : 1F, 1F - open / 0.3F);
@@ -202,7 +202,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
      * 0.1.11.298: the flying pieces of the level, found once a game tick: every hatch on screen searched the 48-block cube
      * round it each frame (and again in the shadow pass).
      */
-    private static List<ArmoryPieceEntity> pieces(Level level) {
+    static List<ArmoryPieceEntity> pieces(Level level) {
         long now = level.getGameTime();
         if (level != piecesIn || now != piecesAt) {
             piecesIn = level;
@@ -219,7 +219,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
 
     private void hologram(PoseStack pose, MultiBufferSource buffers, mio_icif_armory armory, int set, float[] st, float time, float partial,
                           float speed, float fade) {
-        ArmorStand stand = stands.computeIfAbsent(armory, a -> {
+        ArmorStand stand = STANDS.computeIfAbsent(armory, a -> {
             ArmorStand s = new ArmorStand(EntityType.ARMOR_STAND, a.getLevel());
             s.setNoBasePlate(true);
             s.setShowArms(true);
@@ -270,28 +270,63 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         if (buildY >= 0) ring(glow, m, TOP + 0.01F + buildY * ArmoryTableRules.HOLO_SCALE, 0F, 0.22F, 0.6F, 0.95F, 1F, 0.9F * flicker);
     }
 
-    // ------------------------------------------------------------------ status lights and screen
+    // ------------------------------------------------------------------ keys
 
     private static int status(mio_icif_armory armory, int stored, boolean servicing, int set) {
         return ArmoryTableRules.status((stored >> set & 1) != 0, (armory.shownDeployed() >> set & 1) != 0, servicing, armory.repairLeft(set) > 0);
     }
 
-    /** Six lights on the front rim of the well. */
-    private static void lights(VertexConsumer vc, Matrix4f m, mio_icif_armory armory, int stored, boolean servicing, int shown, boolean lit, float time) {
-        float y = 16.02F * PX, z = 2.35F * PX;   // on the status rail (top 16 px, z 1.5–3.2)
+    /** The six keys on the front: metal, so they can be read in the dark and with every effect off. */
+    private static void keys(PoseStack pose, MultiBufferSource buffers, mio_icif_armory armory, int stored, boolean servicing, float[] st, float dt, int light) {
+        VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         for (int set = 0; set < mio_icif_armory.SETS; set++) {
-            int s = status(armory, stored, servicing, set);
-            float[] c = STATUS_RGB[s];
-            float a = !lit ? 0.12F : s == ArmoryTableRules.EMPTY ? 0.35F
-                : s == ArmoryTableRules.WORKING ? 0.55F + 0.45F * (float) Math.sin(time * 0.3F + set)
-                : s == ArmoryTableRules.REPAIR ? 0.35F + 0.55F * (0.5F + 0.5F * (float) Math.sin(time * 0.08F + set)) : 0.9F;
-            float x = (4.25F + set * 1.5F) * PX, r = (set == shown ? 0.62F : 0.42F) * PX;
-            put(vc, m, x - r, y, z - r, c[0], c[1], c[2], a);
-            put(vc, m, x - r, y, z + r, c[0], c[1], c[2], a);
-            put(vc, m, x + r, y, z + r, c[0], c[1], c[2], a);
-            put(vc, m, x + r, y, z - r, c[0], c[1], c[2], a);
+            float want = ArmoryTableRules.key(status(armory, stored, servicing, set), ready(armory, set));
+            st[4 + set] = st[4 + set] == 0F ? want : ArmoryTableRules.slide(st[4 + set], want, dt);
+            pose.pushPose();
+            pose.translate((KEY_X + set * KEY_STEP + 0.5F - 8F) * PX, (st[4 + set] - KEY_LONG) * PX, (KEY_Z - 8F) * PX);
+            MinerRigRenderer.draw(KEY, pose, solid, 1F, 1F, 1F, light);
+            pose.popPose();
         }
     }
+
+    /** How ready a suit is, 0..1: its charge, less for what is damaged. */
+    private static float ready(mio_icif_armory armory, int set) {
+        float energy = 0F, whole = 0F;
+        int cells = 0, pieces = 0;
+        for (int c = 0; c < ArmoryPiece.COLUMNS.length; c++) {
+            if (armory.shownPiece(set, c).isEmpty()) continue;
+            byte b = armory.shownCondition(set, c);
+            pieces++;
+            whole += 1F - HangarMotion.damage(b) / 15F;
+            float e = HangarMotion.energy(b);
+            if (e < 0F) continue;
+            cells++;
+            energy += e;
+        }
+        return pieces == 0 ? 0F : whole / pieces * (cells == 0 ? 1F : energy / cells);
+    }
+
+    /** The light in the slot under the keys: parcels that run out to both sides while the table works, a red breath when it lacks energy or mana. */
+    private static void slot(PoseStack pose, MultiBufferSource buffers, int maint, float time) {
+        if (maint == ArmoryMaintenance.IDLE) return;
+        Matrix4f m = pose.last().pose();
+        VertexConsumer glow = SiFxBuffers.glow(buffers);
+        float[] c = new float[3];
+        boolean works = maint == ArmoryMaintenance.WORKING;
+        HangarMotion.colour(works ? 0F : 1F, c);
+        float y = 14.53F * PX, z0 = 0.75F * PX, z1 = 1.95F * PX, run = time % 40F / 16F;
+        for (int k = 0; k < 12; k++) {
+            float u0 = Math.abs(k - 6) / 6F, u1 = Math.abs(k - 5) / 6F;      // 0 in the middle, 1 at both ends
+            float a0 = works ? parcel(u0, run) : 0.3F + 0.3F * (float) Math.sin(time * 0.1F), a1 = works ? parcel(u1, run) : a0;
+            float x0 = (3.2F + 0.8F * k) * PX, x1 = x0 + 0.8F * PX;
+            put(glow, m, x0, y, z0, c[0], c[1], c[2], a0);
+            put(glow, m, x0, y, z1, c[0], c[1], c[2], a0);
+            put(glow, m, x1, y, z1, c[0], c[1], c[2], a1);
+            put(glow, m, x1, y, z0, c[0], c[1], c[2], a1);
+        }
+    }
+
+    private static float parcel(float u, float run) { return Math.max(0F, 0.9F - 2.2F * Math.abs(u - run)); }
 
     // ------------------------------------------------------------------ arms
 
@@ -335,19 +370,16 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
         pose.popPose();
     }
 
-    private static void face(VertexConsumer vc, PoseStack.Pose p, int light, float nx, float ny, float nz, float... v) {
-        float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
-        for (int i = 0; i < 4; i++) {
-            vc.addVertex(p, v[i * 3], v[i * 3 + 1], v[i * 3 + 2]).setColor(0xFFFFFFFF).setUv(uv[i][0] * 0.25F, uv[i][1] * 0.25F)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
-        }
-    }
-
-    // ------------------------------------------------------------------ iris and maintenance
+    // ------------------------------------------------------------------ iris
 
     /** Six-blade iris in the well, its glow while open, and the launch column. */
     private void iris(PoseStack pose, MultiBufferSource buffers, float open, float time, int light, int tier) {
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        pose.scale(IRIS_SIZE, 1F, IRIS_SIZE);
+        pose.translate(-0.5, 0, -0.5);
         irisAt(pose, buffers, TOP, open, light, tier);
+        pose.popPose();
     }
 
     /** 0.1.11.292: the iris (and its launch column) at height {@code top} of the block, also on the display pod. */
@@ -392,33 +424,6 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
     private static void blade(VertexConsumer vc, PoseStack.Pose p, float x, float z, float y, int light, float r) {
         vc.addVertex(p, 0.5F + x, y, 0.5F + z).setColor(0xFFFFFFFF).setUv(0.5F + x / (2 * r), 0.5F + z / (2 * r))
             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
-    }
-
-    /** Floor ring in the status colour; while working a scan ring runs up through the hologram (additive). */
-    private static void maintenance(PoseStack pose, MultiBufferSource buffers, int state, float time, int tier) {
-        if (state == ArmoryMaintenance.IDLE || IrisCompat.isShadowPass()) return;
-        float r, g, b, a;
-        switch (state) {
-            case ArmoryMaintenance.WORKING -> { r = 0.48F; g = 1F; b = 0.70F; a = 0.62F; }
-            case ArmoryMaintenance.NEED_POWER -> { r = 1F; g = 0.66F; b = 0.22F; a = 0.35F + 0.35F * (float) Math.sin(time * 0.3F); }
-            default -> { r = 0.72F; g = 0.47F; b = 1F; a = 0.35F + 0.35F * (float) Math.sin(time * 0.3F); }
-        }
-        VertexConsumer vc = SiFxBuffers.glow(buffers);
-        Matrix4f m = pose.last().pose();
-        int seg = FxLodRules.segments(36, tier);
-        for (int s = 0; s < seg; s++) {
-            double a0 = s * Math.PI * 2 / seg, a1 = (s + 1) * Math.PI * 2 / seg;
-            float arc = state == ArmoryMaintenance.WORKING ? 0.35F + 0.65F * (float) Math.pow(Math.max(0, Math.cos(a0 * 3 - time * 0.12F)), 6) : 1F;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            put(vc, m, 0.5F + c0 * 0.80F, 0.015F, 0.5F + s0 * 0.80F, r, g, b, a * arc);
-            put(vc, m, 0.5F + c1 * 0.80F, 0.015F, 0.5F + s1 * 0.80F, r, g, b, a * arc);
-            put(vc, m, 0.5F + c1 * 0.89F, 0.015F, 0.5F + s1 * 0.89F, r, g, b, 0F);
-            put(vc, m, 0.5F + c0 * 0.89F, 0.015F, 0.5F + s0 * 0.89F, r, g, b, 0F);
-        }
-        if (state == ArmoryMaintenance.WORKING) {
-            float u = 0.5F - 0.5F * (float) Math.cos(time * 0.09F);
-            ring(vc, m, TOP + 0.02F + u * 2F * ArmoryTableRules.HOLO_SCALE, 0.16F, 0.24F, r, g, b, 0.7F);
-        }
     }
 
     // ------------------------------------------------------------------ helpers
@@ -467,6 +472,7 @@ public class ArmoryRenderer implements BlockEntityRenderer<mio_icif_armory> {
             event.register(ARM_UPPER);
             event.register(ARM_FORE);
             event.register(ARM_TOOL);
+            event.register(KEY);
         }
     }
 }

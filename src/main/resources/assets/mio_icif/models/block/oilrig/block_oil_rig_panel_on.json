@@ -1,20 +1,25 @@
 {
     "parent": "block/cube",
     "textures": {
-        "particle": "mio_icif:block/oilrig/block_oil_rig_panel",
-        "all": "mio_icif:block/oilrig/block_oil_rig_panel"
+        "particle": "mio_icif:block/casing/machine_bottom_dark",
+        "on_down": "mio_icif:block/casing/machine_bottom_dark",
+        "on_up": "mio_icif:block/casing/machine_panel",
+        "on_east": "mio_icif:block/oilrig/block_oil_rig_panel_on_side",
+        "on_north": "mio_icif:block/oilrig/block_oil_rig_panel_on_side",
+        "on_west": "mio_icif:block/oilrig/block_oil_rig_panel_on_side",
+        "on_south": "mio_icif:block/oilrig/block_oil_rig_panel_on_side"
     },
     "elements": [
         {
-            "from": [ 0, 0, 0 ],
-            "to": [ 16, 16, 16 ],
+            "from": [0, 0, 0],
+            "to": [16, 16, 16],
             "faces": {
-                "down":  { "uv": [8, 0, 9.33, 16], "texture": "#all", "cullface": "down" },
-                "up":    { "uv": [9.33, 0, 10.66, 16], "texture": "#all", "cullface": "up" },
-                "east":  { "uv": [10.66, 0, 12, 16], "texture": "#all", "cullface": "east" },
-                "north": { "uv": [12, 0, 13.33, 16], "texture": "#all", "cullface": "north" },
-                "west":  { "uv": [13.33, 0, 14.66, 16], "texture": "#all", "cullface": "west" },
-                "south": { "uv": [14.66, 0, 16, 16], "texture": "#all", "cullface": "south" }
+                "down": { "uv": [0, 0, 16, 16], "texture": "#on_down", "cullface": "down" },
+                "up": { "uv": [0, 0, 16, 16], "texture": "#on_up", "cullface": "up" },
+                "east": { "uv": [0, 0, 16, 16], "texture": "#on_east", "cullface": "east" },
+                "north": { "uv": [0, 0, 16, 16], "texture": "#on_north", "cullface": "north" },
+                "west": { "uv": [0, 0, 16, 16], "texture": "#on_west", "cullface": "west" },
+                "south": { "uv": [0, 0, 16, 16], "texture": "#on_south", "cullface": "south" }
             }
         }
     ]

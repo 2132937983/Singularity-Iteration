@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.armory;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.armory.WingmanFriendly;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.client.suit.TacticalMapClient;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -26,7 +27,7 @@ import org.lwjgl.glfw.GLFW;
  * <ul>
  *   <li>Left drag: turn the table. Mouse wheel: 24 / 48 / 96 blocks.</li>
  *   <li>Left click on the terrain: MOVE the selection there. Right click: area SUPPRESS there.
- *       Left click on a hostile creature: FOCUS fire on it.</li>
+ *       Left click on a creature: FOCUS fire on it, or PROTECT a friend (0.1.11.445).</li>
  *   <li>H: HOLD where they are. F: FORM UP. 0..9: select all / one Wingman (also the chips).</li>
  *   <li>Esc, the tactical map key or the command wheel key: fold the table away.</li>
  * </ul>
@@ -95,8 +96,9 @@ public final class HoloTableScreen extends Screen {
         String line = null;
         int col = 0x5CEBFF;
         if (hostile != null) {
-            line = Component.translatable("gui.mio_icif.holo_table.focus", hostile.getDisplayName()).getString();
-            col = 0xFF4D6D;
+            boolean friend = friend(hostile);
+            line = Component.translatable(friend ? "gui.mio_icif.holo_table.protect" : "gui.mio_icif.holo_table.focus", hostile.getDisplayName()).getString();
+            col = friend ? 0x8CFFC8 : 0xFF4D6D;
         } else if (HoloTable.hoverCell >= 0) {
             Vec3 p = HoloTable.columnTop(HoloTable.hoverCell);
             double d = minecraft != null && minecraft.player != null ? p.distanceTo(minecraft.player.position()) : 0;
@@ -120,7 +122,6 @@ public final class HoloTableScreen extends Screen {
         // 0.1.11.309 (audit U2): as many chips a row as the screen holds, then the next row
         int perRow = Math.max(1, (int) ((width - 16 + gap) / (w + gap)));
         float x = 0, y = 34;
-        UUID sel = SquadClient.selected();
         for (int i = 0; i < n; i++) {
             if (i % perRow == 0) {
                 int inRow = Math.min(perRow, n - i);
@@ -128,7 +129,7 @@ public final class HoloTableScreen extends Screen {
                 y = 34 + (i / perRow) * (hh + gap);
             }
             UUID id = i == 0 ? WingmanCommandPackets.ALL : units.get(i - 1).id();
-            boolean selected = id.equals(sel);
+            boolean selected = SquadClient.selected(id);
             int col = i == 0 ? 0x5CEBFF : CommandWheelScreen.modeColor(units.get(i - 1).mode());
             g.fill((int) x, (int) y, (int) (x + w), (int) (y + hh), FcsDraw.argb(col, selected ? 0.4F : 0.12F));
             FcsDraw.line(g, x, y, x + w, y, selected ? 1.5F : 0.8F, FcsDraw.argb(col, 0.9F));
@@ -141,9 +142,11 @@ public final class HoloTableScreen extends Screen {
         }
     }
 
+    private boolean friend(LivingEntity e) { return minecraft != null && minecraft.player != null && WingmanFriendly.friend(minecraft.player, e); }
+
     private void order(byte action, Vec3 point, int target) {
         if (SquadClient.orderable().isEmpty()) return;
-        SquadClient.send(action, SquadClient.selected(), action == WingmanCommands.A_HOLD ? (byte) 1 : 0, point, target);
+        SquadClient.send(action, action == WingmanCommands.A_HOLD ? 1 : 0, point, target);
         ack = Component.translatable("gui.mio_icif.command.action." + action).getString();
         ackAt = SquadClient.ticks;
         if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.WHEEL_SELECT.get(), 1.2F, 0.5F));
@@ -154,7 +157,7 @@ public final class HoloTableScreen extends Screen {
         for (int i = 0; i < chips.size(); i++) {
             float[] c = chips.get(i);
             if (mouseX >= c[0] && mouseX < c[0] + c[2] && mouseY >= c[1] && mouseY < c[1] + c[3]) {
-                SquadClient.select(chipIds.get(i));
+                SquadClient.select(chipIds.get(i), hasShiftDown() || hasControlDown());
                 pressOnChip = true;
                 return true;
             }
@@ -182,7 +185,7 @@ public final class HoloTableScreen extends Screen {
         if (pressOnChip) { pressOnChip = false; return true; }
         LivingEntity hostile = HoloTable.pickEntity(mouseX, mouseY);
         if (button == 0 && hostile != null) {
-            order(WingmanCommands.A_FOCUS, null, hostile.getId());
+            order(friend(hostile) ? WingmanCommands.A_PROTECT : WingmanCommands.A_FOCUS, null, hostile.getId());
             return true;
         }
         int cell = HoloTable.pickCell(mouseX, mouseY);
@@ -214,7 +217,7 @@ public final class HoloTableScreen extends Screen {
         if (keyCode == GLFW.GLFW_KEY_F) { order(WingmanCommands.A_FORM_UP, null, -1); return true; }
         if (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
             Unit unit = SquadClient.byNumber(keyCode - GLFW.GLFW_KEY_0);
-            SquadClient.select(unit == null ? WingmanCommandPackets.ALL : unit.id());
+            SquadClient.select(unit == null ? WingmanCommandPackets.ALL : unit.id(), hasShiftDown() || hasControlDown());
             return true;
         }
         if (TacticalMapClient.KEY != null && TacticalMapClient.KEY.matches(keyCode, scanCode)

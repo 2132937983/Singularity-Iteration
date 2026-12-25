@@ -1,0 +1,142 @@
+[
+ {
+  "target": "textures/block/producer/block_machine.png",
+  "members": [
+   "textures/block/casing/machine_side.png"
+  ],
+  "keep_target": true
+ },
+ {
+  "target": "textures/block/producer/block_advmachine.png",
+  "members": [
+   "textures/block/casing/advanced_machine_side.png"
+  ],
+  "keep_target": true
+ },
+ {
+  "target": "textures/block/build/block_adviron_tank_bottom_side.png",
+  "members": [
+   "textures/block/build/block_adviron_tank_bottom_north_west_east.png",
+   "textures/block/build/block_adviron_tank_bottom_south.png"
+  ],
+  "source": "textures/block/build/block_adviron_tank_bottom_north_west_east.png"
+ },
+ {
+  "target": "textures/block/build/block_adviron_tank_single_side.png",
+  "members": [
+   "textures/block/build/block_adviron_tank_single_north_west_east.png",
+   "textures/block/build/block_adviron_tank_single_south.png"
+  ],
+  "source": "textures/block/build/block_adviron_tank_single_north_west_east.png"
+ },
+ {
+  "target": "textures/block/build/block_bronze_tank_single_side.png",
+  "members": [
+   "textures/block/build/block_bronze_tank_single_north_west_east.png",
+   "textures/block/build/block_bronze_tank_single_south.png"
+  ],
+  "source": "textures/block/build/block_bronze_tank_single_north_west_east.png"
+ },
+ {
+  "target": "textures/block/build/block_bronze_tank_top_side.png",
+  "members": [
+   "textures/block/build/block_bronze_tank_top_north_west_east.png",
+   "textures/block/build/block_bronze_tank_top_south.png"
+  ],
+  "source": "textures/block/build/block_bronze_tank_top_north_west_east.png"
+ },
+ {
+  "target": "textures/block/build/block_iridium_tank_bottom_side.png",
+  "members": [
+   "textures/block/build/block_iridium_tank_bottom_north_west_east.png",
+   "textures/block/build/block_iridium_tank_bottom_south.png"
+  ],
+  "source": "textures/block/build/block_iridium_tank_bottom_north_west_east.png"
+ },
+ {
+  "target": "textures/block/build/block_iridium_tank_single_side.png",
+  "members": [
+   "textures/block/build/block_iridium_tank_single_north_west_east.png",
+   "textures/block/build/block_iridium_tank_single_south.png"
+  ],
+  "source": "textures/block/build/block_iridium_tank_single_north_west_east.png"
+ },
+ {
+  "target": "textures/block/build/block_iridium_tank_top_side.png",
+  "members": [
+   "textures/block/build/block_iridium_tank_top_north_west_east.png",
+   "textures/block/build/block_iridium_tank_top_south.png"
+  ],
+  "source": "textures/block/build/block_iridium_tank_top_north_west_east.png"
+ },
+ {
+  "target": "textures/block/build/block_iron_tank_down.png",
+  "members": [
+   "textures/block/build/block_iron_tank_center_down.png",
+   "textures/block/build/block_iron_tank_single_down.png"
+  ],
+  "source": "textures/block/build/block_iron_tank_down.png"
+ },
+ {
+  "target": "textures/block/build/block_iron_tank_up.png",
+  "members": [
+   "textures/block/build/block_iron_tank_center_up.png",
+   "textures/block/build/block_iron_tank_single_up.png"
+  ],
+  "source": "textures/block/build/block_iron_tank_up.png"
+ },
+ {
+  "target": "textures/block/casing/machine_side_pipe_blue.png",
+  "members": [
+   "textures/block/casing/machine_side_pipe_blue_2.png"
+  ],
+  "source": "textures/block/casing/machine_side_pipe_blue.png"
+ },
+ {
+  "target": "textures/block/producer/block_cutter_elc_on_side.png",
+  "members": [
+   "textures/block/producer/block_cutter_elc_on_east.png",
+   "textures/block/producer/block_cutter_elc_on_north_west.png",
+   "textures/block/producer/block_cutter_elc_on_south.png"
+  ],
+  "source": "textures/block/producer/block_cutter_elc_on_north_west.png"
+ },
+ {
+  "target": "textures/block/producer/block_fluid_regulator_elc_on_west_east.png",
+  "members": [
+   "textures/block/producer/block_fluid_regulator_elc_on_east.png",
+   "textures/block/producer/block_fluid_regulator_elc_on_west.png"
+  ],
+  "source": "textures/block/producer/block_fluid_regulator_elc_on_west.png"
+ },
+ {
+  "target": "textures/block/producer/block_trade_box_advanced_south_west_east.png",
+  "members": [
+   "textures/block/producer/block_trade_box_advanced_east.png",
+   "textures/block/producer/block_trade_box_advanced_south.png",
+   "textures/block/producer/block_trade_box_advanced_west.png"
+  ],
+  "source": "textures/block/producer/block_trade_box_advanced_west.png"
+ },
+ {
+  "target": "textures/block/wiring/block_bat_box_ctm_north.png",
+  "members": [
+   "textures/block/wiring/block_bat_box_chargepad_ctm_north.png"
+  ],
+  "source": "textures/block/wiring/block_bat_box_ctm_north.png"
+ },
+ {
+  "target": "textures/block/wiring/block_bat_box_north.png",
+  "members": [
+   "textures/block/wiring/block_bat_box_chargepad_north.png"
+  ],
+  "source": "textures/block/wiring/block_bat_box_north.png"
+ },
+ {
+  "target": "textures/block/wiring/block_cesu_south.png",
+  "members": [
+   "textures/block/wiring/block_cesu_chargepad_south.png"
+  ],
+  "source": "textures/block/wiring/block_cesu_south.png"
+ }
+]

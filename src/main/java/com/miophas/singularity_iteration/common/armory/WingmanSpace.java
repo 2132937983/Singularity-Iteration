@@ -40,6 +40,7 @@ public final class WingmanSpace {
     public static final int CEILING_SCAN = 12, FLOOR_SCAN = 8;
     /** Step of a body sweep (blocks). */
     public static final double SWEEP_STEP = 0.4;
+    private static final double STRETCH = 1.6;
     /** Ticks the measures of a Wingman's place are kept. */
     public static final int CACHE_TICKS = 5;
     /** Most headroom measured exactly (blocks); more counts as this. */
@@ -55,10 +56,15 @@ public final class WingmanSpace {
     public static double sweep(Level level, Entity who, AABB box, Vec3 dir, double length) {
         double done = 0;
         while (done < length) {
-            double next = Math.min(length, done + SWEEP_STEP);
-            // 0.1.11.316 (N9): blocks only (noCollision also asks every entity near and the world border)
-            if (!level.noBlockCollision(who, box.move(dir.scale(next)))) return done;
-            done = next;
+            // a longer stretch at once where nothing is: one look at its blocks in place of four
+            double far = Math.min(length, done + STRETCH);
+            if (far - done > SWEEP_STEP && level.noBlockCollision(who, box.move(dir.scale(done)).expandTowards(dir.scale(far - done)))) { done = far; continue; }
+            while (done < far) {
+                double next = Math.min(far, done + SWEEP_STEP);
+                // 0.1.11.316 (N9): blocks only (noCollision also asks every entity near and the world border)
+                if (!level.noBlockCollision(who, box.move(dir.scale(next)))) return done;
+                done = next;
+            }
         }
         return length;
     }

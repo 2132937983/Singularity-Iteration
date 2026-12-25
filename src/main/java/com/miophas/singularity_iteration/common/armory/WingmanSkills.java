@@ -11,6 +11,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -91,14 +92,16 @@ public final class WingmanSkills {
         FrameCore core = FrameCores.core(w.getItemBySlot(EquipmentSlot.CHEST));
         if (core == FrameCore.PROPULSION && now >= c.arc) {
             List<LivingEntity> near = foes(w, w.position(), ARC_RADIUS);
-            if (near.size() >= ARC_CROWD && WingmanSuitSynergy.paySuitOrReserve(w, ARC_EU)) {
+            if (near.size() >= ARC_CROWD && free(w, "arc", w.position(), ARC_RADIUS) && WingmanSuitSynergy.paySuitOrReserve(w, ARC_EU)) {
+                turn(w, "arc", w.position(), ARC_RADIUS, ARC_TURN);
                 c.arc = now + ARC_COOLDOWN;
                 arc(w, level, near);
             }
         }
         if (core == FrameCore.GRAVITON && now >= c.well) {
             List<LivingEntity> near = foes(w, target.position(), WELL_RADIUS);
-            if (near.size() >= WELL_CROWD && WingmanSuitSynergy.paySuitOrReserve(w, WELL_EU)) {
+            if (near.size() >= WELL_CROWD && free(w, "well", target.position(), WELL_RADIUS) && WingmanSuitSynergy.paySuitOrReserve(w, WELL_EU)) {
+                turn(w, "well", target.position(), WELL_RADIUS, WELL_TICKS + 20);
                 c.well = now + WELL_COOLDOWN;
                 well(w, level, target.position(), near);
             }
@@ -112,6 +115,20 @@ public final class WingmanSkills {
         }
     }
 
+    /** 0.1.11.445: ticks between two arcs of the same squad at the same place: what the first throws aside is not there for the next. */
+    private static final int ARC_TURN = 30;
+
+    /** Nobody else of the squad does {@code what} there now ({@link WingmanSquad}: one well pulls at a time, one arc throws). */
+    private static boolean free(WingmanEntity w, String what, Vec3 at, double r) {
+        WingmanSquad s = WingmanSquad.of(w);
+        return s == null || !s.mind.turns.taken(what, w.getId(), WingmanGround.v3(at), r, w.level().getGameTime());
+    }
+
+    private static void turn(WingmanEntity w, String what, Vec3 at, double r, int ticks) {
+        WingmanSquad s = WingmanSquad.of(w);
+        if (s != null) s.mind.turns.take(what, w.getId(), WingmanGround.v3(at), r, ticks, w.level().getGameTime());
+    }
+
     /** A nano suit: any of its pieces. */
     static boolean nano(WingmanEntity w) {
         for (EquipmentSlot s : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET})
@@ -119,12 +136,14 @@ public final class WingmanSkills {
         return false;
     }
 
-    /** The hostile mobs within {@code r} of {@code at} that the Wingman may hit. */
+    /** The hostile mobs within {@code r} of {@code at} that the Wingman may hit; 0.1.11.445: none at peace, none it leaves alone (one with a name, on a lead), none behind a wall. */
     static List<LivingEntity> foes(WingmanEntity w, Vec3 at, double r) {
+        ServerPlayer owner = w.ownerPlayer();
         return w.level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r),
             e -> e != w && e.isAlive() && e.distanceToSqr(at) <= r * r && !WingmanFriendly.spares(w.owner(), e)
                 && (e instanceof Enemy || e instanceof Mob m && (m.getTarget() == w || w.owner() != null && m.getTarget() != null && w.owner().equals(m.getTarget().getUUID())))
-                && !(e instanceof Warden));
+                && !(e instanceof Warden) && (owner == null || !WingmanTactics.calm(e, owner) && WingmanTactics.meddles(e, e == w.target, e instanceof Mob m && WingmanTactics.hunts(m, owner)))
+                && (e == w.target || w.helm.land.sees(WingmanGround.v3(at).add(0, 1, 0), WingmanGround.v3(e.getBoundingBox().getCenter()))));
     }
 
     private static void arc(WingmanEntity w, ServerLevel level, List<LivingEntity> near) {

@@ -7,7 +7,8 @@ package com.miophas.singularity_iteration.common.client.armory;
  *   <li><b>Hologram:</b> the table projects one suit at a time. After a unit install that suit stays for
  *       {@link #INSTALL_TICKS}; otherwise the stored suits take turns, {@link #TURN_TICKS} each (one turn of the
  *       hologram) ({@link #featured}).</li>
- *   <li><b>Status lights:</b> six lights on the front rim, one per suit ({@link #status}).</li>
+ *   <li><b>Keys:</b> six keys in the comb on the front, one per suit; how far a key stands out tells the state of its suit
+ *       ({@link #status}, {@link #key}), with power or without.</li>
  *   <li><b>Arms:</b> two folding arms on the back corners reach over the hologram while the table repairs or installs a
  *       unit ({@link #armPose}); {@link #approach} eases them in and out.</li>
  * </ul>
@@ -57,6 +58,24 @@ public final class ArmoryTableRules {
         if (repairing && stored) return REPAIR;
         if (!stored) return EMPTY;
         return servicing ? WORKING : HOME;
+    }
+
+    /**
+     * 0.1.11.445: how high the top of a key stands (block pixels over the floor): down in the comb for an empty place, out by its
+     * {@code ready} part (0..1: charge and repair) for a suit at home, all the way out while the suit flies as a Wingman.
+     */
+    public static float key(int status, float ready) {
+        return switch (status) {
+            case EMPTY -> 14.9F;
+            case OUT -> 19.0F;
+            default -> 16.0F + 1.4F * Math.max(0F, Math.min(1F, ready));
+        };
+    }
+
+    /** One step of a key towards {@code target}: it slides, it does not jump. */
+    public static float slide(float now, float target, float ticks) {
+        float step = 0.25F * Math.max(0F, ticks);
+        return Math.abs(target - now) <= step ? target : now + Math.signum(target - now) * step;
     }
 
     /** True while the arms work for an install at {@code age} ticks. */

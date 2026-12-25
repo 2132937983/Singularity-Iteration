@@ -1,0 +1,23 @@
+{
+  "parent": "mio_icif:industrial_age",
+  "display": {
+    "icon": {
+      "id": "mio_icif:generator/block_nuclear_reactor_generator"
+    },
+    "title": {
+      "translate": "advancements.mio_icif.clean_energy.title"
+    },
+    "description": {
+      "translate": "advancements.mio_icif.clean_energy.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "reactor_started": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

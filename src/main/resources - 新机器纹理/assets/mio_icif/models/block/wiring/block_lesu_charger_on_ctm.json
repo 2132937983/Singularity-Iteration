@@ -1,0 +1,28 @@
+{
+  "format_version": "26.3",
+  "credit": "Made with Blockbench",
+  "parent": "block/cube",
+  "texture_size": [96, 16],
+  "textures": {
+    "particle": "mio_icif:block/producer/block_machine",
+    "north": "mio_icif:block/wiring/storage_ctm_front_orange",
+    "west_east": "mio_icif:block/wiring/block_lesu_ctm_west_east",
+    "south": "mio_icif:block/wiring/storage_ctm_socket",
+    "on_up": "mio_icif:block/wiring/chargepad_top_yellow",
+    "down": "mio_icif:block/wiring/storage_ctm_end"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#north" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#west_east" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#south" },
+        "west": { "uv": [0, 0, 16, 16], "texture": "#west_east" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#on_up" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#down", "cullface": "down" }
+      }
+    }
+  ]
+}

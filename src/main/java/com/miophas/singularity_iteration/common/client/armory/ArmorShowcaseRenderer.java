@@ -6,7 +6,7 @@ import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ShowcasePodRules;
 import com.miophas.singularity_iteration.common.client.render.RenderTypeTextures;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoRender;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -39,7 +39,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.ArmorStandArmorModel;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -62,9 +61,9 @@ import net.minecraft.world.phys.Vec3;
  * mannequin, held by a mechanical cradle ({@link ShowcaseCradle}) that unfolds when the mode is switched; the suit glow of a
  * nano or quantum suit breathes on it. Only the emitter ring of the projector effects stays.
  *
- * <p>0.1.11.292: the projector is a two-block glass display pod. The figure stands at 0.64 size on its turntable; edge strips, the
- * turntable ring and a faint inner glow take the colour of the suit (quantum ice blue, nano green, else cyan); ten lights on the
- * front show the average charge of the shown pieces; an empty pod shows a faint flickering outline of the mannequin; the iris in
+ * <p>0.1.11.292: the projector is a two-block glass display pod. The figure stands on its turntable at 0.56 size; the turntable
+ * ring and a faint inner glow take the colour of the suit (quantum ice blue, nano green, else cyan); the seam of the
+ * front plate shows the average charge of the shown pieces; an empty pod shows a faint flickering outline of the mannequin; the iris in
  * the top cap opens for pieces that launch from the pod.
  *
  * <p>Facing follows the block and the 45 degree turntable steps, and the mannequin turns to a player within three blocks; while
@@ -75,7 +74,8 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     static final ResourceLocation MANNEQUIN = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/entity/armory_mannequin.png");
 
     private final BlockEntityRendererProvider.Context context;
-    private final Map<ArmorShowcaseBlockEntity, ArmorStand> stands = new WeakHashMap<>();
+    /** 0.1.11.445: not for longer than the world on the screen: a stand holds on to it. */
+    private static final Map<ArmorShowcaseBlockEntity, ArmorStand> STANDS = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
     /** 0.1.10.30: per projector {outfit hash, game time when it changed} (the build-up). */
     private final Map<ArmorShowcaseBlockEntity, long[]> builds = new WeakHashMap<>();
     /** 0.1.10.31: per projector {shown mode (1 physical), game time of the switch} (the cradle unfolds). */
@@ -104,7 +104,7 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     @Override
     public void render(ArmorShowcaseBlockEntity showcase, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (showcase.getLevel() == null) return;
-        ArmorStand stand = stands.computeIfAbsent(showcase, s -> mannequin(s));
+        ArmorStand stand = STANDS.computeIfAbsent(showcase, s -> mannequin(s));
         boolean any = false;
         long hash = 1;
         float charge = 0;
@@ -122,7 +122,6 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
             if (f >= 0) { charge += f; charged++; }
         }
         int accent = ShowcasePodRules.accent(accentPath);
-        int leds = ShowcasePodRules.leds(charged == 0 ? -1F : charge / charged);
         var state = showcase.getBlockState();
         float time = showcase.getLevel().getGameTime() + partialTick;
         float facing = state.hasProperty(ArmorShowcaseBlock.FACING) ? state.getValue(ArmorShowcaseBlock.FACING).toYRot() : 0;
@@ -186,9 +185,7 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
         int above = LevelRenderer.getLightColor(showcase.getLevel(), showcase.getBlockPos().above(2));
         float open = ArmoryRenderer.hatchAt(showcase.getLevel(), showcase.launchTop(), partialTick);
         ArmoryRenderer.irisAt(pose, buffers, POD_TOP + 0.002F, open, above, tier);
-        glass(pose, buffers, state, LevelRenderer.getLightColor(showcase.getLevel(), showcase.getBlockPos().above()));
-        strips(pose, buffers, state, any, accent, leds);
-        pod(pose, buffers, state, time, flicker, any, physical, showcase.docked(), accent, leds);
+        pod(pose, buffers, state, time, flicker, any, physical, showcase.docked(), accent, charged == 0 ? -1F : charge / charged);
         if (any && !physical && buildY >= 0 && !IrisCompat.isShadowPass()) {
             // the build-up scan line
             VertexConsumer vc = SiFxBuffers.glow(buffers);
@@ -198,36 +195,6 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
         int labelLight = LevelRenderer.getLightColor(showcase.getLevel(), showcase.getBlockPos().above(2));
         String label = showcase.label();
         if (!label.isEmpty()) renderLabel(label, pose, buffers, labelLight);
-    }
-
-    static final ResourceLocation GLASS = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_pod_glass.png");
-
-    /**
-     * 0.1.11.292: the four glass panes between the posts (drawn here, not in the block model: a translucent block layer would
-     * paint the pod over its light strips).
-     */
-    private static void glass(PoseStack pose, MultiBufferSource buffers, BlockState state, int light) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(GLASS));
-        PoseStack.Pose p = pose.last();
-        float y0 = 9F / 16F, y1 = POD_TOP - 1.6F / 16F, a = 0.1F, b = 0.9F, in = 0.8F / 16F, out = 1F - in;
-        pane(vc, p, a, in, b, in, y0, y1, 0, 0, -1, light);
-        pane(vc, p, b, out, a, out, y0, y1, 0, 0, 1, light);
-        pane(vc, p, in, b, in, a, y0, y1, -1, 0, 0, light);
-        pane(vc, p, out, a, out, b, y0, y1, 1, 0, 0, light);
-    }
-
-    /** One pane from (x0, z0) to (x1, z1), both faces. */
-    private static void pane(VertexConsumer vc, PoseStack.Pose p, float x0, float z0, float x1, float z1, float y0, float y1,
-                             float nx, float ny, float nz, int light) {
-        float[][] c = {{x0, y0, z0, 0, 1}, {x1, y0, z1, 1, 1}, {x1, y1, z1, 1, 0}, {x0, y1, z0, 0, 0}};
-        for (int side = 0; side < 2; side++) {
-            for (int k = 0; k < 4; k++) {
-                float[] v = c[side == 0 ? k : 3 - k];
-                float s = side == 0 ? 1 : -1;
-                vc.addVertex(p, v[0], v[1], v[2]).setColor(0xFFFFFFFF).setUv(v[3], v[4])
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx * s, ny * s, nz * s);
-            }
-        }
     }
 
     /** Top of the pod (blocks above its base), where the iris sits. */
@@ -252,104 +219,49 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
     }
 
     /**
-     * 0.1.11.292: the light of the pod in the suit colour (additive): edge strips on the four posts, the base and the top cap,
-     * the turntable ring, a faint glow inside the glass, rising scan rings and the charge lights on the front.
+     * 0.1.11.292: the light of the pod (additive). 0.1.11.445: it is only where the machine has a gap: round the turntable in the
+     * colour of the suit, brighter while the pod is a launch point of an Armory; in the seam of the front plate as long as the suit
+     * is charged; and the light the hologram itself is made of.
      */
     private static void pod(PoseStack pose, MultiBufferSource buffers, BlockState state, float time,
-                            float flicker, boolean any, boolean physical, boolean docked, int accent, int leds) {
+                            float flicker, boolean any, boolean physical, boolean docked, int accent, float charge) {
         if (IrisCompat.isShadowPass()) return;
         VertexConsumer vc = SiFxBuffers.glow(buffers);
         float r = ((accent >> 16) & 255) / 255F, g = ((accent >> 8) & 255) / 255F, b = (accent & 255) / 255F;
-        float strength = any ? 1F : 0.55F;
         float fy = ShowcasePodRules.FIGURE_Y;
         Matrix4f m = pose.last().pose();
-        ring(vc, m, 0.5F, fy + 0.004F, 0.5F, 0.30F, 0.34F, r, g, b, 0.75F * strength);
-        if (docked) ring(vc, m, 0.5F, fy + 0.005F, 0.5F, 0.20F, 0.23F, 0.3F, 1F, 0.6F, 0.45F);
-        // a faint glow column inside the glass
-        int seg = 16;
-        for (int s = 0; s < seg; s++) {
-            double a0 = s * Math.PI * 2 / seg, a1 = (s + 1) * Math.PI * 2 / seg;
-            float x0 = 0.5F + (float) Math.cos(a0) * 0.34F, z0 = 0.5F + (float) Math.sin(a0) * 0.34F;
-            float x1 = 0.5F + (float) Math.cos(a1) * 0.34F, z1 = 0.5F + (float) Math.sin(a1) * 0.34F;
-            put(vc, m, x0, fy, z0, r, g, b, 0.10F * strength);
-            put(vc, m, x1, fy, z1, r, g, b, 0.10F * strength);
-            put(vc, m, x1, fy + 1.0F, z1, r, g, b, 0F);
-            put(vc, m, x0, fy + 1.0F, z0, r, g, b, 0F);
-            put(vc, m, x0, fy + 1.0F, z0, r, g, b, 0F);
-            put(vc, m, x1, fy + 1.0F, z1, r, g, b, 0F);
-            put(vc, m, x1, fy, z1, r, g, b, 0.10F * strength);
-            put(vc, m, x0, fy, z0, r, g, b, 0.10F * strength);
-        }
-        if (any && !physical) {
-            for (int k = 0; k < 2; k++) {
+        ring(vc, m, 0.5F, fy + 0.004F, 0.5F, 0.315F, 0.335F, r, g, b, docked ? 0.9F : any ? 0.55F : 0.25F);
+        if (!physical) {
+            // the hologram: a faint column of light and, with a suit in it, two rings that rise through it
+            int seg = 16;
+            float a = any ? 0.09F : 0.05F, high = 0.9F;
+            for (int s = 0; s < seg; s++) {
+                double a0 = s * Math.PI * 2 / seg, a1 = (s + 1) * Math.PI * 2 / seg;
+                float x0 = 0.5F + (float) Math.cos(a0) * 0.33F, z0 = 0.5F + (float) Math.sin(a0) * 0.33F;
+                float x1 = 0.5F + (float) Math.cos(a1) * 0.33F, z1 = 0.5F + (float) Math.sin(a1) * 0.33F;
+                put(vc, m, x0, fy, z0, r, g, b, a);
+                put(vc, m, x1, fy, z1, r, g, b, a);
+                put(vc, m, x1, fy + high, z1, r, g, b, 0F);
+                put(vc, m, x0, fy + high, z0, r, g, b, 0F);
+            }
+            for (int k = 0; any && k < 2; k++) {
                 float u = (time * 0.012F + k / 2F) % 1F;
-                float y = fy + 0.03F + u * 1.22F;
-                ring(vc, m, 0.5F, y, 0.5F, 0.30F, 0.34F, r, g, b, 0.4F * (float) Math.sin(Math.PI * u) * flicker);
+                ring(vc, m, 0.5F, fy + 0.03F + u * 1.15F, 0.5F, 0.30F, 0.33F, r, g, b, 0.4F * (float) Math.sin(Math.PI * u) * flicker);
             }
         }
-    }
-
-    static final ResourceLocation STRIP = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/armory/armory_pod_strip.png");
-
-    /** 0.1.11.292: the light strips and the charge lights, solid and full bright in the suit colour (model space, front north). */
-    private static void strips(PoseStack pose, MultiBufferSource buffers, BlockState state,
-                               boolean any, int accent, int leds) {
-        float r = ((accent >> 16) & 255) / 255F, g = ((accent >> 8) & 255) / 255F, b = (accent & 255) / 255F;
-        if (!any) { r *= 0.6F; g *= 0.6F; b *= 0.6F; }
-        // model space (front = north) for the strips and the charge lights
+        if (charge < 0F) return;
+        // the seam of the plate, from its left end; the plate is on the front, which the model has in the north
         var facing = state.hasProperty(ArmorShowcaseBlock.FACING) ? state.getValue(ArmorShowcaseBlock.FACING) : Direction.NORTH;
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-(facing.toYRot() + 180F)));
-        pose.translate(-0.5, 0, -0.5);
-        Matrix4f m = pose.last().pose();
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(STRIP));
-        float a = 1F;
-        float e = -0.003F, f = 1.003F, w = 0.0125F;
-        // vertical strips: the middle of both outer faces of each post
-        for (float px : new float[]{0.05F, 0.95F}) {
-            for (float pz : new float[]{0.05F, 0.95F}) {
-                float fz = pz < 0.5F ? e : f, fx = px < 0.5F ? e : f;
-                quadZ(vc, m, px - w, px + w, 0.68F, 1.80F, fz, r, g, b, a);
-                quadX(vc, m, fx, pz - w, pz + w, 0.68F, 1.80F, r, g, b, a);
-            }
-        }
-        // the base line and the line under the top cap, all round
-        for (float[] band : new float[][]{{0.43F, 0.455F}, {1.895F, 1.915F}}) {
-            quadZ(vc, m, 0F, 1F, band[0], band[1], e, r, g, b, a);
-            quadZ(vc, m, 0F, 1F, band[0], band[1], f, r, g, b, a);
-            quadX(vc, m, e, 0F, 1F, band[0], band[1], r, g, b, a);
-            quadX(vc, m, f, 0F, 1F, band[0], band[1], r, g, b, a);
-        }
-        // charge lights, left to right
-        for (int i = 0; i < ShowcasePodRules.LEDS; i++) {
-            float x = 0.14F + i * 0.08F - 0.025F;
-            boolean on = i < leds;
-            quadZ(vc, m, x, x + 0.05F, 0.06F, 0.09F, -0.004F, on ? r : 0.16F, on ? g : 0.18F, on ? b : 0.21F, 1F);
-        }
+        m = pose.last().pose();
+        float x0 = 2.05F / 16F, x1 = x0 - 4.1F / 16F * Math.max(0.03F, Math.min(1F, charge)), y0 = 4.05F / 16F, y1 = 4.95F / 16F, z = -7.33F / 16F;
+        put(vc, m, x0, y0, z, r, g, b, 0.85F);
+        put(vc, m, x1, y0, z, r, g, b, 0.85F);
+        put(vc, m, x1, y1, z, r, g, b, 0.85F);
+        put(vc, m, x0, y1, z, r, g, b, 0.85F);
         pose.popPose();
-    }
-
-    /** A flat quad in the plane z (front or back), both sides. */
-    private static void quadZ(VertexConsumer vc, Matrix4f m, float x0, float x1, float y0, float y1, float z, float r, float g, float b, float a) {
-        solid(vc, m, x0, y0, z, r, g, b);
-        solid(vc, m, x1, y0, z, r, g, b);
-        solid(vc, m, x1, y1, z, r, g, b);
-        solid(vc, m, x0, y1, z, r, g, b);        solid(vc, m, x0, y1, z, r, g, b);
-        solid(vc, m, x1, y1, z, r, g, b);
-        solid(vc, m, x1, y0, z, r, g, b);
-        solid(vc, m, x0, y0, z, r, g, b);
-    }
-
-    /** A flat quad in the plane x (a side), both sides. */
-    private static void quadX(VertexConsumer vc, Matrix4f m, float x, float z0, float z1, float y0, float y1, float r, float g, float b, float a) {
-        solid(vc, m, x, y0, z0, r, g, b);
-        solid(vc, m, x, y0, z1, r, g, b);
-        solid(vc, m, x, y1, z1, r, g, b);
-        solid(vc, m, x, y1, z0, r, g, b);        solid(vc, m, x, y1, z0, r, g, b);
-        solid(vc, m, x, y1, z1, r, g, b);
-        solid(vc, m, x, y0, z1, r, g, b);
-        solid(vc, m, x, y0, z0, r, g, b);
     }
 
     private static void ring(VertexConsumer vc, Matrix4f m, float cx, float y, float cz, float r0, float r1,
@@ -367,11 +279,6 @@ public class ArmorShowcaseRenderer implements BlockEntityRenderer<ArmorShowcaseB
 
     private static void put(VertexConsumer vc, Matrix4f m, float x, float y, float z, float r, float g, float b, float a) {
         vc.addVertex(m, x, y, z).setColor(r, g, b, Math.max(0, Math.min(1, a)));
-    }
-
-    private static void solid(VertexConsumer vc, Matrix4f m, float x, float y, float z, float r, float g, float b) {
-        vc.addVertex(m, x, y, z).setColor(r, g, b, 1F).setUv(0.5F, 0.5F)
-            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
     }
 
     private static ArmorStand mannequin(ArmorShowcaseBlockEntity showcase) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.common.armory.ArmoryHangarBayBlock;
 import com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayBlock;
 import com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -45,8 +46,9 @@ final class BuiltBlocks {
         }
     }
 
-    private static boolean twoPart(BlockState s) {
-        return s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || s.hasProperty(BlockStateProperties.BED_PART);
+    /** Blocks of several parts from one item: the builder places every part itself. */
+    static boolean twoPart(BlockState s) {
+        return s.getBlock() instanceof ArmoryHangarBayBlock || s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || s.hasProperty(BlockStateProperties.BED_PART);
     }
 
     /** A TESU relay stands its column on the two blocks above it: only when they are free (or already its column). */

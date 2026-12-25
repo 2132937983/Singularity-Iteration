@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Escort;
+import com.miophas.singularity_iteration.common.armory.mind.FlightLaw;
+import com.miophas.singularity_iteration.common.armory.mind.Shape;
 import com.miophas.singularity_iteration.common.suit.ManeuverMode;
 import net.minecraft.world.phys.Vec3;
 
@@ -11,57 +14,37 @@ import net.minecraft.world.phys.Vec3;
  * <p>Before, a Wingman steered to its formation place with {@code min(cruise, distance x 0.3)} towards it: at 0.9 blocks
  * per tick at most, and to hold a speed v it had to stay v / 0.3 blocks behind. A player faster than 0.9 (creative flight
  * sprinting 1.09, elytra with rockets about 1.7, maneuver flight up to 4.0) left it behind until the 64-block jump, again
- * and again. Now the Wingman flies the owner's velocity plus the correction to its place ({@link #want}); its speed limit
- * and acceleration grow with the owner's speed ({@link #cap}, {@link #accel}), and the speed above cruise costs EU like the
- * maneuver flight ({@link #speedCost}). At rest (owner still) the law is the old one.
+ * and again. Now the Wingman flies the owner's velocity plus the correction to its place ({@link FlightLaw} since 0.1.11.445);
+ * its speed limit and acceleration grow with the owner's speed ({@link #cap}, {@link #accel}), and the speed above cruise
+ * costs EU like the maneuver flight ({@link #speedCost}).
  */
 public final class WingmanFlight {
     private WingmanFlight() {}
 
+    // 0.1.11.445: the numbers are the common mind's ({@link Escort}): the unit tests and the lab fly by them too.
     /** Fastest escort speed in blocks per tick (1.5 x the maneuver flight's top speed). */
-    public static final double MAX_ESCORT = 6.0;
-    /** Fraction of the distance to its place that a Wingman closes per tick (the old law). */
-    public static final double GAIN = 0.3;
+    public static final double MAX_ESCORT = Escort.MOST_SPEED;
     /** Highest acceleration in blocks per tick per tick. */
-    public static final double MAX_ACCEL = 0.9;
-    /** A move of the owner longer than this in one tick is a teleport (not a velocity). */
-    public static final double TELEPORT = 12.0;
-    /** Smoothing of the owner velocity measured from its positions (the server gets them in uneven steps). */
-    public static final double OWNER_SMOOTH = 0.5;
+    public static final double MAX_ACCEL = Escort.MOST_PUSH;
 
     /** Speed limit of an escorting Wingman whose owner flies at {@code ownerSpeed}: never below {@code base}. */
     public static double cap(double ownerSpeed, double base) {
-        return Math.max(base, Math.min(MAX_ESCORT, ownerSpeed * 1.25 + 0.5));
+        return Escort.cap(ownerSpeed, base);
     }
 
     /** Acceleration limit: {@code base} at rest, more with the owner's speed (to follow its turns). */
     public static double accel(double ownerSpeed, double base) {
-        return Math.min(MAX_ACCEL, base + Math.max(0, ownerSpeed) * 0.15);
+        return Escort.push(ownerSpeed, base);
     }
 
-    /**
-     * Wanted velocity: the owner's velocity plus {@link #GAIN} of the way to the place ({@code to}), the correction and the
-     * sum within {@code cap}.
-     */
-    public static Vec3 want(Vec3 to, Vec3 ownerVelocity, double cap) {
-        Vec3 fix = to.scale(GAIN);
-        double f = fix.length();
-        // 0.1.11.322 (escort audit S3): the closing speed is one it can stop from in the distance left
-        double stop = Math.min(cap, Math.sqrt(2 * BRAKE_DECEL * to.length()));
-        if (f > stop) fix = fix.scale(stop / f);
-        Vec3 want = ownerVelocity.add(fix);
-        double w = want.length();
-        return w > cap ? want.scale(cap / w) : want;
+    /** 0.1.11.445: what a Wingman at {@code speed} can do behind an owner in special maneuver flight ({@code wake}: in their phase wake); else {@link Escort#limits}. */
+    static FlightLaw.Limits slipstream(double ownerSpeed, double speed, double brake, double side, boolean wake) {
+        return wake || ownerSpeed > ManeuverMode.MAX_SPEED || speed > MAX_ESCORT ? Escort.wake(ownerSpeed, speed, brake, side) : Escort.limits(ownerSpeed, speed, brake, side);
     }
-
-    /** 0.1.11.322 (S3): the deceleration the closing speed is planned with (blocks per tick per tick). */
-    public static final double BRAKE_DECEL = 0.3;
-    /** 0.1.11.322 (S3): share of its own speed it may shed in a tick, whatever the owner's speed. */
-    public static final double BRAKE_SHARE = 0.2;
 
     /** 0.1.11.322 (S3): the acceleration limit with the brake: at least a fifth of its own speed (at most {@link #MAX_ACCEL}). */
     public static double brake(double speed, double accel) {
-        return Math.min(MAX_ACCEL, Math.max(accel, BRAKE_SHARE * Math.max(0, speed)));
+        return Escort.brake(speed, accel);
     }
 
     /** The velocity moved towards {@code want} by at most {@code accel}. */
@@ -73,8 +56,7 @@ public final class WingmanFlight {
 
     /** Next smoothed owner velocity from its last value and the owner's move of this tick (a teleport resets it). */
     public static Vec3 ownerVelocity(Vec3 last, Vec3 move) {
-        if (move.lengthSqr() > TELEPORT * TELEPORT) return Vec3.ZERO;
-        return last.add(move.subtract(last).scale(OWNER_SMOOTH));
+        return WingmanGround.vec(Escort.velocity(WingmanGround.v3(last), WingmanGround.v3(move)));
     }
 
     /**
@@ -88,10 +70,9 @@ public final class WingmanFlight {
 
     // ---- the formation (0.1.11.51, escort and open Armory phase F2, decision four A)
 
-    /** Places of the four slots (right, up, forward; blocks) at rest: behind and beside the owner at shoulder height. */
-    static final double[][] SLOW = {{-1.6, 1.2, -1.8}, {1.6, 1.2, -1.8}, {-2.9, 1.7, -0.6}, {2.9, 1.7, -0.6}};
-    /** Places at full speed ({@link #SPREAD_FULL}): a V opened behind the owner, about twice as wide. */
-    static final double[][] FAST = {{-2.2, 1.0, -2.6}, {2.2, 1.0, -2.6}, {-4.4, 1.4, -5.2}, {4.4, 1.4, -5.2}};
+    // The places themselves (right, up, forward; blocks) are the common mind's ({@link Shape#rest}, {@link Shape#wedge}): eight of them
+    // since 0.1.11.445 (a fifth Wingman stood in the first one); at rest behind and beside the owner at shoulder height, at full
+    // speed a V opened behind the owner, about twice as wide.
     /** Owner speeds (blocks per tick) where the V starts to open and where it is fully open. */
     public static final double SPREAD_START = 0.9, SPREAD_FULL = 4.0;
     /** Owner speeds where the formation starts to follow the flight direction instead of the view, and follows it fully. */
@@ -111,11 +92,11 @@ public final class WingmanFlight {
     public static Vec3 place(Vec3 owner, float ownerYaw,
                                  Vec3 ownerVelocity, int slot, double tighten) {
         double speed = ownerVelocity.horizontalDistance();
-        int i = Math.floorMod(slot, SLOW.length);
+        double[] rest = Shape.rest(slot), fast = Shape.wedge(slot);
         double s = spread(speed);
-        double ox = (SLOW[i][0] + (FAST[i][0] - SLOW[i][0]) * s) * tighten;
-        double oy = SLOW[i][1] + (FAST[i][1] - SLOW[i][1]) * s;
-        double oz = (SLOW[i][2] + (FAST[i][2] - SLOW[i][2]) * s) * tighten;
+        double ox = (rest[0] + (fast[0] - rest[0]) * s) * tighten;
+        double oy = rest[1] + (fast[1] - rest[1]) * s;
+        double oz = (rest[2] + (fast[2] - rest[2]) * s) * tighten;
         double yaw = Math.toRadians(ownerYaw);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);   // forward of the view
         double w = Math.max(0, Math.min(1, (speed - HEADING_START) / (HEADING_FULL - HEADING_START)));
@@ -131,28 +112,28 @@ public final class WingmanFlight {
     // ---- Special Maneuver V2: 3D Slipstream Escort Formation, Phase-Wake Discount & Air-Brake Combat Scatter
 
     /** Maximum escort speed (blocks/tick) when riding the owner's Phase Breach / Metric Slipstream wake. */
-    public static final double MAX_SLIPSTREAM_ESCORT = 11.5;
+    public static final double MAX_SLIPSTREAM_ESCORT = Escort.WAKE_SPEED;
     /** Maximum acceleration / braking (blocks/tick^2) during high-phase slipstream escort. */
-    public static final double MAX_SLIPSTREAM_ACCEL = 1.45;
+    public static final double MAX_SLIPSTREAM_ACCEL = Escort.WAKE_PUSH;
     /** Fraction of above-cruise EU speed cost removed when flying inside the owner's phase wake (50 % discount). */
     public static final double WAKE_COST_DISCOUNT = 0.50;
 
     /** Speed limit of an escorting Wingman, scaling up to {@link #MAX_SLIPSTREAM_ESCORT} in Special Maneuver V2 flight. */
     public static double slipstreamCap(double ownerSpeed, double base, boolean inPhaseWake) {
         if (!inPhaseWake && ownerSpeed <= ManeuverMode.MAX_SPEED) return cap(ownerSpeed, base);
-        return Math.max(base, Math.min(MAX_SLIPSTREAM_ESCORT, ownerSpeed * 1.25 + 0.5));
+        return Escort.wakeCap(ownerSpeed, base);
     }
 
     /** Acceleration limit of an escorting Wingman in Special Maneuver V2 flight. */
     public static double slipstreamAccel(double ownerSpeed, double base, boolean inPhaseWake) {
         if (!inPhaseWake && ownerSpeed <= ManeuverMode.MAX_SPEED) return accel(ownerSpeed, base);
-        return Math.min(MAX_SLIPSTREAM_ACCEL, base + Math.max(0.0, ownerSpeed) * 0.16);
+        return Escort.wakePush(ownerSpeed, base);
     }
 
     /** Deceleration/acceleration ceiling when braking from high-phase slipstream speeds. */
     public static double slipstreamBrake(double speed, double accel, boolean inPhaseWake) {
         if (!inPhaseWake && speed <= MAX_ESCORT) return brake(speed, accel);
-        return Math.min(MAX_SLIPSTREAM_ACCEL, Math.max(accel, 0.28 * Math.max(0.0, speed)));
+        return Escort.wakeBrake(speed, accel);
     }
 
     /**
@@ -173,16 +154,21 @@ public final class WingmanFlight {
      */
     public static Vec3 place3D(Vec3 owner, float ownerYaw, Vec3 ownerVelocity, float ownerBankDeg,
                                int slot, double tighten, float brakeScatter) {
+        return place3D(owner, ownerYaw, ownerVelocity, ownerBankDeg, slot, tighten, brakeScatter, 0);
+    }
+
+    /** 0.1.11.445: {@code lee} (0 to 1): how far the wedge has closed up into pairs in line behind the owner's breach ({@link Shape#wake}). */
+    static Vec3 place3D(Vec3 owner, float ownerYaw, Vec3 ownerVelocity, float ownerBankDeg, int slot, double tighten, float brakeScatter, double lee) {
         double spd3d = ownerVelocity.length();
         float scatter = Float.isFinite(brakeScatter) ? Math.max(0F, Math.min(1F, brakeScatter)) : 0F;
         if (spd3d < HEADING_START && Math.abs(ownerBankDeg) < 0.5F && scatter <= 0.001F) {
             return place(owner, ownerYaw, ownerVelocity, slot, tighten);
         }
-        int i = Math.floorMod(slot, SLOW.length);
+        double[] rest = Shape.rest(slot), fast = Shape.wedge(slot);
         double s = spread(spd3d);
-        double ox = (SLOW[i][0] + (FAST[i][0] - SLOW[i][0]) * s) * tighten;
-        double oy = SLOW[i][1] + (FAST[i][1] - SLOW[i][1]) * s;
-        double oz = (SLOW[i][2] + (FAST[i][2] - SLOW[i][2]) * s) * tighten;
+        double ox = (rest[0] + (fast[0] - rest[0]) * s) * tighten;
+        double oy = rest[1] + (fast[1] - rest[1]) * s;
+        double oz = (rest[2] + (fast[2] - rest[2]) * s) * tighten;
 
         // Sleek supersonic delta-arrow sweep above 4.0 b/t (Metric Slipstream)
         double slip = Math.max(0.0, Math.min(1.0, (spd3d - SPREAD_FULL) / 4.8));
@@ -190,6 +176,12 @@ public final class WingmanFlight {
             ox *= 1.0 - 0.14 * slip;
             oy *= 1.0 - 0.18 * slip;
             oz *= 1.0 + 0.16 * slip;
+        }
+        if (lee > 0) {
+            double[] line = Shape.wake(slot);
+            ox += (line[0] * tighten - ox) * lee;
+            oy += (line[1] - oy) * lee;
+            oz += (line[2] - oz) * lee;
         }
         // Air-Brake Combat Scatter: fan outward and surge onto forward flanking arcs when owner hard-brakes
         if (scatter > 0F) {

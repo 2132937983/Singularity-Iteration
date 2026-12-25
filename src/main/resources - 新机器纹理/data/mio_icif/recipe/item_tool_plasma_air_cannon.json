@@ -1,0 +1,32 @@
+{
+  "type": "mio_icif:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "CCB",
+    "LPA",
+    "LLB"
+  ],
+  "key": {
+    "C": {
+      "item": "mio_icif:resource/item_coil"
+    },
+    "B": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:normal/item_lithium_battery"
+    },
+    "L": {
+      "tag": "c:ingots/alloy"
+    },
+    "P": {
+      "type": "mio_icif:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "A": {
+      "tag": "c:circuits/advanced"
+    }
+  },
+  "result": {
+    "id": "mio_icif:item_tool_plasma_air_cannon",
+    "count": 1
+  }
+}

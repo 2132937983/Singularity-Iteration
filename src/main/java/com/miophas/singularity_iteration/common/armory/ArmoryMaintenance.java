@@ -59,6 +59,10 @@ public final class ArmoryMaintenance {
     public int completedSessions() { return completedSessions; }
     private int completedSessions;
     private boolean dirty = true;
+    /** 0.1.11.445: ticks until each suit is whole and full (0: it is; {@link #ETA_UNKNOWN}: not with what comes in). */
+    private final int[] suitEta = new int[mio_icif_armory.SETS];
+
+    public int[] suitEta() { return suitEta; }
 
     void markDirty() { dirty = true; }
 
@@ -93,7 +97,9 @@ public final class ArmoryMaintenance {
         int[] boosts = boosts();
         long budget = Math.min(armory.maintenanceBudget() * maxBoost(boosts) * SERVICE_TICKS, Math.max(0, curEnergy - SUMMON_RESERVE));
         repairStep = armory.repairPerTick() * SERVICE_TICKS;
-        for (int set = 0; set < mio_icif_armory.SETS; set++) {
+        for (int i = -1; i < mio_icif_armory.SETS; i++) {
+            int set = i < 0 ? armory.serviceFirst() : i;      // 0.1.11.445: the suit its owner wants first, then the others
+            if (set < 0 || i >= 0 && set == armory.serviceFirst()) continue;
             for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
                 ItemStack stack = armory.piece(set, piece);
                 if (stack.isEmpty()) continue;
@@ -204,6 +210,7 @@ public final class ArmoryMaintenance {
         int[] boosts = boosts();
         long budget = armory.maintenanceBudget() * maxBoost(boosts);
         for (int set = 0; set < mio_icif_armory.SETS; set++) {
+            long suitSlowest = 0, suitEu = eu;
             for (ArmoryPiece piece : ArmoryPiece.COLUMNS) {
                 ItemStack stack = armory.piece(set, piece);
                 if (stack.isEmpty()) continue;
@@ -230,7 +237,9 @@ public final class ArmoryMaintenance {
                 }
                 if (work) pending++;
                 slowest = Math.max(slowest, ticks);
+                suitSlowest = Math.max(suitSlowest, ticks);
             }
+            suitEta[set] = (int) Math.min(Integer.MAX_VALUE, Math.max(suitSlowest, ceil(eu - suitEu, budget)));
         }
         pendingPieces = pending;
         euNeeded = eu;
@@ -252,6 +261,7 @@ public final class ArmoryMaintenance {
             else eta = Math.max(eta, (long) Math.ceil((mana - armory.mana()) / manaIncome));
         }
         etaTicks = eta == ETA_UNKNOWN ? ETA_UNKNOWN : (int) Math.min(Integer.MAX_VALUE, eta);
+        if (eta == ETA_UNKNOWN) for (int set = 0; set < suitEta.length; set++) if (suitEta[set] > 0) suitEta[set] = ETA_UNKNOWN;
     }
 
     private static long ceil(long a, long b) {

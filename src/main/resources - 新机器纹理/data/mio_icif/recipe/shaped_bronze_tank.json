@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PUP",
+    "U U",
+    "PUP"
+  ],
+  "key": {
+    "P": {"tag": "c:plates/bronze"},
+    "U": {
+      "type": "mio_icif:fluid_cell",
+      "fluid": "minecraft:empty"
+    }
+  },
+  "result": {
+    "id": "mio_icif:build/block_bronze_tank",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mio_icif:block/armory/armory_white_panel"
+  },
+  "elements": []
+}

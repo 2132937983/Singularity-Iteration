@@ -70,7 +70,9 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
         }
         int flight = piece.duration();
         if (age < 0) {
-            if (age >= -ArmoryFlight.HATCH_TICKS) {
+            if (piece.way() != null) {      // 0.1.11.445: off the suit in its bay: a lock opens, nothing vents
+                if (age >= -ArmoryFlight.HATCH_TICKS) once(piece, UNLOCK, () -> play(piece, mio_icif_sounds.ARMORY_UNLOCK.get(), 0.7F, 0.95F + RANDOM.nextFloat() * 0.1F));
+            } else if (age >= -ArmoryFlight.HATCH_TICKS) {
                 // pressurising in the hatch (electromagnetic sparks instead of bulky white clouds)
                 Vec3 at = piece.flightPosition(0);
                 if (RANDOM.nextInt(3) == 0) spawn(piece, ParticleTypes.ELECTRIC_SPARK, at.add(jitter(0.2)), jitter(0.08));
@@ -227,6 +229,11 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
                 burst(piece, ArmoryRegistry.THRUST.get(), 8, 0.12);
             }
         });
+        float left = piece.duration() - age;
+        if (piece.way() != null && left < ArmoryFlight.SEAT_TICKS + 3) {      // 0.1.11.445: the bay draws it in, then the lock shuts
+            if (left < 1.5F) once(piece, LATCH, () -> play(piece, mio_icif_sounds.ARMORY_LATCH.get(), 0.7F, 1.05F));
+            return;
+        }
         if (!blade) exhaust(piece, 1.4);
     }
 

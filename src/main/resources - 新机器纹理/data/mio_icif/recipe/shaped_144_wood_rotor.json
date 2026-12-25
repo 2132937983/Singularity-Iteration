@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [" A ","ABA"," A "],
+  "key": {
+    "A":{"tag":"c:rotor_blades/wood"},
+    "B":{"tag": "c:ingots/iron"}
+  },
+  "result":{"id":"mio_icif:rotors/item_wood_rotor","count":1}
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "mio_icif:normal/item_empty_mug"
+    },
+    {"tag": "c:dusts/coffee"},
+    {
+      "item": "minecraft:water_bucket"
+    }
+  ],
+  "result": {
+    "id": "mio_icif:normal/item_coffee_0",
+    "count": 1
+  }
+}

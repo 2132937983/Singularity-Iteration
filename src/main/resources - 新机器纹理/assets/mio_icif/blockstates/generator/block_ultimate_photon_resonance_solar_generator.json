@@ -1,0 +1,118 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "lit": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_ultimate_photon_resonance_solar_generator"
+      }
+    },
+    {
+      "when": {
+        "lit": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_ultimate_photon_resonance_solar_generator",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "lit": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_ultimate_photon_resonance_solar_generator",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "lit": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_ultimate_photon_resonance_solar_generator",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "lit": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_ultimate_photon_resonance_solar_generator_on"
+      }
+    },
+    {
+      "when": {
+        "lit": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_ultimate_photon_resonance_solar_generator_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "lit": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_ultimate_photon_resonance_solar_generator_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "lit": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_ultimate_photon_resonance_solar_generator_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_rail",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_rail",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_rail",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_rail",
+        "y": 270
+      }
+    }
+  ]
+}

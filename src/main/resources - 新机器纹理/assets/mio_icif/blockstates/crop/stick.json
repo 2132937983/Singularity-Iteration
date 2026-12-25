@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "crossing=false": {
+      "model": "mio_icif:block/crop/stick"
+    },
+    "crossing=true": {
+      "model": "mio_icif:block/crop/stick_cross"
+    }
+  }
+}

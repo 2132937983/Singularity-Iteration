@@ -1,0 +1,26 @@
+{
+  "type": "mio_icif:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "ICI",
+    "IBI",
+    "G G"
+  ],
+  "key": {
+    "I": {"tag": "c:casings/iron"},
+    "C": {
+      "tag": "c:circuits/advanced"
+    },
+    "B": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:wiring/block_bat_box"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "result": {
+    "id": "mio_icif:armor/item_armor_jetpack_electric",
+    "count": 1
+  }
+}

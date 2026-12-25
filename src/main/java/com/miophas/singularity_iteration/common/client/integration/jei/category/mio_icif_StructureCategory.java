@@ -77,7 +77,7 @@ public class mio_icif_StructureCategory implements IRecipeCategory<StructureBlue
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, StructureBlueprint blueprint, IFocusGroup focuses) {
         List<List<ItemStack>> materials = materials(blueprint);
-        List<StructureBlueprint.Key> keys = new ArrayList<>(blueprint.counts().keySet());
+        List<StructureBlueprint.Key> keys = new ArrayList<>(RecipeViews.structureKeys(blueprint).keySet());
         for (int i = 0; i < materials.size(); i++) {
             if (materials.get(i).isEmpty()) continue;
             int inRow = Math.min(PER_ROW, materials.size() - i / PER_ROW * PER_ROW);

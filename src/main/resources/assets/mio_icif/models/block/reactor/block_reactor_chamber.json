@@ -4,20 +4,22 @@
 	"parent": "block/cube",
 	"texture_size": [48, 16],
 	"textures": {
-		"particle_ub": "mio_icif:block/reactor/block_reactor_chamber",
-		"particle": "mio_icif:block/producer/block_machine"
+		"particle": "mio_icif:block/producer/block_machine",
+		"side": "mio_icif:block/reactor/block_reactor_chamber_side",
+		"up": "mio_icif:block/reactor/block_reactor_chamber_up",
+		"down": "mio_icif:block/reactor/block_reactor_chamber_down"
 	},
 	"elements": [
 		{
 			"from": [0, 0, 0],
 			"to": [16, 16, 16],
 			"faces": {
-				"north": {"uv": [5.33333, 0, 10.66667, 16], "texture": "#particle_ub", "cullface": "north"},
-				"east": {"uv": [5.33333, 0, 10.66667, 16], "texture": "#particle_ub", "cullface": "east"},
-				"south": {"uv": [5.33333, 0, 10.66667, 16], "texture": "#particle_ub", "cullface": "south"},
-				"west": {"uv": [5.33333, 0, 10.66667, 16], "texture": "#particle_ub", "cullface": "west"},
-				"up": {"uv": [10.66667, 0, 16, 16], "texture": "#particle_ub", "cullface": "up"},
-				"down": {"uv": [0, 0, 5.33333, 16], "texture": "#particle_ub", "cullface": "down"}
+				"north": { "uv": [0, 0, 16, 16], "texture": "#side", "cullface": "north" },
+				"east": { "uv": [0, 0, 16, 16], "texture": "#side", "cullface": "east" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#side", "cullface": "south" },
+				"west": { "uv": [0, 0, 16, 16], "texture": "#side", "cullface": "west" },
+				"up": { "uv": [0, 0, 16, 16], "texture": "#up", "cullface": "up" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#down", "cullface": "down" }
 			}
 		}
 	]

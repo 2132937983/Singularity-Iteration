@@ -1,0 +1,132 @@
+{
+  "values": [
+    {
+      "id": "#c:dusts/bronze",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/cf",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/charcoal",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/clay",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/coal",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/coffee",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/copper",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/diamond",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/energium",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/flint",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/gold",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/glowstone",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/grin",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/iron",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/lapis",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/lead",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/lithium",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/netherrack",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/nitre",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/obsidian",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/silicon_dioxide",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/silver",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/stone",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/sulfur",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/tin",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/thorium",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/niobium_titanium",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/cinder",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/emerald",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/ender_pearl",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/niobium",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/titanium",
+      "required": false
+    }
+  ]
+}

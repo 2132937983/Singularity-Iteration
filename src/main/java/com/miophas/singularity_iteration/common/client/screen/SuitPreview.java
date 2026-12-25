@@ -120,8 +120,12 @@ public final class SuitPreview {
      * hologram look). The entity is shown facing front, without head turn and pitch (restored afterwards).
      */
     public static void figure(GuiGraphics g, int[] box, LivingEntity entity, View view, @Nullable UnaryOperator<MultiBufferSource> wrap) {
+        figure(g, box, entity, view.yaw, box[1] + box[3] - 16, (box[3] - 40) / 2.1F * view.zoom, wrap);
+    }
+
+    /** 0.1.11.445: as above, the feet at {@code feet} (screen), a block {@code scale} pixels high; what is outside the box is cut off. */
+    public static void figure(GuiGraphics g, int[] box, LivingEntity entity, float yaw, float feet, float scale, @Nullable UnaryOperator<MultiBufferSource> wrap) {
         int x = box[0], y = box[1], w = box[2], h = box[3];
-        float scale = (h - 40) / 2.1F * view.zoom;
         float bodyRot = entity.yBodyRot, bodyRotO = entity.yBodyRotO, yRot = entity.getYRot(), yRotO = entity.yRotO;
         float xRot = entity.getXRot(), xRotO = entity.xRotO, head = entity.yHeadRot, headO = entity.yHeadRotO;
         entity.yBodyRot = entity.yBodyRotO = 180F;
@@ -132,9 +136,9 @@ public final class SuitPreview {
         entity.yHeadRot = entity.yHeadRotO = 180F;
         g.enableScissor(x, y, x + w, y + h);
         g.pose().pushPose();
-        g.pose().translate(x + w / 2F, y + h - 16, 150);
+        g.pose().translate(x + w / 2F, feet, 150);
         g.pose().scale(scale, scale, -scale);
-        g.pose().mulPose(new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-10)).rotateY((float) Math.toRadians(view.yaw)));
+        g.pose().mulPose(new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-10)).rotateY((float) Math.toRadians(yaw)));
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         dispatcher.setRenderShadow(false);

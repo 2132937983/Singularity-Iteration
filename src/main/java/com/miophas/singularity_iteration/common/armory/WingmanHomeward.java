@@ -28,13 +28,19 @@ public final class WingmanHomeward {
     WingmanHomeward(WingmanEntity self) { this.self = self; }
 
     boolean secured, protectedReturn;
+    /** 0.1.11.445: why it flies home, for its card. */
+    WingmanReason why = WingmanReason.NONE;
 
     // ---- return home
     /** Starts the flight home. A message, if any, goes to the owner. */
-    void startReturn(@Nullable Component message) {
+    void startReturn(@Nullable Component message) { startReturn(WingmanReason.ORDERED, message); }
+
+    void startReturn(WingmanReason why, @Nullable Component message) {
         if (self.state() == WingmanEntity.RETURNING || self.state() == WingmanEntity.DOWNED || secured) return;
+        this.why = why;
         dropCargo();
         self.duty.clearOrder();
+        self.special.endRescue();
         self.setState(WingmanEntity.RETURNING);
         if (message != null && self.level() instanceof ServerLevel world && self.owner != null) {
             ServerPlayer player = world.getServer().getPlayerList().getPlayer(self.owner);
@@ -47,6 +53,12 @@ public final class WingmanHomeward {
         // 0.1.11.293: back to the pod or the hangar pad of this suit, else the Armory
         Vec3 dock = home == null ? null : home.wingmanTopFor(self.set);
         boolean near = home != null && home.getLevel() == world && dock.distanceToSqr(self.position()) < 160 * 160;
+        ArmoryHangarBlockEntity hall = near ? home.hallFor(self.set) : null;
+        HangarPassage.Exit way = hall == null || self.stateTicks > 400 ? null : hall.exit();
+        if (way != null) {      // 0.1.11.445: through the ring, or the front, and backwards into its bay
+            if (!self.passage.enter(hall, self.set)) self.helm.steer(hall.gate(way), WingmanHelm.CRUISE, null);
+            return;
+        }
         if (near) {
             Vec3 top = dock;
             self.helm.steer(top, WingmanHelm.CRUISE, null);
@@ -105,8 +117,6 @@ public final class WingmanHomeward {
             Singularity_Iteration.LOGGER.error("Wingman {}: the Armory at {} cannot be reached", self.getUUID(), self.armory, e);
         }
         ServerPlayer player = self.owner == null ? null : world.getServer().getPlayerList().getPlayer(self.owner);
-        // 0.1.11.307 (audit S3): never into the inventory of a dead owner (it is dropped on respawn without keepInventory)
-        if (player != null && (!player.isAlive() || player.isRemoved())) player = null;
         long repairUntil = shotDown ? world.getGameTime() + WingmanConfig.repairTicks() : 0;
         // 0.1.11.309 (audit U4): the owner's squad view keeps a card of the shot-down Wingman with its repair time
         if (shotDown && self.owner != null && repairUntil > world.getGameTime()) WingmanCommands.noteDown(self.owner, self.getUUID(), self.set, self.armory, repairUntil);
@@ -120,11 +130,9 @@ public final class WingmanHomeward {
             if (repairUntil > 0) WingmanRepair.stamp(stack, repairUntil);   // 0.1.11.307 (audit S5): the repair goes with the gear
             ItemStack rest = home != null ? home.store(self.set, p, stack) : stack;
             if (rest.isEmpty()) { toArmory++; continue; }
-            if (player != null && player.getInventory().add(rest) && rest.isEmpty()) { toPlayer++; continue; }
-            if (!rest.isEmpty()) {
-                self.spawnAtLocation(rest);
-                toGround++;
-            }
+            if (ArmoryDispatch.pack(rest, player)) { toPlayer++; continue; }
+            self.spawnAtLocation(rest);
+            toGround++;
         }
         if (shotDown) tellShotDown(world, home, toPlayer, toGround);
         if (home != null && self.upkeep.reserve > 0) {
@@ -207,8 +215,10 @@ public final class WingmanHomeward {
         self.setHealth(1.0F);
         protectedReturn = true;
         shotDown = true;
+        if (self.passage.running()) self.passage.end();
         dropCargo();
         self.duty.clearOrder();
+        self.special.endRescue();
         self.target = null;
         self.targeting.assist = null;
         self.duty.deathGuard = false;

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "mio_icif:item/item_tool_nano_bow_pull1"
+  }
+}

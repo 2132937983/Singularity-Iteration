@@ -1,0 +1,46 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "mio_icif:wiring/block_bat_box",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_cesu",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_mfe",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_mfsu",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_lesu",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_eesu",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_gesu_core",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_gesu_input_iv",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_gesu_output_iv",
+      "required": false
+    },
+    {
+      "id": "mio_icif:wiring/block_gesu_output_luv",
+      "required": false
+    },
+    "mio_icif:wiring/block_tesu_controller"
+  ]
+}

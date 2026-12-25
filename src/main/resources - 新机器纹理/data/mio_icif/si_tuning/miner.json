@@ -1,0 +1,12 @@
+{
+  "iron_drill_energy_min": 265,
+  "iron_drill_energy_max": 280,
+  "diamond_drill_energy_min": 315,
+  "diamond_drill_energy_max": 330,
+  "iridium_drill_energy_min": 415,
+  "iridium_drill_energy_max": 430,
+  "od_scanner_energy_min": 45,
+  "od_scanner_energy_max": 75,
+  "ov_scanner_energy_min": 165,
+  "ov_scanner_energy_max": 190
+}

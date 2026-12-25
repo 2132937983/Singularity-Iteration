@@ -1,0 +1,26 @@
+{
+    "parent": "block/cube",
+    "textures": {
+        "particle": "mio_icif:block/producer/block_machine",
+        "down": "mio_icif:block/generator/block_unlimit_generator_all",
+        "up": "mio_icif:block/generator/block_unlimit_generator_all",
+        "south": "mio_icif:block/generator/block_unlimit_generator_all",
+        "north": "mio_icif:block/generator/block_unlimit_generator_all",
+        "west": "mio_icif:block/generator/block_unlimit_generator_all",
+        "east": "mio_icif:block/generator/block_unlimit_generator_all"
+    },
+    "elements": [
+        {
+            "from": [0, 0, 0],
+            "to": [16, 16, 16],
+            "faces": {
+                "down": { "uv": [0, 0, 16, 16], "texture": "#down", "cullface": "down" },
+                "up": { "uv": [0, 0, 16, 16], "texture": "#up", "cullface": "up" },
+                "south": { "uv": [0, 0, 16, 16], "texture": "#south", "cullface": "south" },
+                "north": { "uv": [0, 0, 16, 16], "texture": "#north", "cullface": "north" },
+                "west": { "uv": [0, 0, 16, 16], "texture": "#west", "cullface": "west" },
+                "east": { "uv": [0, 0, 16, 16], "texture": "#east", "cullface": "east" }
+            }
+        }
+    ]
+}

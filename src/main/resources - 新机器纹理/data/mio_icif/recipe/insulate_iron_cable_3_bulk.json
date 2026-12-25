@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "mio_icif:wiring/cable/block_iron_cable"
+    },
+    {
+      "tag": "c:rubber"
+    },
+    {
+      "tag": "c:rubber"
+    },
+    {
+      "tag": "c:rubber"
+    }
+  ],
+  "result": {
+    "id": "mio_icif:wiring/cable/block_iron_cable_3",
+    "count": 1
+  }
+}

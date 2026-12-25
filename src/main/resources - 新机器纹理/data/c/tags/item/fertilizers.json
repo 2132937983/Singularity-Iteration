@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:bone_meal",
+    {
+      "id": "mio_icif:resource/item_fertilizer",
+      "required": false
+    },
+    {
+      "id": "mio_icif:resource/item_fertilizer_matron",
+      "required": false
+    }
+  ]
+}

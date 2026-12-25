@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * The squad (0.1.11.444): one ring for each Wingman with its number inside. The ring is its health, the short arcs over it the shots it
- * can still stop, the ones under it its rank; beside it what it does. A ring that breaks up is a Wingman that is lost.
+ * can still stop, the ones under it its rank; beside it what it does, and why. A ring that breaks up is a Wingman that is lost.
  */
 public final class Roster {
     private Roster() {}
@@ -24,6 +24,9 @@ public final class Roster {
         /** What it does; how far it is; how long it lasts. */
         public String order = "", distance = "", left = "";
         public int leftRgb = HudInk.DIM;
+        /** Why it does that, or does not strike (0.1.11.445). */
+        public String why = "";
+        public int whyRgb = HudInk.DIM;
         public boolean selected, down, help;
         /** It cannot take orders: in repair, or far away. */
         public boolean away;
@@ -39,6 +42,48 @@ public final class Roster {
     public static final float WIDTH = 116;
     private static final float FULL = 20, COMPACT = 14, SIZE = 5.3F;
     private static final int GOLD = 0xFFD15A;
+
+    /**
+     * How the squad carries itself (0.1.11.445), over its rings: fronts that run ahead when it presses, two that meet in an even fight,
+     * a shell round a point when it covers its owner, a shell that gives way on one side when it brings them out, a point in a quiet ring.
+     * Returns the y below it.
+     */
+    public static float posture(HudInk ink, float x, float y, int posture, String text, boolean calm) {
+        float mx = x + 9, my = y + 4, run = calm ? 0.5F : ink.time * 0.9F % 1;
+        int rgb = posture == 3 ? HudInk.RED : posture == 2 ? HudInk.AMBER : posture == 4 ? HudInk.DIM : HudInk.BLUE;
+        switch (posture) {
+            case 0 -> {
+                for (int k = 0; k < 3; k++) {
+                    float at = (k + run) / 3, l = mx - 5 + at * 8;
+                    front(ink, l, my, 1, rgb, 0.95F * (float) Math.sin(at * PI));
+                }
+            }
+            case 1 -> {
+                front(ink, mx - 3, my, 1, rgb, 0.9F);
+                front(ink, mx + 3, my, -1, HudInk.REST, 0.9F);
+            }
+            case 2 -> {
+                ink.dot(mx, my, 0.9F, HudInk.REST, 0.95F);
+                ink.arc(mx, my, 3.6F, -1.1F, 1.1F, 1.1F, rgb, 0.95F);
+                ink.arc(mx, my, 3.6F, PI - 1.1F, PI + 1.1F, 1.1F, rgb, 0.95F);
+            }
+            case 3 -> {
+                ink.dot(mx - run * 2.5F, my, 0.9F, HudInk.REST, 0.95F);
+                ink.arc(mx, my, 3.6F, 0.35F, PI - 0.35F, 1.2F, rgb, 0.95F);
+            }
+            default -> {
+                ink.dot(mx, my, 0.7F, rgb, 0.8F);
+                ink.circle(mx, my, 3.2F, 0.7F, rgb, 0.45F);
+            }
+        }
+        ink.text(fit(ink, text, SIZE, WIDTH - 28), x + 21, my - ink.height(SIZE) / 2, SIZE, 0, rgb == HudInk.BLUE ? HudInk.REST : rgb, 0.9F);
+        return y + 11;
+    }
+
+    private static void front(HudInk ink, float x, float y, int way, int rgb, float alpha) {
+        ink.line(x - way * 1.3F, y - 2.6F, x + way * 1.3F, y, 1, rgb, alpha);
+        ink.line(x + way * 1.3F, y, x - way * 1.3F, y + 2.6F, 1, rgb, alpha);
+    }
 
     /** @param bottom nothing is drawn below; @return the y below the last row */
     public static float draw(HudInk ink, float x, float y, float bottom, List<Card> cards, Finisher finisher, Boss boss, boolean calm) {
@@ -111,9 +156,15 @@ public final class Roster {
         ink.text(fit(ink, c.order, SIZE, WIDTH - 28 - wide), l, at, SIZE, 0, c.orderRgb, 0.95F);
         if (wide > 0) ink.digits(c.distance, x + WIDTH - 5, at + tall / 2 - 2.7F, 5.4F, 1, HudInk.REST, 0.95F);
         if (!compact) {
-            float low = at + tall + 0.5F;
-            if (c.kills > 0) ink.text("\u00d7" + c.kills, l, low, 4.8F, 0, HudInk.DIM, 0.85F);
+            float low = at + tall + 0.5F, from = l;
+            if (c.kills > 0) {
+                String kills = "\u00d7" + c.kills;
+                ink.text(kills, l, low, 4.8F, 0, HudInk.DIM, 0.85F);
+                from += ink.width(kills, 4.8F) + 4;
+            }
+            float left = c.left.isEmpty() ? 0 : ink.width(c.left, 4.8F) + 4, room = x + WIDTH - 5 - left - from;
             if (!c.left.isEmpty()) ink.text(c.left, x + WIDTH - 5, low, 4.8F, 1, c.leftRgb, 0.9F);
+            if (!c.why.isEmpty() && room > 12) ink.text(fit(ink, c.why, 4.8F, room), from, low, 4.8F, 0, c.whyRgb, 0.88F);
         }
         ink.pop();
     }

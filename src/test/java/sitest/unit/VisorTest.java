@@ -142,11 +142,16 @@ class VisorTest {
                 a.rank = 3;
                 a.order = "a very long order that has to give way to the distance beside it";
                 a.distance = "120";
+                a.why = "a reason that is longer than the card is wide, so that it has to be cut";
                 b.down = b.away = true;
                 b.health = 0;
                 float low = Roster.draw(ink, 5, 60, 200, List.of(a, b, a, b, a, b, a, b, a, b), new Roster.Finisher("all", "70%", 0.7F, true), new Roster.Boss("boss", 0), false);
                 assertTrue(low <= 200 + 20, "the roster ends above its limit: " + low);
             });
+            for (int carry = 0; carry < 5; carry++) {
+                int now = carry;
+                draw(w, time, "squad posture " + carry, ink -> assertTrue(Roster.posture(ink, 5, 60, now, "a posture with a name that is much too long for its place", now % 2 == 0) <= 60 + 12));
+            }
             draw(w, time, "rims", ink -> { for (int kind = 0; kind < 4; kind++) ink.rim(kind, HudInk.CELL, 1, 1, 0.3F, 1, time, 1, HudInk.RED, 1); });
         }
     }

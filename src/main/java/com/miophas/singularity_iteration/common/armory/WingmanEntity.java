@@ -111,6 +111,8 @@ public class WingmanEntity extends Mob {
     private static final EntityDataAccessor<Integer> DATA_VITALS = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
     /** 0.1.11.309 (audit U7): the owner, for the clients (only its owner sees the lasting lock marker). */
     private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    /** 0.1.11.445: on its way between its bay in the full-size hall and the sky: bay + 1, and 8 on the way home (0: not on it). */
+    static final EntityDataAccessor<Integer> DATA_PASSAGE = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
     public static final int SLASH_COMBO = 0, SLASH_DASH = 1, SLASH_ARTS = 2;
 
     // server state (saved)
@@ -242,6 +244,7 @@ public class WingmanEntity extends Mob {
         builder.define(DATA_AIM, (byte) 0);
         builder.define(DATA_VITALS, 0);
         builder.define(DATA_OWNER, Optional.empty());
+        builder.define(DATA_PASSAGE, 0);
     }
 
     // ------------------------------------------------------------------ accessors
@@ -286,6 +289,13 @@ public class WingmanEntity extends Mob {
     /** 0.1.11.223: the perception, for the cave GameTests. */
     public WingmanPerception perception() { return perception; }
 
+    /** 0.1.11.445: its share of the squad's work ({@link WingmanSquad}). Not saved. */
+    final WingmanWork work = new WingmanWork(this);
+    /** 0.1.11.445: its way out of its bay and back into it. Not saved. */
+    final WingmanPassage passage = new WingmanPassage(this);
+    /** 0.1.11.445: what it does when its thinking fails. */
+    private final WingmanFault fault = new WingmanFault();
+
     /** 0.1.11.224 (G5): the stall monitor of every steer. Not saved. */
     final WingmanStuck stuck = new WingmanStuck();
 
@@ -297,6 +307,11 @@ public class WingmanEntity extends Mob {
     public int boostCount() { return entityData.get(DATA_BOOSTS); }
     /** 0.1.10.11: true while the Wingman stands on the ground (idle landing). */
     public boolean landed() { return entityData.get(DATA_LANDED); }
+    /** 0.1.11.445: the bay (0..5) of the full-size hall it comes out of or goes into, or -1 (client and server). */
+    public int passageBay() { return (entityData.get(DATA_PASSAGE) & 7) - 1; }
+    public boolean passageHome() { return (entityData.get(DATA_PASSAGE) & 8) != 0; }
+    /** It goes through the ring, not through the open front. */
+    public boolean passageUp() { return (entityData.get(DATA_PASSAGE) & 16) == 0; }
     public int set() { return set; }
 
     /** 0.1.11.58: the tick of this Wingman's last callout ({@link WingmanCallouts}). */
@@ -419,7 +434,7 @@ public class WingmanEntity extends Mob {
         spectatorTicks = spectating && state() == ACTIVE ? spectatorTicks + 1 : 0;
         boolean waiting = spectating && spectatorTicks <= SPECTATOR_GRACE;
         if (state() != RETURNING && !ownerHere && !waiting && !(duty.deathGuard && player != null && player.level() == world)) {
-            homeward.startReturn(null);
+            homeward.startReturn(WingmanReason.OWNER_GONE, null);
         }
         if (target != null) outOfCombatTicks = 0;
         else if (outOfCombatTicks < WingmanSuitSynergy.SELF_REPAIR_DELAY_TICKS + 40) outOfCombatTicks++;
@@ -435,7 +450,9 @@ public class WingmanEntity extends Mob {
         upkeep.tickDeparture();   // 0.1.11.312 (P13)
         footing.idleThisTick = false;
         try {
-            agenda.choose(this, new WingmanActivity.Tick(world, player, ownerHere, waiting));   // 0.1.11.424: one choice per tick
+            if (!fault.resting(this)) agenda.choose(this, new WingmanActivity.Tick(world, player, ownerHere, waiting));   // 0.1.11.424: one choice per tick
+        } catch (RuntimeException e) {
+            fault.caught(this, e);   // 0.1.11.445
         } finally {
             // 0.1.10.11: anything but idling (a target, an order on the move, the way home) takes off
             if (!footing.idleThisTick) {

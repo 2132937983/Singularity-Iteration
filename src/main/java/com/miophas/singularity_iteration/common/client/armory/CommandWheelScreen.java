@@ -29,7 +29,8 @@ import net.minecraft.sounds.SoundEvent;
  * slot that cannot run, amber for one that misses something (the relay), red for a step that cannot be taken back, gold for
  * the finisher's charge. All text at the GUI's own scale (it was drawn at 0.4 to 0.55 and broke Chinese glyphs); the wheel's
  * size follows the screen instead. The vanilla HUD is hidden while it is open ({@link CommandWheelClient}). The chips above
- * select the squad or one Wingman (a click, or the keys 1 to 6 and 0 for all).
+ * select the squad or one Wingman (a click, or the keys 1 to 6 and 0 for all); with Shift they add to the selection or
+ * take out of it (0.1.11.445).
  */
 public final class CommandWheelScreen extends Screen {
     /** 0.1.11.309 (audit U2): chips in one row above the wheel. */
@@ -215,7 +216,7 @@ public final class CommandWheelScreen extends Screen {
         float rm = (r0 + r1) / 2 + (i == 0 ? 9 : 3);
         int x = Math.round(cx + (float) Math.sin(centre(i)) * rm), y = Math.round(cy - (float) Math.cos(centre(i)) * rm);
         icon(g, a.icon, x, y - 9, 0xFF000000 | ink);
-        List<FormattedCharSequence> lines = font.split(Component.translatable(a.label(target.entityId() >= 0)), (int) (rm * 0.72F + 4));
+        List<FormattedCharSequence> lines = font.split(Component.translatable(a.label(target)), (int) (rm * 0.72F + 4));
         int n = Math.min(2, lines.size());
         for (int k = 0; k < n; k++) {
             FormattedCharSequence s = lines.get(k);
@@ -250,12 +251,12 @@ public final class CommandWheelScreen extends Screen {
         FcsDraw.disc(g, cx, cy, r0, FcsDraw.argb(0x060B0E, 0.95F));
         FcsDraw.circle(g, cx, cy, r0, 0.8F, FcsDraw.argb(CYAN, 0.4F));
         String top, bottom;
-        if (hover >= 0) top = tr(slots().get(hover).label(target.entityId() >= 0));
+        if (hover >= 0) top = tr(slots().get(hover).label(target));
         else top = tr(page.key());
         if (page == Page.GEAR || page == Page.BOW) bottom = hover >= 0 ? "" : tr("gui.mio_icif.command.cancel");
         else {
-            Unit one = SquadClient.selectedUnit();
-            bottom = one == null ? Component.translatable("gui.mio_icif.command.all", WheelAction.selected().size()).getString() : SquadClient.label(one);
+            String picked = SquadClient.selectedLabel();
+            bottom = picked == null ? Component.translatable("gui.mio_icif.command.all", WheelAction.selected().size()).getString() : picked;
         }
         int max = (int) (r0 * 2 - 8);
         List<FormattedCharSequence> lines = font.split(Component.literal(top), max);
@@ -277,7 +278,6 @@ public final class CommandWheelScreen extends Screen {
         int rows = (n + CHIPS_PER_ROW - 1) / CHIPS_PER_ROW;
         float top = y0 - (rows - 1) * (CHIP_H + gap) - 4;
         int x = 0, y = 0;
-        UUID sel = SquadClient.selected();
         for (int i = 0; i < n; i++) {
             if (i % CHIPS_PER_ROW == 0) {
                 int inRow = Math.min(CHIPS_PER_ROW, n - i);
@@ -286,7 +286,7 @@ public final class CommandWheelScreen extends Screen {
             }
             Unit u = i == 0 ? null : units.get(i - 1);
             UUID id = u == null ? WingmanCommandPackets.ALL : u.id();
-            boolean selected = id.equals(sel), usable = u == null || u.where() == 0;
+            boolean selected = SquadClient.selected(id), usable = u == null || u.where() == 0;
             boolean hot = mouseX >= x && mouseX < x + CHIP_W && mouseY >= y && mouseY < y + CHIP_H;
             g.fill(x, y, x + CHIP_W, y + CHIP_H, selected ? 0xEB1E5462 : hot ? 0xE0162630 : 0xD80A1014);
             int border = selected ? 0xFF000000 | CYAN : 0x385CEBFF;
@@ -330,7 +330,7 @@ public final class CommandWheelScreen extends Screen {
                 ? String.format(Locale.ROOT, "%s  %.0fm", target.entityName().getString(), target.distance())
                 : target.sky() ? tr("gui.mio_icif.command.sky") : String.format(Locale.ROOT, "%.0fm", target.distance());
             line = Component.translatable("gui.mio_icif.command.aim", tgt);
-            ink = target.entityId() >= 0 ? 0xFF8A7A : 0x9FDFFF;
+            ink = target.entityId() >= 0 && !target.friend() ? 0xFF8A7A : 0x9FDFFF;
             int cd = SquadClient.recallCooldown();
             if (cd > 0 && page == Page.SUIT) line = Component.translatable("gui.mio_icif.command.recall_cd", (cd + 19) / 20);
         }
@@ -353,13 +353,12 @@ public final class CommandWheelScreen extends Screen {
             return;
         }
         WheelAction a = slots().get(hover);
-        UUID unit = SquadClient.selected();
         onClose();
         if (!enabled(a)) {
             if (minecraft != null && minecraft.player != null) minecraft.player.displayClientMessage(a.refusal(), true);
             return;
         }
-        a.run(unit, target, shift);
+        a.run(target, shift);
     }
 
     @Override
@@ -385,11 +384,9 @@ public final class CommandWheelScreen extends Screen {
         if (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
             int k = keyCode - GLFW.GLFW_KEY_0;
             Unit unit = k == 0 ? null : SquadClient.byNumber(k);
-            if (k == 0) SquadClient.select(WingmanCommandPackets.ALL);
-            else if (unit != null) {
-                UUID id = unit.id();
-                SquadClient.select(id.equals(SquadClient.selected()) ? WingmanCommandPackets.ALL : id);
-            } else return true;
+            if (k == 0) SquadClient.select(WingmanCommandPackets.ALL, false);
+            else if (unit != null) SquadClient.select(unit.id(), hasShiftDown() || hasControlDown());   // 0.1.11.445: more than one
+            else return true;
             play(mio_icif_sounds.WHEEL_SELECT.get(), 1.0F, 0.4F);
             return true;
         }
@@ -403,7 +400,7 @@ public final class CommandWheelScreen extends Screen {
             for (int i = 0; i < chips.size(); i++) {
                 float[] c = chips.get(i);
                 if (mouseX >= c[0] && mouseX < c[0] + c[2] && mouseY >= c[1] && mouseY < c[1] + c[3]) {
-                    SquadClient.select(chipIds.get(i));
+                    SquadClient.select(chipIds.get(i), hasShiftDown() || hasControlDown());
                     play(mio_icif_sounds.WHEEL_SELECT.get(), 1.0F, 0.4F);
                     return true;
                 }

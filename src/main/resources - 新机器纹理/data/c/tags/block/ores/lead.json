@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "mio_icif:block_ore_lead",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_lead_in_deep",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "_comment": "For the Scanner's prices from machine recipes. mb_per_million_eu: UU-matter (mB) that 1,000,000 EU of a recipe add (a fully boosted Mass Fabricator makes 6); the highest pack wins. fluids: UU-matter (mB) of 1000 mB; merged over all packs, a higher pack wins; \"replace\": true drops the lower ones. A fluid that is neither here nor made by a recipe has no price, and what needs it has none either.",
+  "mb_per_million_eu": 6,
+  "fluids": {
+    "minecraft:water": 0.1,
+    "minecraft:lava": 100,
+    "mio_icif:air": 0.1,
+    "mio_icif:uumatter": 1000
+  }
+}

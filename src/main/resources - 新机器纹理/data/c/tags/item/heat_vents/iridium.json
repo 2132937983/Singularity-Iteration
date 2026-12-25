@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:reactor/item_reactor_iridium_vent",
+      "required": false
+    }
+  ]
+}

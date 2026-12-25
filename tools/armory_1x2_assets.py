@@ -2,6 +2,8 @@
 """
 Generates the 1x2 Armory (武装库) 16x16 textures, lower/upper block models,
 blockstate, and combined 1x2 item model for Singularity Iteration.
+
+0.1.11.445: the Armory has a new shape, made by tools/hangar/build.py. This script would overwrite its models, so it stops.
 """
 
 import base64
@@ -13,6 +15,8 @@ import uuid
 from pathlib import Path
 from PIL import Image, ImageDraw
 
+if "--old-shape" not in sys.argv:
+    sys.exit("The Armory is made by tools/hangar/build.py now.")
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src" / "main" / "resources" / "assets" / "mio_icif"
 TEX_DIR = ASSETS / "textures" / "block" / "armory"

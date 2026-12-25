@@ -180,6 +180,9 @@ public final class WingmanSpecialFlights {
     /** 0.1.11.56: true while this Wingman flies a rescue. */
     public boolean rescuing() { return rescue != WingmanRescue.Danger.NONE; }
 
+    /** 0.1.11.445: it goes home or was shot down: another may rescue the owner. */
+    void endRescue() { rescue = WingmanRescue.Danger.NONE; }
+
     /** 0.1.11.56: true when this Wingman can be sent on a rescue for {@code danger} now. */
     boolean canRescue(long now, WingmanRescue.Danger danger) {
         if (self.state() != WingmanEntity.ACTIVE || self.homeward.secured || rescuing() || self.swap.running() || now - lastRescue < WingmanRescue.COOLDOWN) return false;

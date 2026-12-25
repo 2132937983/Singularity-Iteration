@@ -1,0 +1,27 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "block/cube",
+	"texture_size": [32, 32],
+	"textures": {
+		"particle": "mio_icif:block/producer/block_machine",
+		"north_south": "mio_icif:block/generator/block_semifluid_generator_north_south",
+		"west_east": "mio_icif:block/generator/block_semifluid_generator_west_east",
+		"up": "mio_icif:block/generator/block_semifluid_generator_up",
+		"down": "mio_icif:block/casing/generator_bottom"
+	},
+	"elements": [
+		{
+			"from": [0, 0, 0],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#north_south", "cullface": "north" },
+				"east": { "uv": [0, 0, 16, 16], "texture": "#west_east", "cullface": "east" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#north_south", "cullface": "south" },
+				"west": { "uv": [0, 0, 16, 16], "texture": "#west_east", "cullface": "west" },
+				"up": { "uv": [0, 0, 16, 16], "texture": "#up", "cullface": "up" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#down", "cullface": "down" }
+			}
+		}
+	]
+}

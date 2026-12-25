@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EOE",
+    "OSO",
+    "EOE"
+  ],
+  "key": {
+    "E": {
+      "tag": "mio_icif:plant_extracts"
+    },
+    "O": {"tag": "c:crushed_ores/lead"},
+    "S": {
+      "item": "minecraft:wheat_seeds"
+    }
+  },
+  "result": {
+    "id": "mio_icif:crop/lead_rich_seed",
+    "count": 1
+  }
+}

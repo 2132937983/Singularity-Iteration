@@ -1,21 +1,25 @@
 {
     "parent": "block/cube",
     "textures": {
-        "particle": "mio_icif:block/producer/block_machine","particle_ub": "mio_icif:block/kugenerator/block_stirling_kinetic_generator",
-        "all_lbr": "mio_icif:block/kugenerator/block_stirling_kinetic_generator",
-        "face": "mio_icif:block/kugenerator/block_stirling_kinetic_generator"
+        "particle": "mio_icif:block/producer/block_machine",
+        "down": "mio_icif:block/casing/heat_port",
+        "up": "mio_icif:block/casing/heat_port",
+        "south": "mio_icif:block/casing/heat_port",
+        "north": "mio_icif:block/casing/kinetic_port",
+        "west": "mio_icif:block/casing/heat_port",
+        "east": "mio_icif:block/casing/heat_port"
     },
     "elements": [
         {
-           "from": [ 0, 0, 0 ],
-            "to": [ 16, 16, 16 ],
+            "from": [0, 0, 0],
+            "to": [16, 16, 16],
             "faces": {
-                "down":  { "uv": [0,0, 1.33,16], "texture": "#particle_ub", "cullface": "down" },
-                "up":    { "uv": [1.33,0, 2.66,16], "texture": "#particle_ub", "cullface": "up" },
-                "south": { "uv": [2.66,0, 4,16], "texture": "#all_lbr", "cullface": "south" },
-                "north": { "uv": [4,0, 5.33,16], "texture": "#all_lbr", "cullface": "north" },
-                "west":  { "uv": [5.33,0, 6.66,16], "texture": "#all_lbr", "cullface": "west" },
-                "east":  { "uv": [6.66,0, 8,16], "texture": "#all_lbr", "cullface": "east" }
+                "down": { "uv": [0, 0, 16, 16], "texture": "#down", "cullface": "down" },
+                "up": { "uv": [0, 0, 16, 16], "texture": "#up", "cullface": "up" },
+                "south": { "uv": [0, 0, 16, 16], "texture": "#south", "cullface": "south" },
+                "north": { "uv": [0, 0, 16, 16], "texture": "#north", "cullface": "north" },
+                "west": { "uv": [0, 0, 16, 16], "texture": "#west", "cullface": "west" },
+                "east": { "uv": [0, 0, 16, 16], "texture": "#east", "cullface": "east" }
             }
         }
     ]

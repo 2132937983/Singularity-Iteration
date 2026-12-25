@@ -86,7 +86,7 @@ public class WingmanRenderer extends HumanoidMobRenderer<WingmanEntity, WingmanR
         pose.translate(0, at, 0);
         // negative x rotation tips the head forward, negative z rotation tips it to the right
         pose.mulPose(Axis.XP.rotationDegrees(-lean[0] * own));
-        pose.mulPose(Axis.ZP.rotationDegrees(-lean[1] * own));
+        pose.mulPose(Axis.ZP.rotationDegrees(-lean[1] * own - entity.anim.tumble(partialTick)));
         if (Math.abs(drawn - 1) > 0.002F) pose.scale(Mth.invSqrt(drawn), drawn, Mth.invSqrt(drawn));
         pose.translate(0, -at, 0);
     }

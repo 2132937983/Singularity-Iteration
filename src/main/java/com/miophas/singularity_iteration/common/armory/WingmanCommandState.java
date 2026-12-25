@@ -14,6 +14,8 @@ public final class WingmanCommandState {
     public boolean datalink = true;
     /** 0.1.11.311 (P8): the squad finisher goes by itself when full and a fitting target is near. */
     public boolean autoFinisher;
+    /** 0.1.11.445: how the squad is to carry itself: -1 careful, 0 as it sees fit, 1 bold ({@code Nerve#temper}). */
+    public int temper;
 
     // not saved: squad sync to the client
     int syncTimer;
@@ -29,11 +31,13 @@ public final class WingmanCommandState {
 
     public static final Codec<WingmanCommandState> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.BOOL.optionalFieldOf("datalink", true).forGetter(s -> s.datalink),
-        Codec.BOOL.optionalFieldOf("auto_finisher", false).forGetter(s -> s.autoFinisher)
-    ).apply(i, (datalink, autoFinisher) -> {
+        Codec.BOOL.optionalFieldOf("auto_finisher", false).forGetter(s -> s.autoFinisher),
+        Codec.INT.optionalFieldOf("temper", 0).forGetter(s -> s.temper)
+    ).apply(i, (datalink, autoFinisher, temper) -> {
         WingmanCommandState s = new WingmanCommandState();
         s.datalink = datalink;
         s.autoFinisher = autoFinisher;
+        s.temper = Math.max(-1, Math.min(1, temper));
         return s;
     }));
 }

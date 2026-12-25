@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:tiny_dusts/diamond"
+    }
+  },
+  "result": {
+    "id": "mio_icif:resource/item_diamond_dust"
+  }
+}

@@ -13,8 +13,8 @@ public final class ShowcasePodRules {
     public static final float SPIN_TICKS = 160F;
     /** The mannequin turns to a player this close (blocks), when the turntable is not powered. */
     public static final double FACE_RANGE = 3.0;
-    /** Size and height of the figure on the turntable (blocks above the base of the pod). */
-    public static final float FIGURE_SCALE = 0.64F, FIGURE_Y = 0.6F;
+    /** Size and height of the figure on the turntable (blocks above the base of the pod). 0.1.11.445: at 0.64 the tallest suits stuck in the cap. */
+    public static final float FIGURE_SCALE = 0.56F, FIGURE_Y = 9F / 16F;
     /** Number of charge lights on the front of the base. */
     public static final int LEDS = 10;
     /** Accent colours: quantum, nano, anything else. */

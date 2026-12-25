@@ -451,7 +451,7 @@ public final class HoloTable {
             Vec3 at = SquadClient.position(unit, partial);
             if (!onTable(at.x, at.z)) continue;
             Vec3 w = toTable(at.x, at.y + 1, at.z);
-            boolean sel = unit.id().equals(SquadClient.selected());
+            boolean sel = !SquadClient.selection().isEmpty() && SquadClient.selected(unit.id());
             diamond(vc, m, w, cam, pin * (sel ? 1.5F : 1.15F), 0.36F, 0.92F, 1F, a);
             digit(vc, m, w.add(u.scale(pin * 2.6)), cam, l, u, pin * 1.1F, SquadClient.number(unit), a);   // 0.1.11.40 (U-5): the suit number, as on the chips and the keys
             WingmanOrder o = SquadClient.order(unit);
@@ -538,8 +538,8 @@ public final class HoloTable {
         AABB box = new AABB(originX - radius, baseY - 48, originZ - radius, originX + radius + 1, baseY + 48, originZ + radius + 1);
         LivingEntity best = null;
         double bestD = 8 * 8;
-        // 0.1.11.43 (G-7): any creature but a player or a Wingman takes a focus order, as in the command wheel
-        for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof WingmanEntity)
+        // 0.1.11.43 (G-7): any creature but a Wingman takes an order, as in the command wheel: to attack it, or to protect a friend
+        for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof LivingEntity && !(e instanceof WingmanEntity)
                 && e != mc.player && e.isAlive())) {
             if (!onTable(e.getX(), e.getZ())) continue;
             float[] s = FcsProjection.project(toTable(e.getX(), e.getY() + e.getBbHeight() + 2, e.getZ()));

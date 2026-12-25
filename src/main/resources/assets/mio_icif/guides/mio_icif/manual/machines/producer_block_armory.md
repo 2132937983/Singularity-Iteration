@@ -52,34 +52,57 @@ The game measured these values from the block entity of this version.
 
 ## Upgrades and charging
 
-The 3 upgrade slots are on the Opts page of the side panel at the right of the screen, with the input, the buffer and the repair speed below them. Each transformer upgrade raises the input one tier (HV 512 → EV 2,048 → IV 8,192 → LuV 32,768 EU/t), each energy storage upgrade adds 1,000,000 EU of buffer, and each overclocker upgrade doubles the repair (1, 2, 4, 8 points a piece per tick).
+The 3 upgrade slots are on the Opts page of the screen, with the input, the buffer and the repair speed beside them. Each transformer upgrade raises the input one tier (HV 512 → EV 2,048 → IV 8,192 → LuV 32,768 EU/t), each energy storage upgrade adds 1,000,000 EU of buffer, and each overclocker upgrade doubles the repair (1, 2, 4, 8 points a piece per tick).
 
 Each piece charges at its own charge rate (quantum 12,000 EU/t a piece), and a tick spends at most 4 times the input, from the buffer first. An empty quantum suit (40 million EU) takes about 65 minutes without upgrades (the HV input is the limit) and about 1 minute with 3 transformer upgrades. The machine overclock slider does not show for the Armory.
 
-## The holo table
+## The table
 
-The Armory is a one-block holo table. A small hologram of one stored suit stands on the iris, turns once in 10 s, then the next suit comes up. Six lights on the front rim stand for the six suits: cyan stored, amber out as a Wingman, green being serviced (breathing green while a suit is under repair), dark empty; the light of the shown suit is larger. The front screen has a row per suit with its status and how many pieces are stored.
+The Armory is a one-block service table. A small hologram of one stored suit stands on the iris, turns once in 10 s, then the next suit comes up.
 
-While it repairs and charges, two arms on the back reach over the hologram with sparks and a scan ring moves up and down it (amber or violet blinking: waiting for power or mana). When a unit is installed at the table, the arms put it into the chest of that suit's hologram, the chest flashes, and that suit stays on the table for 5 s.
+The six keys in a row on the front are the six suits, and how far a key stands out is the state: in is empty, half out is stored (the fuller the charge, the further out), all the way out is out as a Wingman. You can read them without power too. The gap between the keys is dark at rest, lit while the table works, and it blinks when power or mana is missing.
+
+While it repairs and charges, two folding arms on the back reach over the hologram. When a unit is installed at the table, they put it into the chest of that suit's hologram, and that suit stays on the table for 5 s.
 
 For a summon the hologram steps aside, an iris hatch twists open and the pieces fly out; a returning piece comes in the same way. A summon from far away or from another dimension opens a transfer gate in the sky for each piece: the piece leaves it with afterimages, and a piece that flies home to the sky goes into a gate. Client option armory_fx.
 
-## Screen and console
+## The screen
 
-The Armory screen is one vanilla frame. The six suit rows are on the left: click a name to select the suit, double-click to rename it; the "n/6" under it counts the slots. The energy and the maintenance state are written under the energy bar; without a grid the reason stands in the title row. The side panel on the right has three pages:
+The screen is the hangar as you see it from its pad: six bays in a row, each with its suit in full view. The phase heads at the sides of a bay move as they do in the hangar (see [Armory Hangar](producer_block_armory_hangar.md)). The six marks under a suit are its six pieces: light for a piece that is there, orange for a worn one, dark for a missing one.
 
-- **View:** the selected suit as a hologram; drag to turn, scroll to zoom.
-- **Mods:** click a Nano or Quantum piece to see its lattice or units and the installed modules (× takes one out); put a module in the slot below and press Install.
-- **Opts:** three access buttons (Locked, Deposit, Open), the 3 upgrade slots and their read-out, the owner, and Unbind (Shift-click).
+- **Choose a suit:** click its bay, scroll over the bays, or press the left and right arrow keys. Double-click to rename it.
+- **Put gear in:** click a bay with an item on the mouse to put the item into that suit. Shift-click gear in your inventory to fill the chosen suit first.
+- **Charge and wear:** the bar under a piece is its charge, the thin orange line its wear.
 
-The Armory tab of the Equipment Console shows one card per suit: name, rank in gold, state (home n/6; out with mode and flight time; repair countdown), pieces and buttons. The buttons follow the state: at home "Fill / Wear / Deploy / Ally", out "Recall", and under repair "Deploy" is greyed. A Wingman's health and charge bars sit on its card. The "Worn" row at the top shows your armour and "Return"; the squad row has the Wingman count, the mode (also used for the next deploy), the auto finisher and Recall all. Empty suit slots and a missing projector fold into one line each. Hover a name for the stat card; the console also shows the suit under the mouse as a hologram beside its window, with a frame in the colour of the charge round each stored piece.
+The chosen suit has four buttons:
 
-**Fill** (off by default, cyan when on, only the owner can change it): 3 s after a Wingman of this Armory is shot down, the first suit with Fill on that is home and not under repair flies in, at the usual cost. If none can, you are told why.
+| Button | What it does |
+|---|---|
+| Wear | this suit flies to you and is put on; what you wore flies back |
+| Deploy / Recall | sends the suit out as a Wingman; calls it back while it is out |
+| Take in | the armour you wear and the weapons in your hands fly into this suit's free places, for half the price of wearing it |
+| First | repairs and charges this suit before the others; press again to undo |
+
+Hover a button and the line below shows its price in EU. A grey button tells you why when you hover it: not enough energy, still under repair, no more Wingmen allowed, and so on.
+
+The right side has three pages:
+
+- **View:** a large picture of the suit; drag to turn, scroll to zoom. Missing pieces are named at the top left. While the suit is out you see the health, energy, distance and flight time of the Wingman. Fill is at the bottom right.
+- **Mods:** click a Nano or Quantum piece to see its installed units (× takes one out) and the room left. Put a unit in the slot below and press Install. "Vs." on the line of the core compares the cores that fit into this piece side by side. When something does not fit, the reason is written there.
+- **Opts:** access (Locked, Deposit, Open), the 3 upgrade slots, the linked hangar and display pods, the owner, and Unbind (Shift-click).
+
+**Fill** (off by default, only the owner can change it): 3 s after a Wingman of this Armory is shot down, the first suit with Fill on that is home and not under repair flies in, at the usual cost. If none can, you are told why.
+
+## Equipment Console
+
+Away from the Armory, use the Armory tab of the Equipment Console. It shows one card per suit: name, rank in gold, state (home n/6; out with mode and flight time; repair countdown), pieces and buttons. The buttons follow the state: at home "Fill / Wear / Deploy / Ally", out "Recall", and under repair "Deploy" is greyed. A Wingman's health and charge bars sit on its card. The "Worn" row at the top shows your armour and "Return"; the squad row has the Wingman count, the auto finisher and Recall all, and the manual settings change stance, role, hold fire and the temper of the squad. Empty suit slots and a missing projector fold into one line each. Hover a name for the stat card; the console also shows the suit under the mouse as a hologram beside its window, with a frame in the colour of the charge round each stored piece.
 
 ## Display pods and the hangar
 
 - **Armor Showcase:** link a glass display pod within 16 blocks to a suit with the remote, and that suit launches from the iris on top of the pod (see [Armor Showcase](producer_block_armor_showcase.md)).
-- **Armory Hangar:** an Armory can have one hangar within 16 blocks (a 3 x 3 x 3 multiblock with six racks round a launch pad, linked with the remote). Every suit not in a display pod hangs on its rack, is repaired and charged 8 times faster and launches from its rack; Wingmen take off from and land on the pad. A rack shows the repair time left (see [Armory Hangar](producer_block_armory_hangar.md)).
+- **Armory Hangar:** an Armory can have one hangar within 16 blocks, linked with the remote. Every suit not in a display pod stands in the hangar, is repaired and charged 8 times faster and flies out of its own place; Wingmen leave from there and come back there. There is a full-size hangar you can walk into and a small one of 3 x 3 x 3 blocks (see [Armory Hangar](producer_block_armory_hangar.md)).
+
+Each of the three has one job: the **Armory** stores and services the gear, the **hangar** makes the service faster and lets you see it, and a **display pod** shows one suit on its own. A suit is in one place only: when it is in a display pod, it is not in the hangar.
 
 ## Wingmen
 
@@ -113,18 +136,20 @@ A Wingman is a stored suit that flies and fights next to you as an empty suit of
 
 ## Choosing targets
 
-A Wingman goes first for the mob you hit, then a creeper near you (more urgent when it fuses), the mob that hit you, mobs that hunt you (ranged attackers first), then the nearest hostile mobs. On the mob you hit every ranged Wingman fires, at most two melee Wingmen take turns, and the rest take the threats round it. Otherwise the Wingmen spread over different targets.
+The squad shares out the targets as one: first the mob you hit, then a creeper about to blow, the mobs that hit or hunt you (ranged attackers first), then the other hostile mobs near you. Each target gets as many Wingmen as it takes; the rest see to other threats. A Wingman keeps its target to the end unless something more urgent comes up. One it cannot catch, hurt or reach it leaves for a while, so that another can try.
 
-It attacks only creatures that it, you or another of your Wingmen can see, and those that hunt you, hit you, were hit by you or are marked by you. One behind rock that it can neither reach nor see is no target; one in another tunnel, a long way round, only while it hunts you. A target out of sight is searched for where it was last seen, and given up if it is not there.
+The squad weighs its chances. With the upper hand all of them hunt. In an even fight one stays by you. Hard pressed, or when you are badly hurt, they close up round you. When they would lose, they only keep your way out clear and start no new fight. The top line of the squad panel says which it is.
+
+It attacks only creatures that it, you or another of your Wingmen can see, and those that hunt you, hit you, were hit by you or are marked by you. One behind rock that it can neither reach nor see is no target; one in another tunnel, a long way round, only while it hunts you. Of a target out of sight it knows only the last place, less surely as time goes by; one Wingman looks there, and it is given up if it is not there.
 
 ## Roles
 
-Wingmen take roles by themselves from their weapons and the squad order, given out again every second; the colour on the squad panel shows the role. Wingmen called back to you have none. You can set a role for one Wingman in the console's squad strip.
+Wingmen take roles by themselves from their weapons and the squad order; the colour on the squad panel shows the role. Wingmen called back to you have none. You can set a role for one Wingman in the console's squad strip.
 
 - **Suppressor:** every ranged Wingman. It shoots ranged mobs and mobs in a group first, and its hits slow for 2 s.
 - **Vanguard:** the melee Wingman with the heaviest weapon (an axe before a sword). It goes at mobs head on from your side, prefers the tough ones and the ones coming for you, shoves mobs off you and draws up to 5 mobs.
 - **Flanker:** the other melee Wingmen. They come in from behind, join the squad's fights, finish the wounded, and a blow in the back does x1.25.
-- **Guard:** with four or more Wingmen in the fight the last melee one keeps by you (mobs coming for you, intercepts, shoves) and does not take your calls; while nothing threatens you it fights near you.
+- **Guard:** the one that stays by you, between you and what comes: it strikes what comes near, intercepts and shoves. How many stay depends on how the fight stands; with the upper hand none does while there are three or fewer.
 
 ## Fighting
 
@@ -134,16 +159,18 @@ Wingmen take roles by themselves from their weapons and the squad order, given o
 - **Pressure:** idle hostile mobs within 8 blocks that see a Wingman turn on it (three at most per Wingman), and an idle mob a Wingman hits fights back. A heavy blow on a Wingman (at least 6, and at least a fifth of its maximum health) staggers it.
 - **Calls for help:** under 30 % health a Wingman calls for help: you hear a warning, and your other Wingmen within 32 blocks drop their targets and go for its attacker for 5 s. Damage without an attacker (fire, a fall) under 3 hearts is not called.
 - **Breaking off:** a Wingman breaks off by itself when its health is under 25 %, or when one more hit like the last would shoot it down. It flies back to you, and the mobs on it turn to the nearest squadmate that fights. With an enemy near you, it stays high above you. It repairs itself 2 s after the last hit: 1 health a second or more, 160 EU each, from the suit, the reserve or the Armory. It goes back in at 60 % health. It stays in the fight when you are under 40 % health yourself.
-- **Intercepts:** a Wingman's intercepts are counted: 4, 6 with a Deflector, 8 with a Deflector Mk II; after 1 s without one they come back one per 1.5 s, and with none left it cannot shoot projectiles down. The intercepts left show under its bar.
+- **Dodging:** when a shot is about to hit it and nobody can stop it, a Wingman kicks aside to where there is room, and away from a creeper about to blow. It cannot while its thrusters cool down.
+- **Intercepts:** the squad gives each projectile at you to the Wingman best placed for it, so no two go for the same one. A Wingman's intercepts are counted: 4, 6 with a Deflector, 8 with a Deflector Mk II; after 1 s without one they come back one per 1.5 s, and with none left it cannot shoot projectiles down. The intercepts left show under its bar.
 - **Squad finisher:** when the squad's charge is full, the finisher first gathers for 0.6 s: a gold ring closes on the target's feet, every Wingman's blade or muzzle lights up and the sound rises. Then the Wingmen strike one after the other by role (the vanguard slams, the flanker stabs, the rest cut, guns fire), and the closing blow ends with a white cross and low thunder. The charge chimes at 50 % and 75 % and rings a chord when full, and the finisher strip on the squad panel turns gold (see [Squad command](../suit/wingman_command.md)).
 
 ## Moving with you
 
+- **Formation:** each of one to six Wingmen has a place of its own, and the nearest takes the nearest. When you sprint through the air they line up in your wake; in a narrow passage they come one after another along the way you took, and spread again outside.
 - **Following:** while you stand and look round, the formation stays where it is; it turns after your view has been more than 75° off for a second, or when you move, and then it swings round you instead of through your head. Its height follows your floor, not each jump. On foot, Wingmen keep your pace and run when they fall behind. They keep clear of your body and camera. When you teleport away or leave your Wingmen outside the simulation distance, they jump back behind you within a second, unless they hold a point, are piloted, rescuing or on another task. A stuck Wingman tries another way, backs off, then gives up its target; it jumps back to you only when you cannot see it, and comes out behind you with a flash and a thruster sound.
 - **Water:** a Wingman that is only following, not fighting, does not drown, so it dives with you; in a fight it drowns unless it wears the hydrophobic coat. The ground form takes to the air in water.
 - **Idle landing:** while you stand on the ground and nothing happens, your Wingmen first hover on guard for 5 seconds; then the front pair sets down next to you and switches its thrusters off, and the outer pair follows a moment later. At the post of a hold order a Wingman lands after 2 seconds. A target, an order, or you flying or gliding make it take off at once; when you walk on, the landed Wingmen crouch for a moment and lift one after another.
 - **Ready and watching:** hovering at its place a Wingman holds itself ready, knees bent and arms forward, and every few seconds drifts a little and snaps back on a shoulder jet. Each watches its own sector outward from the formation (the front pair 30° off your heading, the outer pair 75°), sweeping its head; it turns at once to a hostile mob within 16 blocks, and now and then it looks back at you. In flight it dips into a start, flares back with its legs forward on a stop and settles, and banks into turns even at escort speed; the engine works harder as it speeds up, and a hard brake thumps.
-- **Caves and rooms:** a Wingman finds its way: a target round a corner, up a shaft or in another tunnel is reached along a path, not by pressing against the rock; it does not fly or walk into lava or fire, nor off a drop its goal is not down at; with no whole way it flies as near as it can. Where floor to ceiling is at most 6 blocks, or in a room where its target stands on the floor, it sets down and goes on foot: it steps up one block, makes a thruster hop to anything higher, closes in on a far target with a thruster skate, and shoots standing on the floor. It flies again in the open, when its target is in the air, and when you run faster than it walks (about 6.6 blocks a second). The wheel's Mode page sets its stance (Auto stance, In the air, On foot).
+- **Caves and rooms:** a Wingman finds its way: a target round a corner, up a shaft or in another tunnel is reached along a path, not by pressing against the rock; it does not fly or walk into lava or fire, nor off a drop its goal is not down at; with no whole way it flies as near as it can. Where floor to ceiling is at most 6 blocks, or in a room where its target stands on the floor, it sets down and goes on foot: it steps up one block, makes a thruster hop to anything higher, closes in on a far target with a thruster skate, and shoots standing on the floor. It flies again in the open, when its target is in the air, and when you run faster than it walks (about 6.6 blocks a second). The squad strip of the console sets its stance (Auto stance, In the air, On foot).
 
 ## Looks and sound
 
@@ -151,7 +178,7 @@ Wingmen take roles by themselves from their weapons and the squad order, given o
 - **Damage:** its sparks and smoke follow the worse of its lost health and its wear: sparks below 60 %, smoke and an unsteady flight below 30 %. With a shield it wears a faint cyan shell, which breaks into cyan shards with a glass crack.
 - **Sound:** each Wingman has its own pitch, the body layer of a hit is a metal knock, and only one of the squad sounds it per 2 ticks; the launches of a salvo sound one after another. Only your own Wingman's slam or one within 6 blocks shakes the view (as the impact camera shake option sets), and so does the entangled volley.
 - **Callouts:** kills of one Wingman merge into one line ("W1: 3 down") and urgent calls are not pushed off.
-- **Animations:** a Wingman moves with its whole body, with or without GeckoLib. In the air it draws its legs up before a start, lies flat in a dash with the weapon behind it, throws its legs forward in a hard stop, and leans into a slide or a turn. The arms and legs follow the body with a small delay, then settle. On foot its steps agree with the distance (no sliding): it steps round as it turns, climbs a step with its own move, bends its knees when it lands and kneels after a hard landing. An aimed gun, crossbow or bow points at the target at all angles of the body. Out of a fight a gun is carried low in both hands, muzzle down, and a melee weapon is held by the hip. A landed guard stands still most of the time, now and then looks round or checks its suit, and never looks down with a hostile mob within 8 blocks.
+- **Animations:** a Wingman moves with its whole body, with or without GeckoLib. Its core shows in the way it flies: a propulsion core leans deep, brakes hard and rolls into a side dodge, a gravity core stays level and hangs loose, a solar core glides with open arms. The head turns to the threat, or into the turn, before the body does. In the air it draws its legs up before a start, lies flat in a dash with the weapon behind it, throws its legs forward in a hard stop, and leans into a slide or a turn. The arms and legs follow the body with a small delay, then settle. On foot its steps agree with the distance (no sliding): it steps round as it turns, climbs a step with its own move, bends its knees when it lands and kneels after a hard landing. An aimed gun, crossbow or bow points at the target at all angles of the body. Out of a fight a gun is carried low in both hands, muzzle down, and a melee weapon is held by the hip. A landed guard stands still most of the time, now and then looks round or checks its suit, and never looks down with a hostile mob within 8 blocks.
 - **SlashBlade blades:** the arm holds the blade still at the ready and plays each cut: a diagonal cut for a combo, a flat sweep for the dash, an overhead cut with both hands for a Slash Art. The combo inputs come every 8 ticks so that every cut plays out.
 
 ## Commanding the squad

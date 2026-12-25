@@ -1,0 +1,25 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "block/cube",
+	"texture_size": [64, 64],
+	"textures": {
+		"particle": "mio_icif:block/producer/block_machine",
+		"north": "mio_icif:block/energy_converter/energy_converter_north",
+		"fe_eu_3_except_north": "mio_icif:block/energy_converter/energy_converter_fe_eu_3_except_north"
+	},
+	"elements": [
+		{
+			"from": [0, 0, 0],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": { "uv": [0, 0, 16, 16], "texture": "#north", "cullface": "north" },
+				"east": { "uv": [0, 0, 16, 16], "texture": "#fe_eu_3_except_north", "cullface": "east" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#fe_eu_3_except_north", "cullface": "south" },
+				"west": { "uv": [0, 0, 16, 16], "texture": "#fe_eu_3_except_north", "cullface": "west" },
+				"up": { "uv": [0, 0, 16, 16], "texture": "#fe_eu_3_except_north", "cullface": "up" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#fe_eu_3_except_north", "cullface": "down" }
+			}
+		}
+	]
+}

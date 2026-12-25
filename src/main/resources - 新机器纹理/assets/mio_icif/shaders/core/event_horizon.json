@@ -1,0 +1,21 @@
+{
+    "vertex": "mio_icif:event_horizon",
+    "fragment": "mio_icif:event_horizon",
+    "samplers": [
+        { "name": "Scene" },
+        { "name": "SceneDepth" }
+    ],
+    "uniforms": [
+        { "name": "View", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "Proj", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "Centre", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Axis", "type": "float", "count": 3, "values": [ 0.0, 1.0, 0.0 ] },
+        { "name": "Hot", "type": "float", "count": 3, "values": [ 1.0, 1.0, 1.0 ] },
+        { "name": "Radius", "type": "float", "count": 1, "values": [ 0.5 ] },
+        { "name": "Size", "type": "float", "count": 1, "values": [ 4.0 ] },
+        { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Disk", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "Heat", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Glow", "type": "float", "count": 1, "values": [ 0.0 ] }
+    ]
+}

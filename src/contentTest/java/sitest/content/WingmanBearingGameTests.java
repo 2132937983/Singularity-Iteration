@@ -83,6 +83,32 @@ public final class WingmanBearingGameTests {
         h.succeed();
     }
 
+    /** 0.1.11.445: what drives it shows: thrust throws the body into a start and a turn, a gravity core hardly leans, light alone spreads the arms. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void theCoreShowsInTheFlight(GameTestHelper h) {
+        float[][] fast = new float[4][], start = new float[4][], slide = new float[4][];
+        for (int core = 0; core < 4; core++) {
+            int c = core;
+            fast[c] = settled(s -> { s.core = c; s.ahead = 0.6F; });
+            start[c] = settled(s -> { s.core = c; s.ahead = 0.5F; s.push = 0.1F; });
+            slide[c] = settled(s -> { s.core = c; s.right = 0.6F; });
+        }
+        int tilt = WingmanMoves.TILT, roll = WingmanMoves.ROLL, arm = WingmanMoves.RIGHT_ARM + 2;
+        h.assertTrue(start[WingmanBearing.THRUST][tilt] > start[WingmanBearing.PLAIN][tilt] + 5, "thrust does not dig in");
+        h.assertTrue(fast[WingmanBearing.GRAVITY][tilt] < fast[WingmanBearing.PLAIN][tilt] * 0.6F && slide[WingmanBearing.GRAVITY][roll] < slide[WingmanBearing.PLAIN][roll] * 0.6F, "a fall leans like thrust");
+        h.assertTrue(fast[WingmanBearing.SOLAR][arm] > fast[WingmanBearing.PLAIN][arm] + 6, "a glide does not spread the arms");
+        h.assertTrue(WingmanBearing.tumbles(WingmanBearing.THRUST, 0.1F, 0.9F) == 1 && WingmanBearing.tumbles(WingmanBearing.PLAIN, 0.1F, -0.9F) == -1
+            && WingmanBearing.tumbles(WingmanBearing.GRAVITY, 0, 0.9F) == 0 && WingmanBearing.tumbles(WingmanBearing.THRUST, 1.2F, 0.6F) == 0, "which kicks roll it");
+        float last = 0;
+        for (float t = 0.1F; t < WingmanBearing.TUMBLE; t += 0.1F) {
+            float now = WingmanBearing.tumble(t, 1);
+            h.assertTrue(now > last && now - last < 6 && now <= 360, "the roll jumps at " + t);
+            last = now;
+        }
+        h.assertTrue(last > 355 && WingmanBearing.tumble(WingmanBearing.TUMBLE, 1) == 0 && WingmanBearing.tumble(-1, 1) == 0, "it does not end the way it was");
+        h.succeed();
+    }
+
     /** The springs are exact: 7 or 240 frames a second give the same body, no number jumps, and at rest it is in the pose it goes for. */
     @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
     public static void theBodyDoesNotHangOnTheFrameRate(GameTestHelper h) {
@@ -94,7 +120,7 @@ public final class WingmanBearingGameTests {
         for (int leg = 0; leg < flight.size(); leg++) {
             for (int i = 0; i < 3; i++) {
                 flight.get(leg).accept(senses[i]);
-                if (leg == 1) bodies[i].boost();
+                if (leg == 1) bodies[i].boost(senses[i].core);
                 if (leg == 3) bodies[i].hurt(70);
                 float[] last = bodies[i].pose.clone();
                 if (i < 2) run(bodies[i], senses[i], 6, frames[i]);

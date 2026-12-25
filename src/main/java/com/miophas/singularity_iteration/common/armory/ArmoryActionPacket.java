@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.armory;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,11 +18,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * <p>Fields (client values, not trusted):
  * <ul>
  *   <li>{@code containerId}: id of the menu that the client has open.</li>
- *   <li>{@code action}: {@link #SUMMON}, {@link #RENAME}, {@link #UNBIND} or
- *       {@link #AUTOMATION}. The codec sends one unsigned byte, 0..255. The handler ignores
+ *   <li>{@code action}: one of the action ids below. The codec sends one unsigned byte, 0..255. The handler ignores
  *       other values.</li>
- *   <li>{@code index}: suit set index for {@code SUMMON} and {@code RENAME}. Other actions
- *       ignore it.</li>
+ *   <li>{@code index}: suit set index for the actions on a suit, the slot (and unit) for the module actions, the mode for
+ *       {@link #AUTOMATION}. {@code UNBIND} ignores it.</li>
  *   <li>{@code text}: new set name for {@code RENAME}, at most 64 characters on the wire. Other
  *       actions ignore it.</li>
  * </ul>
@@ -29,12 +29,13 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * <p>Trust boundary: the handler acts only when the sender's open menu has the same
  * {@code containerId}, is an {@code ArmoryMenu}, and {@code stillValid} accepts the sender.
  * {@code stillValid} checks that the Armory block entity is still in place, that the player is
- * alive and within 8 blocks, and that the player has access (owner, unowned Armory, or
- * operator). The Armory methods then check
+ * alive and within 8 blocks of it or of its hangar, and that the player has access (owner, unowned Armory, or
+ * operator). {@code PacketRateLimit.ARMORY_MENU} bounds how many are taken. The Armory methods then check
  * the owner and the ranges:
  * <ul>
- *   <li>{@code summon}: owner only, set index in range, Armory not busy.</li>
- *   <li>{@code rename}: owner only, set index in range. It strips the name and cuts it to
+ *   <li>{@code summon}, {@code SORTIE}, {@code RECALL}, {@code TAKE_IN}, {@code FIRST}, {@code REINFORCE}: owner only, set index in range;
+ *       the first two only when the Armory is not busy.</li>
+ *   <li>{@code rename}: owner or operator, set index in range. It strips the name and cuts it to
  *       {@code NAME_LENGTH} (16) characters.</li>
  *   <li>{@code unbind} and {@code cycleAutomation}: owner or operator (permission level 2).</li>
  * </ul>
@@ -48,6 +49,8 @@ public record ArmoryActionPacket(int containerId, int action, int index, String 
     /** Action ids. Each id fits in one unsigned byte. */
     public static final int SUMMON = 0, RENAME = 1, UNBIND = 2, AUTOMATION = 3,
         MOD_INSTALL = 4, MOD_REMOVE_UNIT = 5, MOD_REMOVE_CORE = 6;
+    /** 0.1.11.445: suit {@code index} flies as a Wingman, comes back from its sortie, takes the suit the player wears, is serviced first, takes the place of a lost one. */
+    public static final int SORTIE = 7, RECALL = 8, TAKE_IN = 9, FIRST = 10, REINFORCE = 11;
 
     public static final Type<ArmoryActionPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "armory_action"));
@@ -66,6 +69,7 @@ public record ArmoryActionPacket(int containerId, int action, int index, String 
             var open = player.containerMenu;
             if (open == null || open.containerId != packet.containerId || !open.stillValid(player)) return;
             if (open instanceof ArmoryMenu menu && menu.blockEntity instanceof mio_icif_armory armory) {
+                if (!PacketRateLimit.allow(player, PacketRateLimit.ARMORY_MENU)) return;      // 0.1.11.445
                 switch (packet.action) {
                     case SUMMON -> player.displayClientMessage(armory.summon(player, packet.index).message(), true);
                     case RENAME -> armory.rename(player, packet.index, packet.text);
@@ -75,6 +79,8 @@ public record ArmoryActionPacket(int containerId, int action, int index, String 
                         // 0.1.11.307 (audit S4): not while suits fly as Wingmen (their gear comes home to this owner)
                         if (armory.deployedMask() != 0) {
                             player.displayClientMessage(Component.translatable("message.mio_icif.armory.unbind_out"), true);
+                        } else if (armory.isBusy()) {      // 0.1.11.445: nor while pieces are in the air
+                            player.displayClientMessage(Component.translatable("message.mio_icif.armory.busy"), true);
                         } else if (armory.unbind(player)) {
                             player.displayClientMessage(Component.translatable("message.mio_icif.armory.unbound"), true);
                             player.closeContainer();
@@ -91,6 +97,17 @@ public record ArmoryActionPacket(int containerId, int action, int index, String 
                     }
                     case MOD_REMOVE_UNIT -> armory.removeModUnit(player, packet.index >>> 8, packet.index & 0xFF);
                     case MOD_REMOVE_CORE -> armory.removeModCore(player, packet.index);
+                    case SORTIE -> player.displayClientMessage(WingmanService.deploy(player, armory, packet.index, WingmanMode.AUTO), true);
+                    case RECALL -> player.displayClientMessage(armory.isOwner(player) ? WingmanService.recallSuit(player, armory, packet.index)
+                        : Component.translatable("message.mio_icif.armory.not_owner"), true);
+                    case TAKE_IN -> {
+                        int set = packet.index;
+                        player.displayClientMessage(set < 0 || set >= mio_icif_armory.SETS ? Component.translatable("message.mio_icif.armory.failed")
+                            : armory.deployed(set) ? Component.translatable("message.mio_icif.hangar.out", armory.setName(set))
+                            : ArmoryRemoteService.returnSuit(player, armory, set), true);
+                    }
+                    case FIRST -> armory.toggleServiceFirst(player, packet.index);
+                    case REINFORCE -> armory.toggleReinforce(player, packet.index);
                     default -> { }
                 }
             }

@@ -65,7 +65,6 @@ public final class WingmanCombat {
         // 0.1.11.223 (G4, decision four A): a target nobody sees now is hunted at its last known place; found there or not, it
         // is forgotten when the Wingman gets there without seeing it (a focus order chases its target wherever it is)
         if (self.duty.order != WingmanOrder.FOCUS) {
-            self.perception.refresh();
             WingmanPerception.Contact c = self.perception.contact(enemy);
             if (c != null && self.perception.lost(enemy)) {
                 self.gaze.glareTicks = 0;
@@ -86,16 +85,12 @@ public final class WingmanCombat {
             self.setDeltaMovement(self.getDeltaMovement().scale(0.6));
             return;
         }
-        // 0.1.11.311 (P9): in a boss fight the ranged Wingmen take the End crystals first, and melee goes in only while it is open
-        LivingEntity boss = WingmanBoss.near(player);
-        if (boss != null) {
-            if (weaponKind() == WeaponKind.RANGED && self.tickCount >= self.upkeep.dryUntil) {
-                EndCrystal crystal = WingmanBoss.crystal(self, boss);
-                if (crystal != null) { self.guns.tickCrystal(crystal, player); return; }
-            } else if (enemy == boss && !WingmanBoss.open(boss)) {
-                self.footing.idle(self.formation.place(player), player, false);
-                return;
-            }
+        // 0.1.11.311 (P9): in a boss fight the ranged Wingmen take the End crystals first
+        // 0.1.11.445: that a blade leaves a closed one alone is the plan's business (WingmanSquad.never); an order to fight stands
+        LivingEntity boss = self.duty.order == WingmanOrder.FOCUS ? null : WingmanBoss.near(player);
+        if (boss != null && weaponKind() == WeaponKind.RANGED && self.tickCount >= self.upkeep.dryUntil) {
+            EndCrystal crystal = WingmanBoss.crystal(self, boss);
+            if (crystal != null) { self.guns.tickCrystal(crystal, player); return; }
         }
         if (WingmanRelay.hush(self, enemy, player)) {   // 0.1.11.431: the moment before the first blow
             self.gaze.faceSmooth(enemy.getEyePosition(), 30);
@@ -176,7 +171,7 @@ public final class WingmanCombat {
         }
         if (fresh && !urgent) { self.gaze.glareTicks = WingmanGaze.GLARE; self.gaze.lastGlare = self.tickCount; }
         if (id < 0 || urgent) self.gaze.glareTicks = 0;
-        self.guns.station = null;
+        self.helm.flier.reset();
         self.melee.hitPause = 0;   // 0.1.11.46: a new target starts without the pause of the last hit
         self.melee.freeze = 0;     // 0.1.11.302: nor its hit-stop
         self.guns.aimTicks = 0;   // 0.1.11.303: nor its aim

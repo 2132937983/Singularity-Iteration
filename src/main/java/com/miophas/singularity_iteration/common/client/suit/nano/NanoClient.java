@@ -27,7 +27,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
-import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.client.armory.SquadClient;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -414,8 +413,7 @@ public final class NanoClient {
             else if (finisher.cooldown() > 0) deny(NanoBursts.DENY_COOLDOWN);
             else if (finisher.charge() < 100) deny(DENY_CHARGING);
             else usedAt[slot] = ticks;
-            SquadClient.send(WingmanCommands.A_FINISHER,
-                WingmanCommandPackets.ALL, (byte) 0, null, -1);
+            SquadClient.send(WingmanCommands.A_FINISHER, 0);
             return;
         }
         // 0.1.10.0: the keys also serve the quantum actions (no nano core needed for those)

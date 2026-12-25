@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "CSC",
+    "   "
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bone_meal"
+    },
+    "C": {"tag": "c:dusts/charcoal"},
+    "S": {"tag": "c:dusts/sulfur"}
+  },
+  "result": {
+    "id": "minecraft:gunpowder",
+    "count": 1
+  }
+}

@@ -17,7 +17,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -213,12 +212,12 @@ public final class Round191GameTests {
         creeper.moveTo(h.absoluteVec(new Vec3(2.5, 2, 1.5)));
         h.getLevel().addFreshEntity(zombie);
         h.getLevel().addFreshEntity(creeper);
-        Class<?> tactics = Round33GameTests.common("armory.WingmanTactics");
+        Class<?> tactics = Round33GameTests.common("armory.WingmanSquad");   // 0.1.11.445: what the squad thinks of a target
         creeper.setSwellDir(1);
-        double zombieScore = (double) Round33GameTests.call(tactics, "threat", wingman, owner, zombie, (LivingEntity) null);
-        double creeperScore = (double) Round33GameTests.call(tactics, "threat", wingman, owner, creeper, (LivingEntity) null);
+        double zombieScore = (double) Round33GameTests.call(tactics, "worth", wingman, owner, zombie);
+        double creeperScore = (double) Round33GameTests.call(tactics, "worth", wingman, owner, creeper);
         owner.setLastHurtMob(zombie);
-        double calledScore = (double) Round33GameTests.call(tactics, "threat", wingman, owner, zombie, (LivingEntity) null);
+        double calledScore = (double) Round33GameTests.call(tactics, "worth", wingman, owner, zombie);
         zombie.discard();
         creeper.discard();
         Round33GameTests.remove(owner);

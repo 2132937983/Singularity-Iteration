@@ -104,6 +104,16 @@ navigation:
 
 ## 武装机库
 
+全尺寸，9 × 6 格，6 格高：
+
+<GameScene zoom="2.5" interactive={true}>
+  <SiStructure id="mio_icif:armory_hangar_hall" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:armory_hangar_hall" />
+
+小型，3 × 3 × 3 格，用的是同样的方块：
+
 <GameScene zoom="4" interactive={true}>
   <SiStructure id="mio_icif:armory_hangar" />
 </GameScene>

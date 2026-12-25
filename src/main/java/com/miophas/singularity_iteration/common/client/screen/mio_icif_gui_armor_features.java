@@ -1234,7 +1234,7 @@ public class mio_icif_gui_armor_features extends Screen {
     // the squad strip: count, automatic finisher, recall all; under it (0.1.11.427) the manual settings, for whoever does not
     // want to leave them to the Wingmen: whom they are for, the stance, the role, cease fire
     private int squadAutoX() { return cardX() + 56; }
-    private static final int MANUAL = 4;
+    private static final int MANUAL = 5;
     private int manualW() { return (cardW() - 6 - (MANUAL - 1) * 2) / MANUAL; }
     private int manualX(int i) { return cardX() + 3 + i * (manualW() + 2); }
 
@@ -1251,27 +1251,33 @@ public class mio_icif_gui_armor_features extends Screen {
 
     private String manualText(int i, List<WingmanCommandPackets.Unit> sel) {
         var one = SquadClient.selectedUnit();
+        String who = SquadClient.selectedLabel();
         String k = "gui.mio_icif.armory_console.manual.";
-        return (switch (i) {
-            case 0 -> Component.translatable(k + "who", one == null ? Component.translatable("gui.mio_icif.command.chip_all") : Component.literal(SquadClient.label(one)));
+        String all = (switch (i) {
+            case 0 -> Component.translatable(k + "who", who == null ? Component.translatable("gui.mio_icif.command.chip_all") : Component.literal(who));
             case 1 -> { int st = stanceOf(sel); yield Component.translatable(st < 0 || st >= STANCES.length ? k + "mixed" : STANCES[st]); }
             case 2 -> {
                 var set = sel.stream().filter(WingmanCommandPackets.Unit::roleLocked).toList();
                 WingmanRole role = one != null && !set.isEmpty() ? WingmanRole.byId(set.get(0).role()) : null;
                 yield Component.translatable(k + "role", Component.translatable(role != null ? role.key() : set.isEmpty() ? "gui.mio_icif.wingman.role.auto" : k + "mixed"));
             }
-            default -> Component.translatable(ceased(sel) ? "gui.mio_icif.wingman.order.hold_fire" : k + "fire_auto");
+            case 3 -> Component.translatable(ceased(sel) ? "gui.mio_icif.wingman.order.hold_fire" : k + "fire_auto");
+            default -> Component.translatable(k + "temper", Component.translatable("gui.mio_icif.wingman.temper." + (SquadClient.temper() + 1)));   // 0.1.11.445
         }).getString();
+        // too long for the button: what it is set to matters more than what is set
+        int cut = DspUi.smallWidth(font, all) <= manualW() - 4 ? -1 : Math.max(all.indexOf(": "), all.indexOf('：') - 1);
+        return cut < 0 ? all : all.substring(cut + 2);
     }
 
     private void manualClick(int i) {
         var sel = WheelAction.selected();
-        if (!SquadClient.commander() || i > 0 && sel.isEmpty()) return;
+        if (!SquadClient.commander() || i > 0 && i < 4 && sel.isEmpty()) return;
         switch (i) {
             case 0 -> SquadClient.cycle(1);
-            case 1 -> SquadClient.send(WingmanCommands.A_STANCE, SquadClient.selected(), (byte) ((stanceOf(sel) + 1) % STANCES.length), null, -1);
-            case 2 -> SquadClient.send(WingmanCommands.A_ROLE, SquadClient.selected(), (byte) (SquadClient.selectedUnit() == null ? -1 : -2), null, -1);
-            default -> SquadClient.send(WingmanCommands.A_CEASE, SquadClient.selected(), (byte) (ceased(sel) ? 0 : 1), null, -1);
+            case 1 -> SquadClient.send(WingmanCommands.A_STANCE, (stanceOf(sel) + 1) % STANCES.length, null, -1);
+            case 2 -> SquadClient.send(WingmanCommands.A_ROLE, SquadClient.selectedUnit() == null ? -1 : -2, null, -1);
+            case 3 -> SquadClient.send(WingmanCommands.A_CEASE, ceased(sel) ? 0 : 1, null, -1);
+            default -> SquadClient.send(WingmanCommands.A_TEMPER, SquadClient.temper() >= 1 ? -1 : SquadClient.temper() + 1);
         }
         sound(true);
     }
@@ -1288,9 +1294,9 @@ public class mio_icif_gui_armor_features extends Screen {
             in(mouseX, mouseY, squadRecallX(), y + 5, 50, 13), ConsoleUi.NORMAL, data.wingmanCount() > 0);
         var sel = WheelAction.selected();
         for (int i = 0; i < MANUAL; i++) {
-            boolean set = i == 1 && stanceOf(sel) != 0 || i == 2 && sel.stream().anyMatch(WingmanCommandPackets.Unit::roleLocked) || i == 3 && ceased(sel);
+            boolean set = i == 1 && stanceOf(sel) != 0 || i == 2 && sel.stream().anyMatch(WingmanCommandPackets.Unit::roleLocked) || i == 3 && ceased(sel) || i == 4 && SquadClient.temper() != 0;
             ConsoleUi.button(g, font, manualX(i), y + 20, manualW(), 12, manualText(i, sel), in(mouseX, mouseY, manualX(i), y + 20, manualW(), 12),
-                set ? ConsoleUi.WARN : ConsoleUi.NORMAL, SquadClient.commander() && !sel.isEmpty());
+                set ? ConsoleUi.WARN : ConsoleUi.NORMAL, SquadClient.commander() && (i == 4 || !sel.isEmpty()));
         }
     }
 
@@ -1363,7 +1369,7 @@ public class mio_icif_gui_armor_features extends Screen {
                     }
                     if (in(mouseX, mouseY, squadAutoX(), yy + 5, 76, 13)) {   // 0.1.11.311 (P8)
                         if (!SquadClient.commander()) return true;
-                        SquadClient.send(WingmanCommands.A_AUTO_FINISH, WingmanCommandPackets.ALL, (byte) (SquadClient.finisher().auto() ? 0 : 1), null, -1);
+                        SquadClient.send(WingmanCommands.A_AUTO_FINISH, SquadClient.finisher().auto() ? 0 : 1);
                         refreshTimer = 10;
                         sound(true);
                         return true;

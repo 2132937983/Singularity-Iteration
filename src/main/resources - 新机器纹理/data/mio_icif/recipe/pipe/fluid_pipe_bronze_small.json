@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    "C C",
+    "C C"
+  ],
+  "key": {
+    "C": {"tag": "c:casings/bronze"}
+  },
+  "result": {
+    "id": "mio_icif:pipe/fluid_pipe_bronze_small",
+    "count": 3
+  }
+}

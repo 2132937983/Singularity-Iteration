@@ -1,0 +1,242 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "lit": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mio_icif:block/wiring/block_cesu_charger_ctm"
+      }
+    },
+    {
+      "when": {
+        "lit": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mio_icif:block/wiring/block_cesu_charger_ctm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "lit": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mio_icif:block/wiring/block_cesu_charger_ctm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "lit": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mio_icif:block/wiring/block_cesu_charger_ctm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "lit": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mio_icif:block/wiring/block_cesu_charger_on_ctm"
+      }
+    },
+    {
+      "when": {
+        "lit": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mio_icif:block/wiring/block_cesu_charger_on_ctm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "lit": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mio_icif:block/wiring/block_cesu_charger_on_ctm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "lit": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mio_icif:block/wiring/block_cesu_charger_on_ctm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/north_up"
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/north_west"
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/north_down"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/north_east"
+      }
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/east_up"
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/east_north"
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/east_down"
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/east_south"
+      }
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/south_up"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/south_east"
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/south_down"
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/south_west"
+      }
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/west_up"
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/west_south"
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/west_down"
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/west_north"
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/down_south"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/down_east"
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/down_north"
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/cesu_charger/down_west"
+      }
+    }
+  ]
+}

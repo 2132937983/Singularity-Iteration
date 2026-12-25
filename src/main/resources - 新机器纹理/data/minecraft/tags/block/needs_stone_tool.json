@@ -1,0 +1,136 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:build/block_construction_wall",
+      "required": false
+    },
+    {
+      "id": "mio_icif:build/block_cf_wall",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_tin",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_tin_in_deep",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_lead",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_lead_in_deep",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_niobium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_niobium_in_deep",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_titanium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_titanium_in_deep",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_tin",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_lead",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_niobium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_titanium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_uranium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_uran",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_ore_uran_in_deep",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_tin",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_lead",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_uranium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_niobium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_titanium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:build/block_bronze_storage",
+      "required": false
+    },
+    {
+      "id": "mio_icif:build/block_iron_storage",
+      "required": false
+    },
+    {
+      "id": "mio_icif:oilrig/block_oil_rig_core",
+      "required": false
+    },
+    {
+      "id": "mio_icif:oilrig/block_oil_rig_base",
+      "required": false
+    },
+    {
+      "id": "mio_icif:oilrig/block_oil_rig_input",
+      "required": false
+    },
+    {
+      "id": "mio_icif:oilrig/block_oil_rig_output",
+      "required": false
+    },
+    {
+      "id": "mio_icif:oilrig/block_oil_rig_panel",
+      "required": false
+    },
+    {
+      "id": "mio_icif:build/block_scaffold_titanium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:oilrig/block_dimension_oil_rig_core",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_adviron",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_bronze",
+      "required": false
+    }
+  ]
+}

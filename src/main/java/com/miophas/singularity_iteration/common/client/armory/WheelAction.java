@@ -11,7 +11,6 @@ import com.miophas.singularity_iteration.common.item.tools.NanoBowPackets;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -23,6 +22,7 @@ import com.miophas.singularity_iteration.common.client.suit.TacticalMapScreen;
 import com.miophas.singularity_iteration.common.network.mio_icif_Network;
 import java.util.Locale;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Every slot of the command wheel. 0.1.11.230 (key consolidation): the wheel is the one way in to the features that had keys
@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @OnlyIn(Dist.CLIENT)
 public enum WheelAction {
-    /** 0.1.11.427: "that one" or "there": a mob in the crosshair is attacked, else the place is held; Shift: the area is swept. */
+    /** 0.1.11.427: "that one" or "there": a mob in the crosshair is attacked, a friend protected (0.1.11.445), else the place is held; Shift: the area is swept. */
     HERE("order.here", "gui.mio_icif.command.sub.hold_point", ".#####..####...#####..#.......#.......#......###...."),
     /** 0.1.11.427: "back to me" (form up, retreat and escort in one), and again to let them act freely. */
     CLOSE("order.close", "gui.mio_icif.command.sub.close", "..#.....##....#######.##...#..#...#......#..#####"),
@@ -124,15 +124,16 @@ public enum WheelAction {
     }
 
     /** The label now (call back or let go, the data link on or off, recall one or all). */
-    public String label() { return label(false); }
+    public String label() { return label(null); }
 
-    /** {@code aimed}: a creature is in the crosshair. */
-    public String label(boolean aimed) {
+    /** {@code at}: what is in the crosshair, or null. */
+    public String label(@Nullable CommandWheelClient.Target at) {
         return switch (this) {
-            case HERE -> aimed ? "gui.mio_icif.command.sub.focus" : key;
+            case HERE -> at == null || at.entityId() < 0 ? key : at.friend() ? "gui.mio_icif.command.sub.protect" : "gui.mio_icif.command.sub.focus";
+            case PILOT -> PilotClient.piloting() ? "gui.mio_icif.command.sub.pilot_leave" : key;
             case CLOSE -> allClose() ? "gui.mio_icif.command.sub.free" : key;
             case DATALINK -> SquadClient.datalink() ? "gui.mio_icif.command.sub.datalink_off" : key;
-            case RETURN -> SquadClient.selectedUnit() == null ? key : "gui.mio_icif.command.sub.recall_one";
+            case RETURN -> SquadClient.selection().isEmpty() ? key : "gui.mio_icif.command.sub.recall_one";
             default -> key;
         };
     }
@@ -166,14 +167,15 @@ public enum WheelAction {
 
     /** The orderable Wingmen of the selection. */
     public static List<WingmanCommandPackets.Unit> selected() {
-        WingmanCommandPackets.Unit one = SquadClient.selectedUnit();
+        var picked = SquadClient.selection();
         List<WingmanCommandPackets.Unit> out = new ArrayList<>();
-        for (WingmanCommandPackets.Unit u : SquadClient.orderable()) if (one == null || u.id().equals(one.id())) out.add(u);
+        for (WingmanCommandPackets.Unit u : SquadClient.orderable()) if (picked.isEmpty() || picked.contains(u.id())) out.add(u);
         return out;
     }
 
     /** True when the slot works now ({@code orderable}: the selection has a Wingman that takes orders; {@code aimed}: a creature in the crosshair). */
     public boolean enabled(boolean orderable, boolean aimed) {
+        if (this == PILOT && PilotClient.piloting()) return true;   // the way back needs no link
         if (needsRelay() && !SquadClient.full()) return false;
         return switch (this) {
             case HERE, CLOSE, RETURN, SUIT_UP, PILOT, CLEAN_SLATE -> orderable;
@@ -191,21 +193,21 @@ public enum WheelAction {
      * Runs the slot (the wheel is closed first by the caller when this opens a screen). {@code shift}: the deployment sends
      * every suit that can fly.
      */
-    public void run(UUID unit, CommandWheelClient.Target target, boolean shift) {
+    public void run(CommandWheelClient.Target target, boolean shift) {
         Minecraft mc = Minecraft.getInstance();
         switch (this) {
             case HERE -> {
-                if (target.entityId() >= 0) SquadClient.send(WingmanCommands.A_FOCUS, unit, (byte) 0, null, target.entityId());
-                else if (target.sky()) SquadClient.send(WingmanCommands.A_HOLD, unit, (byte) 1, null, -1);   // 0.1.11.313: aimed at the sky, each holds where it is
-                else SquadClient.send(shift && SquadClient.full() ? WingmanCommands.A_SUPPRESS : WingmanCommands.A_MOVE, unit, (byte) 0, target.point(), -1);
+                if (target.entityId() >= 0) SquadClient.send(target.friend() ? WingmanCommands.A_PROTECT : WingmanCommands.A_FOCUS, 0, null, target.entityId());
+                else if (target.sky()) SquadClient.send(WingmanCommands.A_HOLD, 1, null, -1);   // 0.1.11.313: aimed at the sky, each holds where it is
+                else SquadClient.send(shift && SquadClient.full() ? WingmanCommands.A_SUPPRESS : WingmanCommands.A_MOVE, 0, target.point(), -1);
             }
-            case CLOSE -> SquadClient.send(WingmanCommands.A_MODE, unit, (byte) (allClose() ? WingmanMode.AUTO : WingmanMode.CLOSE).ordinal(), null, -1);
-            case RETURN -> SquadClient.send(WingmanCommands.A_RETURN, unit, (byte) 0, null, -1);
-            case SUIT_UP -> SquadClient.send(WingmanCommands.A_SUIT_UP, unit, (byte) 0, null, -1);
-            case EJECT -> SquadClient.send(WingmanCommands.A_EJECT, WingmanCommandPackets.ALL, (byte) 0, null, -1);
-            case PILOT -> SquadClient.send(WingmanCommands.A_PILOT, unit, (byte) 0, null, -1);
-            case CLEAN_SLATE -> SquadClient.send(WingmanCommands.A_CLEAN_SLATE, WingmanCommandPackets.ALL, (byte) 0, null, -1);
-            case QUANTUM_RECALL -> SquadClient.send(WingmanCommands.A_QUANTUM_RECALL, WingmanCommandPackets.ALL, (byte) 0, null, -1);
+            case CLOSE -> SquadClient.send(WingmanCommands.A_MODE, (allClose() ? WingmanMode.AUTO : WingmanMode.CLOSE).ordinal(), null, -1);
+            case RETURN -> SquadClient.send(WingmanCommands.A_RETURN, 0, null, -1);
+            case SUIT_UP -> SquadClient.send(WingmanCommands.A_SUIT_UP, 0, null, -1);
+            case EJECT -> SquadClient.send(WingmanCommands.A_EJECT, 0);
+            case PILOT -> PilotClient.toggle();
+            case CLEAN_SLATE -> SquadClient.send(WingmanCommands.A_CLEAN_SLATE, 0);
+            case QUANTUM_RECALL -> SquadClient.send(WingmanCommands.A_QUANTUM_RECALL, 0);
             case PIECE_CALL -> mc.setScreen(new PieceCallScreen());
             case MAP -> mc.setScreen(new TacticalMapScreen());
             case HOLO -> HoloTable.open();
@@ -215,10 +217,9 @@ public enum WheelAction {
             }
             case HUD_LAYOUT -> mc.setScreen(new HudLayoutScreen(null));
             case PANEL -> mc.setScreen(new mio_icif_gui_armor_features());
-            case DEPLOY_ONE -> SquadClient.send(WingmanCommands.A_DEPLOY, WingmanCommandPackets.ALL,
-                (byte) (shift ? 1 : 0), null, -1);
-            case DATALINK -> SquadClient.send(WingmanCommands.A_DATALINK, WingmanCommandPackets.ALL, (byte) (SquadClient.datalink() ? 0 : 1), null, -1);
-            case FINISHER -> SquadClient.send(WingmanCommands.A_FINISHER, WingmanCommandPackets.ALL, (byte) 0, null, -1);
+            case DEPLOY_ONE -> SquadClient.send(WingmanCommands.A_DEPLOY, shift ? 1 : 0);
+            case DATALINK -> SquadClient.send(WingmanCommands.A_DATALINK, SquadClient.datalink() ? 0 : 1);
+            case FINISHER -> SquadClient.send(WingmanCommands.A_FINISHER, 0);
             case BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE ->
                 PacketDistributor.sendToServer(new NanoBowPackets.Pick((byte) bowMode().ordinal()));
         }

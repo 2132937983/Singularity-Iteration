@@ -11,6 +11,8 @@ import net.minecraft.core.Direction;
  * back of the pad; each rack carries the suit of the same number unless that suit has a display pod. Suits on the racks are
  * repaired and charged eight times faster and launch from their rack; Wingmen take off from and land on the pad.
  *
+ * <p>0.1.11.445: the small hangar. The full-size one stands round the same pad ({@link HangarHall}); both do the same work.
+ *
  * <p>Model space: the pad centre is the origin, x east, z south, the front of the hangar (where the pad faces) north.
  */
 public final class HangarRules {
@@ -45,6 +47,32 @@ public final class HangarRules {
         double c = Math.cos(t), s = Math.sin(t);
         return new double[]{x * c + z * s, -x * s + z * c};
     }
+
+    /** 0.1.11.445: the way back: a world {x, z} in the model space of a hangar that faces {@code facing}. */
+    public static double[] toLocal(double x, double z, Direction facing) {
+        double t = Math.toRadians(facing.toYRot() + 180F), c = Math.cos(t), s = Math.sin(t);
+        return new double[]{x * c + z * s, -x * s + z * c};
+    }
+
+    /** Quarter turns of a hangar that opens to {@code facing} (north 0, east 1, south 2, west 3), and back. */
+    public static int turn(Direction facing) { return facing.get2DDataValue() + 2 & 3; }
+
+    public static Direction facing(int turn) { return Direction.from2DDataValue(turn + 2 & 3); }
+
+    /** Where {@code cell} of a full-size hangar is, from its pad. */
+    public static BlockPos cellPos(BlockPos pad, HangarHall.Cell cell, Direction facing) {
+        int[] at = HangarHall.turned(cell.x(), cell.z(), turn(facing));
+        return pad.offset(at[0], cell.y(), at[1]);
+    }
+
+    /** Where the pad is, from {@code cell} of its hangar. */
+    static BlockPos padOf(BlockPos pos, HangarHall.Cell cell, Direction facing) {
+        int[] at = HangarHall.turned(cell.x(), cell.z(), turn(facing));
+        return pos.offset(-at[0], -cell.y(), -at[1]);
+    }
+
+    /** What must stay clear in a full-size hangar: the shaft over the pad, up through the ring. */
+    static final int SHAFT = 5;
 
     /** The eight deck positions round the pad. */
     public static List<BlockPos> decks(BlockPos pad) {

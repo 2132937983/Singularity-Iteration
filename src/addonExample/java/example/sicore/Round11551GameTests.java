@@ -8,8 +8,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 0.1.11.51 (escort and open Armory phase F2, decision four A): the formation is the old one at rest, follows the flight
- * direction at speed (a look back does not swing it) and opens into a V without a jump; all four slots hold their places
- * on a circle at 4 blocks per tick (offline); high-speed flight counts from 1.5 to 2.5 blocks per tick. {@code WingmanFlight}
+ * direction at speed (a look back does not swing it) and opens into a V without a jump; high-speed flight counts from 1.5 to 2.5 blocks per tick. {@code WingmanFlight}
  * and {@code WingmanPoise} are reached by reflection.
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -57,33 +56,7 @@ public final class Round11551GameTests {
         h.succeed();
     }
 
-    /** All four slots hold their places on a circle of 64 blocks at 4 blocks per tick (as the capture scene flies). */
-    @GameTest(template = "empty", batch = "round11551_circle", timeoutTicks = 20)
-    public static void squadHoldsTheVOnACircle(GameTestHelper h) {
-        double radius = 64;
-        Vec3[] pos = new Vec3[4], vel = new Vec3[4];
-        Vec3 owner = new Vec3(radius, 0, 0), ownerVel = Vec3.ZERO;
-        for (int s = 0; s < 4; s++) { pos[s] = place(0, Vec3.ZERO, s).add(owner); vel[s] = Vec3.ZERO; }
-        double angle = 0, worst = 0;
-        for (int t = 0; t < 500; t++) {
-            double speed = Math.min(4.0, (t + 1) * 4.0 / 60);
-            angle += speed / radius;
-            Vec3 next = new Vec3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
-            ownerVel = (Vec3) flight("ownerVelocity", ownerVel, next.subtract(owner));
-            owner = next;
-            float yaw = (float) Math.toDegrees(angle);
-            double os = ownerVel.length();
-            for (int s = 0; s < 4; s++) {
-                Vec3 place = place(yaw, ownerVel, s).add(owner);
-                if (t > 120) worst = Math.max(worst, place.distanceTo(pos[s]));
-                Vec3 want = (Vec3) flight("want", place.subtract(pos[s]), ownerVel, (Double) flight("cap", os, 0.9));
-                vel[s] = (Vec3) flight("accelerate", vel[s], want, (Double) flight("accel", os, 0.14));
-                pos[s] = pos[s].add(vel[s]);
-            }
-        }
-        h.assertTrue(worst < 1.5, "a Wingman strays " + worst + " blocks from its place on the circle");
-        h.succeed();
-    }
+    // 0.1.11.445: that all places hold on a circle is tested without a world (EscortTest)
 
     /** Its speed is seen from its body; high-speed flight counts from 1.5 to 2.5 blocks per tick ahead, not on the ground. */
     @GameTest(template = "empty", batch = "round11551_speed", timeoutTicks = 20)

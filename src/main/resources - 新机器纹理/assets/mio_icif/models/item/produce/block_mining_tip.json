@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "mio_icif:block/producer/block_mining_tip"
+  },
+  "children": {
+    "pipe": {
+      "parent": "mio_icif:block/produce/block_mining_tip"
+    },
+    "bit": {
+      "parent": "mio_icif:block/producer/miner/bit"
+    }
+  }
+}

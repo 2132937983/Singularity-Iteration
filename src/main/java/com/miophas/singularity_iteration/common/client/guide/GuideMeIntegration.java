@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.guide;
 
+import com.miophas.singularity_iteration.common.client.integration.RecipeViews;
 import com.miophas.singularity_iteration.common.guide.GuideBook;
 import guideme.Guide;
 import guideme.GuideItemSettings;
@@ -134,7 +135,7 @@ public final class GuideMeIntegration {
             if (blueprint == null) return;
             // 0.1.11.94: keys of the same blocks and rule (one block in several facings) make one line
             Map<String, Integer> lines = new LinkedHashMap<>();
-            for (Map.Entry<StructureBlueprint.Key, Integer> entry : blueprint.counts().entrySet()) {
+            for (Map.Entry<StructureBlueprint.Key, Integer> entry : RecipeViews.structureKeys(blueprint).entrySet()) {
                 StringBuilder names = new StringBuilder();
                 for (StructureBlueprint.BlockRef ref : entry.getKey().blocks()) {
                     BlockState state = ref.resolve();

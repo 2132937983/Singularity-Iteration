@@ -72,7 +72,7 @@ public final class Round1102GameTests {
         try {
             Class<?> type = Round33GameTests.common("armory.WingmanCommandPackets$Command");
             Constructor<?> c = type.getDeclaredConstructors()[0];
-            return c.newInstance(action, unit, arg, point.x, point.y, point.z, target);
+            return c.newInstance(action, unit.equals(new UUID(0, 0)) ? java.util.List.of() : java.util.List.of(unit), arg, point.x, point.y, point.z, target);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("command", e);
         }

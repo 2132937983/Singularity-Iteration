@@ -1,0 +1,26 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "mio_icif:block/producer/block_machine",
+    "down": "mio_icif:block/producer/block_trade_box_advanced_down",
+    "up": "mio_icif:block/producer/block_trade_box_advanced_up",
+    "south": "mio_icif:block/producer/block_trade_box_advanced_south_west_east",
+    "north": "mio_icif:block/producer/block_trade_box_advanced_north",
+    "west": "mio_icif:block/producer/block_trade_box_advanced_south_west_east",
+    "east": "mio_icif:block/producer/block_trade_box_advanced_south_west_east"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": { "uv": [0, 0, 16, 16], "texture": "#down", "cullface": "down" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#up", "cullface": "up" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#south", "cullface": "south" },
+        "north": { "uv": [0, 0, 16, 16], "texture": "#north", "cullface": "north" },
+        "west": { "uv": [0, 0, 16, 16], "texture": "#west", "cullface": "west" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#east", "cullface": "east" }
+      }
+    }
+  ]
+}

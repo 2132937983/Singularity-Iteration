@@ -4,20 +4,23 @@
 	"parent": "block/cube",
 	"texture_size": [64, 16],
 	"textures": {
-		"particle_ub": "mio_icif:block/wiring/block_cesu",
-		"particle": "mio_icif:block/block_bronze"
+		"particle": "mio_icif:block/block_bronze",
+		"north": "mio_icif:block/wiring/block_cesu_north",
+		"west_east": "mio_icif:block/wiring/block_cesu_west_east",
+		"south": "mio_icif:block/wiring/block_cesu_south",
+		"end": "mio_icif:block/wiring/block_cesu_end"
 	},
 	"elements": [
 		{
 			"from": [0, 0, 0],
 			"to": [16, 16, 16],
 			"faces": {
-				"north": {"uv": [8, 0, 12, 16], "texture": "#particle_ub", "cullface": "north"},
-				"east": {"uv": [12, 0, 16, 16], "texture": "#particle_ub", "cullface": "east"},
-				"south": {"uv": [4, 0, 8, 16], "texture": "#particle_ub", "cullface": "south"},
-				"west": {"uv": [12, 0, 16, 16], "texture": "#particle_ub", "cullface": "west"},
-				"up": {"uv": [0, 0, 4, 16], "texture": "#particle_ub", "cullface": "up"},
-				"down": {"uv": [0, 0, 4, 16], "texture": "#particle_ub", "cullface": "down"}
+				"north": { "uv": [0, 0, 16, 16], "texture": "#north", "cullface": "north" },
+				"east": { "uv": [0, 0, 16, 16], "texture": "#west_east", "cullface": "east" },
+				"south": { "uv": [0, 0, 16, 16], "texture": "#south", "cullface": "south" },
+				"west": { "uv": [0, 0, 16, 16], "texture": "#west_east", "cullface": "west" },
+				"up": { "uv": [0, 0, 16, 16], "texture": "#end", "cullface": "up" },
+				"down": { "uv": [0, 0, 16, 16], "texture": "#end", "cullface": "down" }
 			}
 		}
 	]

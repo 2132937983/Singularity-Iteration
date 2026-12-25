@@ -612,7 +612,7 @@ public class mio_icif_creativeTabs {
         // the armory
         add(o, ArmoryRegistry.ARMORY_ITEM, ArmoryRegistry.SHOWCASE_ITEM);
         o.accept(ArmoryRegistry.HANGAR_ITEM.get());          // 0.1.11.293
-        add(o, ArmoryRegistry.HANGAR_DECK_ITEM, ArmoryRegistry.HANGAR_POST_ITEM, BuilderRegistry.MATERIAL_INTERFACE_ITEM);
+        add(o, ArmoryRegistry.HANGAR_DECK_ITEM, ArmoryRegistry.HANGAR_POST_ITEM, ArmoryRegistry.HANGAR_BAY_ITEM, BuilderRegistry.MATERIAL_INTERFACE_ITEM);
         o.accept(BuilderRegistry.INFINITE_MATERIAL_INTERFACE_ITEM.get());   // 0.1.11.187
         // trade and futures
         add(o, mio_icif_blocks.TRADE_TERMINAL);

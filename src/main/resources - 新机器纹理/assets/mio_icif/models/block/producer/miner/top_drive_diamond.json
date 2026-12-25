@@ -1,0 +1,6 @@
+{
+  "parent": "mio_icif:block/producer/miner/top_drive",
+  "textures": {
+    "mark": "mio_icif:block/producer/miner/mark_diamond"
+  }
+}

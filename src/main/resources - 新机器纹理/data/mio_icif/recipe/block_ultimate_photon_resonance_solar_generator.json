@@ -1,0 +1,25 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "PGP",
+        "GBG",
+        "PGP"
+    ],
+    "key": {
+        "P": {
+            "tag": "c:dense_plates/super_iridium"
+        },
+        "G": {
+            "type": "mio_icif:electric",
+            "item": "mio_icif:generator/block_photon_resonance_solar_generator"
+        },
+        "B": {
+            "type": "mio_icif:electric",
+            "item": "mio_icif:normal/item_charging_super_lapotron_crystal"
+        }
+    },
+    "result": {
+        "id": "mio_icif:generator/block_ultimate_photon_resonance_solar_generator",
+        "count": 1
+    }
+}

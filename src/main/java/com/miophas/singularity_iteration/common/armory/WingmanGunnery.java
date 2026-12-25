@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Approach;
+import com.miophas.singularity_iteration.common.armory.mind.Contact;
+import com.miophas.singularity_iteration.common.armory.mind.Firing;
+import com.miophas.singularity_iteration.common.armory.mind.Owner;
+import com.miophas.singularity_iteration.common.armory.mind.V3;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -29,48 +36,31 @@ public final class WingmanGunnery {
 
     WingmanGunnery(WingmanEntity self) { this.self = self; }
 
-    private int blockedTicks, blockedReplans;
-    // 0.1.9.1 tactics: firing station (re-planned every STATION_TICKS), evasion cooldown
-    @Nullable Vec3 station;
-    private int stationTicks;
+    /** On foot: where it stands to shoot, and when that was looked up. */
+    @Nullable private Vec3 station;
+    private int stationTicks, blockedTicks;
+    /** 0.1.11.445: a friend is in its line, not a wall. */
+    private boolean friendAhead;
     private static final int STATION_TICKS = 8;
 
     /**
-     * Ranged: hold the stand-off band (from the weapon, 8 to 16 blocks for a bow), 3 to 5 blocks
-     * above the target, circling it; fire with a lead when the line is clear and the owner is not
-     * in it. A blocked line makes the Wingman climb and swap the circling direction.
+     * Ranged: from the best place there is ({@link Firing}), or circling its enemy, or past it at speed ({@link Approach}); it fires with
+     * a lead when the line is clear, and neither the owner nor a squadmate is in it or about to be.
      */
     void engageRanged(LivingEntity enemy, ServerPlayer player) {
         ItemStack weapon = self.getMainHandItem();
         double[] band = rangeBand(weapon);
-        // 0.1.9.1: kiting - a hostile inside the danger radius triggers a boost away
+        // 0.1.9.1: kiting - a hostile that has got at it: a boost away
         Mob danger = self.helm.boostCooldown == 0 ? WingmanTactics.danger(self, Math.max(3.5, band[0] * 0.55)) : null;   // 0.1.11.320
-        if (danger != null) {
+        if (danger != null && (danger.getTarget() == self || danger.distanceToSqr(self) < 2.5 * 2.5)) {
             self.helm.boost(self.position().subtract(danger.position()));
             station = null;
         }
-        // 0.1.9.1: tactical firing station (line of fire, flank, height, owner clear), re-planned every 8 ticks
-        if (station == null || --stationTicks <= 0 || blockedTicks > 10) {
-            boolean replan = blockedTicks > 10;
-            station = WingmanTactics.station(self, enemy, player, band, replan ? null : station,
-                self.ground() ? WingmanTactics.HEIGHTS_FOOT : WingmanTactics.HEIGHTS_AIR);
-            if (self.ground()) station = self.footing.groundPost(station, player);   // 0.1.11.226 (G3, decision seven A): stand on the floor
-            stationTicks = STATION_TICKS;
-            if (replan) {
-                blockedTicks = 0;
-                // 0.1.11.307 (audit C16): the second blocked re-plan in a row circles the other way (the flip below never
-                // fired: this reset came first)
-                if (++blockedReplans >= 2) { self.helm.strafeSign = -self.helm.strafeSign; blockedReplans = 0; }
-            }
+        if (self.ground()) onFoot(enemy, player);
+        else {
+            self.show(WingmanEntity.DATA_COVER, (byte) 0);
+            self.helm.shoot(enemy, scene(enemy, player, false), blockedTicks > 0 && self.combat.attackCooldown <= 1, player);
         }
-        // 0.1.11.229 (decision seven A): on foot at its station, behind cover, it crouches and leans out to shoot (the clients' pose)
-        byte side = self.ground() && self.onGround() && station.distanceToSqr(self.position()) < 1.5 * 1.5
-            ? WingmanTactics.coverSide(self.level(), self.position(), enemy.position().add(0, enemy.getBbHeight() * 0.6, 0)) : 0;
-        self.show(WingmanEntity.DATA_COVER, side);
-        // drift around the station so the drone never hangs still (0.1.11.229: not when it holds a cover)
-        Vec3 stand = side != 0 ? station : station.add(self.helm.sideOf(enemy).scale(0.9 * Mth.sin(self.tickCount * 0.09F)));
-        if (side == 0 && !self.ground() && WingmanBoss.isBoss(enemy)) stand = WingmanBoss.orbit(self, enemy, self.slot, self.slotCount);   // 0.1.11.311 (P9)
-        self.helm.steer(stand, WingmanHelm.CRUISE * 1.15, player);
         Vec3 muzzle = self.getEyePosition();
         Vec3 aim = lead(enemy, muzzle, projectileSpeed(weapon));
         // 0.1.11.316 (N8): the shot line itself must be clear (the check was eye to eye while the shot went at the body: over a
@@ -81,8 +71,9 @@ public final class WingmanGunnery {
             if (lineClear(muzzle, head)) aim = head;
         }
         self.gaze.faceSmooth(aim, 40);
-        boolean clear = seen && lineClear(muzzle, aim) && !ownerInLine(player, muzzle, aim) && !squadInLine(player, muzzle, aim);
-        if (!clear) {
+        boolean open = seen && lineClear(muzzle, aim);
+        friendAhead = open && (ownerInLine(player, muzzle, aim) || squadInLine(player, muzzle, aim, projectileSpeed(weapon)));
+        if (!open || friendAhead) {
             aimTicks = 0;
             self.show(WingmanEntity.DATA_AIM, (byte) 0);
             ++blockedTicks;
@@ -123,6 +114,13 @@ public final class WingmanGunnery {
         }
     }
 
+    /** For a chase: 0 while it has its shot, else as if the enemy stayed out of reach. */
+    double shut() { return blockedTicks > 0 ? 8 : 0; }
+
+    /** Why it holds its fire, or null: it has its shot, or has had none for less than a moment. */
+    @Nullable
+    WingmanReason held() { return blockedTicks < 6 ? null : friendAhead ? WingmanReason.FRIEND_AHEAD : WingmanReason.NO_SHOT; }
+
     /** Fires the held ranged weapon along {@code dir}. Returns the cooldown, or -1. */
     int fire(ItemStack weapon, Vec3 dir, LivingEntity enemy) {
         var item = weapon.getItem();
@@ -151,7 +149,7 @@ public final class WingmanGunnery {
         return item instanceof CrossbowItem ? 22 : 16;
     }
 
-    private static double[] rangeBand(ItemStack weapon) {
+    static double[] rangeBand(ItemStack weapon) {
         var item = weapon.getItem();
         if (item instanceof IWeaponItem gun) return gun.engagementRange();
         if (item instanceof CrossbowItem) return new double[]{9, 16};
@@ -159,7 +157,7 @@ public final class WingmanGunnery {
         return new double[]{8, 16};
     }
 
-    private static double projectileSpeed(ItemStack weapon) {
+    static double projectileSpeed(ItemStack weapon) {
         var item = weapon.getItem();
         if (item instanceof IWeaponItem gun) return gun.projectileSpeed();
         if (item instanceof CrossbowItem) return 3.15;
@@ -220,19 +218,44 @@ public final class WingmanGunnery {
             ClipContext.Fluid.NONE, self)).getType() == HitResult.Type.MISS;
     }
 
-    /** 0.1.11.316 (N8): true if another Wingman of the owner is near the shot line (the shot thudded into a squadmate). */
-    private boolean squadInLine(ServerPlayer owner, Vec3 from, Vec3 to) {
-        Vec3 seg = to.subtract(from);
-        double len2 = seg.lengthSqr();
-        if (len2 < 1.0E-4) return false;
-        for (WingmanEntity w : WingmanService.of(owner)) {
-            if (w == self || w.level() != self.level()) continue;
-            Vec3 c = w.getBoundingBox().getCenter();
-            double t = c.subtract(from).dot(seg) / len2;
-            if (t <= 0 || t >= 1) continue;
-            if (from.add(seg.scale(t)).distanceToSqr(c) < 0.8 * 0.8) return true;
-        }
+    /** 0.1.11.316 (N8): true if another Wingman of the owner is near the shot line, or will be when the shot is there (0.1.11.445). */
+    private boolean squadInLine(ServerPlayer owner, Vec3 from, Vec3 to, double speed) {
+        for (WingmanEntity w : WingmanService.of(owner))
+            if (w != self && w.level() == self.level() && Firing.crosses(WingmanGround.v3(w.getBoundingBox().getCenter()), WingmanGround.v3(w.getDeltaMovement()), WingmanGround.v3(from), WingmanGround.v3(to), speed)) return true;
         return false;
+    }
+
+    /** What the choice of a place to shoot from looks at. */
+    private Firing.Scene scene(LivingEntity enemy, ServerPlayer player, boolean foot) {
+        WingmanSquad s = WingmanSquad.of(player);
+        List<Firing.Lane> lanes = new ArrayList<>();
+        List<V3> mates = new ArrayList<>(), others = new ArrayList<>();
+        for (WingmanEntity w : WingmanService.of(player)) {
+            if (w == self || w.level() != self.level()) continue;
+            mates.add(WingmanGround.v3(w.position()));
+            if (w.currentTarget() != null && !w.work.kit().arm().close()) lanes.add(new Firing.Lane(WingmanGround.v3(w.getEyePosition()), WingmanGround.v3(w.currentTarget().getBoundingBox().getCenter())));
+        }
+        for (Contact c : s.mind.picture.all()) if (c.id != enemy.getId() && others.size() < 6) others.add(c.sight().middle());
+        Owner o = s.owner(player, player.position());
+        double up = WingmanSpace.of(self).kind() == WingmanSpace.Kind.OPEN ? 6 : Math.max(0.6, WingmanSpace.of(self).headroom());
+        return new Firing.Scene(WingmanGround.v3(self.position()), WingmanGround.v3(self.getDeltaMovement()), WingmanGround.v3(enemy.position().add(0, enemy.getBbHeight() * 0.55, 0)),
+            WingmanGround.v3(enemy.getViewVector(1)), o.pos(), o.look(), o.aiming(), lanes, mates, others, self.work.kit(), self.work.trait(), foot, up);
+    }
+
+    /** On foot: to its place on the floor, there behind cover when there is any (0.1.11.229, decision seven A: the clients show it crouch and lean out). */
+    private void onFoot(LivingEntity enemy, ServerPlayer player) {
+        if (station == null || --stationTicks <= 0 || blockedTicks > 10) {
+            V3 at = !WingmanSquad.BUDGET.take(self.level().getGameTime(), Firing.LINES) ? null
+                : Firing.place(self.helm.land, scene(enemy, player, true), station == null || blockedTicks > 10 ? null : WingmanGround.v3(station));
+            if (at != null) station = self.footing.groundPost(WingmanGround.vec(at), player);
+            stationTicks = STATION_TICKS;
+            if (blockedTicks > 10) blockedTicks = 0;
+        }
+        if (station == null) { self.setDeltaMovement(self.getDeltaMovement().multiply(0.6, 1, 0.6)); return; }
+        byte side = self.onGround() && station.distanceToSqr(self.position()) < 1.5 * 1.5
+            ? WingmanTactics.coverSide(self.level(), self.position(), enemy.position().add(0, enemy.getBbHeight() * 0.6, 0)) : 0;
+        self.show(WingmanEntity.DATA_COVER, side);
+        self.helm.steer(station, WingmanHelm.CRUISE * 1.15, player);
     }
 
     /** True if the owner stands near the shot line from {@code from} to {@code to}. */

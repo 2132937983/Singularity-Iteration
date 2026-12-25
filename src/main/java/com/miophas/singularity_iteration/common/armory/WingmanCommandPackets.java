@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class WingmanCommandPackets {
     private WingmanCommandPackets() {}
 
-    /** Selection "all Wingmen". */
+    /** The place of "all Wingmen" among the chips of a screen; an order to all of them names none ({@link Command}). */
     public static final UUID ALL = new UUID(0L, 0L);
 
     /** Client hook (set by the client set-up; null on a dedicated server). */
@@ -40,17 +40,26 @@ public final class WingmanCommandPackets {
     public static final PacketRateLimit.Bucket BUCKET = new PacketRateLimit.Bucket("wingman_command", 8, 4);
 
     /**
-     * Client to server. {@code action}: one of the {@code WingmanCommands.A_*} codes; {@code unit}: a
-     * Wingman UUID or {@link #ALL}; {@code arg}: a WingmanMode ordinal (MODE), on/off (DATALINK), 1 = "where each
-     * Wingman is" (HOLD); {@code x, y, z}: the order point; {@code target}: the focus entity id.
+     * Client to server. {@code action}: one of the {@code WingmanCommands.A_*} codes; {@code units}: the Wingmen it is for
+     * (0.1.11.445: any number of them), none for all; {@code arg}: a WingmanMode ordinal (MODE), on/off (DATALINK), 1 = "where each
+     * Wingman is" (HOLD); {@code x, y, z}: the order point; {@code target}: the entity id of the enemy or the friend.
      * Client values, not trusted: the server checks the owner, the dimension, the world bounds and the target.
      */
-    public record Command(byte action, UUID unit, byte arg, double x, double y, double z, int target) implements CustomPacketPayload {
+    public record Command(byte action, List<UUID> units, byte arg, double x, double y, double z, int target) implements CustomPacketPayload {
         public static final Type<Command> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_command"));
         public static final StreamCodec<FriendlyByteBuf, Command> CODEC = StreamCodec.of((b, p) -> {
-            b.writeByte(p.action); b.writeUUID(p.unit); b.writeByte(p.arg);
+            b.writeByte(p.action);
+            int n = PacketLimits.writeCount(b, p.units.size(), Squad.MAX_UNITS);
+            for (int i = 0; i < n; i++) b.writeUUID(p.units.get(i));
+            b.writeByte(p.arg);
             b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); b.writeVarInt(p.target + 1);
-        }, b -> new Command(b.readByte(), b.readUUID(), b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt() - 1));
+        }, b -> {
+            byte action = b.readByte();
+            int n = PacketLimits.readCount(b, Squad.MAX_UNITS, "command unit");
+            List<UUID> units = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) units.add(b.readUUID());
+            return new Command(action, units, b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt() - 1);
+        });
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -58,7 +67,7 @@ public final class WingmanCommandPackets {
      * One Wingman in the squad view. {@code entityId}: -1 when it is not in the owner's dimension or
      * not loaded; {@code where}: 0 with the owner, 1 in another dimension, 2 in an unloaded chunk
      * (roster); {@code order}: a {@link WingmanOrder} ordinal; {@code ox, oy, oz}: the order point;
-     * {@code focus}: the focus entity id or -1; {@code health}, {@code energy}: 0..1 (energy -1
+     * {@code focus}: the entity id of the focus or of the friend it protects, or -1; {@code health}, {@code energy}: 0..1 (energy -1
      * without electric pieces); {@code x, y, z}: the position (the last known one when unloaded); {@code endurance} (0.1.11.41): seconds of upkeep the suit and
      * the reserve pay for, -1 for free upkeep, -2 while the Armory pays, -3 unknown (unloaded); {@code kills} (0.1.11.302): kills on this sortie.
      */
@@ -67,7 +76,7 @@ public final class WingmanCommandPackets {
 
     public record Unit(UUID id, int entityId, byte set, byte mode, byte stance, byte order, float ox, float oy, float oz, int focus,
                        float health, float energy, byte state, byte where, float x, float y, float z, int endurance, int kills, byte shield, byte role,
-                       byte flags, byte intent, int targetId) {
+                       byte flags, byte intent, int targetId, byte reason) {
         /** 0.1.11.310 (audit P3, P4): {@code flags} bits: cease fire, retreating, role set by the owner. */
         public static final int F_HOLD_FIRE = 1, F_RETREAT = 2, F_ROLE_LOCK = 4;
 
@@ -80,6 +89,8 @@ public final class WingmanCommandPackets {
         public int rank() { return flags >> 3 & 7; }
         /** 0.1.11.312 (P13): it finishes its fight, then flies home. */
         public boolean departing() { return (flags & 64) != 0; }
+        /** 0.1.11.445: so badly hurt that it calls for help (by the server's setting). */
+        public boolean needsHelp() { return (flags & 128) != 0; }
 
         void write(FriendlyByteBuf b) {
             b.writeUUID(id); b.writeVarInt(entityId + 1); b.writeByte(set); b.writeByte(mode); b.writeByte(stance); b.writeByte(order);
@@ -93,6 +104,7 @@ public final class WingmanCommandPackets {
             b.writeByte(flags);    // 0.1.11.310
             b.writeByte(intent);   // 0.1.11.427: WingmanIntent ordinal, and the mob it is about (-1 none)
             b.writeVarInt(targetId + 1);
+            b.writeByte(reason);   // 0.1.11.445: WingmanReason ordinal
         }
 
         /** 0.1.11.304 (C4): intercept charges left and the maximum. */
@@ -104,7 +116,7 @@ public final class WingmanCommandPackets {
             return new Unit(b.readUUID(), b.readVarInt() - 1, b.readByte(), b.readByte(), b.readByte(), b.readByte(),
                 b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt() - 1,
                 b.readFloat(), b.readFloat(), b.readByte(), b.readByte(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt() - 3, b.readVarInt(), b.readByte(), b.readByte(), b.readByte(),
-                b.readByte(), b.readVarInt() - 1);
+                b.readByte(), b.readVarInt() - 1, b.readByte());
         }
     }
 
@@ -113,11 +125,14 @@ public final class WingmanCommandPackets {
      * worn quantum piece, or a paired Armory remote); {@code full}: the full command of the relay; {@code datalink}: the data link setting;
      * {@code recallCooldown}: ticks until the next
      * quantum recall; {@code recallCooldownMax} (0.1.11.40): the configured cooldown; {@code holdRadius},
-     * {@code suppressRadius}: the server's order radii (for the markers); {@code units}: at most {@link #MAX_UNITS}.
+     * {@code suppressRadius}: the server's order radii (for the markers); {@code units}: at most {@link #MAX_UNITS}; {@code posture}
+     * (0.1.11.445): how the squad carries itself ({@code Nerve.Posture}, {@link #QUIET} with no enemy about, -1 with nobody out);
+     * {@code temper}: how its owner wants it to, -1 careful to 1 bold.
      */
     public record Squad(boolean commander, boolean full, boolean datalink, int recallCooldown, int recallCooldownMax, int holdRadius,
-                        int suppressRadius, List<Unit> units, Finisher finisher) implements CustomPacketPayload {
+                        int suppressRadius, List<Unit> units, Finisher finisher, byte posture, byte temper) implements CustomPacketPayload {
         public static final int MAX_UNITS = 12;
+        public static final byte QUIET = 4;
         public static final Type<Squad> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_squad"));
         public static final StreamCodec<FriendlyByteBuf, Squad> CODEC = StreamCodec.of((b, p) -> {
             b.writeBoolean(p.commander); b.writeBoolean(p.full); b.writeBoolean(p.datalink); b.writeVarInt(Math.max(0, p.recallCooldown));
@@ -126,6 +141,8 @@ public final class WingmanCommandPackets {
             int n = PacketLimits.writeCount(b, p.units.size(), MAX_UNITS);
             for (int i = 0; i < n; i++) p.units.get(i).write(b);
             p.finisher.write(b);
+            b.writeByte(p.posture);
+            b.writeByte(p.temper);
         }, b -> {
             boolean commander = b.readBoolean(), full = b.readBoolean(), datalink = b.readBoolean();
             int cooldown = b.readVarInt(), cooldownMax = b.readVarInt();
@@ -133,7 +150,7 @@ public final class WingmanCommandPackets {
             int n = PacketLimits.readCount(b, MAX_UNITS, "squad unit");
             List<Unit> units = new ArrayList<>(n);
             for (int i = 0; i < n; i++) units.add(Unit.read(b));
-            return new Squad(commander, full, datalink, cooldown, cooldownMax, hold, suppress, units, Finisher.read(b));
+            return new Squad(commander, full, datalink, cooldown, cooldownMax, hold, suppress, units, Finisher.read(b), b.readByte(), b.readByte());
         });
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }

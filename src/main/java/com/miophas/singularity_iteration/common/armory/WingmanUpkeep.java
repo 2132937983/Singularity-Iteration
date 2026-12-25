@@ -83,7 +83,7 @@ public final class WingmanUpkeep {
     }
 
     /** The first worn piece (below {@link #WORN_FRACTION}), or empty. */
-    static ItemStack wornPiece(Iterable<ItemStack> pieces) {
+    public static ItemStack wornPiece(Iterable<ItemStack> pieces) {
         for (ItemStack s : pieces) {
             if (!wears(s)) continue;
             if ((s.getMaxDamage() - s.getDamageValue()) < s.getMaxDamage() * WORN_FRACTION) return s;
@@ -97,7 +97,7 @@ public final class WingmanUpkeep {
         ItemStack worn = wornPiece(self.items());
         if (!worn.isEmpty() && !departingSet) {
             WingmanCallouts.say(self, WingmanCallouts.Kind.REPAIR, worn.getHoverName());
-            leaveAfterFight(Component.translatable("message.mio_icif.wingman.worn", worn.getHoverName()));
+            leaveAfterFight(WingmanReason.WORN, Component.translatable("message.mio_icif.wingman.worn", worn.getHoverName()));
         }
     }
 
@@ -139,6 +139,8 @@ public final class WingmanUpkeep {
         // 0.1.11.50 (decision three B): the escort speed above cruise flown since the last upkeep is paid with it
         long speed = self.landed() ? 0 : (long) Math.ceil(speedDue);
         speedDue = 0;
+        double now = Math.min(base + speed, 8.0 * Math.max(1, base));
+        spent = spent < 0 ? now : spent + (now - spent) * 0.15;
         if (base <= 0) { lowPowerSeconds = 0; speedStarved = false; return; }
         long due = base + speed;
         var api = MioIcifAPI.instance().getItemAPI();
@@ -176,7 +178,7 @@ public final class WingmanUpkeep {
         if (due <= speed) { lowPowerSeconds = 0; return; }   // only the speed went unpaid: the upkeep itself is covered
         if (++lowPowerSeconds >= WingmanConfig.lowPowerSeconds() && !departingSet) {
             WingmanCallouts.say(self, WingmanCallouts.Kind.LOW_POWER);
-            leaveAfterFight(player == null ? null : Component.translatable("message.mio_icif.wingman.low_power", self.label()));
+            leaveAfterFight(WingmanReason.POWER, player == null ? null : Component.translatable("message.mio_icif.wingman.low_power", self.label()));
         }
     }
 
@@ -207,8 +209,9 @@ public final class WingmanUpkeep {
     }
 
     /** Goes home now, or (healthy, in a fight) after this fight: at most {@link #FINISH_TICKS} ticks later. */
-    private void leaveAfterFight(@Nullable Component message) {
+    private void leaveAfterFight(WingmanReason why, @Nullable Component message) {
         if (self.state() != WingmanEntity.ACTIVE) return;
+        self.homeward.why = why;
         if (self.target != null && self.target.isAlive() && self.getHealth() >= self.getMaxHealth() * FINISH_HEALTH && self.duty.order == WingmanOrder.NONE) {
             departing = message;
             departingSet = true;
@@ -216,7 +219,7 @@ public final class WingmanUpkeep {
             WingmanCallouts.say(self, WingmanCallouts.Kind.FINISHING, self.target.getName());
             return;
         }
-        self.homeward.startReturn(message);
+        self.homeward.startReturn(why, message);
     }
 
     /** Every tick while a return is put off: it goes when the fight is over, it is hurt, or the time is up. */
@@ -227,7 +230,7 @@ public final class WingmanUpkeep {
             Component m = departing;
             departingSet = false;
             departing = null;
-            self.homeward.startReturn(m);
+            self.homeward.startReturn(self.homeward.why, m);
         }
     }
 
@@ -256,15 +259,19 @@ public final class WingmanUpkeep {
     /** {@link #enduranceSeconds()}: suit and reserve are empty and the Armory pays (it flies as long as the Armory has energy). */
     public static final int ENDURANCE_ARMORY = -2;
 
+    /** EU a second it has been using lately: standing it takes a quarter, flying fast many times as much. Below 0: not known yet. */
+    private double spent = -1;
+
     /**
      * 0.1.11.41: seconds of flight the suit charge and the reserve pay for (Energy Saving makes it a little longer), or
-     * {@link #ENDURANCE_FREE} / {@link #ENDURANCE_ARMORY}.
+     * {@link #ENDURANCE_FREE} / {@link #ENDURANCE_ARMORY}. 0.1.11.445: at what it has been using lately, landed or at speed (it was
+     * told at the hover rate, so a Wingman that flew fast went home long before its time was up).
      */
     public int enduranceSeconds() {
         if (WingmanConfig.upkeepEuPerSecond() <= 0) return ENDURANCE_FREE;
         long upkeep = Math.max(1, Math.round(WingmanConfig.upkeepEuPerSecond() * self.modules.upkeep()));
         long own = suitStored() + reserve;
         if (own < upkeep && armoryPaid) return ENDURANCE_ARMORY;
-        return (int) Math.min(Integer.MAX_VALUE, own / upkeep);
+        return (int) Math.min(Integer.MAX_VALUE, own / Math.max(1, spent <= 0 ? upkeep : spent));
     }
 }

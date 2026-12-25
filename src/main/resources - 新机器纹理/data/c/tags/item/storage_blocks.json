@@ -1,0 +1,101 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "mio_icif:block_tin",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_uranium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_lead",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_tin",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_uranium",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_lead",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/bronze",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/adviron",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/lead",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/niobium",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/raw_lead",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/raw_niobium",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/raw_tin",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/raw_titanium",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/raw_uranium",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/steel",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/tin",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/titanium",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/uranium",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/refined_iron",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_silver",
+      "required": false
+    },
+    {
+      "id": "mio_icif:block_raw_silver",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/silver",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/raw_silver",
+      "required": false
+    }
+  ]
+}

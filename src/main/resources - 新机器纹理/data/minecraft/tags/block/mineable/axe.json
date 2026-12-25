@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "mio_icif:build/block_wood_storage",
+      "required": false
+    },
+    {
+      "id": "mio_icif:producer/block_barrel",
+      "required": false
+    },
+    {
+      "id": "#mio_icif:rubber_logs",
+      "required": false
+    },
+    {
+      "id": "mio_icif:producer/block_resin_collector",
+      "required": false
+    },
+    {
+      "id": "mio_icif:producer/block_trade_box",
+      "required": false
+    }
+  ]
+}

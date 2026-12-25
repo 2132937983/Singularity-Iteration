@@ -1,0 +1,101 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:plates/adviron",
+      "required": false
+    },
+    {
+      "id": "#c:plates/alloy",
+      "required": false
+    },
+    {
+      "id": "#c:plates/bronze",
+      "required": false
+    },
+    {
+      "id": "#c:plates/carbon",
+      "required": false
+    },
+    {
+      "id": "#c:plates/copper",
+      "required": false
+    },
+    {
+      "id": "#c:plates/dcp",
+      "required": false
+    },
+    {
+      "id": "#c:plates/gold",
+      "required": false
+    },
+    {
+      "id": "#c:plates/iridium",
+      "required": false
+    },
+    {
+      "id": "#c:plates/iridium_iron",
+      "required": false
+    },
+    {
+      "id": "#c:plates/iridium_iron_reinforced",
+      "required": false
+    },
+    {
+      "id": "#c:plates/iron",
+      "required": false
+    },
+    {
+      "id": "#c:plates/irradiant_reinforced",
+      "required": false
+    },
+    {
+      "id": "#c:plates/lapis",
+      "required": false
+    },
+    {
+      "id": "#c:plates/lead",
+      "required": false
+    },
+    {
+      "id": "#c:plates/neutron",
+      "required": false
+    },
+    {
+      "id": "#c:plates/niobium",
+      "required": false
+    },
+    {
+      "id": "#c:plates/niobium_titanium",
+      "required": false
+    },
+    {
+      "id": "#c:plates/obsidian",
+      "required": false
+    },
+    {
+      "id": "#c:plates/super_iridium",
+      "required": false
+    },
+    {
+      "id": "#c:plates/tin",
+      "required": false
+    },
+    {
+      "id": "#c:plates/titanium",
+      "required": false
+    },
+    {
+      "id": "#c:plates/steel",
+      "required": false
+    },
+    {
+      "id": "#c:plates/refined_iron",
+      "required": false
+    },
+    {
+      "id": "#c:plates/silver",
+      "required": false
+    }
+  ]
+}

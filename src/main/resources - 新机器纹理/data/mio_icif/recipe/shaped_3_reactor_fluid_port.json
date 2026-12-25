@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "VVV",
+    "VCV",
+    "VVV"
+  ],
+  "key": {
+    "V": {
+      "item": "mio_icif:reactor/block_reactor_vessel"
+    },
+    "C": {
+      "type": "mio_icif:fluid_cell",
+      "fluid": "minecraft:empty"
+    }
+  },
+  "result": {
+    "id": "mio_icif:reactor/block_reactor_fluid_port",
+    "count": 1
+  }
+}

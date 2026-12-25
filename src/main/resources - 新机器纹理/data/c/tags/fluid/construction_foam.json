@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:constructionfoam",
+      "required": false
+    },
+    {
+      "id": "mio_icif:constructionfoam_flowing",
+      "required": false
+    }
+  ]
+}

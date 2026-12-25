@@ -56,7 +56,6 @@ import com.miophas.singularity_iteration.common.armory.ArmoryPieceCall;
 import com.miophas.singularity_iteration.common.armory.ArmoryRemoteService;
 import com.miophas.singularity_iteration.common.armory.SlashBladeCombat;
 import com.miophas.singularity_iteration.common.armory.WingmanCleanSlate;
-import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanMode;
@@ -3846,7 +3845,7 @@ public final class CaptureDirector {
         Runnable wheel = () -> {
             Minecraft mc = Minecraft.getInstance();
             var target = new CommandWheelClient.Target(
-                new Vec3(0.5, -60, 14.5), false, -1, null, 14);
+                new Vec3(0.5, -60, 14.5), false, -1, null, 14, false);
             mc.setScreen(new CommandWheelScreen(target));
         };
         client(5, wheel);
@@ -4013,7 +4012,7 @@ public final class CaptureDirector {
             Minecraft mc = Minecraft.getInstance();
             mc.options.hideGui = false;
             mc.setCameraEntity(mc.player);
-            var target = new CommandWheelClient.Target(mc.player.position(), false, -1, null, 8);
+            var target = new CommandWheelClient.Target(mc.player.position(), false, -1, null, 8, false);
             mc.setScreen(new CommandWheelScreen(target));
         });
         shot(15, "wingman_cave/wheel_stance");
@@ -4814,7 +4813,7 @@ public final class CaptureDirector {
         server(40, sp -> { sp.setGameMode(GameType.SURVIVAL); look(sp, 0.5, -60, 0.5, 0, 10); });
         client(5, () -> {
             Minecraft mc = Minecraft.getInstance();
-            var target = new CommandWheelClient.Target(mc.player.position(), false, -1, null, 8);
+            var target = new CommandWheelClient.Target(mc.player.position(), false, -1, null, 8, false);
             mc.setScreen(new CommandWheelScreen(target));
         });
         shot(15, "wheel_gear/0_wheel");
@@ -6731,9 +6730,7 @@ public final class CaptureDirector {
         shot(10, "wingman_pilot/10_look_back");
         server(1, sp -> Singularity_Iteration.LOGGER.info("capture pilot during: piloting {}, body at {}",
             WingmanPilot.piloting(sp), sp.position()));
-        client(1, () -> SquadClient.send(
-            WingmanCommands.A_PILOT_EXIT,
-            WingmanCommandPackets.ALL, (byte) 0, null, -1));
+        client(1, () -> SquadClient.send(WingmanCommands.A_PILOT_EXIT, 0));
         shot(20, "wingman_pilot/20_back_in_body");
         server(1, sp -> Singularity_Iteration.LOGGER.info("capture pilot after: piloting {}",
             WingmanPilot.piloting(sp)));
@@ -6780,7 +6777,7 @@ public final class CaptureDirector {
         client(120, () -> {
             Minecraft mc = Minecraft.getInstance();
             var screen = new CommandWheelScreen(
-                new CommandWheelClient.Target(mc.player.position(), false, -1, null, 0));
+                new CommandWheelClient.Target(mc.player.position(), false, -1, null, 0, false));
             mc.setScreen(screen);
             screen.previewPage("SQUAD", 0);
         });

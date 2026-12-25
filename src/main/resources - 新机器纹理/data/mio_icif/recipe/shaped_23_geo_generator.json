@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "gCg",
+    "gCg",
+    "IGI"
+  ],
+  "key": {
+    "G": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:generator/block_thermal_generator"
+    },
+    "C": {
+      "type": "mio_icif:fluid_cell",
+      "fluid": "minecraft:empty"
+    },
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "I": {"tag": "c:casings/iron"}
+  },
+  "result": {
+    "id": "mio_icif:generator/block_geo_generator",
+    "count": 1
+  }
+}

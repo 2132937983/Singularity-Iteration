@@ -1,0 +1,33 @@
+{
+  "type": "mio_icif:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "OSB",
+    "TTC",
+    "OSD"
+  ],
+  "key": {
+    "S": {
+      "tag": "mio_icif:nano_living_metals"
+    },
+    "B": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:normal/item_super_lapotron_crystal"
+    },
+    "O": {"tag": "c:plates/neutron"},
+    "T": {
+      "item": "mio_icif:normal/item_field_generator"
+    },
+    "C": {
+      "tag": "c:circuits/ultimate"
+    },
+    "D": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:item_tool_tactical_laser_rifle"
+    }
+  },
+  "result": {
+    "id": "mio_icif:item_tool_tachyon_disruptor",
+    "count": 1
+  }
+}

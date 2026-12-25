@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:resource/item_plant_extract",
+      "required": false
+    }
+  ]
+}

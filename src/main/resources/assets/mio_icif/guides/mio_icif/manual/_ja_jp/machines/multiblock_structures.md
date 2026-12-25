@@ -104,6 +104,16 @@ navigation:
 
 ## 武装庫ハンガー
 
+フルサイズ、9 × 6 ブロック、高さ 6：
+
+<GameScene zoom="2.5" interactive={true}>
+  <SiStructure id="mio_icif:armory_hangar_hall" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:armory_hangar_hall" />
+
+小型、3 × 3 × 3 ブロック。使うブロックは同じ：
+
 <GameScene zoom="4" interactive={true}>
   <SiStructure id="mio_icif:armory_hangar" />
 </GameScene>

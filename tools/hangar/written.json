@@ -1,0 +1,9 @@
+{
+ "src/main/resources/assets/mio_icif/textures/block/armory/hall/armory.png": "e587f8e273b64f545fd168712a0260c4",
+ "src/main/resources/assets/mio_icif/textures/block/armory/hall/hangar_bay.png": "95c47acfccfea071e76a21652398e04e",
+ "src/main/resources/assets/mio_icif/textures/block/armory/hall/hangar_floor.png": "261b43cff981f9ca0159a8124557aae1",
+ "src/main/resources/assets/mio_icif/textures/block/armory/hall/hangar_frame.png": "270ea0de19d8bf8fdc9553f44e7be71f",
+ "src/main/resources/assets/mio_icif/textures/block/armory/hall/hangar_small.png": "23b98a61cb6cc08dff6e83f1f9216188",
+ "src/main/resources/assets/mio_icif/textures/block/armory/hall/iris.png": "1108164d4c47ba0684df28e87573623b",
+ "src/main/resources/assets/mio_icif/textures/gui/armory/window.png": "5236c26e4547aabe989e14855a5bda5e"
+}

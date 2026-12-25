@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": {
+      "tag": "c:plates/iron"
+    },
+    "G": {
+      "tag": "c:glass_blocks"
+    },
+    "S": {
+      "item": "minecraft:armor_stand"
+    },
+    "C": {
+      "tag": "c:circuits/basic"
+    },
+    "L": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "pattern": [
+    "PLP",
+    "GSG",
+    "PCP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "mio_icif:producer/block_armory_hangar_bay"
+  },
+  "show_notification": true
+}

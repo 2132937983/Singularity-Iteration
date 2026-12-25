@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Approach;
+import com.miophas.singularity_iteration.common.armory.mind.Flier;
 import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,7 +16,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -50,6 +51,8 @@ public final class WingmanMelee {
         if (freeze > 0) {
             freeze--;
             self.setDeltaMovement(Vec3.ZERO);
+            if (freeze == 0 && flown != null) self.setDeltaMovement(flown);   // 0.1.11.445: a run goes on where it was
+            if (freeze == 0) flown = null;
             return;
         }
         Vec3 aim = enemy.position().add(0, enemy.getBbHeight() * 0.5, 0);
@@ -82,12 +85,12 @@ public final class WingmanMelee {
             self.helm.steer(aim.add(side), WingmanHelm.COMBAT, player);
             return;
         }
-        // 0.1.9.1: come in from the flank / behind the target's back while far, straight in the last blocks
+        // 0.1.9.1: come in from the flank / behind the target's back while far, straight in the last blocks (in flight: closeIn)
         Vec3 approach = aim.add(enemy.getDeltaMovement().scale(4));
         double far = Math.sqrt(self.distanceToSqr(enemy));
         // 0.1.11.316 (N2): the flank offset fades out between FLANK_FAR and FLANK_NEAR blocks (it was dropped at once at 4.5,
         // a kink in the course, and a target at that distance made the goal jump every tick)
-        double flank = Mth.clamp((far - FLANK_NEAR) / (FLANK_FAR - FLANK_NEAR), 0, 1);
+        double flank = self.ground() ? Mth.clamp((far - FLANK_NEAR) / (FLANK_FAR - FLANK_NEAR), 0, 1) : 0;
         if (flank > 0) {
             Vec3 look = enemy.getViewVector(1.0F);
             if (self.duty.role == WingmanRole.VANGUARD) {
@@ -102,13 +105,15 @@ public final class WingmanMelee {
         }
         // 0.1.11.316 (N2): not the target's middle but a stand-off point in reach on this side of it: the Wingman stopped
         // short of nothing and flew through the mob's body before it turned back
-        approach = WingmanRelay.aside(standOff(approach, enemy), enemy, player);   // 0.1.11.431: out of the owner's line of sight
+        Vec3 reach = standOff(approach, enemy);
+        approach = WingmanRelay.aside(reach, enemy, player);   // 0.1.11.431: out of the owner's line of sight
         armElectric();                                          // 0.1.10.4: switch the nanosaber on
         // 0.1.11.425: no strike slot on this mob: keep the waiting place in its ring
         if (!self.slots.mayStrike(enemy, player) | WingmanRelay.running(enemy)) { self.slots.hold(enemy, player); return; }
         double d = self.distanceTo(enemy);
+        Approach.Way way = self.helm.flier.approach.way();
         // 0.1.11.229: a dive slam from above in open air, a dash stab from a few blocks off
-        if (!self.ground() && slamCooldown == 0 && self.combat.attackCooldown == 0 && d < SLAM_FROM && self.footing.standsOnFloor(enemy) && !WingmanSpace.of(self).kind().confined()
+        if (!self.ground() && way != Approach.Way.RUN && way != Approach.Way.FLANK && slamCooldown == 0 && self.combat.attackCooldown == 0 && d < SLAM_FROM && self.footing.standsOnFloor(enemy) && !WingmanSpace.of(self).kind().confined()
             && !WingmanRelay.opens(self, enemy) && squadSlamReady(player)) {   // 0.1.11.431: a relay first
             slamPhase = 1;
             slamTicks = 0;
@@ -118,7 +123,7 @@ public final class WingmanMelee {
             tickSlam(enemy, player);
             return;
         }
-        if (dashCooldown == 0 && self.combat.attackCooldown == 0 && d > DASH_MIN && d < DASH_MAX && !spoiled(enemy, WingmanStrikes.Action.DASH.impact) && self.hasLineOfSight(enemy)
+        if (dashCooldown == 0 && way != Approach.Way.RUN && self.combat.attackCooldown == 0 && d > DASH_MIN && d < DASH_MAX && !spoiled(enemy, WingmanStrikes.Action.DASH.impact) && self.hasLineOfSight(enemy)
             && (!self.ground() || WingmanSpace.safeLine(self.level(), self, standOff(aim, enemy)))) {   // 0.1.11.426: on foot not across lava or fire
             self.helm.boostCooldown = 0;
             self.helm.boost(enemy.position().subtract(self.position()));
@@ -130,11 +135,31 @@ public final class WingmanMelee {
             startStrike(WingmanStrikes.Action.DASH);
             return;
         }
-        self.helm.steer(approach, WingmanHelm.COMBAT, player);
+        if (self.ground() || approach != reach || !self.helm.straight(approach)) self.helm.steer(approach, WingmanHelm.COMBAT, player);
+        else if (closeIn(enemy, player)) return;
         if (self.combat.attackCooldown == 0 && self.isWithinMeleeAttackRange(enemy) && !spoiled(enemy, WingmanStrikes.Action.MELEE_1.impact)) {
             strikeOn = enemy;
             startStrike(pickStrike(enemy, player));
         }
+    }
+
+    /** 0.1.11.445: it strikes in passing, at full speed, and flies on ({@link Approach.Way#RUN}); its velocity while the hit-stop of such a blow holds it. */
+    private boolean running;
+    @Nullable private Vec3 flown;
+
+    /** The blocks between the middles from which a blow reaches {@code enemy}. */
+    private double gap(LivingEntity enemy) { return (enemy.getBbWidth() + self.getBbWidth()) / 2 + 0.5; }
+
+    /** One tick of closing in, in flight: straight, round to its back, from above or past it at full speed. True when that is all for this tick. */
+    private boolean closeIn(LivingEntity enemy, ServerPlayer player) {
+        Flier.Leg leg = self.helm.close(enemy, gap(enemy), self.combat.attackCooldown <= 2, player);
+        if (leg.way() != Approach.Way.RUN) return false;
+        int lead = WingmanStrikes.Action.DASH.impact;
+        if (leg.out() || self.combat.attackCooldown > 0 || leg.contact() > lead || spoiled(enemy, lead) || !self.hasLineOfSight(enemy)) return true;
+        running = true;
+        strikeOn = enemy;
+        startStrike(WingmanStrikes.Action.DASH);
+        return true;
     }
 
     /** 0.1.11.426: the fastest dash stab, blocks per tick. */
@@ -160,7 +185,7 @@ public final class WingmanMelee {
     private Vec3 standOff(Vec3 point, LivingEntity enemy) {
         Vec3 from = self.position().subtract(point);
         Vec3 flat = new Vec3(from.x, 0, from.z);
-        double gap = (enemy.getBbWidth() + self.getBbWidth()) / 2 + 0.5;
+        double gap = gap(enemy);
         if (flat.lengthSqr() < 1.0E-4) return point;
         double d = flat.length();
         if (d <= gap) return new Vec3(self.getX(), point.y, self.getZ());   // in reach already: hold there
@@ -329,11 +354,13 @@ public final class WingmanMelee {
     private void tickStrike(LivingEntity enemy, ServerPlayer player) {
         WingmanStrikes.Action a = strike;
         WingmanRelay.Pass pass = WingmanRelay.mine(self, enemy);   // 0.1.11.431
-        boolean relay = pass != null;
+        boolean relay = pass != null, run = running && a == WingmanStrikes.Action.DASH && !relay;
+        if (run && strikeTicks + 1 < a.impact) self.helm.close(enemy, gap(enemy), true, player);   // it flies on at it while it draws back
         if (a != WingmanStrikes.Action.DASH && !relay) self.setDeltaMovement(follow(enemy));
         if (++strikeTicks < a.impact) return;
         if (relay) enemy.invulnerableTime = 0;   // a shot in between does not break it
         strike = WingmanStrikes.Action.NONE;
+        running = false;
         boolean reach = self.isWithinMeleeAttackRange(enemy) || self.distanceTo(enemy) < (a == WingmanStrikes.Action.DASH ? 3.6 : 3.0);
         self.swing(InteractionHand.MAIN_HAND);
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
@@ -353,7 +380,12 @@ public final class WingmanMelee {
         }
         // 0.1.9.1 hit and away, 0.1.11.229: after the combo's finisher (the first two cuts chain on); none when the target is down
         // 0.1.11.426: nor after a miss (a missed dash paused and flew off again): it closes in at once
-        if (!enemy.isAlive() || !a.finisher || !hit) {
+        if (run) {
+            self.helm.past(enemy);
+            if (freeze > 0) flown = self.getDeltaMovement();
+            hitPause = retreatTicks = 0;
+            self.slots.roundDone();
+        } else if (!enemy.isAlive() || !a.finisher || !hit) {
             if (a == WingmanStrikes.Action.DASH && !hit) self.setDeltaMovement(self.getDeltaMovement().scale(0.4));
             hitPause = 0;
             retreatTicks = 0;
@@ -361,6 +393,7 @@ public final class WingmanMelee {
             hitPause = HIT_PAUSE;
             retreatTicks = 6;
             self.slots.roundDone();   // 0.1.11.425: the next Wingman of the ring goes in
+            self.helm.flier.approach.done(self.level().getGameTime());   // 0.1.11.445: and it may come back another way
             self.helm.strafeSign = -self.helm.strafeSign;
             float r = self.getRandom().nextFloat();   // 0.1.11.317 (T7)
             retreatStyle = r < 0.55F ? RETREAT_ASIDE : r < 0.8F ? RETREAT_BACK : RETREAT_UNDER;
@@ -383,8 +416,14 @@ public final class WingmanMelee {
         return self.ground() ? new Vec3(go.x, rest.y, go.z) : WingmanTactics.avoid(self, go);
     }
 
-    /** The blow of a strike with a damage factor (the finisher hits harder, a kick or a shove softer). */
+    /** The blow of a strike with a damage factor (the finisher hits harder, a kick or a shove softer). One that reaches and does nothing tells the squad so. */
     private boolean land(LivingEntity enemy, double factor) {
+        boolean open = !wasted(enemy, 0), hit = blow(enemy, factor);
+        if (!hit && open) self.work.did(enemy, 0);
+        return hit;
+    }
+
+    private boolean blow(LivingEntity enemy, double factor) {
         if (factor == 1.0) return self.doHurtTarget(enemy);
         var damage = self.getAttribute(Attributes.ATTACK_DAMAGE);
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
@@ -430,8 +469,9 @@ public final class WingmanMelee {
         boolean thrown = hit && impact(enemy, WingmanStrikes.Action.SLAM_IMPACT, crit, self.position());
         if (self.level() instanceof ServerLevel world) {
             self.sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.0F, 0.9F);
-            for (Mob m : world.getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(SLAM_RADIUS),
-                    m -> m instanceof Enemy && m.isAlive() && !self.isAlliedTo(m))) {
+            // 0.1.11.445: who stands about in peace, or behind a wall, does not fly
+            for (LivingEntity e : WingmanSkills.foes(self, self.position(), SLAM_RADIUS)) {
+                if (!(e instanceof Mob m)) continue;
                 Vec3 away = m.position().subtract(self.position());
                 if (m == enemy && thrown) continue;
                 // 0.1.11.430: the ring lifts them off their feet, the nearer the higher

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
-import com.miophas.singularity_iteration.common.armory.WingmanTargeting;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
@@ -24,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
+import com.miophas.singularity_iteration.common.armory.WingmanReason;
 import com.miophas.singularity_iteration.common.armory.WingmanRole;
 import java.util.HashMap;
 import java.util.Map;
@@ -106,9 +106,9 @@ public final class SquadHud {
         if (!shown(f)) return -1;
         float t = SquadClient.ticks + f.partial, flash = Math.min(1, FcsClientConfig.flashScale());
         List<Unit> units = SquadClient.units();
-        Unit selected = SquadClient.selectedUnit();
+        boolean all = SquadClient.selection().isEmpty();
         List<Roster.Card> cards = new ArrayList<>(units.size());
-        for (Unit u : units) cards.add(card(u, f, t, flash, selected != null && selected.id().equals(u.id())));
+        for (Unit u : units) cards.add(card(u, f, t, flash, !all && SquadClient.selected(u.id())));
         var panel = FcsClientConfig.Panel.SQUAD;
         float x = (float) panel.x() * f.view.w(), y = (float) panel.y() * f.view.h();
         int cd = SquadClient.recallCooldown();
@@ -130,8 +130,17 @@ public final class SquadHud {
         }
         Roster.Boss boss = fin.bossId() >= 0 && f.mc.level.getEntity(fin.bossId()) instanceof LivingEntity b
             ? new Roster.Boss(b.getName().getString(), Mth.clamp(b.getHealth() / Math.max(1, b.getMaxHealth()), 0, 1)) : null;
+        // 0.1.11.445: how they carry themselves as a squad, over the rings; a single calm Wingman needs no such line
+        int p = SquadClient.posture();
+        if (p >= 0 && p < POSTURES.length && (units.size() > 1 || p == 2 || p == 3)) {
+            String text = tr("gui.mio_icif.wingman.posture." + POSTURES[p]);
+            if (SquadClient.temper() != 0) text += " \u00b7 " + tr("gui.mio_icif.wingman.temper." + (SquadClient.temper() + 1));
+            y = Roster.posture(ink, x, y, p, text, f.calm);
+        }
         return Roster.draw(ink, x, y, f.view.h() - 84, cards, finisher, boss, f.calm);
     }
+
+    private static final String[] POSTURES = {"press", "fight", "cover", "extract", "quiet"};
 
     static final String[] STYLES = {"sync", "ring", "relay"};
 
@@ -153,6 +162,8 @@ public final class SquadHud {
         }
         c.order = tx.order();
         c.orderRgb = tx.orderCol();
+        c.why = tx.why();
+        c.whyRgb = WingmanReason.byId(u.reason()).bad() ? HudInk.AMBER : HudInk.DIM;
         c.distance = tx.dist();
         c.left = tx.left();
         c.leftRgb = SquadClient.enduranceColor(u.endurance());
@@ -160,7 +171,7 @@ public final class SquadHud {
         c.shield = u.shieldLeft();
         c.shieldMax = u.shieldMax();
         c.down = u.state() == WingmanEntity.DOWNED;
-        c.help = c.health < WingmanTargeting.HELP_AT;
+        c.help = u.needsHelp();
         Float killAt = KILL_FLASH.get(u.id());
         if (killAt != null) c.kill = Mth.clamp(1 - (t - killAt) / KILL_FLASH_TICKS, 0, 1) * flash;
         c.hurt = hurt(u, t) * flash;
@@ -180,7 +191,7 @@ public final class SquadHud {
     }
 
     /** 0.1.11.309 (audit U13): the texts of a card, made once a tick (they were translated and formatted every frame). */
-    private record Texts(String label, String order, int orderCol, String dist, String left, String where) { }
+    private record Texts(String label, String order, int orderCol, String why, String dist, String left, String where) { }
     private static final Map<UUID, Texts> TEXTS = ClientState.perSession(new HashMap<>());
     private static int textsTick = Integer.MIN_VALUE;
 
@@ -191,27 +202,29 @@ public final class SquadHud {
             WingmanOrder o = SquadClient.order(u);
             Vec3 at = SquadClient.position(u, partial);
             WingmanRole role = WingmanRole.byId(u.role());
+            // 0.1.11.427: what it does (it was its role; the colour still is); 0.1.11.445: orders and special flights too, and under it why
             WingmanIntent intent = WingmanIntent.byId(u.intent());
-            String order = switch (o) {
-                case NONE -> u.state() == WingmanEntity.DOWNED ? tr("gui.mio_icif.wingman.order.down")
-                    : u.state() == WingmanEntity.RETURNING ? tr("gui.mio_icif.wingman.order.rtb")
-                    : u.retreating() ? tr("gui.mio_icif.wingman.order.retreat")   // 0.1.11.310 (audit P4)
-                    : u.departing() ? tr("gui.mio_icif.wingman.order.departing")   // 0.1.11.312 (audit P13)
-                    : intentText(u, intent);   // 0.1.11.427: what it does and why (it was its role; the colour still is)
-                case FOCUS -> tr(o.key());
-                default -> {
-                    Vec3 p = SquadClient.orderPoint(u);
-                    double d = p == null ? 0 : at.distanceTo(p);
-                    yield d > 6 ? String.format(Locale.ROOT, "%s %.0fm", tr(o.key()), d) : tr(o.key());
-                }
-            };
-            if (u.holdFire()) order += " \u00b7 " + tr("gui.mio_icif.wingman.order.hold_fire");   // 0.1.11.310: cease fire
+            WingmanReason reason = WingmanReason.byId(u.reason());
+            String order = u.retreating() && intent == WingmanIntent.CLOSE ? tr("gui.mio_icif.wingman.order.retreat") : intentText(u, intent);
+            if (intent == WingmanIntent.MOVE) {
+                Vec3 p = SquadClient.orderPoint(u);
+                if (p != null) order += String.format(Locale.ROOT, " %.0fm", at.distanceTo(p));
+            }
+            // one that fights at its post still has its order
+            String why = reason != WingmanReason.NONE ? tr(reason.key()) : o != WingmanOrder.NONE && !intent.told() && intent.fights() ? tr(o.key()) : "";
             float[] oc = CommandFx.orderColor(o);
-            int orderCol = (u.retreating() || intent == WingmanIntent.WITHDRAW) && o == WingmanOrder.NONE ? 0xFFB333 : u.state() == WingmanEntity.DOWNED ? 0xFF5A4C : o == WingmanOrder.NONE && role != null && u.state() == WingmanEntity.ACTIVE
-                ? roleColor(role) : o == WingmanOrder.NONE ? 0x9AA8B0 : ((int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255));
-            return new Texts(SquadClient.label(u), order, orderCol, String.format(Locale.ROOT, "%.0f", at.distanceTo(player.position())),
+            int orderCol = intent == WingmanIntent.DOWN ? HudInk.RED : u.retreating() || intent == WingmanIntent.WITHDRAW || intent == WingmanIntent.LEAVING || intent == WingmanIntent.HOMEWARD ? HudInk.AMBER
+                : o != WingmanOrder.NONE ? (int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255) : role != null ? roleColor(role) : 0x9AA8B0;
+            return new Texts(SquadClient.label(u), order, orderCol, why, String.format(Locale.ROOT, "%.0f", at.distanceTo(player.position())),
                 SquadClient.enduranceText(u.endurance()), where);
         });
+    }
+
+    /** 0.1.11.445: what the Armory's window says of a Wingman: where it is when it cannot be reached; else what it does and why. */
+    static List<String> brief(Unit u, LocalPlayer player) {
+        Texts t = texts(u, player, 1F);
+        if (!t.where().isEmpty()) return List.of(t.where());
+        return t.why().isEmpty() ? List.of(t.order()) : List.of(t.order(), t.why());
     }
 
     /** 0.1.11.427: the few words of an intent, with the name of the mob it is about when the client knows it. */
@@ -232,7 +245,7 @@ public final class SquadHud {
             Vec3 at = (unloaded ? new Vec3(u.x(), u.y(), u.z()) : SquadClient.position(u, f.partial)).add(0, 1.0, 0);
             double dist = at.distanceTo(f.player.getEyePosition(f.partial));
             if (dist < 3) continue;
-            boolean down = u.state() == WingmanEntity.DOWNED, help = !unloaded && (down || shownHealth(u, t) < WingmanTargeting.HELP_AT);
+            boolean down = u.state() == WingmanEntity.DOWNED, help = !unloaded && (down || u.needsHelp());
             int base = unloaded || u.mode() < 0 || u.mode() >= WingmanMode.VALUES.length ? HudInk.DIM : CommandWheelScreen.modeColor(u.mode());
             float alarm = help ? down || f.calm ? 1 : 0.6F + 0.4F * Mth.sin(ink.time * 8) : hurt(u, t);
             int rgb = FlightRing.mix(base, HudInk.RED, unloaded ? 0 : alarm);

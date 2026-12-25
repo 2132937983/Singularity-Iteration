@@ -62,7 +62,8 @@ import net.minecraft.core.GlobalPos;
  *       its Armory at once (the suit items return as in a normal return). It costs coherence and
  *       has a cooldown. An unloaded Wingman's chunk loads for up to 15 s with a ticket; the suit is
  *       sent home as soon as the entity appears.</li>
- *   <li>Every order posts {@code ArmoryEvent.WingmanCommand} first; a canceled event refuses it.</li>
+ *   <li>Every order posts {@code ArmoryEvent.WingmanCommand} first; a canceled event refuses it. A deployment and an eject
+ *       post {@code ArmoryEvent.WingmanDeploy} for the suit instead; a setting (data link, automatic finisher, temper) posts none.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
@@ -79,6 +80,8 @@ public final class WingmanCommands {
         A_CEASE = 18, A_ROLE = 19, A_DEPLOY = 20;
     /** 0.1.11.311 (P8): release the squad finisher; switch its automatic release ({@code arg} 1 on, 0 off). */
     public static final byte A_FINISHER = 21, A_AUTO_FINISH = 22;
+    /** 0.1.11.445: protect the friend {@code target}; how the squad is to carry itself ({@code arg} -1 careful, 0 as it sees fit, 1 bold). */
+    public static final byte A_PROTECT = 23, A_TEMPER = 24;
     /** 0.1.11.310 (audit P1, D4): the command link: none, basic (a paired Armory remote), full (an entanglement relay). */
     public static final int LINK_NONE = 0, LINK_BASIC = 1, LINK_FULL = 2;
     /** Cooldown key of the quantum recall in the nano core cooldown map. */
@@ -116,7 +119,7 @@ public final class WingmanCommands {
     public static boolean basic(byte action) {
         return switch (action) {
             case A_MOVE, A_HOLD, A_FOCUS, A_FORM_UP, A_MODE, A_STANCE, A_RETURN, A_CEASE, A_ROLE, A_DEPLOY, A_FINISHER, A_AUTO_FINISH,
-                A_PILOT_EXIT -> true;
+                A_PILOT_EXIT, A_PROTECT, A_TEMPER -> true;
             default -> false;
         };
     }
@@ -126,7 +129,17 @@ public final class WingmanCommands {
         return commander(player) && player.getData(SuitRegistry.WINGMAN_COMMAND).datalink;
     }
 
+    /** 0.1.11.445: how {@code player} wants the squad to carry itself: -1 careful, 0 as it sees fit, 1 bold. */
+    public static int temper(ServerPlayer player) { return player.getData(SuitRegistry.WINGMAN_COMMAND).temper; }
+
     // ------------------------------------------------------------------ orders
+
+    /** Posts the order {@code name}; true (and the player hears it) when somebody refused it. */
+    private static boolean cancelled(ServerPlayer player, String name, int units, @Nullable Vec3 point, @Nullable Entity target) {
+        if (!NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanCommand(player, name, units, point, target)).isCanceled()) return false;
+        refuse(player, "message.mio_icif.armory.cancelled");
+        return true;
+    }
 
     /** Handles one command of the owner (rate limited by the payload handler). */
     static void handle(ServerPlayer player, WingmanCommandPackets.Command c) {
@@ -146,7 +159,15 @@ public final class WingmanCommands {
         }
         WingmanCommandState state = player.getData(SuitRegistry.WINGMAN_COMMAND);
         switch (c.action()) {
+            case A_TEMPER -> {
+                state.temper = Math.max(-1, Math.min(1, c.arg()));
+                player.displayClientMessage(Component.translatable("message.mio_icif.command.temper", Component.translatable("gui.mio_icif.wingman.temper." + (state.temper + 1))), true);
+                player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.6F, 1 + 0.15F * state.temper);
+                state.syncTimer = 100;
+                return;
+            }
             case A_FINISHER -> {   // 0.1.11.311 (P8)
+                if (cancelled(player, "FINISHER", WingmanService.of(player).size(), null, null)) return;
                 WingmanFinisher.release(player, true);
                 state.syncTimer = 100;
                 return;
@@ -165,6 +186,7 @@ public final class WingmanCommands {
                 return;
             }
             case A_VOLLEY -> {
+                if (cancelled(player, "VOLLEY", WingmanService.of(player).size(), null, null)) return;
                 QuantumActions.request(player, NanoSuit.state(player), UnitRef.of(SuitModuleType.ENTANGLEMENT_RELAY), Vec3.ZERO);
                 return;
             }
@@ -182,6 +204,7 @@ public final class WingmanCommands {
             }
             case A_CLEAN_SLATE -> {
                 // 0.1.11.59 (P7): asked twice within 3 s, every loaded Wingman bursts into a firework, the suits go home
+                if (cancelled(player, "CLEAN_SLATE", WingmanService.of(player).size(), null, null)) return;
                 player.displayClientMessage(WingmanCleanSlate.request(player), false);
                 player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 0.8F);
                 state.syncTimer = 100;
@@ -197,10 +220,11 @@ public final class WingmanCommands {
             }
             default -> { }
         }
-        List<WingmanEntity> units = selection(player, c.unit());
+        List<WingmanEntity> units = selection(player, c.units());
         // 0.1.11.320 (review 4): "recall all" goes the console's way, so Wingmen in unloaded chunks come home too (they stayed
         // out and kept their places in the squad limit)
-        if (c.action() == A_RETURN && WingmanCommandPackets.ALL.equals(c.unit())) {
+        if (c.action() == A_RETURN && c.units().isEmpty()) {
+            if (cancelled(player, "RETURN", WingmanService.count(player), null, null)) return;
             player.displayClientMessage(WingmanService.recall(player, -1), true);
             player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
             state.syncTimer = 100;
@@ -235,6 +259,16 @@ public final class WingmanCommands {
                 focus = living;
                 name = "FOCUS";
             }
+            case A_PROTECT -> {
+                Entity e = player.serverLevel().getEntity(c.target());
+                if (!(e instanceof LivingEntity living) || !WingmanFriendly.friend(player, living)
+                    || units.stream().noneMatch(w -> w.distanceToSqr(living) < QuantumConfig.focusRange() * QuantumConfig.focusRange())) {
+                    refuse(player, "message.mio_icif.command.bad_friend");
+                    return;
+                }
+                focus = living;
+                name = "PROTECT";
+            }
             case A_FORM_UP -> name = "FORM_UP";
             case A_MODE -> {
                 if (c.arg() < 0 || c.arg() >= WingmanMode.VALUES.length) return;
@@ -253,9 +287,11 @@ public final class WingmanCommands {
             case A_PILOT -> {
                 // 0.1.11.60 (P8): the owner flies one Wingman: the selected one, or with "all" the nearest
                 WingmanEntity one = units.stream().min(Comparator.comparingDouble(w -> w.distanceToSqr(player))).orElse(null);
+                if (cancelled(player, "PILOT", 1, null, null)) return;
                 Component refused = WingmanPilot.start(player, one);
                 if (refused != null) player.displayClientMessage(refused, true);
-                else player.displayClientMessage(Component.translatable("message.mio_icif.wingman.pilot.on", one.getName()), true);
+                else player.displayClientMessage(Component.translatable("message.mio_icif.wingman.pilot.on", one.getName(),
+                    Component.keybind("key.mio_icif.command_wheel")), true);
                 player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.2F);
                 return;
             }
@@ -267,11 +303,7 @@ public final class WingmanCommands {
             }
             default -> { return; }
         }
-        if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanCommand(player, name, units.size(),
-                point, focus)).isCanceled()) {
-            refuse(player, "message.mio_icif.armory.cancelled");
-            return;
-        }
+        if (cancelled(player, name, units.size(), point, focus)) return;
         int done = 0;
         for (WingmanEntity w : units) {
             switch (c.action()) {
@@ -282,6 +314,7 @@ public final class WingmanCommands {
                     if (!w.duty.focusValid(focus, player)) continue;
                     w.duty.order(WingmanOrder.FOCUS, null, focus);
                 }
+                case A_PROTECT -> w.duty.order(WingmanOrder.PROTECT, null, focus);
                 case A_FORM_UP -> w.duty.clearOrder();
                 case A_STANCE -> w.footing.setStance(c.arg());
                 case A_MODE -> {
@@ -318,7 +351,10 @@ public final class WingmanCommands {
             c.action(), c.arg(), focus == null ? -1 : focus.getId(), ids, new float[0]));
         player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
         Component what = Component.translatable("gui.mio_icif.command.action." + c.action() + ((c.action() == A_CEASE || c.action() == A_MODE) && c.arg() == 0 ? ".off" : ""));
-        player.displayClientMessage(Component.translatable("message.mio_icif.command.done", what, done), true);
+        // 0.1.11.445: of those that were picked, some may be on the way home, out of the world or unable to do it
+        int missed = Math.max(0, c.units().size() - done);
+        player.displayClientMessage(missed == 0 ? Component.translatable("message.mio_icif.command.done", what, done)
+            : Component.translatable("message.mio_icif.command.done_some", what, done, missed), true);
         state.syncTimer = 100;                                         // send the squad view at once
     }
 
@@ -357,12 +393,12 @@ public final class WingmanCommands {
         return false;
     }
 
-    /** The owner's loaded Wingmen in the owner's dimension that can take an order: all, or the one with the UUID. */
-    static List<WingmanEntity> selection(ServerPlayer player, UUID unit) {
+    /** The owner's loaded Wingmen in the owner's dimension that can take an order: those named, or all when none is. */
+    static List<WingmanEntity> selection(ServerPlayer player, List<UUID> units) {
         List<WingmanEntity> out = new ArrayList<>();
         for (WingmanEntity w : WingmanService.of(player)) {
-            if (w.level() != player.level() || w.state() == WingmanEntity.RETURNING) continue;
-            if (WingmanCommandPackets.ALL.equals(unit) || w.getUUID().equals(unit)) out.add(w);
+            if (w.level() != player.level() || w.state() != WingmanEntity.ACTIVE) continue;
+            if (units.isEmpty() || units.contains(w.getUUID())) out.add(w);
         }
         return out;
     }
@@ -404,11 +440,7 @@ public final class WingmanCommands {
             refuse(player, "message.mio_icif.wingman.none");
             return 0;
         }
-        if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanCommand(player, "QUANTUM_RECALL",
-                loaded.size() + far.size(), null, null)).isCanceled()) {
-            refuse(player, "message.mio_icif.armory.cancelled");
-            return 0;
-        }
+        if (cancelled(player, "QUANTUM_RECALL", loaded.size() + far.size(), null, null)) return 0;
         for (WingmanEntity w : loaded) dematerialize(w);
         int requested = recallUnloaded(player.server, player.getUUID(), far);
         QuantumCore.spend(player, s, cost);
@@ -527,7 +559,7 @@ public final class WingmanCommands {
         if (link(player) == LINK_NONE) {   // 0.1.11.310 (audit P1): a paired remote keeps the squad view too
             if (st.sentActive) {
                 SuitPackets.send(player, new WingmanCommandPackets.Squad(false, false, st.datalink, 0, 0, 0, 0, List.of(),
-                    WingmanCommandPackets.Finisher.NONE));
+                    WingmanCommandPackets.Finisher.NONE, (byte) -1, (byte) 0));
                 st.sentActive = false;
             }
             st.lastSquad = null;   // 0.1.11.320: the first view after the link comes back goes out at once
@@ -556,13 +588,15 @@ public final class WingmanCommands {
         for (WingmanEntity w : flying) {
             boolean here = w.level() == player.level();
             Vec3 o = w.duty.orderPos();
+            WingmanIntent does = here ? WingmanIntent.of(w, player) : WingmanIntent.FOLLOW;
             units.add(new WingmanCommandPackets.Unit(w.getUUID(), here ? w.getId() : -1, (byte) w.set(), (byte) w.mode().ordinal(), w.footing.stance(),
                 (byte) w.duty.order().ordinal(), o == null ? 0 : (float) o.x, o == null ? 0 : (float) o.y, o == null ? 0 : (float) o.z,
                 w.duty.orderTargetId(), w.getHealth() / Math.max(1, w.getMaxHealth()), w.upkeep.energyFraction(), w.state(), (byte) (here ? 0 : 1),
                 (float) w.getX(), (float) w.getY(), (float) w.getZ(), w.upkeep.enduranceSeconds(), w.kills(),
                 (byte) (Math.min(15, w.duty.interceptMax()) << 4 | Math.min(15, w.duty.interceptCharges())), (byte) (w.duty.role() == null ? -1 : w.duty.role().ordinal()),
-                w.duty.commandFlags(), (byte) (here ? WingmanIntent.of(w, player) : WingmanIntent.FOLLOW).ordinal(),
-                here && w.currentTarget() != null ? w.currentTarget().getId() : -1));
+                w.duty.commandFlags(), (byte) does.ordinal(),
+                !here ? -1 : does == WingmanIntent.WARD ? w.duty.orderTargetId() : w.currentTarget() != null ? w.currentTarget().getId() : -1,
+                (byte) (here ? WingmanReason.of(w, does) : WingmanReason.NONE).ordinal()));
         }
         WingmanRoster roster = WingmanRoster.get(player.server);
         if (roster != null) {
@@ -571,7 +605,7 @@ public final class WingmanCommands {
                 // 0.1.11.309 (audit U5): unloaded here (with its last place), or in another dimension
                 byte where = e.dimension() == player.level().dimension() ? WingmanCommandPackets.WHERE_UNLOADED : WingmanCommandPackets.WHERE_OTHER_DIM;
                 units.add(new WingmanCommandPackets.Unit(e.wingman(), -1, (byte) e.set(), (byte) -1, (byte) 0, (byte) 0, 0, 0, 0, -1, 1, -1,
-                    WingmanEntity.ACTIVE, where, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0, (byte) -1, (byte) 0, (byte) 0, -1));
+                    WingmanEntity.ACTIVE, where, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0, (byte) -1, (byte) 0, (byte) 0, -1, (byte) 0));
             }
         }
         // 0.1.11.309 (audit U4): a shot-down Wingman keeps a dark card; its endurance field carries the repair seconds left
@@ -579,11 +613,11 @@ public final class WingmanCommands {
         for (Down d : down(player, flying)) {
             if (units.size() >= WingmanCommandPackets.Squad.MAX_UNITS) break;
             units.add(new WingmanCommandPackets.Unit(d.wingman(), -1, (byte) d.set(), (byte) -1, (byte) 0, (byte) 0, 0, 0, 0, -1, 0, -1,
-                WingmanEntity.DOWNED, WingmanCommandPackets.WHERE_REPAIR, 0, 0, 0, (int) ((d.until() - now + 19) / 20), 0, (byte) 0, (byte) -1, (byte) 0, (byte) 0, -1));
+                WingmanEntity.DOWNED, WingmanCommandPackets.WHERE_REPAIR, 0, 0, 0, (int) ((d.until() - now + 19) / 20), 0, (byte) 0, (byte) -1, (byte) 0, (byte) 0, -1, (byte) 0));
         }
         int cooldown = NanoSuit.state(player).cooldown(RECALL_KEY);
         return new WingmanCommandPackets.Squad(true, commander(player), st.datalink, cooldown, QuantumConfig.recallCooldown(), QuantumConfig.holdRadius(),
-            QuantumConfig.suppressRadius(), units, finisher(player, st));
+            QuantumConfig.suppressRadius(), units, finisher(player, st), WingmanSquad.of(player).posture(player.serverLevel().getGameTime()), (byte) st.temper);
     }
 
     /** 0.1.11.311 (P8, P9): the finisher and boss part of the squad view. */

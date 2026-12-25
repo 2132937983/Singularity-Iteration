@@ -75,7 +75,7 @@ public final class ArmoryRegistry {
     // 0.1.11.293: the hangar (HangarRules): the pad (controller), decks and posts
     public static final DeferredBlock<ArmoryHangarBlock> HANGAR = BLOCKS.register("producer/block_armory_hangar",
         () -> new ArmoryHangarBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 30.0F)
-            .sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().lightLevel(state -> 4)
+            .sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(ArmoryHangarBlock.LIT) ? 13 : 4)
             .pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> HANGAR_ITEM = ITEMS.register("producer/block_armory_hangar",
         () -> new BlockItem(HANGAR.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
@@ -89,6 +89,14 @@ public final class ArmoryRegistry {
             .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredItem<BlockItem> HANGAR_POST_ITEM = ITEMS.register("producer/block_armory_hangar_post",
         () -> new BlockItem(HANGAR_POST.get(), new Item.Properties()));
+
+    /** 0.1.11.445: a bay of the full-size hangar ({@link HangarHall}). */
+    public static final DeferredBlock<ArmoryHangarBayBlock> HANGAR_BAY = BLOCKS.register("producer/block_armory_hangar_bay",
+        () -> new ArmoryHangarBayBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 20.0F)
+            .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(ArmoryHangarBayBlock.LIT) ? 14 : 0)
+            .pushReaction(PushReaction.BLOCK)));
+    public static final DeferredItem<BlockItem> HANGAR_BAY_ITEM = ITEMS.register("producer/block_armory_hangar_bay",
+        () -> new BlockItem(HANGAR_BAY.get(), new Item.Properties()));
 
     public static final DeferredItem<ArmoryRemoteItem> REMOTE = ITEMS.register("normal/item_armory_remote",
         () -> new ArmoryRemoteItem(new Item.Properties().rarity(Rarity.UNCOMMON)));

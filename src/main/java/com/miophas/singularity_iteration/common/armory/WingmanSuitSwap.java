@@ -243,7 +243,7 @@ public final class WingmanSuitSwap {
             return;
         }
         if (armour < 2) {
-            self.homeward.startReturn(Component.translatable("message.mio_icif.wingman.swap.home", self.getName()));
+            self.homeward.startReturn(WingmanReason.WORN, Component.translatable("message.mio_icif.wingman.swap.home", self.getName()));
             return;
         }
         WingmanCallouts.say(self, ejected ? WingmanCallouts.Kind.EJECTED : WingmanCallouts.Kind.REJOINED);

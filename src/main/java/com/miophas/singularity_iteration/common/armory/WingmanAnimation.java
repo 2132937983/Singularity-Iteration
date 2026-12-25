@@ -34,7 +34,7 @@ public final class WingmanAnimation {
     private float ahead, aheadO, right, rightO, up, upO, speed, push, pushO, turn, turnO;
     private final WingmanBearing.Sense sense = new WingmanBearing.Sense();
     private final WingmanBearing.Body body = new WingmanBearing.Body();
-    private int seenBoosts = Integer.MIN_VALUE, boostAt = -100;
+    private int seenBoosts = Integer.MIN_VALUE, boostAt = -100, tumbleAt = -1000, tumbleWay;
     /** 0.1.11.51 (F2): the smoothed weight of the high-speed pose, and its smoothing per tick. */
     private float prone, proneO;
     static final float PRONE_SMOOTH = 0.12F;
@@ -165,9 +165,20 @@ public final class WingmanAnimation {
         turn += (Mth.wrapDegrees(self.yBodyRot - self.yBodyRotO) - turn) * TURN_SMOOTH;   // slow: a snap turn in combat must not snap the bank
         int boosts = self.boostCount();
         if (boosts != seenBoosts) {
-            if (seenBoosts != Integer.MIN_VALUE) { boostAt = self.tickCount; body.boost(); }
+            if (seenBoosts != Integer.MIN_VALUE) { boostAt = self.tickCount; body.boost(sense.core); }
             seenBoosts = boosts;
         }
+        // 0.1.11.445: a kick aside rolls it over, once the motion says which way it went
+        if (self.tickCount - boostAt < 3 && tumbleAt < boostAt && !down && !self.ground()) {
+            tumbleWay = WingmanBearing.tumbles(sense.core, ahead, right);
+            if (tumbleWay != 0) tumbleAt = self.tickCount;
+        }
+        if (self.tickCount % 20 == 1 || self.tickCount < 3) sense.core = switch (WingmanKit.core(self)) {
+            case SOLAR -> WingmanBearing.SOLAR;
+            case PROPULSION -> WingmanBearing.THRUST;
+            case GRAVITY -> WingmanBearing.GRAVITY;
+            case NONE -> WingmanBearing.PLAIN;
+        };
         land += ((down ? 1 : 0) - land) * 0.2F;
         combat += ((self.lockedTargetId() >= 0 ? 1 : 0) - combat) * 0.25F;
         sense.hold = WingmanHold.of(self.getMainHandItem());
@@ -184,7 +195,7 @@ public final class WingmanAnimation {
         recoil += ((self.tickCount - lastShot <= RECOIL_HOLD ? 1 : 0) - recoil) * 0.35F;
         glance.tick(self.level().getGameTime(), (1 - combat) * (1 - flight) * (1 - prone), self.getRandom(), GLANCES, this::glancePick);
         tickPoise();
-        sense.shield = self.getOffhandItem().getItem() instanceof ShieldItem && self.mode() == WingmanMode.CLOSE;
+        sense.shield = self.getOffhandItem().getItem() instanceof ShieldItem && (self.mode() == WingmanMode.CLOSE || sense.hold == WingmanHold.HELD || sense.hold == WingmanHold.EMPTY);
         if (self.hurtTime > hurtO) body.hurt(self.getHurtDir());
         hurtO = self.hurtTime;
         // 0.1.11.226 (G3): on foot: the hops, the touch-downs (and how hard), the speed on the floor
@@ -319,6 +330,9 @@ public final class WingmanAnimation {
         float[] p = bearing(partialTick), shake = WingmanPoise.damageShake(self.tickCount + partialTick, damageLevel, 1 - landBlend(partialTick));
         return new float[]{p[WingmanMoves.TILT] + shake[0], p[WingmanMoves.ROLL] + shake[1] + jolt(partialTick)[0]};
     }
+
+    /** Client (0.1.11.445): degrees of the roll out of the way it is in, over whatever else it does. */
+    public float tumble(float partialTick) { return WingmanBearing.tumble(self.tickCount - tumbleAt + partialTick, tumbleWay); }
 
     /** 0.1.11.323 (B1, B2, B4): the client's poise per tick: the ready hover, its corrections, the brace. */
     private void tickPoise() {

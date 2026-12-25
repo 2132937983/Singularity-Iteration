@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.armory;
 
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,7 +11,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
 import net.minecraft.world.entity.projectile.ThrownEnderpearl;
@@ -30,86 +30,24 @@ public final class WingmanTargeting {
         return Math.floorMod(self.tickCount + self.getId(), n) == 0;
     }
 
-    /**
-     * 0.1.11.297: a target this Wingman had and may no longer chase: look again at once. Without one it looks every tick
-     * for {@link #HUNT_TICKS} ticks after its last target, then waits for its next search ({@link #due}): {@code !valid(null)}
-     * was true, so a Wingman with nothing to fight searched a 48-block box and scored every mob in it every tick.
-     */
-    boolean lost(@Nullable LivingEntity e, ServerPlayer player, double leash) {
-        if (e != null) {
-            if (valid(e, player, leash)) { hadTargetAt = self.tickCount; return false; }
-            return true;
-        }
-        // in a fight (a target within the last HUNT_TICKS ticks) it still looks every tick; 0.1.11.298: so too in its first
-        // HUNT_TICKS ticks out (just deployed or loaded)
-        return self.tickCount < HUNT_TICKS || self.tickCount - hadTargetAt < HUNT_TICKS && self.tickCount >= hadTargetAt;
-    }
+    boolean valid(@Nullable LivingEntity e, ServerPlayer player, double leash) { return self.level() == player.level() && WingmanSquad.valid(e, player, leash); }
 
-    /** 0.1.11.297: ticks after its last target that a Wingman keeps looking every tick. */
-    static final int HUNT_TICKS = 20;
-    private int hadTargetAt = Integer.MIN_VALUE / 2;
-
-    boolean valid(@Nullable LivingEntity e, ServerPlayer player, double leash) {
-        return e != null && e.isAlive() && e.level() == self.level() && !e.isRemoved() && e != player
-            && !(e instanceof Player) && !(e instanceof WingmanEntity) && e.distanceToSqr(player) < leash * leash
-            && !player.isAlliedTo(e) && !WingmanFriendly.spares(self.owner, e);   // 0.1.11.307 (S8): others' pets, villagers too
-    }
-
-    /** 0.1.10.8: the projectile scan runs every 2nd tick; in between the last threat is kept while it still flies at the owner. */
-    @Nullable private Projectile lastThreat;
-    private int threatScanAt = -10;
-
-    @Nullable
-    Projectile nearestThreat(ServerPlayer player) {
-        if (self.tickCount >= threatScanAt && self.tickCount - threatScanAt < 2) {
-            Projectile kept = lastThreat;
-            return kept != null && !kept.isRemoved() && kept.level() == self.level() && incoming(kept, player) ? kept : null;
-        }
-        threatScanAt = self.tickCount;
-        Projectile best = null;
-        double bestD = Double.MAX_VALUE;
-        for (Projectile p : self.level().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(8))) {
-            if (!incoming(p, player)) continue;
-            double d = p.distanceToSqr(self);
-            if (d < bestD) { bestD = d; best = p; }
-        }
-        lastThreat = best;
-        return best;
-    }
+    /** How near a shot must pass the owner's middle, and in how many ticks, to be stopped. */
+    static final double HIT_WITHIN = 2.2, HIT_SOON = 20;
 
     /**
-     * A hostile projectile that passes within 2.2 blocks of the owner in the next 20 ticks. 0.1.11.43 (G-8): hostile means
-     * from a hostile creature, a creature that hunts the owner, a player of another team (or none), or nobody (a
-     * dispenser). Potions and ender pearls are never stopped (a healing potion thrown to the owner, a teammate's pearl);
-     * before, every projectile of somebody else was destroyed.
+     * The shot of somebody who means the owner or the squad harm. 0.1.11.43 (G-8): of a hostile creature, one that hunts the owner, a
+     * player of another team (or none), or nobody (a dispenser). Potions and ender pearls are never stopped (a healing potion thrown
+     * to the owner, a teammate's pearl); before, every projectile of somebody else was destroyed. 0.1.11.445: nor the shot of a player
+     * who cannot hurt the owner (PvP is off, or their team spares its own).
      */
-    static boolean incoming(Projectile p, ServerPlayer player) {
+    static boolean hostile(Projectile p, ServerPlayer player) {
         if (p instanceof ThrownPotion || p instanceof ThrownEnderpearl) return false;
         Entity shooter = p.getOwner();
         if (shooter == player || shooter instanceof WingmanEntity) return false;
-        if (shooter instanceof Player other && player.isAlliedTo(other)) return false;
-        if (shooter instanceof Mob mob && !(mob instanceof Enemy) && mob.getTarget() != player) return false;
-        if (shooter != null && !(shooter instanceof Player) && !(shooter instanceof Mob)) return false;
-        Vec3 c = player.getBoundingBox().getCenter();
-        Vec3 v = p.getDeltaMovement();
-        double v2 = v.lengthSqr();
-        if (v2 < 0.01) return false;                                   // lying still (an arrow in the ground)
-        Vec3 rel = c.subtract(p.position());
-        double t = rel.dot(v) / v2;                                    // ticks to the closest approach
-        if (t <= 0 || t > 20) return false;
-        return p.position().add(v.scale(t)).distanceToSqr(c) <= 2.2 * 2.2;
-    }
-
-    @Nullable private LivingEntity call;
-
-    /** The mob its owner called last ({@link #ownerFocus}), or null. */
-    @Nullable LivingEntity call() { return call; }
-
-    /** 0.1.11.427: looks up the owner's call; true when it is a new one (the squad answers it at once, not at its next search). */
-    boolean newCall(ServerPlayer player) {
-        LivingEntity before = call;
-        call = ownerFocus(player);
-        return call != null && call != before;
+        if (shooter instanceof Player other && (player.isAlliedTo(other) || !other.canHarmPlayer(player))) return false;
+        if (shooter instanceof Mob mob && !(mob instanceof Enemy) && !WingmanTactics.hunts(mob, player)) return false;
+        return shooter == null || shooter instanceof Player || shooter instanceof Mob;
     }
 
     /** The owner struck a hostile mob in the last {@code ticks} ticks. */
@@ -149,31 +87,18 @@ public final class WingmanTargeting {
 
     /** The mob the owner hit in the last 2 s, if it is a valid target (0.1.8.4: owner focus). */
     @Nullable
-    LivingEntity ownerFocus(ServerPlayer player) {
+    static LivingEntity ownerFocus(ServerPlayer player) {
         LivingEntity marked = player.getLastHurtMob();
         double leash = WingmanBoss.leash(player);   // 0.1.11.311 (P9): longer in a boss fight
         // 0.1.11.43 (G-7): the owner's hit calls the squad only on a hostile creature (a stray hit on a villager, a golem or a
         // friend's horse no longer turns every Wingman on it); a neutral one is a target when it fights the owner
-        if (marked != null && marked instanceof Enemy && player.tickCount - player.getLastHurtMobTimestamp() < 40 && valid(marked, player, leash)) return marked;
+        if (marked instanceof Enemy && !WingmanTactics.calm(marked, player) && player.tickCount - player.getLastHurtMobTimestamp() < 40 && WingmanSquad.valid(marked, player, leash)) return marked;
         // 0.1.11.311 (P11): a mob the owner's landing shockwave or EMP marked
         LivingEntity shocked = WingmanLinkage.focus(player, leash);
-        if (shocked != null && valid(shocked, player, leash)) return shocked;
+        if (shocked != null && WingmanSquad.valid(shocked, player, leash)) return shocked;
         // 0.1.10.1 Fleet Datalink synergy: the creature in the owner's sights
         LivingEntity sighted = QuantumSynergies.mark(player);
-        return sighted instanceof Enemy && valid(sighted, player, leash * 2) ? sighted : null;
-    }
-
-    /** Nearest hostile mob within {@code range} of the owner that hunts the owner. */
-    @Nullable
-    LivingEntity hunterOf(ServerPlayer player, double range) {
-        LivingEntity best = null;
-        double bestD = Double.MAX_VALUE;
-        for (Mob mob : self.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(range), m -> m instanceof Enemy && m.getTarget() == player)) {
-            if (!valid(mob, player, range + 2)) continue;
-            double d = mob.distanceToSqr(player);
-            if (d < bestD) { bestD = d; best = mob; }
-        }
-        return best;
+        return sighted instanceof Enemy && !WingmanTactics.calm(sighted, player) && WingmanSquad.valid(sighted, player, leash * 2) ? sighted : null;
     }
 
     /** C3: health fraction under which a Wingman calls for help, and over which it may call again. */
@@ -190,6 +115,7 @@ public final class WingmanTargeting {
     void afterHit(@Nullable Entity attacker, float amount) {
         float frac = self.getHealth() / Math.max(1, self.getMaxHealth());
         ServerPlayer player = self.ownerPlayer();
+        if (player != null) WingmanSquad.of(player).felt(attacker, WingmanGround.v3(self.position()), player);
         if (player != null && amount > 0) WingmanImpact.sendOwner(self, player, WingmanImpact.HURT, Math.round(frac * 100));
         if (frac > HELP_RESET) calledHelp = false;
         if (calledHelp || frac >= WingmanConfig.helpAt() || player == null) return;   // 0.1.11.308 (audit C20): configurable
@@ -211,15 +137,15 @@ public final class WingmanTargeting {
         }
     }
 
-    /** C3: goes for the mob that hurt a squadmate who called; true while it does. */
-    boolean tickAssist(ServerPlayer player) {
+    /** C3: helps a squadmate who called: true while the squad's plan has it at the mob that hurt that one. */
+    boolean tickAssist(ServerLevel world, ServerPlayer player) {
         if (assist == null) return false;
-        if (self.duty.holdFire || self.tickCount > assistUntil || !assist.isAlive() || self.duty.order != WingmanOrder.NONE || !valid(assist, player, WingmanBoss.leash(player))) {
+        if (self.duty.holdFire || self.tickCount > assistUntil || self.duty.order != WingmanOrder.NONE || !valid(assist, player, WingmanBoss.leash(player))) {
             assist = null;
             return false;
         }
-        self.target = assist;
-        self.combat.engage(assist, player);
+        if (WingmanSquad.of(player).think(player).ally(self).job().on() != assist.getId()) return false;
+        self.work.tick(world, player);
         return true;
     }
 

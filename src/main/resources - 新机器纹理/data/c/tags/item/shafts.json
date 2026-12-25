@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:shafts/adviron",
+      "required": false
+    },
+    {
+      "id": "#c:shafts/bronze",
+      "required": false
+    },
+    {
+      "id": "#c:shafts/iron",
+      "required": false
+    },
+    {
+      "id": "#c:shafts/titanium",
+      "required": false
+    }
+  ]
+}

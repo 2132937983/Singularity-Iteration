@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mio_icif:block/generator/steam_tunnel/fluid_port"
+    }
+  }
+}

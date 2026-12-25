@@ -22,14 +22,14 @@ import java.lang.ref.WeakReference;
 
 /**
  * 0.1.11.311 (Wingman audit P9): the squad in a boss fight. With a boss within {@link #RADIUS} of the owner the leash grows to
- * {@link #LEASH}, the ranged Wingmen circle the boss at {@link #ORBIT} and shoot the End crystals first (one crystal each), the
+ * {@link #LEASH}, the ranged Wingmen shoot the End crystals first (one crystal each), the
  * melee Wingmen go in only while the boss is open (the dragon perched, the Wither before its armour) and else stay by the
  * owner. The Warden is no boss here: the Wingmen leave it alone unless the owner names it.
  */
 public final class WingmanBoss {
     private WingmanBoss() {}
 
-    public static final double RADIUS = 48, LEASH = 64, ORBIT = 14, CRYSTAL_REACH = 56;
+    public static final double RADIUS = 48, LEASH = 64, CRYSTAL_REACH = 56;
     /** Ticks between two shots at a crystal; the damage of one. */
     public static final int CRYSTAL_GAP = 30;
 
@@ -76,13 +76,6 @@ public final class WingmanBoss {
         if (boss instanceof EnderDragon d) return d.getPhaseManager().getCurrentPhase().isSitting();
         if (boss instanceof WitherBoss w) return !w.isPowered();
         return true;
-    }
-
-    /** The station of a ranged Wingman round {@code boss}: on a ring of {@link #ORBIT}, its own place by its slot, turning. */
-    public static Vec3 orbit(WingmanEntity w, LivingEntity boss, int slot, int count) {
-        double a = w.tickCount * 0.015 + slot * Math.PI * 2 / Math.max(1, count);
-        Vec3 c = boss.position();
-        return new Vec3(c.x + Math.cos(a) * ORBIT, c.y + Math.max(4, boss.getBbHeight() * 0.6), c.z + Math.sin(a) * ORBIT);
     }
 
     /** The crystal {@code w} shoots: its own claim, else the nearest free one within {@link #CRYSTAL_REACH}; null when none. */

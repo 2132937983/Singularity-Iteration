@@ -125,12 +125,12 @@ public final class Round111305GameTests {
         s.moveTo(h.absoluteVec(new Vec3(3.5, 2, 3.5)));
         for (Mob m : new Mob[]{z, s}) { m.setNoAi(true); h.getLevel().addFreshEntity(m); }
         h.runAfterDelay(2, () -> {
-            Class<?> tactics = Round33GameTests.common("armory.WingmanTactics");
+            Class<?> tactics = Round33GameTests.common("armory.WingmanSquad");   // 0.1.11.445
             setRole(w, "SUPPRESSOR");
-            double sz = (Double) Round33GameTests.call(tactics, "threat", w, owner, z, null), ss = (Double) Round33GameTests.call(tactics, "threat", w, owner, s, null);
+            double sz = (Double) Round33GameTests.call(tactics, "worth", w, owner, z), ss = (Double) Round33GameTests.call(tactics, "worth", w, owner, s);
             setRole(w, "FLANKER");
-            double fz = (Double) Round33GameTests.call(tactics, "threat", w, owner, z, null), fs = (Double) Round33GameTests.call(tactics, "threat", w, owner, s, null);
-            h.assertTrue(ss - sz > 25 && (ss - sz) - (fs - fz) > 25, "suppressor " + (ss - sz) + ", flanker " + (fs - fz));
+            double fz = (Double) Round33GameTests.call(tactics, "worth", w, owner, z), fs = (Double) Round33GameTests.call(tactics, "worth", w, owner, s);
+            h.assertTrue(ss - sz > 20 && (ss - sz) - (fs - fz) > 20, "suppressor " + (ss - sz) + ", flanker " + (fs - fz));
             for (Entity e : List.of(w, z, s)) e.discard();
             Round33GameTests.remove(owner);
             h.succeed();

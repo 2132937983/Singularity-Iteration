@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RRR",
+    "RMR",
+    "ICI"
+  ],
+  "key": {
+    "M": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:wiring/transformer_mv_hv"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "tag": "c:circuits/basic"
+    },
+    "I": {"tag": "c:casings/iron"}
+  },
+  "result": {
+    "id": "mio_icif:producer/block_tesla",
+    "count": 1
+  }
+}

@@ -17,8 +17,10 @@ public enum WingmanOrder {
     HOLD,
     /** Patrol a ring above the point and engage every hostile creature in the area. */
     SUPPRESS,
-    /** Attack one creature until it is down, wherever it goes in the dimension; then form up. */
-    FOCUS;
+    /** Attack one creature until it is down, wherever it goes in the dimension; then back to the order before it, or form up. */
+    FOCUS,
+    /** 0.1.11.445: keep by a friend (another player, a pet, a villager) as by the owner, wherever they go in the dimension. */
+    PROTECT;
 
     public static final WingmanOrder[] VALUES = values();
 

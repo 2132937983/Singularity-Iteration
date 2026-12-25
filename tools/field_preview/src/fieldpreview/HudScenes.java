@@ -110,6 +110,7 @@ final class HudScenes {
         a.left = "12:40";
         a.selected = true;
         a.kill = Math.max(0, 1 - t);
+        a.why = "目标盯着你";
         b.number = "2";
         b.order = "牵制 劫掠兽";
         b.distance = "31";
@@ -120,12 +121,16 @@ final class HudScenes {
         b.left = "2:05";
         b.leftRgb = HudInk.AMBER;
         b.hurt = Math.max(0, 1 - t * 1.5F);
+        b.why = "友军在射线上";
+        b.whyRgb = HudInk.AMBER;
         c.number = "3";
         c.order = "撤回维修";
         c.orderRgb = HudInk.AMBER;
         c.distance = "48";
         c.health = 0.2F;
         c.help = true;
+        c.why = "能量将尽";
+        c.whyRgb = HudInk.AMBER;
         d.number = "4";
         d.order = "被击落 1:42";
         d.orderRgb = HudInk.RED;
@@ -224,13 +229,17 @@ final class HudScenes {
                 ink.rim(HudInk.RIM_LIDS, HudInk.WAVE, 0, HudInk.PI, 1, 1, t, k * k, HudInk.REST, 1);
             }
             case "squad" -> {
-                Roster.draw(ink, 8, v.h() * 0.17F, v.h() - 84, squad(t), new Roster.Finisher("合击", t > 1 ? "同步 就绪" : "72%", t > 1 ? 1 : 0.72F, t > 1), new Roster.Boss("凋灵", 0.63F), false);
+                String[] carries = {"压上 顺风", "对攻 均势", "掩护你", "带你脱离", "待命"};
+                int carry = (int) (t / 1.5F) % carries.length;
+                float top = Roster.posture(ink, 8, v.h() * 0.17F, carry, carries[carry], false);
+                Roster.draw(ink, 8, top, v.h() - 84, squad(t), new Roster.Finisher("合击", t > 1 ? "同步 就绪" : "72%", t > 1 ? 1 : 0.72F, t > 1), new Roster.Boss("凋灵", 0.63F), false);
                 ink.push();
                 ink.move(cx - 60, cy - 20);
                 Roster.sign(ink, "1", "24", HudInk.BLUE, true, 0.9F);
                 ink.move(110, 30);
                 Roster.sign(ink, "3", "118", HudInk.DIM, false, 0.9F);
                 ink.pop();
+                for (int k = 0; k < carries.length; k++) Roster.posture(ink, cx + 70, v.h() * 0.17F + k * 13, k, carries[k], false);
             }
             case "fight" -> {
                 draw("threat", ink, v, t, sight);

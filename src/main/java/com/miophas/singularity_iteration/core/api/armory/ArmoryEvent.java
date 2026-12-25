@@ -59,7 +59,11 @@ public abstract class ArmoryEvent extends Event {
         public LivingEntity getWearer() { return wearer; }
         /** EN: Position of the Armory. ZH: 军械库的位置。JA: 武装庫の位置。 */
         public BlockPos getArmory() { return armory; }
-        /** EN: Suit set index of the Armory (0..5). ZH: 军械库中的套装编号（0..5）。JA: 武装庫内のスーツ番号（0..5）。 */
+        /**
+         * EN: Suit set index of the Armory (0..5); -1 (since 0.1.11.445): the suit comes from a display pod that the Armory pays for.
+         * ZH: 军械库中的套装编号（0..5）；-1（0.1.11.445 起）：套装来自由该军械库付费的展示舱。
+         * JA: 武装庫内のスーツ番号（0..5）。-1（0.1.11.445 以降）：その武装庫が支払う展示ポッドからのスーツ。
+         */
         public int getSet() { return set; }
         /** EN: Slots that receive a piece. ZH: 将接收部件的槽位。JA: 部位を受け取るスロット。 */
         public List<EquipmentSlot> getSlots() { return slots; }
@@ -117,11 +121,14 @@ public abstract class ArmoryEvent extends Event {
 
     /**
      * <p><b>EN:</b> Before a quantum command order (0.1.10.2) from the command wheel or the holo table. Cancelable; a
-     * canceled order changes nothing. Orders: MOVE, HOLD, SUPPRESS, FOCUS, FORM_UP, MODE, RETURN, QUANTUM_RECALL.
+     * canceled order changes nothing. Orders: MOVE, HOLD, SUPPRESS, FOCUS, FORM_UP, MODE, RETURN, QUANTUM_RECALL, STANCE,
+     * CEASE_FIRE, FREE_FIRE, ROLE, SUIT_UP; since 0.1.11.445 also PROTECT, PILOT, FINISHER, VOLLEY, CLEAN_SLATE.
      * <p><b>ZH:</b> 来自指挥轮盘或全息台的量子指挥命令执行之前（0.1.10.2）。可取消；被取消的命令不改变任何东西。命令：MOVE、HOLD、
-     * SUPPRESS、FOCUS、FORM_UP、MODE、RETURN、QUANTUM_RECALL。
+     * SUPPRESS、FOCUS、FORM_UP、MODE、RETURN、QUANTUM_RECALL、STANCE、CEASE_FIRE、FREE_FIRE、ROLE、SUIT_UP；0.1.11.445 起还有
+     * PROTECT、PILOT、FINISHER、VOLLEY、CLEAN_SLATE。
      * <p><b>JA:</b> コマンドホイールまたはホロテーブルからの量子指揮の命令の前（0.1.10.2）。キャンセル可能。キャンセルされた命令は何も
-     * 変えない。命令：MOVE、HOLD、SUPPRESS、FOCUS、FORM_UP、MODE、RETURN、QUANTUM_RECALL。
+     * 変えない。命令：MOVE、HOLD、SUPPRESS、FOCUS、FORM_UP、MODE、RETURN、QUANTUM_RECALL、STANCE、CEASE_FIRE、FREE_FIRE、ROLE、
+     * SUIT_UP。0.1.11.445 からは PROTECT、PILOT、FINISHER、VOLLEY、CLEAN_SLATE も。
      */
     public static final class WingmanCommand extends ArmoryEvent implements ICancellableEvent {
         private final String order;

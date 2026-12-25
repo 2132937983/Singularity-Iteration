@@ -84,6 +84,7 @@ public final class CommandFx {
             case WingmanCommands.A_HOLD -> new float[]{1.0F, 0.76F, 0.3F};
             case WingmanCommands.A_SUPPRESS -> new float[]{1.0F, 0.42F, 0.3F};
             case WingmanCommands.A_FOCUS -> new float[]{1.0F, 0.3F, 0.43F};
+            case WingmanCommands.A_PROTECT -> new float[]{0.55F, 1.0F, 0.78F};
             case WingmanCommands.A_FORM_UP -> new float[]{0.72F, 0.85F, 1.0F};
             default -> new float[]{0.73F, 0.55F, 1.0F};
         };
@@ -95,6 +96,7 @@ public final class CommandFx {
             case HOLD -> color(WingmanCommands.A_HOLD);
             case SUPPRESS -> color(WingmanCommands.A_SUPPRESS);
             case FOCUS -> color(WingmanCommands.A_FOCUS);
+            case PROTECT -> color(WingmanCommands.A_PROTECT);
             case NONE -> color(-1);
         };
     }
@@ -142,7 +144,7 @@ public final class CommandFx {
             FxDraw.ring(vc, m, g, new Vec3(0, 1, 0), 0.4F + 2.6F * k, 0.25F, c[0], c[1], c[2], 0.85F * fade * flash, 40);
             FxDraw.beam(vc, m, g, g.add(0, 6 * (1 - k * 0.5F), 0), cam, 0.12F, c[0], c[1], c[2], 0.8F * fade * flash, 0);
         }
-        if (o.action == WingmanCommands.A_FOCUS) {
+        if (o.action == WingmanCommands.A_FOCUS || o.action == WingmanCommands.A_PROTECT) {
             Entity e = mc.level.getEntity(o.focus);
             if (e != null) {
                 float snap = 1 + Mth.clamp(1 - age / 6F, 0, 1) * 1.5F;
@@ -203,6 +205,14 @@ public final class CommandFx {
                 long key = -1 - unit.focus();
                 if (drawn.put(key, tc) != null) continue;
                 focusMarker(vc, m, target, tc, cam, l, u, c, t, partial);
+            } else if (o == WingmanOrder.PROTECT) {
+                Entity e = mc.level.getEntity(unit.focus());
+                if (!(e instanceof LivingEntity friend) || !friend.isAlive()) continue;
+                Vec3 tc = friend.getPosition(partial).add(0, friend.getBbHeight() * 0.55, 0);
+                FxDraw.line(vc, m, at.add(0, 1.2, 0), tc, cam, 0.015F, c[0], c[1], c[2], 0.16F);
+                long key = -1 - unit.focus();
+                if (drawn.put(key, tc) != null) continue;
+                wardMarker(vc, m, friend, friend.getPosition(partial).add(0, 0.06, 0), cam, c, t);
             }
         }
     }
@@ -271,6 +281,21 @@ public final class CommandFx {
         FxDraw.line(vc, m, s, w, cam, 0.04F, c[0], c[1], c[2], 1F);
         FxDraw.line(vc, m, w, n, cam, 0.04F, c[0], c[1], c[2], 1F);
         FxDraw.line(vc, m, n, s, cam, 0.03F, 1F, 1F, 1F, 0.7F);
+    }
+
+    /** Whom the squad protects: a ring round the feet, open where nobody stands yet, and three leaves that lean in over it. */
+    private static void wardMarker(VertexConsumer vc, Matrix4f m, LivingEntity friend, Vec3 g, Vec3 cam, float[] c, float t) {
+        float r = friend.getBbWidth() * 0.5F + 0.55F;
+        FxDraw.ring(vc, m, g, new Vec3(0, 1, 0), r, 0.07F, c[0], c[1], c[2], 0.75F, 40);
+        for (int k = 0; k < 3; k++) {
+            double a = t * 0.02 + k * Math.PI * 2 / 3;
+            for (int i = 0; i < 6; i++) {
+                double from = a + i * 0.16, to = from + 0.16;
+                double h0 = 0.5 * Math.sin(Math.PI * i / 6), h1 = 0.5 * Math.sin(Math.PI * (i + 1) / 6);
+                FxDraw.line(vc, m, g.add(Math.cos(from) * (r + 0.18), h0, Math.sin(from) * (r + 0.18)), g.add(Math.cos(to) * (r + 0.18), h1, Math.sin(to) * (r + 0.18)), cam, 0.035F,
+                    c[0], c[1], c[2], 0.85F);
+            }
+        }
     }
 
     private static void dashedLine(VertexConsumer vc, Matrix4f m, Vec3 a, Vec3 b, Vec3 cam, float[] c, float alpha, float t) {

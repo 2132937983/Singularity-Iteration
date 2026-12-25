@@ -21,6 +21,8 @@ public final class FxBudget {
     private FxBudget() {}
 
     private static final FxLodRules.Budget BUDGET = new FxLodRules.Budget(FxLodRules.DEFAULT_BUDGET), RESTING = new FxLodRules.Budget(FxLodRules.DEFAULT_BUDGET);
+    /** 0.1.11.445: whole suits on stands, two halls full of them. */
+    private static final FxLodRules.Budget STANDS = new FxLodRules.Budget(12);
 
     @SubscribeEvent
     static void onRenderLevel(RenderLevelStageEvent event) {
@@ -29,6 +31,7 @@ public final class FxBudget {
         BUDGET.frame();
         RESTING.limit(FcsClientConfig.fxBudget());
         RESTING.frame();
+        STANDS.frame();
     }
 
     private static Vec3 camera() {
@@ -58,6 +61,12 @@ public final class FxBudget {
     public static boolean allowResting(Entity e) {
         RESTING.request(e.getId(), distSq(e.position()));
         return RESTING.allowed(e.getId());
+    }
+
+    /** 0.1.11.445: asks to draw a suit on a stand at {@code at}: however many hangars there are, the nearest twelve are drawn. */
+    public static boolean allowStand(int id, Vec3 at) {
+        STANDS.request(id, distSq(at));
+        return STANDS.allowed(id);
     }
 
     /** Asks for a whole-body pass of the effect {@code id} at {@code at} (block entities use a negative id). */

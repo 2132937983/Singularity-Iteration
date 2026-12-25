@@ -5,6 +5,9 @@ import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint.BlockRef;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
 import net.minecraft.resources.ResourceLocation;
+import com.miophas.singularity_iteration.common.armory.HangarHall;
+import com.miophas.singularity_iteration.common.armory.HangarRules;
+import java.util.Arrays;
 import com.miophas.singularity_iteration.common.fusion.FusionStructure;
 
 /**
@@ -32,6 +35,7 @@ public final class BuiltinStructureBlueprints {
         fusionReactor();   // 0.1.11.92
         tesu();            // 0.1.11.157
         armoryHangar();    // 0.1.11.293
+        armoryHangarHall();
     }
 
     /**
@@ -253,6 +257,37 @@ public final class BuiltinStructureBlueprints {
             .note(KEY + "armory_hangar.note.inside")
             .note(KEY + "armory_hangar.note.link")
             .note(KEY + "armory_hangar.note.racks"));
+    }
+
+    /**
+     * 0.1.11.445: the full-size hangar, from the plan its pad checks (HangarHall). Every cell has a symbol of its own, because
+     * every cell shows another part of the whole; the material list counts them together again.
+     */
+    private static void armoryHangarHall() {
+        int x0 = 4, z0 = 2, wide = 9, deep = 6;
+        char[][][] grid = new char[HangarHall.HEIGHT][deep][wide];
+        for (char[][] layer : grid) for (char[] row : layer) Arrays.fill(row, '.');
+        StructureBlueprint.Builder plan = StructureBlueprint.builder(id("armory_hangar_hall"));
+        char next = '\u0100';
+        for (HangarHall.Cell c : HangarHall.cells()) {
+            boolean pad = c.kind() == HangarHall.Kind.PAD;
+            char symbol = pad ? 'K' : next++;
+            grid[c.y()][c.z() + z0][c.x() + x0] = symbol;
+            String number = Integer.toString(c.number());
+            switch (c.kind()) {
+                case PAD -> plan.key(symbol, block("producer/block_armory_hangar").with("facing", "north").with("lit", "true"));
+                case DECK -> plan.key(symbol, KEY + "armory_hangar_hall.deck", block("producer/block_armory_hangar_deck").with("cell", number));
+                case FRAME -> plan.key(symbol, KEY + "armory_hangar_hall.post", block("producer/block_armory_hangar_post").with("cell", number));
+                case BAY -> plan.key(symbol, KEY + "armory_hangar_hall.bay", block("producer/block_armory_hangar_bay").with("number", number)
+                    .with("part", c.part()).with("facing", HangarRules.facing(c.turn()).getSerializedName()).with("lit", Boolean.toString(c.y() == 3)));
+            }
+        }
+        for (char[][] layer : grid) plan.layer(Arrays.stream(layer).map(String::new).toArray(String[]::new));
+        register(plan.controller('K')
+            .note(KEY + "armory_hangar_hall.note.shaft")
+            .note(KEY + "armory_hangar_hall.note.bays")
+            .note(KEY + "armory_hangar_hall.note.use")
+            .note(KEY + "armory_hangar.note.link"));
     }
 
     private static BlockRef block(String path) {

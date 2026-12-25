@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IHI",
+    "ICI",
+    "III"
+  ],
+  "key": {
+    "C": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:generator/block_thermal_generator"
+    },
+    "H": {
+      "item": "mio_icif:resource/item_heatconductor"
+    },
+    "I": {"tag": "c:casings/iron"}
+  },
+  "result": {
+    "id": "mio_icif:generator/block_stirling_generator",
+    "count": 1
+  }
+}

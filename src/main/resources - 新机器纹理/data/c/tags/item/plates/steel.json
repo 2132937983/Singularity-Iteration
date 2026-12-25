@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "mio_icif:resource/item_adviron_plate",
+      "required": false
+    }
+  ]
+}

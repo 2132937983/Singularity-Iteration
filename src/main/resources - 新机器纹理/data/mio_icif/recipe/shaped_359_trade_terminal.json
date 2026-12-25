@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ACA",
+    "BEB",
+    "AHA"
+  ],
+  "key": {
+    "A": {
+      "tag": "c:circuits/basic"
+    },
+    "B": {
+      "item": "minecraft:hopper"
+    },
+    "C": {
+      "item": "minecraft:emerald"
+    },
+    "E": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:producer/block_future_elc"
+    },
+    "H": {
+      "item": "mio_icif:producer/block_trade_box_advanced"
+    }
+  },
+  "result": {
+    "id": "mio_icif:producer/block_trade_terminal",
+    "count": 1
+  }
+}

@@ -17,7 +17,9 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.armory.WingmanService;
 import com.miophas.singularity_iteration.common.client.suit.SuitKeyframes;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
@@ -35,23 +37,20 @@ public final class SquadClient {
     static int receivedAt() { return receivedAt; }
     /** Client ticks (counted by {@link CommandWheelClient}). */
     static int ticks;
-    /** Selected Wingman ({@link WingmanCommandPackets#ALL} = the whole squad). */
-    private static UUID selected = WingmanCommandPackets.ALL;
+    /** 0.1.11.445: the Wingmen picked, any number of them; none: the whole squad. */
+    private static final Set<UUID> PICKED = ClientState.perSession(new LinkedHashSet<>());
 
     static void accept(WingmanCommandPackets.Squad s) {
         squad = s;
         receivedAt = ticks;
-        if (!WingmanCommandPackets.ALL.equals(selected) && unit(selected) == null) selected = WingmanCommandPackets.ALL;
+        PICKED.removeIf(id -> unit(id) == null);
     }
 
     static {
         ClientState.onSessionEnd(SquadClient::clear);
     }
 
-    private static void clear() {
-        squad = null;
-        selected = WingmanCommandPackets.ALL;
-    }
+    private static void clear() { squad = null; }
 
     /** True while the command link works (a squad payload with the link on, less than 3 s old). */
     public static boolean commander() {
@@ -69,6 +68,18 @@ public final class SquadClient {
     public static WingmanCommandPackets.Finisher finisher() {
         WingmanCommandPackets.Squad s = squad;
         return s == null || !commander() ? WingmanCommandPackets.Finisher.NONE : s.finisher();
+    }
+
+    /** 0.1.11.445: how the squad carries itself ({@link WingmanCommandPackets.Squad#posture}), -1 unknown. */
+    public static int posture() {
+        WingmanCommandPackets.Squad s = squad;
+        return s == null || !commander() ? -1 : s.posture();
+    }
+
+    /** 0.1.11.445: how it is told to: -1 careful, 0 as it sees fit, 1 bold. */
+    public static int temper() {
+        WingmanCommandPackets.Squad s = squad;
+        return s == null || !commander() ? 0 : Math.max(-1, Math.min(1, s.temper()));
     }
 
     public static boolean datalink() {
@@ -117,25 +128,50 @@ public final class SquadClient {
         return null;
     }
 
-    public static UUID selected() { return selected; }
+    /** The Wingmen picked, as an order names them: none for the whole squad. */
+    public static List<UUID> selection() { return List.copyOf(PICKED); }
 
-    /** The selected Wingman, or null for the whole squad. */
+    /** True for a picked Wingman, and for {@link WingmanCommandPackets#ALL} while none is. */
+    public static boolean selected(UUID id) { return PICKED.isEmpty() ? WingmanCommandPackets.ALL.equals(id) : PICKED.contains(id); }
+
+    /** The one selected Wingman, or null for more than one or the whole squad. */
     @Nullable
-    public static Unit selectedUnit() {
-        return WingmanCommandPackets.ALL.equals(selected) ? null : unit(selected);
+    public static Unit selectedUnit() { return PICKED.size() == 1 ? unit(PICKED.iterator().next()) : null; }
+
+    /** "W2", "W1 W3", or null for the whole squad. */
+    @Nullable
+    public static String selectedLabel() {
+        if (PICKED.isEmpty()) return null;
+        StringBuilder out = new StringBuilder();
+        for (Unit u : units()) if (PICKED.contains(u.id())) out.append(out.isEmpty() ? "" : " ").append(label(u));
+        return out.toString();
     }
 
-    public static void select(UUID id) {
-        selected = id == null ? WingmanCommandPackets.ALL : id;
+    /**
+     * Picks {@code id}. Alone: that one only, and again the whole squad. With {@code more}: into the selection, or out of it.
+     * When the last one is in, that is the whole squad.
+     */
+    public static void select(UUID id, boolean more) {
+        if (id == null || WingmanCommandPackets.ALL.equals(id)) { PICKED.clear(); return; }
+        if (more) {
+            if (!PICKED.remove(id)) PICKED.add(id);
+            if (orderable().size() > 1 && orderable().stream().allMatch(u -> PICKED.contains(u.id()))) PICKED.clear();
+            return;
+        }
+        boolean only = PICKED.size() == 1 && PICKED.contains(id);
+        PICKED.clear();
+        if (!only) PICKED.add(id);
     }
 
-    /** Steps the selection through "all" and the orderable Wingmen. */
+    /** Steps the selection through "all" and the orderable Wingmen, one at a time. */
     public static void cycle(int direction) {
         List<UUID> options = new ArrayList<>();
         options.add(WingmanCommandPackets.ALL);
         for (Unit u : orderable()) options.add(u.id());
-        int i = Math.max(0, options.indexOf(selected));
-        selected = options.get(Math.floorMod(i + direction, options.size()));
+        int i = PICKED.isEmpty() ? 0 : Math.max(0, options.indexOf(PICKED.iterator().next()));
+        UUID next = options.get(Math.floorMod(i + direction, options.size()));
+        PICKED.clear();
+        if (!WingmanCommandPackets.ALL.equals(next)) PICKED.add(next);
     }
 
     /** Display index (0-based) of a Wingman in the squad view, or -1. */
@@ -236,12 +272,18 @@ public final class SquadClient {
         return order(u).anchored() ? new Vec3(u.ox(), u.oy(), u.oz()) : null;
     }
 
+    /** Sends a command to the picked Wingmen. */
+    public static void send(byte action, int arg, @Nullable Vec3 point, int target) { send(action, selection(), (byte) arg, point, target); }
+
+    /** Sends a command that is for the squad as a whole. */
+    public static void send(byte action, int arg) { send(action, List.of(), (byte) arg, null, -1); }
+
     /** Sends one command (nothing when the server does not have the channel). */
-    public static void send(byte action, UUID unit, byte arg, @Nullable Vec3 point, int target) {
+    private static void send(byte action, List<UUID> units, byte arg, @Nullable Vec3 point, int target) {
         // 0.1.11.229 (AN1 part 3): the own suit points an order, waves the squad back, suits up or sends the suit off
         var me = Minecraft.getInstance().player;
         switch (action) {
-            case WingmanCommands.A_MOVE, WingmanCommands.A_HOLD, WingmanCommands.A_SUPPRESS, WingmanCommands.A_FOCUS ->
+            case WingmanCommands.A_MOVE, WingmanCommands.A_HOLD, WingmanCommands.A_SUPPRESS, WingmanCommands.A_FOCUS, WingmanCommands.A_PROTECT ->
                 SuitKeyframes.mark(me, SuitKeyframes.Kind.POINT);
             case WingmanCommands.A_FORM_UP, WingmanCommands.A_MODE, WingmanCommands.A_RETURN, WingmanCommands.A_QUANTUM_RECALL ->
                 SuitKeyframes.mark(me, SuitKeyframes.Kind.RECALL);
@@ -253,7 +295,7 @@ public final class SquadClient {
         }
         var connection = Minecraft.getInstance().getConnection();
         Vec3 p = point == null ? Vec3.ZERO : point;
-        var payload = new WingmanCommandPackets.Command(action, unit, arg, p.x, p.y, p.z, target);
+        var payload = new WingmanCommandPackets.Command(action, units, arg, p.x, p.y, p.z, target);
         if (connection != null && connection.hasChannel(payload.type())) PacketDistributor.sendToServer(payload);
     }
 }

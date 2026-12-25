@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:superheatedsteam",
+      "required": false
+    },
+    {
+      "id": "mio_icif:superheatedsteam_flowing",
+      "required": false
+    }
+  ]
+}

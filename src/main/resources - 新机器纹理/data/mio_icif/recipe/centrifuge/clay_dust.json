@@ -1,0 +1,9 @@
+{
+  "type": "mio_icif:centrifuge",
+  "ingredient": {"tag": "c:dusts/clay"},
+  "minheat": 250,
+  "primaryResult": {
+    "count": 1,
+    "id": "mio_icif:resource/item_silicondioxide_dust"
+  }
+}

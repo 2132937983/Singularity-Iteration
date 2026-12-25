@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "mio_icif:item/item_tool_nano_bow"
+  },
+  "overrides": [
+    { "predicate": { "pulling": 1 }, "model": "mio_icif:item/item_tool_nano_bow_pull0" },
+    { "predicate": { "pulling": 1, "pull": 0.3 }, "model": "mio_icif:item/item_tool_nano_bow_pull1" },
+    { "predicate": { "pulling": 1, "pull": 0.9 }, "model": "mio_icif:item/item_tool_nano_bow_pull2" }
+  ]
+}

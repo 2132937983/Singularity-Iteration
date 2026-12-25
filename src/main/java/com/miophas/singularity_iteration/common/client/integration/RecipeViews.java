@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration;
 
+import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_steam_turbine;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.item.lathe.LatheTurningBlanksItem;
@@ -12,6 +13,7 @@ import com.miophas.singularity_iteration.core.api.item.ILatheItem;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorLayout;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -144,10 +146,30 @@ public final class RecipeViews {
 
     // ---- structures
 
-    /** One entry per key of the blueprint, in its order: the items of the permitted blocks, with the count of the key. */
+    /**
+     * 0.1.11.445: the materials of a blueprint: its keys in their order, each with its count. Keys of the same blocks and the same
+     * rule count as one (a block that only looks different at each place), and a part that comes with another one is left out.
+     */
+    public static Map<StructureBlueprint.Key, Integer> structureKeys(StructureBlueprint blueprint) {
+        Map<List<Object>, StructureBlueprint.Key> first = new HashMap<>();
+        Map<StructureBlueprint.Key, Integer> out = new LinkedHashMap<>();
+        blueprint.counts().forEach((key, count) -> {
+            List<Object> same = new ArrayList<>();
+            for (StructureBlueprint.BlockRef ref : key.blocks()) {
+                BlockState state = ref.resolve();
+                if (state != null && BlueprintBuilderBlockEntity.material(state) == Items.AIR) return;
+                same.add(ref.block());
+            }
+            same.add(String.valueOf(key.noteKey()));
+            out.merge(first.computeIfAbsent(same, k -> key), count, Integer::sum);
+        });
+        return out;
+    }
+
+    /** One entry per material ({@link #structureKeys}): the items of the permitted blocks, with the count. */
     public static List<List<ItemStack>> structureMaterials(StructureBlueprint blueprint) {
         List<List<ItemStack>> out = new ArrayList<>();
-        for (Map.Entry<StructureBlueprint.Key, Integer> entry : blueprint.counts().entrySet()) {
+        for (Map.Entry<StructureBlueprint.Key, Integer> entry : structureKeys(blueprint).entrySet()) {
             List<ItemStack> stacks = new ArrayList<>();
             for (StructureBlueprint.BlockRef ref : entry.getKey().blocks()) {
                 BlockState state = ref.resolve();

@@ -44,7 +44,9 @@ public final class WingmanCallouts {
         /** 0.1.11.312: promoted; the flight time is down to a minute, to 15 seconds; a piece is worn to a fifth; it finishes its fight before it goes home. */
         RANK_UP(true), POWER_60, POWER_15(true), WORN_SOON, FINISHING(true),
         /** 0.1.11.321: an energy weapon ran dry (it was a plain action bar line without the Wingman's name). */
-        NO_CHARGE(true);
+        NO_CHARGE(true),
+        /** 0.1.11.445: how an order gets on: it is there; nothing leads there; the target is lost; the friend it protects is down, or gone. */
+        IN_POSITION, NO_WAY(true), LOST_TARGET(true), WARD_DOWN(true), WARD_LOST(true);
 
         public final boolean urgent;
 

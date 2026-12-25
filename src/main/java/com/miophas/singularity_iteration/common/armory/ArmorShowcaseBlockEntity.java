@@ -286,7 +286,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         ItemStack previous = items.get(piece.column());
         items.set(piece.column(), held.copyWithCount(1));
         held.shrink(1);
-        if (!previous.isEmpty() && !player.getInventory().add(previous)) player.drop(previous, false);
+        ArmoryDispatch.hand(previous, player, player);
         changed(SoundEvents.ARMOR_EQUIP_IRON.value());
         return true;
     }
@@ -325,6 +325,11 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
 
     private void useRemote(Player player, ItemStack remote) {
         GlobalPos target = remote.get(ArmoryComponents.TARGET.get());
+        // 0.1.11.445: a stranger could link another player's pod, or put a pod of their own into the way of another player's suit
+        if (owner != null && !owner.equals(player.getUUID()) && !player.hasPermissions(2)) {
+            player.displayClientMessage(Component.translatable("message.mio_icif.showcase.not_owner"), true);
+            return;
+        }
         if (player.isShiftKeyDown() || target == null) {
             if (link != null) {
                 releasePod();
@@ -338,6 +343,10 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         boolean same = level != null && target.dimension().equals(level.dimension());
         if (!ShowcasePodRules.inRange(same, same ? target.pos().distSqr(worldPosition) : Double.MAX_VALUE)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.showcase.too_far", ShowcasePodRules.POD_RANGE), true);
+            return;
+        }
+        if (level.getBlockEntity(target.pos()) instanceof mio_icif_armory other && !other.isOwner(player)) {
+            player.displayClientMessage(Component.translatable("message.mio_icif.armory.owned", other.ownerName()), true);
             return;
         }
         releasePod();
@@ -388,6 +397,9 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         ServerLevel home = here.getServer().getLevel(link.dimension());
         boolean changed = false;
         if (home != null && home.isLoaded(link.pos()) && home.getBlockEntity(link.pos()) instanceof mio_icif_armory armory) {
+            // 0.1.11.445: worlds from before did not save this link on the side of the Armory: what both had agreed on holds
+            if (launchPod && link.dimension().equals(here.dimension()) && armory.podOf(linkedSuit) == null && (owner == null || owner.equals(armory.owner())))
+                armory.registerPod(linkedSuit, worldPosition);
             // 0.1.11.292: another pod took this suit: this one unlinks
             if (launchPod && !worldPosition.equals(armory.podOf(linkedSuit))) {
                 launchPod = false;

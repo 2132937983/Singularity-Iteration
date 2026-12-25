@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:wiring/transformer_hv_ev",
+      "required": false
+    }
+  ]
+}

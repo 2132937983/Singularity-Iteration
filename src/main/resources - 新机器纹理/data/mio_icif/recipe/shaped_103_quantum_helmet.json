@@ -1,0 +1,33 @@
+{
+  "type": "mio_icif:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "GnG",
+    "ILI",
+    "CNC"
+  ],
+  "key": {
+    "n": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:armor/item_armor_nano_helmet"
+    },
+    "I": {"tag": "c:plates/iridium"},
+    "L": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:normal/item_lapotron_crystal_lev0"
+    },
+    "G": {
+      "item": "mio_icif:build/block_alloy_glass"
+    },
+    "C": {
+      "tag": "c:circuits/advanced"
+    },
+    "N": {
+      "item": "mio_icif:armor/item_armor_hazmat_helmet"
+    }
+  },
+  "result": {
+    "id": "mio_icif:armor/item_armor_quantum_helmet",
+    "count": 1
+  }
+}

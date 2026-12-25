@@ -400,4 +400,7 @@ requestAnimationFrame(async function tick(now) {
   requestAnimationFrame(tick);
 });
 await show();
+// #name=<picture>&shots=<JSON list of frame() options>[&columns=n]: draws a sheet at once, for a browser without a window
+const asked = new URLSearchParams(location.hash.slice(1));
+if (asked.has('shots')) await sheet(asked.get('name') ?? 'sheet', JSON.parse(asked.get('shots')), +(asked.get('columns') ?? 2));
 window.ready = true;

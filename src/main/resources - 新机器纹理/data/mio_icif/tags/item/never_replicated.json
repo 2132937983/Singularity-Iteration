@@ -1,0 +1,17 @@
+{
+  "values": [
+    "mio_icif:normal/item_coin",
+    "mio_icif:normal/item_debug",
+    "mio_icif:normal/item_matter",
+    "mio_icif:resource/item_replication_pattern",
+    "mio_icif:cell/item_cell_uumatter",
+    "mio_icif:uumatter_bucket",
+    "mio_icif:producer/block_infinite_material_interface",
+    "mio_icif:generator/block_unlimit_generator",
+    "mio_icif:generator/block_creative_generator",
+    "mio_icif:reactor/item_reactor_blackbox",
+    "minecraft:spawner",
+    "minecraft:trial_spawner",
+    "minecraft:vault"
+  ]
+}

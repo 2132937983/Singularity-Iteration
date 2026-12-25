@@ -1,0 +1,9 @@
+{
+  "type": "mio_icif:centrifuge",
+  "ingredient": {"tag": "c:purified_ores/titanium"},
+  "minheat": 1500,
+  "primaryResult": {
+    "count": 1,
+    "id": "mio_icif:resource/item_titanium_dust"
+  }
+}

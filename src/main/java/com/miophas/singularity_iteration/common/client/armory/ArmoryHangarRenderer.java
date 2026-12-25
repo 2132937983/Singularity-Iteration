@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.armory.HangarRules;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
 import com.miophas.singularity_iteration.common.client.render.IrisCompat;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -62,8 +63,10 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
         return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("mio_icif", "block/producer/armory/hangar/" + name));
     }
 
-    private final Map<ArmoryHangarBlockEntity, ArmorStand[]> stands = new WeakHashMap<>();
+    /** 0.1.11.445: not for longer than the world on the screen: a stand holds on to it. */
+    private static final Map<ArmoryHangarBlockEntity, ArmorStand[]> STANDS = ClientState.perReload(ClientState.perLevel(new WeakHashMap<>()));
     private ArmorShowcaseRenderer.MannequinRenderer renderer;
+    private final HangarHallRenderer hall = new HangarHallRenderer(this::renderer);
 
     public ArmoryHangarRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -81,6 +84,10 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
     public void render(ArmoryHangarBlockEntity hangar, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         var level = hangar.getLevel();
         if (level == null || !hangar.formed()) return;
+        if (hangar.hall()) {
+            hall.render(hangar, partial, pose, buffers);
+            return;
+        }
         float time = level.getGameTime() + partial;
         int inside = LevelRenderer.getLightColor(level, hangar.getBlockPos().above());
         mio_icif_armory armory = hangar.armoryPos() != null && level.getBlockEntity(hangar.armoryPos()) instanceof mio_icif_armory a ? a : null;
@@ -102,7 +109,7 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
             pose.popPose();
         }
         // racks and suits
-        ArmorStand[] st = stands.computeIfAbsent(hangar, x -> new ArmorStand[HangarRules.RACKS]);
+        ArmorStand[] st = STANDS.computeIfAbsent(hangar, x -> new ArmorStand[HangarRules.RACKS]);
         int[] colours = new int[HangarRules.RACKS];
         boolean suits = ArmoryRenderer.suitsShown(hangar.getBlockPos());   // 0.1.11.298
         for (int i = 0; i < HangarRules.RACKS; i++) {
@@ -181,6 +188,7 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
     @Override
     public AABB getRenderBoundingBox(ArmoryHangarBlockEntity hangar) {
         var p = hangar.getBlockPos();
+        if (hangar.hall()) return HangarHallRenderer.bounds(p);
         return new AABB(p.getX() - 1.5, p.getY(), p.getZ() - 1.5, p.getX() + 2.5, p.getY() + 5.2, p.getZ() + 2.5);
     }
 
@@ -197,6 +205,8 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
             event.register(SKIRT);
             event.register(RACK);
             event.register(RACK_LIGHT);
+            event.register(HangarHallRenderer.HEAD);
+            event.register(HangarHallRenderer.GLOW);
         }
     }
 
@@ -214,7 +224,7 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
         pose.translate(0, HangarRules.RACK_HEIGHT + 0.25, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180F));
         float s = 0.014F;
-        pose.scale(-s, -s, s);
+        pose.scale(s, -s, s);      // 0.1.11.445: it was mirrored, so nobody on the pad could see it
         font.drawInBatch(text, -font.width(text) / 2F, 0, 0xFF7CFF9A, false, pose.last().pose(), buffers,
             Font.DisplayMode.NORMAL, 0x60000000, 0xF000F0);
         pose.popPose();

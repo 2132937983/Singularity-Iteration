@@ -1,0 +1,27 @@
+{
+  "loader": "mio_icif:connected",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "connect": "self",
+  "textures": {
+    "all": "mio_icif:block/fusion/viewport",
+    "particle": "mio_icif:block/fusion/viewport"
+  },
+  "ctm": {
+    "all": "mio_icif:block/fusion/viewport"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": {"texture": "#all", "cullface": "down"},
+        "up": {"texture": "#all", "cullface": "up"},
+        "north": {"texture": "#all", "cullface": "north"},
+        "south": {"texture": "#all", "cullface": "south"},
+        "west": {"texture": "#all", "cullface": "west"},
+        "east": {"texture": "#all", "cullface": "east"}
+      }
+    }
+  ]
+}

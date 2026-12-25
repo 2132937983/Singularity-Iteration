@@ -1,0 +1,22 @@
+{
+  "type": "mio_icif:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    " C ",
+    "TRT",
+    "TRT"
+  ],
+  "key": {
+    "T": {"tag": "c:casings/tin"},
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "mio_icif:wiring/cable/block_tin_cable_1"
+    }
+  },
+  "result": {
+    "id": "mio_icif:normal/item_bat_lev0",
+    "count": 1
+  }
+}

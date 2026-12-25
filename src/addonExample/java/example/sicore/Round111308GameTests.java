@@ -97,11 +97,11 @@ public final class Round111308GameTests {
             piglin.setPersistentAngerTarget(owner.getUUID());
             piglin.setRemainingPersistentAngerTime(400);
             h.assertTrue(!(Boolean) call(tactics, "calm", piglin, owner), "an angry piglin is calm");
-            // leaveAlone is true when the mob may be a target
-            h.assertTrue((Boolean) call(tactics, "leaveAlone", w, zombie, false, false, false), "a plain zombie is no target");
+            // meddles is true when the mob may be a target (0.1.11.445: was leaveAlone)
+            h.assertTrue((Boolean) call(tactics, "meddles", zombie, false, false), "a plain zombie is no target");
             zombie.setCustomName(net.minecraft.network.chat.Component.literal("Pet"));
-            h.assertTrue(!(Boolean) call(tactics, "leaveAlone", w, zombie, false, false, false), "a named zombie is a target");
-            h.assertTrue((Boolean) call(tactics, "leaveAlone", w, zombie, false, true, false), "a named zombie that fights is no target");
+            h.assertTrue(!(Boolean) call(tactics, "meddles", zombie, false, false), "a named zombie is a target");
+            h.assertTrue((Boolean) call(tactics, "meddles", zombie, false, true), "a named zombie that fights is no target");
             w.discard();
             Round33GameTests.remove(owner);
             h.succeed();
@@ -117,13 +117,14 @@ public final class Round111308GameTests {
         Zombie zombie = h.spawn(EntityType.ZOMBIE, new Vec3(2.5, 2, 1.5));
         zombie.setNoAi(true);
         h.runAfterDelay(1, () -> {
-            Class<?> impact = Round33GameTests.common(IMPACT), tactics = Round33GameTests.common(TACTICS);
+            Class<?> impact = Round33GameTests.common(IMPACT), squad = Round33GameTests.common("armory.WingmanSquad");
+            owner.setLastHurtMob(zombie);
             var blast = h.getLevel().damageSources().explosion(w, w);
             h.assertTrue(!(Boolean) call(impact, "shot", w, blast), "an empty hand's blast is a shot");
-            h.assertTrue((Boolean) call(tactics, "leaveAlone", w, zombie, true, true, true), "melee skips the zombie");
+            h.assertTrue((Double) call(squad, "worth", w, owner, zombie) > 0, "melee skips the zombie");
             w.setItemSlot(EquipmentSlot.MAINHAND, Round33GameTests.item("item_tool_rocket_launcher"));
             h.assertTrue((Boolean) call(impact, "shot", w, blast), "the rocket's blast is no shot");
-            h.assertTrue(!(Boolean) call(tactics, "leaveAlone", w, zombie, true, true, true), "rockets on a mob by the owner");
+            h.assertTrue((Double) call(squad, "worth", w, owner, zombie) == Double.NEGATIVE_INFINITY, "rockets on a mob by the owner");
             double factor = (Double) call(w, "volleyFactor");
             h.assertTrue(factor > 2, "rocket volley factor " + factor);
             w.discard();

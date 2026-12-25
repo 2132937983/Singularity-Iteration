@@ -1,83 +1,142 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.armory.ArmoryActionPacket;
+import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
+import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
+import com.miophas.singularity_iteration.common.armory.ArmoryLayout;
+import com.miophas.singularity_iteration.common.armory.ArmoryLayout.Box;
+import com.miophas.singularity_iteration.common.armory.ArmoryMaintenance;
 import com.miophas.singularity_iteration.common.armory.ArmoryMenu;
+import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
+import com.miophas.singularity_iteration.common.armory.ArmoryRemoteService;
+import com.miophas.singularity_iteration.common.armory.ArmoryRules;
+import com.miophas.singularity_iteration.common.armory.HangarMotion;
+import com.miophas.singularity_iteration.common.armory.HangarMotion.Work;
+import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
+import com.miophas.singularity_iteration.common.armory.WingmanRank;
+import com.miophas.singularity_iteration.common.armory.WingmanUpkeep;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
-import com.miophas.singularity_iteration.common.client.screen.ConsoleUi;
-import com.miophas.singularity_iteration.common.client.screen.DspUi;
-import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
+import com.miophas.singularity_iteration.common.client.screen.SuitPreview;
 import com.miophas.singularity_iteration.common.client.screen.VanillaFrame;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
-import com.miophas.singularity_iteration.common.suit.SuitModules;
-import java.util.ArrayList;
-import java.util.List;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
-import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
-import com.miophas.singularity_iteration.common.armory.ArmoryMaintenance;
-import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
-import com.miophas.singularity_iteration.common.armory.ArmoryRules;
-import com.miophas.singularity_iteration.common.client.screen.SuitPreview;
+import com.miophas.singularity_iteration.common.client.suit.SuitShell;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.SuitRegistry;
+import com.miophas.singularity_iteration.common.suit.UnitRef;
+import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
-import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
+import com.miophas.singularity_iteration.core.api.suit.SuitClass;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Rotations;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * Armory block screen (0.1.11.314 rework): one vanilla frame. Left: the six suit rows (click a name to select the suit,
- * double-click to rename it), the battery and the energy bar with its numbers and the maintenance state. Right: a side panel
- * with three pages behind console tabs: Preview (the selected suit as a hologram, inside the frame), Modify (the selected
- * piece, its lattice, its modules, the module slot and Install) and Settings (access mode, upgrades, owner, Unbind). The power
- * answer of the grid sits in the title row. Buttons and tabs are the equipment console's ({@link ConsoleUi}).
+ * The window of the Armory. 0.1.11.445: the window is the hangar. At the top the six bays with the suits in them, their phase heads
+ * moving as in the world; under them the chosen suit: its pieces, what goes on with it, and four keys (wear, sortie, take in, service
+ * first), each of which says why it would be refused; at the right one of three pages: the suit in a large bay, its modules and cores,
+ * the settings of the Armory.
+ *
+ * <p>This class reads the menu, the block entity and the squad view, and turns clicks into packets. Where things are is in
+ * {@link ArmoryLayout}, how they look in {@link ArmoryPanel}, what is refused in {@link ArmoryAdvice}.
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
 public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
-    static final int W = 284;
-    private static final int NAME_X = 7, NAME_W = 57, ROW_Y = 18;
-    private static final int BAR_X = 27, BAR_Y = 130, BAR_W = 147, BAR_H = 8;
-    private static final int TEXT_Y = 140, COLUMN_RIGHT = 173;
-    /** The side panel. */
-    private static final int SX = 180, SW = 98, SY = 20, TAB_Y = 4, TAB_W = 32, TAB_H = 13;
-    private static final int PREVIEW_H = 176, FIGURE_H = 136;
-    private static final int LIST_Y = 54, LIST_ROW = 12, LIST_END = 192;
-    private static final int INSTALL_X = 200, INSTALL_Y = 199, INSTALL_W = 40;
-    private static final int IO_Y = 29, UNBIND_Y = 160, UNBIND_W = 36;
-    private static final String[] IO_KEYS = {"locked", "deposit", "open"};
+    private static final ResourceLocation WINDOW = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/gui/armory/window.png");
+    private static final String GUI = "gui.mio_icif.armory.", HALL = "hud.mio_icif.hangar.", CARD = "gui.mio_icif.armory_console.card.";
+    private static final String[] IO_KEYS = {"locked", "deposit", "open"}, ACTIONS = {CARD + "wear", CARD + "deploy", GUI + "action.take_in", GUI + "action.first"};
+    private static final int WEAR = 0, SORTIE = 1, TAKE_IN = 2, FIRST = 3;
 
-    private int side = ArmoryMenu.SIDE_VIEW;
-    private int selectedRow = -1;
-    private int selectedModSlot = -1;
-    private int lastClickRow = -1;
-    private long lastClickAt;
+    /** Draws the panel with the game's graphics. */
+    private final class Ink implements ArmoryPanel.Ui {
+        GuiGraphics g;
 
+        @Override public void fill(int x, int y, int w, int h, int argb) { g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, argb); }
+
+        @Override
+        public void part(int x, int y, int u, int v, int w, int h, int rgb) {
+            boolean tinted = (rgb & 0xFFFFFF) != 0xFFFFFF;
+            if (tinted) g.setColor((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, 1F);
+            RenderSystem.enableBlend();
+            g.blit(WINDOW, leftPos + x, topPos + y, u, v, w, h);
+            if (tinted) g.setColor(1F, 1F, 1F, 1F);
+        }
+
+        @Override public void panel(int x, int y, int w, int h) { VanillaFrame.panel(g, leftPos + x, topPos + y, w, h); }
+        @Override public void slot(int x, int y) { VanillaFrame.slot(g, leftPos + x, topPos + y); }
+
+        @Override
+        public void text(String text, float x, float y, float size, int argb) {
+            if (text.isEmpty()) return;
+            g.pose().pushPose();
+            g.pose().translate(leftPos + x, topPos + y, 0);
+            g.pose().scale(size, size, 1F);
+            g.drawString(font, text, 0, 0, argb, false);
+            g.pose().popPose();
+        }
+
+        @Override public float width(String text, float size) { return font.width(text) * size; }
+        @Override public String say(String key, Object... args) { return I18n.get(key, args); }
+    }
+
+    private final ArmoryPanel panel = new ArmoryPanel();
+    private final Ink ink = new Ink();
+    private final SuitPreview.View view = new SuitPreview.View();
+    private final ArmorStand[] stands = new ArmorStand[mio_icif_armory.SETS];
+    private final ItemStack[][] worn = new ItemStack[mio_icif_armory.SETS][mio_icif_armory.PIECES];
+    /** How far each small figure has turned (degrees), and when a suit that left was last seen (ticks of this window). */
+    private final float[] turn = new float[mio_icif_armory.SETS], left = new float[mio_icif_armory.SETS];
+    private final ArmoryAdvice.No[] refusals = new ArmoryAdvice.No[ACTIONS.length];
+    private ArmoryAdvice.Facts facts = new ArmoryAdvice.Facts();
+    @Nullable private Component modRefusal;
+
+    private int ticks;
+    private float lastFrame;
+    /** The page and the suit; kept when the window is resized. */
+    private int page = ArmoryLayout.VIEW, chosen = -1;
+    private int piece = -1;
+    private boolean comparing;
+    private int lastBay = -1;
+    private long lastClick;
     private EditBox renameBox;
-    private int renaming = -1;
-
-    // ---- 0.1.10.32 (G-2): the hologram preview of a stored suit
-    private final SuitPreview.View preview = new SuitPreview.View();
-    private ArmorStand previewStand;
 
     public ArmoryScreen(ArmoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = W;
-        imageHeight = ArmoryMenu.GUI_HEIGHT;
+        imageWidth = ArmoryLayout.W;
+        imageHeight = ArmoryLayout.H;
+        for (ItemStack[] row : worn) Arrays.fill(row, ItemStack.EMPTY);
+        Arrays.fill(left, Float.NEGATIVE_INFINITY);
+        view.yaw = 200F;
     }
 
     @Override
@@ -85,581 +144,812 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         super.init();
         titleLabelX = 8;
         titleLabelY = 6;
-        menu.sideTab = side;
-        renameBox = new EditBox(font, leftPos + NAME_X + 3, topPos, NAME_W - 6, 10, Component.empty());
+        Box n = ArmoryLayout.NAME;
+        renameBox = new EditBox(font, leftPos + n.x() + 2, topPos + n.y() + 1, n.w() - 4, 9, Component.translatable(GUI + "rename.tip"));
         renameBox.setMaxLength(mio_icif_armory.NAME_LENGTH);
         renameBox.setTextColor(0xFFE8EEF2);
         renameBox.setBordered(false);
         renameBox.visible = false;
         addRenderableWidget(renameBox);
+        panel.renaming = false;
+        showSide(page);
+        if (chosen < 0) select(menu.openedAt >= 0 ? menu.openedAt : firstWithPieces());
+        else tell(chosen);
+        read();
     }
 
-    /** Opens a page of the side panel (also for the capture scenes). */
-    public void showSide(int page) {
-        side = page;
-        menu.sideTab = page;
+    private int firstWithPieces() {
+        mio_icif_armory a = armory();      // the slots of the window are still empty when it opens: what the block shows is known already
+        if (a != null) for (int set = 0; set < mio_icif_armory.SETS; set++) for (int c = 0; c < mio_icif_armory.PIECES; c++) if (!a.shownPiece(set, c).isEmpty()) return set;
+        return 0;
     }
 
-    /** Selects a suit row (also for the capture scenes). */
-    public void select(int row) {
-        selectRow(row);
+    /** Opens a page (also for the capture scenes). */
+    public void showSide(int side) {
+        page = side;
+        menu.page = side;
+        panel.scroll = 0;
+        comparing = false;
+        read();
     }
 
-    @Override
-    protected boolean showUpgradeHint() { return false; }
+    /** Chooses a suit (also for the capture scenes). */
+    public void select(int set) {
+        if (set == chosen) return;
+        endRename(true);
+        chosen = set;
+        panel.scroll = 0;
+        comparing = false;
+        tell(set);
+        read();
+    }
+
+    /** The menu shows that suit's slots, and a shift-click fills it first on both sides. */
+    private void tell(int set) {
+        menu.shown = set;
+        menu.choose(set);
+        press(set);
+    }
+
+    @Override protected boolean showUpgradeHint() { return false; }
 
     @Override
     protected int[] powerInTitle() {
         int x = 8 + font.width(title) + 8;
-        return new int[]{x, titleLabelY, COLUMN_RIGHT - x};
+        return new int[]{x, titleLabelY, ArmoryLayout.ENERGY.x() - 4 - x};
     }
 
-    /** The Armory shows its own state under the energy bar. */
-    @Override
-    protected int statusLampColor() { return 0; }
+    /** The bays show the state themselves. */
+    @Override protected int statusLampColor() { return 0; }
 
-    private boolean showMana() {
-        return ModList.get().isLoaded("botania") || menu.mana.get() > 0;
-    }
+    public static String formatTicks(int ticks) { return ArmoryAdvice.clock(ticks); }
 
-    private Component maintenanceText() {
-        return switch (menu.maintenanceState.get()) {
-            case ArmoryMaintenance.WORKING ->
-                Component.translatable("gui.mio_icif.armory.maint.eta", formatTicks(menu.etaTicks.get()));
-            case ArmoryMaintenance.NEED_POWER ->
-                Component.translatable("gui.mio_icif.armory.maint.power");
-            case ArmoryMaintenance.NEED_MANA ->
-                Component.translatable("gui.mio_icif.armory.maint.mana");
-            default -> Component.translatable("gui.mio_icif.armory.maint.ready");
-        };
-    }
+    // ------------------------------------------------------------------ what the window shows
 
-    /** Colours that read on the light panel: blue while working, amber when short, green when ready. */
-    private int maintenanceColor() {
-        return switch (menu.maintenanceState.get()) {
-            case ArmoryMaintenance.WORKING -> 0xFF1F6F8A;
-            case ArmoryMaintenance.NEED_POWER,
-                 ArmoryMaintenance.NEED_MANA -> 0xFF9A5F00;
-            default -> 0xFF1F7A3A;
-        };
-    }
-
-    public static String formatTicks(int ticks) {
-        if (ticks < 0) return "--:--";
-        int seconds = (ticks + 19) / 20;
-        return seconds >= 3600 ? String.format("%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-            : String.format("%d:%02d", seconds / 60, seconds % 60);
-    }
-
-    private void send(int action, int index, String text) {
-        PacketDistributor.sendToServer(new ArmoryActionPacket(menu.containerId, action, index, text));
-    }
-
-    private void click() {
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
-            mio_icif_sounds.UI_TOGGLE.get(), 1.0F, 0.8F));
-    }
-
+    @Nullable
     private mio_icif_armory armory() {
         if (minecraft == null || minecraft.level == null || menu.blockPos == null) return null;
         return minecraft.level.getBlockEntity(menu.blockPos) instanceof mio_icif_armory a ? a : null;
     }
 
-    private String setName(int row) {
-        mio_icif_armory armory = armory();
-        return armory != null ? armory.setName(row) : mio_icif_armory.defaultName(row);
-    }
+    private static int slotIndex(int set, int column) { return mio_icif_armory.FIRST_SUIT_SLOT + set * mio_icif_armory.PIECES + column; }
 
-    private ItemStack piece(int row, int col) {
-        return menu.getSlot(1 + row * mio_icif_armory.PIECES + col).getItem();
-    }
+    private ItemStack stack(int set, int column) { return menu.getSlot(slotIndex(set, column)).getItem(); }
 
-    /** 0.1.11.314: counted from the menu's own slots (the block entity on the client is not kept in step). */
-    private int pieceCount(int row) {
-        int n = 0;
-        for (int c = 0; c < mio_icif_armory.PIECES; c++) if (!piece(row, c).isEmpty()) n++;
-        return n;
-    }
+    private boolean showMana() { return ModList.get().isLoaded("botania") || menu.mana.get() > 0; }
 
-    private int selectedRow() {
-        if (selectedRow >= 0) return selectedRow;
-        for (int r = 0; r < mio_icif_armory.SETS; r++) if (pieceCount(r) > 0) return selectedRow = r;
-        return 0;
-    }
-
-    private void selectRow(int row) {
-        if (row == selectedRow) return;
-        selectedRow = row;
-        selectedModSlot = -1;
-    }
-
-    // ------------------------------------------------------------------ background
+    private static String count(long n) { return NumberFormat.getIntegerInstance().format(n); }
 
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        int x = leftPos, y = topPos;
-        VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
-        // the groove between the suits and the side panel
-        g.fill(x + SX - 4, y + 4, x + SX - 3, y + imageHeight - 4, 0xFF8B8B8B);
-        g.fill(x + SX - 3, y + 4, x + SX - 2, y + imageHeight - 4, 0xFFFFFFFF);
-        for (Slot slot : menu.slots) {
-            if (slot.isActive()) VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
-        }
-        int sel = selectedRow();
-        for (int r = 0; r < mio_icif_armory.SETS; r++) {
-            int ry = y + ROW_Y + r * 18;
-            VanillaFrame.inset(g, x + NAME_X, ry, NAME_W, 18, r == sel ? 0xFF163844 : 0xFF1D2327);
-            if (r != renaming && over(NAME_X, ROW_Y + r * 18, NAME_W, 18, mouseX, mouseY)) g.fill(x + NAME_X + 1, ry + 1, x + NAME_X + NAME_W - 1, ry + 17, 0x305CEBFF);
-            if (suitNeedsService(r)) g.fill(x + NAME_X + NAME_W - 5, ry + 12, x + NAME_X + NAME_W - 2, ry + 15, SiGuiTheme.WARN);
-        }
-        // energy (and mana) bar
-        VanillaFrame.inset(g, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, 0xFF1D2327);
-        int inner = BAR_W - 2;
-        boolean mana = showMana();
-        int eh = mana ? 3 : BAR_H - 2;
-        int ew = (int) Math.round(inner * Math.min(1.0, (double) menu.energy.get() / mio_icif_armory.CAPACITY));
-        if (ew > 0) g.fill(x + BAR_X + 1, y + BAR_Y + 1, x + BAR_X + 1 + ew, y + BAR_Y + 1 + eh, 0xFF3FB8D0);
-        if (mana) {
-            int mw = (int) Math.round(inner * Math.min(1.0, (double) menu.mana.get() / mio_icif_armory.MANA_CAPACITY));
-            if (mw > 0) g.fill(x + BAR_X + 1, y + BAR_Y + 5, x + BAR_X + 1 + mw, y + BAR_Y + BAR_H - 1, 0xFF4E9FE0);
-        }
-        chargeFrames(g);
-        renderTabs(g, mouseX, mouseY);
-        switch (side) {
-            case ArmoryMenu.SIDE_MOD -> renderModify(g, mouseX, mouseY);
-            case ArmoryMenu.SIDE_SET -> renderSettings(g, mouseX, mouseY);
-            default -> renderPreview(g);
-        }
+    protected void containerTick() {
+        super.containerTick();
+        ticks++;
+        read();
     }
 
-    private void renderTabs(GuiGraphics g, int mouseX, int mouseY) {
-        String[] keys = {"view", "mod", "set"};
-        ConsoleUi.Icon[] icons = {ConsoleUi::figureIcon, ConsoleUi::spannerIcon, ConsoleUi::cogIcon};
-        for (int i = 0; i < 3; i++) {
-            int tx = leftPos + tabX(i), ty = topPos + TAB_Y;
-            ConsoleUi.tab(g, font, tx, ty, TAB_W, TAB_H, side == i, over(tabX(i), TAB_Y, TAB_W, TAB_H, mouseX, mouseY), icons[i],
-                Component.translatable("gui.mio_icif.armory.tab." + keys[i]).getString());
+    /** Reads everything again: once a tick, and at once after a click. */
+    private void read() {
+        if (minecraft == null || minecraft.player == null || chosen < 0) return;
+        mio_icif_armory armory = armory();
+        panel.chosen = chosen;
+        panel.page = page;
+        panel.energy = menu.energy.get();
+        panel.capacity = Math.max(1, menu.maxEnergy.get());
+        panel.mana = showMana() ? menu.mana.get() : -1;
+        panel.manaCapacity = mio_icif_armory.MANA_CAPACITY;
+        panel.first = menu.first.get();
+        for (int set = 0; set < mio_icif_armory.SETS; set++) suit(set, armory);
+        advice(armory);
+        panel.lacks.clear();
+        ArmoryPanel.Suit s = panel.suit();
+        for (int c = 0; c < mio_icif_armory.PIECES; c++)
+            if (s.there != 0 && (s.there >> c & 1) == 0 && ArmoryPiece.COLUMNS[c].isArmor()) panel.lacks.add(I18n.get(GUI + "lacks", pieceName(c)));
+        panel.notes.clear();
+        if (s.there == 0) {
+            WingmanCommandPackets.Unit unit = s.cue.out ? unit(chosen) : null;
+            if (unit != null) {
+                panel.notes.addAll(SquadHud.brief(unit, minecraft.player));
+                panel.notes.add(I18n.get(GUI + "unit.state", Math.round(unit.health() * 100F), Math.round(unit.energy() * 100F)));
+                if (unit.where() == 0) panel.notes.add(I18n.get(GUI + "unit.flight", Math.round(SquadClient.position(unit, 1F).distanceTo(minecraft.player.position())), SquadClient.enduranceText(unit.endurance())));
+                panel.notes.add(I18n.get(GUI + "unit.kills", unit.kills()));
+            } else if (!s.cue.out) panel.notes.addAll(ArmoryPanel.wrap(ink, I18n.get(GUI + "bay.empty"), 92));
         }
+        panel.reinforce.label = I18n.get(CARD + "reinforce");
+        panel.reinforce.down = armory != null && armory.reinforce(chosen);
+        panel.reinforce.can = facts.owner;
+        if (page == ArmoryLayout.MODIFY) readModify();
+        if (page == ArmoryLayout.SETTINGS) readSettings(armory);
     }
 
-    private static int tabX(int i) { return SX + i * (TAB_W + 1); }
+    private static String pieceName(int column) { return I18n.get(GUI + "piece." + ArmoryPiece.COLUMNS[column].name().toLowerCase(Locale.ROOT)); }
 
-    // ---- Preview page
-
-    private int[] previewBox() {
-        return new int[]{leftPos + SX, topPos + SY, SW, PREVIEW_H};
-    }
-
-    private void renderPreview(GuiGraphics g) {
-        if (minecraft == null || minecraft.level == null) return;
-        int row = selectedRow();
-        int[] box = previewBox();
-        SuitPreview.background(g, font, box, font.plainSubstrByWidth(setName(row), box[2] - 8),
-            Component.translatable("gui.mio_icif.preview.hint").getString());
-        int n = pieceCount(row);
-        int ty = topPos + SY + PREVIEW_H + 5;
-        small(g, Component.translatable("gui.mio_icif.armory.pieces", n).getString(), leftPos + SX + 1, ty, n == 6 ? 0xFF1F7A3A : 0xFF404040);
-        boolean service = suitNeedsService(row);
-        if (n > 0) small(g, Component.translatable(service ? "gui.mio_icif.armory.suit_service" : "gui.mio_icif.armory.maint.ready").getString(),
-            leftPos + SX + 1, ty + 9, service ? 0xFF9A5F00 : 0xFF1F7A3A);
-        if (n == 0) return;
-        if (previewStand == null || previewStand.level() != minecraft.level) {
-            previewStand = new ArmorStand(EntityType.ARMOR_STAND, minecraft.level);
-            previewStand.setShowArms(true);
-            previewStand.setNoBasePlate(true);
-            previewStand.setInvisible(true);
-        }
+    private void suit(int set, @Nullable mio_icif_armory armory) {
+        ArmoryPanel.Suit s = panel.suits[set];
+        HangarMotion.Cue cue = s.cue;
+        s.name = armory != null ? armory.setName(set) : mio_icif_armory.defaultName(set);
+        boolean had = s.there != 0;
+        s.there = s.worn = 0;
+        cue.worn = 0;
+        cue.charging = false;
+        int repair = armory == null ? 0 : armory.repairLeft(set), cells = 0;
+        float energy = 0F;
+        ItemStack type = ItemStack.EMPTY;
         for (int c = 0; c < mio_icif_armory.PIECES; c++) {
-            var stack = piece(row, c);
-            var equip = ArmoryPiece.COLUMNS[c].slot;
-            if (!ItemStack.matches(stack, previewStand.getItemBySlot(equip))) previewStand.setItemSlot(equip, stack.copy());
-        }
-        previewStand.tickCount = (int) (minecraft.level.getGameTime() & 0x3FFFFFFF);
-        float time = minecraft.level.getGameTime();
-        var holo = new ArmorShowcaseRenderer.Holo(new org.joml.Matrix4f(), 0.92F + 0.08F * (float) Math.sin(time * 0.37F), time, -1F, new float[0]);
-        // the figure keeps the size it had in the old 124-pixel panel, standing on the floor grid of the taller one
-        int[] fig = {box[0], box[1] + box[3] - FIGURE_H, box[2], FIGURE_H};
-        SuitPreview.figure(g, fig, previewStand, preview, b -> new ArmorShowcaseRenderer.HoloSource(b, holo, false));
-        SuitPreview.figure(g, fig, previewStand, preview, b -> new ArmorShowcaseRenderer.HoloSource(b, holo, true));
-    }
-
-    // ---- Modify page
-
-    private void ensureSelectedModSlot() {
-        if (selectedModSlot >= mio_icif_armory.FIRST_SUIT_SLOT && selectedModSlot < mio_icif_armory.SUIT_SLOT_END
-                && SuitModules.isSuitPiece(menu.getSlot(selectedModSlot).getItem())) return;
-        selectedModSlot = -1;
-        int row = selectedRow();
-        for (int c = 0; c < mio_icif_armory.PIECES; c++) {
-            int i = 1 + row * mio_icif_armory.PIECES + c;
-            if (SuitModules.isSuitPiece(menu.getSlot(i).getItem())) { selectedModSlot = i; return; }
-        }
-    }
-
-    /** One line of the module list: the core (unit -1) or a module, with its eject button. */
-    private record ModLine(int y, int unit, String name, int color) { }
-
-    private List<ModLine> modLines(ItemStack suit) {
-        List<ModLine> lines = new ArrayList<>();
-        int ly = LIST_Y;
-        var core = FrameCores.core(suit);
-        if (core != null) {
-            lines.add(new ModLine(ly, -1, Component.translatable(core.nameKey()).getString(), 0xFF000000 | core.color()));
-            ly += LIST_ROW;
-        }
-        var units = SuitModules.installed(suit).units();
-        for (int i = 0; i < units.size() && ly + LIST_ROW <= LIST_END; i++) {
-            var u = units.get(i);
-            String name = Component.translatable(u.nameKey()).getString();
-            if (SuitModules.tier(suit, u.key()) >= 2) name = "II " + name;
-            lines.add(new ModLine(ly, i, name, 0xFF000000 | u.color()));
-            ly += LIST_ROW;
-        }
-        return lines;
-    }
-
-    private void renderModify(GuiGraphics g, int mouseX, int mouseY) {
-        ensureSelectedModSlot();
-        int x = leftPos + SX, y = topPos + SY;
-        boolean installable = selectedModSlot >= 0;
-        // the install row: module slot (a menu slot), Install, the price
-        ConsoleUi.button(g, font, leftPos + INSTALL_X, topPos + INSTALL_Y, INSTALL_W, 13, Component.translatable("gui.mio_icif.armory.mod.install").getString(),
-            over(INSTALL_X, INSTALL_Y, INSTALL_W, 13, mouseX, mouseY), ConsoleUi.MAIN, installable && !menu.getSlot(modSlotIndex()).getItem().isEmpty());
-        small(g, DspUi.compact(mio_icif_armory.MOD_INSTALL_EU) + " EU", leftPos + INSTALL_X + INSTALL_W + 4, topPos + INSTALL_Y + 4, 0xFF404040);
-        if (!installable) {
-            var hint = font.split(Component.translatable("gui.mio_icif.armory.mod.select_piece"), (int) (SW / 0.75F));
-            for (int i = 0; i < hint.size() && i < 5; i++) {
-                g.pose().pushPose();
-                g.pose().translate(x, y + 2 + i * 8, 0);
-                g.pose().scale(0.75F, 0.75F, 1);
-                g.drawString(font, hint.get(i), 0, 0, 0xFF5A5A5A, false);
-                g.pose().popPose();
+            ItemStack stack = stack(set, c);
+            s.charge[c] = -1F;
+            s.wear[c] = 0F;
+            if (stack.isEmpty()) continue;
+            s.there |= 1 << c;
+            if (type.isEmpty() || ArmoryPiece.COLUMNS[c] == ArmoryPiece.CHEST) type = stack;
+            if (stack.isDamageableItem()) s.wear[c] = (float) stack.getDamageValue() / Math.max(1, stack.getMaxDamage());
+            if (s.wear[c] > 0F || repair > 0) {
+                s.worn |= 1 << c;
+                cue.worn |= 1 << ArmoryPiece.COLUMNS[c].ordinal();
             }
+            float e = ArmoryItemEnergy.fraction(stack);
+            s.charge[c] = e;
+            if (e < 0F) continue;
+            energy += e;
+            cells++;
+            cue.charging |= ArmoryItemEnergy.room(stack) > 0;
+        }
+        long now = minecraft.level == null ? 0 : minecraft.level.getGameTime();
+        cue.power = menu.energy.get() > 0;
+        cue.any = s.there != 0;
+        cue.out = armory != null && (armory.shownDeployed() >> set & 1) != 0;
+        if (had && !cue.any && (cue.out || menu.busy.get() > 0)) left[set] = ticks;
+        cue.launching = !cue.any && ticks - left[set] < 24;
+        cue.energy = cells > 0 ? energy / cells : 1F;
+        cue.starved = menu.maintenanceState.get() >= ArmoryMaintenance.NEED_POWER;
+        cue.installing = armory != null && armory.installSet() == set && now >= armory.installTime() && now - armory.installTime() < HangarMotion.INSTALL_TICKS;
+        if (cue.any) cue.tech = HangarMotion.Tech.of(BuiltInRegistries.ITEM.getKey(type.getItem()).getPath(), SuitShell.apexChest(stack(set, ArmoryPiece.CHEST.column())));
+        s.sorties = armory == null ? 0 : armory.career(set, WingmanRank.SORTIE);
+        s.kills = armory == null ? 0 : armory.career(set, WingmanRank.KILL);
+        Work work = s.bay.work();
+        s.state = state(work, set, s, repair);
+        s.stateColour = ArmoryPanel.colour(work);
+    }
+
+    /** The words the crown of the bay has for it in the hall, and how long it takes. */
+    private String state(Work work, int set, ArmoryPanel.Suit s, int repair) {
+        int eta = menu.suitEta.get(set);
+        String time = eta > 0 ? " · " + ArmoryAdvice.clock(eta) : "";
+        return switch (work) {
+            case DARK -> I18n.get(HALL + "dark");
+            case EMPTY -> I18n.get(HALL + "empty");
+            case LAUNCH -> I18n.get(HALL + "launch");
+            case RETURN -> I18n.get(HALL + "return");
+            case OUT -> {
+                WingmanCommandPackets.Unit unit = unit(set);
+                yield unit == null ? I18n.get(HALL + "out") : I18n.get(GUI + "state.out", Math.round(unit.health() * 100F));
+            }
+            case FAULT -> I18n.get(HALL + (menu.maintenanceState.get() == ArmoryMaintenance.NEED_MANA ? "need_mana" : "need_power"));
+            case INSTALL -> I18n.get(HALL + "install");
+            case SCAN -> I18n.get(HALL + "scan");
+            case REPAIR -> repair > 0 ? I18n.get(HALL + "repair_time", ArmoryAdvice.clock(repair)) : I18n.get(HALL + "repair", Integer.bitCount(s.worn)) + time;
+            case CHARGE -> I18n.get(HALL + "charge", Math.round(s.cue.energy * 100F)) + time;
+            case READY -> I18n.get(HALL + "ready");
+        };
+    }
+
+    /** The Wingman that wears suit {@code set}, as far as the squad view knows it. */
+    @Nullable
+    private WingmanCommandPackets.Unit unit(int set) {
+        if (!facts.owner) return null;
+        WingmanCommandPackets.Unit found = null;
+        for (WingmanCommandPackets.Unit u : SquadClient.units()) {
+            if (u.set() != set) continue;
+            if (found != null) return null;      // two Armories: which one it is, nobody told us
+            found = u;
+        }
+        return found;
+    }
+
+    private void advice(@Nullable mio_icif_armory armory) {
+        var player = minecraft.player;
+        ArmoryPanel.Suit s = panel.suit();
+        ArmoryAdvice.Facts f = new ArmoryAdvice.Facts();
+        f.owner = armory != null && armory.isOwner(player);
+        f.out = s.cue.out;
+        f.busy = menu.busy.get();
+        f.pieces = Integer.bitCount(s.there);
+        f.repair = armory == null ? 0 : armory.repairLeft(chosen);
+        f.wingmen = menu.wingmen.get();
+        f.wingmenMax = menu.wingmenMax.get();
+        f.energy = menu.energy.get();
+        f.name = s.name;
+        List<ItemStack> suit = new ArrayList<>();
+        for (int c = 0; c < mio_icif_armory.PIECES; c++) {
+            suit.add(stack(chosen, c));
+            if (ArmoryPiece.COLUMNS[c].isArmor() && !stack(chosen, c).isEmpty()) f.armor++;
+        }
+        ItemStack bad = WingmanUpkeep.wornPiece(suit);
+        f.worn = bad.isEmpty() ? null : bad.getHoverName().getString();
+        double distance = armory == null ? 0 : player.position().distanceTo(Vec3.atCenterOf(armory.getBlockPos()));
+        f.cost = mio_icif_armory.cost(f.pieces, distance, true);
+        f.wearing = ArmoryRemoteService.returnable(player).size();
+        f.home = mio_icif_armory.cost(f.wearing, distance, true) / 2;
+        facts = f;
+        refusals[WEAR] = ArmoryAdvice.wear(f);
+        refusals[SORTIE] = ArmoryAdvice.sortie(f);
+        refusals[TAKE_IN] = ArmoryAdvice.takeIn(f);
+        refusals[FIRST] = ArmoryAdvice.first(f);
+        for (int i = 0; i < ACTIONS.length; i++) {
+            panel.actions[i].label = I18n.get(i == SORTIE && f.out ? GUI + "action.recall" : ACTIONS[i]);
+            panel.actions[i].can = refusals[i] == null;
+            panel.actions[i].down = i == FIRST && menu.first.get() == chosen;
+        }
+    }
+
+    /** The line under the keys: about the key the mouse is on, else about the Armory. */
+    private void line() {
+        int hot = action(panel.mx, panel.my);
+        panel.lineColour = ArmoryPanel.SOFT;
+        if (hot >= 0) {
+            ArmoryAdvice.No no = refusals[hot];
+            if (no != null) {
+                panel.line = say(no);
+                panel.lineColour = ArmoryPanel.INK_AMBER;
+            } else panel.line = switch (hot) {
+                case WEAR -> I18n.get(GUI + "line.cost", count(facts.cost));
+                case SORTIE -> facts.out ? I18n.get(CARD + "recall.tip") : I18n.get(GUI + "line.sortie", count(facts.cost), facts.wingmen, facts.wingmenMax);
+                case TAKE_IN -> I18n.get(GUI + "line.cost", count(facts.home));
+                default -> I18n.get(GUI + "action.first.tip");
+            };
             return;
         }
-        var sel = menu.getSlot(selectedModSlot);
-        // the selected piece, framed in cyan in the grid and shown at the top of the page
-        int gx = leftPos + sel.x, gy = topPos + sel.y;
-        g.renderOutline(gx - 2, gy - 2, 20, 20, 0xFF5CEBFF);
-        ItemStack suit = sel.getItem();
-        VanillaFrame.slot(g, x, y);
-        g.renderItem(suit, x + 1, y + 1);
-        small(g, font.plainSubstrByWidth(setName(selectedRow()), (int) ((SW - 22) / 0.75F)), x + 21, y + 2, 0xFF202020);
-        small(g, font.plainSubstrByWidth(suit.getHoverName().getString(), (int) ((SW - 22) / 0.75F)), x + 21, y + 10, 0xFF404040);
+        int state = menu.maintenanceState.get();
+        panel.line = switch (state) {
+            case ArmoryMaintenance.WORKING -> I18n.get(GUI + "line.work", menu.pendingPieces.get(), ArmoryAdvice.clock(menu.etaTicks.get()));
+            case ArmoryMaintenance.NEED_POWER -> I18n.get(GUI + "line.need_power", count(menu.euNeeded.get()));
+            case ArmoryMaintenance.NEED_MANA -> I18n.get(GUI + "line.need_mana", count(menu.manaNeeded.get()));
+            default -> menu.bound.on() ? I18n.get(GUI + "maint.ready") : I18n.get(GUI + "line.unbound");
+        };
+        if (state >= ArmoryMaintenance.NEED_POWER || !menu.bound.on()) panel.lineColour = ArmoryPanel.INK_AMBER;
+    }
+
+    private static String say(ArmoryAdvice.No no) { return I18n.get(no.key(), no.args()); }
+
+    // ---- the page for the modules
+
+    private void readModify() {
+        panel.pieces = 0;
+        for (int c = 0; c < mio_icif_armory.PIECES; c++) if (SuitModules.isSuitPiece(stack(chosen, c))) panel.pieces |= 1 << c;
+        if (piece < 0 || (panel.pieces >> piece & 1) == 0) {
+            piece = (panel.pieces >> 1 & 1) != 0 ? 1 : panel.pieces == 0 ? -1 : Integer.numberOfTrailingZeros(panel.pieces);
+            comparing = false;
+        }
+        panel.piece = piece;
+        panel.none = I18n.get(GUI + "mod.none");
+        panel.rows.clear();
+        panel.table.clear();
+        panel.install.label = I18n.get(GUI + "mod.install");
+        panel.price = ArmoryPanel.compact(mio_icif_armory.MOD_INSTALL_EU) + " EU";
+        ItemStack mod = menu.getSlot(mio_icif_armory.MOD_SLOT).getItem();
+        modRefusal = piece < 0 ? null : mod.isEmpty() ? Component.translatable(GUI + "mod.put") : mio_icif_armory.modRefusal(stack(chosen, piece), mod, menu.energy.get());
+        panel.install.can = piece >= 0 && modRefusal == null;
+        panel.why = modRefusal == null ? "" : modRefusal.getString();
+        if (piece < 0) return;
+        ItemStack suit = stack(chosen, piece);
         boolean nano = SuitModules.isNanoPiece(suit);
-        boolean lined = !nano && SuitModules.hasLivingLining(suit);
-        int cap = nano ? SuitModules.latticeCapacity(suit) : SuitModules.capacity(suit);
-        int used = nano ? SuitModules.latticeUsed(suit) : SuitModules.quantumUnitsUsed(suit);
-        Component capTxt = nano
-            ? Component.translatable("gui.mio_icif.station.lattice", used, cap)
-            : lined
-                ? Component.translatable("gui.mio_icif.station.units_lined", used, cap, SuitModules.liningLatticeUsed(suit), SuitModules.LIVING_LINING_LP)
-                : Component.translatable("gui.mio_icif.station.units", used, cap);
-        small(g, font.plainSubstrByWidth(capTxt.getString(), (int) (SW / 0.75F)), x, y + 22, 0xFF202020);
-        VanillaFrame.inset(g, x, y + 29, SW, 5, 0xFF1D2327);
-        int fill = cap <= 0 ? 0 : (int) Math.round((SW - 2) * Math.min(1.0, used / (double) cap));
-        if (fill > 0) g.fill(x + 1, y + 30, x + 1 + fill, y + 33, used >= cap ? 0xFFF5A23C : 0xFF5CEBFF);
-        List<ModLine> lines = modLines(suit);
-        if (lines.isEmpty()) small(g, Component.translatable("gui.mio_icif.armory.mod.empty").getString(), x, topPos + LIST_Y + 2, 0xFF5A5A5A);
-        for (ModLine line : lines) {
-            int ry = topPos + line.y();
-            VanillaFrame.inset(g, x, ry, SW, LIST_ROW - 1, 0xFF1D2327);
-            g.fill(x + 1, ry + 1, x + 3, ry + LIST_ROW - 2, line.color());
-            small(g, font.plainSubstrByWidth(line.name(), (int) ((SW - 18) / 0.75F)), x + 5, ry + 3, 0xFFE8EEF2);
-            int ex = x + SW - 10, ey = ry + 1;
-            ConsoleUi.button(g, font, ex, ey, 9, 9, "×", mouseX >= ex && mouseX < ex + 9 && mouseY >= ey && mouseY < ey + 9, ConsoleUi.DANGER, true);
+        panel.room = nano ? SuitModules.latticeCapacity(suit) : SuitModules.capacity(suit);
+        panel.used = nano ? SuitModules.latticeUsed(suit) : SuitModules.quantumUnitsUsed(suit);
+        panel.capacityText = nano ? I18n.get("gui.mio_icif.station.lattice", panel.used, panel.room)
+            : SuitModules.hasLivingLining(suit) ? I18n.get("gui.mio_icif.station.units_lined", panel.used, panel.room, SuitModules.liningLatticeUsed(suit), SuitModules.LIVING_LINING_LP)
+            : I18n.get("gui.mio_icif.station.units", panel.used, panel.room);
+        List<FrameCore> cores = cores(suit);
+        FrameCore core = FrameCores.core(suit);
+        if (!cores.isEmpty()) panel.rows.add(core == null ? new ArmoryPanel.Row(I18n.get(GUI + "core.none"), 0x3B4A55, true, false)
+            : new ArmoryPanel.Row(I18n.get(core.nameKey()), core.color(), true, true));
+        for (UnitRef u : SuitModules.installed(suit).units())
+            panel.rows.add(new ArmoryPanel.Row((SuitModules.tier(suit, u.key()) >= 2 ? "II " : "") + I18n.get(u.nameKey()), u.color(), false, true));
+        panel.scroll = Math.max(0, Math.min(panel.scroll, panel.rows.size() - ArmoryLayout.ROWS));
+        if (comparing && !cores.isEmpty()) table(cores, core);
+    }
+
+    /** The cores that fit into {@code suit}. */
+    private static List<FrameCore> cores(ItemStack suit) {
+        SuitClass type = SuitModules.suitClass(suit);
+        List<FrameCore> out = new ArrayList<>();
+        if (type != null) for (FrameCore core : FrameCore.VALUES) if (core.allows(type) && core.slot() == SuitModules.slotOf(suit)) out.add(core);
+        return out;
+    }
+
+    /** What the cores do, side by side: every number is the one the core works with. */
+    private void table(List<FrameCore> cores, @Nullable FrameCore now) {
+        panel.tableNow = cores.indexOf(now);
+        panel.tableColours = cores.stream().mapToInt(FrameCore::color).toArray();
+        boolean head = cores.get(0).slot() == EquipmentSlot.HEAD;
+        String[] rows = head ? new String[]{"", "day", "night", "rate"} : new String[]{"", "capacity", "thrust", "ceiling", "armor", "knockback", "heal", "anchor"};
+        for (String row : rows) {
+            String[] line = new String[cores.size() + 1];
+            line[0] = row.isEmpty() ? "" : I18n.get(GUI + "core." + row);
+            for (int i = 0; i < cores.size(); i++) line[i + 1] = cell(row, cores.get(i));
+            panel.table.add(line);
         }
     }
 
-    private int modSlotIndex() { return mio_icif_armory.MOD_SLOT; }
+    private static String cell(String row, FrameCore core) {
+        boolean propulsion = core == FrameCore.PROPULSION;
+        return switch (row) {
+            case "" -> core.isSolar() ? "I".repeat(core.tier()) : I18n.get(GUI + "core." + core.id() + "_short");
+            case "day" -> count(core.solarDay());
+            case "night" -> count(core.solarNight());
+            case "rate" -> count(core.transferLimit());
+            case "capacity" -> propulsion ? "+" + ArmoryPanel.compact(FrameCores.PROPULSION_CAPACITY) : "—";
+            case "thrust" -> propulsion ? "+" + Math.round((FrameCores.PROPULSION_THRUST - 1) * 100) + "%" : "—";
+            case "ceiling" -> I18n.get(GUI + (propulsion ? "core.none_short" : "core.usual"));
+            case "armor" -> "+1";
+            case "knockback" -> propulsion ? "50%" : "100%";
+            case "heal" -> propulsion ? I18n.get(GUI + "core.heal_steady", 2) : I18n.get(GUI + "core.heal_low", Math.round(FrameCores.GRAVITON_HEAL_THRESHOLD * 100));
+            default -> propulsion ? "—" : "✔";
+        };
+    }
 
-    // ---- Settings page
+    // ---- the page for the settings
 
-    private void renderSettings(GuiGraphics g, int mouseX, int mouseY) {
-        int x = leftPos + SX, y = topPos + SY;
-        small(g, Component.translatable("gui.mio_icif.armory.io").getString(), x, y + 1, 0xFF202020);
-        int mode = menu.automation().ordinal();
-        for (int i = 0; i < 3; i++) {
-            int bx = SX + i * (TAB_W + 1);
-            ConsoleUi.button(g, font, leftPos + bx, topPos + IO_Y, TAB_W, 13, Component.translatable("gui.mio_icif.armory.io." + IO_KEYS[i]).getString(),
-                over(bx, IO_Y, TAB_W, 13, mouseX, mouseY), mode == i ? ConsoleUi.MAIN : ConsoleUi.NORMAL, true);
-        }
-        var tip = font.split(Component.translatable("gui.mio_icif.armory.automation." + IO_KEYS[mode] + ".tip"), (int) (SW / 0.75F));
-        for (int i = 0; i < tip.size() && i < 4; i++) {
-            g.pose().pushPose();
-            g.pose().translate(x, topPos + IO_Y + 17 + i * 8, 0);
-            g.pose().scale(0.75F, 0.75F, 1);
-            g.drawString(font, tip.get(i), 0, 0, 0xFF404040, false);
-            g.pose().popPose();
-        }
-        small(g, Component.translatable("gui.mio_icif.armory.upgrades").getString(), x, topPos + ArmoryMenu.UPGRADE_Y - 9, 0xFF202020);
+    private void readSettings(@Nullable mio_icif_armory armory) {
+        for (int i = 0; i < 3; i++) panel.access[i] = I18n.get(GUI + "io." + IO_KEYS[i]);
+        panel.accessMode = menu.automation().ordinal();
+        panel.accessTip.clear();
+        panel.accessTip.addAll(ArmoryPanel.wrap(ink, I18n.get(GUI + "io." + IO_KEYS[panel.accessMode] + ".tip"), ArmoryLayout.ACCESS_TIP.w()));
         int transformers = 0, storage = 0, overclockers = 0;
         for (int i = 0; i < mio_icif_armory.UPGRADES; i++) {
-            var stack = menu.getSlot(mio_icif_armory.UPGRADE_SLOT + i).getItem();
-            if (stack.getItem() instanceof mio_icif_upgrade up) {
-                switch (up.getLocalUpgradeType()) {
-                    case TRANSFORMER -> transformers += stack.getCount();
-                    case ENERGY_STORAGE -> storage += stack.getCount();
-                    case OVERCLOCKER -> overclockers += stack.getCount();
-                    default -> { }
-                }
+            ItemStack stack = menu.getSlot(mio_icif_armory.UPGRADE_SLOT + i).getItem();
+            if (stack.getItem() instanceof mio_icif_upgrade up) switch (up.getLocalUpgradeType()) {
+                case TRANSFORMER -> transformers += stack.getCount();
+                case ENERGY_STORAGE -> storage += stack.getCount();
+                case OVERCLOCKER -> overclockers += stack.getCount();
+                default -> { }
             }
         }
-        var nf = NumberFormat.getIntegerInstance();
-        int ry = topPos + ArmoryMenu.UPGRADE_Y + 20;
-        small(g, Component.translatable("gui.mio_icif.armory.upgrade_input", nf.format(ArmoryRules.inputRating(transformers))).getString(), x, ry, 0xFF404040);
-        small(g, Component.translatable("gui.mio_icif.armory.upgrade_buffer", nf.format(ArmoryRules.capacity(storage))).getString(), x, ry + 8, 0xFF404040);
-        small(g, Component.translatable("gui.mio_icif.armory.upgrade_repair", ArmoryRules.repairPerTick(overclockers)).getString(), x, ry + 16, 0xFF404040);
-        mio_icif_armory armory = armory();
-        String owner = armory != null && !armory.ownerName().isEmpty() ? armory.ownerName() : "-";
-        small(g, Component.translatable("gui.mio_icif.armory.owner", owner).getString(), x, topPos + UNBIND_Y - 10, 0xFF202020);
-        ConsoleUi.button(g, font, x, topPos + UNBIND_Y, UNBIND_W, 13, Component.translatable("gui.mio_icif.armory.unbind").getString(),
-            over(SX, UNBIND_Y, UNBIND_W, 13, mouseX, mouseY), ConsoleUi.DANGER, menu.bound.on());
-        small(g, Component.translatable("gui.mio_icif.armory.unbind.shift").getString(), x + UNBIND_W + 4, topPos + UNBIND_Y + 4, 0xFF8A3030);
+        panel.upgrades.clear();
+        panel.upgrades.add(I18n.get(GUI + "upgrade_input", count(ArmoryRules.inputRating(transformers))));
+        panel.upgrades.add(I18n.get(GUI + "upgrade_buffer", ArmoryPanel.compact(ArmoryRules.capacity(storage))));
+        panel.upgrades.add(I18n.get(GUI + "line.repair_rate", ArmoryRules.repairPerTick(overclockers) * 20));
+        panel.places.clear();
+        ArmoryHangarBlockEntity hangar = armory == null || armory.hangarPos() == null ? null
+            : minecraft.level.getBlockEntity(armory.hangarPos()) instanceof ArmoryHangarBlockEntity h ? h : null;
+        boolean works = hangar != null && hangar.formed();
+        place("place.hangar", hangar == null ? I18n.get(GUI + (armory != null && armory.hangarPos() != null ? "place.far" : "place.none"))
+            : !works ? I18n.get(GUI + "place.broken") : hangar.hall() ? I18n.get(GUI + "place.hall", Integer.bitCount(hangar.bays())) : I18n.get(GUI + "place.small"), works, hangar != null && !works);
+        int pods = 0;
+        if (armory != null) for (int set = 0; set < mio_icif_armory.SETS; set++) if (armory.podOf(set) != null) pods++;
+        place("place.pods", pods == 0 ? I18n.get(GUI + "place.none") : String.valueOf(pods), pods > 0, false);
+        place("place.wingmen", menu.wingmen.get() + "/" + menu.wingmenMax.get(), menu.wingmen.get() > 0, false);
+        panel.owner = I18n.get(GUI + "owner", armory != null && !armory.ownerName().isEmpty() ? armory.ownerName() : "—");
+        panel.unbind.label = I18n.get(GUI + "unbind");
+        panel.unbind.can = menu.bound.on() && hasShiftDown() && facts.busy == 0 && (armory == null || armory.shownDeployed() == 0);
+        panel.unbindHint = !menu.bound.on() ? I18n.get(GUI + "line.unbound") : armory != null && armory.shownDeployed() != 0 ? I18n.get(GUI + "unbind.out")
+            : hasShiftDown() ? "" : I18n.get(GUI + "unbind.shift");
     }
 
-    /** 0.1.10.32 (G-2): a frame round each stored electric armour piece in the colour of its charge. */
-    private void chargeFrames(GuiGraphics g) {
-        for (int i = mio_icif_armory.FIRST_SUIT_SLOT; i < mio_icif_armory.SUIT_SLOT_END; i++) {
-            var slot = menu.getSlot(i);
-            var stack = slot.getItem();
-            if (!(stack.getItem() instanceof AbstractElectricArmor armor)) continue;
-            long max = armor.getMaxEnergy(stack);
-            float charge = max <= 0 ? 0F : (float) Math.min(1.0, armor.getEnergy(stack) / (double) max);
-            int rgb = charge >= 0.5F ? 0x46E070 : charge >= 0.25F ? 0xFFA838 : 0xFF3B30;
-            int a = charge > 0.98F ? 0x70 : 0xB0;
-            int c = a << 24 | rgb, x = leftPos + slot.x, y = topPos + slot.y;
-            g.fill(x - 1, y - 1, x + 17, y, c);
-            g.fill(x - 1, y + 16, x + 17, y + 17, c);
-            g.fill(x - 1, y, x, y + 16, c);
-            g.fill(x + 16, y, x + 17, y + 16, c);
-        }
+    private void place(String what, String text, boolean on, boolean bad) {
+        panel.places.add(new ArmoryPanel.Row(I18n.get(GUI + what, text), bad ? 0xC0602A : on ? 0x2F7FA8 : 0x8E9498, false, false));
     }
 
-    // ------------------------------------------------------------------ labels
+    // ------------------------------------------------------------------ drawing
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, titleLabelX, titleLabelY, VanillaFrame.TITLE, false);
-        for (int r = 0; r < mio_icif_armory.SETS; r++) {
-            if (r == renaming) continue;
-            int n = pieceCount(r);
-            smallRel(g, font.plainSubstrByWidth(setName(r), (int) ((NAME_W - 8) / 0.75F)), NAME_X + 3, ROW_Y + r * 18 + 3, 0xFFE8EEF2);
-            smallRel(g, n + "/6", NAME_X + 3, ROW_Y + r * 18 + 10, n == 6 ? 0xFF7FE0A0 : 0xFF9AA8B2);
+    protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
+        if (minecraft == null || minecraft.level == null || chosen < 0) return;
+        // not partial: a screen is handed the length of the frame there
+        float time = ticks + minecraft.getTimer().getGameTimeDeltaPartialTick(true), dt = Math.max(0F, Math.min(4F, time - lastFrame));
+        lastFrame = time;
+        ink.g = g;
+        panel.time = time;
+        panel.mx = mouseX - leftPos;
+        panel.my = mouseY - topPos;
+        for (ArmoryPanel.Suit s : panel.suits) s.bay.step(s.cue, time);
+        panel.look = looked();
+        panel.lookName = panel.look < 0 ? "" : pieceName(panel.look);
+        line();
+        panel.back(ink);
+        for (int set = 0; set < mio_icif_armory.SETS; set++) {
+            boolean hot = ArmoryLayout.bay(set).has(panel.mx, panel.my);
+            turn[set] = hot ? (turn[set] + 4F * dt) % 360F : turn[set] > 180F ? Math.min(360F, turn[set] + 14F * dt) % 360F : Math.max(0F, turn[set] - 14F * dt);
+            figure(g, set, ArmoryPanel.small(set), 200F + turn[set], 1F);
         }
-        String energy = DspUi.compact(menu.energy.get()) + " / " + DspUi.compact(mio_icif_armory.CAPACITY) + " EU";
-        smallRel(g, energy, BAR_X, TEXT_Y, 0xFF404040);
-        String status = maintenanceText().getString();
-        int sw = DspUi.smallWidth(font, status);
-        smallRel(g, status, COLUMN_RIGHT - sw, TEXT_Y, maintenanceColor());
-    }
-
-    private boolean suitNeedsService(int set) {
-        for (int col = 0; col < mio_icif_armory.PIECES; col++) {
-            var stack = piece(set, col);
-            if (stack.isEmpty()) continue;
-            if (stack.isDamageableItem() && stack.isDamaged()) return true;
-            if (ArmoryItemEnergy.room(stack) > 0) return true;
+        if (page == ArmoryLayout.VIEW) figure(g, chosen, ArmoryPanel.LARGE, view.yaw, view.zoom);
+        if (page == ArmoryLayout.MODIFY) for (int c = 0; c < mio_icif_armory.PIECES; c++) {
+            Box b = ArmoryLayout.choice(c);
+            if ((panel.pieces >> c & 1) != 0) g.renderItem(stack(chosen, c), leftPos + b.x() + 2, topPos + b.y() + 1);
         }
-        return false;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);      // over the figures and the items on the keys, under the item on the mouse
+        panel.front(ink);
+        g.pose().popPose();
     }
 
-    /** Small text at absolute screen coordinates. */
-    private void small(GuiGraphics g, String text, int x, int y, int color) {
-        DspUi.small(g, font, text, x, y, color);
+    /** The column of the piece the mouse is on: its slot, or its key on the page for the modules. */
+    private int looked() {
+        for (int c = 0; c < mio_icif_armory.PIECES; c++) if (ArmoryLayout.piece(c).has(panel.mx, panel.my)) return c;
+        return -1;
     }
 
-    /** Small text in window coordinates (inside renderLabels). */
-    private void smallRel(GuiGraphics g, String text, int x, int y, int color) {
-        DspUi.small(g, font, text, x, y, color);
+    private void figure(GuiGraphics g, int set, ArmoryPanel.Stand at, float yaw, float zoom) {
+        if (panel.suits[set].there == 0) return;
+        ArmorStand stand = stands[set];
+        if (stand == null || stand.level() != minecraft.level) {
+            stands[set] = stand = new ArmorStand(EntityType.ARMOR_STAND, minecraft.level);
+            stand.setShowArms(true);
+            stand.setNoBasePlate(true);
+            stand.setInvisible(true);
+            Rotations none = new Rotations(0, 0, 0);
+            stand.setLeftArmPose(none);
+            stand.setRightArmPose(none);
+            stand.setLeftLegPose(none);
+            stand.setRightLegPose(none);
+            Arrays.fill(worn[set], ItemStack.EMPTY);
+        }
+        for (int c = 0; c < mio_icif_armory.PIECES; c++) {
+            ItemStack stack = stack(set, c);
+            if (stack == worn[set][c]) continue;
+            worn[set][c] = stack;
+            stand.setItemSlot(ArmoryPiece.COLUMNS[c].slot, stack.copy());
+        }
+        stand.tickCount = (int) (minecraft.level.getGameTime() & 0x3FFFFFFF);
+        Box b = at.box();
+        float feet = topPos + at.feet() - panel.suits[set].bay.lift() * at.scale() / 16F;
+        SuitPreview.figure(g, new int[]{leftPos + b.x(), topPos + b.y(), b.w(), b.h()}, stand, yaw, feet, at.scale() * zoom, null);
     }
 
-    private boolean over(int x, int y, int w, int h, double mouseX, double mouseY) {
-        double mx = mouseX - leftPos, my = mouseY - topPos;
-        return mx >= x && mx < x + w && my >= y && my < y + h;
-    }
+    @Override
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) { g.drawString(font, title, titleLabelX, titleLabelY, VanillaFrame.TITLE, false); }
 
-    // ------------------------------------------------------------------ tooltips
+    // ------------------------------------------------------------------ what a thing is
 
     @Override
     protected void renderCustomTooltips(GuiGraphics g, int mouseX, int mouseY) {
-        if (over(BAR_X, BAR_Y, BAR_W, BAR_H, mouseX, mouseY)) {
-            List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable("gui.mio_icif.armory.energy", String.format("%,d", menu.energy.get()), String.format("%,d", mio_icif_armory.CAPACITY)));
-            if (showMana()) lines.add(Component.translatable("gui.mio_icif.armory.mana", String.format("%,d", menu.mana.get()),
-                String.format("%,d", mio_icif_armory.MANA_CAPACITY)).withStyle(ChatFormatting.AQUA));
-            g.renderComponentTooltip(font, lines, mouseX, mouseY);
-            return;
-        }
-        if (over(BAR_X + 70, TEXT_Y - 1, COLUMN_RIGHT - BAR_X - 70, 8, mouseX, mouseY)) {
-            List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable("gui.mio_icif.armory.maint.title").withStyle(ChatFormatting.WHITE));
-            lines.add(Component.translatable("gui.mio_icif.armory.maint.pieces", menu.pendingPieces.get()).withStyle(ChatFormatting.GRAY));
-            lines.add(Component.translatable("gui.mio_icif.armory.maint.eu", String.format("%,d", menu.euNeeded.get())).withStyle(ChatFormatting.GRAY));
-            if (showMana()) lines.add(Component.translatable("gui.mio_icif.armory.maint.mana_need",
-                String.format("%,d", menu.manaNeeded.get())).withStyle(ChatFormatting.GRAY));
-            lines.add(Component.translatable("gui.mio_icif.armory.maint.time", formatTicks(menu.etaTicks.get())).withStyle(ChatFormatting.AQUA));
-            lines.add(Component.translatable("gui.mio_icif.armory.maint.reserve",
-                String.format("%,d", ArmoryMaintenance.SUMMON_RESERVE)).withStyle(ChatFormatting.DARK_GRAY));
-            g.renderComponentTooltip(font, lines, mouseX, mouseY);
-            return;
-        }
-        for (int r = 0; r < mio_icif_armory.SETS; r++) {
-            if (r != renaming && over(NAME_X, ROW_Y + r * 18, NAME_W, 18, mouseX, mouseY)) {
-                g.renderTooltip(font, Component.translatable("gui.mio_icif.armory.rename").withStyle(ChatFormatting.GRAY), mouseX, mouseY);
+        double x = mouseX - leftPos, y = mouseY - topPos;
+        List<Component> lines = new ArrayList<>();
+        if (ArmoryLayout.ENERGY.has(x, y)) energyTip(lines);
+        else if (ArmoryLayout.HALL.has(x, y)) bayTip(bayAt(x, y), lines);
+        else if (ArmoryLayout.STATE.has(x, y)) serviceTip(lines);
+        else if (ArmoryLayout.NAME.has(x, y) && !panel.renaming) tip(lines, GUI + "rename.tip");
+        else if (action(x, y) >= 0) actionTip(action(x, y), lines);
+        else if (page == ArmoryLayout.MODIFY) {
+            ItemStack shown = modTip(x, y, lines);
+            if (!shown.isEmpty()) {
+                g.renderTooltip(font, shown, mouseX, mouseY);
                 return;
             }
-        }
-        if (side == ArmoryMenu.SIDE_MOD && over(INSTALL_X, INSTALL_Y, INSTALL_W, 13, mouseX, mouseY)) {
-            tip(g, mouseX, mouseY, Component.translatable("gui.mio_icif.armory.mod.install.tip", String.format("%,d", mio_icif_armory.MOD_INSTALL_EU)));
-            return;
-        }
-        if (side == ArmoryMenu.SIDE_SET) {
-            for (int i = 0; i < 3; i++) {
-                if (over(SX + i * (TAB_W + 1), IO_Y, TAB_W, 13, mouseX, mouseY)) {
-                    tip(g, mouseX, mouseY, Component.translatable("gui.mio_icif.armory.automation." + IO_KEYS[i] + ".tip"));
-                    return;
-                }
-            }
-            if (over(SX, UNBIND_Y, UNBIND_W, 13, mouseX, mouseY)) {
-                tip(g, mouseX, mouseY, Component.translatable("gui.mio_icif.armory.unbind.tip"));
-            }
-        }
+        } else if (page == ArmoryLayout.SETTINGS) {
+            for (int i = 0; i < 3; i++) if (ArmoryLayout.access(i).has(x, y)) tip(lines, GUI + "io." + IO_KEYS[i] + ".tip");
+            if (ArmoryLayout.UNBIND.has(x, y)) tip(lines, GUI + "unbind.tip");
+            if (ArmoryLayout.PLACES.has(x, y)) tip(lines, GUI + "place.tip");
+        } else if (ArmoryLayout.REINFORCE.has(x, y)) tip(lines, "gui.mio_icif.armory_console.reinforce.tip");
+        else if (ArmoryLayout.PAGE.has(x, y) && !ArmoryPanel.LARGE.box().has(x, y)) tip(lines, GUI + "heads.tip");
+        if (!lines.isEmpty()) g.renderComponentTooltip(font, lines, mouseX, mouseY);
     }
 
-    private void tip(GuiGraphics g, int mouseX, int mouseY, Component text) {
-        List<Component> lines = new ArrayList<>();
-        for (var line : font.getSplitter().splitLines(text.getString(), 200, Style.EMPTY))
-            lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
-        g.renderComponentTooltip(font, lines, mouseX, mouseY);
+    private void energyTip(List<Component> lines) {
+        lines.add(Component.translatable(GUI + "energy", count(menu.energy.get()), count(menu.maxEnergy.get())));
+        if (showMana()) lines.add(Component.translatable(GUI + "mana", count(menu.mana.get()), count(mio_icif_armory.MANA_CAPACITY)).withStyle(ChatFormatting.AQUA));
+        lines.add(Component.translatable(GUI + "maint.reserve", count(ArmoryMaintenance.SUMMON_RESERVE)).withStyle(ChatFormatting.DARK_GRAY));
+        lines.addAll(powerLines());
+    }
+
+    private void bayTip(int set, List<Component> lines) {
+        if (set < 0) return;
+        ArmoryPanel.Suit s = panel.suits[set];
+        lines.add(Component.literal(s.name));
+        lines.add(Component.literal(s.state).withStyle(ChatFormatting.AQUA));
+        lines.add(Component.translatable(GUI + "pieces", Integer.bitCount(s.there)).withStyle(ChatFormatting.GRAY));
+        for (int c = 0; c < mio_icif_armory.PIECES; c++)
+            if ((s.worn >> c & 1) != 0 && s.wear[c] > 0) lines.add(Component.translatable(GUI + "worn", pieceName(c), Math.round(100 - s.wear[c] * 100)).withStyle(ChatFormatting.GOLD));
+        tip(lines, GUI + (menu.getCarried().isEmpty() ? "bay.tip" : "bay.drop"));
+    }
+
+    private void serviceTip(List<Component> lines) {
+        lines.add(Component.literal(panel.suit().state));
+        lines.add(Component.translatable(GUI + "maint.pieces", menu.pendingPieces.get()).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable(GUI + "maint.eu", count(menu.euNeeded.get())).withStyle(ChatFormatting.GRAY));
+        if (showMana()) lines.add(Component.translatable(GUI + "maint.mana_need", count(menu.manaNeeded.get())).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable(GUI + "maint.time", ArmoryAdvice.clock(menu.etaTicks.get())).withStyle(ChatFormatting.AQUA));
+    }
+
+    private void actionTip(int i, List<Component> lines) {
+        boolean recall = i == SORTIE && facts.out;
+        lines.add(Component.literal(panel.actions[i].label));
+        tip(lines, (recall ? CARD + "recall" : ACTIONS[i]) + ".tip");
+        if (refusals[i] != null) split(lines, say(refusals[i]), ChatFormatting.GOLD);
+    }
+
+    /** Fills {@code lines}, or returns the item whose own tooltip says it better. */
+    private ItemStack modTip(double x, double y, List<Component> lines) {
+        for (int c = 0; c < mio_icif_armory.PIECES; c++)
+            if (ArmoryLayout.choice(c).has(x, y)) {
+                if ((panel.pieces >> c & 1) != 0) return stack(chosen, c);
+                lines.add(Component.literal(pieceName(c)));
+                tip(lines, GUI + (stack(chosen, c).isEmpty() ? "mod.no_piece" : "mod.other_gear"));
+                return ItemStack.EMPTY;
+            }
+        if (piece < 0) return ItemStack.EMPTY;
+        if (ArmoryLayout.INSTALL.has(x, y)) {
+            tip(lines, GUI + "mod.install.tip", count(mio_icif_armory.MOD_INSTALL_EU));
+            if (modRefusal != null) split(lines, modRefusal.getString(), ChatFormatting.GOLD);
+            return ItemStack.EMPTY;
+        }
+        ItemStack suit = stack(chosen, piece);
+        if (comparing) {
+            List<FrameCore> cores = cores(suit);
+            Box t = ArmoryLayout.TABLE;
+            if (!t.has(x, y) || cores.isEmpty()) return ItemStack.EMPTY;
+            int i = (int) ((x - t.x() - ArmoryPanel.TABLE_FIRST) / ArmoryPanel.tableColumn(cores.size()));
+            if (x >= t.x() + ArmoryPanel.TABLE_FIRST && i < cores.size()) return new ItemStack(SuitRegistry.coreItem(cores.get(i)));
+            tip(lines, GUI + "core.back");
+            return ItemStack.EMPTY;
+        }
+        int row = rowAt(x, y);
+        if (row < 0) return ItemStack.EMPTY;
+        boolean core = panel.rows.get(row).core();
+        if (core && ArmoryPanel.compare(row - panel.scroll).has(x, y)) {
+            tip(lines, GUI + "core.compare.tip");
+            return ItemStack.EMPTY;
+        }
+        if (core) {
+            FrameCore c = FrameCores.core(suit);
+            if (c != null) return new ItemStack(SuitRegistry.coreItem(c));
+            tip(lines, "gui.mio_icif.station.core_empty");
+            return ItemStack.EMPTY;
+        }
+        UnitRef u = unitOf(suit, row);
+        return u == null ? ItemStack.EMPTY : u.unitStack(Math.max(1, SuitModules.tier(suit, u.key())));
+    }
+
+    /** The unit in line {@code row} of the list (the core has the first line when there is a socket). */
+    @Nullable
+    private UnitRef unitOf(ItemStack suit, int row) {
+        int i = row - (!panel.rows.isEmpty() && panel.rows.get(0).core() ? 1 : 0);
+        var units = SuitModules.installed(suit).units();
+        return i < 0 || i >= units.size() ? null : units.get(i);
+    }
+
+    private int rowAt(double x, double y) {
+        for (int i = 0; i < ArmoryLayout.ROWS; i++) if (ArmoryLayout.row(i).has(x, y)) return panel.scroll + i < panel.rows.size() ? panel.scroll + i : -1;
+        return -1;
+    }
+
+    private void tip(List<Component> lines, String key, Object... args) { split(lines, I18n.get(key, args), ChatFormatting.GRAY); }
+
+    private void split(List<Component> lines, String text, ChatFormatting colour) {
+        for (var line : font.getSplitter().splitLines(text, 200, Style.EMPTY)) lines.add(Component.literal(line.getString()).withStyle(colour));
     }
 
     // ------------------------------------------------------------------ input
 
+    private static int bayAt(double x, double y) {
+        for (int i = 0; i < ArmoryLayout.BAYS; i++) if (ArmoryLayout.bay(i).has(x, y)) return i;
+        return -1;
+    }
+
+    private static int action(double x, double y) {
+        for (int i = 0; i < ArmoryLayout.ACTIONS; i++) if (ArmoryLayout.action(i).has(x, y)) return i;
+        return -1;
+    }
+
+    private void send(int action, int index, String text) {
+        PacketDistributor.sendToServer(new ArmoryActionPacket(menu.containerId, action, index, text));
+        click();
+    }
+
+    private void click() {
+        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_TOGGLE.get(), 1.0F, 0.8F));
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            for (int i = 0; i < 3; i++) {
-                if (over(tabX(i), TAB_Y, TAB_W, TAB_H, mouseX, mouseY)) {
-                    if (side != i) { showSide(i); click(); }
-                    return true;
-                }
-            }
-            if (side == ArmoryMenu.SIDE_VIEW && preview.click(mouseX, mouseY, previewBox())) return true;
-            if (side == ArmoryMenu.SIDE_MOD && modClick(mouseX, mouseY)) return true;
-            if (side == ArmoryMenu.SIDE_SET && settingsClick(mouseX, mouseY)) return true;
+        double x = mouseX - leftPos, y = mouseY - topPos;
+        if (panel.renaming && !ArmoryLayout.NAME.has(x, y)) endRename(true);
+        int bay = bayAt(x, y);
+        if (bay >= 0 && button <= 1) {
+            if (!menu.getCarried().isEmpty()) drop(bay);
+            else if (button == 0) choose(bay);
+            return true;
         }
-        // a click on a stored piece selects its suit (and the piece for the Modify page); the slot click goes on as usual
-        for (int i = mio_icif_armory.FIRST_SUIT_SLOT; i < mio_icif_armory.SUIT_SLOT_END; i++) {
-            var slot = menu.getSlot(i);
-            if (over(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
-                selectRow((i - mio_icif_armory.FIRST_SUIT_SLOT) / mio_icif_armory.PIECES);
-                if (SuitModules.isSuitPiece(slot.getItem())) selectedModSlot = i;
-                break;
-            }
-        }
-        for (int r = 0; r < mio_icif_armory.SETS; r++) {
-            if (button == 0 && over(NAME_X, ROW_Y + r * 18, NAME_W, 18, mouseX, mouseY)) {
-                long now = Util.getMillis();
-                if (r == lastClickRow && now - lastClickAt < 400) {
-                    startRename(r);
-                    lastClickRow = -1;
-                } else {
-                    if (renaming >= 0) commitRename();
-                    selectRow(r);
-                    lastClickRow = r;
-                    lastClickAt = now;
-                }
-                return true;
-            }
-        }
-        if (renaming >= 0 && !renameBox.isMouseOver(mouseX, mouseY)) commitRename();
+        if (button == 0 && press(x, y, mouseX, mouseY)) return true;
+        // the places of a suit that flies are kept for it: the server would hand the piece back a moment later
+        if (panel.suit().cue.out && !menu.getCarried().isEmpty() && looked(x, y)) return refused = true;
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    private boolean modClick(double mouseX, double mouseY) {
-        ensureSelectedModSlot();
-        if (over(INSTALL_X, INSTALL_Y, INSTALL_W, 13, mouseX, mouseY)) {
-            if (selectedModSlot >= 0) { send(ArmoryActionPacket.MOD_INSTALL, selectedModSlot, ""); click(); }
-            return true;
-        }
-        if (selectedModSlot < 0) return false;
-        var suit = menu.getSlot(selectedModSlot).getItem();
-        for (ModLine line : modLines(suit)) {
-            if (over(SX + SW - 10, line.y() + 1, 9, 9, mouseX, mouseY)) {
-                if (line.unit() < 0) send(ArmoryActionPacket.MOD_REMOVE_CORE, selectedModSlot, "");
-                else send(ArmoryActionPacket.MOD_REMOVE_UNIT, (selectedModSlot << 8) | line.unit(), "");
-                click();
-                return true;
-            }
-        }
+    /** The last press was not passed on; an item is put down when the button comes up again, so that must not be passed on either. */
+    private boolean refused;
+
+    private static boolean looked(double x, double y) {
+        for (int c = 0; c < ArmoryLayout.PIECES; c++) if (ArmoryLayout.piece(c).has(x, y)) return true;
         return false;
     }
 
-    private boolean settingsClick(double mouseX, double mouseY) {
-        for (int i = 0; i < 3; i++) {
-            if (over(SX + i * (TAB_W + 1), IO_Y, TAB_W, 13, mouseX, mouseY)) {
-                if (menu.automation().ordinal() != i) { send(ArmoryActionPacket.AUTOMATION, i + 1, ""); click(); }
+    private void choose(int bay) {
+        long now = Util.getMillis();
+        boolean twice = bay == lastBay && now - lastClick < 400;
+        lastBay = twice ? -1 : bay;
+        lastClick = now;
+        if (bay != chosen) {
+            select(bay);
+            click();
+        }
+        if (twice) startRename();
+    }
+
+    /** The item on the mouse goes into the suit of that bay: into a free place for it, else in exchange for what is there. */
+    private void drop(int bay) {
+        select(bay);
+        Slot target = null;
+        for (int c = 0; c < mio_icif_armory.PIECES; c++) {
+            Slot slot = menu.getSlot(slotIndex(bay, c));
+            if (!slot.mayPlace(menu.getCarried())) continue;
+            if (!slot.hasItem()) {
+                target = slot;
+                break;
+            }
+            if (target == null) target = slot;
+        }
+        if (target != null && !panel.suits[bay].cue.out) slotClicked(target, target.index, 0, ClickType.PICKUP);
+        read();
+    }
+
+    private boolean press(double x, double y, double mouseX, double mouseY) {
+        for (int i = 0; i < ArmoryLayout.PAGES; i++) if (ArmoryLayout.tab(i).has(x, y)) {
+            if (page != i) {
+                showSide(i);
+                click();
+            }
+            return true;
+        }
+        if (ArmoryLayout.NAME.has(x, y)) {
+            if (!panel.renaming) {
+                startRename();
                 return true;
             }
+            return super.mouseClicked(mouseX, mouseY, 0);
         }
-        if (over(SX, UNBIND_Y, UNBIND_W, 13, mouseX, mouseY)) {
-            if (hasShiftDown()) send(ArmoryActionPacket.UNBIND, 0, "");
+        int act = action(x, y);
+        if (act >= 0) {
+            if (refusals[act] == null) send(switch (act) {
+                case WEAR -> ArmoryActionPacket.SUMMON;
+                case SORTIE -> facts.out ? ArmoryActionPacket.RECALL : ArmoryActionPacket.SORTIE;
+                case TAKE_IN -> ArmoryActionPacket.TAKE_IN;
+                default -> ArmoryActionPacket.FIRST;
+            }, chosen, "");
+            return true;
+        }
+        return switch (page) {
+            case ArmoryLayout.MODIFY -> pressModify(x, y);
+            case ArmoryLayout.SETTINGS -> pressSettings(x, y);
+            default -> {
+                if (ArmoryLayout.REINFORCE.has(x, y)) {
+                    if (panel.reinforce.can) send(ArmoryActionPacket.REINFORCE, chosen, "");
+                    yield true;
+                }
+                yield menu.getCarried().isEmpty() && view.click(mouseX, mouseY, largeBox());
+            }
+        };
+    }
+
+    private int[] largeBox() {
+        Box p = ArmoryLayout.PAGE;
+        return new int[]{leftPos + p.x(), topPos + p.y(), p.w(), p.h()};
+    }
+
+    private boolean pressModify(double x, double y) {
+        for (int c = 0; c < mio_icif_armory.PIECES; c++) if (ArmoryLayout.choice(c).has(x, y)) {
+            if ((panel.pieces >> c & 1) != 0 && c != piece) {
+                piece = c;
+                panel.scroll = 0;
+                comparing = false;
+                read();
+                click();
+            }
+            return true;
+        }
+        if (piece < 0) return false;
+        if (ArmoryLayout.INSTALL.has(x, y)) {
+            if (panel.install.can) send(ArmoryActionPacket.MOD_INSTALL, slotIndex(chosen, piece), "");
+            return true;
+        }
+        if (comparing) {
+            if (!ArmoryLayout.TABLE.has(x, y)) return false;
+            comparing = false;
+            read();
             click();
             return true;
         }
-        return false;
+        int row = rowAt(x, y);
+        if (row < 0) return false;
+        ArmoryPanel.Row r = panel.rows.get(row);
+        int at = row - panel.scroll, slot = slotIndex(chosen, piece);
+        if (r.out() && ArmoryLayout.eject(at).has(x, y)) {
+            if (r.core()) send(ArmoryActionPacket.MOD_REMOVE_CORE, slot, "");
+            else send(ArmoryActionPacket.MOD_REMOVE_UNIT, slot << 8 | row - (panel.rows.get(0).core() ? 1 : 0), "");
+        } else if (r.core() && ArmoryPanel.compare(at).has(x, y)) {
+            comparing = true;
+            read();
+            click();
+        }
+        return true;
     }
 
-    private void startRename(int row) {
-        if (renaming >= 0) commitRename();
-        renaming = row;
-        renameBox.setValue(setName(row));
-        renameBox.setY(topPos + ROW_Y + row * 18 + 5);
+    private boolean pressSettings(double x, double y) {
+        for (int i = 0; i < 3; i++) if (ArmoryLayout.access(i).has(x, y)) {
+            if (menu.automation().ordinal() != i) send(ArmoryActionPacket.AUTOMATION, i + 1, "");
+            return true;
+        }
+        if (!ArmoryLayout.UNBIND.has(x, y)) return false;
+        read();
+        if (panel.unbind.can) send(ArmoryActionPacket.UNBIND, 0, "");
+        return true;
+    }
+
+    private void startRename() {
+        panel.renaming = true;
+        renameBox.setValue(panel.suit().name);
         renameBox.visible = true;
         setFocused(renameBox);
         renameBox.setFocused(true);
+        renameBox.moveCursorToEnd(false);
     }
 
-    private void commitRename() {
-        if (renaming < 0) return;
-        send(ArmoryActionPacket.RENAME, renaming, renameBox.getValue());
-        renaming = -1;
+    private void endRename(boolean keep) {
+        if (!panel.renaming) return;
+        panel.renaming = false;
+        if (keep && !renameBox.getValue().equals(panel.suit().name)) send(ArmoryActionPacket.RENAME, chosen, renameBox.getValue());
         renameBox.visible = false;
         renameBox.setFocused(false);
+        setFocused(null);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (renaming >= 0) {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) { commitRename(); return true; }
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { renaming = -1; renameBox.visible = false; return true; }
-            return renameBox.keyPressed(keyCode, scanCode, modifiers) || true;
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (panel.renaming) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_ESCAPE) endRename(key != GLFW.GLFW_KEY_ESCAPE);
+            else renameBox.keyPressed(key, scan, modifiers);
+            return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
+            select(Math.floorMod(chosen + (key == GLFW.GLFW_KEY_LEFT ? -1 : 1), mio_icif_armory.SETS));
+            click();
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (side == ArmoryMenu.SIDE_VIEW && preview.drag(dragX)) return true;
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return page == ArmoryLayout.VIEW && view.drag(dragX) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        preview.release();
+        view.release();
+        if (refused) {
+            refused = false;
+            return true;
+        }
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (side == ArmoryMenu.SIDE_VIEW && preview.scroll(mouseX, mouseY, scrollY, previewBox())) return true;
+        double x = mouseX - leftPos, y = mouseY - topPos;
+        if (page == ArmoryLayout.VIEW && view.scroll(mouseX, mouseY, scrollY, largeBox())) return true;
+        if (page == ArmoryLayout.MODIFY && !comparing && ArmoryLayout.TABLE.has(x, y) && scrollY != 0) {
+            panel.scroll -= (int) Math.signum(scrollY);
+            read();
+            return true;
+        }
+        if (ArmoryLayout.HALL.has(x, y) && scrollY != 0) {
+            select(Math.floorMod(chosen - (int) Math.signum(scrollY), mio_icif_armory.SETS));
+            return true;
+        }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
     public void removed() {
-        commitRename();
+        endRename(true);
         super.removed();
     }
 }

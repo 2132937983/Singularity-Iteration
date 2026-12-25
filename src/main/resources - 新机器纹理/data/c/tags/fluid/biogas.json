@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:biogas",
+      "required": false
+    },
+    {
+      "id": "mio_icif:biogas_flowing",
+      "required": false
+    }
+  ]
+}

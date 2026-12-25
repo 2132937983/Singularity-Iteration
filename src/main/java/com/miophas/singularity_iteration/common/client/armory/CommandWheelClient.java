@@ -9,7 +9,6 @@ import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanOrder;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.mojang.blaze3d.platform.InputConstants;
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -34,6 +33,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.armory.WingmanCallouts;
 import com.miophas.singularity_iteration.common.armory.WingmanCleanSlate;
+import com.miophas.singularity_iteration.common.armory.WingmanFriendly;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
@@ -41,11 +41,13 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
  * Key and set-up of the quantum command:
  * <ul>
  *   <li><b>Tap</b> the command key (default {@code X}, independent of tool toggle {@code G}):
- *       <b>Smart Ping</b> without opening a screen — aiming at an enemy focuses fire, aiming at a
- *       block moves &amp; holds that position, and aiming at the sky recalls anchored Wingmen to
- *       form up (or sends them to the air point if already in formation).</li>
- *   <li><b>Hold</b> the command key ({@value #HOLD_TICKS} ticks): opens the streamlined 8-sector
- *       tactical command wheel; releasing on a sector executes that order.</li>
+ *       <b>Smart Ping</b> without opening a screen — aiming at an enemy focuses fire, at a friend
+ *       (0.1.11.445) protects them, at a block moves &amp; holds that position, and aiming at the sky
+ *       recalls anchored Wingmen to form up (or sends them to the air point if already in formation).
+ *       While a Wingman is piloted it brings the player back into their body.</li>
+ *   <li><b>Tap while sneaking</b>, aimed at one of the own Wingmen: picks it, or drops it from the selection.</li>
+ *   <li><b>Hold</b> the command key ({@value #HOLD_TICKS} ticks): opens the command wheel; releasing on a slot
+ *       gives that order.</li>
  * </ul>
  */
 public final class CommandWheelClient {
@@ -58,7 +60,7 @@ public final class CommandWheelClient {
     static final int HOLD_TICKS = 5;
 
     /** Point and creature in the crosshair when the command triggered. */
-    public record Target(Vec3 point, boolean sky, int entityId, @Nullable Component entityName, double distance) { }
+    public record Target(Vec3 point, boolean sky, int entityId, @Nullable Component entityName, double distance, boolean friend) { }
 
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
     public static final class ModEvents {
@@ -145,30 +147,43 @@ public final class CommandWheelClient {
 
     /** Instant context-sensitive Smart Ping (tap command key without opening the wheel). */
     static void smartPing(LocalPlayer player) {
+        if (PilotClient.piloting()) { PilotClient.toggle(); return; }
         if (!SquadClient.commander()) {
             if (wearsQuantum(player)) player.displayClientMessage(Component.translatable("message.mio_icif.command.no_link"), true);
             return;
         }
-        WingmanCommandPackets.Unit one = SquadClient.selectedUnit();
-        List<WingmanCommandPackets.Unit> sel = new ArrayList<>();
-        for (WingmanCommandPackets.Unit u : SquadClient.orderable()) {
-            if (one == null || u.id().equals(one.id())) sel.add(u);
-        }
+        if (player.isShiftKeyDown() && pick(player)) return;
+        List<WingmanCommandPackets.Unit> sel = WheelAction.selected();
         if (sel.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.mio_icif.command.no_unit"), true);
             return;
         }
         Target t = capture(player);
-        var unit = SquadClient.selected();
         if (t.entityId() >= 0) {
-            SquadClient.send(WingmanCommands.A_FOCUS, unit, (byte) 0, null, t.entityId());
+            SquadClient.send(t.friend() ? WingmanCommands.A_PROTECT : WingmanCommands.A_FOCUS, 0, null, t.entityId());
         } else if (!t.sky()) {
-            SquadClient.send(WingmanCommands.A_MOVE, unit, (byte) 0, t.point(), -1);
+            SquadClient.send(WingmanCommands.A_MOVE, 0, t.point(), -1);
         } else if (sel.stream().anyMatch(u -> SquadClient.order(u) != WingmanOrder.NONE)) {
-            SquadClient.send(WingmanCommands.A_FORM_UP, unit, (byte) 0, null, -1);
+            SquadClient.send(WingmanCommands.A_FORM_UP, 0, null, -1);
         } else {
-            SquadClient.send(WingmanCommands.A_MOVE, unit, (byte) 0, t.point(), -1);
+            SquadClient.send(WingmanCommands.A_MOVE, 0, t.point(), -1);
         }
+    }
+
+    /** Puts the own Wingman in the crosshair into the selection, or takes it out of it; false when there is none. */
+    private static boolean pick(LocalPlayer player) {
+        Vec3 eye = player.getEyePosition(1.0F), end = eye.add(player.getViewVector(1.0F).scale(64));
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof WingmanEntity w && player.getUUID().equals(w.syncedOwner()),
+            64 * 64);
+        if (hit == null) return false;
+        for (WingmanCommandPackets.Unit u : SquadClient.orderable()) {
+            if (u.entityId() != hit.getEntity().getId()) continue;
+            SquadClient.select(u.id(), true);
+            String who = SquadClient.selectedLabel();
+            player.displayClientMessage(Component.translatable("message.mio_icif.command.picked", who == null ? Component.translatable("gui.mio_icif.command.chip_all") : who), true);
+            return true;
+        }
+        return false;
     }
 
     static boolean wearsQuantum(LocalPlayer player) {
@@ -187,12 +202,12 @@ public final class CommandWheelClient {
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(1.5),
             e -> e instanceof LivingEntity && e != player && !(e instanceof WingmanEntity) && e.isAlive() && !e.isSpectator(), eye.distanceToSqr(end));
         if (hit != null && hit.getEntity() instanceof LivingEntity living) {
-            return new Target(living.position(), false, living.getId(), living.getDisplayName(), eye.distanceTo(living.position()));
+            return new Target(living.position(), false, living.getId(), living.getDisplayName(), eye.distanceTo(living.position()), WingmanFriendly.friend(player, living));
         }
         if (block.getType() == HitResult.Type.MISS) {
             Vec3 air = eye.add(look.scale(SKY_POINT));
-            return new Target(air, true, -1, null, SKY_POINT);
+            return new Target(air, true, -1, null, SKY_POINT, false);
         }
-        return new Target(block.getLocation(), false, -1, null, eye.distanceTo(block.getLocation()));
+        return new Target(block.getLocation(), false, -1, null, eye.distanceTo(block.getLocation()), false);
     }
 }

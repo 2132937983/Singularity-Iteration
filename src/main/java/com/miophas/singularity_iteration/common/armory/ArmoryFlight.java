@@ -1,9 +1,11 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import java.util.function.DoubleFunction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Flight-path library shared by server simulation, client rendering and the remote's
@@ -204,14 +206,73 @@ public final class ArmoryFlight {
     }
 
     public static double approachLength(Vec3 start, Vec3 hold, Vec3 forward, ArmoryPiece piece) {
+        return length(e -> approach(start, hold, forward, piece, e));
+    }
+
+    private static double length(DoubleFunction<Vec3> curve) {
         double len = 0;
-        Vec3 prev = start;
+        Vec3 prev = curve.apply(0);
         for (int i = 1; i <= 32; i++) {
-            Vec3 p = approach(start, hold, forward, piece, i / 32.0);
+            Vec3 p = curve.apply(i / 32.0);
             len += p.distanceTo(prev);
             prev = p;
         }
         return len;
+    }
+
+    // ------------------------------------------------------------------ 0.1.11.445: the full-size hall
+
+    /**
+     * The way of a piece between its place on the suit in a bay ({@code seat}) and the open: level out to the {@code mouth} of the
+     * bay, then through the {@code gate} in the direction {@code through}: the ring overhead or the open front. {@code gate} is null
+     * while the wearer stands in the hall. So nothing flies through the frame, and what comes home goes the same way back.
+     */
+    public record Way(Vec3 seat, Vec3 mouth, @Nullable Vec3 gate, Vec3 through) {
+        /** The way the bay looks. */
+        public Vec3 ahead() { return new Vec3(mouth.x - seat.x, 0, mouth.z - seat.z).normalize(); }
+    }
+
+    /** Ticks a piece that comes home needs from the mouth of its bay to its place on the suit. */
+    public static final int SEAT_TICKS = 12;
+
+    /** The delivery curve from the mouth of a bay to the hold point, as {@link #approach} from a hatch. */
+    public static Vec3 leave(Way way, Vec3 hold, Vec3 forward, ArmoryPiece piece, double e) {
+        Vec3 mouth = way.mouth;
+        if (way.gate == null) {
+            double d = mouth.distanceTo(hold);
+            return cubic(mouth, mouth.add(way.ahead().scale(Math.min(1.5, d * 0.5))).add(0, 0.3, 0),
+                hold.add(forward.scale(Math.min(2.0, d * 0.4))).add(0, 0.3, 0), hold, e);
+        }
+        double in = mouth.distanceTo(way.gate) * 1.1, out = way.gate.distanceTo(hold) * 1.25 + 1, split = in / (in + out), bend = in * 0.38;
+        if (e < split) return cubic(mouth, mouth.add(way.ahead().scale(bend)), way.gate.subtract(way.through.scale(bend)), way.gate, e / split);
+        // once in the open the pieces fan out to both sides, as they do over a hatch
+        Vec3 flat = new Vec3(hold.x - way.gate.x, 0, hold.z - way.gate.z);
+        flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 side = new Vec3(-flat.z, 0, flat.x).scale((piece.ordinal() % 2 == 0 ? 1 : -1) * (0.6 + Math.min(out, 40) * 0.08));
+        double on = Mth.clamp(bend * (1 - split) / split, 0.5, out * 0.45);
+        return cubic(way.gate, way.gate.add(way.through.scale(on)), hold.add(forward.scale(Math.min(5.0, 2.0 + out / 4))).add(0, 0.9, 0).add(side), hold, (e - split) / (1 - split));
+    }
+
+    public static double leaveLength(Way way, Vec3 hold, Vec3 forward, ArmoryPiece piece) { return length(e -> leave(way, hold, forward, piece, e)); }
+
+    /** The curve home from {@code from} to the mouth of the bay. */
+    public static Vec3 comeHome(Way way, Vec3 from, double e) {
+        Vec3 mouth = way.mouth;
+        if (way.gate == null) return cubic(from, from.add(0, 0.6, 0), mouth.add(way.ahead().scale(1.2)), mouth, e);
+        double out = from.distanceTo(way.gate) * 1.25 + 1, in = way.gate.distanceTo(mouth) * 1.1, split = out / (in + out), bend = in * 0.38;
+        double on = Mth.clamp(bend * split / (1 - split), 0.5, out * 0.45);
+        if (e < split) return cubic(from, from.add(0, 1.5 + 0.08 * Math.min(out, 60), 0), way.gate.add(way.through.scale(on)), way.gate, e / split);
+        return cubic(way.gate, way.gate.subtract(way.through.scale(bend)), mouth.add(way.ahead().scale(bend)), mouth, (e - split) / (1 - split));
+    }
+
+    /** Ticks of the flight home into a bay, with the last glide onto the suit. */
+    public static int homeTicks(Way way, Vec3 from) {
+        return Mth.clamp((int) Math.round(length(e -> comeHome(way, from, e)) / (RETURN_SPEED * 0.6)), 16, MAX_TICKS) + SEAT_TICKS;
+    }
+
+    private static Vec3 cubic(Vec3 a, Vec3 b, Vec3 c, Vec3 d, double e) {
+        double u = 1 - e, k0 = u * u * u, k1 = 3 * u * u * e, k2 = 3 * u * e * e, k3 = e * e * e;
+        return new Vec3(a.x * k0 + b.x * k1 + c.x * k2 + d.x * k3, a.y * k0 + b.y * k1 + c.y * k2 + d.y * k3, a.z * k0 + b.z * k1 + c.z * k2 + d.z * k3);
     }
 
     /** Detached pieces accelerate hard away from the body. */

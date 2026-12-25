@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "AMB",
+    "ICI"
+  ],
+  "key": {
+    "I": {"tag": "c:ingots/iridium"},
+    "C": {
+      "item": "mio_icif:resource/item_quantum_core"
+    },
+    "A": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:generator/block_quantum_solar_panel"
+    },
+    "B": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:generator/block_ultimate_photon_resonance_solar_generator"
+    },
+    "M": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:producer/block_matter_elc"
+    }
+  },
+  "result": {
+    "id": "mio_icif:generator/block_quantum_generator",
+    "count": 1
+  }
+}

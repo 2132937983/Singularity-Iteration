@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.common.armory.ArmoryHangarBayBlock;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -1015,7 +1016,8 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
      * set it back (a machine changes the state only when its work starts or stops); these go back to the block's default.
      */
     static final Set<String> RUNTIME = Set.of("lit", "active", "working", "spinning", "charging", "discharging",
-        "scanning", "replicating", "formed", "complete", "has_fluid", "powered");
+        "scanning", "replicating", "formed", "complete", "has_fluid", "powered",
+        "cell", "number", "held");   // 0.1.11.445: the pad of a hangar numbers its parts itself
 
     private static <T extends Comparable<T>> BlockState copy(BlockState to, BlockState from, Property<T> p) {
         return to.setValue(p, from.getValue(p));
@@ -1031,6 +1033,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         if (s.getBlock() instanceof LiquidBlock || s.isAir()) return null;
         if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
         if (s.hasProperty(BlockStateProperties.BED_PART) && s.getValue(BlockStateProperties.BED_PART) == BedPart.FOOT) return Items.AIR;
+        if (ArmoryHangarBayBlock.free(s)) return Items.AIR;
         Item item = s.getBlock().asItem();
         return item == Items.AIR ? null : item;
     }
@@ -1048,8 +1051,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
 
     /** Two-part blocks keep their exact shape: no neighbour update that would break the half placed first. */
     static int flags(BlockState s) {
-        boolean twoPart = s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || s.hasProperty(BlockStateProperties.BED_PART);
-        return twoPart ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_ALL;
+        return BuiltBlocks.twoPart(s) ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_ALL;
     }
 
     // ------------------------------------------------------------------ removal

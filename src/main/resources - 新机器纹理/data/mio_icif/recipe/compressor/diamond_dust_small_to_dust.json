@@ -1,0 +1,13 @@
+{
+  "type": "mio_icif:compressor",
+  "count": 9,
+  "energypertick": 5,
+  "ingredient": {
+    "tag": "c:tiny_dusts/diamond"
+  },
+  "processingtime": 100,
+  "result": {
+    "id": "mio_icif:resource/item_diamond_dust",
+    "count": 1
+  }
+}

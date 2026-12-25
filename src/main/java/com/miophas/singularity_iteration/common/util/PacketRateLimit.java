@@ -35,6 +35,8 @@ public final class PacketRateLimit {
     public static final Bucket MANEUVER_CONTROL = new Bucket("maneuver_control", 12, 1);
     /** Armory console: a refresh per 20 ticks plus button clicks. */
     public static final Bucket ARMORY_CONSOLE = new Bucket("armory_console", 10, 4);
+    /** 0.1.11.445: the buttons of the open Armory (each one syncs the Armory to everyone near it). */
+    public static final Bucket ARMORY_MENU = new Bucket("armory_menu", 16, 2);
     /** Equipment console buttons. Slider updates bypass this bucket so the last value is not lost. */
     public static final Bucket EQUIPMENT_CONSOLE = new Bucket("equipment_console", 20, 2);
     /** Smart Trajectory Guidance locks (0.1.8.0): the client sends on change, at most 5 per second. */

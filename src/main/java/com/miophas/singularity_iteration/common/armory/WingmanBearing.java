@@ -28,6 +28,10 @@ import org.joml.Vector3f;
  * body stiff, the arms and the legs looser, so a start whips the limbs back, a stop throws them forward, and a pose settles past
  * its place and back. A shot, a boost and a blow are pushes on those springs ({@link Body#push}). What repeats fast (steps, breath)
  * and what must point somewhere (the eyes, an aimed weapon) is laid on after the springs ({@link #parts}).
+ *
+ * <p>0.1.11.445: what drives it shows in how it moves ({@link #flavour}). Thrust has to point somewhere: a suit with the propulsion core
+ * throws its whole body into every change and rolls out of the way. A gravity core lets the suit fall to where it goes: it hardly
+ * leans, does not brace against a stop, and its limbs hang as in free fall. On light alone it glides: broad, banked, arms out.
  */
 public final class WingmanBearing {
     private WingmanBearing() {}
@@ -51,6 +55,8 @@ public final class WingmanBearing {
         public int cover;
         /** The off hand holds up a shield; the weapon is in the left hand. */
         public boolean shield, left;
+        /** What drives it: {@link #PLAIN}, {@link #SOLAR}, {@link #THRUST} or {@link #GRAVITY}. */
+        public int core;
     }
 
     private static float[] pose(float tilt, float[] body, float[] right, float[] left, float[] rightLeg, float[] leftLeg, float up, float wrist) {
@@ -82,6 +88,10 @@ public final class WingmanBearing {
         CHECK = pose(4, v(10, -10, 0), v(-10, 0, 10), v(-84, 46, 0), v(7, 0, 5), v(-9, 0, -5), 0, 38),
         CROUCH = pose(12, v(24, 12, 0), v(-58, -20, 0), v(-52, 36, 0), v(-72, 0, 8), v(48, 0, -8), -0.1F, 0),
         READY = Arrays.copyOf(WingmanMoves.GUARD, SIZE);
+
+    public static final int PLAIN = 0, SOLAR = 1, THRUST = 2, GRAVITY = 3;
+    private static final float[] FALLING = pose(6, v(3, 8, 0), v(-16, 0, 36), v(-12, 0, -40), v(-16, 0, 8), v(-38, 0, -9), 0, 20),
+        GLIDING = pose(34, v(-9, 8, 0), v(18, 0, 38), v(12, 0, -44), v(16, 0, 4), v(-6, 0, -5), 0, 40);
 
     /** The speeds at which it cruises, dashes and lies in its flight, and those at which it walks, runs and skates on its thrusters. */
     static final float CRUISES = 0.34F, DASHES = 0.9F, LIES_FROM = 1.5F, LIES = 2.5F, WALKS = 0.12F, RUNS = 0.32F, SKATES = 0.5F;
@@ -136,7 +146,55 @@ public final class WingmanBearing {
         turn(p, near, -40, 0, -6 * out, wide * 0.8F);
         p[(weapon ? LEFT_ARM : RIGHT_ARM) + 2] += 26 * out * wide * (1 - 0.6F * fight);
         if (s.boosted < 7) p[STRETCH] = 0.10F * (1 - s.boosted / 7);
+        flavour(p, s, f, fight);
         return p;
+    }
+
+    /** What drives it, in the pose. */
+    private static void flavour(float[] p, Sense s, float f, float fight) {
+        float under = 1 - clamp((-s.push - 0.02F) / 0.05F);   // not while it brakes: then the whole body does that
+        switch (s.core) {
+            case SOLAR -> {
+                float out = clamp(f / CRUISES) * (1 - clamp((f - DASHES) / 0.6F)) * (1 - 0.8F * fight) * under;
+                p[TILT] += (GLIDING[TILT] - p[TILT]) * 0.25F * out;
+                turn(p, RIGHT_ARM, GLIDING[RIGHT_ARM], 0, GLIDING[RIGHT_ARM + 2], 0.7F * out);
+                turn(p, LEFT_ARM, GLIDING[LEFT_ARM], 0, GLIDING[LEFT_ARM + 2], 0.7F * out);
+                p[ROLL] *= 1 + 0.25F * clamp(f / CRUISES);
+            }
+            case THRUST -> {
+                float on = clamp(f / DASHES);
+                p[TILT] += Mth.clamp(s.push * 90, -12, 12) + 5 * on;
+                // the boots push: the legs close behind them
+                turn(p, RIGHT_LEG, 8, 0, 1.5F, 0.55F * on * under * (1 - 0.6F * fight));
+                turn(p, LEFT_LEG, 2, 0, -1.5F, 0.55F * on * under * (1 - 0.6F * fight));
+                p[ROLL] *= 1.12F;
+            }
+            case GRAVITY -> {
+                float loose = 0.6F * (1 - 0.7F * fight);
+                p[TILT] *= 0.42F;
+                p[ROLL] *= 0.45F;
+                p[STRETCH] *= 0.4F;
+                for (int at : new int[]{RIGHT_ARM, LEFT_ARM}) turn(p, at, FALLING[at], 0, FALLING[at + 2], loose);
+                // the legs trail behind the fall, both to one side of it
+                for (int at : new int[]{RIGHT_LEG, LEFT_LEG}) turn(p, at, FALLING[at] + 26 * clamp(f / DASHES), 0, FALLING[at + 2], Math.max(loose, 0.4F));
+            }
+            default -> { }
+        }
+    }
+
+    /** Ticks of a roll out of the way, and the speed aside (blocks per tick) from which a kick of the thrusters is one. */
+    public static final float TUMBLE = 10, TUMBLES = 0.4F;
+
+    /** Which way a kick of the thrusters that carries it {@code ahead} and {@code right} rolls it: 1 right, -1 left, 0 not at all. */
+    public static int tumbles(int core, float ahead, float right) {
+        return core == GRAVITY || Math.abs(right) < TUMBLES || Math.abs(right) < Math.abs(ahead) * 1.2F ? 0 : right > 0 ? 1 : -1;
+    }
+
+    /** Degrees it has rolled {@code since} ticks after such a kick: once round, fast at first; 0 before and after. */
+    public static float tumble(float since, int way) {
+        if (!(since > 0) || since >= TUMBLE) return 0;
+        float x = since / TUMBLE;
+        return way * 360 * (1 - (1 - x) * (1 - x) * (1 + x));
     }
 
     private static float[] ground(Sense s) {
@@ -253,11 +311,13 @@ public final class WingmanBearing {
             if (dt <= 0) return;
             float[] to = target(s);
             last = s.time;
+            // thrust snaps from one pose to the next, a fall flows
+            float haste = s.core == THRUST ? 1.18F : s.core == GRAVITY ? 0.72F : 1;
             // the feet carry it as far as it goes: a cycle is four times the reach of a leg (0.75 blocks)
             float cycles = s.pace >= 0.02F ? s.pace / (3 * Mth.sin(Math.max(20, pose[GAIT]) * Mth.DEG_TO_RAD)) : pose[GAIT] > 1 ? Math.abs(s.turn) / TURN_CYCLE : 0;
             if (dt < 10) stride = Float.isFinite(cycles) ? (stride + dt * Math.min(1.1F, Mth.TWO_PI * cycles)) % Mth.TWO_PI : 0;
             for (int i = 0; i < SIZE; i++) {
-                float w = STIFF[i], z = DAMP[i], off = pose[i] - to[i], v = speed[i];
+                float w = STIFF[i] * (i >= AIM && i < GROUND ? 1 : haste), z = DAMP[i], off = pose[i] - to[i], v = speed[i];
                 if (!(dt < 10) || !Float.isFinite(off + v)) { pose[i] = Float.isFinite(to[i]) ? to[i] : 0; speed[i] = 0; continue; }
                 float fall = (float) Math.exp(-z * w * dt);
                 if (z >= 1) {
@@ -294,12 +354,13 @@ public final class WingmanBearing {
         }
 
         /** The thrusters fire: the limbs stay behind. */
-        public void boost() {
-            push(TILT, 22);
-            push(RIGHT_ARM, 30, 0, 6);
-            push(LEFT_ARM, 30, 0, -6);
-            push(RIGHT_LEG, 20);
-            push(LEFT_LEG, 26);
+        public void boost(int core) {
+            float k = core == THRUST ? 1.25F : core == GRAVITY ? 0.35F : 1;
+            push(TILT, 22 * k);
+            push(RIGHT_ARM, 30 * k, 0, 6 * k);
+            push(LEFT_ARM, 30 * k, 0, -6 * k);
+            push(RIGHT_LEG, 20 * k);
+            push(LEFT_LEG, 26 * k);
         }
 
         /** It pushes off the floor, the thrusters help it or not. */

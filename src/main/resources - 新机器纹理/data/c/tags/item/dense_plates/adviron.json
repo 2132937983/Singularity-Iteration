@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:resource/item_adviron_denseplate",
+      "required": false
+    },
+    {
+      "id": "#c:dense_plates/steel",
+      "required": false
+    }
+  ]
+}

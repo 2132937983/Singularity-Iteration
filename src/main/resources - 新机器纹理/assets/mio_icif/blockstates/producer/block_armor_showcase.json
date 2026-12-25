@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,half=lower,powered=false": {
+      "model": "mio_icif:block/producer/block_armor_showcase"
+    },
+    "facing=north,half=upper,powered=false": {
+      "model": "mio_icif:block/producer/block_armor_showcase_upper"
+    },
+    "facing=north,half=lower,powered=true": {
+      "model": "mio_icif:block/producer/block_armor_showcase"
+    },
+    "facing=north,half=upper,powered=true": {
+      "model": "mio_icif:block/producer/block_armor_showcase_upper"
+    },
+    "facing=east,half=lower,powered=false": {
+      "model": "mio_icif:block/producer/block_armor_showcase",
+      "y": 90
+    },
+    "facing=east,half=upper,powered=false": {
+      "model": "mio_icif:block/producer/block_armor_showcase_upper",
+      "y": 90
+    },
+    "facing=east,half=lower,powered=true": {
+      "model": "mio_icif:block/producer/block_armor_showcase",
+      "y": 90
+    },
+    "facing=east,half=upper,powered=true": {
+      "model": "mio_icif:block/producer/block_armor_showcase_upper",
+      "y": 90
+    },
+    "facing=south,half=lower,powered=false": {
+      "model": "mio_icif:block/producer/block_armor_showcase",
+      "y": 180
+    },
+    "facing=south,half=upper,powered=false": {
+      "model": "mio_icif:block/producer/block_armor_showcase_upper",
+      "y": 180
+    },
+    "facing=south,half=lower,powered=true": {
+      "model": "mio_icif:block/producer/block_armor_showcase",
+      "y": 180
+    },
+    "facing=south,half=upper,powered=true": {
+      "model": "mio_icif:block/producer/block_armor_showcase_upper",
+      "y": 180
+    },
+    "facing=west,half=lower,powered=false": {
+      "model": "mio_icif:block/producer/block_armor_showcase",
+      "y": 270
+    },
+    "facing=west,half=upper,powered=false": {
+      "model": "mio_icif:block/producer/block_armor_showcase_upper",
+      "y": 270
+    },
+    "facing=west,half=lower,powered=true": {
+      "model": "mio_icif:block/producer/block_armor_showcase",
+      "y": 270
+    },
+    "facing=west,half=upper,powered=true": {
+      "model": "mio_icif:block/producer/block_armor_showcase_upper",
+      "y": 270
+    }
+  }
+}

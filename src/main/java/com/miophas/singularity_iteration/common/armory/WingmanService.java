@@ -296,7 +296,10 @@ public final class WingmanService {
         double straight = sameDimension ? player.position().distanceTo(station) : -1;
         boolean launch = sameDimension && straight >= 0 && straight < LAUNCH_RANGE;
         int deploySlot = of(player).size();
-        Vec3 at = launch ? station.add(0, 0.5, 0) : dropInPoint(player, deploySlot);
+        ArmoryHangarBlockEntity hall = launch ? armory.hallFor(set) : null;      // 0.1.11.445: from its bay in the full-size hall
+        HangarPassage.Exit way = hall == null ? null : hall.exit();
+        if (way == null) hall = null;      // walled in on every side: from the hatch of the pad, as before
+        Vec3 at = hall != null ? hall.standPoint(set) : launch ? station.add(0, 0.5, 0) : dropInPoint(player, deploySlot);
         if (at == null) return Component.translatable("message.mio_icif.wingman.no_room");   // 0.1.11.39 (G-4): before the payment
         long cost = mio_icif_armory.cost(pieces, straight, sameDimension);
         var payment = armory.reserveEnergy(cost);
@@ -338,7 +341,8 @@ public final class WingmanService {
         float dropHeight = launch ? 0F : (float) Math.max(0.0, at.y - player.getY());
         // 0.1.11.317 (T11): each launch sounds on its salvo delay, as the clients show it (a salvo rang as one chord)
         int soundDelay = WingmanDeployRules.staggerDelayTicks(salvoIdx);
-        if (launch) {
+        if (hall != null) w.passage.leave(hall, set, fights(player), way);
+        else if (launch) {
             double fanAngle = (salvoIdx - 1.5) * 0.45;
             w.setDeltaMovement(Math.sin(fanAngle) * 0.28, 1.30, Math.cos(fanAngle) * 0.28);
             Vec3 hatch = Vec3.atCenterOf(stationPos);
@@ -353,7 +357,7 @@ public final class WingmanService {
         WingmanDeployFxPacket fxPacket = new WingmanDeployFxPacket(
             w.getId(), at.x, at.y + 0.9, at.z, stationPos, launch, (byte) mode.ordinal(),
             livingLining, WingmanDeployRules.staggerDelayTicks(salvoIdx), dropHeight);
-        for (ServerPlayer viewer : player.serverLevel().players()) {
+        if (hall == null) for (ServerPlayer viewer : player.serverLevel().players()) {      // a hall shows it itself
             if (viewer.connection != null && viewer.connection.hasChannel(WingmanDeployFxPacket.TYPE)
                 && viewer.distanceToSqr(at) <= 96.0 * 96.0) {
                 PacketDistributor.sendToPlayer(viewer, fxPacket);
@@ -363,6 +367,12 @@ public final class WingmanService {
         MutableComponent msg = Component.translatable("message.mio_icif.wingman.deployed_reserve", armory.setName(set), Component.translatable(mode.key()), cost,
             reserve, upkeep <= 0 ? "-" : formatSeconds(reserve / upkeep));
         return wheelHint(player, msg);
+    }
+
+    /** 0.1.11.445: in a fight a few seconds ago, so its Wingmen are wanted now. */
+    private static boolean fights(ServerPlayer player) {
+        return player.tickCount - player.getLastHurtByMobTimestamp() < 160 && player.getLastHurtByMob() != null
+            || player.tickCount - player.getLastHurtMobTimestamp() < 160 && player.getLastHurtMob() != null;
     }
 
     /** 0.1.11.321: the first {@value #WHEEL_HINTS} deployments of a player add where the orders are. */
@@ -390,6 +400,7 @@ public final class WingmanService {
         mio_icif_armory armory = ArmoryRemoteService.armory(player, ArmoryRemoteService.target(player));
         if (armory == null) return Component.translatable("message.mio_icif.wingman.eject.no_armory");
         if (!armory.isOwner(player)) return Component.translatable("message.mio_icif.armory.not_owner");
+        if (armory.isBusy()) return Component.translatable("message.mio_icif.armory.busy");   // 0.1.11.445: as for a deployment
         if (!(armory.getLevel() instanceof ServerLevel home)) return Component.translatable("message.mio_icif.wingman.failed");
         int limit = WingmanConfig.maxPerPlayer();
         if (count(player) >= limit) return Component.translatable("message.mio_icif.wingman.limit", limit);
@@ -432,8 +443,11 @@ public final class WingmanService {
         player.inventoryMenu.broadcastChanges();
         w.swap.receiveSuit(player, items);
         armory.markDeployed(set, w.sortie());
+        // 0.1.11.445: it counts as a sortie of its position, and the reserve is the one this suit takes (as at a deployment)
+        armory.recordSortie(set);
+        w.setCareerKills(armory.career(set, WingmanRank.KILL));
         SiAdvancements.grant(player, "wingman", "summoned");   // 0.1.11.79
-        long reserve = armory.getEnergyStorage().useEnergy(WingmanConfig.reserveEu(), false);
+        long reserve = armory.getEnergyStorage().useEnergy(Math.round(WingmanConfig.reserveEu() * WingmanModules.of(suit).reserve()), false);
         w.upkeep.setReserve(reserve);
         armory.markStorageChanged();
         level.playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.ARMORY_UNLOCK.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -463,6 +477,23 @@ public final class WingmanService {
         if (list.isEmpty() && far == 0) return Component.translatable("message.mio_icif.wingman.none");
         for (WingmanEntity w : list) w.homeward.startReturn(null);
         return Component.translatable("message.mio_icif.wingman.recalled", list.size() + far);
+    }
+
+    /** 0.1.11.445: recalls the Wingman that flies suit {@code set} of {@code armory}, also from an unloaded chunk. */
+    static Component recallSuit(ServerPlayer player, mio_icif_armory armory, int set) {
+        UUID sortie = armory.sortieOf(set);
+        if (sortie == null) return Component.translatable("message.mio_icif.wingman.none");
+        for (WingmanEntity w : of(player)) {
+            if (!sortie.equals(w.sortie())) continue;
+            w.homeward.startReturn(null);
+            return Component.translatable("message.mio_icif.wingman.recalled", 1);
+        }
+        WingmanRoster roster = WingmanRoster.get(player.server);
+        WingmanSorties ledger = WingmanSorties.get(player.server);
+        UUID flier = ledger == null ? null : ledger.wingman(sortie);      // not by the number of the suit: a second Armory has the same numbers
+        int far = roster == null || flier == null || !QuantumConfig.unloadedRecall() ? 0 : WingmanCommands.recallUnloaded(player.server, player.getUUID(),
+            roster.of(player.getUUID()).stream().filter(e -> flier.equals(e.wingman())).toList());
+        return far == 0 ? Component.translatable("message.mio_icif.wingman.none") : Component.translatable("message.mio_icif.wingman.recalled", far);
     }
 
     private static long level0(ServerPlayer player) { return player.serverLevel().getGameTime(); }
@@ -497,6 +528,7 @@ public final class WingmanService {
             var moved = w.changeDimension(new DimensionTransition(
                 dest, at, Vec3.ZERO, player.getYRot(), 0F, DimensionTransition.DO_NOTHING));
             if (moved == null && !w.isRemoved()) track(w);
+            else if (moved instanceof WingmanEntity there && !there.isAddedToLevel()) there.homeward.secure();      // 0.1.11.445: that world refused it, and its suit was gone with it
         }
         if (stayed != null) player.sendSystemMessage(Component.translatable("message.mio_icif.wingman.stayed_behind", stayed));
         if (noRoom != null) player.sendSystemMessage(Component.translatable("message.mio_icif.wingman.stayed_no_room", noRoom));
@@ -510,6 +542,7 @@ public final class WingmanService {
     @SubscribeEvent
     static void onOwnerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 7) return;
+        ArmoryPieceEntity.fetchLeftBehind(player);
         List<WingmanEntity> squad = BY_OWNER.get(player.getUUID());
         if (squad == null || squad.isEmpty()) return;
         for (WingmanEntity w : List.copyOf(squad)) if (!w.isRemoved()) w.helm.pullUp(player);

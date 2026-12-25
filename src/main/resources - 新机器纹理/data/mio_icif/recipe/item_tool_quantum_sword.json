@@ -1,0 +1,24 @@
+{
+  "type": "mio_icif:charge_carrying",
+  "transfer_charge": true,
+  "pattern": [
+    "IRI",
+    "IRI",
+    "CPC"
+  ],
+  "key": {
+    "I": {"tag": "c:ingots/iridium"},
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "C": {"tag": "c:plates/niobium_titanium"},
+    "P": {
+      "type": "mio_icif:electric",
+      "item": "mio_icif:normal/item_lapotron_crystal_lev0"
+    }
+  },
+  "result": {
+    "id": "mio_icif:item_tool_quantum_sword",
+    "count": 1
+  }
+}

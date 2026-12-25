@@ -82,15 +82,15 @@ public final class Round11543GameTests {
         Entity w = Round1102GameTests.wingman(h, owner, new Vec3(1.5, 4, 1.5));
         Mob villager = mob(h, EntityType.VILLAGER, new Vec3(3.5, 2, 3.5));
         Mob zombie = mob(h, EntityType.ZOMBIE, new Vec3(3.5, 2, 1.5));
-        Class<?> tactics = Round33GameTests.common("armory.WingmanTactics");
+        Class<?> tactics = Round33GameTests.common("armory.WingmanSquad");   // 0.1.11.445
         owner.setLastHurtMob(villager);
-        double vScore = (Double) call(tactics, "threat", w, owner, villager, null);
+        double vScore = (Double) call(tactics, "worth", w, owner, villager);
         owner.setLastHurtMob(zombie);
-        double zScore = (Double) call(tactics, "threat", w, owner, zombie, null);
+        double zScore = (Double) call(tactics, "worth", w, owner, zombie);
         h.assertTrue(vScore == Double.NEGATIVE_INFINITY, "a villager the owner hit is a target: " + vScore);
         h.assertTrue(zScore > 100, "a zombie the owner hit is no call: " + zScore);
         owner.setLastHurtByMob(villager);   // it fights the owner: now it is a target
-        h.assertTrue((Double) call(tactics, "threat", w, owner, villager, null) > Double.NEGATIVE_INFINITY, "an attacking villager is ignored");
+        h.assertTrue((Double) call(tactics, "worth", w, owner, villager) > Double.NEGATIVE_INFINITY, "an attacking villager is ignored");
         villager.discard();
         zombie.discard();
         w.discard();
@@ -105,11 +105,17 @@ public final class Round11543GameTests {
         ServerPlayer other = Round33GameTests.survivalPlayer(h);
         Mob skeleton = mob(h, EntityType.SKELETON, new Vec3(3.5, 2, 3.5));
         Mob villager = mob(h, EntityType.VILLAGER, new Vec3(0.5, 2, 3.5));
+        boolean fights = owner.server.isPvpAllowed();
+        owner.server.setPvpAllowed(false);
+        boolean peace = incoming(h, owner, new Arrow(h.getLevel(), other, new ItemStack(Items.ARROW), null));
+        owner.server.setPvpAllowed(true);
         boolean skel = incoming(h, owner, new Arrow(h.getLevel(), skeleton, new ItemStack(Items.ARROW), null));
         boolean pvp = incoming(h, owner, new Arrow(h.getLevel(), other, new ItemStack(Items.ARROW), null));
         boolean neutral = incoming(h, owner, new Arrow(h.getLevel(), villager, new ItemStack(Items.ARROW), null));
         boolean pearl = incoming(h, owner, new ThrownEnderpearl(h.getLevel(), other));
         boolean potion = incoming(h, owner, new ThrownPotion(h.getLevel(), skeleton));
+        owner.server.setPvpAllowed(fights);
+        h.assertTrue(!peace, "a player's arrow is stopped although PvP is off");      // 0.1.11.445
         h.assertTrue(skel && pvp, "hostile not stopped: skeleton " + skel + ", player " + pvp);
         h.assertTrue(!neutral && !pearl && !potion, "stopped: neutral " + neutral + ", pearl " + pearl + ", potion " + potion);
         skeleton.discard();
@@ -119,12 +125,12 @@ public final class Round11543GameTests {
         h.succeed();
     }
 
-    /** {@code p} flying straight at the owner from 5 blocks away (not added to the level). */
+    /** {@code p}, flying straight at the owner from 5 blocks away (not added to the level), is one to stop. */
     private static boolean incoming(GameTestHelper h, ServerPlayer owner, Projectile p) {
         Vec3 c = owner.getBoundingBox().getCenter();
         p.setPos(c.x + 5, c.y, c.z);
         p.setDeltaMovement(-1, 0, 0);
-        return (Boolean) call(Round33GameTests.common("armory.WingmanEntity"), "incoming", p, owner);
+        return (Boolean) call(Round33GameTests.common("armory.WingmanTargeting"), "hostile", p, owner);
     }
 
     private static Mob mob(GameTestHelper h, EntityType<? extends Mob> type, Vec3 rel) {

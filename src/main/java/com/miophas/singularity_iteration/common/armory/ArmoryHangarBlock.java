@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
@@ -33,10 +34,12 @@ import org.jetbrains.annotations.Nullable;
 public class ArmoryHangarBlock extends BaseEntityBlock {
     public static final MapCodec<ArmoryHangarBlock> CODEC = simpleCodec(ArmoryHangarBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    /** 0.1.11.445: the linked Armory has energy: the lamps of the hangar burn. */
+    public static final BooleanProperty LIT = BooleanProperty.create("lit");
 
     public ArmoryHangarBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
@@ -44,7 +47,7 @@ public class ArmoryHangarBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, LIT);
     }
 
     @Override
@@ -90,7 +93,10 @@ public class ArmoryHangarBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof ArmoryHangarBlockEntity hangar) hangar.release();
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof ArmoryHangarBlockEntity hangar) {
+            hangar.release();
+            hangar.dismantle();
+        }
         super.onRemove(state, level, pos, newState, moving);
     }
 }

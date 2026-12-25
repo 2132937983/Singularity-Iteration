@@ -207,13 +207,13 @@ public final class WingmanFinisher {
     }
 
     /**
-     * The Wingmen that take part: active, with the owner, not piloted, not holding fire or falling back, on no order but hold,
+     * The Wingmen that take part: active, with the owner, not piloted, not holding fire, falling back or badly hurt, on no order but hold,
      * within {@link #REACH} of {@code target} (any distance when null), in squad order.
      */
     static List<WingmanEntity> squad(ServerPlayer owner, @Nullable LivingEntity target) {
         List<WingmanEntity> out = new ArrayList<>();
         for (WingmanEntity w : WingmanService.of(owner)) {
-            if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE || w.special.pilot() != null || w.duty.holdFire() || w.duty.retreating()) continue;
+            if (w.level() != owner.level() || w.state() != WingmanEntity.ACTIVE || w.special.pilot() != null || w.duty.holdFire() || w.duty.retreating() || w.duty.withdrawing()) continue;
             if (w.duty.order() != WingmanOrder.NONE && w.duty.order() != WingmanOrder.HOLD) continue;
             if (target != null && w.distanceToSqr(target) > REACH * REACH) continue;
             out.add(w);

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mio_icif:pahoehoelava",
+      "required": false
+    },
+    {
+      "id": "mio_icif:pahoehoelava_flowing",
+      "required": false
+    }
+  ]
+}

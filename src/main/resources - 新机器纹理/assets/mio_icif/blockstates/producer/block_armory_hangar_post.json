@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "top=false": {
+      "model": "mio_icif:block/producer/block_armory_hangar_post"
+    },
+    "top=true": {
+      "model": "mio_icif:block/producer/block_armory_hangar_post_top"
+    }
+  }
+}

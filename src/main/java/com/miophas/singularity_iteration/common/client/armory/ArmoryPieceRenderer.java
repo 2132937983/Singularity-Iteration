@@ -102,6 +102,12 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         super.render(entity, entityYaw, partialTick, pose, buffers, light);
     }
 
+    /** The way the suit in the bay looks, as a body yaw. */
+    private static float bayYaw(ArmoryFlight.Way way) {
+        Vec3 out = way.ahead();
+        return (float) Math.toDegrees(Math.atan2(-out.x, out.z));
+    }
+
     /** The piece itself at {@code partialTick} (afterimages draw it at earlier ticks); false when nothing is drawn. */
     private boolean renderPiece(ArmoryPieceEntity entity, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         ItemStack stack = entity.item();
@@ -122,16 +128,26 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         // Delivery: free while launching and cruising, swings square during the air brake.
         float k;
         float thrustPitch = 0, jitterAmp;
+        // 0.1.11.445: in a bay of the hall a piece is square to the suit that stands there: when it lets go, and when it comes to rest
+        ArmoryFlight.Way way = entity.way();
+        float square = bodyYaw, left = flight - age;
         if (ret) {
             k = 1 - Mth.clamp((age - ArmoryFlight.PURGE_TICKS) / 6.0F, 0, 1);
             jitterAmp = 2.5F * (1 - k);
+            if (way != null && left < 20 && k == 0) {
+                k = (float) ArmoryFlight.ease((20 - left) / 12);
+                jitterAmp = 2.5F * (1 - k);
+                square = bayYaw(way);
+            }
         } else if (age < 0) {
             k = 1;                                                               // in the hatch, facing out
-            jitterAmp = 1.5F;
+            jitterAmp = way == null ? 1.5F : 0F;
+            if (way != null) square = bayYaw(way);
         } else if (age < flight) {
             double t = age / flight;
             k = (float) ArmoryFlight.ease(Mth.clamp((t - ArmoryFlight.BRAKE_AT) / (1 - ArmoryFlight.BRAKE_AT), 0, 1));
             double accel = t < 0.12 ? 1 - t / 0.12 : 0;
+            if (way != null) accel *= Math.min(1, age / 5);                     // it leaves its bay without a jolt
             double brake = t >= ArmoryFlight.BRAKE_AT ? Math.pow(1 - (t - ArmoryFlight.BRAKE_AT) / (1 - ArmoryFlight.BRAKE_AT), 1.5) : 0;
             thrustPitch = (float) (-20 * accel + 30 * brake);                  // lean in on launch, flare on the brake
             jitterAmp = (float) (1.2 + 3.5 * accel + 4.0 * brake);
@@ -164,7 +180,7 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         float buffet = jitterAmp * (Mth.sin(age * 2.3F) + 0.5F * Mth.sin(age * 5.1F + 1.3F));
         float buffetYaw = jitterAmp * 0.6F * Mth.sin(age * 3.7F + 0.4F);
 
-        float yaw = Mth.rotLerp(k, 180.0F - travelYaw, 180.0F - bodyYaw) + buffetYaw;
+        float yaw = Mth.rotLerp(k, 180.0F - travelYaw, 180.0F - square) + buffetYaw;
         float scale = ret ? 1 + 0.08F * (float) Math.sin(Math.min(age, ArmoryFlight.PURGE_TICKS) / ArmoryFlight.PURGE_TICKS * Math.PI)
             : ArmoryFlight.latchScale(latch);
         if (ret && GateFx.gated(entity)) scale *= ArmoryFxRules.swallow(age, flight);       // 0.1.10.32 into the homecoming gate

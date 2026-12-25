@@ -9,9 +9,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 0.1.11.50 (escort and open Armory phase F1, decision three B): the escort flight law keeps a Wingman at its place behind
- * an owner sprinting, flying, gliding or in maneuver flight up to 4 blocks per tick (offline, with the server's uneven
- * owner positions too); its limits and the speed cost; the owner velocity measured from positions; the speed cost paid
+ * 0.1.11.50 (escort and open Armory phase F1, decision three B): the escort flight law of a Wingman: its limits
+ * and the speed cost; the owner velocity measured from positions; the speed cost paid
  * with the upkeep, and the Wingman slows to cruise (without flying home) when only the speed cannot be paid; the catch-up
  * jump keeps the owner's velocity. {@code WingmanFlight} is reached by reflection.
  */
@@ -26,58 +25,7 @@ public final class Round11550GameTests {
 
     private static double d(String name, Object... args) { return (Double) f(name, args); }
 
-    private interface Profile { double at(int tick); }
-
-    /**
-     * Flies the law offline: the owner moves at {@code speed(t)} along {@code heading(t)}; the server sees its moves as they
-     * are, or ({@code uneven}) with every third tick missing and the next one doubled. Returns {worst distance from the place
-     * after tick 30, top speed}.
-     */
-    private static double[] fly(Profile speed, Profile heading, boolean uneven) {
-        Vec3 owner = Vec3.ZERO, ownerVel = Vec3.ZERO, pending = Vec3.ZERO, pos = new Vec3(-1.6, 1.2, -1.8), vel = Vec3.ZERO;
-        double worst = 0, top = 0;
-        for (int t = 0; t < 400; t++) {
-            double s = speed.at(t), hd = heading.at(t);
-            Vec3 move = new Vec3(-Math.sin(hd) * s, 0, Math.cos(hd) * s);
-            if (uneven) {
-                pending = pending.add(move);
-                move = t % 3 == 1 ? Vec3.ZERO : pending;
-                if (t % 3 != 1) pending = Vec3.ZERO;
-            }
-            owner = owner.add(move);
-            ownerVel = (Vec3) f("ownerVelocity", ownerVel, move);
-            double fx = -Math.sin(hd), fz = Math.cos(hd), rx = -Math.cos(hd), rz = -Math.sin(hd);
-            Vec3 place = owner.add(rx * -1.6 + fx * -1.8, 1.2, rz * -1.6 + fz * -1.8);   // slot 0 of the formation
-            if (t > 30) worst = Math.max(worst, place.distanceTo(pos));
-            double os = ownerVel.length();
-            Vec3 want = (Vec3) f("want", place.subtract(pos), ownerVel, d("cap", os, 0.9));
-            vel = (Vec3) f("accelerate", vel, want, d("accel", os, 0.14));
-            pos = pos.add(vel);
-            top = Math.max(top, vel.length());
-        }
-        return new double[]{worst, top};
-    }
-
-    /** The Wingman stays at its place at every owner speed, through a turn and a stop; never faster than the escort limit. */
-    @GameTest(template = "empty", batch = "round11550_flight", timeoutTicks = 20)
-    public static void escortKeepsUpAtEverySpeed(GameTestHelper h) {
-        Profile straight = t -> 0;
-        Object[][] cases = {
-            {"sprint", (Profile) t -> 0.28, straight, 0.5, 1.0},
-            {"creative flight", (Profile) t -> 1.09, straight, 0.5, 2.5},
-            {"elytra", (Profile) t -> 1.7, straight, 0.5, 3.5},
-            {"to the shock barrier", (Profile) t -> Math.min(2.4, t * 4 / 59.0), straight, 1.0, 4.5},
-            {"full maneuver", (Profile) t -> Math.min(4.0, t * 4 / 59.0), straight, 1.0, 7.0},
-            {"turn at full speed", (Profile) t -> Math.min(4.0, t * 4 / 59.0), (Profile) t -> t < 100 ? 0 : Math.min(Math.PI, (t - 100) * 0.06), 2.0, 7.0},
-            {"stop from full speed", (Profile) t -> t < 150 ? 4.0 : Math.max(0, 4.0 - (t - 150) * 0.4), straight, 4.5, 9.0}};
-        for (Object[] c : cases) {
-            double[] even = fly((Profile) c[1], (Profile) c[2], false), uneven = fly((Profile) c[1], (Profile) c[2], true);
-            h.assertTrue(even[0] <= (Double) c[3], c[0] + ": " + even[0] + " blocks from the place");
-            h.assertTrue(uneven[0] <= (Double) c[4], c[0] + " (uneven positions): " + uneven[0] + " blocks from the place");
-            h.assertTrue(even[1] <= 6.0 + 1e-9 && uneven[1] <= 6.0 + 1e-9, c[0] + ": top speed " + Math.max(even[1], uneven[1]));
-        }
-        h.succeed();
-    }
+    // 0.1.11.445: that it keeps up at every speed is tested without a world (EscortTest, the same scenes and bounds)
 
     /** The limits grow with the owner's speed from the old values; the speed cost starts at cruise. */
     @GameTest(template = "empty", batch = "round11550_limits", timeoutTicks = 20)

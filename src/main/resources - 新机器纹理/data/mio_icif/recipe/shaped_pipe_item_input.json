@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CPC",
+    " C "
+  ],
+  "key": {
+    "C": {"tag": "c:casings/iron"},
+    "P": {
+      "tag": "c:ingots/iron"
+    }
+  },
+  "result": {
+    "id": "mio_icif:pipe/block_pipe_item_input",
+    "count": 1
+  }
+}

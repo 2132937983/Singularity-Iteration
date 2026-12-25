@@ -1,0 +1,41 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:purified_ores/copper",
+      "required": false
+    },
+    {
+      "id": "#c:purified_ores/gold",
+      "required": false
+    },
+    {
+      "id": "#c:purified_ores/iron",
+      "required": false
+    },
+    {
+      "id": "#c:purified_ores/lead",
+      "required": false
+    },
+    {
+      "id": "#c:purified_ores/niobium",
+      "required": false
+    },
+    {
+      "id": "#c:purified_ores/silver",
+      "required": false
+    },
+    {
+      "id": "#c:purified_ores/tin",
+      "required": false
+    },
+    {
+      "id": "#c:purified_ores/titanium",
+      "required": false
+    },
+    {
+      "id": "#c:purified_ores/uranium",
+      "required": false
+    }
+  ]
+}

@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -106,9 +105,12 @@ public final class ArmoryRemoteService {
         // ticks, so every click came inside the forced-load cooldown and found no Armory ("missing").
         // That broke every Armory in another dimension (a Galacticraft space station, for example) or in
         // an unloaded chunk. Each lookup renews the ticket; it expires REMOTE_TICKET_TICKS after the last.
+        // 0.1.11.445: one step more, so that the chunk ticks: an Armory pays for a call only while it does. Without that, every call
+        // from beyond the simulation distance ended with "not enough energy". The new ticket counts at once, not from the next tick.
         if (found != null) {
             var chunk = new ChunkPos(target.pos());
-            level.getChunkSource().addRegionTicket(REMOTE_TICKET, chunk, 0, chunk);
+            level.getChunkSource().addRegionTicket(REMOTE_TICKET, chunk, 1, chunk);
+            if (!level.shouldTickBlocksAt(chunk.toLong())) level.getChunkSource().pollTask();
         }
         return found;
     }
@@ -117,7 +119,7 @@ public final class ArmoryRemoteService {
     static final int LOAD_COOLDOWN = 20;
     /** 0.1.10.19: ticks a remote Armory's chunk stays loaded after the last console lookup (30 s). */
     static final int REMOTE_TICKET_TICKS = 600;
-    /** 0.1.10.19: the chunk ticket of a remote Armory (full chunk, not ticking; renewed by every lookup). */
+    /** 0.1.10.19: the chunk ticket of a remote Armory (0.1.11.445: its blocks tick; renewed by every lookup). */
     static final TicketType<ChunkPos> REMOTE_TICKET =
         TicketType.create("mio_icif_armory_remote",
             Comparator.comparingLong(ChunkPos::toLong), REMOTE_TICKET_TICKS);
@@ -229,56 +231,47 @@ public final class ArmoryRemoteService {
             flying.add(p);
         }
         if (flying.isEmpty()) return Component.translatable("message.mio_icif.showcase.empty");
+        if (armory.cancelled(player, player, -1, flying)) return Component.translatable("message.mio_icif.armory.cancelled");      // 0.1.11.445
         boolean sameDimension = player.level() == world;
         double straight = sameDimension ? player.position().distanceTo(showcase.launchTop()) : -1;
         long cost = mio_icif_armory.cost(flying.size(), straight, sameDimension);
         var payment = armory.reserveEnergy(cost);
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
-        payment.commit();
 
-        ServerLevel playerLevel = (ServerLevel) player.level();
         GlobalPos home = GlobalPos.of(world.dimension(), showcase.getBlockPos());
-        Vec3 feet = player.position();
-        int order = 0;
-        long latest = 0;
-        for (ArmoryPiece p : flying) {
-            ItemStack item = showcase.takePiece(p);
-            if (item.isEmpty()) continue;
-            Vec3 dock = ArmoryFlight.dockPoint(feet, player.getBbHeight(), player.yBodyRot, p);
-            Vec3 hold = ArmoryFlight.holdPoint(dock, player.yBodyRot);
-            Vec3 start = ArmoryFlight.launchPoint(dock, showcase.launchTop(), sameDimension, p);
-            int duration = ArmoryFlight.ticksFor(ArmoryFlight.approachLength(start, hold, ArmoryFlight.forward(player.yBodyRot), p));
-            int delay = ArmoryFlight.SEQUENCE_LEAD / 2 + order++ * ArmoryFlight.STAGGER;
-            playerLevel.addFreshEntity(ArmoryPieceEntity.deliver(playerLevel, player, item, p, start, home, 0, delay, duration));
-            latest = Math.max(latest, delay + ArmoryFlight.arrivalTicks(duration));
+        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, player, flying,
+            new ArmoryDispatch.Origin(showcase::takePiece, showcase::storePiece, home, 0, showcase.launchTop(), null), ArmoryFlight.SEQUENCE_LEAD / 2);
+        if (sent.pieces() == 0) {
+            payment.cancel();
+            return Component.translatable("message.mio_icif.armory.failed");
         }
+        if (sent.pieces() < flying.size()) cost = mio_icif_armory.cost(sent.pieces(), straight, sameDimension);
+        ArmoryDispatch.settle(payment, armory, cost);
         // the worn suit bursts off and takes the showcase's place
-        ArmoryPieceEntity.burstPurge(player, flying, home, showcase::storePiece);
+        ArmoryPieceEntity.burstPurge(player, sent.went(), home, -1, showcase::storePiece);
+        String label = showcase.label().isEmpty() ? showcase.getBlockPos().toShortString() : showcase.label();
+        armory.noteShowcase(player, label, cost, sameDimension ? straight : -1, sent);      // 0.1.11.445: it was in no log, and a second call could run into it
         // 0.1.8.0 auto return: the "return" action sends this suit back to this projector
         player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.of(home));
         world.playSound(null, showcase.getBlockPos(), mio_icif_sounds.ARMORY_ALARM.get(),
             SoundSource.BLOCKS, 0.8F, 1.15F);
-        String label = showcase.label().isEmpty() ? showcase.getBlockPos().toShortString() : showcase.label();
         return Component.translatable("message.mio_icif.showcase.summoned", label, cost);
     }
 
     /** Sends the worn suit home to the Armory (first empty suit), with the burst purge. */
-    public static Component returnSuit(ServerPlayer player, mio_icif_armory armory) {
+    public static Component returnSuit(ServerPlayer player, mio_icif_armory armory) { return returnSuit(player, armory, -1); }
+
+    /** 0.1.11.445: as {@link #returnSuit(ServerPlayer, mio_icif_armory)}, into suit {@code bay} when the player chose it at its bay (-1: any). */
+    static Component returnSuit(ServerPlayer player, mio_icif_armory armory, int bay) {
         if (!armory.isOwner(player)) return Component.translatable("message.mio_icif.armory.not_owner");
         if (!(armory.getLevel() instanceof ServerLevel world)) return Component.translatable("message.mio_icif.armory.failed");
-        List<ArmoryPiece> worn = new ArrayList<>();
-        for (ArmoryPiece p : ArmoryFlight.SEQUENCE) {
-            ItemStack stack = player.getItemBySlot(p.slot);
-            // hands too (0.1.7.35): weapons and tools of the suit go home with it; the remote itself stays
-            if (!stack.isEmpty() && !(stack.getItem() instanceof ArmoryRemoteItem)
-                    && ArmoryRules.isSummonable(stack) && ArmoryRules.fits(stack, p)) worn.add(p);
-        }
+        List<ArmoryPiece> worn = returnable(player);
         if (worn.isEmpty()) return Component.translatable("message.mio_icif.armory.nothing_worn");
         // 0.1.8.0 auto return: a suit summoned from a holo projector goes back to that projector;
         // when every Armory suit position is in use, an empty docked projector takes it.
-        ArmorShowcaseBlockEntity projector = originProjector(player);
-        int set = armory.firstFreeSet();   // 0.1.11.39 (G-1): never a suit that flies as a Wingman
-        if (projector == null && set < 0) projector = freeDockedProjector(armory);
+        ArmorShowcaseBlockEntity projector = bay >= 0 ? null : originProjector(player);
+        int set = bay >= 0 ? bay : armory.firstFreeSet();   // 0.1.11.39 (G-1): never a suit that flies as a Wingman
+        if (projector == null && set < 0) projector = freeDockedProjector(player, armory);
         if (projector != null) return returnToProjector(player, armory, projector, worn);
         if (set < 0) set = 0;
         boolean sameDimension = player.level() == world;
@@ -288,12 +281,25 @@ public final class ArmoryRemoteService {
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
         payment.commit();
         int target = set;
-        int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), armory.getBlockPos()),
+        int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), armory.getBlockPos()), target,
             (p, stack) -> armory.store(target, p, stack));
         return Component.translatable("message.mio_icif.armory.returned", n, armory.setName(set));
     }
 
-    /** The loaded projector of the player's origin attachment that can take a suit, else null (and the origin is cleared). */
+    /** The pieces on {@code player} that {@link #returnSuit} takes (both sides: the window says beforehand what it would cost). */
+    public static List<ArmoryPiece> returnable(Player player) {
+        List<ArmoryPiece> worn = new ArrayList<>();
+        for (ArmoryPiece p : ArmoryFlight.SEQUENCE) {
+            ItemStack stack = player.getItemBySlot(p.slot);
+            // hands too (0.1.7.35): weapons and tools of the suit go home with it; the remote itself stays
+            // 0.1.11.445: what is bound to the body stays there and is not paid for
+            if (!stack.isEmpty() && !(stack.getItem() instanceof ArmoryRemoteItem) && !ArmoryPieceEntity.bound(player, stack)
+                    && ArmoryRules.isSummonable(stack) && ArmoryRules.fits(stack, p)) worn.add(p);
+        }
+        return worn;
+    }
+
+    /** The loaded projector of the player's origin attachment that can take a suit, else null (and the origin is cleared). 0.1.11.445: the player's own only. */
     @Nullable
     static ArmorShowcaseBlockEntity originProjector(ServerPlayer player) {
         ArmoryOrigin origin = player.getData(ArmoryRegistry.ORIGIN);
@@ -301,14 +307,14 @@ public final class ArmoryRemoteService {
         GlobalPos at = origin.projector().get();
         ServerLevel level = player.server.getLevel(at.dimension());
         if (level != null && level.isLoaded(at.pos()) && level.getBlockEntity(at.pos()) instanceof ArmorShowcaseBlockEntity projector
-                && !projector.linked()) return projector;
+                && !projector.linked() && projector.remoteUsableBy(player)) return projector;
         player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
         return null;
     }
 
-    /** An empty projector docked to {@code armory}, else null. */
+    /** An empty projector of {@code player} docked to {@code armory}, else null (0.1.11.445: another player's one took the suit too). */
     @Nullable
-    static ArmorShowcaseBlockEntity freeDockedProjector(mio_icif_armory armory) {
+    static ArmorShowcaseBlockEntity freeDockedProjector(ServerPlayer player, mio_icif_armory armory) {
         if (!(armory.getLevel() instanceof ServerLevel level)) return null;
         BlockPos home = armory.getBlockPos();
         int r = ArmorShowcaseBlockEntity.MAX_CHAIN;
@@ -318,7 +324,7 @@ public final class ArmoryRemoteService {
                 if (!level.hasChunk(cx, cz)) continue;
                 for (var be : level.getChunk(cx, cz).getBlockEntities().values()) {
                     if (be instanceof ArmorShowcaseBlockEntity projector && home.equals(projector.dockedArmory())
-                            && !projector.linked() && !projector.hasOwnOutfit()
+                            && !projector.linked() && !projector.hasOwnOutfit() && projector.remoteUsableBy(player)
                             && (best == null || projector.dockIndex() < best.dockIndex())) best = projector;
                 }
             }
@@ -335,7 +341,7 @@ public final class ArmoryRemoteService {
         var payment = armory.reserveEnergy(cost);
         if (payment == null) return Component.translatable("message.mio_icif.armory.no_energy", cost, armory.getEnergyStorage().getAmount());
         payment.commit();
-        int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), projector.getBlockPos()), projector::storePiece);
+        int n = ArmoryPieceEntity.burstPurge(player, worn, GlobalPos.of(world.dimension(), projector.getBlockPos()), -1, projector::storePiece);
         player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
         String label = projector.label().isEmpty() ? projector.getBlockPos().toShortString() : projector.label();
         return Component.translatable("message.mio_icif.projector.returned", n, label);

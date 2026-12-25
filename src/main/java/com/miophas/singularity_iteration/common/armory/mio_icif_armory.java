@@ -46,8 +46,13 @@ import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.core.api.armory.ArmoryEvent;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.IntStream;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.Connection;
+import net.minecraft.world.level.ChunkPos;
+import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -197,7 +202,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public String setName(int set) { return setNames[Math.floorMod(set, SETS)]; }
 
     public void rename(Player player, int set, String name) {
-        if (!isOwner(player) || set < 0 || set >= SETS) return;
+        if (!isOwner(player) && !player.hasPermissions(2) || set < 0 || set >= SETS) return;      // 0.1.11.445: an operator can open the screen: the name went back without a word
         String clean = name == null ? "" : name.strip();
         if (clean.length() > NAME_LENGTH) clean = clean.substring(0, NAME_LENGTH);
         setNames[set] = clean.isEmpty() ? defaultName(set) : clean;
@@ -218,6 +223,24 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     public boolean isBusy() {
         return level != null && level.getGameTime() < busyUntil;
     }
+
+    /** 0.1.11.445: ticks until the suit under way is worn and the next one can be called. */
+    public int busyLeft() { return level == null ? 0 : (int) Math.max(0, Math.min(1200, busyUntil - level.getGameTime())); }
+
+    /** 0.1.11.445: the suit that is repaired and charged before the others, or -1. */
+    private int serviceFirst = -1;
+
+    public int serviceFirst() { return serviceFirst; }
+
+    /** The owner wants suit {@code set} ready first; the same suit again: the usual order. */
+    void toggleServiceFirst(Player player, int set) {
+        if (!isOwner(player) || set < 0 || set >= SETS) return;
+        serviceFirst = serviceFirst == set ? -1 : set;
+        setChanged();
+    }
+
+    /** The sortie suit {@code set} is out on, or null. */
+    @Nullable UUID sortieOf(int set) { return deployed(set) ? sorties[set] : null; }
 
     /** 0.1.11.39: true while suit {@code set} flies as a Wingman (an open sortie, see {@link #sorties}). */
     public boolean deployed(int set) {
@@ -242,6 +265,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (set < 0 || set >= SETS || token == null) return;
         sorties[set] = token;
         setChanged();
+        sync();      // 0.1.11.445: at once: the suit was still on its rack for up to a second while it flew
     }
 
     /** 0.1.11.39: the Wingman of sortie {@code token} is home (or its items went elsewhere): suit {@code set} is free again. */
@@ -249,6 +273,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (set < 0 || set >= SETS || token == null || !token.equals(sorties[set])) return;
         sorties[set] = null;
         setChanged();
+        sync();
     }
 
     /**
@@ -462,34 +487,18 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         long cost = cost(flying.size(), straight, sameDimension);
         var payment = reserveEnergy(cost);
         if (payment == null) return SummonResult.fail("message.mio_icif.armory.no_energy", cost, getEnergyStorage().getAmount());
-        payment.commit();
 
         ServerLevel playerLevel = (ServerLevel) player.level();
-        Vec3 feet = player.position();
-        Vec3 top = launchTopFor(set);
-        long latestArrival = 0;
-        double flight = 0;
-        int order = 0;
-        for (ArmoryPiece p : flying) {
-            int slot = slotOf(set, p);
-            ItemStack item = getItemHandler().extractItem(slot, 64, false);
-            if (item.isEmpty()) continue;
-            Vec3 dock = ArmoryFlight.dockPoint(feet, player.getBbHeight(), player.yBodyRot, p);
-            Vec3 hold = ArmoryFlight.holdPoint(dock, player.yBodyRot);
-            Vec3 start = ArmoryFlight.launchPoint(dock, top, sameDimension, p);
-            double length = ArmoryFlight.approachLength(start, hold, ArmoryFlight.forward(player.yBodyRot), p);
-            int duration = ArmoryFlight.ticksFor(length);
-            // warning + hatch first, then one piece every STAGGER ticks
-            int delay = ArmoryFlight.SEQUENCE_LEAD + order++ * ArmoryFlight.STAGGER;
-            flight = Math.max(flight, length);
-            ArmoryPieceEntity entity = ArmoryPieceEntity.deliver(playerLevel, player, item, p, start,
-                GlobalPos.of(world.dimension(), worldPosition), set, delay, duration);
-            playerLevel.addFreshEntity(entity);
-            latestArrival = Math.max(latestArrival, delay + ArmoryFlight.arrivalTicks(duration));
+        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, player, flying, origin(set), ArmoryFlight.SEQUENCE_LEAD);
+        if (sent.pieces() == 0) {      // 0.1.11.445: the world took none of them: they are back in their slots, nothing is paid and nothing leaves the body
+            payment.cancel();
+            return SummonResult.fail("message.mio_icif.armory.failed");
         }
+        if (sent.pieces() < flying.size()) cost = cost(sent.pieces(), straight, sameDimension);
+        ArmoryDispatch.settle(payment, this, cost);
         // every lock of the old suit releases at once: the pieces blow off and fly home to this Armory
-        ArmoryPieceEntity.burstPurge(player, flying, GlobalPos.of(world.dimension(), worldPosition), (p, stack) -> store(set, p, stack));
-        busyUntil = world.getGameTime() + latestArrival + 20;
+        ArmoryPieceEntity.burstPurge(player, sent.went(), GlobalPos.of(world.dimension(), worldPosition), set, (p, stack) -> store(set, p, stack));
+        busyUntil = world.getGameTime() + sent.latest() + 20;
         // Sequence start: warning buzzer and the launch hatch opening (each launch roars on its own).
         world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_ALARM.get(),
             SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -500,7 +509,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         // 0.1.8.0: this suit came from the Armory, so "return" sends it here (not to a projector)
         player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
         log.addFirst(new ArmoryLogEntry(System.currentTimeMillis(), world.getGameTime(), ownerOrName(player),
-            setName(set), cost, sameDimension ? straight : -1, flight, flying.size(),
+            setName(set), cost, sameDimension ? straight : -1, sent.flight(), sent.pieces(),
             player.level().dimension().location().toString()));
         while (log.size() > LOG_SIZE) log.removeLast();
         setChanged();
@@ -534,34 +543,21 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         long cost = cost(flying.size(), straight, sameDimension);
         var payment = reserveEnergy(cost);
         if (payment == null) return SummonResult.fail("message.mio_icif.armory.no_energy", cost, getEnergyStorage().getAmount());
-        payment.commit();
 
-        Vec3 feet = wearer.position();
-        Vec3 top = launchTopFor(set);
-        long latestArrival = 0;
-        double flight = 0;
-        int order = 0;
-        for (ArmoryPiece p : flying) {
-            ItemStack item = getItemHandler().extractItem(slotOf(set, p), 64, false);
-            if (item.isEmpty()) continue;
-            Vec3 dock = ArmoryFlight.dockPoint(feet, wearer.getBbHeight(), wearer.yBodyRot, p);
-            Vec3 hold = ArmoryFlight.holdPoint(dock, wearer.yBodyRot);
-            Vec3 start = ArmoryFlight.launchPoint(dock, top, sameDimension, p);
-            double length = ArmoryFlight.approachLength(start, hold, ArmoryFlight.forward(wearer.yBodyRot), p);
-            int duration = ArmoryFlight.ticksFor(length);
-            int delay = ArmoryFlight.SEQUENCE_LEAD + order++ * ArmoryFlight.STAGGER;
-            flight = Math.max(flight, length);
-            wearerLevel.addFreshEntity(ArmoryPieceEntity.deliverTo(wearerLevel, player, wearer, item, p, start,
-                GlobalPos.of(world.dimension(), worldPosition), set, delay, duration));
-            latestArrival = Math.max(latestArrival, delay + ArmoryFlight.arrivalTicks(duration));
+        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, wearer, flying, origin(set), ArmoryFlight.SEQUENCE_LEAD);
+        if (sent.pieces() == 0) {
+            payment.cancel();
+            return SummonResult.fail("message.mio_icif.armory.failed");
         }
-        busyUntil = world.getGameTime() + latestArrival + 20;
+        if (sent.pieces() < flying.size()) cost = cost(sent.pieces(), straight, sameDimension);
+        ArmoryDispatch.settle(payment, this, cost);
+        busyUntil = world.getGameTime() + sent.latest() + 20;
         world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_ALARM.get(),
             SoundSource.BLOCKS, 1.0F, 1.0F);
         world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_HATCH.get(),
             SoundSource.BLOCKS, 1.0F, 1.0F);
         log.addFirst(new ArmoryLogEntry(System.currentTimeMillis(), world.getGameTime(), ownerOrName(player),
-            setName(set), cost, sameDimension ? straight : -1, flight, flying.size(),
+            setName(set), cost, sameDimension ? straight : -1, sent.flight(), sent.pieces(),
             wearer.level().dimension().location().toString()));
         while (log.size() > LOG_SIZE) log.removeLast();
         setChanged();
@@ -570,8 +566,28 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             wearer.getDisplayName(), cost), cost);
     }
 
-    /** 0.1.8.0 public API: posts {@code ArmoryEvent.Summon}; true when an addon cancelled it. */
-    private boolean cancelled(Player player, LivingEntity wearer, int set, List<ArmoryPiece> pieces) {
+    private ArmoryDispatch.Origin origin(int set) {
+        return new ArmoryDispatch.Origin(p -> getItemHandler().extractItem(slotOf(set, p), 64, false), (p, stack) -> store(set, p, stack),
+            GlobalPos.of(level.dimension(), worldPosition), set, launchTopFor(set), hallFor(set));
+    }
+
+    /** 0.1.11.445: a suit from a display pod is on its way, paid by this Armory: until it is worn no other call runs into it, and the log has it. */
+    void noteShowcase(ServerPlayer player, String label, long cost, double distance, ArmoryDispatch.Sent sent) {
+        if (level == null) return;
+        busyUntil = level.getGameTime() + sent.latest() + 20;
+        note(new ArmoryLogEntry(System.currentTimeMillis(), level.getGameTime(), ownerOrName(player), label, cost, distance, sent.flight(), sent.pieces(),
+            player.level().dimension().location().toString()));
+        setChanged();
+        sync();
+    }
+
+    private void note(ArmoryLogEntry entry) {
+        log.addFirst(entry);
+        while (log.size() > LOG_SIZE) log.removeLast();
+    }
+
+    /** 0.1.8.0 public API: posts {@code ArmoryEvent.Summon}; true when an addon cancelled it. {@code set}: -1 for a display pod. */
+    boolean cancelled(Player player, LivingEntity wearer, int set, List<ArmoryPiece> pieces) {
         List<EquipmentSlot> slots = new ArrayList<>();
         for (ArmoryPiece p : pieces) slots.add(p.slot);
         return NeoForge.EVENT_BUS.post(new ArmoryEvent.Summon(
@@ -612,7 +628,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     }
 
     private void sync() {
-        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level == null || level.isClientSide) return;
+        iconSignature = signature();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        ArmoryHangarBlockEntity h = activeHangar();
+        if (h != null) h.soon();
     }
 
     // ------------------------------------------------------------------ 0.1.10.32 (A-1): what the gantry shows
@@ -666,7 +686,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         ArmorShowcaseBlockEntity pod = podFor(set);
         if (pod != null) return pod.launchTop();
         ArmoryHangarBlockEntity hangar = activeHangar();
-        if (hangar != null) return hangar.rackPoint(set);
+        if (hangar != null && hangar.holds(set)) return hangar.rackPoint(set);
         return launchTop();
     }
 
@@ -697,9 +717,17 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         return level.getBlockEntity(hangar) instanceof ArmoryHangarBlockEntity h && h.formed() && h.linkedTo(worldPosition) ? h : null;
     }
 
+    /** 0.1.11.445: the full-size hall in which suit {@code set} has its bay, or null (none, its bay is not built, or a pod has the suit). */
+    @Nullable
+    public ArmoryHangarBlockEntity hallFor(int set) {
+        ArmoryHangarBlockEntity h = set < 0 || set >= SETS ? null : activeHangar();
+        return h != null && h.hall() && h.holds(set) && podFor(set) == null ? h : null;
+    }
+
     /** True when suit {@code set} hangs on its rack in the hangar (no display pod has it). */
     public boolean onRack(int set) {
-        return activeHangar() != null && podFor(set) == null;
+        ArmoryHangarBlockEntity h = activeHangar();
+        return h != null && h.holds(set) && podFor(set) == null;
     }
 
     /** Repair and charge speed factor of suit {@code set}: {@link HangarRules#BOOST} on a rack, else 1. */
@@ -755,13 +783,72 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** Client side: the maintenance state ({@link ArmoryMaintenance#IDLE}, WORKING, NEED_POWER, NEED_MANA). */
     public int shownMaintenance() { return shownMaintenance; }
 
+    /** 0.1.11.445 (synced): the condition of every piece ({@link HangarMotion#condition}), suit by suit in the order of the columns. */
+    private byte[] condition = unknown();
+
+    /** Whole, and nothing to charge: what a client shows until it knows better. */
+    private static byte[] unknown() {
+        byte[] b = new byte[SETS * ArmoryPiece.COLUMNS.length];
+        Arrays.fill(b, (byte) 15);
+        return b;
+    }
+
+    /** Client: the condition of piece {@code column} of suit {@code set}. */
+    public byte shownCondition(int set, int column) { return condition[set * ArmoryPiece.COLUMNS.length + column]; }
+
+    private byte[] measure() {
+        byte[] now = new byte[condition.length];
+        int i = 0;
+        for (int set = 0; set < SETS; set++) for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
+            ItemStack s = piece(set, p);
+            now[i++] = s.isEmpty() ? 15 : HangarMotion.condition(s.isDamageableItem() ? (float) s.getDamageValue() / s.getMaxDamage() : 0F,
+                ArmoryItemEnergy.fraction(s), ArmoryItemEnergy.room(s) <= 0);
+        }
+        return now;
+    }
+
+    /** Server: tells the clients the condition alone: 36 bytes instead of 36 item stacks. */
+    private void sendCondition(ServerLevel server) {
+        var packet = ClientboundBlockEntityDataPacket.create(this, (be, registries) -> {
+            CompoundTag tag = new CompoundTag();
+            tag.putByteArray("ArmoryCondition", condition);
+            return tag;
+        });
+        for (ServerPlayer p : server.getChunkSource().chunkMap.getPlayers(new ChunkPos(worldPosition), false)) p.connection.send(packet);
+    }
+
+    @Override
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
+        CompoundTag tag = packet.getTag();
+        if (tag.size() == 1 && tag.contains("ArmoryCondition")) readCondition(tag);
+        else super.onDataPacket(net, packet, registries);
+    }
+
+    private void readCondition(CompoundTag tag) {
+        byte[] read = tag.getByteArray("ArmoryCondition");
+        condition = read.length == condition.length ? read : unknown();
+    }
+
+    /**
+     * What of a piece can be seen, without what its service changes all the time: every component of our own gear, the vanilla
+     * ones (trim, dye, enchantments) of any other, but neither damage nor charge.
+     */
+    private static int look(ItemStack s) {
+        if (s.isEmpty()) return 0;
+        boolean own = "mio_icif".equals(BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace());
+        int h = BuiltInRegistries.ITEM.getId(s.getItem()) + 1;
+        for (var e : s.getComponentsPatch().entrySet()) {
+            if (e.getKey() == DataComponents.DAMAGE || e.getKey() == mio_icif_data_components.BATTERY_ENERGY.get()) continue;
+            var key = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(e.getKey());
+            if (own || key != null && "minecraft".equals(key.getNamespace()) && e.getKey() != DataComponents.CUSTOM_DATA) h += e.getKey().hashCode() * 31 ^ e.getValue().hashCode();
+        }
+        return h;
+    }
+
     private long signature() {
         long h = ((maintenance.state() * 131L + deployedMask()) * 67L + repairMask()) * 71L + reinforceMask;   // 0.1.11.304: a repair ends: sync
         for (int set = 0; set < SETS; set++) {
-            for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
-                ItemStack s = piece(set, p);
-                h = h * 31 + (s.isEmpty() ? 0 : BuiltInRegistries.ITEM.getId(s.getItem()) + 1);
-            }
+            for (ArmoryPiece p : ArmoryPiece.COLUMNS) h = h * 31 + look(piece(set, p));
         }
         return h;
     }
@@ -788,10 +875,9 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         tag.put("ArmoryOutfit", outfit);
         tag.putInt("ArmoryOut", deployedMask());
         tag.putInt("ArmoryInstallSet", installSet);
-        long[] podTag = new long[SETS];
-        for (int i = 0; i < SETS; i++) podTag[i] = pods[i] == null ? Long.MAX_VALUE : pods[i].asLong();
-        tag.putLongArray("ArmoryPods", podTag);
-        if (hangar != null) tag.putLong("ArmoryHangar", hangar.asLong());
+        condition = measure();
+        tag.putByteArray("ArmoryCondition", condition);
+        writeLinks(tag);
         tag.putLong("ArmoryInstallTime", installTime);
         tag.putLongArray("ArmoryRepair", repairUntil.clone());   // 0.1.11.304 (C1)
         tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
@@ -816,12 +902,29 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             }
         }
         shownDeployed = tag.getInt("ArmoryOut");
+        readCondition(tag);
         installSet = tag.contains("ArmoryInstallSet") ? tag.getInt("ArmoryInstallSet") : -1;
-        long[] podTag = tag.getLongArray("ArmoryPods");
-        for (int i = 0; i < SETS; i++) pods[i] = i < podTag.length && podTag[i] != Long.MAX_VALUE ? BlockPos.of(podTag[i]) : null;
-        hangar = tag.contains("ArmoryHangar") ? BlockPos.of(tag.getLong("ArmoryHangar")) : null;
+        readLinks(tag);
         installTime = tag.contains("ArmoryInstallTime") ? tag.getLong("ArmoryInstallTime") : Long.MIN_VALUE;
         readRepair(tag);
+    }
+
+    /**
+     * The launch pods and the hangar. 0.1.11.445: saved too. They were sent to the clients only, so after every restart the Armory
+     * knew neither, and each pod and each hangar took that for "linked to another one" and gave up its link.
+     */
+    private void writeLinks(CompoundTag tag) {
+        if (hangar != null) tag.putLong("ArmoryHangar", hangar.asLong());
+        if (Arrays.stream(pods).allMatch(Objects::isNull)) return;
+        long[] at = new long[SETS];
+        for (int i = 0; i < SETS; i++) at[i] = pods[i] == null ? Long.MAX_VALUE : pods[i].asLong();
+        tag.putLongArray("ArmoryPods", at);
+    }
+
+    private void readLinks(CompoundTag tag) {
+        long[] at = tag.getLongArray("ArmoryPods");
+        for (int i = 0; i < SETS; i++) pods[i] = i < at.length && at[i] != Long.MAX_VALUE ? BlockPos.of(at[i]) : null;
+        hangar = tag.contains("ArmoryHangar") ? BlockPos.of(tag.getLong("ArmoryHangar")) : null;
     }
 
     private void readRepair(CompoundTag tag) {
@@ -900,21 +1003,41 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         return result;
     }
 
+    /**
+     * 0.1.11.445: why {@code mod} cannot go into {@code suit} with {@code energy} EU in the Armory, or null: it can. Both sides ask this:
+     * the window before the player presses, the server before it does it.
+     */
+    @Nullable
+    public static Component modRefusal(ItemStack suit, ItemStack mod, long energy) {
+        String key = null;
+        if (suit.isEmpty() || !SuitModules.isSuitPiece(suit)) key = "not_a_suit_piece";
+        else if (mod.isEmpty() || !isModItem(mod)) key = "idle";
+        else if (energy < MOD_INSTALL_EU) key = "no_power";
+        else if (QuantumModStationBlockEntity.isCore(mod)) {
+            var check = FrameCores.check(suit, ((FrameCoreItem) mod.getItem()).core());
+            if (check == FrameCores.Check.SWAP) key = mod.getCount() > 1 ? "upgrade_one_at_a_time" : null;
+            else if (check != FrameCores.Check.OK) key = check.name().toLowerCase(Locale.ROOT);
+        } else if (QuantumModStationBlockEntity.isDensifier(mod)) key = !SuitModules.isNanoPiece(suit) ? "wrong_class" : SuitModules.canDensify(suit) ? null : "lattice_max";
+        else if (QuantumModStationBlockEntity.isBayExpander(mod)) key = !SuitModules.isQuantumPiece(suit) ? "wrong_class" : SuitModules.canExpand(suit) ? null : "bay_max";
+        else if (QuantumModStationBlockEntity.isLivingLining(mod)) key = !SuitModules.isQuantumPiece(suit) ? "wrong_class" : SuitModules.canInstallLivingLining(suit) ? null : "lining_max";
+        else {
+            var unit = UnitRef.ofItem(mod);
+            int tier = SuitModuleItem.tierOf(mod);
+            var check = SuitModules.check(suit, unit, tier);
+            if (check != SuitModules.InstallCheck.OK) key = check.name().toLowerCase(Locale.ROOT);
+            else if (mod.getCount() > 1 && SuitModules.isUpgrade(suit, unit, tier)) key = "upgrade_one_at_a_time";
+        }
+        return key == null ? null : Component.translatable("gui.mio_icif.station.status." + key);
+    }
+
     private Component installModInner(Player player, int suitSlot) {
         if (!mayAccess(player)) return Component.translatable("message.mio_icif.armory.not_owner");
         if (suitSlot < FIRST_SUIT_SLOT || suitSlot >= SUIT_SLOT_END) return Component.translatable("gui.mio_icif.armory.mod.select_piece");
         var handler = (IItemHandlerModifiable) getItemHandler();
         ItemStack suit = handler.getStackInSlot(suitSlot).copy();
         ItemStack mod = handler.getStackInSlot(MOD_SLOT).copy();
-        if (suit.isEmpty() || !SuitModules.isSuitPiece(suit)) {
-            return Component.translatable("gui.mio_icif.station.status.not_a_suit_piece");
-        }
-        if (mod.isEmpty() || !isModItem(mod)) {
-            return Component.translatable("gui.mio_icif.station.status.idle");
-        }
-        if (storedEnergy() < MOD_INSTALL_EU) {
-            return Component.translatable("gui.mio_icif.station.status.no_power");
-        }
+        Component refusal = modRefusal(suit, mod, storedEnergy());
+        if (refusal != null) return refusal;
 
         // 1. Frame Core
         if (QuantumModStationBlockEntity.isCore(mod)) {
@@ -1061,8 +1184,8 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             ItemStack merged = inMod.copy();
             merged.grow(out.getCount());
             handler.setStackInSlot(MOD_SLOT, merged);
-        } else if (!player.getInventory().add(out)) {
-            player.drop(out, false);
+        } else {
+            ArmoryDispatch.hand(out, player, player);
         }
     }
 
@@ -1116,9 +1239,13 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             if (server.getGameTime() % 20 == (worldPosition.asLong() & 15)) {
                 if (refreshRepairs(server.getGameTime())) setChanged();   // 0.1.11.307 (audit S5)
                 long sig = signature();
-                if (sig != iconSignature) {
-                    iconSignature = sig;
-                    sync();
+                if (sig != iconSignature) sync();
+                else {
+                    byte[] now = measure();
+                    if (!Arrays.equals(now, condition)) {
+                        condition = now;
+                        sendCondition(server);
+                    }
                 }
             }
         }
@@ -1173,16 +1300,18 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     @Override
     protected void state(StateIO s) {
         super.state(s);
-        s.off(StateIO.PLACE, "ArmoryBusyUntil");
+        s.off(StateIO.PLACE, "ArmoryBusyUntil", "ArmoryPods", "ArmoryHangar");
         CompoundTag tag = s.tag();
         if (s.saving()) {
             writeShared(tag);
+            writeLinks(tag);
             ListTag entries = new ListTag();
             for (ArmoryLogEntry e : log) entries.add(e.save());
             tag.put("ArmoryLog", entries);
             tag.putLong("ArmoryBusyUntil", busyUntil);
             tag.putString("ArmoryAutomation", automation.name());
             tag.putInt("ArmoryMana", mana);
+            if (serviceFirst >= 0) tag.putInt("ArmoryFirst", serviceFirst);
             ListTag out = new ListTag();   // 0.1.11.39
             for (int set = 0; set < SETS; set++) {
                 if (sorties[set] == null) continue;
@@ -1209,10 +1338,12 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
                 automation = Automation.LOCKED;
             }
             mana = Math.max(0, Math.min(MANA_CAPACITY, tag.getInt("ArmoryMana")));
+            serviceFirst = tag.contains("ArmoryFirst") ? Math.floorMod(tag.getInt("ArmoryFirst"), SETS) : -1;
             Arrays.fill(sorties, null);   // 0.1.11.39 (absent in older saves: no suit out)
             for (Tag raw : tag.getList("ArmorySorties", Tag.TAG_COMPOUND)) {
                 if (raw instanceof CompoundTag t && t.hasUUID("Sortie") && t.getInt("Set") >= 0 && t.getInt("Set") < SETS) sorties[t.getInt("Set")] = t.getUUID("Sortie");
             }
+            readLinks(tag);
             if (tag.contains("ArmoryIcons")) readIcons(tag, s.registries());
             readRepair(tag);
         }

@@ -11,7 +11,7 @@ import com.miophas.singularity_iteration.common.suit.ManeuverMode;
 public final class WingmanFormation {
     private final WingmanEntity self;
 
-    WingmanFormation(WingmanEntity self) { this.self = self; }
+    WingmanFormation(WingmanEntity self) { this.self = seat = self; }
 
     int ownerStill, ownerWalking;
     @Nullable private Vec3 ownerLast;
@@ -95,6 +95,22 @@ public final class WingmanFormation {
     float formationYaw = Float.NaN;
     private int formationYawAt = -1;
     private float brakeScatter;
+    /** 0.1.11.445: how far the wedge has closed up into the lee behind the owner's breach (0 to 1), and how fast it does and opens again. */
+    private float lee;
+    private static final float LEE_CLOSES = 0.05F, LEE_OPENS = 0.12F;
+
+    /** 0.1.11.445: whose place it takes now (its own, or one that is nearer: {@link WingmanSquad}); in a narrow passage the place on the owner's way instead. */
+    WingmanEntity seat;
+    @Nullable Vec3 column;
+
+    /** The place of {@code slot} under the open sky, as this Wingman reckons the formation. */
+    Vec3 open(ServerPlayer player, int slot) {
+        double k = player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1.0;
+        boolean specialAir = ownerAirborne && !self.ground() && ManeuverMode.isArmed(player);
+        float yaw = Float.isNaN(formationYaw) ? player.getYRot() : formationYaw;
+        Vec3 at = Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ()), v = self.upkeep.speedStarved ? Vec3.ZERO : ownerVelocity;
+        return specialAir ? WingmanFlight.place3D(player.position(), yaw, v, ManeuverMode.bankRollOf(player), slot, k, brakeScatter, lee) : WingmanFlight.place(at, yaw, v, slot, k);
+    }
 
     /**
      * Escort place of this Wingman: behind and to the side of the owner, at shoulder height; 0.1.11.51 (F2): with speed it
@@ -102,8 +118,6 @@ public final class WingmanFormation {
      * it tilts in 3D pitch &amp; bank roll and scatters onto combat flanking arcs on Palm Air-Brake ({@link WingmanFlight#place3D}).
      */
     Vec3 place(ServerPlayer player) {
-        // 0.1.8.4: tighter guard when the owner is below 40 % health
-        double k = player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1.0;
         boolean fresh = formationYawAt != self.tickCount;
         boolean specialAir = ownerAirborne && !self.ground() && ManeuverMode.isArmed(player);
         if (fresh) {   // 0.1.11.319 (R3)
@@ -122,12 +136,12 @@ public final class WingmanFormation {
             float wantScatter = specialAir && ManeuverMode.airBraking(player) ? 1.0F : 0.0F;
             brakeScatter += (wantScatter - brakeScatter) * (wantScatter > brakeScatter ? 0.35F : 0.12F);
             if (brakeScatter < 0.005F) brakeScatter = 0F;
+            boolean line = specialAir && wantScatter == 0 && ManeuverMode.inPhaseWake(player);
+            lee = Mth.clamp(lee + (line ? LEE_CLOSES : -LEE_OPENS), 0, 1);
         }
         Vec3 at = Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ());
-        Vec3 post = specialAir
-            ? WingmanFlight.place3D(player.position(), formationYaw, self.upkeep.speedStarved ? Vec3.ZERO : ownerVelocity,
-                ManeuverMode.bankRollOf(player), self.slot, k, brakeScatter)
-            : WingmanFlight.place(at, formationYaw, self.upkeep.speedStarved ? Vec3.ZERO : ownerVelocity, self.slot, k);
+        if (column != null && !ownerAirborne) return column.add(0, 0.1, 0);
+        Vec3 post = open(player, seat.slot);   // 0.1.8.4: tighter when the owner is below 40 % health
         // Low-ceiling / doorway crouch: if the shoulder-height post hits a roof, drop to the owner's level. 0.1.11.322 (S11): the
         // change waits a few ticks and eases over half a second (the squad bobbed under every tree and door frame)
         Vec3 low = new Vec3(post.x, at.y + 0.25, post.z);

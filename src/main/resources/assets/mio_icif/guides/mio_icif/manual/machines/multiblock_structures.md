@@ -104,6 +104,16 @@ Page: [Steam Tunnel](generator_block_steam_tunnel.md)
 
 ## Armory Hangar
 
+Full size, 9 x 6 blocks and 6 high:
+
+<GameScene zoom="2.5" interactive={true}>
+  <SiStructure id="mio_icif:armory_hangar_hall" />
+</GameScene>
+
+<SiStructureInfo id="mio_icif:armory_hangar_hall" />
+
+Small, 3 x 3 x 3 blocks, made of the same blocks:
+
 <GameScene zoom="4" interactive={true}>
   <SiStructure id="mio_icif:armory_hangar" />
 </GameScene>

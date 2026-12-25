@@ -59,6 +59,7 @@ import com.miophas.singularity_iteration.common.command.GridCommand;
 import com.miophas.singularity_iteration.common.command.MarketAuditCommand;
 import com.miophas.singularity_iteration.common.command.MarketToolsCommand;
 import com.miophas.singularity_iteration.common.command.PerfCommand;
+import com.miophas.singularity_iteration.common.command.WingmanCommand;
 import com.miophas.singularity_iteration.common.command.ReactorAuditCommand;
 import com.miophas.singularity_iteration.common.command.ScannerPriceCommand;
 import com.miophas.singularity_iteration.common.command.ToggleCommand;
@@ -385,6 +386,7 @@ public class Singularity_Iteration {
         BondsCommand.register(event.getDispatcher());   // 0.1.10.43
         BountyCommand.register(event.getDispatcher());   // 0.1.10.26
         ScannerPriceCommand.register(event.getDispatcher());   // 0.1.10.36
+        WingmanCommand.register(event.getDispatcher());   // 0.1.11.445
     }
 
     private void onBlockEntityTypeAddBlocks(BlockEntityTypeAddBlocksEvent event) {

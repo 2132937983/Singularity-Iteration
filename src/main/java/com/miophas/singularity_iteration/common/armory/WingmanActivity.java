@@ -22,6 +22,10 @@ import org.jetbrains.annotations.Nullable;
 public enum WingmanActivity {
     /** Shot down: it falls and is secured ({@link WingmanHomeward#tickDowned}); chosen before everything else of the tick. */
     DOWNED,
+    /** 0.1.11.445: between its bay in the full-size hall and the sky ({@link WingmanPassage}), whatever else there is to do. */
+    PASSAGE {
+        @Override boolean run(WingmanEntity w, Tick t) { return w.passage.tick(t.world, t.player); }
+    },
     /** On the way home to the Armory. */
     HOMEWARD {
         @Override boolean run(WingmanEntity w, Tick t) {
@@ -120,7 +124,7 @@ public enum WingmanActivity {
         @Override void reach(WingmanEntity w, Tick t) {
             if (w.distanceToSqr(t.player) > WingmanHelm.CATCH_UP * WingmanHelm.CATCH_UP) w.helm.catchUp(t.player);
         }
-        @Override boolean run(WingmanEntity w, Tick t) { return w.targeting.tickAssist(t.player); }
+        @Override boolean run(WingmanEntity w, Tick t) { return w.targeting.tickAssist(t.world, t.player); }
     },
     /** Judges for itself: protects its owner, else fights the threats round it, else follows. */
     AUTO {
@@ -173,7 +177,7 @@ public enum WingmanActivity {
             since = w.tickCount;
         }
 
-        /** Asks the activities from {@link #HOMEWARD} on, in order; the first that takes the tick is noted and returned. */
+        /** Asks the activities from {@link #PASSAGE} on, in order; the first that takes the tick is noted and returned. */
         WingmanActivity choose(WingmanEntity w, Tick t) {
             WingmanActivity taken = NONE;
             for (WingmanActivity a : VALUES) {

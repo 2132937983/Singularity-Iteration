@@ -1,0 +1,199 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_solar_generator_ctm"
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_solar_generator_ctm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_solar_generator_ctm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mio_icif:block/generator/block_solar_generator_ctm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_north",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_east",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_south",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_west",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_north",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_east",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_south",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_west",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_north",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_east",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_south",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_west",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_north",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_east",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_south",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mio_icif:block/ctm/solar_generator/panel_west",
+        "y": 270
+      }
+    }
+  ]
+}

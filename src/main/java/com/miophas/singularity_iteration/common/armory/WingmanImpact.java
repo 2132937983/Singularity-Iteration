@@ -288,6 +288,7 @@ public final class WingmanImpact {
         }
         WingmanEntity w = wingmanOf(event.getSource().getEntity());
         Entity direct = event.getSource().getDirectEntity();
+        if (w != null) w.work.did(victim, event.getNewDamage());   // 0.1.11.445: what works on it, the squad remembers
         if (w == null || !shot(w, event.getSource())) return;
         if (SHOT_WEAR.take(w, w.level().getGameTime()) && WingmanStance.wear(w, victim, WingmanStance.SHOT)) WingmanRelay.rush(w, victim);
         // 0.1.11.308 (audit C19): one spark and tone per Wingman per SHOT_GAP ticks (many-part hits, damage over time, a blast)

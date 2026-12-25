@@ -1,0 +1,38 @@
+{
+  "parent": "mio_icif:any_cable",
+  "display": {
+    "icon": {
+      "id": "mio_icif:wiring/cable/block_tin_cable_1"
+    },
+    "title": {
+      "translate": "advancements.mio_icif.industrial_prologue.title"
+    },
+    "description": {
+      "translate": "advancements.mio_icif.industrial_prologue.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "insulated_cable": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mio_icif:wiring/cable/block_tin_cable_1",
+              "mio_icif:wiring/cable/block_cable",
+              "mio_icif:wiring/cable/block_gold_cable_1",
+              "mio_icif:wiring/cable/block_gold_cable_2",
+              "mio_icif:wiring/cable/block_iron_cable_1",
+              "mio_icif:wiring/cable/block_iron_cable_2",
+              "mio_icif:wiring/cable/block_iron_cable_3"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

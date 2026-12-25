@@ -1,11 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Approach;
+import com.miophas.singularity_iteration.common.armory.mind.Contact;
+import com.miophas.singularity_iteration.common.armory.mind.Deconflict;
+import com.miophas.singularity_iteration.common.armory.mind.Firing;
+import com.miophas.singularity_iteration.common.armory.mind.Escort;
+import com.miophas.singularity_iteration.common.armory.mind.FlightLaw;
+import com.miophas.singularity_iteration.common.armory.mind.Flier;
+import com.miophas.singularity_iteration.common.armory.mind.Kit;
+import com.miophas.singularity_iteration.common.armory.mind.Trait;
+import com.miophas.singularity_iteration.common.armory.mind.V3;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.suit.ManeuverMode;
@@ -16,12 +29,17 @@ import net.minecraft.world.phys.HitResult;
 public final class WingmanHelm {
     private final WingmanEntity self;
 
+    /** 0.1.11.445: the blocks as its body meets them, and the flight through them ({@link Flier}). */
+    final WingmanGround land;
+    final Flier flier = new Flier(WingmanSquad.BUDGET);
+
     WingmanHelm(WingmanEntity self) {
         this.self = self;
+        land = new WingmanGround(self);
         strafeSign = (self.getId() & 1) == 0 ? 1 : -1;
     }
 
-    static final double CRUISE = 0.9, COMBAT = 1.15, ACCEL = 0.14;
+    static final double CRUISE = Escort.CRUISE, COMBAT = 1.15;
     /**
      * Distance to the owner beyond which the Wingman jumps to its place (0.1.11.50, decision four A: 96, was 64; at high
      * speed it flies the owner's velocity and stays close, the jump is the last resort, and it lands with that velocity).
@@ -35,29 +53,117 @@ public final class WingmanHelm {
     int boostCooldown;
     private static final int BOOST_COOLDOWN = 26;
 
-    /**
-     * 0.1.11.221 (G1): the velocity after a tick into a wall or a ceiling. Before, any wall hit added 0.3 upwards, and nothing
-     * stopped the climb at the ceiling, so in a cave the Wingman pressed against the roof. Now it climbs a wall only when that
-     * helps: under the open sky with room above, or under a ceiling where a ledge of at most 1.1 blocks can be stepped onto.
-     * The upward speed never takes the head into the ceiling.
-     */
-    private Vec3 wallAndCeiling(Vec3 v) {
-        if (self.horizontalCollision) {
+    // ---- the flight itself (0.1.11.445)
+
+    /** What the body can do when it is to fly at {@code speed}: in a fight what its suit gives ({@link WingmanKit}), else that speed. */
+    private FlightLaw.Limits limits(double speed) {
+        Kit k = self.work.kit();
+        boolean fight = speed >= COMBAT && self.target != null && !self.upkeep.speedStarved;
+        return new FlightLaw.Limits(fight ? speed / COMBAT * k.top() : speed, k.thrust(), k.brake(), k.side());
+    }
+
+    private List<WingmanEntity> near = List.of();
+    private int nearAt = -10;
+
+    /** Who flies or walks here: every Wingman gives way by half, the players do not have to. */
+    private List<Deconflict.Other> others() {
+        if (self.tickCount - nearAt >= 2 || self.tickCount < nearAt) {
+            nearAt = self.tickCount;
+            near = self.level().getEntitiesOfClass(WingmanEntity.class, self.getBoundingBox().inflate(8), w -> w != self);
+        }
+        List<Deconflict.Other> out = new ArrayList<>(near.size() + 1);
+        for (WingmanEntity w : near) if (!w.isRemoved()) out.add(new Deconflict.Other(WingmanGround.v3(w.position()), WingmanGround.v3(w.getDeltaMovement()), Flier.RADIUS, 0.5));
+        if (!self.swap.running() && !self.special.rescuing()) for (Player p : self.level().players()) {
+            if (p.isSpectator() || p.distanceToSqr(self) > 8 * 8) continue;
+            out.add(new Deconflict.Other(WingmanGround.v3(p.position()), p.getUUID().equals(self.owner()) ? WingmanGround.v3(self.formation.ownerVelocity) : WingmanSquad.moves(p), Flier.OWNER_RADIUS, 1));
+        }
+        return out;
+    }
+
+    /** Flies {@code v} in this tick. {@code paid}: the speed up to which the upkeep pays for it. */
+    private void fly(V3 v, double paid, @Nullable ServerPlayer player) {
+        Vec3 d = WingmanGround.vec(v);
+        // no way on and a wall in front: up along it, where there is room (0.1.11.221, G1)
+        if (flier.avoid.blocked() && self.horizontalCollision) {
             WingmanSpace.Room here = WingmanSpace.of(self);
-            boolean climb;
-            if (!here.kind().confined()) climb = here.headroom() > 1.0;
-            else {
-                Vec3 flat = new Vec3(v.x, 0, v.z);
-                climb = flat.lengthSqr() > 1.0E-4 && self.level().noCollision(self, self.getBoundingBox().move(0, 1.1, 0))
+            Vec3 flat = new Vec3(d.x, 0, d.z);
+            boolean climb = !here.kind().confined() ? here.headroom() > 1.0
+                : flat.lengthSqr() > 1.0E-4 && self.level().noCollision(self, self.getBoundingBox().move(0, 1.1, 0))
                     && self.level().noCollision(self, self.getBoundingBox().move(flat.normalize().scale(0.6)).move(0, 1.1, 0));
-            }
-            if (climb) { v = v.add(0, 0.3, 0); WingmanNavDebug.record(self, WingmanNavDebug.Probe.WALL_CLIMB); }
+            if (climb) { d = d.add(0, 0.3, 0); WingmanNavDebug.record(self, WingmanNavDebug.Probe.WALL_CLIMB); }
+        } else WingmanNavDebug.record(self, flier.avoid.blocked() ? WingmanNavDebug.Probe.BLOCKED
+            : flier.avoid.rounding(self.level().getGameTime()) ? WingmanNavDebug.Probe.SLIDE : WingmanNavDebug.Probe.CLEAR);
+        if (d.y > 0) {
+            double limit = WingmanSpace.upLimit(WingmanSpace.headroom(self.level(), self));   // never into the ceiling
+            if (d.y > limit) d = new Vec3(d.x, limit, d.z);
         }
-        if (v.y > 0) {
-            double limit = WingmanSpace.upLimit(WingmanSpace.headroom(self.level(), self));
-            if (v.y > limit) v = new Vec3(v.x, limit, v.z);
+        self.setDeltaMovement(d);
+        double speed = d.length();
+        if (paid > 0 && speed > paid && WingmanConfig.upkeepEuPerSecond() > 0) self.upkeep.speedDue += WingmanFlight.speedCost(speed, paid) * WingmanConfig.speedCostFactor();
+        self.gaze.faceFlight(d, lead, player);
+    }
+
+    /** The velocity it steers for in this tick, before what is in the way (0.1.11.445): where its head looks ({@link WingmanGaze#faceFlight}). */
+    private Vec3 lead = Vec3.ZERO;
+
+    private V3 feet() { return WingmanGround.v3(self.position()); }
+    private V3 vel() { return WingmanGround.v3(self.getDeltaMovement()); }
+
+    /** At full speed through {@code at}, without a stop there. */
+    void pass(Vec3 at, ServerPlayer player) {
+        if (self.ground()) { steer(at, COMBAT * 1.3, player); return; }
+        FlightLaw.Limits l = limits(COMBAT).top(self.upkeep.speedStarved ? COMBAT : self.work.kit().top());
+        lead = at.subtract(self.position());
+        fly(flier.go(land, feet(), vel(), FlightLaw.Goal.through(WingmanGround.v3(at)), l, others(), WingmanTactics.upCost(self), self.level().getGameTime()), COMBAT, player);
+    }
+
+    /** The moment as the choice of a way to go at {@code enemy} needs it. */
+    private Approach.Moment moment(LivingEntity enemy, ServerPlayer player) {
+        WingmanSquad s = WingmanSquad.of(player);
+        Contact c = s.mind.picture.get(enemy.getId());
+        Contact.Sight t = c != null ? c.sight() : WingmanSquad.sight(enemy, player, s.call());
+        WingmanSpace.Room room = WingmanSpace.of(self);
+        if (self.tickCount - skyAt >= 5 || self.tickCount < skyAt) { skyAt = self.tickCount; sky = land.above(feet(), 8); }
+        Trait own = self.work.trait();
+        WingmanRole role = self.duty.role();
+        // the vanguard goes straight at it, a flanker sees to its back
+        if (role == WingmanRole.VANGUARD) own = new Trait(own.boldness() + 0.4, own.loyalty(), own.patience(), own.guile() - 0.3, own.verve());
+        if (role == WingmanRole.FLANKER) own = new Trait(own.boldness(), own.loyalty(), own.patience(), own.guile() + 0.3, own.verve());
+        return new Approach.Moment(self.work.kit(), own, self.distanceTo(enemy), sky, room.kind() == WingmanSpace.Kind.TUNNEL, self.ground(), t.is(Contact.Sight.FLIES),
+            t.is(Contact.Sight.BOSS), enemy.getBbWidth() > WingmanAttackSlots.BIG_WIDTH, c == null ? 0.5 : c.lull(s.now()), t.prey() == self.getId(),
+            t.is(Contact.Sight.FUSED) || WingmanAttackSlots.urgent(enemy, player), t.hurt(), self.getHealth() / Math.max(1, self.getMaxHealth()),
+            Math.max(0, s.mind.squad().size() - 1), self.work.charge());
+    }
+
+    private double sky;
+    private int skyAt = -10;
+
+    /** The straight way to {@code goal} is free (else it goes by a way found, {@link #steer}). */
+    boolean straight(Vec3 goal) { return self.nav.aim(goal) == goal; }
+
+    /** One tick of closing in on {@code enemy} in flight, to {@code gap} blocks between the middles; {@code ready}: it could strike now. */
+    Flier.Leg close(LivingEntity enemy, double gap, boolean ready, ServerPlayer player) {
+        Flier.Foe foe = new Flier.Foe(enemy.getId(), WingmanGround.v3(enemy.position()), WingmanSquad.moves(enemy), WingmanGround.v3(enemy.getViewVector(1)), enemy.getBbWidth(), enemy.getBbHeight());
+        Flier.Leg leg = flier.close(land, feet(), vel(), foe, gap, ready, moment(enemy, player), limits(COMBAT), others(), WingmanGround.v3(player.position()),
+            WingmanTactics.upCost(self), self.level().getGameTime());
+        fly(leg.vel(), COMBAT, player);
+        return leg;
+    }
+
+    /** The blow of a run at {@code enemy} is done: on past it, out and round. */
+    void past(LivingEntity enemy) { flier.past(land, feet(), vel(), WingmanGround.v3(enemy.position()), limits(COMBAT), self.level().getGameTime()); }
+
+    /** One tick of a shooter in flight ({@link Flier#shoot}); {@code blocked}: it could not shoot from where it is. */
+    void shoot(LivingEntity enemy, Firing.Scene scene, boolean blocked, ServerPlayer player) {
+        FlightLaw.Limits l = limits(COMBAT);
+        Flier.Leg leg = flier.shoot(land, feet(), vel(), enemy.getId(), scene, moment(enemy, player), l, others(), blocked, WingmanTactics.upCost(self), self.level().getGameTime());
+        V3 spot = flier.spot();
+        // the place it wants is round a corner: by the way found
+        if (leg.way() == Approach.Way.STAND && spot != null && spot.dist(feet()) > 1.5) {
+            Vec3 to = WingmanGround.vec(spot);
+            if (!straight(to)) { steer(to, COMBAT, player); return; }
         }
-        return v;
+        fly(leg.vel(), COMBAT, player);
     }
 
     /** 0.1.11.221 (G1): {@code up} blocks above {@code at} for the Wingman's feet, cut so that its head stays 0.3 under the ceiling there. */
@@ -92,26 +198,23 @@ public final class WingmanHelm {
         double ownerSpeed = carry.length();
         boolean specialAir = self.formation.ownerAirborne && ManeuverMode.isArmed(player);
         boolean inWake = specialAir && ManeuverMode.inPhaseWake(player);
-        double cap = specialAir ? WingmanFlight.slipstreamCap(ownerSpeed, CRUISE, inWake) : WingmanFlight.cap(ownerSpeed, CRUISE);
-        // 0.1.11.322 (S3): it brakes as hard as it flies (an owner stopping from speed left it 30 blocks past)
-        double baseAccel = specialAir ? WingmanFlight.slipstreamAccel(ownerSpeed, ACCEL, inWake) : WingmanFlight.accel(ownerSpeed, ACCEL);
-        double accel = specialAir ? WingmanFlight.slipstreamBrake(self.getDeltaMovement().length(), baseAccel, inWake)
-                                  : WingmanFlight.brake(self.getDeltaMovement().length(), baseAccel);
-        Vec3 to = post.subtract(self.position());   // with the owner's velocity flown this tick, it is at the next place
+        Kit k = self.work.kit();
+        double speed = self.getDeltaMovement().length();
+        FlightLaw.Limits l = specialAir ? WingmanFlight.slipstream(ownerSpeed, speed, k.brake(), k.side(), inWake) : Escort.limits(ownerSpeed, speed, k.brake(), k.side());
+        double dist = post.distanceTo(self.position());
         // 0.1.11.222 (G2): a place behind a wall or round a corner is flown to along a path (at the escort speed limit)
         Vec3 aim = self.nav.aim(post);
         if (aim != post) {
-            steerTo(aim, cap, player, self.nav.remaining(post));
-            trackStuck(to.length(), player);
+            steerTo(aim, l.top(), player, self.nav.remaining(post));
+            trackStuck(dist, player);
             return;
         }
-        Vec3 want = WingmanTactics.avoid(self, WingmanFlight.want(to, carry, cap).add(self.formation.separation()));
-        Vec3 v = WingmanFlight.accelerate(self.getDeltaMovement(), want, accel);
-        v = wallAndCeiling(v);   // 0.1.11.221: climb only where it helps, never into the ceiling
-        self.setDeltaMovement(v);
-        if (WingmanConfig.upkeepEuPerSecond() > 0) self.upkeep.speedDue += WingmanFlight.wakeSpeedCost(v.length(), CRUISE, inWake) * WingmanConfig.speedCostFactor();
-        self.gaze.faceFlight(v, player);
-        trackStuck(to.length(), player);
+        V3 want = FlightLaw.want(feet(), vel(), FlightLaw.Goal.with(WingmanGround.v3(post), WingmanGround.v3(carry)), l);
+        lead = WingmanGround.vec(want);
+        V3 v = flier.fly(land, feet(), vel(), want, l, dist + ownerSpeed * 4 + 0.3, others(), WingmanTactics.upCost(self), self.level().getGameTime());
+        fly(v, 0, player);
+        if (WingmanConfig.upkeepEuPerSecond() > 0) self.upkeep.speedDue += WingmanFlight.wakeSpeedCost(self.getDeltaMovement().length(), CRUISE, inWake) * WingmanConfig.speedCostFactor();
+        trackStuck(dist, player);
     }
 
     /** Stuck behind terrain: far from the place and not closing in for STUCK_TICKS: the catch-up jump. */
@@ -181,8 +284,8 @@ public final class WingmanHelm {
         switch (action) {
             case REPLAN -> self.nav.penalize(self.blockPosition());
             case GIVE_UP -> {
-                if (self.target != null) { self.perception.ban(self.target); self.target = null; }
-                else if (self.duty.order == WingmanOrder.MOVE || self.duty.order == WingmanOrder.HOLD || self.duty.order == WingmanOrder.SUPPRESS) self.duty.clearOrder();
+                if (self.target != null && self.duty.order != WingmanOrder.FOCUS) { self.work.giveUp(self.target); self.target = null; }
+                else if (self.special.pilot == null && !self.duty.withdrawing()) self.duty.noWay();
             }
             case RECALL -> {
                 if (player != null && player.level() == self.level() && !player.hasLineOfSight(self)) catchUp(player);
@@ -195,26 +298,24 @@ public final class WingmanHelm {
 
     /**
      * The steer to a point the body reaches (a goal or a waypoint the navigator gave). {@code left}: the distance left along
-     * the path when {@code goal} is a waypoint (the Wingman brakes for the end of the path, not for each waypoint), or -1.
+     * the path when {@code goal} is a waypoint (the Wingman slows for the corners ahead and the end of the path), or -1.
      */
     void steerTo(Vec3 goal, double speed, @Nullable ServerPlayer player, double left) {
         if (self.ground()) { self.footing.steerOnFoot(goal, speed, player, left); return; }   // 0.1.11.226 (G3)
-        Vec3 to = goal.subtract(self.position());
-        double dist = to.length();
-        double brake = left > dist ? left : dist;
-        double top = Math.min(speed, brake * 0.3);
-        // 0.1.11.316 (N2): in a fight, no faster than it can stop in the distance left (at combat speed it overshot a target by
-        // a block or two and flew through it)
-        if (self.target != null) top = Math.min(top, Math.sqrt(2 * ACCEL * 0.8 * brake));
-        Vec3 want = dist < 1.0E-3 ? Vec3.ZERO : to.scale(top / dist);
-        want = WingmanTactics.avoid(self, want.add(self.formation.separation()));   // 0.1.9.1: look ahead, climb or slide past walls
-        Vec3 v = self.getDeltaMovement();
-        Vec3 dv = want.subtract(v);
-        if (dv.lengthSqr() > ACCEL * ACCEL) dv = dv.normalize().scale(ACCEL);
-        v = v.add(dv);
-        v = wallAndCeiling(v);   // 0.1.11.221: climb only where it helps, never into the ceiling
-        self.setDeltaMovement(v);
-        self.gaze.faceFlight(v, player);
+        V3 at = WingmanGround.v3(goal), feet = feet(), vel = vel();
+        double dist = at.dist(feet);
+        FlightLaw.Limits l = limits(speed);
+        V3 want;
+        if (left >= 0 && self.nav.path() != null) {
+            // along the way found: as fast as its corners allow
+            List<Vec3> path = self.nav.path();
+            List<V3> next = new ArrayList<>();
+            for (int i = Math.max(0, self.nav.index()); i < path.size() && next.size() < 10; i++) next.add(WingmanGround.v3(path.get(i)));
+            double v = next.isEmpty() ? l.top() * 0.5 : FlightLaw.along(next, 0, feet, l, 0.45, false);
+            want = at.sub(feet).unit().mul(Math.max(0.14, v));
+        } else want = FlightLaw.want(feet, vel, FlightLaw.Goal.stop(at), l);
+        lead = WingmanGround.vec(want);
+        fly(flier.fly(land, feet, vel, want, l, dist + 0.3, others(), WingmanTactics.upCost(self), self.level().getGameTime()), self.target != null ? COMBAT : 0, player);
     }
 
     /**
@@ -223,13 +324,18 @@ public final class WingmanHelm {
      */
     void boost(Vec3 dir) {
         if (boostCooldown > 0) return;
-        if (self.ground() && self.onGround()) { groundSkate(dir, 0.9, 6); return; }   // 0.1.11.226 (G3): on foot a thruster skate
+        if (self.ground() && self.onGround()) { burst(dir); return; }
         Vec3 flat = new Vec3(dir.x, 0, dir.z);
         if (flat.lengthSqr() < 1.0E-4) flat = new Vec3(strafeSign, 0, 0);
         // 0.1.11.221 (G1): the upward kick only as far as the room above allows (it hit the ceiling in a cave)
         WingmanSpace.Room here = WingmanSpace.of(self);
         double up = here.kind().confined() ? Math.min(0.38, Math.max(0, here.headroom() - 0.5) * 0.3) : 0.38;
-        Vec3 impulse = WingmanTactics.avoid(self, flat.normalize().scale(1.1).add(0, up, 0));
+        burst(WingmanTactics.avoid(self, flat.normalize().scale(1.1).add(0, up, 0)));
+    }
+
+    /** One kick of the thrusters: {@code impulse} on top of a third of its speed; on foot a skate that way (0.1.11.226, G3). */
+    void burst(Vec3 impulse) {
+        if (self.ground() && self.onGround()) { groundSkate(impulse, 0.9, 6); return; }
         self.setDeltaMovement(self.getDeltaMovement().scale(0.3).add(impulse));
         boostCooldown = Math.round(BOOST_COOLDOWN * self.modules.boost());   // 0.1.11.312 (P6): phase jump drive
         self.count(WingmanEntity.DATA_BOOSTS);

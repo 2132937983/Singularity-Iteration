@@ -368,7 +368,7 @@ public final class SiEmiRecipes {
 
     private static SiEmiRecipe structure(StructureBlueprint blueprint) {
         List<List<ItemStack>> materials = RecipeViews.structureMaterials(blueprint);
-        List<StructureBlueprint.Key> keys = new ArrayList<>(blueprint.counts().keySet());
+        List<StructureBlueprint.Key> keys = new ArrayList<>(RecipeViews.structureKeys(blueprint).keySet());
         List<EmiIngredient> slots = new ArrayList<>();
         for (List<ItemStack> stacks : materials) slots.add(SiEmi.items(stacks));
         List<EmiIngredient> inputs = slots.stream().filter(s -> !s.isEmpty()).toList();

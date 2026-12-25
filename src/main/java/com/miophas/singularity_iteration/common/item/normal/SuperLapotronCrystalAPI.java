@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.normal;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -145,7 +146,7 @@ public class SuperLapotronCrystalAPI extends Item implements IBatteryItem {
                                 List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
         tooltipComponents.add(
-            Component.translatable("tooltip.mio_icif.energy", getEnergy(stack), MAX_ENERGY)
+            Component.translatable("tooltip.mio_icif.energy", Quantity.exact(getEnergy(stack)), Quantity.exact(MAX_ENERGY))
                 .withStyle(ChatFormatting.GRAY)
         );
         tooltipComponents.add(

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.core;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -29,7 +30,7 @@ public class FrameCoreItem extends Item {
             .withStyle(ChatFormatting.DARK_AQUA));
         if (core.isSolar()) {
             tooltip.add(Component.translatable("core.mio_icif.tooltip.solar", core.solarDay(), core.solarNight(),
-                String.format(Locale.ROOT, "%,d", core.transferLimit())).withStyle(ChatFormatting.YELLOW));
+                Quantity.exact(core.transferLimit())).withStyle(ChatFormatting.YELLOW));
         }
         if (core == FrameCore.PROPULSION) {
             tooltip.add(Component.translatable("core.mio_icif.tooltip.burst").withStyle(ChatFormatting.GOLD));

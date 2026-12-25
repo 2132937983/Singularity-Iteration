@@ -21,7 +21,7 @@ item_ids:
 
 展示柜适合把一套装备单独摆在房间里。存放、维修整批战甲用[武装库](producer_block_armory.md)和[武装机库](producer_block_armory_hangar.md)。
 
-## 电力数据
+## 技术数据
 
 该方块不使用EU。
 

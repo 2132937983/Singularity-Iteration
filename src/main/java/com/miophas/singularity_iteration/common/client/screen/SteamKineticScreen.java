@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 
 import com.miophas.singularity_iteration.common.menu.generator.SteamKineticGeneratorMenu;
@@ -58,12 +59,12 @@ public class SteamKineticScreen extends MimicScreen<SteamKineticGeneratorMenu> {
 
         line(g, x, y, 0, Component.translatable(K + "kinetic_inlet", fluid, f("%,d", menu.steam.amount()), f("%,d", menu.steam.capacity()), f("%.2f", menu.kuPerMb.get() / 100.0)), SiGuiTheme.INK);
         double quality = menu.quality.get() / 1000.0;
-        line(g, x, y, 1, Component.translatable(K + "kinetic_expansion", condensed ? "0.1" : "1.0", Math.round(quality * 100) + "%",
-            Math.round(life * 100) + "%", menu.water.amount(), menu.water.capacity()), quality < 0.88 ? SiGuiTheme.BAD : SiGuiTheme.DIM);
+        line(g, x, y, 1, Component.translatable(K + "kinetic_expansion", condensed ? "0.1" : "1.0", Quantity.percent(quality),
+            Quantity.percent(life), menu.water.amount(), menu.water.capacity()), quality < 0.88 ? SiGuiTheme.BAD : SiGuiTheme.DIM);
         String state = !menu.turbine.on() ? "state.no_turbine" : menu.waterlogged.on() ? "state.waterlogged" : menu.venting.on() ? "state.venting"
             : menu.throttled.on() ? "state.throttled" : menu.working.on() ? "state.running" : "state.idle";
         int colour = menu.working.on() && !menu.waterlogged.on() && !menu.venting.on() ? SiGuiTheme.GOOD : SiGuiTheme.WARN;
-        ReadoutPanel.headline(Component.literal(f("%,d KU/t", menu.output.get())), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(f("%,d KU/t", menu.output.get())), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

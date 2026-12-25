@@ -19,7 +19,9 @@ item_ids:
 高度アイテム分配機は9スロットのバッファのアイテムを、優先順に隣のインベントリへ送る。
 GUIで面の順番を設定する。このブロックはEUを使わない。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_item_distributor_elc" />
 
 このブロックはEUを使わない。
 

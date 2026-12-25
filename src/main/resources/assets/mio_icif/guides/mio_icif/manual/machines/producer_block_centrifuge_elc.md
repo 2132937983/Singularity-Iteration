@@ -24,16 +24,12 @@ The Thermal Centrifuge uses EU to heat up and then separates items into up to th
 
 The GUI draws a top view of the heating ring and the rotor. The large number is the rotor speed.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_centrifuge_elc" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 24,000 EU |
-| Use while working | 48 EU/t |
-| Operation time | 500 tick (25 s) |
-| Energy per operation | 24,000 EU |
 | Heating | +4 HU and 4 EU per tick, up to 5,000 HU |
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
@@ -50,7 +46,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

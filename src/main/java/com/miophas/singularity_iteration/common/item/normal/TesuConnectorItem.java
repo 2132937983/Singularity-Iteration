@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.normal;
 
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuRelayBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWireless;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuWirelessPortBlockEntity;
@@ -112,6 +113,7 @@ public class TesuConnectorItem extends Item {
                 say(player, "loop");
                 return InteractionResult.FAIL;
             }
+            if (player != null && !BlockEditPermission.canEdit(player, level, pos, context.getClickedFace(), stack)) return InteractionResult.FAIL;
             relay.link(target);
             say(player, "linked", pos.getX(), pos.getY(), pos.getZ(), target.getX(), target.getY(), target.getZ());
             return InteractionResult.SUCCESS;

@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -286,10 +290,44 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         if (Math.abs(temperature - before) > 0.5) setChanged();
     }
 
+    /** 0.1.11.446: rounded up. A third of a point was lost each tick, so the full-speed smelting took 13 ticks and the energy of 13, not 12. */
+    private static long progressGain(double exact) { return (long) Math.ceil(exact - 1e-6); }
+
+    /** The time follows the temperature; the figures are those at full temperature, where it is shortest. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("heats");
+        double ticks = Math.ceil(PROGRESS_TARGET / (double) progressGain(FULL_SPEED_PROGRESS));
+        out.main("spec.mio_icif.use", WORK_ENERGY_COST, SpecSheet.Unit.EU_PER_TICK);
+        out.main("spec.mio_icif.time", ticks, SpecSheet.Unit.TICKS, SpecSheet.Sense.FROM);
+        out.main("spec.mio_icif.heater", HEATER_EU, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.per_operation", WORK_ENERGY_COST * ticks, SpecSheet.Unit.EU, SpecSheet.Sense.FROM);
+        out.detail("spec.mio_icif.start_temperature", SMELT_START, SpecSheet.Unit.CELSIUS);
+        out.detail("spec.mio_icif.full_temperature", MAX_TEMPERATURE, SpecSheet.Unit.CELSIUS);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.flag("setting.mio_icif.heat_hold", heatHold, false, this::setHeatHold);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        boolean first = !itemHandler.getStackInSlot(INPUT_SLOT_1).isEmpty(), second = !itemHandler.getStackInSlot(INPUT_SLOT_2).isEmpty();
+        if (!first && !second) { out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(INPUT_SLOT_1)); return; }
+        boolean one = first && findRecipe(INPUT_SLOT_1).isPresent(), two = second && findRecipe(INPUT_SLOT_2).isPresent();
+        if (!one && !two) out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, first ? INPUT_SLOT_1 : INPUT_SLOT_2));
+        else if (!canWork()) out.add(Explain.outputFull(itemHandler, one && two ? getOutputSlots() : one ? OUT_1 : OUT_2));
+        else if (temperature <= SMELT_START) out.add(MachineProblem.of(MachineProblem.Cause.WARMING).amount(temperature, SMELT_START, MachineProblem.Unit.CELSIUS));
+    }
+
     /** 0.1.11.113: why the furnace runs, heats or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
         if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (!canWorkRedstone()) return ProcessStatus.stopped(this);
         if (itemHandler.getStackInSlot(INPUT_SLOT_1).isEmpty() && itemHandler.getStackInSlot(INPUT_SLOT_2).isEmpty())
             return ProcessStatus.NO_INPUT;
         if (findRecipe(INPUT_SLOT_1).isEmpty() && findRecipe(INPUT_SLOT_2).isEmpty())
@@ -313,8 +351,11 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
 
     public boolean heatHold() { return heatHold; }
 
-    public void toggleHeatHold() {
-        heatHold = !heatHold;
+    public void toggleHeatHold() { setHeatHold(!heatHold); }
+
+    public void setHeatHold(boolean hold) {
+        if (heatHold == hold) return;
+        heatHold = hold;
         setChanged();
     }
 
@@ -337,7 +378,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
             if (apiGetStoredEnergy() < workCost || apiUseEnergy(workCost, false) != workCost) {
                 stopWork(); return;
             }
-            long gain = Math.round(FULL_SPEED_PROGRESS * smeltRate() * overclockSpeed());   // 0.1.11.113: by temperature
+            long gain = progressGain(FULL_SPEED_PROGRESS * smeltRate() * overclockSpeed());   // 0.1.11.113: by temperature
             progress = (int) Math.min(PROGRESS_TARGET, (long) progress + gain);
         }
         isWorking = true;

@@ -21,6 +21,10 @@ public class NukeScreen extends CalmScreen<NukeMenu> {
         for (int i = 0; i < 8; i++) wants(i, "mio_icif:reactor/block_ic_tnt");
     }
 
+    /** The ring of charges leaves no room in the corner: the name stands inside the ring. */
+    @Override
+    protected void drawTitle(GuiGraphics g) { centred(g, title, 87, 36, 86, TITLE); }
+
     @Override
     protected void drawParts(GuiGraphics g, int x, int y) {
         centred(g, Component.translatable(POWER, menu.explosionPower.get()), x + 87, y + 86, 76, MUTED);

@@ -20,12 +20,9 @@ The Steam Repressurizer uses heat (HU) to increase the volume of Steam or Superh
 The output is ordinary Steam. Superheated Steam gives twice as much, as it took twice the heat to raise.
 The machine takes heat from all faces except the front face.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Steam | 10 mB + 1 HU → 10 mB |
-| Superheated Steam | 10 mB + 1 HU → 20 mB |
+<SiSpecs id="mio_icif:producer/block_steam_repressurizer" />
 
 This block uses no EU.
 

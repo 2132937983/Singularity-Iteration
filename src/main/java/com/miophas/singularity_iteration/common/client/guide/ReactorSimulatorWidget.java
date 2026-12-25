@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.guide;
 
+import com.miophas.singularity_iteration.common.client.screen.CutText;
+import java.util.Locale;
 import com.miophas.singularity_iteration.common.reactor.ReactorInventory;
 import com.miophas.singularity_iteration.common.reactor.ReactorSimulation;
 import com.miophas.singularity_iteration.core.runtime.reactor.ReactorCycle.Profile;
@@ -113,11 +115,11 @@ public class ReactorSimulatorWidget extends AbstractWidget {
         // values
         ReactorSimulation.Report rep = report;
         int ty = y0 + GRID_Y;
-        small(g, font, Component.translatable("guide.mio_icif.simulator.output", String.format("%.1f", rep.euPerTick())).getString(), x0 + STATS_X, ty, TEXT);
+        small(g, font, Component.translatable("guide.mio_icif.simulator.output", String.format(Locale.ROOT, "%.1f", rep.euPerTick())).getString(), x0 + STATS_X, ty, TEXT);
         small(g, font, Component.translatable("guide.mio_icif.simulator.heat", rep.heatPerCycle()).getString(), x0 + STATS_X, ty + 10, TEXT);
         small(g, font, Component.translatable("guide.mio_icif.simulator.vent", rep.ventPerCycle()).getString(), x0 + STATS_X, ty + 20, TEXT);
         small(g, font, Component.translatable("guide.mio_icif.simulator.hull", rep.hullHeat(), rep.maxHull()).getString(), x0 + STATS_X, ty + 30, TEXT);
-        small(g, font, Component.translatable("guide.mio_icif.simulator.trend", String.format("%+.1f", rep.hullTrend())).getString(), x0 + STATS_X, ty + 40,
+        small(g, font, Component.translatable("guide.mio_icif.simulator.trend", String.format(Locale.ROOT, "%+.1f", rep.hullTrend())).getString(), x0 + STATS_X, ty + 40,
             rep.hullTrend() > 0 ? WARN : TEXT);
         small(g, font, Component.translatable("guide.mio_icif.simulator.margin", Math.round(rep.margin() * 100)).getString(), x0 + STATS_X, ty + 50, TEXT);
         if (rep.melted() > 0) small(g, font, Component.translatable("guide.mio_icif.simulator.melted", rep.melted()).getString(), x0 + STATS_X, ty + 60, BAD);
@@ -132,7 +134,7 @@ public class ReactorSimulatorWidget extends AbstractWidget {
         g.fill(x0 + STATS_X - 2, ty + 74, x0 + W - 4, ty + 88, (color & 0x00FFFFFF) | 0x30000000);
         small(g, font, verdict, x0 + STATS_X, ty + 78, color);
         String help = hover != null ? hover : Component.translatable("guide.mio_icif.simulator.help").getString();
-        small(g, font, font.plainSubstrByWidth(help, (int) ((W - STATS_X - 6) / 0.75F)), x0 + STATS_X, ty + 96, DIM);
+        CutText.draw(g, font, help, x0 + STATS_X, ty + 96, W - STATS_X - 6, 0.75F, DIM);
         small(g, font, Component.translatable("guide.mio_icif.simulator.selected", palette.get(selected).getHoverName().getString()).getString(),
             x0 + STATS_X, ty + 106, DIM);
     }

@@ -6,6 +6,9 @@ navigation:
   position: 4
 item_ids:
   - mio_icif:reactor/block_reactor_nuke
+  - mio_icif:environment/block_radiating_dirt
+  - mio_icif:environment/block_radiating_stone
+  - mio_icif:environment/block_radiating_deepslate
 ---
 
 # 核爆弾
@@ -19,7 +22,9 @@ item_ids:
 核爆弾には工業用TNTのスロット8個と核物質のスロット1個がある。装填量が爆発の威力を決める。
 レッドストーン信号で核爆弾が起爆の秒読みを始める。爆発の後に放射線区域が残る。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:reactor/block_reactor_nuke" />
 
 このブロックはEUを使わない。
 
@@ -34,12 +39,12 @@ item_ids:
 
 ## 注意
 
-
 > **警告：** 起爆した後、秒読みを止める方法はない。
-
 
 > **警告：** 爆発は広い範囲を破壊する。爆発の後も放射線区域が残り、生物に害を与える。
 
+- 爆発の後には<ItemLink id="mio_icif:environment/block_radiating_dirt" />、<ItemLink id="mio_icif:environment/block_radiating_stone" />、<ItemLink id="mio_icif:environment/block_radiating_deepslate" />が残り、それぞれ 2、4、6 ブロック以内の生物を被曝させる。離れるか、防護服一式を着る。鉛ブロックで防げる。
+- 爆発に巻き込まれた深層岩の鉱石は<ItemLink id="mio_icif:block_ore_iridium_in_deep" />になることがある。[鉱石と素材](ores.md)を参照。
 
 ## レシピ
 

@@ -31,6 +31,12 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.energy.SteamPhysics;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 
 /**
  * 0.1.10.39: the controller of the Steam Tunnel, a large multiblock steam turbine like IC2 Classic's. With its
@@ -249,8 +255,11 @@ public class SteamTunnelBlockEntity extends StatefulBlockEntity implements IFlui
     /** 0.1.10.41: EU of one step (1,024 mB of steam): 512 plus the rotors' bonus. */
     public long stepEu() { return stepEu; }
 
-    /** 0.1.10.41: the most EU it can make in a tick (4 steps), which its power ports must be able to send. */
-    public long maxEuPerTick() { return MAX_STEPS * stepEu; }
+    /**
+     * 0.1.10.41: the most EU it can make in a tick (4 steps), which its power ports must be able to send. 0.1.11.446: of the steam it holds:
+     * superheated steam makes about twice as much, and one port let only half of that through.
+     */
+    public long maxEuPerTick() { return MAX_STEPS * Math.round(stepEu * stateFactor()); }
 
     /** 0.1.10.41: steam used per tick over the last second (4,096 mB at full output). */
     public long steamUsePerTick() { return steamLastSecond / 20; }
@@ -287,6 +296,9 @@ public class SteamTunnelBlockEntity extends StatefulBlockEntity implements IFlui
     public void returnEnergy(long amount) {
         if (amount > 0) { energy = Math.min(MAX_ENERGY, energy + amount); TickMarks.saved(this); }
     }
+
+    /** The first wrong block of a tunnel that is not formed, or null. */
+    public @Nullable BlockPos wrongAt() { return formed ? null : problemAt; }
 
     /** The state line: running, idle, or why the structure is not formed. */
     public Component status() {
@@ -334,11 +346,43 @@ public class SteamTunnelBlockEntity extends StatefulBlockEntity implements IFlui
         void unlink(BlockPos controller);
     }
 
+    /** The {@link #stateFactor} of superheated steam. */
+    public static final double SUPERHEATED = SteamPhysics.work(SteamPhysics.SUPERHEATED, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY)
+        / SteamPhysics.work(SteamPhysics.STEAM, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY);
+
     /** 0.1.11.16: the work of the steam held over that of ordinary steam (1 for steam, about 2 for superheated steam). */
     public double stateFactor() {
         var state = mio_icif_steam_turbine.stateOf(steam.getFluid().getFluid());
         if (state == null) return 1;
         return SteamPhysics.work(state, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY)
             / SteamPhysics.work(SteamPhysics.STEAM, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY);
+    }
+
+    /** The limit is that of superheated steam and three of the best rotors. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", MAX_STEPS * Math.round(MAX_STEP_EU * SUPERHEATED), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.output_plain", MAX_STEPS * EU_PER_STEP, SpecSheet.Unit.EU_PER_TICK);
+        out.main("spec.mio_icif.steam_use", MAX_STEPS * STEAM_PER_STEP, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.steam_tank", STEAM_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.water_tank", WATER_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** 0.1.11.446: the structure, room in the buffer, steam; running, less steam than its 4 steps a tick take. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!formed) {
+            out.add(MachineProblem.of(Cause.STRUCTURE).about(status()));
+        } else if (running()) {
+            long used = steamUsePerTick(), full = (long) STEAM_PER_STEP * MAX_STEPS;
+            if (used > 0 && used < full * 0.95 && waitReason() != WAIT_BUFFER)
+                out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("steam_supply")).amount(used, full, Unit.MILLIBUCKETS_PER_TICK));
+        } else if (energy + Math.round(stepEu * stateFactor()) > ENERGY_CAPACITY) {
+            out.add(MachineProblem.of(Cause.STORE_FULL).amount(energy, ENERGY_CAPACITY, Unit.EU));
+        } else if (steam.getFluidAmount() < STEAM_PER_STEP) {
+            out.add(Explain.noFluid(Explain.name(mio_icif_fluids.STEAM.get()), steam.getFluidAmount(), STEAM_PER_STEP));
+        }
     }
 }

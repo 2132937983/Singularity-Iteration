@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.hud.FlightRing;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
@@ -294,7 +295,7 @@ public final class SuitUpHud {
         if (a <= 0) return;
         ink.text(Component.translatable("hud.mio_icif.suitup." + key), x, y - tall / 2, LIST_SIZE, 0, HudInk.REST, 0.9F * a);
         ink.band(x + 36, y, right - 24, y, 2.4F, order, shown, shown, 1, 0, rgb, 0.95F * a);
-        ink.digits(Math.round(share * 100) + "%", right, y - 3, 6, 1, rgb, a);
+        ink.digits(Quantity.percent(share), right, y - 3, 6, 1, rgb, a);
     }
 
     /** The suit is one: its name, and under it the light falls into step. */

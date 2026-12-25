@@ -19,9 +19,9 @@ item_ids:
 The Item Extraction Pipe takes items from adjacent containers and sends the items into connected Item Transport Pipes.
 Without EU, the pipe moves one item per cycle. EU from an MV cable increases the number of items per cycle.
 
-## Power data
+## Technical data
 
-Accepts up to 128 EU/t at MV and stores up to 128 EU.
+<SiSpecs id="mio_icif:pipe/block_pipe_item_input" />
 
 ## Procedure
 

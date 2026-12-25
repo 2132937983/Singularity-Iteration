@@ -57,6 +57,7 @@
     "mio_icif:build/item_painter_white",
     "mio_icif:build/item_painter_yellow",
     "mio_icif:normal/item_portable_futures_trader",
+    "mio_icif:normal/item_settings_card",
     "mio_icif:normal/item_tesu_connector",
     "mio_icif:normal/item_weeding_trowel"
   ]

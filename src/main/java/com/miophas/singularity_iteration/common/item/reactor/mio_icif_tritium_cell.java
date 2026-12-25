@@ -4,12 +4,7 @@ import com.miophas.singularity_iteration.common.item.component.ReactorComponentD
 import com.miophas.singularity_iteration.common.reactor.ReactorInventory;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorComponentType;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import java.util.List;
 
 /**
  * 0.1.10.36: the tritium fuel rod ({@code normal/item_tritium_cell}, bred from a lithium cell) as a neutron source, as a
@@ -28,12 +23,5 @@ public class mio_icif_tritium_cell extends mio_icif_reactor {
     public int getDecay(ItemStack stack) {
         ReactorComponentData data = stack.get(mio_icif_data_components.REACTOR_COMPONENT_DATA.get());
         return data == null ? 0 : data.storedValue();
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.mio_icif.reactor.component.neutron_source").withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("item.mio_icif.reactor.component.decay",
-            getDecay(stack), ReactorInventory.TRITIUM_LIFE).withStyle(ChatFormatting.GRAY));
     }
 }

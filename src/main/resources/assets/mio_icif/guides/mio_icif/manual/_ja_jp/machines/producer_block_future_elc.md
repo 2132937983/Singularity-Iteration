@@ -7,6 +7,9 @@ navigation:
 item_ids:
   - mio_icif:producer/block_future_elc
   - mio_icif:normal/item_portable_futures_trader
+  - mio_icif:normal/item_coin
+  - mio_icif:normal/item_intelligence
+  - mio_icif:normal/item_modify
 ---
 
 # 先物取引機
@@ -72,15 +75,9 @@ item_ids:
 - 先物取引機や取引端末が読み込まれていなくても、市場日が進むようになった。
 - 基本的な機械 10 種が市場で取引され、懸賞にも出る：基本機械筐体、粉砕機、抽出機、圧縮機、電気炉、リサイクラー、火力発電機、地熱発電機、ソーラー発電機、バットボックス。中身を保存した機械（レンチで回収したもの）は買い取られない。
 
-## 電力データ
+## 技術データ
 
-| 項目 | 値 |
-|---|---|
-| 入力電圧Tier | LV (32 EU) |
-| 優先入力（1 tick） | 100 EU/t |
-| 蓄電容量 | 10,000 EU |
-
-この値は本バージョンのブロックエンティティから計測した。
+<SiSpecs id="mio_icif:producer/block_future_elc" />
 
 ## 使用手順
 
@@ -103,6 +100,8 @@ item_ids:
 - 0.1.10.35 から、サーバー設定（または economy.json）で commissionDefaultHours（24）と commissionMaxHours（168）、orderHours（72）、reserveWeeks（4。0 = 準備金なし、手数料は以前どおり消滅）、shopsEnabled（true）、shopMaxOffers（12）、shopStacks（54）、shopOfferFee（50）、shopUpkeepPerWeek（10）、shopIdleDays（7）、shopCloseDays（30）を設定できる。
 - 0.1.10.42 から、サーバー設定（または economy.json）で shopUpkeepHours（24）、shopUpkeepMaxPerShop（60）、futuresMaxOpenCollateral（5,000,000、マルチプレイのみ）、wealthRanking（true）も設定できる。shopUpkeepPerWeek（10）は名前をそのままに、1 取引あたり 1 期間の維持費になった。
 - 0.1.10.43 から、サーバー設定（または economy.json）で bondsEnabled（true）、bondMaxPerPlayer（1,000,000 硬貨、0 = 上限なし）、bondMaxSupplyPercent（25、0 = 上限なし）、treasuryFund（true）も設定できる。
+- <ItemLink id="mio_icif:normal/item_intelligence" />を使うと、ランダムな商品の今のイベントが分かる。
+- <ItemLink id="mio_icif:normal/item_modify" />を利き手に、商品をオフハンドに持って使うと、その商品の今日の価格が変わる。1 回で消える。
 
 ## レシピ
 

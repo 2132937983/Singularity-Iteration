@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
@@ -102,6 +103,12 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
         VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) Math.max(1, menu.maxEnergy.get()));
         readout.draw(g, font, menu, Component.literal(String.valueOf(menu.reading(DEPTH))),
             Component.translatable(MinerReadout.K + "depth", menu.reading(LAYERS)),             MinerReadout.K + "steps", x + 8, y + READ_Y, 160, 160 - BUTTON_W - 4);
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        rangePanel.spots(out, font);
     }
 
     @Override

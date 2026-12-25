@@ -19,7 +19,9 @@ item_ids:
 EU分離ケーブルはレッドストーンスイッチ付きのIVケーブルだ。
 信号がないとケーブルがEUを通す。信号があるとケーブルが線路を切る。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:wiring/block_eu_splitter_cable" />
 
 このブロックはEUを使わない。
 

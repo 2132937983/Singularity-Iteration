@@ -20,16 +20,9 @@ The machine converts EU into kinetic energy (KU).
 Each Electric Motor in the motor slots increases the KU output.
 The machine sends KU only through its front face.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | EV (2,048 EU) |
-| Priority input per tick | 2,048 EU/t |
-| Energy storage | 40,000 EU |
-| Use while working | 100 EU/t |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:kugenerator/block_kinetic_generator_elc" />
 
 ## Procedure
 

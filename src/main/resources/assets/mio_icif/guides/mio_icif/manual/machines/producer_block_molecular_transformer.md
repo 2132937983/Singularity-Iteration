@@ -20,14 +20,9 @@ The Molecular Transformer uses a very large amount of EU to transform one item i
 Glowstone dust becomes Sunnarium, an iron ingot becomes iridium ore, and a wither skeleton skull becomes a nether star.
 The machine accepts any voltage tier and has no input limit.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | No limit |
-| Energy storage | 120,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_molecular_transformer" />
 
 ## Procedure
 

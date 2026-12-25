@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.block.energycontainer.GesuPortBlock;
@@ -98,6 +103,32 @@ public class GesuOutputPort extends MultiblockEnergyPart implements IStorageMemb
             core.setChanged();
             setChanged();
         }
+    }
+
+    /** A port without a core is no source yet, thus the common rows are not there. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.voltage("spec.mio_icif.voltage_out", tier);
+        out.main("spec.mio_icif.output", rate, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.storage", getEffectiveCapacity(), SpecSheet.Unit.EU);
+    }
+
+    /** A source has no priority as a load. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+    }
+
+    /** A port without a core says what is wrong with the unformed core beside it; one with a core needs energy in it. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        mio_icif_gesu_core_entity core = isStructureCompleted() ? core() : null;
+        if (core == null) StructureCheck.loosePart(this, mio_icif_gesu_core_entity.class::isInstance, out);
+        else if (core.isStructureComplete() && core.getStoredEnergy() <= 0 && getStoredEnergy() <= 0)
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).about(core.getDisplayName()));
     }
 
     @Nullable

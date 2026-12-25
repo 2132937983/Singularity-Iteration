@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.menu.wiring;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity;
 import com.miophas.singularity_iteration.common.network.EnergyTerminalSyncPacket;
@@ -60,16 +63,24 @@ public class EnergyTerminalMenu extends MachineMenu<EnergyTerminalBlockEntity> {
 
     /** 0.1.10.22 (G4): server side: the load priority of a device on this network. */
     public void setPriority(BlockPos device, int priority) {
-        if (blockEntity != null) blockEntity.setPriority(device, priority);
+        if (mayChange(device)) blockEntity.setPriority(device, priority);
     }
 
     /** 0.1.10.22 (G5): server side: closes an open breaker of this network. */
     public void resetProtection(BlockPos device) {
-        if (blockEntity != null) blockEntity.resetProtection(device);
+        if (mayChange(device)) blockEntity.resetProtection(device);
     }
 
     /** Server side: validated toggle request from the GUI. */
     public void toggle(BlockPos device) {
-        if (blockEntity != null) blockEntity.toggle(device);
+        if (mayChange(device)) blockEntity.toggle(device);
+    }
+
+    /** 0.1.11.446: the terminal reaches far, a claim still holds: only who may change the device there may change it from here. */
+    private boolean mayChange(BlockPos device) {
+        if (blockEntity == null || !(player instanceof ServerPlayer server)) return false;
+        if (BlockEditPermission.canEdit(server, server.serverLevel(), device, null, ItemStack.EMPTY)) return true;
+        server.displayClientMessage(Component.translatable("message.mio_icif.not_yours"), true);
+        return false;
     }
 }

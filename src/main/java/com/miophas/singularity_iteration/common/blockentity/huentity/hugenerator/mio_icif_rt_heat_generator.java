@@ -19,6 +19,11 @@ import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
 import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 
 /**
  * Block entity for the radioisotope thermoelectric heat generator (RTG Heat Generator).
@@ -95,7 +100,8 @@ private int currentHeatRate = 0;
         boolean changed = count != blockEntity.cachedPelletCount;
         blockEntity.cachedPelletCount = count;
         blockEntity.currentHeatRate = HEAT_RATES[count];
-        ThermalOutput.offer(ThermalOutput.front(blockEntity), blockEntity.currentHeatRate);
+        long taken = ThermalOutput.offer(ThermalOutput.front(blockEntity), blockEntity.currentHeatRate);
+        blockEntity.untaken = taken > 0 ? 0 : blockEntity.untaken + 1;
         // 对齐原版 IC2：激活状态只看“是否有靶丸在产热”，不看本 tick 是否真的输出出去了
         boolean active = blockEntity.currentHeatRate > 0;
         var property = StandardMachineBlock.ACTIVE;
@@ -216,5 +222,23 @@ private int currentHeatRate = 0;
     @Override
     public int getHeatGenerationRate() {
         return currentHeatRate;
+    }
+
+    /** 0.1.11.446: ticks in a row in which nothing took the heat (not saved). */
+    private int untaken;
+
+    /** The heat of each tick goes out or is lost. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.heat_buffer");
+        out.detail("spec.mio_icif.fuel_slots", SLOT_COUNT, SpecSheet.Unit.COUNT);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (countPellets() == 0) out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.name(mio_icif_resources.RTG_PELLET.get())).at(0));
+        else mio_icif_fluid_heat_generator.explainFront(out, this, untaken);
     }
 }

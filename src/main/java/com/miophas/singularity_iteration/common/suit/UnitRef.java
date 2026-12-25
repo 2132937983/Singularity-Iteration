@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
 import com.miophas.singularity_iteration.core.api.suit.ISuitModuleItem;
 import com.miophas.singularity_iteration.core.api.suit.SuitModuleRegistry;
@@ -50,6 +52,9 @@ public record UnitRef(@Nullable SuitModuleType builtin, @Nullable SuitModuleSpec
     public String featureKey() { return builtin != null ? builtin.featureKey() : addon.featureKey(); }
     public String nameKey() { return builtin != null ? builtin.nameKey() : addon.nameKey(); }
     public String descriptionKey() { return builtin != null ? builtin.descriptionKey() : addon.nameKey() + ".desc"; }
+
+    /** {@link SuitModuleType#description}. */
+    public MutableComponent description() { return builtin != null ? builtin.description(1) : Component.translatable(descriptionKey()); }
 
     /** 0.1.8.5: suit classes, lattice points and burst (an addon unit registered without traits is quantum only). */
     public SuitModuleTraits traits() {

@@ -33,9 +33,13 @@ public class MetalFormerMenu extends ProcessingMenu<mio_icif_metal_former> {
 
     /** The button goes to the next mode. */
     @Override
-    protected boolean pressed(mio_icif_metal_former machine, Player player, int button) {
-        if (button != 0) return false;
-        machine.setMode(mio_icif_metal_former.MetalFormerMode.values()[(machine.getMode().ordinal() + 1) % 3]);
+    protected boolean pressed(mio_icif_metal_former machine, Player player, int button) { return stepped(machine, player, button, 1); }
+
+    /** 0: the mode. */
+    @Override
+    protected boolean stepped(mio_icif_metal_former machine, Player player, int setting, int by) {
+        if (setting != 0) return false;
+        machine.setMode(mio_icif_metal_former.MetalFormerMode.values()[Math.floorMod(machine.getMode().ordinal() + by, 3)]);
         var mode = mio_icif_block_metal_former.MetalFormerMode.valueOf(machine.getMode().name());
         machine.getLevel().setBlockAndUpdate(machine.getBlockPos(), machine.getBlockState().setValue(mio_icif_block_metal_former.MODE, mode));
         machine.getLevel().playSound(null, machine.getBlockPos(), mio_icif_sounds.METAL_FORMER_SWITCH.get(), SoundSource.BLOCKS, 0.9F, 0.95F + player.getRandom().nextFloat() * 0.1F);

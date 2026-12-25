@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.machine.mining;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.core.runtime.processing.MiningLayer;
 import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
 import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
 import com.miophas.singularity_iteration.common.blockentity.producer.MiningRangeProvider;
@@ -57,6 +60,30 @@ public abstract class AbstractMinerBlockEntity extends AbstractProcessingMachine
         rangeChoice = MinerRange.choice(Math.clamp(radius, 1, max), max);
         retryAt = 0;
         showRange();
+    }
+
+    /**
+     * 0 for as far as the scanner reaches, or a radius. A radius that this scanner does not reach is kept, as when a player takes
+     * a better scanner out: it works again with one that does.
+     */
+    public void setRangeChoice(int radius) {
+        int next = radius <= 0 ? MinerRange.FULL : Math.min(radius, MiningLayer.MAX_RADIUS);
+        if (next == rangeChoice) return;
+        rangeChoice = next;
+        retryAt = 0;
+        showRange();
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        int radius = switch (rangeChoice) {
+            case MinerRange.FULL -> 0;
+            case MinerRange.OLD -> getMiningRangeRadius();
+            default -> Math.min(rangeChoice, MiningLayer.MAX_RADIUS);
+        };
+        out.number("setting.mio_icif.miner_range", radius, 0, 0, MiningLayer.MAX_RADIUS, v -> setRangeChoice((int) v),
+            v -> v == 0 ? Component.translatable("setting.mio_icif.miner_range.full") : Component.literal(2 * v + 1 + "×" + (2 * v + 1)));
     }
 
     @Override

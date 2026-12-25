@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.integration.jade;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock;
@@ -37,7 +38,7 @@ public enum HUHeatStorageProvider implements IBlockComponentProvider, IServerDat
             long maxHeat = data.getLong("MaxHeat");
 
             if (maxHeat > 0) {
-                tooltip.add(Component.translatable("jade.mio_icif.heat", heat, maxHeat));
+                tooltip.add(Component.translatable("jade.mio_icif.heat", Quantity.exact(heat), Quantity.exact(maxHeat)));
             }
         }
 
@@ -45,7 +46,7 @@ public enum HUHeatStorageProvider implements IBlockComponentProvider, IServerDat
         if (data.contains("HeatOutput")) {
             int output = data.getInt("HeatOutput");
             if (output > 0) {
-                tooltip.add(Component.translatable("jade.mio_icif.heat.generating", output));
+                tooltip.add(Component.translatable("jade.mio_icif.heat.generating", Quantity.exact(output)));
             }
         }
 
@@ -53,7 +54,7 @@ public enum HUHeatStorageProvider implements IBlockComponentProvider, IServerDat
         // 上面的 "HU: x / y" 是实时缓冲（被抽干再补满会 0↔上限跳），别把它当成输出不稳。
         if (data.contains("HeatTransmit")) {
             tooltip.add(Component.translatable("jade.mio_icif.heat.output",
-                data.getInt("HeatTransmit"), data.getInt("HeatEmitLimit")));
+                Quantity.exact(data.getInt("HeatTransmit")), Quantity.exact(data.getInt("HeatEmitLimit"))));
         }
     }
 

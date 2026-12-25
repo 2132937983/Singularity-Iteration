@@ -20,15 +20,9 @@ The BatBox Charger is an LV storage block with a charge pad on top.
 The pad charges the armor, held items and inventory items of a player on top.
 The front face outputs EU. The other five faces receive EU.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 40,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/block_batbox_charger" />
 
 ## Procedure
 

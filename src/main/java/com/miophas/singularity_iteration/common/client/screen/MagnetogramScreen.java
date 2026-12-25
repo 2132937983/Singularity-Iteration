@@ -69,7 +69,7 @@ public class MagnetogramScreen extends MimicScreen<GeomagneticGeneratorMenu> {
         else if (site * 6 < 1) state = "state.weak";
         else if (storm) { state = "state.storm"; colour = SiGuiTheme.BAD; }
         else { state = "state.quiet"; colour = SiGuiTheme.GOOD; }
-        ReadoutPanel.headline(Component.literal(f("%,d EU/t", menu.output.get())), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(f("%,d EU/t", menu.output.get())), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -21,6 +23,12 @@ import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.items.IItemHandler;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * 电力动能机方块实
@@ -351,5 +359,40 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
      */
     public IItemHandler getItemHandlerCapability(@Nullable Direction side) {
         return itemHandler;
+    }
+
+    /** It pays for each KU; the limits are those of ten motors. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.use", ElectricMotorKinetics.cost(MAX_KINETIC_GENERATION).whole(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.kinetic_out", MAX_KINETIC_GENERATION, SpecSheet.Unit.KU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.kinetic_per_motor", KINETIC_PER_MOTOR, SpecSheet.Unit.KU_PER_TICK);
+    }
+
+    /** 0.1.11.446: no motor, no energy (it pays for each KU, so any energy starts it), or nothing takes the KU. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        out.removeIf(p -> p.cause() == Cause.NO_POWER);
+        if (getMotorCount() == 0) {
+            out.add(MachineProblem.of(Cause.NO_PART).about(Explain.name(mio_icif_resources.MOTOR.get())).at(MOTOR_SLOT_START));
+        } else if (scexMotor.stored() == 0 && energyStorage.getAmount() == 0) {
+            out.add(MachineProblem.of(Cause.NO_POWER).amount(0, ElectricMotorKinetics.cost(getKineticGeneration()).whole(), Unit.EU));
+        } else if (scexMotor.stored() > 0 && scexMotor.deliveredLastTick() == 0) {
+            out.add(noFrontTaker(this));
+        }
+    }
+
+    /** Nothing takes the KU: no machine in front, or it takes none now. */
+    static MachineProblem noFrontTaker(BlockEntity machine) {
+        return MachineProblem.of(Cause.NO_TAKER).about(Explain.about(KineticOutput.front(machine) == null ? "front_no_kinetic_machine" : "front_kinetic_full"));
+    }
+
+    /** No upgrade slots, thus no overclockers. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
     }
 }

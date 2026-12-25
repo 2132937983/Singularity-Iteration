@@ -27,12 +27,13 @@ public final class SiGuiTheme {
     /** The light window sunk into a panel, and its grid. */
     public static final int PAPER = 0xFFF4F6F4, PAPER_GRID = 0xFFE2E6E2;
     /** Text on the panel and on paper: the reading, and what goes with it. */
-    public static final int INK = 0xFF1C2524, DIM = 0xFF5B6867;
+    public static final int INK = 0xFF1C2524, DIM = 0xFF4A5558;
     /**
      * 0.1.11.397: one colour, one meaning, on a light surface: it works; it waits or wants a look; it has stopped or is
      * dangerous; chosen, the main action or energy. Dark screens and lit lamps use the same four from {@link DspUi}.
+     * 0.1.11.446: darker, thus each has a contrast of 4.5 to 1 (WCAG AA) on the panel (it was 2.9 to 4.1).
      */
-    public static final int GOOD = 0xFF2F6E4F, WARN = 0xFFA0602A, BAD = 0xFFC0392B, ACCENT = 0xFF2A5D8A;
+    public static final int GOOD = 0xFF1F5E3F, WARN = 0xFF7E4410, BAD = 0xFF9E2418, ACCENT = 0xFF265680;
     /** The light end of an energy bar, and the accent of something at rest. */
     public static final int ACCENT_LIGHT = 0xFF6E9ACB;
     public static final int LED_OFF = 0xFF9AA0A6;

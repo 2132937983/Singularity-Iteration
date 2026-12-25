@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.tank;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
+import java.util.Locale;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractTankBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -53,35 +55,11 @@ public class mio_icif_tank_renderer {
 
         // 第二行：当前容积 / 总容量
         String amountText = Component.translatable("gui.mio_icif.tank.amount",
-                formatFluidAmount(amount), formatFluidAmount(capacity)).getString();
+                Quantity.fluid(amount), Quantity.fluid(capacity)).getString();
 
         renderTankText(event.getGuiGraphics(), fluidText, amountText, mc.font);
     }
 
-    /**
-     * 将流体体积（mB）格式化为易读文本。
-     * <p>不足 1000 mB 时以 {@code mB} 为单位；否则换算为桶（{@code B}），
-     * 并在桶数过大时以 {@code K/M/B} 缩写（与 EU 电表显示风格一致）。
-     */
-    private static String formatFluidAmount(int milliBuckets) {
-        if (milliBuckets < 1000) {
-            return milliBuckets + " mB";
-        }
-        double buckets = milliBuckets / 1000.0;
-        if (buckets >= 1_000_000_000D) {
-            return String.format("%.2fB B", buckets / 1_000_000_000D);
-        }
-        if (buckets >= 1_000_000D) {
-            return String.format("%.2fM B", buckets / 1_000_000D);
-        }
-        if (buckets >= 1_000D) {
-            return String.format("%.2fK B", buckets / 1_000D);
-        }
-        if (buckets == Math.floor(buckets)) {
-            return (long) buckets + " B";
-        }
-        return String.format("%.2f B", buckets);
-    }
 
     /**
      * 将储罐信息渲染到准心右上方。

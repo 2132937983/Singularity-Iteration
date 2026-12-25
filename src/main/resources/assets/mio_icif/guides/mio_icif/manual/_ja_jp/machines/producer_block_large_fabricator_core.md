@@ -20,7 +20,9 @@ item_ids:
 構造には入力モジュール（IV）とタンクモジュールが最低1つずつ必要だ。スクラップ入力モジュールは最大1つだ。
 コアは入力モジュールのEUをUU物質に変え、タンクモジュールにためる。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_large_fabricator_core" />
 
 このブロックはEUを使わない。
 

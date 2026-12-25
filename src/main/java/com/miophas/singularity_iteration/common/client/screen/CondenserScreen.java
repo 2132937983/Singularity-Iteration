@@ -81,7 +81,7 @@ public class CondenserScreen extends MimicScreen<CondenserMenu> {
         line(g, x, y, 1, Component.translatable(K + "condenser_out", f("%,d", menu.distilledAmount.get()), f("%,d", DISTILLED_CAPACITY), vents, 2 * vents),
             SiGuiTheme.DIM);
         // 0.1.11.145: the condensing rate is the main readout; the state beside it
-        ReadoutPanel.headline(Component.literal(f("%,d mB/t", on ? 100 + 100 * vents : 0)),
+        headline(Component.literal(f("%,d mB/t", on ? 100 + 100 * vents : 0)),
             Component.translatable(K + (on ? "state.condensing" : "state.idle")), on ? SiGuiTheme.GOOD : SiGuiTheme.WARN);
     }
 

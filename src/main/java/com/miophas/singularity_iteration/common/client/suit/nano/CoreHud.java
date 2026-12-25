@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.armory.BladeHud;
 import com.miophas.singularity_iteration.common.client.armory.SquadClient;
 import com.miophas.singularity_iteration.common.client.hud.Brow;
@@ -110,7 +111,7 @@ public final class CoreHud {
         } else if (!quantum && f.order == HudInk.RELAY) {
             float energy = energy(f.player);
             if (energy >= 0) {
-                Horizon.Gauge g = value(HudInk.RELAY, "energy", Math.round(energy * 100) + "%", energy, ENERGY.step(energy, f.seconds));
+                Horizon.Gauge g = value(HudInk.RELAY, "energy", Quantity.percent(energy), energy, ENERGY.step(energy, f.seconds));
                 g.rgb = energy < 0.08F ? HudInk.RED : energy < 0.2F ? HudInk.AMBER : HudInk.REST;
                 g.alarm = energy < 0.08F;
                 have.add(g);
@@ -181,7 +182,7 @@ public final class CoreHud {
         Horizon.Gauge g = value(HudInk.CELL, "reserve", Math.round(shown) + "%", full, RESERVE.step(full, f.seconds));
         g.marks = marks(price(s.primaryKey(), false) / 100, price(s.secondaryKey(), false) / 100);
         if (s.generated() > 0) {
-            g.note = "+" + s.generated() + " EU/s";
+            g.note = "+" + Quantity.exact(s.generated()) + " EU/s";
             if (SolarSkinFx.working()) g.noteRgb = SolarSkinFx.GOLD_RGB;
         }
         return g;
@@ -192,7 +193,7 @@ public final class CoreHud {
         SuitModuleType type = SuitModuleType.byId(s.primaryKey());
         var spec = type == null ? null : NanoConfig.burst(type);
         // the part ahead: where the next burst would bring it
-        Horizon.Gauge g = value(HudInk.CELL, s.overheated() ? "vent" : "heat", Math.round(shown * 100) + "%", shown, s.overheated() || spec == null ? shown : shown + spec.heat() / cap);
+        Horizon.Gauge g = value(HudInk.CELL, s.overheated() ? "vent" : "heat", Quantity.percent(shown), shown, s.overheated() || spec == null ? shown : shown + spec.heat() / cap);
         g.rgb = s.overheated() || shown > 0.7F ? HudInk.RED : shown > 0.4F ? HudInk.AMBER : HudInk.REST;
         g.alarm = s.overheated();
         g.limits = true;

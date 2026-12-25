@@ -20,15 +20,9 @@ The machine pulls experience orbs within its range and converts them into EU.
 The machine has a larger range and a higher output than the Experience Generator.
 The screen is a recorder: the output of the last 12 seconds with a mark where orbs were taken, the experience stocked and the range.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | ULV (8 EU) |
-| Output | 320 EU/t |
-| Energy storage | 4,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_advanced_experience_generator" />
 
 ## Procedure
 

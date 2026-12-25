@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.armory.blade.BladeCore;
 import com.miophas.singularity_iteration.common.armory.blade.BladeResources;
 import com.miophas.singularity_iteration.common.armory.blade.CollabBlade;
@@ -30,7 +31,7 @@ public final class BladeHud {
         Horizon.Gauge g = new Horizon.Gauge();
         g.order = kind == CollabBlade.NANO ? HudInk.CELL : HudInk.WAVE;
         g.full = g.next = Mth.clamp(c.eu() / (float) kind.euMax, 0, 1);
-        g.number = Math.round(g.full * 100) + "%";
+        g.number = Quantity.percent(g.full);
         g.name = Component.translatable("item.mio_icif." + kind.id);
         g.alarm = !BladeResources.affordable(c, kind);
         g.rgb = g.alarm ? HudInk.RED : HudInk.AMBER;

@@ -83,8 +83,7 @@ public class MioIcifEmiPlugin implements EmiPlugin {
             if (screen instanceof mio_icif_gui_future_elc || screen instanceof GridScadaScreen) {
                 out.accept(new Bounds(0, 0, screen.width, screen.height));
             } else if (screen instanceof mio_icif_screen<?> machine) {
-                int[] b = machine.dockBounds();
-                if (b[2] > 0) out.accept(new Bounds(b[0], b[1], b[2] + 2, b[3]));
+                for (int[] b : machine.outerAreas()) out.accept(new Bounds(b[0], b[1], b[2], b[3]));
             }
         });
 

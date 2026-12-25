@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import java.util.Locale;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -51,7 +52,7 @@ public final class WingmanNavDebug {
         if (w.tickCount % 20 == 0) {
             LOG.info("wingman {} {}{} at {} target {} probe {} v={}", w.getId(), w.activity(), w.slots.striking() ? " (strike slot)" : w.slots.waiting() ? " (waits its turn)" : "", fmt(w.position()),
                 target == null ? "-" : target.getType().toShortString() + "@" + fmt(target.position()), w.navProbe,
-                String.format("%.2f", w.getDeltaMovement().length()));
+                String.format(Locale.ROOT, "%.2f", w.getDeltaMovement().length()));
         }
         if (w.tickCount % 5 == 0 && target != null) {
             Vec3 to = target.getEyePosition();
@@ -78,5 +79,5 @@ public final class WingmanNavDebug {
         if (ENABLED) LOG.info("wingman {} {} -> {} after {} ticks", w.getId(), from, to, after);
     }
 
-        private static String fmt(Vec3 p) { return String.format("(%.1f, %.1f, %.1f)", p.x, p.y, p.z); }
+        private static String fmt(Vec3 p) { return String.format(Locale.ROOT, "(%.1f, %.1f, %.1f)", p.x, p.y, p.z); }
 }

@@ -1,5 +1,13 @@
 package com.miophas.singularity_iteration.common.blockentity.fusion;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import java.util.Locale;
+import java.util.function.IntUnaryOperator;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.fusion.mio_icif_block_fusion_controller;
 import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
@@ -320,7 +328,7 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         }
         c.servePorts();
         c.takeFuel();
-        boolean signal = level.hasNeighborSignal(pos);
+        boolean signal = !c.isRemotelyDisabled() && level.hasNeighborSignal(pos);
         boolean run = signal && c.cryos > 0 && !c.blanketInvalid;
         boolean hadPlasma = c.plasma.hasPlasma();
         double kevBefore = c.plasma.kev(), energyBefore = c.plasma.thermalEnergy();
@@ -586,6 +594,147 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
         return Status.OK;
     }
 
+    /** The blanket sets the EU output, thus the fusion power stands here. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("starts");
+        out.words("spec.mio_icif.fusion_power", Component.translatable("spec.mio_icif.fusion_power.value", Quantity.exact(FusionPlasma.FULL_FUSION), FusionPlasma.REFERENCE_FEED), true);
+        out.main("spec.mio_icif.magnet_use", FusionPlasma.MAGNET_UPKEEP, SpecSheet.Unit.EU_PER_TICK);
+        out.main("spec.mio_icif.startup", FusionPlasma.STARTUP_ENERGY, SpecSheet.Unit.EU);
+        out.detail("spec.mio_icif.heating", FusionPlasma.HEATING_PER_PORT, SpecSheet.Unit.EU_PER_TICK);
+        out.detail("spec.mio_icif.radiation_radius", RADIATION_RANGE, SpecSheet.Unit.BLOCKS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (level == null) return;
+        if (!formed) {
+            out.add(structureProblem());
+            return;
+        }
+        // the ports that the reactor cannot do without
+        if (cryos <= 0) out.add(missing(Explain.name(mio_icif_blocks.FUSION_CRYO_PORT.get())));
+        if (heaters <= 0) out.add(missing(Component.empty().append(Explain.name(mio_icif_blocks.FUSION_NBI_PORT.get())).append(" / ")
+            .append(Explain.name(mio_icif_blocks.FUSION_ECRH_PORT.get()))));
+        if (exhausts <= 0) out.add(missing(Explain.name(mio_icif_blocks.FUSION_EXHAUST_PORT.get())));
+        if (powerPorts <= 0) out.add(missing(Explain.name(mio_icif_blocks.FUSION_POWER_PORT.get())));
+        if (!level.hasNeighborSignal(worldPosition)) out.add(MachineProblem.of(MachineProblem.Cause.REDSTONE_WAIT));
+        if (blanketInvalid) out.add(foreignPart());
+        if (blanketOverheated) out.add(MachineProblem.of(MachineProblem.Cause.OVERHEATED).amount(hull, maxHull, MachineProblem.Unit.HU));
+        explainFuel(out);
+        explainPlasma(out);
+        if (output > 0 && portsFull()) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL));
+    }
+
+    private static MachineProblem missing(Component port) { return MachineProblem.of(MachineProblem.Cause.STRUCTURE).about(port); }
+
+    /** The first wrong block of the last structure check. */
+    MachineProblem structureProblem() {
+        if (wrongAt == null || expected == null) return MachineProblem.of(MachineProblem.Cause.STRUCTURE);
+        return StructureCheck.wrongAt(wrongAt, !level.isLoaded(wrongAt) ? null
+            : Component.translatable("gui.mio_icif.fusion.part." + expected.name().toLowerCase(Locale.ROOT)));
+    }
+
+    /** The item in the blanket that is no reactor component: the whole blanket stops for it. */
+    private MachineProblem foreignPart() {
+        MachineProblem stop = MachineProblem.of(MachineProblem.Cause.TRIPPED).about(Component.translatable("gui.mio_icif.fusion.status.blanket_invalid"));
+        for (int slot = 0; slot < FusionBlanket.SLOTS; slot++)
+            if (!ReactorInventory.supported(items.getStackInSlot(slot))) return stop.at(slot);
+        return stop;
+    }
+
+    private void explainFuel(List<MachineProblem> out) {
+        if (deuterium <= 0) out.add(MachineProblem.of(MachineProblem.Cause.NO_FUEL).about(Explain.name(mio_icif_normal.DEUTERIUM_CELL.get())).at(SLOT_DEUTERIUM));
+        if (tritium <= 0) out.add(MachineProblem.of(MachineProblem.Cause.NO_FUEL).about(Explain.name(mio_icif_normal.TRITIUM_CELL.get())).at(SLOT_TRITIUM));
+        // a rod stays in its slot while its empty rod has no place to go
+        if ((rodWaits(SLOT_DEUTERIUM, deuterium) || rodWaits(SLOT_TRITIUM, tritium)) && !takesRod(SLOT_EMPTY_CELL) && !takesRod(SLOT_EMPTY_ROD))
+            out.add(Explain.item(MachineProblem.Cause.OUTPUT_FULL, items, SLOT_EMPTY_CELL));
+    }
+
+    /** A rod whose fuel has room in the tank. */
+    private boolean rodWaits(int slot, long tank) {
+        ItemStack rod = items.getStackInSlot(slot);
+        return !rod.isEmpty() && tank + fuelUnits(rod) <= TANK;
+    }
+
+    private boolean takesRod(int slot) {
+        ItemStack there = items.getStackInSlot(slot);
+        return there.isEmpty() || there.is(mio_icif_normal.FUEL_ROD.get()) && there.getCount() < there.getMaxStackSize();
+    }
+
+    /** What the plasma waits for between "off" and "burning". */
+    private void explainPlasma(List<MachineProblem> out) {
+        FusionPlasma.State state = plasma.state();
+        Component now = Component.translatable("gui.mio_icif.fusion.state." + state.name().toLowerCase(Locale.ROOT));
+        long stored = apiGetStoredEnergy();
+        switch (state) {
+            case DISRUPTED, QUENCHED -> {
+                Component why = plasma.cause() == FusionPlasma.Cause.NONE ? now : now.copy()
+                    .append(Component.translatable("gui.mio_icif.fusion.cause." + plasma.cause().name().toLowerCase(Locale.ROOT)));
+                out.add(MachineProblem.of(MachineProblem.Cause.TRIPPED).about(why).amount(0, plasma.timer() / 20.0, MachineProblem.Unit.SECONDS));
+                // the magnets quenched because their upkeep was not paid
+                if (state == FusionPlasma.State.QUENCHED && stored < FusionPlasma.MAGNET_UPKEEP) out.add(noPower(stored, FusionPlasma.MAGNET_UPKEEP));
+            }
+            case COOLING -> {
+                if (lastUsed <= 0 && stored < FusionPlasma.MAGNET_UPKEEP) out.add(noPower(stored, FusionPlasma.MAGNET_UPKEEP));
+                else out.add(MachineProblem.of(MachineProblem.Cause.CHARGING).about(now)
+                    .amount(plasma.cooled() / 20.0, FusionPlasma.COOLDOWN_TICKS / 20.0, MachineProblem.Unit.SECONDS));
+            }
+            case CHARGING -> {
+                if (plasma.charged() >= FusionPlasma.STARTUP_ENERGY) return;   // it waits for fuel only
+                out.add(MachineProblem.of(MachineProblem.Cause.CHARGING).about(now)
+                    .amount(plasma.charged(), FusionPlasma.STARTUP_ENERGY, MachineProblem.Unit.EU));
+            }
+            case HEATING -> {
+                long full = heaters * FusionPlasma.HEATING_PER_PORT;
+                if (lastHeating < full && stored < FusionPlasma.MAGNET_UPKEEP + full) out.add(noPower(stored, FusionPlasma.MAGNET_UPKEEP + full));
+                if (plasma.kev() < FusionPlasma.IGNITION_MIN_KEV) out.add(MachineProblem.of(MachineProblem.Cause.WARMING).about(now)
+                    .amount(plasma.kev(), FusionPlasma.IGNITION_MIN_KEV, MachineProblem.Unit.PERCENT));
+            }
+            case OFF, BURNING -> { }
+        }
+    }
+
+    private static MachineProblem noPower(long stored, long need) {
+        return MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, need, MachineProblem.Unit.EU);
+    }
+
+    /** Every power output port is full: the plasma burns and nobody takes the power. */
+    private boolean portsFull() {
+        for (BlockPos p : ports)
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof FusionPowerPortBlockEntity port && !port.full()) return false;
+        return powerPorts > 0;
+    }
+
+    /**
+     * What a port says: the problems of the controller it serves ({@code slotOf}: the slot of the port for a slot of the
+     * controller), or for a loose port the structure problem of the nearest controller.
+     */
+    static void explainPort(Level level, BlockPos port, @Nullable FusionControllerBlockEntity served, IntUnaryOperator slotOf, List<MachineProblem> out) {
+        if (served != null) {
+            for (MachineProblem problem : served.problems()) out.add(problem.at(slotOf.applyAsInt(problem.slot())));
+            return;
+        }
+        FusionControllerBlockEntity nearest = near(level, port);
+        out.add(nearest == null ? StructureCheck.of("no_controller") : nearest.structureProblem());
+    }
+
+    /** The nearest loaded controller without a structure, as far away as a port of its structure can be. */
+    private static @Nullable FusionControllerBlockEntity near(Level level, BlockPos pos) {
+        Set<BlockPos> at = LOADED.get(level);
+        if (at == null) return null;
+        List<BlockPos> copy;
+        synchronized (LOADED) { copy = new ArrayList<>(at); }
+        FusionControllerBlockEntity best = null;
+        for (BlockPos c : copy) {
+            if (c.distSqr(pos) > 30 * 30 || best != null && c.distSqr(pos) >= best.getBlockPos().distSqr(pos) || !level.isLoaded(c)) continue;
+            if (level.getBlockEntity(c) instanceof FusionControllerBlockEntity controller && !controller.formed) best = controller;
+        }
+        return best;
+    }
+
     public int getFeed() { return feed; }
 
     public void setFeed(int value) {
@@ -594,6 +743,13 @@ public class FusionControllerBlockEntity extends AbstractEnergyBlockEntity imple
             feed = v;
             setChanged();
         }
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.number("setting.mio_icif.fusion_feed", feed, FusionPlasma.MIN_FEED, FusionPlasma.MIN_FEED, FusionPlasma.MAX_FEED, v -> setFeed((int) v),
+            v -> Component.literal(v + " / " + FusionPlasma.MAX_FEED));
     }
 
     /** Everything in it, for the block that is removed. */

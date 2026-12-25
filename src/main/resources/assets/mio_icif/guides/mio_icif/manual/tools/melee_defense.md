@@ -8,6 +8,7 @@ item_ids:
   - mio_icif:item_tool_nanosaber
   - mio_icif:item_tool_quantum_sword
   - mio_icif:item_tool_steel_shield
+  - mio_icif:item_tool_bronze_sword
 ---
 
 # Melee Weapons and Shield
@@ -21,6 +22,7 @@ item_ids:
 - **Nanosaber.** G lights it (the lighting fee is paid); unlit it deals 5. Lit, it cuts cobwebs fast. With "protect allies" on, it hits tamed animals, villagers and golems as if unlit.
 - **Quantum sword.** G switches hyper mode. With too little energy for a hit it deals 5.
 - Both take Sharpness, Looting and the other sword enchantments.
+- The <ItemLink id="mio_icif:item_tool_bronze_sword" /> needs no EU: 6 damage, 1.6 swings a second.
 
 ## Steel shield
 

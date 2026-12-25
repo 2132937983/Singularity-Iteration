@@ -67,6 +67,11 @@ public final class PacketRateLimit {
     /** 0.1.11.359: armor feature toggles and mode cycles, and the jetpack mode key (each one writes and syncs the slot). */
     public static final Bucket ARMOR_FEATURE = new Bucket("armor_feature", 12, 2);
 
+    /** 0.1.11.446: copying, pasting and undoing machine settings, and the buttons of the settings card. */
+    public static final Bucket SETTINGS = new Bucket("settings", 10, 3);
+    /** 0.1.11.446: what the settings card in the hand would change (asked twice a second and when the card looks at another block). */
+    public static final Bucket SETTINGS_LOOK = new Bucket("settings_look", 6, 5);
+
     private static final class State {
         double tokens;
         long lastTick;

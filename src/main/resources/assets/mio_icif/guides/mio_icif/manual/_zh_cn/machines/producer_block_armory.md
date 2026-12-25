@@ -6,6 +6,7 @@ navigation:
   position: 9
 item_ids:
   - mio_icif:producer/block_armory
+  - mio_icif:normal/item_armory_remote
 ---
 
 # 武装库
@@ -20,19 +21,17 @@ item_ids:
 武装库按指令把一套储存的装备飞送给主人，或者让它作为僚机出击，在你身边作战。
 武装库用EU修复储存的装备并为其充能。Botania装备使用武装库魔力罐中的魔力。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_armory" />
 
 | 项目 | 数值 |
 |---|---|
 | 输入电压等级 | HV (512 EU)；每个变压升级升一级（EV 2,048、IV 8,192、LuV 32,768） |
-| 每 tick 优先输入 | 512 EU/t（随变压升级） |
 | 储能 | 1,000,000 EU；每个储能升级加 1,000,000 EU |
-| 升级槽 | 3 个（变压、储能、超频） |
 | 维修充电预算 | 输入的 4 倍 EU/t（HV 2,048） |
 | 充电 | 每件按自己的充电速率（量子每件 12,000 EU/t） |
 | 修理 | 每件每 tick 1 点，每个超频升级翻倍（最多 8 点） |
-
-这些数值由本版本的方块实体实测得出。
 
 ## 使用步骤
 

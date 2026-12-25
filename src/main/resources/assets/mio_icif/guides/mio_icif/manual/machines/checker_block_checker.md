@@ -19,7 +19,7 @@ item_ids:
 The Voltage Detector connects to a cable network and measures the voltage on the network.
 Look at the detector to see the voltage, the voltage tier and the input power.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

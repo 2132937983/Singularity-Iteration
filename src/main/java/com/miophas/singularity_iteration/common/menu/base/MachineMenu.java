@@ -572,9 +572,22 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     /** What a button does; the machine is on the server and the player may use it. */
     protected boolean pressed(E machine, Player player, int button) { return false; }
 
+    /** 0.1.11.446: buttons that carry a number: bit 24, the setting (8 bits), the change (16 bits, two's complement). */
+    private static final int STEP = 1 << 24;
+
+    /** The button that changes setting {@code setting} (0 to 255) by {@code by}. */
+    public static int step(int setting, int by) { return STEP | setting << 16 | Math.clamp(by, Short.MIN_VALUE, Short.MAX_VALUE) & 0xFFFF; }
+
+    /**
+     * 0.1.11.446: a setting changes by {@code by}: one place on in a list of choices (-1: back), or so much of a number. The
+     * machine's own setter keeps it in its range. The numbers of the settings are the menu's own.
+     */
+    protected boolean stepped(E machine, Player player, int setting, int by) { return false; }
+
     @Override
     public boolean clickMenuButton(Player player, int button) {
-        return blockEntity != null && !player.level().isClientSide && !player.isSpectator() && stillValid(player) && pressed(blockEntity, player, button);
+        return blockEntity != null && !player.level().isClientSide && !player.isSpectator() && stillValid(player)
+            && (button >>> 24 == 1 ? stepped(blockEntity, player, button >> 16 & 0xFF, (short) button) : pressed(blockEntity, player, button));
     }
 
     // ---- a server whose menu has other slots ----

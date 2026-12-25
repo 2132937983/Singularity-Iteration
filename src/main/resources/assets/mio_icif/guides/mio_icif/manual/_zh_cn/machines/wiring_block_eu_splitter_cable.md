@@ -19,7 +19,9 @@ item_ids:
 EU分流导线是带红石开关的IV导线。
 无红石信号时导线导电。有红石信号时导线断开线路。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:wiring/block_eu_splitter_cable" />
 
 该方块不使用EU。
 

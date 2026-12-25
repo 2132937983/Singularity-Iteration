@@ -23,17 +23,9 @@ The machine makes no EU at night. For power at night, use energy storage or a ph
 The screen shows today's record: the sunlight on the panel, a clear day for comparison and the output, with the direct share, the cell temperature and the cooling.
 The machine charges items in four slots.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | LV (32 EU) |
-| Output | 12 EU/t |
-| Output at night | 0 EU/t |
-| Full output from | 850 W/m² |
-| Energy storage | 32,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_advanced_solar_panel" />
 
 ## Procedure
 

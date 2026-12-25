@@ -20,11 +20,12 @@ The machine burns furnace fuel and makes heat (HU).
 Each burned fuel item gives one ash in the ash slot.
 The machine gives heat only through its front face.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:hugenerator/block_solid_heat_generator" />
 
 | Item | Value |
 |---|---|
-| Heat output | 20 HU/t while the fuel burns |
 | Burn time | furnace burn time ÷ 4 (Coal: 400 t, 8,000 HU) |
 
 This block uses no EU.

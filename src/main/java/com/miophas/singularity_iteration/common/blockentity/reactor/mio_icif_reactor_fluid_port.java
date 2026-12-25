@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import java.util.List;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -163,19 +166,42 @@ public class mio_icif_reactor_fluid_port extends StatefulBlockEntity implements 
      */
     @Nullable
     private BlockPos findReactor(Level level) {
+        BlockPos near = null;
         for (int x = -2; x <= 2; x++) {
             for (int y = -2; y <= 2; y++) {
                 for (int z = -2; z <= 2; z++) {
                     BlockPos checkPos = worldPosition.offset(x, y, z);
                     if(!level.getChunkSource().hasChunk(checkPos.getX()>>4,checkPos.getZ()>>4))continue;
-                    if (level.getBlockEntity(checkPos) instanceof mio_icif_nuclear_reactor_generator reactor
-                            && isFluidCooled(reactor)) {
-                        return checkPos;
+                    if (level.getBlockEntity(checkPos) instanceof mio_icif_nuclear_reactor_generator reactor) {
+                        if (isFluidCooled(reactor)) return checkPos;
+                        if (near == null) near = checkPos;
                     }
                 }
             }
         }
+        looseReactorPos = near;
         return null;
+    }
+
+    /** A reactor in reach that is not in fluid mode, from the last {@link #findReactor} that found no other (not saved). */
+    @Nullable
+    private BlockPos looseReactorPos;
+
+    /** The port says what its reactor says (the slots are those of the reactor's window); without one, what the structure lacks. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (level != null && connectedReactorPos != null && level.isLoaded(connectedReactorPos)
+                && level.getBlockEntity(connectedReactorPos) instanceof mio_icif_nuclear_reactor_generator reactor && isFluidCooled(reactor))
+            StructureCheck.repeat(reactor, out);
+        else out.add(looseProblem(level, looseReactorPos));
+    }
+
+    /** Why the reactor at {@code near} does not serve a hatch or a port, or that there is none. */
+    static MachineProblem looseProblem(@Nullable Level level, @Nullable BlockPos near) {
+        return level != null && near != null && level.isLoaded(near)
+                && level.getBlockEntity(near) instanceof mio_icif_nuclear_reactor_generator reactor && !reactor.isSteamReactor()
+            ? reactor.structureProblem() : StructureCheck.of("no_reactor");
     }
 
     /** IC2 {@code TileEntityNuclearReactorElectric#isFluidCooled()} 的等价判定：反应堆处于流体模式。 */

@@ -6,6 +6,9 @@ navigation:
   position: 13
 item_ids:
   - mio_icif:producer/block_blast_furnace
+  - mio_icif:normal/item_slag
+  - mio_icif:resource/item_adviron_ingot
+  - mio_icif:block_adviron
 ---
 
 # 高炉
@@ -19,7 +22,9 @@ item_ids:
 高炉は熱（HU）と圧縮空気を使い、鉄鉱石、鉄の粉、鉄インゴットから精錬鉄インゴットを作る。
 副産物はスラグだ。高炉は正面の熱源からだけ熱を受け取る。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_blast_furnace" />
 
 このブロックはEUを使わない。
 
@@ -35,6 +40,7 @@ item_ids:
 
 - 入力スロットに有効なアイテムがある間だけ、高炉は熱を受け取る。
 - レッドストーン信号は機械を止める。レッドストーン信号反転アップグレードはこの動作を逆にする。
+- <ItemLink id="mio_icif:producer/block_centrifuge_elc" />（熱量 1,500）で<ItemLink id="mio_icif:normal/item_slag" /> 1 個から<ItemLink id="mio_icif:resource/item_coal_dust" /> 5 個と<ItemLink id="mio_icif:resource/item_golden_dust_small" /> 1 個ができる。
 
 ## 熱源の配置
 

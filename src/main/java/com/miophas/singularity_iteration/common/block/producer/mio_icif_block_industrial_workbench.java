@@ -58,7 +58,7 @@ public class mio_icif_block_industrial_workbench extends mio_icif_entity_block {
             player.openMenu((MenuProvider) blockEntity);
             return ItemInteractionResult.SUCCESS;
         } else {
-            player.sendSystemMessage(Component.literal("This block does not have a GUI!"));
+            player.sendSystemMessage(Component.translatable("message.mio_icif.no_screen"));
             return ItemInteractionResult.FAIL;
         }
     }

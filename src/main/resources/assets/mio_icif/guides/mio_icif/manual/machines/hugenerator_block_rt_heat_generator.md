@@ -20,7 +20,9 @@ The machine makes heat (HU) from Radioisotope Fuel Pellets.
 Each added pellet doubles the heat output. The pellets never deplete.
 The machine gives heat only through its front face.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:hugenerator/block_rt_heat_generator" />
 
 | Item | Value |
 |---|---|

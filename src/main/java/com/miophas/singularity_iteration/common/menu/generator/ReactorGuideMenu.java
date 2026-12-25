@@ -62,6 +62,16 @@ public abstract class ReactorGuideMenu extends MachineMenu<mio_icif_nuclear_reac
         return index >= machineSlots && ReactorConfigCardItem.isCard(slots.get(index).getItem()) ? move(index, cardIndex, cardIndex + 1) : super.quickMoveStack(player, index);
     }
 
+    /** The setting of {@link #stepped}: the heat, in percent, at which the reactor trips. */
+    public static final int SETPOINT = 1;
+
+    @Override
+    protected boolean stepped(mio_icif_nuclear_reactor_generator reactor, Player player, int setting, int by) {
+        if (setting != SETPOINT) return false;
+        reactor.setScramSetpoint(reactor.getScramSetpoint() + by);
+        return true;
+    }
+
     /** 10 to 13: SCRAM, reset, setpoint down and up; the rest is the card's. */
     @Override
     protected boolean pressed(mio_icif_nuclear_reactor_generator reactor, Player player, int button) {

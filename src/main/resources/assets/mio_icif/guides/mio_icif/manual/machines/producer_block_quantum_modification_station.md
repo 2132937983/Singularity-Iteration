@@ -22,15 +22,9 @@ A nano piece has a nano lattice and counts lattice points (LP): helmet 4, chestp
 Each nano unit takes 1 to 3 LP. A Nano Lattice Densifier adds 2 LP to a nano piece, at most twice per piece.
 Some units fit only one suit class. The tooltip of each unit shows its class and its LP.
 
-## Power data
+## Technical data
 
-| Item | Value |
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 40,000 EU |
-| Use while working | 64 EU/t |
-| Operation time | 100 tick (5 s) |
-| Energy per operation | 6,400 EU |
+<SiSpecs id="mio_icif:producer/block_quantum_modification_station" />
 
 ## Procedure
 

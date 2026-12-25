@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -154,6 +157,29 @@ public class mio_icif_pattern_storage extends AbstractEnergyBlockEntity implemen
         return price>0&&level instanceof ServerLevel world
             ?UuCopyCost.eu(price,UuQuoteBook.energy(world.getServer(),current().item())):0;
     }
+    /** It pays to write a crystal and to delete a pattern. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.patterns", MAX_PATTERNS, SpecSheet.Unit.COUNT);
+        out.main("spec.mio_icif.per_operation", ENERGY_PER_OPERATION, SpecSheet.Unit.EU);
+    }
+
+    /** A storage by itself waits for nothing; the problems are those of the crystal in the slot. */
+    @Override protected void explain(List<MachineProblem> out){
+        super.explain(out);
+        if(hasUnresolvedPatterns()){out.add(MachineProblem.of(MachineProblem.Cause.TRIPPED).about(Explain.about("saved_state")));return;}
+        var crystal=itemHandler.getStackInSlot(MEMORY_SLOT);
+        if(crystal.getCount()!=1||!(crystal.getItem() instanceof mio_icif_memory memory))return;
+        if(!memory.hasData(crystal)){
+            // only to write a crystal costs EU
+            if(!storedPatterns.isEmpty()&&!hasEnoughEnergy())out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER)
+                .amount(energyStorage.getAmount(),ENERGY_PER_OPERATION,MachineProblem.Unit.EU));
+        }else if(isFull()&&!hasPattern(memory.getStoredItemStack(crystal)))
+            out.add(MachineProblem.of(MachineProblem.Cause.OUTPUT_FULL).about(memory.getStoredItemStack(crystal).getHoverName())
+                .amount(storedPatterns.size(),MAX_PATTERNS,MachineProblem.Unit.ITEMS).at(MEMORY_SLOT));
+    }
+
     public boolean exportCurrentPattern(){
         refreshStoredQuotes();
         var pattern=current();var original=itemHandler.getStackInSlot(MEMORY_SLOT);

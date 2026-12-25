@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -185,10 +188,24 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         return product.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(product.getItem()).toString();
     }
 
+    /** An item gives Scrap with a chance; this is the average. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.detail("spec.mio_icif.items_per_scrap", ITEMS_PER_SCRAP, SpecSheet.Unit.COUNT);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(INPUT_SLOT));
+        else if (!hasOutputSpace()) out.add(Explain.outputFull(itemHandler, OUTPUT_SLOT));
+    }
+
     /** Why the recycler runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
         if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (!canWorkRedstone()) return ProcessStatus.stopped(this);
         if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return ProcessStatus.NO_INPUT;
         if (!hasOutputSpace()) return ProcessStatus.OUTPUT_FULL;
         if (isWorking) return ProcessStatus.RUNNING;

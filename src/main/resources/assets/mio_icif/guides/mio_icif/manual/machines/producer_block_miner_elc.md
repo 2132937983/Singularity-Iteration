@@ -30,15 +30,9 @@ The scanner sets the largest range.
 - The range shows when you hold a wrench, an OD Scanner, an OV Scanner or an Area Scanner near the machine, and while its GUI is open. It also shows for about 5 seconds after you place the machine or change its range. The work area button keeps it shown.
 - The border follows the ground. Orange stripes show where the ranges of several machines overlap.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 10,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_miner_elc" />
 
 ## Speed
 
@@ -77,7 +71,6 @@ Mining gets power first. The drill and the scanner only charge further from what
 - The Mining Laser also uses 250 EU of its own charge for each route. In Super Heat mode, the machine smelts the ores.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

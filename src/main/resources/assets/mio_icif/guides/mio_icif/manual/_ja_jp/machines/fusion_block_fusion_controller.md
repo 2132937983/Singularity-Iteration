@@ -6,6 +6,21 @@ navigation:
   position: 40
 item_ids:
   - mio_icif:fusion/block_fusion_controller
+  - mio_icif:fusion/block_fusion_blanket
+  - mio_icif:fusion/block_fusion_central_solenoid
+  - mio_icif:fusion/block_fusion_cryo_port
+  - mio_icif:fusion/block_fusion_cryostat
+  - mio_icif:fusion/block_fusion_divertor
+  - mio_icif:fusion/block_fusion_ecrh_port
+  - mio_icif:fusion/block_fusion_exhaust_port
+  - mio_icif:fusion/block_fusion_fuel_port
+  - mio_icif:fusion/block_fusion_mitigation_port
+  - mio_icif:fusion/block_fusion_nbi_port
+  - mio_icif:fusion/block_fusion_poloidal_coil
+  - mio_icif:fusion/block_fusion_toroidal_coil
+  - mio_icif:fusion/block_fusion_vacuum_vessel
+  - mio_icif:fusion/block_fusion_viewport
+  - mio_icif:normal/item_frozen_neon_pellet
 ---
 
 # 核融合炉コントローラー
@@ -33,16 +48,14 @@ D-T核融合のエネルギーの20%はプラズマに残って温度を保ち�
 - **超伝導磁石と冷却**：コイルは超伝導体なので電流は抵抗損失なしで流れるが、約−269 ℃まで冷やす必要がある。「磁石維持」の電力は実際には極低温冷凍プラントの消費電力である。冷却が追いつかないとコイルの一部が超伝導を失って抵抗のある導体に戻り、磁石に蓄えられたエネルギーがそこで一気に熱になる。これが**クエンチ**である。
 - **ディスラプション**：プラズマが数ミリ秒のうちに熱と電流をすべて失う現象を**ディスラプション**と呼ぶ。プラズマの熱が第一壁を打ち、急減する電流は構造物に巨大な電磁力を誘導する。緩和システムは直前にプラズマへ大量の物質を注入し、エネルギーを一点に集中させず放射として壁全体に分散させる。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:fusion/block_fusion_controller" />
 
 | 項目 | 値 |
 |---|---|
 | 出力 | 上限なし；熱出力 × 蒸気サイクル効率 35%；例のブランケットで 41,440,000 EU/t（熱出力 118,400,000 EU/t） |
 | 核融合出力 | 燃料供給の段数の2乗に比例：16段で 9,800,000 EU/t、8段でその4分の1 |
-| 入力電圧Tier | LuV (32,768 EU)、どの面からでも |
-| 入力蓄電 | 20,000,000 EU |
-| 磁石の維持 | 392,000 EU/t |
-| 起動（中心ソレノイド） | 300,000,000 EU、最速30秒 |
 | 加熱 | 加熱ポート1基あたり 245,000 EU/t、点火まで動き続ける |
 
 ## 構造

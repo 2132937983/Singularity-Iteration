@@ -5,9 +5,12 @@ import com.miophas.singularity_iteration.common.blockentity.oilrig.OilRigCoreBlo
 import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_oil_rig_base;
 import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_oil_rig_panel;
 import com.miophas.singularity_iteration.common.block.oilrig.mio_icif_block_titanium_drill_frame;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -76,7 +79,8 @@ public abstract class OilRigShape implements mio_icif_multiblock_validator {
                 structureBlocks.add(modulePos);
             } else {
                 return mio_icif_multiblock_validation_result.failure(
-                        "Missing module at offset [" + offset[0] + "," + offset[1] + "," + offset[2] + "]");
+                        "Missing module at offset [" + offset[0] + "," + offset[1] + "," + offset[2] + "]",
+                        modulePos, Explain.about("oil_rig_module"));
             }
         }
 
@@ -85,16 +89,19 @@ public abstract class OilRigShape implements mio_icif_multiblock_validator {
             BlockState scaffoldState = level.getBlockState(scaffoldPos);
             if (!(scaffoldState.getBlock() instanceof mio_icif_block_titanium_drill_frame)) {
                 return mio_icif_multiblock_validation_result.failure(
-                        "Missing titanium frame at offset [" + offset[0] + "," + offset[1] + "," + offset[2] + "]");
+                        "Missing titanium frame at offset [" + offset[0] + "," + offset[1] + "," + offset[2] + "]",
+                        scaffoldPos, mio_icif_blocks.TITANIUM_DRILL_FRAME.get().getName());
             }
             structureBlocks.add(scaffoldPos);
         }
 
         if (inputCount < 1) {
-            return mio_icif_multiblock_validation_result.failure("At least 1 input module required");
+            return mio_icif_multiblock_validation_result.failure("At least 1 input module required",
+                null, Component.translatable("structure.mio_icif.oil_rig.input"));
         }
         if (outputCount < 1) {
-            return mio_icif_multiblock_validation_result.failure("At least 1 output module required");
+            return mio_icif_multiblock_validation_result.failure("At least 1 output module required",
+                null, Component.translatable("structure.mio_icif.oil_rig.output"));
         }
 
         return mio_icif_multiblock_validation_result.builder()

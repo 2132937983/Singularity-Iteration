@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.checker;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
@@ -207,5 +208,12 @@ public class mio_icif_checker extends AbstractEnergyBlockEntity {
     @Override
     public CustomEUEnergyStorage getEnergyStorageCapability(@Nullable Direction side) {
         return null;
+    }
+
+    /** A supply priority means nothing here. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
     }
 }

@@ -62,13 +62,13 @@ public class SuitModuleItem extends Item {
             case PASSIVE -> ChatFormatting.GREEN;
         };
         tooltip.add(Component.literal("[").append(Component.translatable(cat.nameKey())).append("] ").withStyle(catFmt)
-            .append(Component.translatable(type.descriptionKey()).withStyle(ChatFormatting.GRAY)));
+            .append(type.description(1).withStyle(ChatFormatting.GRAY)));
         if (!type.switchable()) {
             tooltip.add(Component.translatable("module.mio_icif.tooltip.always_on").withStyle(ChatFormatting.DARK_GREEN));
         }
         if (tier >= 2) {
             tooltip.add(Component.translatable("module.mio_icif.tooltip.mk2").withStyle(ChatFormatting.LIGHT_PURPLE));
-            tooltip.add(Component.translatable(type.descriptionKey() + ".mk2").withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(type.description(2).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else if (type.hasMk2()) {
             tooltip.add(Component.translatable("module.mio_icif.tooltip.mk2_available").withStyle(ChatFormatting.DARK_PURPLE));
         }

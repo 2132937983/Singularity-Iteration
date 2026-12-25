@@ -20,13 +20,9 @@ The Double-Insulated Extra-High-Voltage Cable is an EV cable with two insulation
 Two layers of insulation only stop packets of up to 512 EU; a larger packet still shocks.
 A packet above the cable limit burns the cable.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Rated voltage tier | EV (2,048 EU) |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/cable/block_iron_cable_2" />
 
 ## Procedure
 
@@ -37,11 +33,10 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
-
 > **WARNING:** The cable shocks players nearby while it carries packets above 512 EU. Add insulation layers with Rubber.
 
 - Cables with different colours do not connect. A black cable connects to all colours.
-- You can lay the cable through an iron scaffold and foam the scaffold. The cable conducts inside the reinforced stone.
+- You can lay the cable through an iron scaffold and foam the scaffold. The cable conducts inside the <ItemLink id="mio_icif:build/block_construction_wall" />.
 
 ## Recipe
 

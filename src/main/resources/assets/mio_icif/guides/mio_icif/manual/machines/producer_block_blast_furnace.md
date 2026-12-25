@@ -6,6 +6,9 @@ navigation:
   position: 13
 item_ids:
   - mio_icif:producer/block_blast_furnace
+  - mio_icif:normal/item_slag
+  - mio_icif:resource/item_adviron_ingot
+  - mio_icif:block_adviron
 ---
 
 # Blast Furnace
@@ -19,7 +22,9 @@ item_ids:
 The Blast Furnace uses heat (HU) and Compressed Air to make Refined Iron Ingots from iron ore, iron dust or iron ingots.
 Slag is a by-product. The furnace takes heat only from a heat source on its front face.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_blast_furnace" />
 
 This block uses no EU.
 
@@ -35,6 +40,7 @@ This block uses no EU.
 
 - The furnace accepts heat only while the input slot holds a valid item.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
+- One <ItemLink id="mio_icif:normal/item_slag" /> in the <ItemLink id="mio_icif:producer/block_centrifuge_elc" /> (1,500 heat) gives 5 <ItemLink id="mio_icif:resource/item_coal_dust" /> and 1 <ItemLink id="mio_icif:resource/item_golden_dust_small" />.
 
 ## Heat source placement
 

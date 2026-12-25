@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
+import net.minecraft.world.level.ItemLike;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IWorkbench;
 
@@ -175,6 +180,27 @@ public class mio_icif_industrial_workbench extends StatefulBlockEntity implement
         // 检查是否有剪线钳配方
         ItemStack result = getToolCraftingResult(tool, input);
         itemHandler.setStackInSlot(RIGHT_OUTPUT_SLOT, result);
+    }
+
+    /** It uses no energy. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.slots", CRAFTING_STORAGE_SIZE, SpecSheet.Unit.COUNT);
+    }
+
+    /** Only the two tool sides: the crafting grid shows by itself whether it makes something. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        explainSide(out, LEFT_TOOL_SLOT, LEFT_INPUT_SLOT, LEFT_OUTPUT_SLOT, mio_icif_items_tools.TOOL_HAMMER.get());
+        explainSide(out, RIGHT_TOOL_SLOT, RIGHT_INPUT_SLOT, RIGHT_OUTPUT_SLOT, mio_icif_items_tools.TOOL_CUTTER.get());
+    }
+
+    private void explainSide(List<MachineProblem> out, int tool, int input, int output, ItemLike wanted) {
+        if (itemHandler.getStackInSlot(input).isEmpty()) return;
+        if (itemHandler.getStackInSlot(tool).isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_PART).about(Explain.name(wanted)).at(tool));
+        else if (itemHandler.getStackInSlot(output).isEmpty()) out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, input));
     }
 
     /**

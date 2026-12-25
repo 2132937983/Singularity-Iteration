@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
 import com.miophas.singularity_iteration.common.client.integration.RecipeLookup;
 import com.miophas.singularity_iteration.common.suit.TacticalScan;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -353,7 +354,10 @@ public class TacticalMapScreen extends Screen {
     // ------------------------------------------------------------------ toolbar and panel
     private static final String[] TOOLS = {"scan", "terrain", "structures", "chests", "contacts", "reset", "slice_down", "slice_up"};
 
-    private int toolX(int i) { return 4 + i * 62; }
+    /** The place at the end is for the height of the slice. 0.1.11.446: narrower in a small window; the last tools were outside it. */
+    private int toolW() { return Math.min(60, (width - 48) / TOOLS.length - 2); }
+
+    private int toolX(int i) { return 4 + i * (toolW() + 2); }
 
     private boolean toolOn(int i) {
         return switch (i) {
@@ -364,18 +368,28 @@ public class TacticalMapScreen extends Screen {
 
     private void drawToolbar(GuiGraphics g, int mx, int my) {
         g.fill(0, 0, width, BAR_H, 0xE00A1622);
+        int w = toolW();
         for (int i = 0; i < TOOLS.length; i++) {
             int x = toolX(i);
-            boolean hot = mx >= x && mx < x + 60 && my < BAR_H;
+            boolean hot = mx >= x && mx < x + w && my < BAR_H;
             int c = toolOn(i) ? 0xFF4DE1C1 : 0xFF7A8C99;
-            g.fill(x, 2, x + 60, BAR_H - 2, hot ? 0x60FFFFFF : 0x30000000);
-            g.renderOutline(x, 2, 60, BAR_H - 4, c);
-            FcsDraw.textCentered(g, Component.translatable("gui.mio_icif.tactical_map." + TOOLS[i]).getString(), x + 30, 5, 0xFFFFFFFF, 0.6F);
+            g.fill(x, 2, x + w, BAR_H - 2, hot ? 0x60FFFFFF : 0x30000000);
+            g.renderOutline(x, 2, w, BAR_H - 4, c);
+            String name = Component.translatable("gui.mio_icif.tactical_map." + TOOLS[i]).getString();
+            FcsDraw.textCentered(g, name, x + w / 2F, 5, 0xFFFFFFFF, Math.min(0.6F, (w - 3) / FcsDraw.width(name, 1)));
         }
         String sliceText = Component.translatable("gui.mio_icif.tactical_map.slice", slice == null ? "-" : String.valueOf(slice)).getString();
         FcsDraw.text(g, sliceText, toolX(TOOLS.length) + 4, 5, 0xFFB8C7D1, 0.6F);
         String help = Component.translatable(RecipeLookup.available() ? "gui.mio_icif.tactical_map.help.jei" : "gui.mio_icif.tactical_map.help").getString();
-        FcsDraw.text(g, help, 4, height - 9, 0xFF8FA3B0, 0.55F);
+        List<String> lines = new ArrayList<>(List.of(""));   // 0.1.11.446: as many lines as it takes beside the panel, on a ground of their own
+        for (String part : help.split("(?<=[|\uFF5C])")) {
+            String longer = lines.getLast() + part;
+            if (FcsDraw.width(longer.strip(), 0.55F) <= width - PANEL_W - 8) lines.set(lines.size() - 1, longer);
+            else lines.add(part);
+        }
+        int top = height - 3 - lines.size() * 7;
+        g.fill(0, top - 2, width - PANEL_W, height, 0xE00A1622);
+        for (int i = 0; i < lines.size(); i++) FcsDraw.text(g, lines.get(i).strip(), 4, top + i * 7, 0xFF8FA3B0, 0.55F);
     }
 
     /** Loot of the selected site: item -> best chance over its containers. */
@@ -418,8 +432,8 @@ public class TacticalMapScreen extends Screen {
         }
         lootSlots.clear();
         if (selected < 0 || selected >= sites.size()) {
-            FcsDraw.text(g, Component.translatable(sites.isEmpty() ? "gui.mio_icif.tactical_map.none" : "gui.mio_icif.tactical_map.pick").getString(),
-                x0 + 6, ly + rows * 11 + 8, 0xFF8FA3B0, 0.6F);
+            FcsDraw.paragraph(g, Component.translatable(sites.isEmpty() ? "gui.mio_icif.tactical_map.none" : "gui.mio_icif.tactical_map.pick"),
+                x0 + 6, ly + rows * 11 + 8, PANEL_W - 12, 7, 0xFF8FA3B0, 0.6F);
             return;
         }
         TacticalScan.Site site = sites.get(selected);
@@ -465,7 +479,7 @@ public class TacticalMapScreen extends Screen {
         dragX = mx; dragY = my; dragged = false;
         if (my < BAR_H) {
             for (int i = 0; i < TOOLS.length; i++) {
-                if (mx >= toolX(i) && mx < toolX(i) + 60) { tool(i); return true; }
+                if (mx >= toolX(i) && mx < toolX(i) + toolW()) { tool(i); return true; }
             }
             return true;
         }
@@ -529,7 +543,7 @@ public class TacticalMapScreen extends Screen {
             case GLFW.GLFW_KEY_RIGHT -> pan(8, 0);
             case GLFW.GLFW_KEY_UP -> pan(0, -8);
             case GLFW.GLFW_KEY_DOWN -> pan(0, 8);
-            default -> { return super.keyPressed(key, scan, mods); }
+            default -> { return Fields.plainKey(this, key, scan, mods) || super.keyPressed(key, scan, mods); }
         }
         return true;
     }

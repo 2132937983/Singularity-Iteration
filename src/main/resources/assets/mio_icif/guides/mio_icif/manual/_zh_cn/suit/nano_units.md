@@ -23,6 +23,28 @@ item_ids:
   - mio_icif:module/item_module_hydrophobic
   - mio_icif:module/item_module_kinetic_generator
   - mio_icif:module/item_nano_lattice_densifier
+  - mio_icif:module/item_module_myofiber_mk2
+  - mio_icif:module/item_module_thermoregulator_mk2
+  - mio_icif:module/item_module_emp_emitter_mk2
+  - mio_icif:module/item_module_optical_camo_mk2
+  - mio_icif:module/item_module_kinetic_mesh_mk2
+  - mio_icif:module/item_module_recon_cloud_mk2
+  - mio_icif:module/item_module_jammer_mk2
+  - mio_icif:module/item_module_thermal_camo_mk2
+  - mio_icif:module/item_module_gecko_setae_mk2
+  - mio_icif:module/item_module_shock_gel_mk2
+  - mio_icif:module/item_module_heat_sink_fins_mk2
+  - mio_icif:module/item_module_micro_capacitor_mk2
+  - mio_icif:module/item_module_solar_skin_mk2
+  - mio_icif:module/item_module_toxin_filter_mk2
+  - mio_icif:module/item_module_self_repair_mk2
+  - mio_icif:module/item_module_hydrophobic_mk2
+  - mio_icif:module/item_module_kinetic_generator_mk2
+  - mio_icif:module/item_living_nano_lining
+  - mio_icif:armor/item_armor_nano_helmet
+  - mio_icif:armor/item_armor_nano_chestplate
+  - mio_icif:armor/item_armor_nano_leggings
+  - mio_icif:armor/item_armor_nano_boots
 ---
 
 # 纳米套装单元

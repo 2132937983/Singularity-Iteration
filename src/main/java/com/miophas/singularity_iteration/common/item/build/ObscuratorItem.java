@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.build;
 
+import com.miophas.singularity_iteration.common.util.BlockEditPermission;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_foam;
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity;
@@ -73,6 +74,8 @@ public class ObscuratorItem extends mio_icif_tool_elc {
         if (player.isShiftKeyDown()) {
             return scanBlockTexture(level, player, stack, clickedPos);
         }
+
+        if (!BlockEditPermission.canEdit(player, level, clickedPos, context.getClickedFace(), stack)) return InteractionResult.FAIL;
 
         // 普通右键：应用纹理到建筑泡沫方块
         return applyTextureToFoam(level, player, stack, clickedPos);

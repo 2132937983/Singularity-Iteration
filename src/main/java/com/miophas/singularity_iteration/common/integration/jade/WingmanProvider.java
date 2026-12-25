@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.integration.jade;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.armory.WingmanUpkeep;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanService;
@@ -37,9 +38,9 @@ public enum WingmanProvider implements IEntityComponentProvider, IServerDataProv
         int endurance = data.getInt("WingEndurance");
         Component left = endurance == WingmanUpkeep.ENDURANCE_FREE ? Component.literal("∞")
             : endurance == WingmanUpkeep.ENDURANCE_ARMORY ? Component.translatable("gui.mio_icif.wingman.endurance.armory")
-            : Component.literal(WingmanService.formatSeconds(endurance));
+            : Component.literal(Quantity.duration(endurance));
         tooltip.add(Component.translatable("jade.mio_icif.wingman.endurance", left,
-            String.format(Locale.ROOT, "%,d", data.getLong("WingReserve"))).withStyle(endurance >= 0 && endurance < 60 ? ChatFormatting.RED : ChatFormatting.WHITE));
+            Quantity.exact(data.getLong("WingReserve"))).withStyle(endurance >= 0 && endurance < 60 ? ChatFormatting.RED : ChatFormatting.WHITE));
     }
 
     @Override

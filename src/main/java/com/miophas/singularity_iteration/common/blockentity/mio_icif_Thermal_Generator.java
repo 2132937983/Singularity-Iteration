@@ -15,6 +15,12 @@ import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * Thermal generator block entity (LV tier).
@@ -51,6 +57,9 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         return fuelBurnTime(fuel);
     }
 
+    /** A fuel burns this many times shorter than in a furnace. */
+    private static final int FURNACE_SHARE = 4;
+
     /** Shared fuel rule for the machine and its client menu prediction (0.1.11.272: the old grid's rule is gone). */
     public static int fuelBurnTime(ItemStack fuel) {
         if (fuel.isEmpty() || fuel.is(Items.LAVA_BUCKET)) {
@@ -58,7 +67,7 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         }
         // R12 public game observations: coal/charcoal 400, stick 25, planks 75,
         // carpet 16 and slab 37 ticks. New-platform/addon fuels remain extensions.
-        int burnTime = fuel.getBurnTime(null) / 4;
+        int burnTime = fuel.getBurnTime(null) / FURNACE_SHARE;
         return burnTime > 0 ? burnTime : 0;
     }
     
@@ -197,4 +206,20 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         chartIndex = s.io("ChartIndex", chartIndex, StateIO.READING);
     }
 
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.detail("spec.mio_icif.burn_time", 1.0 / FURNACE_SHARE, SpecSheet.Unit.PERCENT);
+        out.detail("spec.mio_icif.warm_up", WARM_UP, SpecSheet.Unit.TICKS);
+    }
+
+    /** 0.1.11.446: no fuel (the base), a closed damper, or a fire that is still cold. */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        super.explainSource(out);
+        long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
+        if (banked && stored < cap) out.add(MachineProblem.of(Cause.STORE_FULL)
+            .about(Explain.about("restarts_below", Math.round(REOPEN * 100) + "%")).amount(stored, cap, Unit.EU));
+        if (isFiring() && heat < 0.5) out.add(MachineProblem.of(Cause.WARMING).amount(heat, 1, Unit.PERCENT));
+    }
 }

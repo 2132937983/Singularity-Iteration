@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Recall;
+import com.miophas.singularity_iteration.common.client.screen.control.Pending;
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle;
 import com.miophas.singularity_iteration.common.exchange.CardView;
 import com.miophas.singularity_iteration.common.exchange.ExchangeView;
@@ -22,13 +27,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.exchange.ExchangeService;
 import com.miophas.singularity_iteration.common.exchange.IdCardRules;
 
@@ -48,7 +53,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
     private static final String EX = "gui.mio_icif.exchange.";
 
     private final ShellUi ui = new ShellUi();
-    private int tab;
+    private int tab = Recall.number("terminal.page", 0);
     private int requestTimer;
     private String settleSeen = "";
     // order editor
@@ -119,13 +124,20 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         requestTimer = 0;
     }
 
+    /** 0.1.11.446: a double click does not buy twice; the next view from the server is the answer. */
+    private final Pending pending = new Pending();
+    private Object asked;
+
     private void act(int kind, int c, String text, long a, long b, int flags) {
-        PacketDistributor.sendToServer(new TerminalPackets.TAction(kind, c, text, a, b, flags));
+        var action = new TerminalPackets.TAction(kind, c, text, a, b, flags);
+        pending.send(action, () -> PacketDistributor.sendToServer(action));
+        asked = TerminalClientState.view();
     }
 
     @Override
     public void containerTick() {
         super.containerTick();
+        if (TerminalClientState.view() != asked) pending.answered();
         ItemStack s = menu.slots.get(TradeTerminalMenu.SETTLE).getItem();
         String seen = s.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(s.getItem()) + "#" + s.getComponents().hashCode();
         if (!seen.equals(settleSeen)) { settleSeen = seen; request(); }
@@ -135,45 +147,29 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
     @Override
     public void removed() {
         super.removed();
+        Recall.keep("terminal.page", tab);
         TerminalClientState.clear();
     }
 
     // ------------------------------------------------------------------ input
 
     @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        ui.spots(out);
+    }
+
+    @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        for (EditBox b : boxes()) {
-            if (b.isVisible() && b.mouseClicked(mx, my, button)) { setFocused(b); return true; }
-        }
-        if (getFocused() instanceof EditBox b) { b.setFocused(false); setFocused(null); }
+        if (Fields.clicked(this, mx, my, button)) return true;
         if (ui.clicked(mx, my, button)) return true;
         return (tab == 0 || tab == 4) && super.mouseClicked(mx, my, button);
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
-        if (getFocused() instanceof EditBox b && b.isVisible() && key != GLFW.GLFW_KEY_ESCAPE) return b.keyPressed(key, scan, modifiers) || true;
-        return super.keyPressed(key, scan, modifiers);
-    }
-
-    /** 0.1.10.29: typed characters go to the focused box and stop there. */
-    @Override
-    public boolean charTyped(char c, int modifiers) {
-        if (getFocused() instanceof EditBox b && b.isVisible()) return b.charTyped(c, modifiers) || true;
-        return super.charTyped(c, modifiers);
-    }
-
-    @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        // 0.1.10.29: the wheel over a number box steps it (before the pages' commodity wheel)
-        for (EditBox b : boxes()) if (b instanceof NumberBox n && n.mouseScrolled(mx, my, sx, sy)) return true;
-        if (tab == 1 || tab == 4) {
-            List<FutureCommodity> all = FutureCommodityManager.getCommodities();
-            if (tab == 1 && !all.isEmpty()) commodity = Math.floorMod(commodity - (int) Math.signum(sy), all.size());
-            if (tab == 4 && !all.isEmpty()) buyCommodity = Math.floorMod(buyCommodity - (int) Math.signum(sy), all.size());
-            return true;
-        }
-        return super.mouseScrolled(mx, my, sx, sy);
+        // 0.1.11.446: the commodity changes only under the wheel (before, anywhere on the page)
+        return Fields.scrolled(this, mx, my, sx, sy) || ui.scrolled(mx, my, sy) || super.mouseScrolled(mx, my, sx, sy);
     }
 
     private void place(EditBox b, int x, int y, int w) {
@@ -187,6 +183,12 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
 
     private static String name(String id) { return new ItemStack(item(id)).getHoverName().getString(); }
 
+    /** The level {@code by} places on from {@code level}, from VIEW to CONFIG and round again. */
+    private static int level(int level, int by) {
+        int from = TerminalRules.VIEW, count = TerminalRules.CONFIG - from + 1;
+        return from + Math.floorMod(Math.max(level, from) - from + by, count);
+    }
+
     private Component levelName(int level) { return Component.translatable(K + "level." + Math.max(0, Math.min(4, level))); }
 
     // ------------------------------------------------------------------ render
@@ -199,9 +201,11 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         header(g, v);
         if (v == null) {
             Component loading = Component.translatable(K + "loading");
-            ui.text(loading, (W - font.width(loading)) / 2, H / 2, PanelStyle.DIM);
+            for (Slot slot : menu.slots) if (slot.isActive()) ui.slot(slot.x, slot.y);   // the things in it are there already
+            ui.text(loading, TradeTerminalMenu.SELL_X, 24, PanelStyle.DIM);
             return;
         }
+        if (v.level() < TerminalRules.CONFIG) ui.offBecause(Component.translatable(K + "level_low", levelName(v.level())));
         switch (tab) {
             case 0 -> buffer(g, v);
             case 1 -> orders(g, v);
@@ -284,20 +288,18 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         long now = 0, auc = 0, items = 0;
         for (ExchangeView.BoxLine l : st.lines()) { now += l.nowCoins(); auc += l.auctionCoins(); items += l.quantity(); }
         Component kind = Component.translatable("gui.mio_icif.exchange.settle.kind." + Math.max(0, Math.min(3, st.kind())));
-        ui.text(font.plainSubstrByWidth(kind.getString(), W - TradeTerminalMenu.SETTLE_X - 28), TradeTerminalMenu.SETTLE_X + 20, TradeTerminalMenu.SETTLE_Y + 4,
-            PanelStyle.DIM);
+        ui.line(kind.getString(), TradeTerminalMenu.SETTLE_X + 20, TradeTerminalMenu.SETTLE_Y + 4, W - TradeTerminalMenu.SETTLE_X - 28, PanelStyle.DIM);
         ui.hover(x, 22, w, 32, Component.translatable(K + "settle_help").getString());
         // 0.1.10.29: the instant column at the minimum (from the curves); the rows two to a line, so the column ends above the
         // terminal block (before, Unload at y 139 lay under Output mode at y 141)
         now = nowCoins(v, st);
         ui.screen(x - 3, 53, w + 5, 24);
         int y = 56;
-        ui.text(font.plainSubstrByWidth(Component.translatable(K + "settle_quote", PanelStyle.number(items), PanelStyle.number(now),
-            PanelStyle.number(auc)).getString(), w), x, y, PanelStyle.TEXT);
+        ui.line(Component.translatable(K + "settle_quote", PanelStyle.number(items), PanelStyle.number(now),
+            PanelStyle.number(auc)).getString(), x, y, w, PanelStyle.TEXT);
         ui.hover(x, y - 1, w, 10, Component.translatable(K + "settle_quote_help").getString());
         y += 11;
-        ui.text(font.plainSubstrByWidth(Component.translatable(K + "settle_uu_coins", PanelStyle.number(st.uu()), PanelStyle.number(st.coins())).getString(), w),
-            x, y, PanelStyle.DIM);
+        ui.line(Component.translatable(K + "settle_uu_coins", PanelStyle.number(st.uu()), PanelStyle.number(st.coins())).getString(), x, y, w, PanelStyle.DIM);
         y += 11;
         int half = (w - 2) / 2;
         sellButtons(x, y, half, trade);
@@ -325,12 +327,11 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         ui.button(x, y, w, 13, Component.translatable(K + "run_now"), false, config, () -> act(TerminalPackets.RUN_NOW, 0, "", 0, 0, 0));
         y += 18;
         ui.screen(x - 3, y - 3, w + 5, 35);
-        if (v.ownerCoins() >= 0) ui.text(font.plainSubstrByWidth(Component.translatable(K + "owner_coins", PanelStyle.number(v.ownerCoins())).getString(), w), x, y, PanelStyle.TEXT);
+        if (v.ownerCoins() >= 0) ui.line(Component.translatable(K + "owner_coins", PanelStyle.number(v.ownerCoins())).getString(), x, y, w, PanelStyle.TEXT);
         if (v.ownerCoins() >= 0) y += 11;
-        ui.text(font.plainSubstrByWidth(Component.translatable(K + "energy", PanelStyle.number(v.energy()), PanelStyle.number(v.maxEnergy())).getString(), w),
-            x, y, v.energyOk() ? PanelStyle.DIM : PanelStyle.BAD);
+        ui.line(Component.translatable(K + "energy", PanelStyle.number(v.energy()), PanelStyle.number(v.maxEnergy())).getString(), x, y, w, v.energyOk() ? PanelStyle.DIM : PanelStyle.BAD);
         y += 11;
-        ui.text(font.plainSubstrByWidth(Component.translatable(K + "your_level", levelName(v.level())).getString(), w), x, y, PanelStyle.DIM);
+        ui.line(Component.translatable(K + "your_level", levelName(v.level())).getString(), x, y, w, PanelStyle.DIM);
     }
 
     // ------------------------------------------------------------------ orders page
@@ -351,20 +352,20 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
                 ? Component.translatable(K + "order_buy", PanelStyle.number(o.amount()), PanelStyle.number(o.limit())).getString()
                 : Component.translatable(o.mode() == 0 ? K + "order_sell_auction" : o.mode() == 2 ? K + "order_sell_scrap" : K + "order_sell_now",
                     PanelStyle.number(o.amount()), o.percent() ? o.limit() + "%" : PanelStyle.number(o.limit())).getString();
-            ui.text(font.plainSubstrByWidth(what, 128), 26, y + 2, o.enabled() ? PanelStyle.TEXT : PanelStyle.DIM);
+            ui.line(what, 26, y + 2, 128, o.enabled() ? PanelStyle.TEXT : PanelStyle.DIM);
             // 0.1.10.29: an instant sale order: its limit now and what the surplus of the sell buffer would sell for now
             String est = !buy && o.mode() > 0 ? " | " + Component.translatable(K + "order_estimate", PanelStyle.number(o.estLimit()),
                 PanelStyle.number(o.estQuantity()), PanelStyle.number(o.estCoins())).getString() : "";
             ui.hover(4, y - 2, 150, 15, name(o.item()) + " - " + what + est);
             String status = o.status() < 0 ? "" : Component.translatable(K + "status." + o.status()).getString();
             int sc = o.status() == 0 ? PanelStyle.GOOD : o.status() == 1 || o.status() == 2 ? PanelStyle.DIM : PanelStyle.WARN;
-            ui.text(font.plainSubstrByWidth(status, 62), 158, y + 2, sc);
+            ui.line(status, 158, y + 2, 62, sc);
             if (o.status() >= 0) ui.hover(156, y - 2, 64, 15, Component.translatable(K + "status_help." + o.status()).getString());
             final int index = i;
             ui.button(222, y, 16, 12, Component.literal(o.enabled() ? "\u25CF" : "\u25CB"), o.enabled(), config,
                 () -> act(TerminalPackets.ORDER_TOGGLE, index, "", 0, 0, 0));
             ui.button(240, y, 18, 12, Component.translatable(K + "edit"), editing == index, config, () -> edit(v, index));
-            ui.button(260, y, 14, 12, Component.literal("x"), false, config, () -> {
+            ui.danger(260, y, 14, 12, "x", config, "order" + index, () -> {
                 act(TerminalPackets.ORDER_REMOVE, index, "", 0, 0, 0);
                 if (editing == index) editing = -1;
             });
@@ -375,14 +376,15 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         ui.text(Component.translatable(editing < 0 ? K + "new_order" : K + "edit_order", editing + 1), 6, ey, PanelStyle.ACCENT);
         ey += 11;
         ui.button(6, ey, 40, 14, Component.translatable(K + (editBuy ? "buy" : "sell")), editBuy, config, () -> editBuy = !editBuy);
-        ui.button(48, ey, 56, 14, Component.translatable(K + (editMode == 2 ? "scrap" : editMode == 1 ? "instant" : "auction")), editMode > 0,
-            config && !editBuy, () -> editMode = (editMode + 1) % 3);
+        ui.choice(48, ey, 56, 14, Component.translatable(K + (editMode == 2 ? "scrap" : editMode == 1 ? "instant" : "auction")).getString(), editMode > 0,
+            config && !editBuy, by -> editMode = Math.floorMod(editMode + by, 3));
         ui.hover(48, ey, 56, 14, Component.translatable(K + "mode_help").getString());
         List<FutureCommodity> all = FutureCommodityManager.getCommodities();
         String id = all.isEmpty() ? "" : all.get(Math.floorMod(commodity, all.size())).getItemId();
         ui.button(108, ey, 12, 14, Component.literal("<"), false, config && !all.isEmpty(), () -> commodity--);
+        if (config && !all.isEmpty()) ui.wheel(108, ey - 2, 166, 18, by -> commodity += by);
         if (!id.isEmpty()) g.renderItem(new ItemStack(item(id)), leftPos + 123, topPos + ey - 1);
-        ui.text(font.plainSubstrByWidth(id.isEmpty() ? "-" : name(id), 112), 142, ey + 3, PanelStyle.TEXT);
+        ui.line(id.isEmpty() ? "-" : name(id), 142, ey + 3, 112, PanelStyle.TEXT);
         ui.hover(122, ey, 136, 14, Component.translatable(K + "item_help").getString());
         ui.button(260, ey, 14, 14, Component.literal(">"), false, config && !all.isEmpty(), () -> commodity++);
         ey += 16;
@@ -391,8 +393,8 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         // 0.1.10.29: an instant sale's limit in coins or in percent of the bid without pressure (toggle)
         boolean pct = !editBuy && (editMode == 0 || editPercent);
         limitBox.setRange(editBuy ? 1 : 0, pct ? MinPrice.MAX_PERCENT : MAX_COINS);
-        ui.text(font.plainSubstrByWidth(Component.translatable(K + (editBuy ? "max_price" : editMode > 0 ? (editPercent ? "min_price_percent" : "min_price")
-            : "min_percent")).getString(), 50), 102, ey + 2, PanelStyle.DIM);
+        ui.line(Component.translatable(K + (editBuy ? "max_price" : editMode > 0 ? (editPercent ? "min_price_percent" : "min_price")
+            : "min_percent")).getString(), 102, ey + 2, 50, PanelStyle.DIM);
         if (!editBuy && editMode > 0) {
             ui.button(154, ey, 12, 13, Component.literal(editPercent ? "%" : "c"), editPercent, config, () -> editPercent = !editPercent);
             ui.hover(154, ey, 12, 13, Component.translatable("gui.mio_icif.exchange.percent_toggle_help").getString());
@@ -439,17 +441,16 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         for (int i = 0; i < v.access().size(); i++) {
             TerminalView.AccessLine a = v.access().get(i);
             int x = i < 8 ? 9 : 163, ry = y + (i % 8) * 14;
-            ui.text(font.plainSubstrByWidth(a.name(), 64), x, ry + 2, PanelStyle.TEXT);
+            ui.line(a.name(), x, ry + 2, 64, PanelStyle.TEXT);
             final String who = a.name();
-            final int next = a.level() >= TerminalRules.CONFIG ? TerminalRules.VIEW : a.level() + 1;
-            ui.button(x + 68, ry, 46, 12, levelName(a.level()), false, owner, () -> act(TerminalPackets.ACCESS_SET, 0, who, next, 0, 0));
-            ui.button(x + 116, ry, 14, 12, Component.literal("x"), false, owner, () -> act(TerminalPackets.ACCESS_SET, 0, who, 0, 0, 0));
+            ui.choice(x + 68, ry, 46, 12, levelName(a.level()).getString(), false, owner, by -> act(TerminalPackets.ACCESS_SET, 0, who, level(a.level(), by), 0, 0));
+            ui.danger(x + 116, ry, 14, 12, "x", owner, "access" + who, () -> act(TerminalPackets.ACCESS_SET, 0, who, 0, 0, 0));
         }
         int ey = 156;
         ui.text(Component.translatable(K + "add_player"), 6, ey + 2, PanelStyle.DIM);
         place(nameBox, 70, ey, 90);
         final int lv = newLevel;
-        ui.button(164, ey, 50, 13, levelName(lv), false, owner, () -> newLevel = lv >= TerminalRules.CONFIG ? TerminalRules.VIEW : lv + 1);
+        ui.choice(164, ey, 50, 13, levelName(lv).getString(), false, owner, by -> newLevel = level(lv, by));
         ui.button(218, ey, 56, 13, Component.translatable(K + "add"), false, owner && !nameBox.getValue().isBlank(), () -> {
             act(TerminalPackets.ACCESS_SET, 0, nameBox.getValue().trim(), lv, 0, 0);
             nameBox.setValue("");
@@ -457,8 +458,8 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         ey += 18;
         ui.text(Component.translatable(K + "team_level"), 6, ey + 2, PanelStyle.DIM);
         final int team = v.teamLevel();
-        ui.button(164, ey, 50, 13, levelName(team), team > 0, owner,
-            () -> act(TerminalPackets.TEAM_LEVEL, 0, "", team >= TerminalRules.CONFIG ? TerminalRules.NONE : team + 1, 0, 0));
+        ui.choice(164, ey, 50, 13, levelName(team).getString(), team > 0, owner,
+            by -> act(TerminalPackets.TEAM_LEVEL, 0, "", Math.floorMod(team + by, TerminalRules.CONFIG + 1), 0, 0));
         ui.hover(6, ey, 156, 13, Component.translatable(K + "team_help").getString());
         ey += 18;
         ui.lines(Component.translatable(K + "levels_help"), 6, ey, W - 14, 10, H - 4, PanelStyle.DIM);
@@ -473,18 +474,17 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         ui.hover(SETTLE_PAGE_X, 22, 130, 10, Component.translatable("gui.mio_icif.exchange.settle.help").getString());
         ui.slot(SETTLE_PAGE_X, SETTLE_PAGE_Y);
         Component kind = Component.translatable("gui.mio_icif.exchange.settle.kind." + Math.max(0, Math.min(3, st.kind())));
-        ui.text(font.plainSubstrByWidth(kind.getString(), 112), SETTLE_PAGE_X + 20, SETTLE_PAGE_Y + 4, st.kind() == 0 ? PanelStyle.DIM : PanelStyle.TEXT);
+        ui.line(kind.getString(), SETTLE_PAGE_X + 20, SETTLE_PAGE_Y + 4, 112, st.kind() == 0 ? PanelStyle.DIM : PanelStyle.TEXT);
         // the quote
         long now = nowCoins(v, st), auc = 0, items = 0;
         for (ExchangeView.BoxLine l : st.lines()) { auc += l.auctionCoins(); items += l.quantity(); }
         ui.screen(5, 53, 141, 24);
         int y = 56;
-        ui.text(font.plainSubstrByWidth(Component.translatable(K + "settle_quote", PanelStyle.number(items), PanelStyle.number(now),
-            PanelStyle.number(auc)).getString(), 136), 8, y, PanelStyle.TEXT);
+        ui.line(Component.translatable(K + "settle_quote", PanelStyle.number(items), PanelStyle.number(now),
+            PanelStyle.number(auc)).getString(), 8, y, 136, PanelStyle.TEXT);
         ui.hover(8, y - 1, 136, 10, Component.translatable(K + "settle_quote_help").getString());
         y += 11;
-        ui.text(font.plainSubstrByWidth(Component.translatable(K + "settle_uu_coins", PanelStyle.number(st.uu()), PanelStyle.number(st.coins())).getString(), 136),
-            8, y, PanelStyle.DIM);
+        ui.line(Component.translatable(K + "settle_uu_coins", PanelStyle.number(st.uu()), PanelStyle.number(st.coins())).getString(), 8, y, 136, PanelStyle.DIM);
         y += 11;
         sellButtons(8, y, 67, trade);
         y += 14;
@@ -507,7 +507,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
             g.renderItem(new ItemStack(item(t.item())), leftPos + x, topPos + ty - 3);
             String label = Component.translatable("gui.mio_icif.exchange.settle." + (t.type() == 0 ? "target_bounty" : "target_commission"),
                 name(t.item()), PanelStyle.number(t.count())).getString();
-            ui.text(font.plainSubstrByWidth(label, w - 66), x + 18, ty + 1, PanelStyle.TEXT);
+            ui.line(label, x + 18, ty + 1, w - 66, PanelStyle.TEXT);
             ui.hover(x, ty - 3, w - 46, 14, label);
             final long id = t.id();
             final int count = (int) Math.min(Integer.MAX_VALUE, t.count());
@@ -525,6 +525,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         ui.text(Component.translatable(K + "buy_into"), x, by, PanelStyle.ACCENT);
         by += 14;
         ui.button(x, by, 12, 13, Component.literal("<"), false, !all.isEmpty(), () -> buyCommodity--);
+        if (!all.isEmpty()) ui.wheel(x, by - 2, w, 17, step -> buyCommodity += step);
         if (!id.isEmpty()) g.renderItem(new ItemStack(item(id)), leftPos + x + 15, topPos + by - 2);
         ui.line(id.isEmpty() ? "-" : name(id), x + 34, by + 3, w - 34 - 15, PanelStyle.TEXT);
         ui.hover(x + 14, by - 2, w - 28, 16, (id.isEmpty() ? "-" : name(id)) + " - " + Component.translatable(K + "item_help").getString());
@@ -618,11 +619,11 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
                 int colour = e.me() ? PanelStyle.ACCENT : PanelStyle.TEXT;
                 ui.text("#" + e.rank(), 8, y, colour);
                 String value = PanelStyle.number(e.value());
-                if (font.width(value) > lw / 2) value = PanelStyle.compact(e.value());
+                if (font.width(value) > lw / 2) value = Quantity.compact(e.value());
                 int vw = font.width(value);
                 ui.right(value, 8 + lw, y, colour);
                 String name = e.name().isEmpty() ? Component.translatable(EX + "ranking.anonymous").getString() : e.name();
-                ui.text(font.plainSubstrByWidth(name, Math.max(0, lw - 26 - vw - 6)), 34, y, colour);
+                ui.line(name, 34, y, Math.max(0, lw - 26 - vw - 6), colour);
                 y += 10;
             }
         }
@@ -633,14 +634,14 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
             String shown = mine;
             if (font.width(mine) > lw && r.myRank() > 0)   // the own value in the short form, the full line in the tooltip
                 shown = Component.translatable(EX + "ranking.mine", r.myRank(), r.players(),
-                    PanelStyle.compact(r.myValue())).getString();
+                    Quantity.compact(r.myValue())).getString();
             if (font.width(shown) > lw && r.myRank() > 0)   // only the place (the value is in the assets column)
                 shown = Component.translatable(EX + "ranking.mine_place", r.myRank(), r.players()).getString();
-            ui.text(font.plainSubstrByWidth(shown, lw), 8, H - 26, PanelStyle.ACCENT);
+            ui.line(shown, 8, H - 26, lw, PanelStyle.ACCENT);
             if (!shown.equals(mine) || font.width(mine) > lw) ui.hover(8, H - 27, lw, 10, mine);
         }
         String note = Component.translatable(EX + "ranking.note").getString();
-        ui.text(font.plainSubstrByWidth(note, lw), 8, H - 14, PanelStyle.DIM);
+        ui.line(note, 8, H - 14, lw, PanelStyle.DIM);
         if (font.width(note) > lw) ui.hover(8, H - 15, lw, 10, note);
 
         int x = COL_X, w = W - COL_X - 8;
@@ -671,10 +672,10 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
     /** A label (dim, cut) and its number (right-aligned; compact when the full number takes more than half the row). */
     private void partRow(int x, int y, int w, String label, long value, int colour) {
         String val = PanelStyle.number(value);
-        if (font.width(val) > w / 2) val = PanelStyle.compact(value);
+        if (font.width(val) > w / 2) val = Quantity.compact(value);
         int vw = font.width(val);
         ui.right(val, x + w, y, colour);
-        ui.text(font.plainSubstrByWidth(label, Math.max(0, w - vw - 4)), x, y, PanelStyle.DIM);
+        ui.line(label, x, y, Math.max(0, w - vw - 4), PanelStyle.DIM);
     }
 
     private void cards(TerminalView v) {
@@ -685,14 +686,14 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
             ui.lines(Component.translatable(K + "cards_owner_only"), 6, 40, W - 14, 10, H - 6, PanelStyle.DIM);
             return;
         }
-        if (!v.cards().isEmpty()) ui.button(W - 8 - 80, 21, 80, 13, Component.translatable(K + "revoke_all"), false, true,
+        if (!v.cards().isEmpty()) ui.danger(W - 8 - 80, 21, 80, 13, Component.translatable(K + "revoke_all").getString(), true, "revoke_all",
             () -> act(TerminalPackets.REVOKE_ALL_CARDS, 0, "", 0, 0, 0));
         // the form: player, level, days, write
         int fy = 38;
         ui.text(Component.translatable(K + "add_player"), 6, fy + 2, PanelStyle.DIM);
         place(nameBox, 60, fy, 90);
         final int lv = cardLevel;
-        ui.button(154, fy, 50, 13, levelName(lv), false, true, () -> cardLevel = lv >= TerminalRules.CONFIG ? TerminalRules.VIEW : lv + 1);
+        ui.choice(154, fy, 50, 13, levelName(lv).getString(), false, true, by -> cardLevel = level(lv, by));
         ui.text(Component.translatable(K + "card_days"), 208, fy + 2, PanelStyle.DIM);
         place(cardDays, 240, fy, 22);
         ui.button(266, fy, W - 8 - 266, 13, Component.translatable(K + "card_write"), false, !nameBox.getValue().isBlank(), () -> {
@@ -707,7 +708,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
             if (y + 13 > H - 28) break;
             String line = Component.translatable(K + "card_line", c.holder(), levelName(c.level()), c.expiry() + 1, Math.max(0, c.expiry() - v.day() + 1),
                 c.serial()).getString();
-            ui.text(font.plainSubstrByWidth(line, W - 72), 8, y + 2, PanelStyle.TEXT);
+            ui.line(line, 8, y + 2, W - 72, PanelStyle.TEXT);
             final long serial = c.serial();
             ui.button(W - 9 - 56, y, 56, 12, Component.translatable(K + "revoke"), false, true,
                 () -> act(TerminalPackets.REVOKE_CARD, 0, "", serial, 0, 0));
@@ -729,7 +730,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
                 : l.kind() == TerminalOrders.LOG_SCRAP ? "log_scrap" : "log_bought";
             String line = Component.translatable(K + key, l.day() + 1, PanelStyle.number(l.quantity()), name(l.item()), PanelStyle.number(l.coins())).getString();
             g.renderItem(new ItemStack(item(l.item())), leftPos + 6, topPos + y - 4);
-            ui.text(font.plainSubstrByWidth(line, W - 32), 26, y, l.kind() == TerminalOrders.LOG_BOUGHT ? PanelStyle.WARN : PanelStyle.TEXT);
+            ui.line(line, 26, y, W - 32, l.kind() == TerminalOrders.LOG_BOUGHT ? PanelStyle.WARN : PanelStyle.TEXT);
             y += 13;
         }
     }

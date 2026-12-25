@@ -19,15 +19,9 @@ item_ids:
 The Chunk Loader keeps selected chunks loaded. The machine loads up to 25 chunks in a 9 x 9 chunk area around itself.
 Each loaded chunk costs EU. When the EU runs out, the loader keeps only its own chunk, free, for a grace period (10 minutes by default) and takes all its chunks back as soon as energy returns. After the grace it stops, and its chunk unloads unless a player is near.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 2,500 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_chunk_loader" />
 
 ## Procedure
 
@@ -67,7 +61,6 @@ The player who places the loader owns it. The server can limit loaders in the co
 - A red band over the map tells why the loader does not load (all) its chunks. The chunk count shows the details.
 - A loader stopped by a rule restarts by itself when the reason is gone, for example when its owner logs in.
 - Operators: `/mio_icif chunkloaders` lists all loaders; `disable` and `enable` lock or unlock one loader; `disable_all` stops all.
-
 
 ## Recipe
 

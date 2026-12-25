@@ -19,7 +19,9 @@ item_ids:
 太阳能蒸馏机利用阳光把水变为蒸馏水。机器不消耗EU。
 机器只在主世界、白天、晴天且上方无遮挡时工作。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_solar_distiller" />
 
 该方块不使用EU。
 

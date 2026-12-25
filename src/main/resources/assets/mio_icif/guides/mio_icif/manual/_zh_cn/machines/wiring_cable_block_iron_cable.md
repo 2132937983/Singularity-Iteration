@@ -20,13 +20,9 @@ item_ids:
 裸导线送的包超过 32 EU 时，会电击 1.5 格内的生物。
 超过导线上限的电力包会烧毁导线。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 额定电压等级 | EV (2,048 EU) |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:wiring/cable/block_iron_cable" />
 
 ## 使用步骤
 
@@ -37,7 +33,7 @@ item_ids:
 
 ## 注意
 
-- 导线可穿过铁脚手架铺设，再喷涂泡沫。导线在强化石内仍然导电。
+- 导线可穿过铁脚手架铺设，再喷涂泡沫。导线在<ItemLink id="mio_icif:build/block_construction_wall" />内仍然导电。
 
 ## 配方
 

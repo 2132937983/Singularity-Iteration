@@ -20,7 +20,9 @@ The Industrial Workbench is a crafting table with a 3 x 3 grid and an 18-slot st
 The left tool slot uses a Forge Hammer and the right tool slot uses Plate Cutting Shears to process materials.
 The grid and the storage keep their items when you close the GUI.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_industrial_workbench" />
 
 This block uses no EU.
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -360,5 +361,12 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** No upgrade slots, thus no overclockers. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
     }
 }

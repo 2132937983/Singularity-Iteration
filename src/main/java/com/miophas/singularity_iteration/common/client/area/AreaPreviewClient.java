@@ -76,6 +76,10 @@ public final class AreaPreviewClient {
         }
         long until = level.getGameTime() + Math.max(20, packet.ticks());
         for (AreaPreviewPacket.Entry entry : packet.entries()) {
+            if (!entry.areas().isEmpty() && entry.areas().getFirst().kind() == WorkArea.WRONG) {
+                for (WorkArea area : entry.areas()) PlaceMarker.show(BlockPos.containing(area.box().getCenter()));
+                continue;
+            }
             if (packet.toggle() && SHOWN.containsKey(entry.machine())) SHOWN.remove(entry.machine());
             else SHOWN.put(entry.machine(), new Shown(List.copyOf(entry.areas()), until));
         }

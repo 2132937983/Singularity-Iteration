@@ -82,6 +82,9 @@ public interface PanelCanvas {
     /** A button; a disabled one is drawn dim and does nothing. */
     void button(int x, int y, int w, int h, String label, boolean on, boolean enabled, Runnable click);
 
+    /** 0.1.11.446: a button whose work cannot be undone; the screen asks for a second press. {@code key} names what it is done to. */
+    default void danger(int x, int y, int w, int h, String label, boolean enabled, Object key, Runnable click) { button(x, y, w, h, label, false, enabled, click); }
+
     /** A click area (left / right button; null = none). */
     void region(int x, int y, int w, int h, Runnable left, Runnable right);
 

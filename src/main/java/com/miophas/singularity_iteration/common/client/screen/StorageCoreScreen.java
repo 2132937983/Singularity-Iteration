@@ -1,10 +1,10 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.multiblock.TesuStructure;
 import com.miophas.singularity_iteration.common.menu.storage.GESUCoreMenu;
 import com.miophas.singularity_iteration.common.menu.storage.StorageCoreMenu;
 import com.miophas.singularity_iteration.common.menu.storage.TesuControllerMenu;
-import com.miophas.singularity_iteration.common.util.EuText;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -34,7 +34,7 @@ public class StorageCoreScreen<T extends StorageCoreMenu<?>> extends CalmScreen<
     public static StorageCoreScreen<TesuControllerMenu> tesu(TesuControllerMenu m, Inventory inventory, Component title) {
         return new StorageCoreScreen<>(m, inventory, title, m.formed::on, () -> {
             if (m.formed.on()) return List.of(Component.translatable("gui.mio_icif.tesu.ports", m.inputPorts.get(), m.outputPorts.get(), m.wirelessPorts.get()),
-                Component.translatable("gui.mio_icif.tesu.output_rate", EuText.compact(m.outputRate.get(), 10_000_000L)));
+                Component.translatable("gui.mio_icif.tesu.output_rate", Quantity.compact(m.outputRate.get(), 10_000_000L)));
             Component missing = Component.translatable("gui.mio_icif.tesu.no_structure");
             int part = m.expectedPart.get();
             if (part < 0 || part >= TesuStructure.Part.values().length) return List.of(missing);
@@ -60,7 +60,7 @@ public class StorageCoreScreen<T extends StorageCoreMenu<?>> extends CalmScreen<
     protected void drawParts(GuiGraphics g, int x, int y) {
         VanillaFrame.bolt(g, x + 60, y + 37, stored());
         VanillaFrame.bigText(g, Component.literal(percent(stored())), x + TEXT_X, y + 18, TITLE);
-        drawFitted(g, font, Component.literal(EuText.compact(menu.energy.get()) + " / " + EuText.compact(menu.maxEnergy.get()) + " EU"), x + TEXT_X, y + 38, TEXT_W, MUTED, false);
+        drawFitted(g, font, Component.literal(Quantity.compact(menu.energy.get()) + " / " + Quantity.compact(menu.maxEnergy.get()) + " EU"), x + TEXT_X, y + 38, TEXT_W, MUTED, false);
         int line = y + 52;
         for (Component part : parts.get()) {
             drawFitted(g, font, part, x + TEXT_X, line, TEXT_W, formed.getAsBoolean() ? MUTED : SiGuiTheme.BAD, false);

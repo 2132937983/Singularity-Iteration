@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
@@ -72,10 +73,10 @@ public final class DetailHud {
         long max = helmet.getItem() instanceof AbstractElectricArmor a ? a.getMaxEnergy(helmet) : 1;
         float share = SuitModules.energy(helmet) / (float) Math.max(1, max), gold = Mth.clamp(MicroCapacitorFx.share(helmet), 0, share);
         int rgb = share < 0.08F ? HudInk.RED : share < 0.2F ? HudInk.AMBER : HudInk.REST;
-        ink.digits(Math.round(share * 100) + "%", l, y + 17, 8, 0, rgb, 0.95F);
+        ink.digits(Quantity.percent(share), l, y + 17, 8, 0, rgb, 0.95F);
         ink.band(l + 34, y + 21, r - 44, y + 21, 2, f.order, share, share, 1, 0, rgb, 0.95F);
         if (gold > 0.01F) ink.band(l + 34 + (r - l - 78) * (share - gold), y + 21, l + 34 + (r - l - 78) * share, y + 21, 2, f.order, 1, 1, 1, 0, 0xFFD45A, 0.95F);
-        ink.plain("-" + FcsDraw.si(FcsState.drain()) + " EU/t", r, y + 21 - tall / 2, SMALL, 1, HudInk.DIM, 0.9F);
+        ink.plain("-" + Quantity.compact(FcsState.drain()) + " EU/t", r, y + 21 - tall / 2, SMALL, 1, HudInk.DIM, 0.9F);
         float at = y + 32;
         ink.plain(Component.translatable("hud.mio_icif.detail.units"), l, at, SMALL, 0, HudInk.DIM, 0.8F);
         ink.plain("EU/t", r, at, SMALL, 1, HudInk.DIM, 0.8F);
@@ -92,8 +93,8 @@ public final class DetailHud {
             ink.plain(Component.translatable("hud.mio_icif.detail.chunk"), l, at, SMALL, 0, HudInk.DIM, 0.8F);
             ink.plain(grid.chunkX() + ", " + grid.chunkZ() + "   " + NetworkWalker.tierName(grid.maxVoltage()), r, at, SMALL, 1, HudInk.REST, 0.9F);
             at += row;
-            ink.plain("+" + FcsDraw.si(grid.generated()) + " EU/t", l, at, SMALL, 0, HudInk.BLUE, 0.95F);
-            ink.plain("-" + FcsDraw.si(grid.consumed()) + " EU/t", r, at, SMALL, 1, grid.consumed() > grid.generated() ? HudInk.AMBER : HudInk.REST, 0.95F);
+            ink.plain("+" + Quantity.compact(grid.generated()) + " EU/t", l, at, SMALL, 0, HudInk.BLUE, 0.95F);
+            ink.plain("-" + Quantity.compact(grid.consumed()) + " EU/t", r, at, SMALL, 1, grid.consumed() > grid.generated() ? HudInk.AMBER : HudInk.REST, 0.95F);
             at += row;
         }
         if (history.isEmpty()) return;
@@ -106,7 +107,7 @@ public final class DetailHud {
             int c = m.level() == HudMessages.CRIT ? HudInk.RED : m.level() == HudMessages.WARN ? HudInk.AMBER : HudInk.REST;
             float e = ink.plain(m.label(), l, at, SMALL, 0, c, 0.95F);
             ink.plain(m.detail(), e + 5, at, SMALL, 0, HudInk.REST, 0.85F);
-            ink.digits(Math.max(0, (now - m.gameTime()) / 20) + "", r, at + tall / 2 - 2.5F, 5, 1, HudInk.DIM, 0.8F);
+            ink.digits(Quantity.exact(Math.max(0, (now - m.gameTime()) / 20)), r, at + tall / 2 - 2.5F, 5, 1, HudInk.DIM, 0.8F);
             at += row;
         }
     }

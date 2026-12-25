@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -433,6 +436,20 @@ public class ArmoryHangarBlockEntity extends StatefulBlockEntity {
         if (!formed) return Component.translatable("message.mio_icif.hangar.unformed", missing, blocked);
         if (armory == null) return Component.translatable("message.mio_icif.hangar.no_link");
         return Component.translatable(hall() ? "message.mio_icif.hangar.ok_hall" : "message.mio_icif.hangar.ok", Integer.bitCount(rackMask), Integer.bitCount(bays));
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (level == null) return;
+        if (!formed) {
+            // the deck lies at the height of the pad, the posts stand on it
+            if (next != null) out.add(StructureCheck.wrongAt(next, Explain.name(next.getY() == worldPosition.getY() ? ArmoryRegistry.HANGAR_DECK.get() : ArmoryRegistry.HANGAR_POST.get())));
+            else if (blocked > 0) out.add(MachineProblem.of(MachineProblem.Cause.STRUCTURE).about(Component.translatable("message.mio_icif.hangar.blocked", blocked)));
+            else out.add(MachineProblem.of(MachineProblem.Cause.STRUCTURE));
+        } else if (armory == null) out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(Component.translatable("hud.mio_icif.hangar.no_link")));
+        else if (linkedArmory() instanceof mio_icif_armory a && !getBlockState().getValue(ArmoryHangarBlock.LIT) && a.storedEnergy() < mio_icif_armory.BIND_ENERGY)
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).about(a.getDisplayName()).amount(a.storedEnergy(), mio_icif_armory.BIND_ENERGY, MachineProblem.Unit.EU));
     }
 
     private void changed() {

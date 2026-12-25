@@ -20,7 +20,9 @@ item_ids:
 每增加一个靶丸，产热量翻倍。靶丸不会耗尽。
 机器只从正面输出热能。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:hugenerator/block_rt_heat_generator" />
 
 | 项目 | 数值 |
 |---|---|

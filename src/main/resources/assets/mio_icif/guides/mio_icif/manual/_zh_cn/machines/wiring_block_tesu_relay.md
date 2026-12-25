@@ -6,6 +6,7 @@ navigation:
   position: 21
 item_ids:
   - mio_icif:wiring/block_tesu_relay
+  - mio_icif:normal/item_tesu_connector
 ---
 
 # TESU 中继器

@@ -20,7 +20,9 @@ The Large Matter Fabricator Core is the center of a multiblock. Each of the six 
 The structure needs at least one Input Module (IV) and one Tank Module. The structure accepts a maximum of one Scrap Input Module.
 The core converts EU from the Input Modules into UU-Matter and stores the UU-Matter in the Tank Modules.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_large_fabricator_core" />
 
 This block uses no EU.
 

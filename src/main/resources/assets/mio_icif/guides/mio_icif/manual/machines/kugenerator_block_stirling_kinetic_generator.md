@@ -23,13 +23,13 @@ The water is the cooling water: the cooler stays near 15 °C, and the ratio belo
 The KU go into a flywheel (20,000 KU). The faster it turns, the more it gives each tick (up to 2,000 KU/t when full), so the shaft speeds up until it gives what the engine makes, and slows down when the load falls. No KU are lost; a full flywheel (overspeed) stops the engine taking heat.
 The screen is a plant mimic: heat in, the water-cooled engine, the water and hot water tanks, the flywheel with its speed, and the KU out of the front.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:kugenerator/block_stirling_kinetic_generator" />
 
 | Item | Value |
 |---|---|
-| Conversion | 4 HU + 1 mB Water → 12 KU + 1 mB Hot Water |
 | Flywheel | 20,000 KU, gives up to 2,000 KU/t when full |
-| Heat buffer | 1,000 HU |
 
 This block uses no EU.
 

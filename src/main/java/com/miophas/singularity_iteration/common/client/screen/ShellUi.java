@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Twice;
 import com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -24,7 +27,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 public final class ShellUi {
-    private record Area(int x, int y, int w, int h, Runnable left, Runnable right, boolean key) { }
+    private record Area(int x, int y, int w, int h, Runnable left, Runnable right, boolean key, boolean asks) { }
 
     private record Wheel(int x, int y, int w, int h, IntConsumer scroll) { }
 
@@ -34,7 +37,8 @@ public final class ShellUi {
     private final List<Wheel> wheels = new ArrayList<>();
     private GuiGraphics g;
     private int ox, oy, mx, my;
-    private Component tip;
+    private Component tip, off;
+    private final Twice twice = new Twice();
 
     /** Starts a frame: forgets the areas and the tooltip of the last one. */
     public void begin(GuiGraphics graphics, int originX, int originY, int mouseX, int mouseY) {
@@ -47,6 +51,7 @@ public final class ShellUi {
         areas.clear();
         wheels.clear();
         tip = null;
+        off = null;
     }
 
     // ---- surfaces
@@ -84,18 +89,14 @@ public final class ShellUi {
 
     /** Text three quarters as large. */
     public void small(String s, int x, int y, int w, int colour) {
-        DspUi.small(g, font, font.plainSubstrByWidth(s, (int) (w / 0.75F)), ox + x, oy + y, at(x, y, colour));
+        CutText.draw(g, font, s, ox + x, oy + y, w, 0.75F, at(x, y, colour));
     }
 
     /** A line of at most {@code w}; a longer one ends in an ellipsis and is whole in the tooltip. */
     public void line(String s, int x, int y, int w, int colour) {
-        String fit = fit(s, w);
+        String fit = CutText.fit(font, s, w);
         text(fit, x, y, colour);
         if (!fit.equals(s)) hover(x, y - 1, w, 10, s);
-    }
-
-    private String fit(String s, int w) {
-        return font.width(s) <= w ? s : font.plainSubstrByWidth(s, Math.max(0, w - font.width("…"))) + "…";
     }
 
     /** {@code c} broken to {@code w}, down to {@code bottom} (a text cut there is whole in the tooltip); returns the y under the last line. */
@@ -128,21 +129,44 @@ public final class ShellUi {
 
     // ---- controls
 
+    /** 0.1.11.446: why the buttons of this frame that are off are off (a missing permission); null: they say nothing. */
+    public void offBecause(@Nullable Component reason) { off = reason; }
+
     /** A button: a grey key on the shell, an outline on a screen. A label too long for it is whole in the tooltip. */
     public void button(int x, int y, int w, int h, String label, boolean on, boolean enabled, Runnable click) {
         boolean hot = enabled && in(mx, my, x, y, w, h);
         if (font.width(label) > w - 4) hover(x, y, w, h, label);
         if (dark(x + w / 2, y + h / 2)) ConsoleUi.key(g, font, ox + x, oy + y, w, h, label, hot, on ? ConsoleUi.MAIN : ConsoleUi.NORMAL, on, enabled);
         else SiButton.draw(g, ox + x, oy + y, w, h, Component.literal(label), on, hot, enabled);
-        if (enabled) areas.add(new Area(x, y, w, h, click, null, true));
+        if (enabled) areas.add(new Area(x, y, w, h, click, null, true, false));
+        else if (off != null) hover(x, y, w, h, off);
     }
 
     public void button(int x, int y, int w, int h, Component label, boolean on, boolean enabled, Runnable click) {
         button(x, y, w, h, label.getString(), on, enabled, click);
     }
 
+    /** 0.1.11.446: a choice: the left button goes on (+1), the right button and the wheel up back (-1). */
+    public void choice(int x, int y, int w, int h, String label, boolean on, boolean enabled, IntConsumer move) {
+        button(x, y, w, h, label, on, enabled, () -> move.accept(1));
+        if (!enabled) return;
+        areas.set(areas.size() - 1, new Area(x, y, w, h, () -> move.accept(1), () -> move.accept(-1), true, false));
+        wheel(x, y, w, h, move);
+    }
+
+    /** 0.1.11.446: a button whose work cannot be undone: the first press asks, the second does it ({@link Twice}). {@code key} names what it is done to. */
+    public void danger(int x, int y, int w, int h, String label, boolean enabled, Object key, Runnable click) {
+        if (!enabled) { button(x, y, w, h, label, false, false, null); return; }
+        boolean asked = twice.asks(key), hot = in(mx, my, x, y, w, h);
+        String shown = asked ? Component.translatable("gui.mio_icif.control.again").getString() : label;
+        if (font.width(shown) > w - 4) hover(x, y, w, h, shown);
+        if (dark(x + w / 2, y + h / 2)) ConsoleUi.key(g, font, ox + x, oy + y, w, h, shown, hot, asked ? ConsoleUi.WARN : ConsoleUi.NORMAL, asked, true);
+        else SiButton.question(g, ox + x, oy + y, w, h, Component.literal(label), asked, hot, true);
+        areas.add(new Area(x, y, w, h, () -> { if (twice.press(key)) click.run(); }, null, true, true));
+    }
+
     /** A click area; null does nothing. */
-    public void area(int x, int y, int w, int h, Runnable left, Runnable right) { areas.add(new Area(x, y, w, h, left, right, false)); }
+    public void area(int x, int y, int w, int h, Runnable left, Runnable right) { areas.add(new Area(x, y, w, h, left, right, false, false)); }
 
     /** A wheel area: {@code scroll} receives +1 (down) or -1 (up). */
     public void wheel(int x, int y, int w, int h, IntConsumer scroll) { wheels.add(new Wheel(x, y, w, h, scroll)); }
@@ -160,11 +184,19 @@ public final class ShellUi {
             Area a = areas.get(i);
             Runnable action = button == 0 ? a.left : button == 1 ? a.right : null;
             if (action == null || !in(mouseX - ox, mouseY - oy, a.x, a.y, a.w, a.h)) continue;
+            if (!a.asks) twice.forget();
             if (a.key) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.55F));
             action.run();
             return true;
         }
+        twice.forget();
         return false;
+    }
+
+    /** The areas of the last frame that a left click reaches. */
+    public void spots(Pointer.Spots out) {
+        out.from(ox, oy);
+        for (Area a : areas) if (a.left != null) out.add(a.x, a.y, a.w, a.h);
     }
 
     public boolean scrolled(double mouseX, double mouseY, double delta) {

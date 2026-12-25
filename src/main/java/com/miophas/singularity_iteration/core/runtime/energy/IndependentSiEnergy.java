@@ -1102,18 +1102,28 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
      * {@link SupplyProbe#EXPIRY} ticks is dropped. Server thread only.
      */
     public SupplyProbe.Reading readSupply(ServerLevel level, BlockPos at) {
-        if (closed || level.getServer() != server || !server.isSameThread()) return SupplyProbe.Reading.NONE;
+        var probe = probe(level, at);
+        return probe == null ? SupplyProbe.Reading.NONE : probe.reading();
+    }
+
+    /** 0.1.11.446: what the endpoint at {@code at} took and gave in its last second. It uses the probe of {@link #readSupply}. */
+    public SupplyProbe.Flow readFlow(ServerLevel level, BlockPos at) {
+        var probe = probe(level, at);
+        return probe == null ? SupplyProbe.Flow.NONE : probe.flow();
+    }
+
+    /** The probe of {@code at}, kept because it is read now; null when there can be none. */
+    private SupplyProbe probe(ServerLevel level, BlockPos at) {
+        if (closed || level.getServer() != server || !server.isSameThread()) return null;
         var grid = worlds.get(level);
-        if (grid == null) return SupplyProbe.Reading.NONE;
-        long now = server.getTickCount();
+        if (grid == null) return null;
         var probe = grid.probes.get(at.asLong());
         if (probe == null) {
-            if (grid.probes.size() >= 4096) return SupplyProbe.Reading.NONE;
-            grid.probes.put(at.asLong(), new SupplyProbe(now));
-            return SupplyProbe.Reading.NONE;
+            if (grid.probes.size() >= 4096) return null;
+            grid.probes.put(at.asLong(), probe = new SupplyProbe(server.getTickCount()));
         }
-        probe.readAt = now;
-        return probe.reading();
+        probe.readAt = server.getTickCount();
+        return probe;
     }
 
     /** 0.1.11.277: whether the endpoint at {@code at} was left out because the level reached {@link #ENDPOINT_LIMIT}. */

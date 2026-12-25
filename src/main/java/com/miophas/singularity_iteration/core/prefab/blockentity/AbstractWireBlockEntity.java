@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.energy.ICableEnergyNode;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
@@ -156,5 +158,20 @@ public abstract class AbstractWireBlockEntity extends AbstractEnergyBlockEntity 
             serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, x, y, z, 15, 0.15, 0.15, 0.15, 0.03);
         }
         level.playSound(null, x, y, z, CoreSounds.CABLE_BREAK.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    /** A cable has a rated tier; its loss and its shock are in the tables of the grid. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.voltage_in", "spec.mio_icif.voltage_out", "spec.mio_icif.input", "spec.mio_icif.storage");
+        out.voltage("spec.mio_icif.voltage_rated", getEffectiveCableTier());
+    }
+
+    /** A supply priority means nothing here. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
     }
 }

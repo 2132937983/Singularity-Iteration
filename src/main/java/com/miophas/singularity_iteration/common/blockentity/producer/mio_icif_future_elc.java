@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.exchange.ExchangeEvents;
@@ -60,6 +63,20 @@ public class mio_icif_future_elc extends AbstractEnergyBlockEntity implements Ex
     @Override
     public boolean serves(ServerPlayer player) {
         return player.containerMenu instanceof FutureElcMenu menu && menu.blockEntity == this && MachineMenuAccess.action(player, menu, this);
+    }
+
+    /** The server configuration sets the price of a trade. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.per_trade", Singularity_Iteration_Config.FUTURE_ENERGY_PER_TRADE.get(), SpecSheet.Unit.EU);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!hasEnoughEnergy()) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER)
+            .amount(energyStorage.getAmount(), Singularity_Iteration_Config.FUTURE_ENERGY_PER_TRADE.get(), MachineProblem.Unit.EU));
     }
 
     @Override public boolean hasEnoughEnergy() { return energyStorage.getAmount() >= Singularity_Iteration_Config.FUTURE_ENERGY_PER_TRADE.get(); }

@@ -19,18 +19,9 @@ item_ids:
 The Particle Aggregator uses a large amount of EU to convert items into rare items.
 Coal becomes a diamond, titanium becomes Iridium, and a glass cable becomes a superconducting cable.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | EV (2,048 EU) |
-| Priority input per tick | 2,048 EU/t |
-| Energy storage | 2,304,000 EU |
-| Use while working | 1,536 EU/t |
-| Operation time | 1,500 tick (75 s) |
-| Energy per operation | 2,304,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_neutron_polymerizer" />
 
 ## Procedure
 
@@ -44,7 +35,6 @@ The game measured these values from the block entity of this version.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above EV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

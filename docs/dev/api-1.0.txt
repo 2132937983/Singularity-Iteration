@@ -62,8 +62,11 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected long apiUseEnergy(long, boolean);
   protected long powerOutput;
   protected void apiSetEnergy(long);
+  protected void explain(java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem>);
   protected void setAsConsumer();
   protected void setAsPowerSource(long);
+  protected void settings(com.miophas.singularity_iteration.core.api.machine.SettingSheet);
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   public boolean canConnect(net.minecraft.core.Direction);
   public boolean isPowerSource();
@@ -84,6 +87,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public double getDemandedEnergy();
   public double getOfferedEnergy();
   public double injectEnergy(net.minecraft.core.Direction, double, double);
+  public final com.miophas.singularity_iteration.core.api.energy.ICableTier packetTier();
   public final com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage$InternalPayment reserveEnergy(long);
   public final com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge scexFeBridge();
   public final com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount exactEnergy();
@@ -147,7 +151,11 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected void consumeFuel();
   protected void distributeEnergy();
   protected void distributeEnergyToCompatSinks();
+  protected void explain(java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem>);
+  protected void explainSource(java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem>);
   protected void generateEnergy();
+  protected void settings(com.miophas.singularity_iteration.core.api.machine.SettingSheet);
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   protected void tickIndependentThermal(net.minecraft.world.level.Level, net.minecraft.core.BlockPos);
   protected void updateActiveState(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, boolean);
@@ -285,6 +293,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected double speedShare();
   protected final boolean acceptsCommonSlot(int, net.minecraft.world.item.ItemStack);
   protected final boolean beginWorkCycle();
+  protected final boolean emptyBattery(int);
   protected final boolean inParallelBatch();
   protected final boolean pastOneTick();
   protected final boolean redstoneSignal();
@@ -360,6 +369,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected void dropMachineSpecificPending(java.util.function.Consumer<net.minecraft.world.item.ItemStack>);
   protected void ejectFluids(net.neoforged.neoforge.fluids.capability.IFluidHandler, int);
   protected void ejectItems(int);
+  protected void explain(java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem>);
   protected void finishWork();
   protected void handleAutomationUpgrades();
   protected void handleBatterySlot();
@@ -371,6 +381,8 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected void pullItems(int);
   protected void recalculateUpgradeStats();
   protected void setUpgradeSlots(int, int);
+  protected void settings(com.miophas.singularity_iteration.core.api.machine.SettingSheet);
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   protected void stopWork();
   protected void tickProduction();
@@ -457,6 +469,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected long getProcessingCapacity();
   protected long unclockedEnergyPerTick();
   protected void checkInputChanged();
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   protected void tickProduction();
   protected void updateProcessingParameters();
@@ -466,6 +479,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected boolean sameTankGroup(net.minecraft.world.level.block.entity.BlockEntity);
   protected com.miophas.singularity_iteration.core.prefab.blockentity.AbstractTankBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, int);
   protected final net.neoforged.neoforge.fluids.capability.templates.FluidTank fluidTank;
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   public final int tankCapacity;
   public int getConnectedTankCount();
@@ -487,7 +501,9 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected float getElectricDamage();
   protected int poweredTicksRemaining;
   protected void checkElectricDamage(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
+  protected void settings(com.miophas.singularity_iteration.core.api.machine.SettingSheet);
   protected void spawnBurnoutEffects(net.minecraft.world.level.Level, net.minecraft.core.BlockPos);
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void tickElectricCheck(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
   protected void tickPoweredState();
   public boolean isPowered();
@@ -506,6 +522,8 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public com.miophas.singularity_iteration.core.prefab.blockentity.GenericGeneratorBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, long, long, long, long, com.miophas.singularity_iteration.core.api.energy.storage.CableTier);
 public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore extends com.miophas.singularity_iteration.core.prefab.blockentity.GenericEnergyBlockEntity
   protected com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyCore(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, long, long, long, com.miophas.singularity_iteration.core.api.energy.ICableTier);
+  protected void explain(java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem>);
+  protected void explainStructure(java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem>);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   public abstract void onMultiblockBroken();
   public abstract void onMultiblockFormed(com.miophas.singularity_iteration.core.api.machine.IMultiblockStructure);
@@ -523,6 +541,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public void setStructureComplete(boolean);
 public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart extends com.miophas.singularity_iteration.core.prefab.blockentity.GenericEnergyBlockEntity implements com.miophas.singularity_iteration.core.api.machine.IJadeDisplayDelegate
   protected com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, long, long, long, com.miophas.singularity_iteration.core.api.energy.ICableTier);
+  protected void explain(java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem>);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   public boolean isStructureCompleted();
   public long consumeEnergy(long, boolean);
@@ -538,8 +557,15 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public void setStructureCompleted(boolean);
 public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity extends net.minecraft.world.level.block.entity.BlockEntity
   protected com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState);
+  protected void explain(java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem>);
   protected void saveAdditional(net.minecraft.nbt.CompoundTag, net.minecraft.core.HolderLookup$Provider);
+  protected void settings(com.miophas.singularity_iteration.core.api.machine.SettingSheet);
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
+  public boolean maySet(net.minecraft.world.entity.player.Player);
+  public final com.miophas.singularity_iteration.core.api.machine.SettingSheet settingSheet();
+  public final com.miophas.singularity_iteration.core.api.machine.SpecSheet specSheet();
+  public final java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem> problems();
   public final java.util.List<net.minecraft.world.item.ItemStack> takeOverflow(net.minecraft.core.HolderLookup$Provider);
   public final void cleanItem(net.minecraft.nbt.CompoundTag, net.minecraft.core.HolderLookup$Provider, boolean);
   public final void dropOverflow();
@@ -771,6 +797,8 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   protected void notifyNeighborsRedstoneChange();
   protected void processBattery();
   protected void requestEnergyFromGrid();
+  protected void settings(com.miophas.singularity_iteration.core.api.machine.SettingSheet);
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   protected void updateEnergyOutput();
   protected void updateRedstoneInput(net.minecraft.world.level.Level, net.minecraft.core.BlockPos);
@@ -815,6 +843,7 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   public static final int MAP_H;
   public static final int MAP_INTS;
   public static final int MAP_W;
+  public static java.lang.String redstoneModeName(int);
   public static void tick(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity);
   public void cycleRedstoneMode();
   public void onLoad();
@@ -855,6 +884,7 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractH
   protected void pullFluids(net.neoforged.neoforge.fluids.capability.IFluidHandler, int);
   protected void pullItems(int);
   protected void recalculateUpgradeStats();
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   public boolean canExtractHeat();
   public boolean canReceiveHeat();
@@ -900,6 +930,7 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractK
   protected final com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities$IKineticStorage kineticStorage;
   protected final void rotorBroke(net.minecraft.world.item.ItemStack);
   protected void distributeKinetic();
+  protected void specs(com.miophas.singularity_iteration.core.api.machine.SpecSheet);
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   public boolean canExtractKinetic();
   public boolean canReceiveKinetic();
@@ -1866,6 +1897,89 @@ public final class com.miophas.singularity_iteration.core.api.machine.ITransform
   public static com.miophas.singularity_iteration.core.api.machine.ITransformerBlock$TransformerMode[] values();
   public static final com.miophas.singularity_iteration.core.api.machine.ITransformerBlock$TransformerMode STEP_DOWN;
   public static final com.miophas.singularity_iteration.core.api.machine.ITransformerBlock$TransformerMode STEP_UP;
+public final class com.miophas.singularity_iteration.core.api.machine.MachineProblem extends java.lang.Record
+  public boolean named();
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem about(net.minecraft.network.chat.Component);
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem amount(double, double, com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit);
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem at(int);
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem where(net.minecraft.core.BlockPos);
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause cause();
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity severity();
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit unit();
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem(com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause, net.minecraft.network.chat.Component, double, double, com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit, int);
+  public com.miophas.singularity_iteration.core.api.machine.MachineProblem(com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause, net.minecraft.network.chat.Component, double, double, com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit, int, net.minecraft.core.BlockPos);
+  public double have();
+  public double need();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public int slot();
+  public net.minecraft.core.BlockPos place();
+  public net.minecraft.network.chat.Component about();
+  public static com.miophas.singularity_iteration.core.api.machine.MachineProblem of(com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause);
+public final class com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause extends java.lang.Enum<com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause>
+  public final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity severity;
+  public static com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause[] values();
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause CHARGING;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause DERATED;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause DONE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause HELD;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NOT_CONNECTED;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_CONTAINER;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_FLUID;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_FUEL;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_HEAT;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_INPUT;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_KINETIC;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_PART;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_POWER;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_RECIPE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_TAKER;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause NO_TARGET;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause OUTPUT_FULL;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause OVERHEATED;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause PERMISSION;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause PLACE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause REDSTONE_STOP;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause REDSTONE_WAIT;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause REMOTE_OFF;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause SETTING;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause STORE_FULL;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause STRUCTURE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause SWITCHED_OFF;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause TANK_FULL;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause TOO_FEW;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause TRIPPED;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause WARMING;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause WEAK_PART;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause WEATHER;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Cause WRONG_FLUID;
+public final class com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity extends java.lang.Enum<com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity>
+  public static com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity[] values();
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity FAULT;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity NOTE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity OFF;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Severity WAIT;
+public final class com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit extends java.lang.Enum<com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit>
+  public static com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit[] values();
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit BAR;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit BLOCKS;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit CELSIUS;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit EU;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit EU_PER_TICK;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit HU;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit HU_PER_TICK;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit ITEMS;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit KU;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit KU_PER_TICK;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit MILLIBUCKETS;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit MILLIBUCKETS_PER_TICK;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit NONE;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit PERCENT;
+  public static final com.miophas.singularity_iteration.core.api.machine.MachineProblem$Unit SECONDS;
 public final class com.miophas.singularity_iteration.core.api.machine.MachineStatus extends java.lang.Enum<com.miophas.singularity_iteration.core.api.machine.MachineStatus>
   public static com.miophas.singularity_iteration.core.api.machine.MachineStatus byId(int);
   public static com.miophas.singularity_iteration.core.api.machine.MachineStatus valueOf(java.lang.String);
@@ -1883,6 +1997,81 @@ public final class com.miophas.singularity_iteration.core.api.machine.ProcessCos
   public long energy();
   public long power();
   public static com.miophas.singularity_iteration.core.api.machine.ProcessCost fixed(int, long);
+public final class com.miophas.singularity_iteration.core.api.machine.SettingSheet
+  public boolean isEmpty();
+  public com.miophas.singularity_iteration.core.api.machine.SettingSheet choice(java.lang.String, int, int, int, java.util.function.IntConsumer, java.util.function.IntFunction<net.minecraft.network.chat.Component>);
+  public com.miophas.singularity_iteration.core.api.machine.SettingSheet data(java.lang.String, net.minecraft.nbt.Tag, net.minecraft.nbt.Tag, java.util.function.Consumer<net.minecraft.nbt.Tag>, java.util.function.Function<net.minecraft.nbt.Tag, net.minecraft.network.chat.Component>);
+  public com.miophas.singularity_iteration.core.api.machine.SettingSheet flag(java.lang.String, boolean, boolean, java.util.function.Consumer<java.lang.Boolean>);
+  public com.miophas.singularity_iteration.core.api.machine.SettingSheet number(java.lang.String, long, long, long, long, java.util.function.LongConsumer, java.util.function.LongFunction<net.minecraft.network.chat.Component>);
+  public com.miophas.singularity_iteration.core.api.machine.SettingSheet without(java.lang.String);
+  public com.miophas.singularity_iteration.core.api.machine.SettingSheet$Setting get(java.lang.String);
+  public com.miophas.singularity_iteration.core.api.machine.SettingSheet();
+  public java.util.Collection<com.miophas.singularity_iteration.core.api.machine.SettingSheet$Setting> all();
+public final class com.miophas.singularity_iteration.core.api.machine.SettingSheet$Setting extends java.lang.Record
+  public com.miophas.singularity_iteration.core.api.machine.SettingSheet$Setting(java.lang.String, net.minecraft.nbt.Tag, net.minecraft.nbt.Tag, java.util.function.Consumer<net.minecraft.nbt.Tag>, java.util.function.Function<net.minecraft.nbt.Tag, net.minecraft.network.chat.Component>);
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public java.lang.String key();
+  public java.util.function.Consumer<net.minecraft.nbt.Tag> write();
+  public java.util.function.Function<net.minecraft.nbt.Tag, net.minecraft.network.chat.Component> show();
+  public net.minecraft.nbt.Tag initial();
+  public net.minecraft.nbt.Tag value();
+  public net.minecraft.network.chat.Component name();
+  public net.minecraft.network.chat.Component shown(net.minecraft.nbt.Tag);
+public final class com.miophas.singularity_iteration.core.api.machine.SpecSheet
+  public boolean isEmpty();
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet detail(java.lang.String, double, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet detail(java.lang.String, double, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet main(java.lang.String, double, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet main(java.lang.String, double, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet redstone(java.lang.String);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet voltage(java.lang.String, com.miophas.singularity_iteration.core.api.energy.ICableTier);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet voltage(java.lang.String, com.miophas.singularity_iteration.core.api.energy.ICableTier, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet without(java.lang.String...);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet words(java.lang.String, net.minecraft.network.chat.Component, boolean);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet$Row get(java.lang.String);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet();
+  public java.util.List<com.miophas.singularity_iteration.core.api.machine.SpecSheet$Row> all();
+public final class com.miophas.singularity_iteration.core.api.machine.SpecSheet$Row extends java.lang.Record
+  public boolean figure();
+  public boolean main();
+  public com.miophas.singularity_iteration.core.api.energy.ICableTier tier();
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet$Row(java.lang.String, double, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit, com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense, com.miophas.singularity_iteration.core.api.energy.ICableTier, net.minecraft.network.chat.Component, boolean);
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense sense();
+  public com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit unit();
+  public double value();
+  public final boolean equals(java.lang.Object);
+  public final int hashCode();
+  public final java.lang.String toString();
+  public java.lang.String key();
+  public net.minecraft.network.chat.Component words();
+public final class com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense extends java.lang.Enum<com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense>
+  public static com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense[] values();
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense BY_RECIPE;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense EXACTLY;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense FROM;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Sense UP_TO;
+public final class com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit extends java.lang.Enum<com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit>
+  public static com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit valueOf(java.lang.String);
+  public static com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit[] values();
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit BAR;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit BLOCKS;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit CELSIUS;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit COUNT;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit EU;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit EU_PER_TICK;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit HU;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit HU_PER_SECOND;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit HU_PER_TICK;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit KU;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit KU_PER_TICK;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit MILLIBUCKETS;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit MILLIBUCKETS_PER_TICK;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit PERCENT;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit TICKS;
+  public static final com.miophas.singularity_iteration.core.api.machine.SpecSheet$Unit WATTS_PER_SQUARE_METRE;
 public final class com.miophas.singularity_iteration.core.api.machine.builder.IGeneratorBuilder$GeneratorType extends java.lang.Enum<com.miophas.singularity_iteration.core.api.machine.builder.IGeneratorBuilder$GeneratorType>
   public static com.miophas.singularity_iteration.core.api.machine.builder.IGeneratorBuilder$GeneratorType valueOf(java.lang.String);
   public static com.miophas.singularity_iteration.core.api.machine.builder.IGeneratorBuilder$GeneratorType[] values();
@@ -3281,7 +3470,7 @@ public interface com.miophas.singularity_iteration.core.api.item.IJetpackItem ex
   public static final java.lang.String THRUSTER_IONIC;
 public interface com.miophas.singularity_iteration.core.api.item.IJetpackTicker
   public abstract void tickJetpack(net.minecraft.world.entity.player.Player, net.minecraft.world.item.ItemStack, net.minecraft.world.level.Level);
-public interface com.miophas.singularity_iteration.core.api.item.IKineticRotor
+public interface com.miophas.singularity_iteration.core.api.item.IKineticRotor extends com.miophas.singularity_iteration.core.api.item.TechnicalItem
   public abstract boolean isAcceptedType(net.minecraft.world.item.ItemStack, com.miophas.singularity_iteration.core.api.item.IKineticRotor$GearboxType);
   public abstract float getEfficiency(net.minecraft.world.item.ItemStack);
   public abstract int getDiameter(net.minecraft.world.item.ItemStack);
@@ -3292,6 +3481,9 @@ public interface com.miophas.singularity_iteration.core.api.item.IKineticRotor
   public default int getDurability(net.minecraft.world.item.ItemStack);
   public default int getMaxDurability();
   public default void damageRotor(net.minecraft.world.item.ItemStack, int);
+  public default void specs(net.minecraft.world.item.ItemStack, com.miophas.singularity_iteration.core.api.machine.SpecSheet);
+  public static final int WATER_WEAR_TICKS;
+  public static final int WIND_WEAR_TICKS;
 public interface com.miophas.singularity_iteration.core.api.item.ILatheItem
   public abstract float getOutputChance(net.minecraft.world.item.ItemStack, int);
   public abstract int getHardness(net.minecraft.world.item.ItemStack);
@@ -3339,6 +3531,8 @@ public interface com.miophas.singularity_iteration.core.api.item.IWeedingTrowelI
 public interface com.miophas.singularity_iteration.core.api.item.IWindMeterItem
 public interface com.miophas.singularity_iteration.core.api.item.IWorkbench
 public interface com.miophas.singularity_iteration.core.api.item.IWrenchItem
+public interface com.miophas.singularity_iteration.core.api.item.TechnicalItem
+  public abstract void specs(net.minecraft.world.item.ItemStack, com.miophas.singularity_iteration.core.api.machine.SpecSheet);
 public interface com.miophas.singularity_iteration.core.api.item.electric.IBackupElectricItemManager extends com.miophas.singularity_iteration.core.api.item.electric.IElectricItemManager
   public abstract boolean handles(net.minecraft.world.item.ItemStack);
 public interface com.miophas.singularity_iteration.core.api.item.electric.IElectricItem

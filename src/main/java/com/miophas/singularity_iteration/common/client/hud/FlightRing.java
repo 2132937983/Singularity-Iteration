@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.hud;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import static com.miophas.singularity_iteration.common.client.hud.HudInk.PI;
 
 import java.util.Locale;
@@ -185,7 +186,7 @@ public final class FlightRing {
         boolean low = s.energy < 0.2F;
         int rgb = s.energy < 0.08F ? HudInk.RED : low ? HudInk.AMBER : HudInk.REST;
         ink.bow(cx, cy, r, PI + half, PI - half, 1.9F, HudInk.WAVE, s.energy, s.energy, low ? 0.5F : 0.85F, 0, rgb, 0.9F * (low && !calm ? 0.7F + 0.3F * (float) Math.sin(ink.time * 9) : 1));
-        String text = s.lasts < 0 || s.lasts > 5999 ? Math.round(s.energy * 100) + "%" : (int) s.lasts / 60 + ":" + ((int) s.lasts % 60 < 10 ? "0" : "") + (int) s.lasts % 60;
+        String text = s.lasts < 0 || s.lasts > 5999 ? Quantity.percent(s.energy) : (int) s.lasts / 60 + ":" + ((int) s.lasts % 60 < 10 ? "0" : "") + (int) s.lasts % 60;
         ink.digits(text, cx, cy + r + 6, 6.5F, 0.5F, rgb == HudInk.REST ? HudInk.DIM : rgb, 0.95F);
     }
 

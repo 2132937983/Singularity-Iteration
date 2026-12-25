@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer.tower;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -51,7 +52,6 @@ public final class TargetFilter {
     public List<String> entries() { return Collections.unmodifiableList(entries); }
 
     public void setMode(Mode mode) { this.mode = mode; }
-    public void toggleMode() { mode = mode == Mode.BLACKLIST ? Mode.WHITELIST : Mode.BLACKLIST; }
 
     /** Normalised entry or {@code null} if it is not a valid id, tag or player name. */
     public static String normalise(String raw) {
@@ -82,6 +82,24 @@ public final class TargetFilter {
         entries.add(entry);
         rebuild();
         return true;
+    }
+
+    /** Makes {@code raw} the whole list, without what is no valid entry; false when the list is that already. */
+    public boolean setEntries(List<String> raw) {
+        TargetFilter next = new TargetFilter();
+        for (String entry : raw) next.add(entry);
+        if (next.entries.equals(entries)) return false;
+        entries.clear();
+        entries.addAll(next.entries);
+        rebuild();
+        return true;
+    }
+
+    /** An entry in words: the name of the mob, a tag and a player as they are. */
+    public static Component name(String entry) {
+        ResourceLocation id = entry.indexOf(':') < 0 || entry.startsWith("#") ? null : ResourceLocation.tryParse(entry);
+        EntityType<?> type = id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+        return type == null ? Component.literal(entry) : type.getDescription();
     }
 
     public boolean remove(int index) {

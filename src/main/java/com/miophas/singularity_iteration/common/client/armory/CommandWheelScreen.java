@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.screen.CutText;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanOrder;
@@ -265,8 +266,7 @@ public final class CommandWheelScreen extends Screen {
             FormattedCharSequence s = lines.get(k);
             g.drawString(font, s, (int) (cx - font.width(s) / 2F), y + k * 10, 0xFFFFFF, true);
         }
-        bottom = font.plainSubstrByWidth(bottom, max);
-        g.drawString(font, bottom, (int) (cx - font.width(bottom) / 2F), y + n * 10 + 1, 0xFF000000 | CYAN, false);
+        CutText.draw(g, font, bottom, (int) (cx - Math.min(max, font.width(bottom)) / 2F), y + n * 10 + 1, max, 1, 0xFF000000 | CYAN);
     }
 
     /** Selection chips above the wheel: ALL, then each Wingman (health, order, repair, rank). */
@@ -296,7 +296,7 @@ public final class CommandWheelScreen extends Screen {
             if (u != null) {
                 for (int k = 0; k < u.rank(); k++) g.fill(x + CHIP_W - 4 - k * 3, y + 3, x + CHIP_W - 2 - k * 3, y + 6, 0xFF000000 | GOLD);
                 if (u.where() != 0) {
-                    String w = font.plainSubstrByWidth(SquadClient.whereText(u), CHIP_W - 6);
+                    String w = CutText.fit(font, SquadClient.whereText(u), CHIP_W - 6);
                     g.drawString(font, w, x + CHIP_W - 3 - font.width(w), y + CHIP_H - 9, 0xFF000000 | AMBER, false);
                 } else {
                     g.fill(x + 3, y + CHIP_H - 4, x + CHIP_W - 3, y + CHIP_H - 2, 0x30FFFFFF);
@@ -327,14 +327,14 @@ public final class CommandWheelScreen extends Screen {
             else { line = a.refusal(); ink = 0x8A959C; }
         } else {
             String tgt = target.entityId() >= 0 && target.entityName() != null
-                ? String.format(Locale.ROOT, "%s  %.0fm", target.entityName().getString(), target.distance())
-                : target.sky() ? tr("gui.mio_icif.command.sky") : String.format(Locale.ROOT, "%.0fm", target.distance());
+                ? String.format(Locale.ROOT, "%s  %.0f m", target.entityName().getString(), target.distance())
+                : target.sky() ? tr("gui.mio_icif.command.sky") : String.format(Locale.ROOT, "%.0f m", target.distance());
             line = Component.translatable("gui.mio_icif.command.aim", tgt);
             ink = target.entityId() >= 0 && !target.friend() ? 0xFF8A7A : 0x9FDFFF;
             int cd = SquadClient.recallCooldown();
             if (cd > 0 && page == Page.SUIT) line = Component.translatable("gui.mio_icif.command.recall_cd", (cd + 19) / 20);
         }
-        String text = font.plainSubstrByWidth(line.getString(), (int) (width / fit) - 24);
+        String text = CutText.fit(font, line.getString(), (int) (width / fit) - 24);
         int w = font.width(text) + 14;
         int x = Math.round(cx - w / 2F), yy = Math.round(y);
         g.fill(x, yy, x + w, yy + 14, 0xE6060B0E);

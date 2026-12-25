@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.common.menu.generator.StirlingGeneratorMenu;
@@ -53,7 +54,7 @@ public class StirlingScreen extends MimicScreen<StirlingGeneratorMenu<?>> {
         else if (flow < 0.5) state = "state.no_heat";
         else if (hot < 400) state = "state.warming";
         else { state = "state.running"; colour = SiGuiTheme.GOOD; }
-        ReadoutPanel.headline(Component.literal(eu + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(Quantity.exact(eu) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     /**
@@ -76,7 +77,7 @@ public class StirlingScreen extends MimicScreen<StirlingGeneratorMenu<?>> {
     void lines(GuiGraphics g, int x, int y, double hot, double cold, double factor, boolean water, double ambient) {
         Component cooling = water ? Component.translatable(K + "water") : Component.translatable(K + "air", Math.round(ambient));
         line(g, x, y, 0, Component.translatable(K + "temps", Math.round(hot), Math.round(cold), cooling,
-            Math.round(StirlingPhysics.carnot(hot, cold) * 100) + "%", Math.round(factor * 100) + "%"), SiGuiTheme.INK);
+            Quantity.percent(StirlingPhysics.carnot(hot, cold)), Quantity.percent(factor)), SiGuiTheme.INK);
     }
 
     @Override

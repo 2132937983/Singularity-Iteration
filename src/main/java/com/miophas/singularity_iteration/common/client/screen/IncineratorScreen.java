@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.energy.IncineratorPhysics;
 import com.miophas.singularity_iteration.common.menu.generator.DropGeneratorMenu;
@@ -47,7 +48,7 @@ public class IncineratorScreen extends MimicScreen<DropGeneratorMenu> {
         else if (chamber < IncineratorPhysics.IGNITION) state = "state.igniting";
         else if (chamber < IncineratorPhysics.DESIGN) state = "state.warming";
         else { state = "state.running"; colour = SiGuiTheme.GOOD; }
-        ReadoutPanel.headline(Component.literal(menu.output.get() + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(Quantity.exact(menu.output.get()) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

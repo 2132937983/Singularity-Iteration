@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -116,7 +121,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
 
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        return slot == BATTERY_SLOT;
+        return slot == BATTERY_SLOT && emptyBattery(slot);
     }
 
     @Override
@@ -158,7 +163,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
         }
 
         // 检测红石信号
-        boolean hasRedstoneSignal = level.hasNeighborSignal(pos);
+        boolean hasRedstoneSignal = !blockEntity.isRemotelyDisabled() && level.hasNeighborSignal(pos);
 
         if (hasRedstoneSignal && blockEntity.targetPos != null) {
             blockEntity.setActive(true);
@@ -310,7 +315,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
         // 检查能量是否足够
         if (energyStorage.getAmount() < energyCost) {
             sendMessageToEntity(entity, "block.mio_icif.teleporter_elc.error.insufficient_energy",
-                String.format("%,d", energyCost), String.format("%,d", energyStorage.getAmount()));
+                Quantity.exact(energyCost), Quantity.exact(energyStorage.getAmount()));
             return; // 能量不足
         }
 
@@ -328,7 +333,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
             // 发送传送成功消息
             player.displayClientMessage(
                 Component.translatable("block.mio_icif.teleporter_elc.success",
-                    String.format("%,d", (int)distance), String.format("%,d", energyCost)),
+                    Quantity.exact((int)distance), Quantity.exact(energyCost)),
                 true);
         } else {
             // 非玩家实体直接设置位置，不会标记为重生传送
@@ -346,6 +351,51 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
         spawnTeleportEffects(serverLevel, targetPos);
 
         setChanged();
+    }
+
+    /** Weight of a player who carries nothing: the energy that the pad should hold while nobody stands on it. */
+    private static final int PLAYER_WEIGHT = 1000;
+
+    /** The cost of a player with an empty inventory over a short and a long way. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("teleports");
+        int near = 100, far = 1000;
+        out.words("spec.mio_icif.teleport", Component.translatable("spec.mio_icif.teleport.value",
+            Quantity.exact(near), Quantity.exact(calculateEnergyCost(PLAYER_WEIGHT, near)),
+            Quantity.exact(far), Quantity.exact(calculateEnergyCost(PLAYER_WEIGHT, far))), true);
+        out.detail("spec.mio_icif.cooldown", SiTuningValues.TELEPORTER_COOLDOWN.get(), SpecSheet.Unit.TICKS);
+    }
+
+    /** No upgrade slots, thus no share of overclockers to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    /** The conditions of tick() and {@link #teleport}. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        // it needs a redstone signal, where other machines stop at one, and it pays per teleport
+        out.removeIf(p -> p.cause() != MachineProblem.Cause.REMOTE_OFF);
+        if (level == null) return;
+        if (!level.hasNeighborSignal(worldPosition)) out.add(MachineProblem.of(MachineProblem.Cause.REDSTONE_WAIT));
+        if (targetPos == null) {
+            out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(Component.translatable("block.mio_icif.teleporter_elc.unlinked")));
+            return;
+        }
+        // a target in a chunk that is not loaded is no problem: the teleport loads it
+        if (level.isLoaded(targetPos) && !(level.getBlockEntity(targetPos) instanceof mio_icif_teleporter_elc)) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.about("teleporter_gone")));
+            return;
+        }
+        Entity passenger = findEntityToTeleport();
+        long stored = energyStorage.getAmount();
+        long cost = calculateEnergyCost(passenger == null ? PLAYER_WEIGHT : calculateWeight(passenger), Math.sqrt(worldPosition.distSqr(targetPos)));
+        if (stored < cost) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, cost, MachineProblem.Unit.EU));
     }
 
     /**
@@ -404,14 +454,7 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
             // 玩家基础重量
             weight += 1000;
 
-            // 盔甲重量
-            for (ItemStack stack : player.getArmorSlots()) {
-                if (!stack.isEmpty()) {
-                    weight += 100;
-                }
-            }
-
-            // 背包物品重量
+            // 背包物品重量。0.1.11.446：容器已包含盔甲与副手，它们此前又各加了一遍
             Container inventory = player.getInventory();
             for (int i = 0; i < inventory.getContainerSize(); i++) {
                 ItemStack stack = inventory.getItem(i);
@@ -419,12 +462,6 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
                     // 每个物品组重量 = 100 * 物品组 / 最大堆叠数
                     weight += 100 * stack.getCount() / stack.getMaxStackSize();
                 }
-            }
-
-            // 副手物品重量
-            ItemStack offhand = player.getOffhandItem();
-            if (!offhand.isEmpty()) {
-                weight += 100 * offhand.getCount() / offhand.getMaxStackSize();
             }
 
             // 玩家重量最大5100

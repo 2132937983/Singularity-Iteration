@@ -20,18 +20,9 @@ The Sky Patrol Laser Defense Station fires laser beams at up to 10 targets in li
 The default scan box reaches 32 blocks in each direction. The GUI extends the box up to 64 blocks.
 Blacklist mode attacks hostile mobs except listed ones. Whitelist mode attacks only listed mobs, tags and players.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 500,000 EU |
-| Use while working | 2,500 EU/t |
-| Operation time | 100 tick (5 s) |
-| Energy per operation | 250,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_sky_patrol_laser_tower" />
 
 ## Procedure
 
@@ -46,7 +37,6 @@ The game measured these values from the block entity of this version.
 - A redstone signal switches the tower off.
 
 > **WARNING:** The machine explodes on overvoltage above HV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

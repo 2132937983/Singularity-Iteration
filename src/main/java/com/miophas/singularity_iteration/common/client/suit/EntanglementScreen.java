@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.client.screen.CutText;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
+import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -204,8 +207,8 @@ public final class EntanglementScreen extends Screen {
             if (hot) { g.fill(lx + 1, ry - 1, lx + lw - 1, ry + ROW - 2, 0x30FFFFFF); hoverRow = key; }
             int col = color(key);
             g.fill(lx + 2, ry, lx + 4, ry + ROW - 3, 0xFF000000 | col);
-            g.drawString(font, font.plainSubstrByWidth(name(key).getString(), lw - 60), lx + 7, ry + 2, available || isLinked ? TEXT : DIM, false);
-            String state = works ? "LINKED" : overCap ? "OVER CAP" : isLinked ? "OFFLINE" : available ? "READY" : "MISSING";
+            Component state = Component.translatable("gui.mio_icif.entangle.state." + (works ? "linked" : overCap ? "over" : isLinked ? "offline" : available ? "ready" : "missing"));
+            mio_icif_screen.drawFitted(g, font, name(key), lx + 7, ry + 2, lw - 16 - font.width(state), available || isLinked ? TEXT : DIM, false);
             int sc = works ? 0xFF5CFF9A : overCap || isLinked ? 0xFFFFB347 : available ? 0xFF9FDFFF : DIM;
             g.drawString(font, state, lx + lw - 4 - font.width(state), ry + 2, sc, false);
             int result = QuantumClient.linkResult(key);
@@ -220,9 +223,9 @@ public final class EntanglementScreen extends Screen {
         for (String key : linked) if (QuantumLinks.units(key) != null) used++;
         Component links = QuantumLinks.hub(player).isEmpty() ? Component.translatable("gui.mio_icif.entangle.no_hub")
             : Component.translatable("gui.mio_icif.entangle.links", Math.min(used, capacity), capacity);
-        g.drawString(font, links, left + 8, fy, SiGuiTheme.INK, false);
         int load = QuantumBandwidth.load(player), budget = QuantumBandwidth.budget(player);
         Component qb = Component.translatable("gui.mio_icif.entangle.bandwidth", load, budget);
+        int linksWide = mio_icif_screen.drawFitted(g, font, links, left + 8, fy, W - 24 - font.width(qb), SiGuiTheme.INK, false);
         g.drawString(font, qb, left + W - 8 - font.width(qb), fy, load > budget ? 0xFFC8423C : SiGuiTheme.INK, false);
         // 0.1.10.4: the compute core state between the two (why the third link and the +8 QB are there or not)
         QuantumLinks.CoreState core = QuantumLinks.computeCoreState(player);
@@ -230,9 +233,8 @@ public final class EntanglementScreen extends Screen {
             int cores = QuantumLinks.activeComputeCores(player);
             Component cs = Component.translatable("gui.mio_icif.entangle.core." + core.name().toLowerCase(Locale.ROOT));
             if (cores > 1) cs = cs.copy().append(" ×" + cores);   // 0.1.10.6: stacked cores
-            int csx = left + 8 + font.width(links) + 8, room = left + W - 8 - font.width(qb) - 8 - csx;
-            if (room > 20) g.drawString(font, font.plainSubstrByWidth(cs.getString(), room), csx, fy,
-                core == QuantumLinks.CoreState.ACTIVE ? 0xFF7FD8FF : 0xFFFFB347, false);
+            int csx = left + 8 + linksWide + 8, room = left + W - 8 - font.width(qb) - 8 - csx;
+            if (room > 20) CutText.draw(g, font, cs.getString(), csx, fy, room, 1, core == QuantumLinks.CoreState.ACTIVE ? 0xFF7FD8FF : 0xFFFFB347);
         }
         SiGuiTheme.bar(g, left + 8, fy + 11, W - 16, 4, Math.min(1.0, load / (double) Math.max(1, budget)),
             load > budget ? 0xFFE04030 : SiGuiTheme.ACCENT_LIGHT, load > budget ? 0xFFF07060 : SiGuiTheme.ACCENT);
@@ -336,6 +338,11 @@ public final class EntanglementScreen extends Screen {
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        return Fields.plainKey(this, key, scan, modifiers) || super.keyPressed(key, scan, modifiers);
     }
 
     @Override

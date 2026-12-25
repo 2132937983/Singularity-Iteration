@@ -6,6 +6,8 @@ navigation:
   position: 62
 item_ids:
   - mio_icif:producer/block_steam_kinetic_generator
+  - mio_icif:normal/item_steam_turbin
+  - mio_icif:normal/item_steam_turbine_blade
 ---
 
 # 蒸気運動エネルギー発生器
@@ -22,7 +24,9 @@ item_ids:
 隣の凝縮器が排気をすべて受け取ると、タービンは 1 bar ではなく 0.1 bar まで膨張する：蒸気の KU は約 1.6 倍、過熱蒸気は約 1.3 倍。
 画面はプラントの模擬盤：入口、翼の寿命付きタービン、軸、復水と排気の行き先。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_steam_kinetic_generator" />
 
 | 項目 | 値 |
 |---|---|
@@ -42,7 +46,6 @@ item_ids:
 
 ## 注意
 
-
 > **警告：** 機械が排出できない蒸気は爆発を起こす。
 
 - タンクの蒸留水は出力を下げる。水タンクが満杯になるとタービンは止まる。
@@ -50,3 +53,5 @@ item_ids:
 ## レシピ
 
 <RecipesFor id="mio_icif:producer/block_steam_kinetic_generator" fallbackText="-" />
+
+<RecipesFor id="mio_icif:normal/item_steam_turbin" fallbackText="-" />

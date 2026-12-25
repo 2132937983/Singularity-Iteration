@@ -19,12 +19,9 @@ item_ids:
 The TESU Input Port takes energy of any voltage (up to MAX) into a buffer of two MAX packets and hands up to one MAX packet
 a tick to its controller. It works in a port slot of the TESU base ring.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage | any, up to MAX (2,147,483,647 EU a packet) |
-| To the controller | up to 2,147,483,647 EU/t |
+<SiSpecs id="mio_icif:wiring/block_tesu_input" />
 
 ## Recipe
 

@@ -20,15 +20,9 @@ The EESU is an IV storage block. The EESU stores EU and supplies EU to machines.
 The front face outputs EU. The other five faces receive EU.
 The top slot charges an item. The bottom slot takes EU from a battery.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | IV (8,192 EU) |
-| Priority input per tick | 8,192 EU/t |
-| Energy storage | 400,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/block_eesu" />
 
 ## Procedure
 
@@ -42,7 +36,6 @@ The game measured these values from the block entity of this version.
 - The redstone mode can stop the output or emit a signal at a charge level.
 
 > **WARNING:** The output is IV. A machine with a lower voltage tier explodes on overvoltage.
-
 
 ## Parallel connection
 

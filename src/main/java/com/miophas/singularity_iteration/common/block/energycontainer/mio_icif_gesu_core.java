@@ -1,18 +1,12 @@
 package com.miophas.singularity_iteration.common.block.energycontainer;
 
 import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_gesu_core_entity;
-import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
-import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -29,7 +23,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.mojang.serialization.MapCodec;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import net.minecraft.world.level.BlockGetter;
 
 @SuppressWarnings("null")
@@ -93,21 +86,6 @@ public class mio_icif_gesu_core extends mio_icif_Block_GESU_Multiblock_Base {
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        long storedEnergy = mio_icif_entity_block.getStoredEnergyFromStack(stack);
-        if (storedEnergy >= 0) {
-            tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.stored", storedEnergy, CAPACITY)
-                    .withStyle(ChatFormatting.GREEN));
-        }
-        tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.capacity", CAPACITY)
-                .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.gesu.core")
-                .withStyle(ChatFormatting.LIGHT_PURPLE));
-        tooltip.add(Component.translatable("tooltip.mio_icif.gesu.multiblock_hint")
-                .withStyle(ChatFormatting.YELLOW));
     }
 
     @Override

@@ -20,13 +20,9 @@ The GESU Core is the center of the GESU multiblock and stores EU.
 The structure forms when each of the six faces touches a GESU input or output module.
 Input modules give the input rate. Output modules give the output rate.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Energy storage | 2,147,483,647 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/block_gesu_core" />
 
 ## Procedure
 

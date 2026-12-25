@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_steam_turbine;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
@@ -40,30 +41,20 @@ public final class RecipeViews {
 
     // ---- texts
 
-    /** Ticks as seconds: "15 s", "0.5 s". */
-    public static String seconds(int ticks) {
-        return ticks % 20 == 0 ? ticks / 20 + " s" : String.format(Locale.ROOT, "%.1f s", ticks / 20f);
-    }
-
-    /** A number with thousands separators: 2,304,000. */
-    public static String number(long n) {
-        return String.format(Locale.ROOT, "%,d", n);
-    }
-
     /** "15 s · 2 EU/t · 600 EU"; without energy "15 s". Too long for big machines: use {@link #rate} and {@link #total}. */
     public static Component cost(int ticks, long euPerTick) {
-        if (euPerTick <= 0) return Component.literal(seconds(ticks));
-        return Component.translatable("jei.mio_icif.cost", seconds(ticks), number(euPerTick), number(euPerTick * ticks));
+        if (euPerTick <= 0) return Component.literal(Quantity.ticks(ticks));
+        return Component.translatable("jei.mio_icif.cost", Quantity.ticks(ticks), Quantity.exact(euPerTick), Quantity.exact(euPerTick * ticks));
     }
 
     /** "75 s · 1,536 EU/t". */
     public static Component rate(int ticks, long euPerTick) {
-        return Component.translatable("jei.mio_icif.rate", seconds(ticks), number(euPerTick));
+        return Component.translatable("jei.mio_icif.rate", Quantity.ticks(ticks), Quantity.exact(euPerTick));
     }
 
     /** "2,304,000 EU in total". */
     public static Component total(long eu) {
-        return Component.translatable("jei.mio_icif.total", number(eu));
+        return Component.translatable("jei.mio_icif.total", Quantity.exact(eu));
     }
 
     // ---- fluids
@@ -196,11 +187,11 @@ public final class RecipeViews {
         } else {
             var report = result.report();
             // 0.1.10.37: a steam layout shows its steam and the EU/t of the turbines it feeds (2 mB of steam per EU)
-            if (plan.steam()) out.add(Component.translatable(LAYOUT + "steam_output", number(report.steamPerCycle()),
-                number(report.steamPerCycle() / 20 / mio_icif_steam_turbine.STEAM_PER_EU), plan.chambers()).withStyle(ChatFormatting.DARK_GRAY));
-            else out.add(Component.translatable(LAYOUT + "output", number(Math.round(report.euPerTick())), plan.chambers())
+            if (plan.steam()) out.add(Component.translatable(LAYOUT + "steam_output", Quantity.exact(report.steamPerCycle() / 20),
+                Quantity.exact(report.steamPerCycle() / 20 / mio_icif_steam_turbine.STEAM_PER_EU), plan.chambers()).withStyle(ChatFormatting.DARK_GRAY));
+            else out.add(Component.translatable(LAYOUT + "output", Quantity.exact(Math.round(report.euPerTick())), plan.chambers())
                 .withStyle(ChatFormatting.DARK_GRAY));
-            out.add(Component.translatable(LAYOUT + "heat", number(report.heatPerCycle()), number(report.ventPerCycle()))
+            out.add(Component.translatable(LAYOUT + "heat", Quantity.exact(report.heatPerCycle()), Quantity.exact(report.ventPerCycle()))
                 .withStyle(ChatFormatting.DARK_GRAY));
             out.add(reactorRisk(result));
             var blast = result.blast();
@@ -210,9 +201,9 @@ public final class RecipeViews {
                     .withStyle(result.verdict() == Verdict.STABLE ? ChatFormatting.DARK_GRAY : ChatFormatting.DARK_RED));
             if (result.verdict() == Verdict.STABLE && result.fuelCycles() > 0) {
                 out.add(plan.steam()
-                    ? Component.translatable(LAYOUT + "steam_fuel", duration(result.fuelCycles()), number(report.steamPerCycle() * result.fuelCycles()))
+                    ? Component.translatable(LAYOUT + "steam_fuel", Quantity.duration(result.fuelCycles()), Quantity.exact(report.steamPerCycle() * result.fuelCycles()))
                         .withStyle(ChatFormatting.DARK_GRAY)
-                    : Component.translatable(LAYOUT + "fuel", duration(result.fuelCycles()), number(Math.round(result.euPerLoad())))
+                    : Component.translatable(LAYOUT + "fuel", Quantity.duration(result.fuelCycles()), Quantity.exact(Math.round(result.euPerLoad())))
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
         }
@@ -226,21 +217,12 @@ public final class RecipeViews {
         return switch (result.verdict()) {
             case STABLE -> Component.translatable(LAYOUT + "stable").withStyle(ChatFormatting.DARK_GREEN);
             case HULL_RISING -> Component.translatable(LAYOUT + "hull_rising",
-                String.format(Locale.ROOT, "%.1f", result.report().hullTrend()), duration(result.riskSeconds())).withStyle(ChatFormatting.GOLD);
-            case COMPONENTS_MELT -> Component.translatable(LAYOUT + "melts", duration(result.riskSeconds())).withStyle(ChatFormatting.GOLD);
+                String.format(Locale.ROOT, "%.1f", result.report().hullTrend()), Quantity.duration(result.riskSeconds())).withStyle(ChatFormatting.GOLD);
+            case COMPONENTS_MELT -> Component.translatable(LAYOUT + "melts", Quantity.duration(result.riskSeconds())).withStyle(ChatFormatting.GOLD);
             case MELTDOWN -> result.report().firstMeltCycle() >= 0
-                ? Component.translatable(LAYOUT + "meltdown_after_melt", duration(result.report().firstMeltCycle()), duration(result.riskSeconds()))
+                ? Component.translatable(LAYOUT + "meltdown_after_melt", Quantity.duration(result.report().firstMeltCycle()), Quantity.duration(result.riskSeconds()))
                     .withStyle(ChatFormatting.RED)
-                : Component.translatable(LAYOUT + "meltdown", duration(result.riskSeconds())).withStyle(ChatFormatting.RED);
+                : Component.translatable(LAYOUT + "meltdown", Quantity.duration(result.riskSeconds())).withStyle(ChatFormatting.RED);
         };
-    }
-
-    /** "45 s", "4 min 40 s", "5 h 33 min". */
-    public static String duration(int seconds) {
-        if (seconds < 0) return "-";
-        if (seconds < 60) return seconds + " s";
-        if (seconds < 3600) return seconds % 60 == 0 ? seconds / 60 + " min" : seconds / 60 + " min " + seconds % 60 + " s";
-        int minutes = seconds / 60;
-        return minutes % 60 == 0 ? minutes / 60 + " h" : minutes / 60 + " h " + minutes % 60 + " min";
     }
 }

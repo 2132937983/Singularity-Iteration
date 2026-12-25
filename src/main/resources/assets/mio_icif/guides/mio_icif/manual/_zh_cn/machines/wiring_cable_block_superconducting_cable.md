@@ -20,13 +20,9 @@ item_ids:
 该导线接受任意大小的包，不会烧毁。
 绝缘层不会损坏。该导线不会电击生物。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 额定电压等级 | 无上限 |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:wiring/cable/block_superconducting_cable" />
 
 ## 使用步骤
 
@@ -38,10 +34,9 @@ item_ids:
 
 ## 注意
 
-
 > **警告：** 该导线不限制电力包。电压等级更低的机器因过压爆炸。
 
-- 导线在强化石内仍然导电。
+- 导线在<ItemLink id="mio_icif:build/block_construction_wall" />内仍然导电。
 
 ## 配方
 

@@ -10,12 +10,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.ItemAbilities;
 
-import java.util.List;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Equipable;
@@ -83,12 +81,6 @@ public class mio_icif_steel_shield extends mio_icif_tool_elc implements Equipabl
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.BLOCK;
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.mio_icif.steel_shield.energy", getEnergy(stack), STEEL_SHIELD_MAX_ENERGY));
     }
 
 

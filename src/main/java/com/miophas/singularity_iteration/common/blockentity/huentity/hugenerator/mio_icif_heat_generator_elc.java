@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -26,6 +28,11 @@ import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities
 import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
 import com.miophas.singularity_iteration.core.runtime.processing.LostReceipt;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /** Independent R106 adapter. R102 normal fixed-binary observations specify 1 EU/HU and 10 HU/coil/tick.
  * R104 public SI ABI specifies inventory/menu integration. The predecessor body was never opened. */
@@ -43,6 +50,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     /** IC2 TileEntityHeatSourceInventory#transmitHeat：最近一次真正被抽走的 HU。 */
     private int transmitHeat;
     private long outputFrame=Long.MIN_VALUE,frameExtracted;
+    private int untaken;   // 0.1.11.446: ticks in a row in which nothing took the heat (not saved)
     private final FacePort[] ports=new FacePort[6];
 
     public mio_icif_heat_generator_elc(BlockPos pos,BlockState state) {
@@ -101,7 +109,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     private Direction front() { return getBlockState().getValue(BlockStateProperties.FACING); }
     private void frame() {
         long now=level==null ? 0 : level.getGameTime();
-        if(now!=outputFrame){outputFrame=now;frameExtracted=0;}
+        if(now!=outputFrame){untaken=frameExtracted>0 || heat==0 ? 0 : untaken+1;outputFrame=now;frameExtracted=0;}
     }
     public static void tick(Level level,BlockPos pos,BlockState state,mio_icif_heat_generator_elc m) {
         if(!m.live() || m.transferring)return;
@@ -253,5 +261,32 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         @Override public long getMaxExtract(){return usable()?bandwidth():0;}
         @Override public long consumeHeatInternal(long amount,boolean simulate){return extractHeat(amount,simulate);}
         @Override public long generateHeatInternal(long amount,boolean simulate){return 0;}
+    }
+
+    /** 0.1.11.446: it does not obey redstone, and any energy starts it (it pays one EU for each HU). */
+    @Override protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        out.removeIf(p->p.cause()==Cause.REDSTONE_STOP || p.cause()==Cause.REDSTONE_WAIT || p.cause()==Cause.NO_POWER);
+        int generation=getHeatGeneration();
+        if(generation==0)out.add(MachineProblem.of(Cause.NO_PART).about(Explain.name(mio_icif_resources.COIL.get())).at(COIL_SLOT_START));
+        else if(heat>=generation)mio_icif_fluid_heat_generator.explainFront(out,this,untaken);
+        else if(!isWorking)out.add(MachineProblem.of(Cause.NO_POWER).amount(getEnergyStorage().getAmount(),generation,Unit.EU));
+    }
+
+    /** 1 EU gives 1 HU. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("ignored");
+        out.main("spec.mio_icif.heat_out", COIL_SLOT_COUNT * getHeatPerCoil(), SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.use", COIL_SLOT_COUNT * getHeatPerCoil(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.heat_per_coil", getHeatPerCoil(), SpecSheet.Unit.HU_PER_TICK);
+    }
+
+    /** No upgrade slots, thus no overclockers. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
     }
 }

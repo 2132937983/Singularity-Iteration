@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -146,7 +152,7 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
 
         // 检测红石信号和激活状态
-        boolean hasRedstoneSignal = level.hasNeighborSignal(pos);
+        boolean hasRedstoneSignal = !blockEntity.isRemotelyDisabled() && level.hasNeighborSignal(pos);
         boolean isActive = state.getValue(StandardMachineBlock.ACTIVE);
 
         // 同步激活状态
@@ -172,6 +178,40 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
         MioAchievements.at(level, pos, "tesla", "fired");
         // 执行攻击
         blockEntity.performAttack(level, pos);
+    }
+
+    /** It pays for each strike, and only strikes above a reserve. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("starts");
+        out.without("spec.mio_icif.use", "spec.mio_icif.time");
+        out.main("spec.mio_icif.per_operation", ENERGY_PER_ATTACK, SpecSheet.Unit.EU);
+        out.words("spec.mio_icif.damage", Component.translatable("spec.mio_icif.damage.tesla",
+            Quantity.exact(FIRST_ATTACK_DAMAGE, 1), Quantity.exact(FOLLOW_UP_DAMAGE_MIN, 1), Quantity.exact(FOLLOW_UP_DAMAGE_MAX, 1)), true);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.around", Quantity.exact(ATTACK_RANGE, 1)), true);
+        out.detail("spec.mio_icif.interval", WORK_INTERVAL, SpecSheet.Unit.TICKS);
+        out.detail("spec.mio_icif.min_storage", MIN_WORKING_ENERGY, SpecSheet.Unit.EU);
+    }
+
+    /** No upgrade slots, thus no share of overclockers to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        // it needs a redstone signal, where other machines stop at one, and a store of MIN_WORKING_ENERGY
+        out.removeIf(p -> p.cause() != MachineProblem.Cause.REMOTE_OFF);
+        boolean signal = level != null && level.hasNeighborSignal(worldPosition);
+        long stored = getEnergyStorage().getAmount();
+        if (!signal) out.add(MachineProblem.of(MachineProblem.Cause.REDSTONE_WAIT));
+        if (stored < MIN_WORKING_ENERGY) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, MIN_WORKING_ENERGY, MachineProblem.Unit.EU));
+        // the last attack hit nothing
+        else if (signal && lastAttackedEntities.isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET));
     }
 
     /**

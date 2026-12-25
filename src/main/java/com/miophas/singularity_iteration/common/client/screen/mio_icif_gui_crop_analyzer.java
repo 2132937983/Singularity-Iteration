@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import java.util.Locale;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.crop.CropTaxonomy;
 import com.miophas.singularity_iteration.common.menu.tool.CropAnalyzerMenu;
@@ -155,7 +158,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         DspUi.small(g, font, "x" + oc, x + 28, y + 99, oc > 0 ? SiGuiTheme.ACCENT : SiGuiTheme.DIM);
         long energy = menu.energy(), cap = Math.max(1, menu.capacity());
         SiGuiTheme.bar(g, x + ENERGY_X, y + ENERGY_Y, ENERGY_W, 5, energy / (double) cap, 0xFFF5C04A, 0xFFE08A1E);
-        String e = DspUi.compact(energy) + " EU";
+        String e = Quantity.compact(energy) + " EU";
         DspUi.small(g, font, e, x + ENERGY_X + ENERGY_W - DspUi.smallWidth(font, e), y + ENERGY_Y + 8, SiGuiTheme.INK);
         // EN: Player inventory frames.
         // ZH: 玩家物品栏边框。
@@ -220,7 +223,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
             if (sel) g.fill(x + LIST_X + 1, ry, x + LIST_X + LIST_W - 4, ry + LIST_ROW, SiGuiTheme.ACCENT);
             else if (hovered == listScroll + r) g.fill(x + LIST_X + 1, ry, x + LIST_X + LIST_W - 4, ry + LIST_ROW, 0x303A6EA5);
             int color = sel ? 0xFFFFFFFF : SiGuiTheme.INK;
-            String cost = DspUi.compact(c.cost());
+            String cost = Quantity.compact(c.cost());
             int cw = DspUi.smallWidth(font, cost);
             g.pose().pushPose();
             g.pose().translate(x + LIST_X + 3, ry + 2, 0);
@@ -337,8 +340,8 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
                 }
             }
             return switch (menu.data(CropAnalyzerMenu.D_SCAN_STATUS)) {
-                case CropAnalyzerMenu.ST_RUNNING -> Component.translatable(K + "scan_running", scanning, DspUi.compact(eut),
-                    DspUi.duration(ScannerMath.analysisTicks(oc) / 20.0));
+                case CropAnalyzerMenu.ST_RUNNING -> Component.translatable(K + "scan_running", scanning, Quantity.compact(eut),
+                    Quantity.duration(ScannerMath.analysisTicks(oc) / 20.0));
                 case CropAnalyzerMenu.ST_NO_ENERGY -> Component.translatable(K + "no_energy");
                 default -> Component.translatable(K + "scan_idle");
             };
@@ -353,8 +356,8 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
                 case CropAnalyzerMenu.ST_DONE -> Component.translatable(K + "breed_done");
                 case CropAnalyzerMenu.ST_RUNNING -> c == null ? null : Component.translatable(K + "breed_running",
                     Component.translatable(c.plant().getTranslationKey()), eta(c.cost(), ScannerMath.BREED_POWER, oc, CropAnalyzerMenu.D_BREED_PROGRESS));
-                default -> c == null ? null : Component.translatable(K + "breed_ready", DspUi.compact(ScannerMath.researchTotalEu(c.cost(), ScannerMath.BREED_POWER, oc)),
-                    DspUi.duration(ScannerMath.researchTicks(c.cost(), ScannerMath.BREED_POWER, oc) / 20.0));
+                default -> c == null ? null : Component.translatable(K + "breed_ready", Quantity.compact(ScannerMath.researchTotalEu(c.cost(), ScannerMath.BREED_POWER, oc)),
+                    Quantity.duration(ScannerMath.researchTicks(c.cost(), ScannerMath.BREED_POWER, oc) / 20.0));
             };
         }
         int[] cur = menu.geneCurrent(), tgt = menu.geneTarget();
@@ -367,8 +370,8 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
             case CropAnalyzerMenu.ST_NO_ENERGY -> Component.translatable(K + "no_energy");
             case CropAnalyzerMenu.ST_DONE -> Component.translatable(K + "gene_done");
             case CropAnalyzerMenu.ST_RUNNING -> Component.translatable(K + "gene_running", eta(cost, ScannerMath.GENE_POWER, oc, CropAnalyzerMenu.D_GENE_PROGRESS));
-            default -> cost == 0 ? Component.translatable(K + "no_change") : Component.translatable(K + "gene_ready", DspUi.compact(ScannerMath.researchTotalEu(cost, ScannerMath.GENE_POWER, oc)),
-                DspUi.duration(ScannerMath.researchTicks(cost, ScannerMath.GENE_POWER, oc) / 20.0), uu);
+            default -> cost == 0 ? Component.translatable(K + "no_change") : Component.translatable(K + "gene_ready", Quantity.compact(ScannerMath.researchTotalEu(cost, ScannerMath.GENE_POWER, oc)),
+                Quantity.duration(ScannerMath.researchTicks(cost, ScannerMath.GENE_POWER, oc) / 20.0), uu);
         };
     }
 
@@ -379,14 +382,14 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
             case CropAnalyzerMenu.ST_RUNNING -> 0xFF2F5A88;
             case CropAnalyzerMenu.ST_DONE -> SiGuiTheme.GOOD;
             case CropAnalyzerMenu.ST_NO_ENERGY, CropAnalyzerMenu.ST_NEED_CATALYST, CropAnalyzerMenu.ST_OUTPUT_FULL -> SiGuiTheme.BAD;
-            default -> 0xFF5A6067;
+            default -> SiGuiTheme.DIM;
         };
     }
 
     private String eta(long cost, long power, int oc, int progressIndex) {
         int ticks = ScannerMath.researchTicks(cost, power, oc);
         double left = ticks * (1 - menu.data(progressIndex) / 1000.0) / 20.0;
-        return (menu.data(progressIndex) / 10) + "% · " + DspUi.duration(left);
+        return (menu.data(progressIndex) / 10) + "% · " + Quantity.duration(left);
     }
 
     @Override
@@ -424,6 +427,12 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         try {
             PacketDistributor.sendToServer(new CropScannerPacket.SetGene(menu.containerId, stat, value));
         } catch (RuntimeException ignored) { }
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.scan(LIST_X, LIST_Y, LIST_W, LIST_ROW * LIST_ROWS + 2, this::listRowAt);
     }
 
     @Override
@@ -480,13 +489,13 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         int oc = ScannerMath.overclockers(menu.data(CropAnalyzerMenu.D_OC));
         List<Component> tip = new ArrayList<>();
         if (rx >= ENERGY_X - 1 && rx <= ENERGY_X + ENERGY_W + 1 && ry >= ENERGY_Y - 1 && ry <= ENERGY_Y + 14) {
-            tip.add(Component.translatable(K + "tip.energy", DspUi.compact(menu.energy()), DspUi.compact(menu.capacity())));
+            tip.add(Component.translatable(K + "tip.energy", Quantity.compact(menu.energy()), Quantity.compact(menu.capacity())));
             tip.add(Component.translatable(K + "tip.energy_charge", CropAnalyzerItem.CHARGE_RATE)
                 .withStyle(ChatFormatting.GRAY));
         } else if (rx >= 26 && rx <= 42 && ry >= 88 && ry <= 106) {
             tip.add(Component.translatable(K + "tip.oc", menu.data(CropAnalyzerMenu.D_OC), ScannerMath.MAX_OVERCLOCKERS));
-            tip.add(Component.translatable(K + "tip.oc_time", String.format("%.2f", ScannerMath.timeFactor(oc))).withStyle(ChatFormatting.GRAY));
-            tip.add(Component.translatable(K + "tip.oc_power", String.format("%.2f", ScannerMath.powerFactor(oc))).withStyle(ChatFormatting.GRAY));
+            tip.add(Component.translatable(K + "tip.oc_time", String.format(Locale.ROOT, "%.2f", ScannerMath.timeFactor(oc))).withStyle(ChatFormatting.GRAY));
+            tip.add(Component.translatable(K + "tip.oc_power", String.format(Locale.ROOT, "%.2f", ScannerMath.powerFactor(oc))).withStyle(ChatFormatting.GRAY));
         } else if (menu.page() == CropAnalyzerMenu.PAGE_GENE && menu.pageUnlocked(CropAnalyzerMenu.PAGE_GENE)
                 && rx >= UU_GAUGE_X - 1 && rx <= UU_GAUGE_X + UU_GAUGE_W && ry >= UU_GAUGE_Y - 2 && ry <= UU_GAUGE_Y + 3) {
             uuTankTip(tip);
@@ -523,10 +532,10 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         tip.add(Component.translatable(c.plant().getTranslationKey()).withStyle(ChatFormatting.AQUA));
         tip.add(CropTaxonomy.scientificName(c.plant().getModId(), c.plant().getTypeId()).copy().withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
         tip.add(Component.translatable(K + "tip.tier", c.plant().getStats().getLevel()).withStyle(ChatFormatting.GRAY));
-        tip.add(Component.translatable(K + "tip.chance", String.format("%.1f", c.share() * 100)).withStyle(ChatFormatting.GRAY));
-        tip.add(Component.translatable(K + "tip.cost", DspUi.compact(ScannerMath.researchTotalEu(c.cost(), ScannerMath.BREED_POWER, oc)),
-            DspUi.duration(ScannerMath.researchTicks(c.cost(), ScannerMath.BREED_POWER, oc) / 20.0),
-            DspUi.compact(ScannerMath.researchEuPerTick(ScannerMath.BREED_POWER, oc))).withStyle(ChatFormatting.YELLOW));
+        tip.add(Component.translatable(K + "tip.chance", String.format(Locale.ROOT, "%.1f", c.share() * 100)).withStyle(ChatFormatting.GRAY));
+        tip.add(Component.translatable(K + "tip.cost", Quantity.compact(ScannerMath.researchTotalEu(c.cost(), ScannerMath.BREED_POWER, oc)),
+            Quantity.duration(ScannerMath.researchTicks(c.cost(), ScannerMath.BREED_POWER, oc) / 20.0),
+            Quantity.compact(ScannerMath.researchEuPerTick(ScannerMath.BREED_POWER, oc))).withStyle(ChatFormatting.YELLOW));
     }
 
     private void previewResult(List<Component> tip) {
@@ -541,7 +550,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
     private void geneTip(int stat, List<Component> tip) {
         int[] cur = menu.geneCurrent(), tgt = menu.geneTarget();
         if (cur == null) return;
-        tip.add(Component.translatable(K + "tip.gene_step", cur[stat], tgt[stat], DspUi.compact(ScannerMath.geneStepCost(cur[stat], tgt[stat]))));
+        tip.add(Component.translatable(K + "tip.gene_step", cur[stat], tgt[stat], Quantity.compact(ScannerMath.geneStepCost(cur[stat], tgt[stat]))));
         tip.add(Component.translatable(K + "tip.gene_rule").withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable(K + "tip.gene_shift").withStyle(ChatFormatting.DARK_GRAY));
     }

@@ -6,6 +6,8 @@ navigation:
   position: 21
 item_ids:
   - mio_icif:generator/block_nuclear_reactor_generator
+  - mio_icif:reactor/item_reactor_config_card
+  - mio_icif:normal/item_contain_ment_box
 ---
 
 # Nuclear Reactor Generator
@@ -19,16 +21,15 @@ item_ids:
 The machine burns nuclear fuel rods and makes EU and heat.
 Each adjacent Reactor Chamber adds one column of component slots.
 With a Reactor Pressure Vessel structure, the machine changes to fluid mode and heats coolant. In fluid mode it makes no EU: the heat leaves as hot coolant (Jade shows how many HU/s), for a <ItemLink id="mio_icif:hugenerator/block_heat_source_fluid" />. MOX and proton rods make twice the heat in fluid mode (here and in the steam reactor) above half of the maximum hull heat.
+The heat of reactor parts is not the HU of heat machines: in fluid mode, 1 HU that the parts give off leaves as 40 HU, which is 2 mB of hot coolant or 40 mB of hot water.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:generator/block_nuclear_reactor_generator" />
 
 | Item | Value |
 |---|---|
 | Output voltage tier | IV (8,192 EU); LuV (32,768 EU) above 524,288 EU/t |
-| Output | up to 1,000,000 EU/t (its energy storage) |
-| Energy storage | 1,000,000 EU |
-
-The game measured these values from the block entity of this version.
 
 ## Procedure
 
@@ -58,7 +59,7 @@ server turns reactor explosions off (explosion multiplier or power limit 0), the
 |---|---|---|
 | ≥ 40 % | With the containment factor as chance, one random block: a flammable block (planks, logs, leaves, saplings, flowers, crops, grass) turns into fire. | 5×5×5 |
 | ≥ 50 % | With the containment factor as chance, one random block: water boils away. Water sources and flowing water vanish, a waterlogged block only loses its water, kelp, seagrass and bubble columns dry up. | 5×5×5 |
-| ≥ 70 % | Every cycle, each living creature in the area takes 0 to 3 radiation damage (times the containment factor). A full hazmat suit or a full quantum suit protects completely; the nano toxin filter reduces the damage. | 7×7×7 |
+| ≥ 70 % | Every cycle, each living creature in the area takes 0 to 3 radiation damage (times the containment factor). A full hazmat suit, a full quantum suit, or a full nano suit with a working toxin filter protects completely. Without the full nano suit the filter only reduces the damage. | 7×7×7 |
 | ≥ 85 % | With 20 % times the containment factor as chance, one random block: air turns into fire; stone, metal and other pickaxe blocks turn into lava; other breakable blocks turn into fire. | 5×5×5 |
 | 100 % | The reactor explodes. | - |
 
@@ -79,12 +80,12 @@ Lead stops radiation. Radiation goes in a straight line from the reactor to a cr
 | Block | Radiation that gets through |
 |---|---|
 | Lead Block and every block of the tag c:storage_blocks/lead (data tag mio_icif:radiation_shielding) | 10 % |
-| Reinforced Stone, obsidian, crying obsidian, reinforced deepslate, iron block, netherite block, steel block (data tag mio_icif:radiation_shielding_weak) | 50 % |
+| <ItemLink id="mio_icif:build/block_construction_wall" />, obsidian, crying obsidian, reinforced deepslate, iron block, netherite block, steel block (data tag mio_icif:radiation_shielding_weak) | 50 % |
 
 - Below 5 % nothing gets through: two lead blocks, or one lead block and two of the weaker blocks, stop the radiation completely.
 - A creature is exposed through the more open of two lines: the line to its eyes and the line to its middle. Cover the whole body.
 - The same rule applies to the radioactive blocks of a nuclear explosion (the line from the block) and to a nuclear blast zone. In a blast zone two lines count: the line toward the blast centre and the line 16 blocks up (the roof). The less open of the two counts, so a shielding wall toward the blast centre or a shielding roof protects you, also in the open.
-- A full hazmat suit or a full quantum suit still protects completely.
+- A full hazmat suit, a full quantum suit, or a full nano suit with a working toxin filter protects completely.
 - Radioactive items in a <ItemLink id="mio_icif:normal/item_contain_ment_box" /> do not irradiate you. The box has 18 slots: use it to open it.
 
 ## Accident audit
@@ -93,12 +94,9 @@ The reactor records its last 40 cycles. After an accident a <ItemLink id="mio_ic
 
 ## Notes
 
-
 > **WARNING:** The reactor explodes when the hull heat reaches its limit.
 
-
 > **WARNING:** From 40 % hull heat the reactor sets blocks on fire, boils water, irradiates creatures and makes lava (see Heat stages).
-
 
 ## Structure
 
@@ -109,6 +107,10 @@ Drag the view to turn it. The list gives the blocks and their rules. JEI shows t
 </GameScene>
 
 <SiStructureInfo id="mio_icif:nuclear_reactor" />
+
+## Reactor Config Card
+
+Put a <ItemLink id="mio_icif:reactor/item_reactor_config_card" /> into the card slot of a reactor screen. The ↓ button records the layout of the reactor on the card. On another reactor the ↑ button shows the layout of the card as a guide in the slots. Sneak and use the card to clear it.
 
 ## Recipe
 

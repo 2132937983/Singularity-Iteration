@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -114,8 +119,7 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
      */
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        // 只有电池槽可以提取
-        return slot == BATTERY_SLOT;
+        return slot == BATTERY_SLOT && emptyBattery(slot);
     }
 
     /**
@@ -141,6 +145,27 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
         isWorking = true;
         magnetizeFences();
         attractPlayers();
+    }
+
+    /** It draws all the time and has no operations. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.time", "spec.mio_icif.per_operation");
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.vertical", MAGNETIZE_RANGE), true);
+    }
+
+    /** No upgrade slots, thus no share of overclockers to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isWorking && magnetizedFences.isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.name(Blocks.IRON_BARS)));
     }
 
     @Override

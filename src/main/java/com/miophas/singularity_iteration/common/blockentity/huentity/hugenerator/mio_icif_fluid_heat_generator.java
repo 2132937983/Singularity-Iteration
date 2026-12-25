@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.core.Direction;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.BucketItem;
@@ -29,6 +30,12 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlo
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * 流体加热机
@@ -143,6 +150,7 @@ public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity imple
             ThermalOutput.front(this),
             Math.min(rate, scexHeatCredit));
         scexHeatCredit -= accepted;
+        untaken = accepted > 0 ? 0 : untaken + 1;
         // 输出读数用粘滞的“最近一次实际输出”，不要用实时 credit：
         // 1 mB = heatPerMb(=2×rate) HU，credit 每 tick 就在 0 与 rate 之间交替，直接显示会变成 0/32 方波。
         if (accepted > 0) transmitHeat = (int) Math.min(Integer.MAX_VALUE, accepted);
@@ -305,4 +313,37 @@ public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity imple
     @Override
     public IItemHandlerModifiable containerItems() { return itemHandler; }
 
+    // ---- 0.1.11.446: why it gives no heat ------------------------------------------------------------------------------
+
+    /** Ticks without a taker before a heater says so: a machine in front that heats up in steps is full for a moment now and then. */
+    static final int UNTAKEN_TICKS = 20;
+    /** Ticks in a row in which nothing took the heat (not saved). */
+    private int untaken;
+
+    /** The fuel sets the heat; the best one is the limit. It stores no heat. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        int best = 0;
+        for (Fluid fuel : SemifluidFuels.acceptedFluids()) best = Math.max(best, SemifluidFuels.heatValue(fuel).heatPerTick());
+        out.without("spec.mio_icif.heat_buffer");
+        out.main("spec.mio_icif.heat_out", best, SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.fuel_tank", FUEL_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isWorking) explainFront(out, this, untaken);
+        else if (isFuelBucket(itemHandler.getStackInSlot(FUEL_BUCKET_SLOT)) && !itemHandler.getStackInSlot(EMPTY_BUCKET_SLOT).isEmpty())
+            out.add(Explain.outputFull(itemHandler, EMPTY_BUCKET_SLOT));
+        else out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.about("semifluid_fuel")).at(FUEL_BUCKET_SLOT));
+    }
+
+    /** The heaters: no machine in front, or one that has taken nothing for a while. */
+    static void explainFront(List<MachineProblem> out, BlockEntity heater, int untaken) {
+        if (untaken < 2) return;   // a machine that takes it itself may come before or after this one in a tick
+        if (ThermalOutput.front(heater) == null) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("front_no_heat_machine")));
+        else if (untaken >= UNTAKEN_TICKS) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("front_heat_full")));
+    }
 }

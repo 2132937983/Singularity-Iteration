@@ -1,5 +1,14 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.settings.ListSettings;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import java.util.Locale;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_laser_tower;
 import com.miophas.singularity_iteration.common.blockentity.producer.tower.LaserTowerStats;
@@ -114,6 +123,49 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     public int lastVolley() { return lastVolley; }
     /** 0 idle, 1 engaged, 2 no power, 3 redstone off. */
     public int state() { return !canWorkRedstone() ? 3 : !canWork() ? 2 : engaged ? 1 : 0; }
+
+    /** It pays for each target of a volley. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.use", "spec.mio_icif.time", "spec.mio_icif.per_operation");
+        out.main("spec.mio_icif.per_target", spec.energyPerTarget(), SpecSheet.Unit.EU);
+        out.main("spec.mio_icif.damage", spec.damage(), SpecSheet.Unit.COUNT);
+        out.main("spec.mio_icif.targets", spec.maxTargets(), SpecSheet.Unit.COUNT, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.adjustable", spec.maxHorizontal(), spec.maxVertical()), true);
+        out.detail("spec.mio_icif.interval", spec.volleyInterval(), SpecSheet.Unit.TICKS);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.number("setting.mio_icif.tower_range", horizontalRange, spec.defaultHorizontal(), 1, spec.maxHorizontal(),
+            v -> setRange((int) v, verticalRange), v -> Component.literal("±" + v));
+        out.number("setting.mio_icif.tower_range_vertical", verticalRange, spec.defaultVertical(), 1, spec.maxVertical(),
+            v -> setRange(horizontalRange, (int) v), v -> Component.literal("±" + v));
+        out.choice("setting.mio_icif.tower_filter_mode", filter.mode().ordinal(), TargetFilter.Mode.BLACKLIST.ordinal(), TargetFilter.Mode.values().length,
+            i -> setFilterMode(TargetFilter.Mode.values()[i]),
+            i -> Component.translatable("gui.mio_icif.laser_tower.mode." + TargetFilter.Mode.values()[i].name().toLowerCase(Locale.ROOT)));
+        ListTag targets = new ListTag();
+        for (String entry : filter.entries()) targets.add(StringTag.valueOf(entry));
+        out.data("setting.mio_icif.tower_targets", targets, new ListTag(), saved -> {
+            if (saved instanceof ListTag list) setTargetEntries(list.stream().limit(TargetFilter.MAX_ENTRIES).map(Tag::getAsString).toList());
+        }, saved -> ListSettings.list(((ListTag) saved).stream().map(entry -> TargetFilter.name(entry.getAsString())).toList()));
+    }
+
+    /** The same conditions as {@link #state()}. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.NO_POWER);
+        if (!canWork()) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER)
+            .amount(getEnergyStorage().getAmount(), energyPerTarget(), MachineProblem.Unit.EU));
+        if (state() != 0) return;
+        if (filter.mode() == TargetFilter.Mode.WHITELIST && filter.entries().isEmpty())
+            out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(Explain.about("target_list")));
+        else out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET));
+    }
+
     public int horizontalRange() { return horizontalRange; }
     public int verticalRange() { return verticalRange; }
     public TargetFilter filter() { return filter; }
@@ -122,9 +174,14 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
     public long syncVersion() { return ((long) configVersion << 32) | (stats.version() & 0xFFFFFFFFL); }
 
     /** Clamped range change, used by the menu buttons. */
-    public void adjustRange(int horizontalDelta, int verticalDelta) {
-        horizontalRange = Math.clamp(horizontalRange + horizontalDelta, 1, spec.maxHorizontal());
-        verticalRange = Math.clamp(verticalRange + verticalDelta, 1, spec.maxVertical());
+    public void adjustRange(int horizontalDelta, int verticalDelta) { setRange(horizontalRange + horizontalDelta, verticalRange + verticalDelta); }
+
+    /** A range beyond what this tower reaches becomes the nearest one that it does. */
+    public void setRange(int horizontal, int vertical) {
+        int across = Math.clamp(horizontal, 1, spec.maxHorizontal()), up = Math.clamp(vertical, 1, spec.maxVertical());
+        if (across == horizontalRange && up == verticalRange) return;
+        horizontalRange = across;
+        verticalRange = up;
         setChanged();
     }
 
@@ -140,8 +197,16 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         return ok;
     }
 
-    public void toggleFilterMode() {
-        filter.toggleMode();
+    /** Makes {@code entries} the whole target list. */
+    public void setTargetEntries(List<String> entries) {
+        if (filter.setEntries(entries)) configChanged();
+    }
+
+    public void toggleFilterMode() { setFilterMode(filter.mode() == TargetFilter.Mode.BLACKLIST ? TargetFilter.Mode.WHITELIST : TargetFilter.Mode.BLACKLIST); }
+
+    public void setFilterMode(TargetFilter.Mode mode) {
+        if (filter.mode() == mode) return;
+        filter.setMode(mode);
         configChanged();
     }
 

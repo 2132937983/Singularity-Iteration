@@ -19,15 +19,9 @@ item_ids:
 The machine burns furnace fuel and makes EU.
 The machine charges a battery in its battery slot.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | LV (32 EU) |
-| Output | 10 EU/t |
-| Energy storage | 4,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_thermal_generator" />
 
 ## Procedure
 

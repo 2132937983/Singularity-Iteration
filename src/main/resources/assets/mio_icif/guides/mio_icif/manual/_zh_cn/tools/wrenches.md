@@ -12,6 +12,22 @@ item_ids:
   - mio_icif:build/item_obscurator
   - mio_icif:build/item_cf_sprayer
   - mio_icif:build/item_painter
+  - mio_icif:build/item_painter_white
+  - mio_icif:build/item_painter_light_gray
+  - mio_icif:build/item_painter_gray
+  - mio_icif:build/item_painter_black
+  - mio_icif:build/item_painter_brown
+  - mio_icif:build/item_painter_red
+  - mio_icif:build/item_painter_orange
+  - mio_icif:build/item_painter_yellow
+  - mio_icif:build/item_painter_lime
+  - mio_icif:build/item_painter_green
+  - mio_icif:build/item_painter_cyan
+  - mio_icif:build/item_painter_light_blue
+  - mio_icif:build/item_painter_blue
+  - mio_icif:build/item_painter_purple
+  - mio_icif:build/item_painter_magenta
+  - mio_icif:build/item_painter_pink
 ---
 
 # 扳手与工具箱
@@ -38,6 +54,8 @@ item_ids:
 
 ## 建筑工具
 
-- <ItemLink id="mio_icif:build/item_obscurator" />（100,000 EU）：潜行右键一个方块扫描它的外观（5,000 EU），右键本模组的机器或导线外壳套用这个外观（1,000 EU）。
+- <ItemLink id="mio_icif:build/item_obscurator" />（100,000 EU）：潜行右键一个方块扫描它的外观（5,000 EU），右键建筑泡沫或泡沫导线套用这个外观（1,000 EU）。
 - <ItemLink id="mio_icif:build/item_cf_sprayer" />：装建筑泡沫，右键喷出泡沫填满空处；潜行右键切换模式。逐格检查领地权限。
 - <ItemLink id="mio_icif:build/item_painter" />：染色后右键羊毛、陶瓦、混凝土、玻璃等方块改成刷子的颜色，右键建筑泡沫变成同色混凝土。
+- 把<ItemLink id="mio_icif:build/item_painter" />和染料合成，得到该颜色的刷子，例如<ItemLink id="mio_icif:build/item_painter_red" />。
+- 怎样给喷枪装泡沫、泡沫会变成什么：见[建筑材料](../machines/building_materials.md)。

@@ -33,6 +33,8 @@ public class ICIFJadePlugin implements IWailaPlugin {
                 BlockEntity.class
         );
 
+        registration.registerBlockDataProvider(ProblemProvider.INSTANCE, BlockEntity.class);   // 0.1.11.446: why it stands
+
         // Register the HU heat data provider.
     registration.registerBlockDataProvider(
                 HUHeatStorageProvider.INSTANCE,
@@ -81,6 +83,8 @@ public class ICIFJadePlugin implements IWailaPlugin {
                 EUEnergyStorageProvider.INSTANCE,
                 Block.class
         );
+
+        registration.registerBlockComponent(ProblemProvider.INSTANCE, Block.class);
 
         // 注册 HU 热能客户端组件提供器
         registration.registerBlockComponent(

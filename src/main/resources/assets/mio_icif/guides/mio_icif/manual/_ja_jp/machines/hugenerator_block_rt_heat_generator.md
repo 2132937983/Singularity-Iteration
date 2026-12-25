@@ -20,7 +20,9 @@ item_ids:
 ペレットを1個足すごとに熱出力が2倍になる。ペレットは消耗しない。
 機械は正面だけから熱を出す。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:hugenerator/block_rt_heat_generator" />
 
 | 項目 | 値 |
 |---|---|

@@ -19,9 +19,9 @@ item_ids:
 抽水管道从背面的方块抽取流体，并从正面输出。
 LV导线供给的EU可提高传输速度。没有EU时，管道以较低的基础速度传输流体。
 
-## 电力数据
+## 技术数据
 
-接收 LV 电压，最高输入 32 EU/t，储能上限为 64 EU。
+<SiSpecs id="mio_icif:pipe/block_pipe_water_extract" />
 
 ## 使用步骤
 

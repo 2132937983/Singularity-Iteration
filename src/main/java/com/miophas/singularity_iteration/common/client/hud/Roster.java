@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.hud;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import static com.miophas.singularity_iteration.common.client.hud.HudInk.PI;
 import static com.miophas.singularity_iteration.common.client.hud.HudInk.TAU;
 
@@ -114,7 +115,7 @@ public final class Roster {
             y += 16;
         }
         if (boss != null) {
-            String percent = Math.round(boss.health * 100) + "%";
+            String percent = Quantity.percent(boss.health);
             ink.text(fit(ink, boss.name, SIZE, WIDTH - 26), x + 3, y, SIZE, 0, HudInk.RED, 0.95F);
             ink.digits(percent, x + WIDTH - 5, y + tall / 2 - 2.8F, 5.6F, 1, HudInk.REST, 0.95F);
             ink.band(x + 3, y + tall + 3, x + WIDTH - 5, y + tall + 3, 1.4F, HudInk.WAVE, boss.health, boss.health, 1, 0, HudInk.RED, 0.95F);

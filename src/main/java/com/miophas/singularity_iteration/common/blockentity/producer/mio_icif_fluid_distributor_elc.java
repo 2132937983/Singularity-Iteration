@@ -1,5 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -51,14 +58,19 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
         return active;
     }
 
-    public void toggleMode() {
-        this.active = !this.active;
+    public void toggleMode() { setActive(!active); }
+
+    /** True: from the other sides to the front; false: from the front to the other sides. */
+    public void setActive(boolean on) {
+        if (on == active) return;
+        active = on;
         setChanged();
         if (level != null && !level.isClientSide) {
             BlockState oldState = getBlockState();
             BlockState newState = oldState.setValue(StandardMachineBlock.LIT, active);
             level.setBlockAndUpdate(worldPosition, newState);
             level.sendBlockUpdated(worldPosition, oldState, newState, 3);
+            invalidateCapabilities();   // which sides take and give has changed
         }
     }
 
@@ -132,9 +144,11 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
 
         processInputSlot();
 
-        if (fluidTank.getFluidAmount() > 0) {
+        int before = fluidTank.getFluidAmount();
+        if (before > 0) {
             moveFluid();
         }
+        if (fluidTank.getFluidAmount() < before && level != null) movedAt = level.getGameTime();
 
         // 坌步浝体状思到客户端（原版水的纹睆坯以坳时渲染，但自定义浝体需覝手动坌步）
         if (fluidTank.getFluidAmount() != oldFluidAmount) {
@@ -147,6 +161,47 @@ public class mio_icif_fluid_distributor_elc extends AbstractProcessingMachineBlo
     /** One container from the input slot, filled from the tank, goes to the output slot (IC2's processFromTank). */
     private void processInputSlot() {
         ContainerToTank.fillOne(itemHandler, FLUID_INPUT_SLOT, FLUID_OUTPUT_SLOT, fluidTank);
+    }
+
+    /** Game time of the last fluid that went out (not saved): the tank is often empty right after it. */
+    private long movedAt = Long.MIN_VALUE / 2;
+
+    /** It uses no energy. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.voltage_in", "spec.mio_icif.input", "spec.mio_icif.storage");
+        out.main("spec.mio_icif.tank", FLUID_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** It takes no energy and has no upgrades. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority").without("setting.mio_icif.overclock");
+        out.choice("setting.mio_icif.fluid_distributor_mode", active ? 1 : 0, 0, 2, i -> setActive(i == 1),
+            i -> Component.translatable("gui.mio_icif.fluid_distributor.mode_" + (i == 1 ? "concentrate" : "distribute")));
+    }
+
+    /** It needs no energy; it waits for fluid or for a neighbour that takes it. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        out.removeIf(p -> p.cause() == Cause.NO_POWER);
+        if (level == null || level.getGameTime() - movedAt <= 20) return;
+        if (fluidTank.isEmpty()) out.add(MachineProblem.of(Cause.NO_FLUID));
+        else if (!anyTaker()) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("fluid_taker")));
+    }
+
+    /** Whether a neighbour on an output side takes the fluid of the tank now: the front when concentrating, else the other sides. */
+    private boolean anyTaker() {
+        Direction facing = getFacing();
+        for (Direction dir : Direction.values()) {
+            if ((dir == facing) != active) continue;
+            IFluidHandler target = getAdjacentFluidHandler(worldPosition.relative(dir), dir.getOpposite());
+            if (target != null && target.fill(fluidTank.getFluid().copy(), IFluidHandler.FluidAction.SIMULATE) > 0) return true;
+        }
+        return false;
     }
 
     private void moveFluid() {

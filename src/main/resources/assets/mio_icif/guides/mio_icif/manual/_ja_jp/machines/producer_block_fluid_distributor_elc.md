@@ -20,7 +20,9 @@ item_ids:
 分配モードは正面で流体を受け、残りの5面へ分ける。
 集中モードは残りの5面で流体を受け、正面から出す。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_fluid_distributor_elc" />
 
 このブロックはEUを使わない。
 

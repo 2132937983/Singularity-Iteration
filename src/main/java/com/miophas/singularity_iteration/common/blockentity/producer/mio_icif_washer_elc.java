@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
@@ -291,10 +294,34 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         return true;
     }
 
+    /** The usual cost and net water; a recipe can set its own. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.use", energyPerTick, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.BY_RECIPE);
+        out.main("spec.mio_icif.time", baseMaxProgress, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.per_operation", (double) energyPerTick * baseMaxProgress, SpecSheet.Unit.EU, SpecSheet.Sense.BY_RECIPE);
+
+        out.main("spec.mio_icif.water_use", netWaterPerOperation(), SpecSheet.Unit.MILLIBUCKETS, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.tank", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        if (input.isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(INPUT_SLOT));
+        else if (getRecipe(input).isEmpty()) out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, INPUT_SLOT));
+        else if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, getOutputSlots(), getWashingResults(input))) out.add(Explain.outputFull(itemHandler, getOutputSlots()));
+        if (!fluidTank.isEmpty() && fluidTank.getFluid().getFluid() != Fluids.WATER)
+            out.add(MachineProblem.of(MachineProblem.Cause.WRONG_FLUID).about(fluidTank.getFluid().getHoverName()));
+        else if (!hasEnoughWater() || waterShort) out.add(Explain.noFluid(Explain.name(Fluids.WATER), fluidTank.getFluidAmount(), 0));
+    }
+
     /** Why the washer runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
         if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (!canWorkRedstone()) return ProcessStatus.stopped(this);
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty()) return ProcessStatus.NO_INPUT;
         if (getRecipe(input).isEmpty()) return ProcessStatus.NO_RECIPE;

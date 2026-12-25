@@ -19,7 +19,9 @@ item_ids:
 The Scrap Input Module is a part of the Large Matter Fabricator. The module accepts Scrap, Scrap Box and Thorium Scrap Box.
 The scrap value reduces the EU cost of the UU-Matter.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_large_fabricator_scrap" />
 
 This block uses no EU.
 

@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -176,7 +180,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     @Nullable
     public Component tryBind(Player player) {
         if (owner != null) return isOwner(player) ? null : Component.translatable("message.mio_icif.armory.owned", ownerName);
-        if (getEnergyStorage().getAmount() < BIND_ENERGY) return Component.translatable("message.mio_icif.armory.unpowered", BIND_ENERGY);
+        if (getEnergyStorage().getAmount() < BIND_ENERGY) return Component.translatable("message.mio_icif.armory.unpowered", Quantity.exact(BIND_ENERGY));
         owner = player.getUUID();
         ownerName = player.getGameProfile().getName();
         setChanged();
@@ -1270,6 +1274,30 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
                 }
             }
         }
+    }
+
+    /** What it holds and what a summon, the maintenance and a unit cost. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.sets", SETS, SpecSheet.Unit.COUNT);
+        out.words("spec.mio_icif.summon", Component.translatable("spec.mio_icif.summon.value",
+            Quantity.exact(COST_PER_PIECE), Quantity.exact(COST_PER_PIECE_PER_BLOCK), Quantity.exact(COST_PER_PIECE_CROSS_DIMENSION)), true);
+        out.detail("spec.mio_icif.maintenance", maintenanceBudget(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.install", MOD_INSTALL_EU, SpecSheet.Unit.EU);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        long stored = storedEnergy();
+        long need = maintenance.state() == ArmoryMaintenance.NEED_POWER ? ArmoryMaintenance.SUMMON_RESERVE + maintenance.euNeeded() : BIND_ENERGY;
+        if (stored < need) {
+            out.removeIf(p -> p.cause() == MachineProblem.Cause.NO_POWER);
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, need, MachineProblem.Unit.EU));
+        } else if (owner == null) out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(Explain.about("armory_owner")));
+        if (maintenance.state() == ArmoryMaintenance.NEED_MANA)
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).about(Explain.about("mana")).amount(mana, maintenance.manaNeeded(), MachineProblem.Unit.NONE));
     }
 
     /** Pushes the "suits repaired and charged" notice to the owner, wherever they are. */

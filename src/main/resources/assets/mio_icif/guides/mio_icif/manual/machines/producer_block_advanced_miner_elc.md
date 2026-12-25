@@ -40,15 +40,9 @@ The machine puts the drops into adjacent inventories. When they are full, the ma
 - Only outlines within 48 blocks of you are shown. Players who come after the scan see only the ores of the layers that are mined from then on.
 - With the Fast graphics setting there are fewer effects. With a shader pack, nothing shows through the ground.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 4,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_advanced_miner_elc" />
 
 ## Speed
 
@@ -84,7 +78,6 @@ The game measured these values from the block entity of this version.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above HV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

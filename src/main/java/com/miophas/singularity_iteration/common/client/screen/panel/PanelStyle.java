@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen.panel;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.DspUi;
 import java.util.Locale;
 
@@ -21,23 +22,8 @@ public final class PanelStyle {
 
     public static int down() { return colourBlind ? 0xFFFF9F43 : 0xFFFF6B6B; }
 
-    /** 12,345 / 1.2M style. */
-    public static String number(long value) {
-        long a = Math.abs(value);
-        // 0.1.10.33: 10,000.0M and more read 10.0B
-        if (a >= 10_000_000_000L) return String.format(Locale.ROOT, "%.1fB", value / 1.0e9);
-        if (a >= 10_000_000L) return String.format(Locale.ROOT, "%.1fM", value / 1.0e6);
-        return String.format(Locale.ROOT, "%,d", value);
-    }
-
-    /** 0.1.10.33: a short form for narrow places: 9,999 / 12.3k / 1.23M / 1.23B. */
-    public static String compact(long value) {
-        long a = Math.abs(value);
-        if (a < 10_000) return String.format(Locale.ROOT, "%,d", value);
-        if (a < 1_000_000) return String.format(Locale.ROOT, "%.1fk", value / 1.0e3);
-        if (a < 1_000_000_000) return String.format(Locale.ROOT, "%.2fM", value / 1.0e6);
-        return String.format(Locale.ROOT, "%.2fB", value / 1.0e9);
-    }
+    /** A price or an amount: in full below ten million, then the short form ({@link Quantity#compact(long)}). */
+    public static String number(long value) { return Quantity.compact(value, 10_000_000L); }
 
     /** +1.2 % from permille. */
     public static String percent(int permille) {

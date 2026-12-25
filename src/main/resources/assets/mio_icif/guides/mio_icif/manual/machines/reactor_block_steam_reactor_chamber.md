@@ -19,7 +19,9 @@ item_ids:
 The Steam Reactor Chamber adds one column of component slots to an adjacent Steam Reactor.
 The chamber shares the reactor inventory, heat, water and steam. Pipes fill and drain the reactor through the chamber.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:reactor/block_steam_reactor_chamber" />
 
 This block uses no EU.
 

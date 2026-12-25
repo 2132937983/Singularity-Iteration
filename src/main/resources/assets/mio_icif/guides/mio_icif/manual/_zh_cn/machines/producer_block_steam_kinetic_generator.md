@@ -6,6 +6,8 @@ navigation:
   position: 62
 item_ids:
   - mio_icif:producer/block_steam_kinetic_generator
+  - mio_icif:normal/item_steam_turbin
+  - mio_icif:normal/item_steam_turbine_blade
 ---
 
 # 蒸汽动能发生机
@@ -22,7 +24,9 @@ item_ids:
 相邻冷凝机接收全部排汽时，涡轮膨胀到 0.1 bar 而不是 1 bar：蒸汽的 KU 约为 1.6 倍，过热蒸汽约为 1.3 倍。
 界面是电厂模拟屏：进汽、涡轮与叶片寿命、转轴、凝水与排汽去向。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_steam_kinetic_generator" />
 
 | 项目 | 数值 |
 |---|---|
@@ -42,7 +46,6 @@ item_ids:
 
 ## 注意
 
-
 > **警告：** 机器无法排出的蒸汽会引起爆炸。
 
 - 储罐中的蒸馏水会降低输出。水罐满时涡轮停止。
@@ -50,3 +53,5 @@ item_ids:
 ## 配方
 
 <RecipesFor id="mio_icif:producer/block_steam_kinetic_generator" fallbackText="-" />
+
+<RecipesFor id="mio_icif:normal/item_steam_turbin" fallbackText="-" />

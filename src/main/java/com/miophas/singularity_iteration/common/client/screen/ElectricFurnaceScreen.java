@@ -113,7 +113,7 @@ public class ElectricFurnaceScreen extends ProcessInstrumentScreen<ElectricFurna
         ItemStack input = menu.getSlot(ElectricFurnaceBlockEntity.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
         else lines.add(Component.translatable(K + "needs_temperature", input.getHoverName(), menu.requiredTemperature.get()));
-        lines.add(Component.translatable(K + "energy_line", ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK * ElectricFurnaceBlockEntity.DEFAULT_COOK_TIME,
+        lines.add(energyLine(ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK * ElectricFurnaceBlockEntity.DEFAULT_COOK_TIME,
             ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK, menu.maxProgress.get()));
         return lines;
     }

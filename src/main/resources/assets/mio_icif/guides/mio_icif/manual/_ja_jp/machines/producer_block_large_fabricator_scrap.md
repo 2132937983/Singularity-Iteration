@@ -19,7 +19,9 @@ item_ids:
 スクラップ入力モジュールは大型物質生成機の部品だ。モジュールはスクラップ、スクラップボックス、トリウムスクラップボックスを受け付ける。
 スクラップ値はUU物質のEU消費を減らす。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_large_fabricator_scrap" />
 
 このブロックはEUを使わない。
 

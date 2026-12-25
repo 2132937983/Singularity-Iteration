@@ -12,6 +12,22 @@ item_ids:
   - mio_icif:build/item_obscurator
   - mio_icif:build/item_cf_sprayer
   - mio_icif:build/item_painter
+  - mio_icif:build/item_painter_white
+  - mio_icif:build/item_painter_light_gray
+  - mio_icif:build/item_painter_gray
+  - mio_icif:build/item_painter_black
+  - mio_icif:build/item_painter_brown
+  - mio_icif:build/item_painter_red
+  - mio_icif:build/item_painter_orange
+  - mio_icif:build/item_painter_yellow
+  - mio_icif:build/item_painter_lime
+  - mio_icif:build/item_painter_green
+  - mio_icif:build/item_painter_cyan
+  - mio_icif:build/item_painter_light_blue
+  - mio_icif:build/item_painter_blue
+  - mio_icif:build/item_painter_purple
+  - mio_icif:build/item_painter_magenta
+  - mio_icif:build/item_painter_pink
 ---
 
 # レンチとツールボックス
@@ -38,6 +54,8 @@ item_ids:
 
 ## 建築ツール
 
-- <ItemLink id="mio_icif:build/item_obscurator" />（100,000 EU）：スニーク右クリックでブロックの見た目をスキャンする（5,000 EU）。この MOD の機械やケーブルカバーを右クリックしてその見た目を適用する（1,000 EU）。
+- <ItemLink id="mio_icif:build/item_obscurator" />（100,000 EU）：スニーク右クリックでブロックの見た目をスキャンする（5,000 EU）。建築用フォームか、フォームで覆ったケーブルを右クリックしてその見た目を適用する（1,000 EU）。
 - <ItemLink id="mio_icif:build/item_cf_sprayer" />：建築フォームを入れる。右クリックで空いた場所にフォームを吹き付け、スニーク右クリックでモードを切り替える。保護区域の権限はブロックごとに確認する。
 - <ItemLink id="mio_icif:build/item_painter" />：染色した刷毛で羊毛、テラコッタ、コンクリート、ガラスなどを右クリックするとその色になる。建築フォームは同じ色のコンクリートになる。
+- <ItemLink id="mio_icif:build/item_painter" />と染料をクラフトすると、その色になる。例：<ItemLink id="mio_icif:build/item_painter_red" />。
+- スプレーへの入れ方と、フォームが何になるかは[建築材料](../machines/building_materials.md)を参照。

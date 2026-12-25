@@ -62,7 +62,7 @@ Operators see all incidents. The owner of a reactor is the player who placed it.
 | Cause | Meaning |
 |---|---|
 | Thermal runaway: not enough cooling | The hull heated up for several cycles: the core made more heat than the parts took away. |
-| Thermal runaway from melted cooling parts | Vents, cells or exchangers melted; their heat went into the hull. |
+| Thermal runaway from melted cooling parts | Vents, cells or exchangers melted; the heat that they took away before went into the hull. |
 | Hot coolant tank full: heat removal stopped | Fluid reactor: the hot coolant was not pumped out. |
 | No coolant | Fluid reactor: the cold coolant ran out. |
 | Liquid cooling stopped | Generator mode: the liquid cooling ran dry or its hot coolant was not taken out. |

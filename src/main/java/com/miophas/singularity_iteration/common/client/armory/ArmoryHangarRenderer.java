@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryMaintenance;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
@@ -219,7 +220,7 @@ public class ArmoryHangarRenderer implements BlockEntityRenderer<ArmoryHangarBlo
     /** 0.1.11.304 (C1): the time left of the repair, small, over the rack (on its front, like the suit). */
     private static void countdown(PoseStack pose, MultiBufferSource buffers, int ticks) {
         var font = Minecraft.getInstance().font;
-        String text = WingmanService.formatSeconds((ticks + 19) / 20);
+        String text = Quantity.duration((ticks + 19) / 20);
         pose.pushPose();
         pose.translate(0, HangarRules.RACK_HEIGHT + 0.25, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180F));

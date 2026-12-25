@@ -20,15 +20,13 @@ item_ids:
 目標を持つノードは隣のケーブルからEUを取り、目標へ送る。
 目標のないノードは隣の機械とケーブルに給電する。パケットは最も弱い隣接ブロックに合わせる。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:wiring/block_wireless_power_transmission_node" />
 
 | 項目 | 値 |
 |---|---|
-| 入力電圧Tier | LuV (32,768 EU) |
 | 優先入力（1 tick） | 524,288 EU/t（既定値。サーバー設定 `wirelessNodeTransferPerTick` で変えられ、蓄電はその 6 倍） |
-| 蓄電容量 | 3,145,728 EU |
-
-この値は本バージョンのブロックエンティティから計測した。
 
 ## 使用手順
 

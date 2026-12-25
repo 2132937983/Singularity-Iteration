@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.WaterKineticGeneratorMenu;
@@ -89,7 +90,7 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
         }
 
         line(g, x, y, 0, Component.translatable(K + "line_source", Component.translatable(K + sourceKey(source)), f("%.2f", speed), menu.waterCells.get(), menu.discCells.get(),
-            Math.round(share * 100) + "%"), SiGuiTheme.INK);
+            Quantity.percent(share)), SiGuiTheme.INK);
         line(g, x, y, 1, Component.translatable(K + "line_output", ku, Math.round(menu.meanOutput.get() * share), d, Math.round(menu.wake.get() / 10.0) + "%"), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (d == 0) state = "state.no_rotor";
@@ -100,7 +101,7 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
         else if (share < 0.8) state = "state.blocked";
         else if (menu.wake.get() < 950) state = "state.wake";
         else { state = "state.running"; colour = SiGuiTheme.GOOD; }
-        ReadoutPanel.headline(Component.literal(ku + " KU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(Quantity.exact(ku) + " KU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     /** 0.1.11.181: the disc's centre (panel coordinates), the rotor slot on it (WaterKineticGeneratorMenu.ROTOR_X/Y). */

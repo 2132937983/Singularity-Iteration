@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
+import java.util.Locale;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.energy.GeomagPhysics;
 import com.miophas.singularity_iteration.core.runtime.world.WindSim;
@@ -51,7 +52,7 @@ public final class MeterReadings {
 
     private static void wind(Player player, double strength) {
         SiAdvancements.grant(player, "wind_meter", "used");
-        MutableComponent line = Component.translatable("message.mio_icif.windmeter.info", String.format("%.2f", Math.max(0.0, strength)))
+        MutableComponent line = Component.translatable("message.mio_icif.windmeter.info", String.format(Locale.ROOT, "%.2f", Math.max(0.0, strength)))
             .withStyle(ChatFormatting.AQUA);
         if (player.level() instanceof ServerLevel server) {
             int bearing = WindSim.get(server).getWindDirection();
@@ -71,11 +72,11 @@ public final class MeterReadings {
         if (biome.contains("nether") || biome.contains("hell")) ratio *= 1.2F;
         else if (biome.contains("mountain") || biome.contains("hill") || biome.contains("peaks")) ratio *= 1.1F;
         long seed = GeomagPhysics.seed(level);
-        MutableComponent line = Component.translatable("message.mio_icif.geomagnetic_detector.value", String.format("%.2f", ratio));
+        MutableComponent line = Component.translatable("message.mio_icif.geomagnetic_detector.value", String.format(Locale.ROOT, "%.2f", ratio));
         line.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
             .append(Component.translatable("message.mio_icif.geomagnetic_detector.kp",
-                String.format("%.1f", GeomagPhysics.kp(seed, level.getDayTime())),
-                String.format("%.2f", GeomagPhysics.disturbance(seed, level.getDayTime()))));
+                String.format(Locale.ROOT, "%.1f", GeomagPhysics.kp(seed, level.getDayTime())),
+                String.format(Locale.ROOT, "%.2f", GeomagPhysics.disturbance(seed, level.getDayTime()))));
         player.displayClientMessage(line, true);
     }
 }

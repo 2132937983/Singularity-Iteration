@@ -109,7 +109,7 @@ public class StandardMachineBlock extends mio_icif_entity_block implements Machi
         if (!definition.opens()) return super.useWithoutItem(state, level, pos, player, hit);
         if (!level.isClientSide()) {
             MenuProvider menu = definition.menuOf(level.getBlockEntity(pos));
-            if (menu == null) player.sendSystemMessage(Component.literal("This block does not have a GUI!"));
+            if (menu == null) player.sendSystemMessage(Component.translatable("message.mio_icif.no_screen"));
             else if (definition.sendsPos()) player.openMenu(menu, buf -> buf.writeBlockPos(pos));
             else player.openMenu(menu);
         }

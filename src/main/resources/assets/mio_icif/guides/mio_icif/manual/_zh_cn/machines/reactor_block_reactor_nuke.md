@@ -6,6 +6,9 @@ navigation:
   position: 4
 item_ids:
   - mio_icif:reactor/block_reactor_nuke
+  - mio_icif:environment/block_radiating_dirt
+  - mio_icif:environment/block_radiating_stone
+  - mio_icif:environment/block_radiating_deepslate
 ---
 
 # 核弹
@@ -19,7 +22,9 @@ item_ids:
 核弹有八个工业TNT槽位和一个核材料槽位。装填量决定爆炸威力。
 红石信号使核弹开始引爆倒计时。爆炸后留下辐射区域。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:reactor/block_reactor_nuke" />
 
 该方块不使用EU。
 
@@ -34,12 +39,12 @@ item_ids:
 
 ## 注意
 
-
 > **警告：** 核弹启动后，无法停止倒计时。
-
 
 > **警告：** 爆炸会摧毁大片区域。辐射区域在爆炸后持续存在，并伤害生物。
 
+- 爆炸会留下<ItemLink id="mio_icif:environment/block_radiating_dirt" />、<ItemLink id="mio_icif:environment/block_radiating_stone" />和<ItemLink id="mio_icif:environment/block_radiating_deepslate" />，分别辐射 2、4、6 格内的生物。请远离，或穿全套防化服；铅块能挡住辐射。
+- 爆炸范围内的深层矿石可能变成<ItemLink id="mio_icif:block_ore_iridium_in_deep" />：见[矿石与材料](ores.md)。
 
 ## 配方
 

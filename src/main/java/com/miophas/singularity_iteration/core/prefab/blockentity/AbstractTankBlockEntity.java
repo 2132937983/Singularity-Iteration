@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
@@ -90,6 +91,12 @@ public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<
 
     public int getTotalCapacity() {
         return tankCapacity * getConnectedTankCount();
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.tank", tankCapacity, SpecSheet.Unit.MILLIBUCKETS);
     }
 
     public int getTotalFluidAmount() {

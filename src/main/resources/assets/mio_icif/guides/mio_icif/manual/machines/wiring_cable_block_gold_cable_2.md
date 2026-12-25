@@ -20,13 +20,9 @@ The Double-Insulated High-Voltage Cable is an HV cable with two insulation layer
 The insulation stops shocks at the full HV voltage.
 A packet above the cable limit burns the cable.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Rated voltage tier | HV (512 EU) |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/cable/block_gold_cable_2" />
 
 ## Procedure
 
@@ -37,7 +33,7 @@ The game measured these values from the block entity of this version.
 ## Notes
 
 - Cables with different colours do not connect. A black cable connects to all colours.
-- You can lay the cable through an iron scaffold and foam the scaffold. The cable conducts inside the reinforced stone.
+- You can lay the cable through an iron scaffold and foam the scaffold. The cable conducts inside the <ItemLink id="mio_icif:build/block_construction_wall" />.
 
 ## Recipe
 

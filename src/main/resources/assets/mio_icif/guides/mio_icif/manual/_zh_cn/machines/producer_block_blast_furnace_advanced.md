@@ -19,7 +19,9 @@ item_ids:
 进阶钛合金高炉利用热量（HU）和压缩空气，加工高炉配方。
 本高炉比高炉更快。本高炉只从正面获取热量。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_blast_furnace_advanced" />
 
 该方块不使用EU。
 

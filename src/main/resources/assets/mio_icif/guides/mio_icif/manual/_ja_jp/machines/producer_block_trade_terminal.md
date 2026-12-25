@@ -6,6 +6,7 @@ navigation:
   position: 29
 item_ids:
   - mio_icif:producer/block_trade_terminal
+  - mio_icif:normal/item_id_card
 ---
 
 # 取引端末
@@ -33,12 +34,8 @@ item_ids:
 - **一括決済**: 最低価格（パーセントか硬貨）は「今すぐ売る」にも効く。「硬貨を口座へ」でコンテナの硬貨をあなたの硬貨口座へ入れる。
 - **レシピ**（0.1.10.42 から）：端末はチェストの代わりに上級取引箱を使う。取引箱は電力も常設注文もなしで売る。「取引箱」を参照。
 
-## 電力データ
+## 技術データ
 
-| 項目 | 値 |
-|---|---|
-| 入力電圧ティア | LV（32 EU） |
-| 優先入力（1 tick） | 100 EU/t |
-| 蓄電量 | 10,000 EU |
+<SiSpecs id="mio_icif:producer/block_trade_terminal" />
 
 値は先物取引機と同じ（端末は先物取引機の設定項目を使う）。

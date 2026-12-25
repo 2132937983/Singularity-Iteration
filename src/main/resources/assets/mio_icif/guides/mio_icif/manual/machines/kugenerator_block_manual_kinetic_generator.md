@@ -19,7 +19,9 @@ item_ids:
 The machine makes kinetic energy (KU) when a player right-clicks it.
 Each click sends KU to the adjacent KU consumers and uses player food points.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:kugenerator/block_manual_kinetic_generator" />
 
 This block uses no EU.
 

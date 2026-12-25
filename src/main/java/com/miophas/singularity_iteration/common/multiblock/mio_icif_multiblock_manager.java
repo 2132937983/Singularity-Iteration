@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import java.util.*;
+import org.jetbrains.annotations.Nullable;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -55,6 +56,9 @@ public class mio_icif_multiblock_manager<T extends mio_icif_multiblock_validator
     private long formationTime = 0;
     // Structure data from the last valid result. Empty while not valid.
     private final Map<String, Object> structureData = new HashMap<>();
+    // 0.1.11.446: the result of the last failed tryForm. Null after a success.
+    @Nullable
+    private mio_icif_multiblock_validation_result lastFailure;
 
     /**
      * Makes a manager that is not valid yet. It does not read the world.
@@ -86,6 +90,7 @@ public class mio_icif_multiblock_manager<T extends mio_icif_multiblock_validator
         }
 
         mio_icif_multiblock_validation_result result = validator.validate(level, controllerPos);
+        lastFailure = result.isValid() ? null : result;
 
         if (result.isValid()) {
             this.structureBlocks.clear();
@@ -100,6 +105,10 @@ public class mio_icif_multiblock_manager<T extends mio_icif_multiblock_validator
 
         return false;
     }
+
+    /** Why the last {@link #tryForm} failed, or {@code null} when it did not. */
+    @Nullable
+    public mio_icif_multiblock_validation_result lastFailure() { return lastFailure; }
 
     /**
      * Runs the quick check and breaks the structure if the check fails.
@@ -386,13 +395,14 @@ public class mio_icif_multiblock_manager<T extends mio_icif_multiblock_validator
      *       {@code changedPos}.</li>
      *   <li>Else run {@link #validateStructureFull} for each structure with its
      *       controller within 2 blocks of {@code changedPos} on each axis.</li>
-     *   <li>If no structure was in that range, try to form one near {@code changedPos}.</li>
+     *   <li>Try to form a structure near {@code changedPos}. Near a structure that is formed, the new one may not
+     *       take a block of it (0.1.11.446: before, nothing formed there at all, and a second GESU beside the first
+     *       stayed open although all its blocks were right).</li>
      * </ol>
      *
      * <p>Limit: the range test uses 2 blocks for all structure types. The Oil Rig and
      * the Dimension Oil Rig reach farther than 2 blocks. A change at those far
-     * positions does not run the full check. Also, a change near a formed structure
-     * does not try to form a different structure.
+     * positions does not run the full check.
      *
      * @param level the server world
      * @param changedPos the position of the changed block
@@ -404,25 +414,12 @@ public class mio_icif_multiblock_manager<T extends mio_icif_multiblock_validator
                 managers.add(manager);
             }
         }
-        if (managers.isEmpty()) {
-            tryFormStructureAt(level, changedPos);
-            return;
-        }
-
-        boolean affectedExistingStructure = false;
         for (mio_icif_multiblock_manager<?> structure : managers) {
             BlockPos controllerPos = structure.getControllerPos();
-            if (isWithinStructureRange(controllerPos, changedPos)) {
-                affectedExistingStructure = true;
-                if (!structure.validateStructureFull(level)) {
-                    // The full check already broke the structure. No more action is necessary.
-                }
-            }
+            // the full check breaks the structure itself
+            if (isWithinStructureRange(controllerPos, changedPos)) structure.validateStructureFull(level);
         }
-
-        if (!affectedExistingStructure) {
-            tryFormStructureAt(level, changedPos);
-        }
+        tryFormStructureAt(level, changedPos);
     }
 
     /**
@@ -471,7 +468,12 @@ public class mio_icif_multiblock_manager<T extends mio_icif_multiblock_validator
             return false;
         }
 
+        mio_icif_multiblock_manager<?> there = getStructureByController(level, pos);
+        if (there != null && there.isValid()) return false;
+
         mio_icif_multiblock_validator validator = new CoreValidatorAdapter(descriptor.validatorFactory().get());
+        if (!getAllStructures(level).isEmpty()
+                && validator.validate(level, pos).getStructureBlocks().stream().anyMatch(member -> isPartOfAnyStructure(level, member))) return false;
         mio_icif_multiblock_manager<mio_icif_multiblock_validator> manager =
                 new mio_icif_multiblock_manager<>(pos, validator);
         boolean formed = manager.tryForm(level);

@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -161,6 +167,33 @@ public class TesuOutputPortBlockEntity extends MultiblockEnergyPart implements I
             core.setChanged();
             setChanged();
         }
+    }
+
+    /** The output is a setting, and the voltage follows it. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.voltage("spec.mio_icif.voltage_out", tierOf(TIERS.length - 1), SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.output", MAX_RATE, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+    }
+
+    /** The voltage follows the output, thus it is no setting of its own. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+        out.flag("setting.mio_icif.output_on", enabled, true, on -> configure(rate, on));
+        out.number("setting.mio_icif.output_rate", rate, tierOf(0).getPowerRating(), 0, MAX_RATE, v -> configure(v, enabled),
+            v -> Component.literal(Quantity.exact(v) + " EU/t"));
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!enabled) out.add(MachineProblem.of(MachineProblem.Cause.SWITCHED_OFF));
+        else if (rate <= 0) out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(Explain.about("output_rate")));
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.STRUCTURE);
+        TesuControllerBlockEntity.explainPort(controller(), out);
     }
 
     // ------------------------------------------------------------------ screen (0.1.11.191)

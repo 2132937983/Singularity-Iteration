@@ -121,7 +121,7 @@ public class mio_icif_gui_block_cutter extends ProcessInstrumentScreen<BlockCutt
             double r = bh > 0 ? (double) mh / bh : 0;
             lines.add(Component.translatable(K + "cut_wear", mh, String.format(Locale.ROOT, "%.2f", r * r)));
         }
-        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * menu.maxProgress.get(), menu.power.get(), menu.maxProgress.get()));
+        lines.add(energyLine((long) menu.power.get() * menu.maxProgress.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
     }
 

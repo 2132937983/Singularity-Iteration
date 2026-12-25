@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -140,13 +143,11 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         blockEntity.handleAirCellSlot();
 
         mio_icif_BlastFurnaceRecipe recipe = blockEntity.getMatchingRecipe();
-        int airPerTick = recipe != null
-            ? Math.max(1, (int) Math.ceil(recipe.getAirCostPerTick() * blockEntity.getProcessingCostMultiplier())) : 0;
+        int airPerTick = recipe != null ? blockEntity.airPerTick(recipe) : 0;
 
         if (blockEntity.canWorkRedstone() && recipe != null && blockEntity.isHot() && blockEntity.canOperate(recipe, airPerTick)) {
             blockEntity.isWorking = true;
-            int progressPerTick = (1 + BLAST_PROCESS_SPEED) * blockEntity.getProcessingSpeedMultiplier();
-            blockEntity.progress += progressPerTick;
+            blockEntity.progress += blockEntity.progressPerTick();
             blockEntity.maxProgress = recipe.getDuration();
 
             blockEntity.airTank.drain(airPerTick, IFluidHandler.FluidAction.EXECUTE);
@@ -208,6 +209,49 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         } else {
             heatStorage.consumeHeatInternal(1, false);
         }
+        heating = gainHU > 0;
+    }
+
+    /** Heat came in during the last tick (not saved). */
+    private boolean heating;
+
+    private int airPerTick(mio_icif_BlastFurnaceRecipe recipe) {
+        return Math.max(1, (int) Math.ceil(recipe.getAirCostPerTick() * getProcessingCostMultiplier()));
+    }
+
+    private int progressPerTick() {
+        return (1 + BLAST_PROCESS_SPEED) * getProcessingSpeedMultiplier();
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("heats");
+        out.main("spec.mio_icif.heat_needed", HEAT_CAPACITY, SpecSheet.Unit.HU);
+        out.main("spec.mio_icif.time", BASE_OPERATION_TICKS / (double) (1 + BLAST_PROCESS_SPEED), SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.air_use", AIR_PER_TICK, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.air_tank", AIR_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!canWorkRedstone())
+            out.add(MachineProblem.of(upgradeStats.isRedstoneInverted() ? MachineProblem.Cause.REDSTONE_WAIT : MachineProblem.Cause.REDSTONE_STOP));
+        var recipe = getMatchingRecipe();
+        if (recipe == null) {
+            out.add(mio_icif_blast_furnace.noRecipe(level, itemHandler, INPUT_SLOT));
+            return;
+        }
+        if (!isHot()) out.add(MachineProblem.of(heating ? MachineProblem.Cause.WARMING : MachineProblem.Cause.NO_HEAT)
+            .amount(getHeatStored(), HEAT_CAPACITY, MachineProblem.Unit.HU));
+        int air = airPerTick(recipe), step = Math.max(1, progressPerTick());
+        if (airTank.getFluidAmount() < air) {
+            long ticks = Math.max(1, (recipe.getDuration() - progress + step - 1) / step);
+            out.add(Explain.noFluid(Explain.name(mio_icif_fluids.AIR.get()), airTank.getFluidAmount(), air * ticks));
+        }
+        if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, recipe.getIngredientCount(), OUTPUTS, results(recipe)))
+            out.add(Explain.outputFull(itemHandler, OUTPUTS));
     }
 
     private void handleAirCellSlot() {

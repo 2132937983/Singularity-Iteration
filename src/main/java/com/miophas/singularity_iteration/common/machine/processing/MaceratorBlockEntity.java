@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -36,6 +37,13 @@ public class MaceratorBlockEntity extends SingleInputMachineBlockEntity<ItemReci
     public MaceratorBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.POWDER_ELC_ENTITY_TYPE.get(), DEFAULT_CAPACITY, DEFAULT_MAX_RECEIVE, DEFAULT_WORK_TIME, LAYOUT,
             DEFAULT_ENERGY_PER_TICK, CableTier.LV);
+    }
+
+    /** The material sets the time; the power is always the same. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.use", energyPerTick, SpecSheet.Unit.EU_PER_TICK);
     }
 
     /**

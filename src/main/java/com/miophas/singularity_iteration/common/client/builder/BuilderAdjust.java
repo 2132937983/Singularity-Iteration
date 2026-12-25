@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.builder.BuilderAdjustPacket;
@@ -11,7 +12,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
@@ -139,7 +139,7 @@ public final class BuilderAdjust {
         int axis = ay >= ax && ay >= az ? 1 : ax >= az ? 0 : 2;
         double component = axis == 0 ? look.x : axis == 1 ? look.y : look.z;
         int dir = (component >= 0 ? 1 : -1) * (event.getScrollDeltaY() > 0 ? 1 : -1);
-        move(axis, dir, Screen.hasControlDown() ? 5 : 1);
+        move(axis, dir, Math.min(10, Steps.factor()));
     }
 
     /**

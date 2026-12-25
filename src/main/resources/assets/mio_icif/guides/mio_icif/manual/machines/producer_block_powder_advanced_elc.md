@@ -26,15 +26,12 @@ The Advanced Cyclone Macerator uses the Macerator recipes at MV.
 
 The GUI draws the grinding roller and the classifier wheel, and shows the speed, the cut size d50 (about 75 μm at full speed) and the circulating load (about 250% at full speed).
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_powder_advanced_elc" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 1,710 EU |
-| Use while working | 12 EU/t at full speed |
-| Operation time | By material (Iron Ore 40 tick) |
 | Energy per operation | 80% of the Macerator (Iron Ore 480 EU) |
 | Rotor | Speeds up 10% and slows down 5% per second |
 
@@ -52,7 +49,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

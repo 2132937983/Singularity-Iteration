@@ -1,6 +1,5 @@
 package com.miophas.singularity_iteration.common.block.oilrig;
 
-import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.blockentity.oilrig.OilRigCoreBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.oilrig.mio_icif_oil_rig_output_entity;
@@ -13,7 +12,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -30,7 +28,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import com.mojang.serialization.MapCodec;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 
 /** The two cores and the input and output modules of the oil rigs: six-way blocks without a screen (0.1.11.414: it was four copies). */
 @SuppressWarnings("null")
@@ -98,32 +95,5 @@ public class OilRigPartBlock extends mio_icif_Block_OilRig_Multiblock_Base {
             player.displayClientMessage(Component.translatable("gui.mio_icif.oil_rig.use_panel").withStyle(ChatFormatting.YELLOW), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        switch (part) {
-            case CORE -> core(tooltip, "core", mio_icif_oil_rig_core_entity.NUMBERS);
-            case DIMENSION_CORE -> core(tooltip, "dimension_core", mio_icif_dimension_oil_rig_core_entity.NUMBERS);
-            case INPUT -> {
-                line(tooltip, "input_module", ChatFormatting.AQUA);
-                line(tooltip, "input_rate", ChatFormatting.GRAY, CableTier.HV.powerRating);
-                line(tooltip, "capacity", ChatFormatting.GRAY, 50_000L);
-            }
-            case OUTPUT -> {
-                line(tooltip, "output_module", ChatFormatting.RED);
-                line(tooltip, "tank_capacity", ChatFormatting.GRAY, TANK_CAPACITY / 1000);
-            }
-        }
-    }
-
-    private static void core(List<Component> tooltip, String name, OilRigCoreBlockEntity.Numbers numbers) {
-        line(tooltip, name, ChatFormatting.LIGHT_PURPLE);
-        line(tooltip, "multiblock_hint", ChatFormatting.YELLOW);
-        line(tooltip, "capacity", ChatFormatting.GRAY, numbers.capacity());
-    }
-
-    private static void line(List<Component> tooltip, String key, ChatFormatting colour, Object... args) {
-        tooltip.add(Component.translatable("tooltip.mio_icif.oil_rig." + key, args).withStyle(colour));
     }
 }

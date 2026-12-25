@@ -214,7 +214,7 @@ public class mio_icif_creativeTabs {
         o.accept(mio_icif_items_tools.EU_METER.get());   // 0.1.11.200 (T5c): the multimeter; the wind meter and geomagnetic detector convert into it
         // remotes and link tools
         withFull(o, mio_icif_items_tools.ELECTRIC_WIRELESS_MANAGER.get());
-        add(o, mio_icif_normal.TESU_CONNECTOR, mio_icif_normal.FREQ, ArmoryRegistry.REMOTE);
+        add(o, mio_icif_normal.TESU_CONNECTOR, mio_icif_normal.FREQ, mio_icif_normal.SETTINGS_CARD, ArmoryRegistry.REMOTE);
         withFull(o, mio_icif_normal.PORTABLE_FUTURES_TRADER.get());   // 0.1.10.38
         // portable electric devices
         withFull(o, mio_icif_items_tools.ELECTRIC_NUTRITION_SUPPLY, mio_icif_items_tools.ELECTRIC_FIRST_AID_LIFE_SUPPORT,

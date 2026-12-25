@@ -20,7 +20,9 @@ EU检测导线是IV导线，测量流经导线的EU。
 有EU流过时，导线发出满强度红石信号。
 比较器读不到电流大小（输出为 0），只能用红石灯或红石线检测有没有电流。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:wiring/block_eu_detector_cable" />
 
 该方块不使用EU。
 

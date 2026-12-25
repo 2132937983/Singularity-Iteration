@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
@@ -299,6 +303,37 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
         // Existing SI refining data has no separate input amount: retain its 1:1 fluid-volume setting.
         return OwnedFluidConversion.prepare(inputTank, inputTank.getFluid().copyWithAmount((int) amount),
             outputTank, product.copyWithAmount((int) amount), itemHandler, -1, ItemStack.EMPTY);
+    }
+
+    /** The fluid of a cycle and the two tanks. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.fluid_per_operation", fluidPerCycle, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.tank_in", INPUT_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.tank_out", OUTPUT_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        FluidStack input = inputTank.getFluid();
+        if (input.isEmpty()) {
+            out.add(Explain.noFluid(Explain.about("refinable"), 0, 0));
+            return;
+        }
+        var recipe = findRecipe();
+        if (recipe.isEmpty()) {
+            out.add(MachineProblem.of(MachineProblem.Cause.WRONG_FLUID).about(input.getHoverName()));
+            return;
+        }
+        var product = MioIcifAPI.instance().getRecipeAPI().getFluidRefiningOutputFluid(recipe.get());
+        long amount = (long) product.getAmount() * fluidPerCycle;
+        FluidStack made = outputTank.getFluid();
+        if (input.getAmount() < amount) out.add(Explain.noFluid(input.getHoverName(), input.getAmount(), amount));
+        else if (!made.isEmpty() && !FluidStack.isSameFluidSameComponents(made, product))
+            out.add(MachineProblem.of(MachineProblem.Cause.WRONG_FLUID).about(made.getHoverName()));
+        else if (prepareOperation().isEmpty()) out.add(Explain.tankFull(outputTank));
     }
 
     @Override

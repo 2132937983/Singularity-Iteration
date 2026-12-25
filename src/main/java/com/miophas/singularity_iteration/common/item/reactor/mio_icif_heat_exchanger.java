@@ -4,12 +4,7 @@ import com.miophas.singularity_iteration.core.api.reactor.ReactorComponentType;
 
 import com.miophas.singularity_iteration.common.item.component.ReactorComponentData;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import java.util.List;
 
 /**
  * Coolant cell (heat exchanger).
@@ -150,12 +145,5 @@ public class mio_icif_heat_exchanger extends mio_icif_reactor {
     }
 
     // ==================== 热量上限相关 ====================
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
-        tooltipComponents.add(Component.translatable("item.mio_icif.reactor.component.stored_heat",
-            getStoredHeat(stack), maxHeatStorage).withStyle(ChatFormatting.GRAY));
-    }
 }
 

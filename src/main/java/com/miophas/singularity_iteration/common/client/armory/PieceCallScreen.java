@@ -89,7 +89,7 @@ public final class PieceCallScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        run();
+        if (button == 0) run(); else onClose();
         return true;
     }
 }

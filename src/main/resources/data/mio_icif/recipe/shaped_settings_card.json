@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "PCP",
+    " R "
+  ],
+  "key": {
+    "G": { "tag": "c:glass_panes" },
+    "P": { "item": "minecraft:paper" },
+    "C": { "tag": "c:circuits/basic" },
+    "R": { "tag": "c:dusts/redstone" }
+  },
+  "result": { "id": "mio_icif:normal/item_settings_card", "count": 1 }
+}

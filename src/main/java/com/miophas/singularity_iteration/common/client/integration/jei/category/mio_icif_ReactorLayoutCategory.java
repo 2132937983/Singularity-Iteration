@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration.jei.category;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.integration.RecipeViews;
 import com.miophas.singularity_iteration.common.reactor.ReactorLayoutAnalysis;
@@ -88,6 +89,6 @@ public class mio_icif_ReactorLayoutCategory implements IRecipeCategory<ReactorLa
 
     /** "45 s", "4 min 40 s", "5 h 33 min". */
     static String duration(int seconds) {
-        return RecipeViews.duration(seconds);
+        return Quantity.duration(seconds);
     }
 }

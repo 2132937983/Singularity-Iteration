@@ -6,6 +6,9 @@ navigation:
   position: 14
 item_ids:
   - mio_icif:producer/block_block_cutter
+  - mio_icif:resource/item_iron_cut_blade
+  - mio_icif:resource/item_adviron_cutblade
+  - mio_icif:resource/item_diamond_cut_blade
 ---
 
 # Block Cutter
@@ -23,17 +26,14 @@ Logs give the planks of their own wood: every log, wood, stem and stripped varia
 
 **Blade wear:** Each recipe needs a minimum blade hardness. The Iron Cutting Blade has hardness 2 and durability 64. The Diamond Cutting Blade has hardness 8 and durability 1,024. Each cut block wears the blade by (material hardness ÷ blade hardness)². Wear below 1 point accumulates, and the blade breaks when it is worn through. Example: an Iron Cutting Blade can cut 64 blocks of hardness 2, or 256 blocks of hardness 1. When there is no blade or the blade is too soft, the status shows "Blade too soft or missing".
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_block_cutter" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 43,200 EU |
-| Use while working | By recipe (metal blocks 16 EU/t) |
 | Operation time | By recipe (metal blocks 150 tick × hardness) |
 | Energy per operation | By recipe (iron block 12,000 EU) |
-| Blade wear | (material hardness ÷ blade hardness)² per block |
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
 
@@ -50,6 +50,7 @@ The operation time and energy in the table are the values without overclocking. 
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
 
+- The <ItemLink id="mio_icif:resource/item_adviron_cutblade" /> stands between the two other blades: hardness 5, durability 256.
 
 ## Recipe
 

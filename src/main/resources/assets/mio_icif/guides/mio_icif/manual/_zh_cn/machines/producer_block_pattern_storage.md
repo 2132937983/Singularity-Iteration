@@ -6,6 +6,8 @@ navigation:
   position: 52
 item_ids:
   - mio_icif:producer/block_pattern_storage
+  - mio_icif:resource/item_crystal_memory
+  - mio_icif:resource/item_crystal_memory_raw
 ---
 
 # 模式存储机
@@ -20,15 +22,9 @@ item_ids:
 机器通过模式存储水晶导入和导出模式。导出一次消耗100 EU，导入不耗电。
 相邻的模式扫描机自动把新模式存到这里，不耗电。相邻的复制机使用这里的模式。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输入电压等级 | LV (32 EU) |
-| 每 tick 优先输入 | 128 EU/t |
-| 储能 | 100,000 EU |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:producer/block_pattern_storage" />
 
 ## 使用步骤
 
@@ -44,7 +40,6 @@ item_ids:
 - 水晶显示扫描时的价格和扫描耗电。复制机始终使用现价。
 
 > **警告：** 电压高于LV时，机器因过压爆炸。
-
 
 ## 配方
 

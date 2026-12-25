@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.block.energycontainer.GesuPortBl
 import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_core;
 import com.miophas.singularity_iteration.common.block.energycontainer.mio_icif_gesu_induction_port;
 import com.miophas.singularity_iteration.common.blockentity.batbox.mio_icif_gesu_core_entity;
+import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 
 import net.minecraft.core.BlockPos;
@@ -99,7 +100,8 @@ public class mio_icif_gesu_validator implements mio_icif_multiblock_validator {
                 structureBlocks.add(adjacentPos);
             } else {
                 return mio_icif_multiblock_validation_result.failure(
-                        "All 6 faces of GESU Core must have a module (missing: " + direction.getName() + ")");
+                        "All 6 faces of GESU Core must have a module (missing: " + direction.getName() + ")",
+                        adjacentPos, Explain.about("gesu_module"));
             }
         }
 

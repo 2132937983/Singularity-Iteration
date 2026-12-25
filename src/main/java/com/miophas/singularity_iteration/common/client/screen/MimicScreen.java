@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.generator.GeneratorMenu;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
@@ -12,7 +13,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import com.miophas.singularity_iteration.common.util.EuText;
 import java.util.Locale;
 
 /**
@@ -120,7 +120,7 @@ abstract class MimicScreen<T extends AbstractContainerMenu> extends mio_icif_scr
     }
 
     protected static String compact(long v) {
-        return EuText.compact(v, 10_000_000L);
+        return Quantity.compact(v, 10_000_000L);
     }
 
     /** 0.1.11.144: the calm chrome (title on the left, no lamp or upgrade hint). */

@@ -19,7 +19,7 @@ item_ids:
 Mining Pipe is a structural block of the Miner. The Miner places the pipe below itself as it mines down.
 The pipe has no function without the Miner.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

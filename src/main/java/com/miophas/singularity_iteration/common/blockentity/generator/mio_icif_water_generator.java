@@ -18,12 +18,19 @@ import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ConsumableGeneration;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import net.minecraft.network.chat.Component;
 
 /**
  * 水力发电机方块实体类
@@ -55,6 +62,8 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
     public static final int WATER_PER_BUCKET = 1000;
     // 面前有水时的微量发电量(EU/tick)
     public static final long WATER_FACE_GENERATION = 2L;
+    /** EU/t while there is water in the tank. */
+    private static final int TANK_GENERATION = 4;
 
     // 当前水槽中的水量 (mb)
     private int waterAmount = 0;
@@ -158,7 +167,7 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
         if (waterAmount > 0 || scexBufferedWaterEnergy > 0) {
             // 计算可以发多少电（每1000mb水发4000EU）
             // 每tick消耗1mb水，产生4EU
-            output += 4;
+            output += TANK_GENERATION;
         }
 
         return output;
@@ -172,7 +181,7 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
         if (outputScale() == 0) return;                                  // 0.1.8.4: switched off in the config
         long room = energyStorage.scexExactAmount().roomBelow(energyStorage.getCapacity()).whole();
         var step = ConsumableGeneration.plan(waterAmount, scexBufferedWaterEnergy,
-            GeneratorOutput.rate(this, ENERGY_PER_BUCKET / WATER_PER_BUCKET), GeneratorOutput.rate(this, 4), room,
+            GeneratorOutput.rate(this, ENERGY_PER_BUCKET / WATER_PER_BUCKET), GeneratorOutput.rate(this, TANK_GENERATION), room,
             hasWaterInFront && faceOutput > 0 ? GeneratorOutput.rate(this, faceOutput) : 0);   // 0.1.8.4 output multiplier
         if (step.generated() > 0) {
             long generated = apiGenerateEnergy(step.generated(), false);
@@ -381,5 +390,26 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
 
     public IFluidHandler getWaterHandler(Direction side) {
         return waterHandler;
+    }
+
+    /** The water in the tank and the current in front of it work together. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", GeneratorOutput.rate(this, TANK_GENERATION) + GeneratorOutput.rate(this, MAX_FACE_GENERATION), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", "1 mB",
+            Quantity.exact(GeneratorOutput.rate(this, ENERGY_PER_BUCKET / WATER_PER_BUCKET)) + " EU"), false);
+        out.detail("spec.mio_icif.output_flow", GeneratorOutput.rate(this, MAX_FACE_GENERATION), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.water_tank", WATER_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** 0.1.11.446: neither moving water in front nor water in the tank. */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        if (currentEnergyOutput > 0) return;
+        if (!hasWaterInFront) out.add(MachineProblem.of(Cause.PLACE).about(Explain.about("no_water_in_front")));
+        else if (biomeSource == WaterPhysics.Source.OCEAN) out.add(MachineProblem.of(Cause.WEATHER).about(Explain.about("slack_tide")));
+        else out.add(MachineProblem.of(Cause.PLACE).about(Component.translatable("gui.mio_icif.water.source.none")));
+        out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.name(Fluids.WATER)).at(BUCKET_SLOT));
     }
 }

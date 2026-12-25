@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.build;
 
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IStorageBlock;
@@ -117,5 +118,11 @@ public class mio_icif_storage_box_entity extends StatefulBlockEntity implements 
         if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof mio_icif_storage_box) return !stack.has(DataComponents.BLOCK_ENTITY_DATA);
         var inside = stack.get(DataComponents.CONTAINER);
         return inside == null || inside.nonEmptyStream().allMatch(mio_icif_storage_box_entity::acceptsStack);
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.slots", slotCount, SpecSheet.Unit.COUNT);
     }
 }

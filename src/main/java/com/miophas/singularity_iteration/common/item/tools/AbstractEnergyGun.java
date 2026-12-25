@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
+import java.util.Locale;
 import com.miophas.singularity_iteration.core.api.item.BallisticProfile;
 import com.miophas.singularity_iteration.core.api.item.IBallisticWeapon;
 import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
@@ -163,7 +164,7 @@ public abstract class AbstractEnergyGun extends mio_icif_tool_elc implements IWe
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         float bolt = boltDamage(stack, trigger());
-        tooltip.add(Component.translatable("tooltip.mio_icif." + spec.name() + ".damage", bolt == Math.round(bolt) ? String.format("%.0f", bolt) : String.format("%.1f", bolt)));
+        tooltip.add(Component.translatable("tooltip.mio_icif." + spec.name() + ".damage", bolt == Math.round(bolt) ? String.format(Locale.ROOT, "%.0f", bolt) : String.format(Locale.ROOT, "%.1f", bolt)));
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -13,6 +15,10 @@ import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import net.neoforged.neoforge.items.IItemHandler;
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * 量子发电机 (Quantum Generator)
@@ -234,5 +240,27 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
     @Override
     public int comparatorSignal() {
         return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", production * GeneratorOutput.multiplier(this), SpecSheet.Unit.EU_PER_TICK);
+    }
+
+    /** A source has no priority as a load. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+    }
+
+    /** 0.1.11.446 */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
+        if (!active) out.add(MachineProblem.of(Cause.SWITCHED_OFF));
+        if (stored >= cap) out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
     }
 }

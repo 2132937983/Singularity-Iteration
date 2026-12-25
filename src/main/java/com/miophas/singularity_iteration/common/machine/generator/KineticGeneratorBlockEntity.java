@@ -31,6 +31,13 @@ import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 @SuppressWarnings("null")
 public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity implements ShaftMachine {
@@ -224,4 +231,27 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
         if (model.otherEuPerKu != model.euPerKu) effectivePercent = s.io("EffectivePercent", effectivePercent, StateIO.SYNC);
     }
 
+    /** The output follows the KU; wind and water give more EU per KU than the other sources. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", model.maxKu * model.euPerKu * outputScale(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.kinetic_in", model.maxKu, SpecSheet.Unit.KU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", "1 KU", Quantity.exact(model.euPerKu * outputScale(), 2) + " EU"), true);
+        if (model.otherEuPerKu != model.euPerKu)
+            out.words("spec.mio_icif.conversion_other", Component.translatable("spec.mio_icif.conversion.value", "1 KU",
+                Quantity.exact(model.otherEuPerKu * outputScale(), 2) + " EU"), false);
+        out.detail("spec.mio_icif.kinetic_buffer", kineticStorage.getMaxKineticStored(), SpecSheet.Unit.KU);
+    }
+
+    /** 0.1.11.446: no kinetic energy from the front, or a source that gives a part of the rate. */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        if (lastProduction > 0) {
+            if (effectivePercent < 1) out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("not_wind_or_water")).amount(effectivePercent, 1, Unit.PERCENT));
+        } else if (lastKuInputRate == 0 && kineticStorage.getKineticStored() == 0) {
+            boolean source = KineticOutput.neighbour(this, getBlockState().getValue(BlockStateProperties.FACING)) != null;
+            out.add(MachineProblem.of(Cause.NO_KINETIC).about(Explain.about(source ? "kinetic_source_idle" : "no_kinetic_source")));
+        }
+    }
 }

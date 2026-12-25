@@ -19,7 +19,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 public final class ReadoutPanel {
     private ReadoutPanel() {}
 
-    public static final int ROW_H = 10, TEXT = 0x404040;
+    public static final int ROW_H = 10, TEXT = SiGuiTheme.INK & 0xFFFFFF;
     private record Entry(int order, int seq, Component text, int rgb) {}
     private static List<Entry> open;
     private static int seq;
@@ -46,7 +46,7 @@ public final class ReadoutPanel {
     }
 
     /** 0.1.11.144: the third level of text (the calm layout's muted lines). */
-    public static final int MUTED = 0x80868A;
+    public static final int MUTED = SiGuiTheme.DIM & 0xFFFFFF;
 
     /**
      * Writes the collected lines in the area at (x, y) (outer edge, w x h; the window's left edge is x + 1) and closes the
@@ -101,7 +101,7 @@ public final class ReadoutPanel {
                 if (!row.isEmpty() && font.width(next) > maxW) {
                     if (used >= rows) return full;
                     if (font.width(row) > maxW) cutShort = true;
-                    g.drawString(font, cut(font, row, maxW), x + 4, ty, colour, false);
+                    g.drawString(font, CutText.fit(font, row, maxW), x + 4, ty, colour, false);
                     ty += ROW_H; used++;
                     row = pieces.get(k);
                 } else {
@@ -111,7 +111,7 @@ public final class ReadoutPanel {
             if (!row.isEmpty()) {
                 if (used >= rows) return full;
                 if (font.width(row) > maxW) cutShort = true;
-                g.drawString(font, cut(font, row, maxW), x + 4, ty, colour, false);
+                g.drawString(font, CutText.fit(font, row, maxW), x + 4, ty, colour, false);
                 ty += ROW_H; used++;
             }
         }
@@ -122,9 +122,5 @@ public final class ReadoutPanel {
     private static int vanilla(int rgb) {
         rgb |= 0xFF000000;
         return rgb == SiGuiTheme.INK || rgb == SiGuiTheme.DIM ? TEXT : rgb;
-    }
-
-    private static String cut(Font font, String s, int maxW) {
-        return font.width(s) <= maxW ? s : font.plainSubstrByWidth(s, Math.max(0, maxW - font.width("…"))) + "…";
     }
 }

@@ -20,15 +20,13 @@ The node sends EU without cables to a target block in a loaded chunk, at any dis
 A node with a target takes EU from adjacent cables and sends the EU to the target.
 A node without a target supplies adjacent machines and cables. The packet matches the weakest neighbour.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:wiring/block_wireless_power_transmission_node" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | LuV (32,768 EU) |
 | Priority input per tick | 524,288 EU/t (default; the server option `wirelessNodeTransferPerTick` changes it, and the storage is 6 times it) |
-| Energy storage | 3,145,728 EU |
-
-The game measured these values from the block entity of this version.
 
 ## Procedure
 

@@ -6,6 +6,7 @@ navigation:
   position: 42
 item_ids:
   - mio_icif:producer/block_matter_elc
+  - mio_icif:normal/item_matter
 ---
 
 # 物质生成机
@@ -19,14 +20,9 @@ item_ids:
 物质生成机把大量EU转化为UU物质。
 放入增幅槽位的废料、废料盒或钍废料盒可降低EU消耗。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输入电压等级 | EV (2,048 EU) |
-| 每 tick 优先输入 | 8,192 EU/t |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:producer/block_matter_elc" />
 
 ## 使用步骤
 
@@ -41,7 +37,6 @@ item_ids:
 - 界面显示下一 mB 的进度、增幅余量、当前输入和生成 1 mB 大约需要的时间。增幅时，每输入 1 EU 按 6 EU 计算，余量会很快用完。
 
 > **警告：** 电压高于EV时，机器因过压爆炸。安装变压升级可提高电压等级。
-
 
 ## 配方
 

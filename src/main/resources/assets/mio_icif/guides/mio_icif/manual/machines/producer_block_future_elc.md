@@ -7,6 +7,9 @@ navigation:
 item_ids:
   - mio_icif:producer/block_future_elc
   - mio_icif:normal/item_portable_futures_trader
+  - mio_icif:normal/item_coin
+  - mio_icif:normal/item_intelligence
+  - mio_icif:normal/item_modify
 ---
 
 # Futures Machine
@@ -72,15 +75,9 @@ Place a Futures Machine where an unemployed adult villager can reach it. During 
 - The market day now also advances without a loaded Futures Machine or Trade Terminal.
 - Ten basic machines are traded on the market and can appear in bounties: basic machine hull, macerator, extractor, compressor, electric furnace, recycler, thermal generator, geothermal generator, solar generator and BatBox. A machine with stored contents (picked up with a wrench) is not accepted.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 100 EU/t |
-| Energy storage | 10,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_future_elc" />
 
 ## Procedure
 
@@ -103,6 +100,8 @@ The game measured these values from the block entity of this version.
 - Since 0.1.10.35 the server config (or economy.json) sets commissionDefaultHours (24) and commissionMaxHours (168), orderHours (72), reserveWeeks (4; 0 = no reserve, fees are destroyed as before), shopsEnabled (true), shopMaxOffers (12), shopStacks (54), shopOfferFee (50), shopUpkeepPerWeek (10), shopIdleDays (7) and shopCloseDays (30).
 - Since 0.1.10.42 the server config (or economy.json) also sets shopUpkeepHours (24), shopUpkeepMaxPerShop (60), futuresMaxOpenCollateral (5,000,000; multiplayer only) and wealthRanking (true). shopUpkeepPerWeek (10) keeps its name and is now the upkeep of an offer per period.
 - Since 0.1.10.43 the server config (or economy.json) also sets bondsEnabled (true), bondMaxPerPlayer (1,000,000 coins; 0 = no cap), bondMaxSupplyPercent (25; 0 = no cap) and treasuryFund (true).
+- Use an <ItemLink id="mio_icif:normal/item_intelligence" /> to read the current event of a random commodity.
+- Hold a <ItemLink id="mio_icif:normal/item_modify" /> and put a commodity in the off hand: using it sets a new price for today. It works once.
 
 ## Recipe
 

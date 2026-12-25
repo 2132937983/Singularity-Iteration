@@ -100,7 +100,7 @@ public class AdvancedCompressorScreen extends ProcessInstrumentScreen<AdvancedCo
         ItemStack input = menu.getSlot(AdvancedCompressorBlockEntity.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
         else lines.add(Component.translatable(K + "press_material", input.getHoverName(), f1((menu.requiredPressureTenths.get() / 10.0))));
-        lines.add(Component.translatable(K + "energy_line", menu.energyPerOperation.get(), menu.power.get(), menu.maxProgress.get()));
+        lines.add(energyLine(menu.energyPerOperation.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
     }
 

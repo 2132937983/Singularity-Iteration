@@ -19,9 +19,9 @@ item_ids:
 物品提取管道从相邻容器取出物品，并送入相连的物品传输管道。
 没有EU时，管道每次移动一个物品。MV导线供给的EU可增加每次移动的数量。
 
-## 电力数据
+## 技术数据
 
-接收 MV 电压，最高输入 128 EU/t，储能上限为 128 EU。
+<SiSpecs id="mio_icif:pipe/block_pipe_item_input" />
 
 ## 使用步骤
 

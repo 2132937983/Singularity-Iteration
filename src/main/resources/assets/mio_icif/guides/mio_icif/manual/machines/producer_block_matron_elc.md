@@ -19,18 +19,9 @@ item_ids:
 The Crop Manager tends the crop sticks in a 9 x 3 x 9 area around the machine.
 The machine adds Fertilizer, water and Weed-EX to each crop stick.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 10,000 EU |
-| Use while working | 1 EU/t |
-| Operation time | 10 tick (0.5 s) |
-| Energy per operation | 10 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_matron_elc" />
 
 ## Procedure
 
@@ -49,7 +40,6 @@ The game measured these values from the block entity of this version.
 - A Fluid Pulling Upgrade asks the neighbour for water and for Weed-EX separately, so a tank with both fluids feeds both tanks.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

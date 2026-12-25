@@ -19,7 +19,7 @@ item_ids:
 The Resin Collector collects Sticky Resin from a rubber log behind the collector. The block uses no EU.
 The collector takes the resin when the resin spot on the log refills. The collector has one slot.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

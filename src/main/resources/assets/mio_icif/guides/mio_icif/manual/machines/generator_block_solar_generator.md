@@ -21,15 +21,9 @@ Rain keeps about 70 % of the light and a thunderstorm about 37 %. A hot panel ma
 The machine needs open sky straight above it; under cover it gets only the diffuse light, in the dark nothing.
 The screen shows today's record: the sunlight on the panel, a clear day for comparison, and the output.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | LV (32 EU) |
-| Output | 1 EU/t |
-| Energy storage | 2 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_solar_generator" />
 
 ## Procedure
 

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.reactor;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -58,6 +62,11 @@ public class mio_icif_reactor_chamber extends StatefulBlockEntity implements Men
     if(result!=null)return null;result=core;
    }
   }return result;
+ }
+ /** The chamber opens the reactor's window, thus it says what the reactor says. */
+ @Override protected void explain(List<MachineProblem> out){
+  super.explain(out);var core=getConnectedReactor();
+  if(core==null)out.add(StructureCheck.of("no_reactor"));else out.addAll(core.problems());
  }
  public BlockPos getConnectedReactorPos(){var core=getConnectedReactor();return core==null?null:core.getBlockPos();}
  private void refresh(){var next=getConnectedReactorPos();if(!Objects.equals(next,savedConnection)){savedConnection=next;setChanged();}lastValidationTick=level==null?0:level.getGameTime();}
@@ -169,4 +178,11 @@ public class mio_icif_reactor_chamber extends StatefulBlockEntity implements Men
         );
     }
     
+
+    /** The column of slots that it adds to the reactor. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.reactor_slots", mio_icif_nuclear_reactor_generator.ROWS, SpecSheet.Unit.COUNT);
+    }
 }

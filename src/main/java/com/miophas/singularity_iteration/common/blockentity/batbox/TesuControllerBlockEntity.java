@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import java.util.Locale;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.miophas.singularity_iteration.common.menu.storage.TesuControllerMenu;
@@ -50,6 +56,8 @@ public class TesuControllerBlockEntity extends StorageCoreBlockEntity {
     /** The first wrong position of the last failed check (for the screen), and what belongs there. */
     @Nullable private BlockPos wrongAt;
     @Nullable private TesuStructure.Part expected;
+    /** The first position in a chunk that is not loaded, when that stopped the last check. */
+    @Nullable private BlockPos unloadedAt;
 
     public TesuControllerBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.TESU_CONTROLLER.get(), CAPACITY, 0, 0, MAX_TIER);
@@ -74,6 +82,7 @@ public class TesuControllerBlockEntity extends StorageCoreBlockEntity {
     public void check() {
         if (level == null || level.isClientSide()) return;
         TesuStructure.Check c = TesuStructure.get().check(level, worldPosition, facing());
+        unloadedAt = c.unloaded() ? c.wrongAt() : null;
         if (c.unloaded()) return;
         wrongAt = c.wrongAt();
         expected = c.expected();
@@ -140,6 +149,20 @@ public class TesuControllerBlockEntity extends StorageCoreBlockEntity {
     @Override public void onMultiblockFormed(IMultiblockStructure structure) { check(); }
     @Override public void onMultiblockBroken() { breakUp(); }
 
+    @Override
+    protected void explainStructure(List<MachineProblem> out) {
+        if (unloadedAt != null) out.add(StructureCheck.wrongAt(unloadedAt, null));
+        else if (wrongAt != null && expected != null)
+            out.add(StructureCheck.wrongAt(wrongAt, Component.translatable("gui.mio_icif.tesu.part." + expected.name().toLowerCase(Locale.ROOT))));
+        else super.explainStructure(out);
+    }
+
+    /** Adds what a port of {@code core} says: it is on no formed TESU, or the TESU is empty. */
+    static void explainPort(@Nullable TesuControllerBlockEntity core, List<MachineProblem> out) {
+        if (core == null) out.add(MachineProblem.of(Cause.STRUCTURE).about(Component.translatable("gui.mio_icif.tesu_output.unformed")));
+        else if (core.getStoredEnergy() <= 0) out.add(MachineProblem.of(Cause.NO_POWER).about(core.getDisplayName()));
+    }
+
     // ---- readings ------------------------------------------------------------------------------------------------------
 
     public int inputCount() { return inputs.size(); }
@@ -163,6 +186,11 @@ public class TesuControllerBlockEntity extends StorageCoreBlockEntity {
     // ---- no energy through the controller's own faces ---------------------------------------------------------------
 
     @Override public double getDemandedEnergy() { return 0.0D; }
+    /** The input ports are the load, not the controller. */
+    @Override protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+    }
     @Override public double injectEnergy(Direction direction, double amount, double voltage) { return amount; }
 
     @Override
@@ -189,4 +217,9 @@ public class TesuControllerBlockEntity extends StorageCoreBlockEntity {
         if (s.loading()) checkIn = 0;   // check the world on the first tick
     }
 
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.storage", energyStorage.getCapacity(), SpecSheet.Unit.EU);
+    }
 }

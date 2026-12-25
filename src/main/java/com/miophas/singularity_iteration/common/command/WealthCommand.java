@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.command;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.exchange.EconomySettings;
 import com.miophas.singularity_iteration.common.exchange.ExchangeData;
 import com.miophas.singularity_iteration.common.exchange.ExchangeService;
@@ -53,7 +54,7 @@ public final class WealthCommand {
         dispatcher.register(Commands.literal("mio_icif").then(Commands.literal("market").then(wealth)));
     }
 
-    static String number(long v) { return String.format(Locale.ROOT, "%,d", v); }
+    static String number(long v) { return Quantity.exact(v); }
 
     /** The top ten of {@code category} and the caller's place (a player). */
     static int top(CommandSourceStack source, int category) {

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -137,9 +139,27 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
     public boolean isHoldingSpeed() { return holdSpeed; }
     public boolean isHolding() { return holding; }
 
-    public void toggleHoldSpeed() {
-        holdSpeed = !holdSpeed;
+    public void toggleHoldSpeed() { setHoldSpeed(!holdSpeed); }
+
+    public void setHoldSpeed(boolean hold) {
+        if (holdSpeed == hold) return;
+        holdSpeed = hold;
         setChanged();
+    }
+
+    /** The material sets the time; the power is that of the full rotor speed. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.use", energyPerTick, SpecSheet.Unit.EU_PER_TICK);
+        out.detail("spec.mio_icif.spin_up", 1 / SPIN_UP_PER_TICK, SpecSheet.Unit.TICKS);
+        out.detail("spec.mio_icif.hold_use", HOLD_EU_PER_TICK, SpecSheet.Unit.EU_PER_TICK);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.flag("setting.mio_icif.hold_speed", holdSpeed, false, this::setHoldSpeed);
     }
 
     // ---- save --------------------------------------------------------------------------------------------------------

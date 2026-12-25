@@ -18,7 +18,9 @@ item_ids:
 
 The Oil Rig Output Module stores the crude oil from the drill. Pipes can take the oil from the module.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:oilrig/block_oil_rig_output" />
 
 This block uses no EU.
 

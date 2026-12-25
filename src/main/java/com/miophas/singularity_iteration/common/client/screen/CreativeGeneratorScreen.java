@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.generator.CreativeGeneratorMenu;
 import com.miophas.singularity_iteration.common.network.CreativeGeneratorPacket;
@@ -34,7 +36,7 @@ public class CreativeGeneratorScreen extends AbstractContainerScreen<CreativeGen
     }
 
     static String format(long value) {
-        return String.format(Locale.ROOT, "%,d", value);
+        return Quantity.exact(value);
     }
 
     @Override
@@ -70,6 +72,7 @@ public class CreativeGeneratorScreen extends AbstractContainerScreen<CreativeGen
     private void submit() {
         long rate = CreativeGeneratorMenu.parseRate(rateBox.getValue());
         if (rate < 0) { invalid = true; return; }
+        Fields.leave(this);
         PacketDistributor.sendToServer(new CreativeGeneratorPacket(menu.containerId, rate));
         pendingRefresh = 6;
     }
@@ -86,10 +89,14 @@ public class CreativeGeneratorScreen extends AbstractContainerScreen<CreativeGen
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (rateBox.isFocused()) {
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) { submit(); return true; }
-            // typing must not close the screen through the inventory key
-            if (keyCode != GLFW.GLFW_KEY_ESCAPE) return rateBox.keyPressed(keyCode, scanCode, modifiers) || true;
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) rateBox.setValue(Long.toString(menu.rate.get()));
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return Fields.key(this, keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return Fields.clicked(this, mouseX, mouseY, button) || super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override

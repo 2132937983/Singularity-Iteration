@@ -12,6 +12,12 @@ item_ids:
   - mio_icif:normal/item_weeding_trowel
   - mio_icif:item_tool_cutter
   - mio_icif:item_tool_hammer
+  - mio_icif:block_rub_wood
+  - mio_icif:stripped_rubber_wood
+  - mio_icif:block_rub_leaves
+  - mio_icif:block_rub_sapling
+  - mio_icif:resource/item_harz
+  - mio_icif:resource/item_rubber
 ---
 
 # チェーンソーと農具
@@ -40,3 +46,9 @@ item_ids:
 - <ItemLink id="mio_icif:normal/item_weeding_trowel" />：作物棒を右クリックして雑草を取り除き、雑草をドロップする。耐久値はない。
 - <ItemLink id="mio_icif:item_tool_cutter" />：クラフト素材。スニーク右クリックでケーブルの絶縁を 1 層外す。
 - <ItemLink id="mio_icif:item_tool_hammer" />：クラフト素材。クラフトごとに耐久値が 1 減る。
+
+## ゴム
+
+- ゴムの木は森林、ジャングル、タイガに生える。<ItemLink id="mio_icif:block_rub_wood" />の樹脂の穴を探す。
+- <ItemLink id="mio_icif:resource/item_harz" /> 1 個から<ItemLink id="mio_icif:resource/item_rubber" />が、<ItemLink id="mio_icif:producer/block_extractor_elc" />で 3 個、かまどで 1 個できる。
+- <ItemLink id="mio_icif:block_rub_wood" />と<ItemLink id="mio_icif:block_rub_sapling" />は、抽出機でそれぞれゴム 1 個になる。

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
 import com.miophas.singularity_iteration.common.machine.MinerState;
@@ -35,13 +36,10 @@ final class MinerReadout {
         };
     }
 
-    static String grouped(int n) { return String.format(Locale.ROOT, "%,d", n); }
+    static String grouped(int n) { return Quantity.exact(n); }
 
     static Component time(int seconds) {
-        String k = "gui.mio_icif.pump.time.";
-        if (seconds >= 3600) return Component.translatable(k + "hm", seconds / 3600, seconds % 3600 / 60);
-        if (seconds >= 60) return Component.translatable(k + "ms", seconds / 60, seconds % 60);
-        return Component.translatable(k + "s", seconds);
+        return Component.literal(Quantity.duration(seconds));
     }
 
     /** {@code small} follows the main number in the normal size; {@code headWidth}: what both may take (a button may stand beside them). */
@@ -50,7 +48,7 @@ final class MinerReadout {
         Component big = fit(font, head, headWidth / 2);
         VanillaFrame.bigText(g, big, x, y, SiGuiTheme.INK);
         int used = 2 * font.width(big) + 4;
-        if (used < headWidth) g.drawString(font, fit(font, small, headWidth - used), x + used, y + 7, ReadoutPanel.MUTED, false);
+        if (used < headWidth) CutText.draw(g, font, small, x + used, y + 7, headWidth - used, ReadoutPanel.MUTED);
         MinerState state = menu.state();
         mio_icif_screen.drawFitted(g, font, Component.translatable(state.titleKey(), menu.reading(PERCENT)), x, y + 17, w, ink(state), false);
         MutableComponent line = Component.empty();
@@ -63,7 +61,7 @@ final class MinerReadout {
 
     static Component fit(Font font, Component c, int maxWidth) {
         if (font.width(c) <= maxWidth) return c;
-        return Component.literal(font.plainSubstrByWidth(c.getString(), Math.max(0, maxWidth - font.width("…"))) + "…");
+        return Component.literal(CutText.fit(font, c.getString(), maxWidth));
     }
 
     /** Draws the tooltip when the mouse is on the readings; true when it did. */

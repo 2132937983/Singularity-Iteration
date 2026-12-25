@@ -8,7 +8,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -23,7 +22,6 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import com.mojang.serialization.MapCodec;
 
-import java.util.List;
 
 @SuppressWarnings("null")
 public class mio_icif_block_oil_rig_panel extends mio_icif_Block_OilRig_Multiblock_Base {
@@ -81,9 +79,4 @@ public class mio_icif_block_oil_rig_panel extends mio_icif_Block_OilRig_Multiblo
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.mio_icif.oil_rig.panel_module")
-                .withStyle(ChatFormatting.GREEN));
-    }
 }

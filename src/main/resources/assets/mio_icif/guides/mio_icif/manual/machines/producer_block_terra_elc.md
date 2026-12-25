@@ -6,6 +6,13 @@ navigation:
   position: 65
 item_ids:
   - mio_icif:producer/block_terra_elc
+  - mio_icif:env_template/evt_empty
+  - mio_icif:env_template/evt_cultivation
+  - mio_icif:env_template/evt_irrigation
+  - mio_icif:env_template/evt_desert
+  - mio_icif:env_template/evt_chilling
+  - mio_icif:env_template/evt_flatification
+  - mio_icif:env_template/evt_mushroom
 ---
 
 # Terraformer
@@ -20,16 +27,22 @@ The Terraformer uses EU to change the terrain around the machine with a Terrafor
 Templates include Cultivation, Desert, Irrigation, Chilling, Flatification and Mushroom.
 The machine has no GUI. The default radius is 128 blocks. The server configuration sets the radius.
 
-## Power data
+## Templates
 
-| Item | Value |
+| Template | What it does |
 |---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 100,000 EU |
-| Use while working | 100 EU/t |
+| <ItemLink id="mio_icif:env_template/evt_cultivation" /> | Turns desert into grass and plants |
+| <ItemLink id="mio_icif:env_template/evt_irrigation" /> | Brings water and makes plants grow |
+| <ItemLink id="mio_icif:env_template/evt_desert" /> | Turns the land into desert |
+| <ItemLink id="mio_icif:env_template/evt_chilling" /> | Cools the land: snow and ice |
+| <ItemLink id="mio_icif:env_template/evt_flatification" /> | Flattens the land |
+| <ItemLink id="mio_icif:env_template/evt_mushroom" /> | Turns the land into a mushroom field |
 
-The game measured these values from the block entity of this version.
+All of them are made from the <ItemLink id="mio_icif:env_template/evt_empty" />, which does nothing itself.
+
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_terra_elc" />
 
 ## Procedure
 
@@ -40,13 +53,11 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
-
 > **WARNING:** The terrain changes are permanent. Test the template in an area without buildings.
 
 - A redstone signal stops the machine.
 
 > **WARNING:** The machine explodes on overvoltage above HV.
-
 
 ## Recipe
 

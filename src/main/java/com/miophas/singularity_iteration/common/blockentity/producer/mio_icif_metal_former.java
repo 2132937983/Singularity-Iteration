@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import java.util.Locale;
+import java.util.function.IntConsumer;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -240,10 +246,41 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
             .findValue(level, new mio_icif_SingleItemRecipeInput(input));
     }
 
+    /** The usual cost; a recipe can set its own. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.use", energyPerTick, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.BY_RECIPE);
+        out.main("spec.mio_icif.time", baseMaxProgress, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.per_operation", (double) energyPerTick * baseMaxProgress, SpecSheet.Unit.EU, SpecSheet.Sense.BY_RECIPE);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        formerMode(out, currentMode.ordinal(), i -> setMode(MetalFormerMode.values()[i]));
+    }
+
+    /** The mode of both metal formers, in the order of {@link MetalFormerMode}. */
+    static void formerMode(SettingSheet out, int now, IntConsumer set) {
+        out.choice("setting.mio_icif.former_mode", now, 0, MetalFormerMode.values().length, set,
+            i -> Component.translatable("gui.mio_icif.metal_former.mode_" + MetalFormerMode.values()[i].name().toLowerCase(Locale.ROOT)));
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) { out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(INPUT_SLOT)); return; }
+        ItemRecipe recipe = currentRecipe();
+        if (recipe == null) out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, INPUT_SLOT));
+        else if (itemHandler.getStackInSlot(INPUT_SLOT).getCount() < recipe.getIngredientCount()) out.add(Explain.tooFew(itemHandler, INPUT_SLOT, recipe.getIngredientCount()));
+        else if (!hasRoom(recipe)) out.add(Explain.outputFull(itemHandler, getOutputSlots()));
+    }
+
     /** 0.1.11.115: why the metal former runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
         if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (!canWorkRedstone()) return ProcessStatus.stopped(this);
         if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return ProcessStatus.NO_INPUT;
         ItemRecipe recipe = currentRecipe();
         if (recipe == null) return ProcessStatus.NO_RECIPE;
@@ -291,7 +328,7 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
      * 设置加工模式
      */
     public void setMode(MetalFormerMode mode) {
-        if (mode == null) return;
+        if (mode == null || mode == currentMode) return;
         stopWork();
         this.currentMode = mode;
         this.progress = 0;

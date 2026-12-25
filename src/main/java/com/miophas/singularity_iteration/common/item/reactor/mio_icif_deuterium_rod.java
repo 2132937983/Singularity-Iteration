@@ -1,15 +1,12 @@
 package com.miophas.singularity_iteration.common.item.reactor;
 
+import com.miophas.singularity_iteration.common.blockentity.fusion.FusionControllerBlockEntity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.item.component.ReactorComponentData;
 import com.miophas.singularity_iteration.common.reactor.ReactorInventory;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorComponentType;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import java.util.List;
 
 /**
  * 0.1.11.94: the deuterium fuel rod ({@code normal/item_deuterium_cell}; the deuterium cell of 0.1.11.92 is now canned from
@@ -26,17 +23,16 @@ public class mio_icif_deuterium_rod extends mio_icif_reactor {
         super(properties, ReactorInventory.DEUTERIUM_LIFE, ReactorComponentType.OTHER, false, true);
     }
 
+    /** 0.1.11.446: it is also the fuel of the fusion reactor. */
+    @Override
+    public void specs(ItemStack stack, SpecSheet out) {
+        super.specs(stack, out);
+        out.main("spec.mio_icif.part.fusion_fuel", FusionControllerBlockEntity.FUEL_PER_CELL, SpecSheet.Unit.COUNT);
+    }
+
     /** Cycles used so far. */
     public int getBurnup(ItemStack stack) {
         ReactorComponentData data = stack.get(mio_icif_data_components.REACTOR_COMPONENT_DATA.get());
         return data == null ? 0 : data.storedValue();
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.mio_icif.reactor.component.neutron_source").withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("item.mio_icif.reactor.component.burnup",
-            getBurnup(stack), ReactorInventory.DEUTERIUM_LIFE).withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("item.mio_icif.reactor.component.fusion_fuel").withStyle(ChatFormatting.DARK_AQUA));
     }
 }

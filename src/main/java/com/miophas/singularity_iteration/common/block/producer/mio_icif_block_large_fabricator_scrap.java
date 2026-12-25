@@ -3,14 +3,11 @@ package com.miophas.singularity_iteration.common.block.producer;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_scrap_entity;
 import com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -23,7 +20,6 @@ import com.mojang.serialization.MapCodec;
 
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import net.minecraft.world.level.BlockGetter;
 import net.neoforged.neoforge.items.IItemHandler;
 
@@ -82,12 +78,6 @@ public class mio_icif_block_large_fabricator_scrap extends mio_icif_Block_Fabric
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.mio_icif.large_fabricator.scrap_module")
-                .withStyle(ChatFormatting.GOLD));
     }
 
     @Override

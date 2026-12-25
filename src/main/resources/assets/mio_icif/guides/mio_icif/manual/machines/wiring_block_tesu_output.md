@@ -25,7 +25,9 @@ The voltage follows the output: the lowest one from IV up whose packet holds it,
 needlessly high voltage. The port keeps two packets, refilled from the controller every tick, and sends one packet (the
 output) a tick. It works in a port slot of the TESU base ring. A port from an older save keeps the full packet of its voltage.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:wiring/block_tesu_output" />
 
 | Voltage | Full packet EU (= highest EU/t) |
 |---|---|

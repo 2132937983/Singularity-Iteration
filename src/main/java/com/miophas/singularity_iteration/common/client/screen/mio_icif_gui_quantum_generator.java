@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.QuantumGeneratorMenu;
 import java.util.List;
@@ -57,7 +58,7 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
 
     static String tierName(int tier) { return TIERS[Math.max(1, Math.min(TIERS.length, tier)) - 1]; }
 
-    static String num(long n) { return String.format(Locale.ROOT, "%,d", n); }
+    static String num(long n) { return Quantity.exact(n); }
 
     /** A fixed number in [0, 1) for a slot, a cycle and a channel. */
     static double unit(int slot, long cycle, int channel) {
@@ -171,14 +172,14 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
         if (on) { state = "state.run"; colour = SiGuiTheme.GOOD; }
         else if (energy() >= capacity()) { state = "state.full"; colour = dim; }
         else { state = "state.off"; colour = SiGuiTheme.BAD; }
-        ReadoutPanel.headline(Component.literal(num(menu.made.get()) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads
+        headline(Component.literal(num(menu.made.get()) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads
         line(g, x, y, 3, Component.translatable(K + "line_source"), dim);
     }
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
         double share = Math.min(1.0, energy() / (double) capacity());
-        bar(g, x, y, Component.translatable(K + "stored"), share, Component.literal(Math.round(share * 100) + "%"));
+        bar(g, x, y, Component.translatable(K + "stored"), share, Component.literal(Quantity.percent(share)));
     }
 
     /** The tooltip under the mouse (panel coordinates; 0.1.11.181: the bolt went), or null. */

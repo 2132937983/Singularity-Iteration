@@ -20,7 +20,9 @@ The Fluid Distributor moves fluid in two modes. The block uses no EU.
 Distribute mode takes fluid at the front face and splits the fluid to the other five faces.
 Concentrate mode takes fluid at the other five faces and outputs the fluid at the front face.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_fluid_distributor_elc" />
 
 This block uses no EU.
 

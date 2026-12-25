@@ -6,6 +6,8 @@ navigation:
   position: 26
 item_ids:
   - mio_icif:producer/block_fermenter_elc
+  - mio_icif:normal/item_biochaff
+  - mio_icif:resource/item_fuel_plant_ball
 ---
 
 # 发酵机
@@ -20,7 +22,11 @@ item_ids:
 机器只从正面的热源获取热量。
 机器还用处理过的生物质产出肥料。
 
-## 电力数据
+制作生物质：先用打粉机把植物磨成<ItemLink id="mio_icif:normal/item_biochaff" />，再在<ItemLink id="mio_icif:producer/block_canner_elc" />里与 1,000 mB 水混合。
+
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_fermenter_elc" />
 
 该方块不使用EU。
 

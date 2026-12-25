@@ -6,6 +6,9 @@ navigation:
   position: 14
 item_ids:
   - mio_icif:producer/block_block_cutter
+  - mio_icif:resource/item_iron_cut_blade
+  - mio_icif:resource/item_adviron_cutblade
+  - mio_icif:resource/item_diamond_cut_blade
 ---
 
 # 方块切割机
@@ -23,17 +26,14 @@ item_ids:
 
 **刀片磨损：** 每个配方要求最低刀片硬度。铁切割刀片硬度 2、耐久 64；钻石切割刀片硬度 8、耐久 1,024。每切一块，刀片磨损 (材料硬度 ÷ 刀片硬度)²，不满 1 点的磨损会累计，磨穿时刀片碎掉。例：铁刀片能切 64 块硬度 2 的材料，或 256 块硬度 1 的材料。没有刀片或刀片太软时，状态显示「刀片太软或没有刀片」。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_block_cutter" />
 
 | 项目 | 数值 |
 |---|---|
-| 输入电压等级 | MV (128 EU) |
-| 每 tick 优先输入 | 128 EU/t |
-| 储能 | 43,200 EU |
-| 工作耗电 | 按配方（金属块 16 EU/t） |
 | 单次工作时间 | 按配方（金属块 150 tick × 硬度） |
 | 单次耗电 | 按配方（铁块 12,000 EU） |
-| 刀片磨损 | 每块 (材料硬度 ÷ 刀片硬度)² |
 
 表中的工时和耗电是没有超频时的值。每个超频升级让工时变为 0.7 倍、耗电变为 1.6 倍。界面和 JEI 显示当前输入的实际数值。
 
@@ -50,6 +50,7 @@ item_ids:
 
 > **警告：** 电压高于MV时，机器因过压爆炸。安装变压升级可提高电压等级。
 
+- <ItemLink id="mio_icif:resource/item_adviron_cutblade" />介于另外两种刀片之间：硬度 5，耐久 256。
 
 ## 配方
 

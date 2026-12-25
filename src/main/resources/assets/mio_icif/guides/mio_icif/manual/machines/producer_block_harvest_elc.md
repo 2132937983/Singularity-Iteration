@@ -20,18 +20,9 @@ The Harvester collects ripe crops from the crop sticks in a 9 x 3 x 9 area aroun
 The machine puts the drops into its storage slots.
 With a Crop Analyzer installed, the machine harvests only at the optimal size.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 10,000 EU |
-| Use while working | 1 EU/t |
-| Operation time | 10 tick (0.5 s) |
-| Energy per operation | 10 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_harvest_elc" />
 
 ## Procedure
 
@@ -46,7 +37,6 @@ The game measured these values from the block entity of this version.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

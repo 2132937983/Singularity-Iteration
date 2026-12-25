@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import java.util.List;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
@@ -337,14 +341,53 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements B
         ItemStack byproduct = recipe.getByproduct();
         if (!byproduct.isEmpty()) {
             ItemStack existing = itemHandler.getStackInSlot(FERTILIZER_SLOT);
-            int limit = Math.min(itemHandler.getSlotLimit(FERTILIZER_SLOT), byproduct.getMaxStackSize());
             if (existing.isEmpty()) {
                 itemHandler.setStackInSlot(FERTILIZER_SLOT, byproduct);
-            } else if (ItemStack.isSameItemSameComponents(existing, byproduct) && existing.getCount() + byproduct.getCount() <= limit) {
+            } else if (byproductFits(byproduct)) {
                 existing.grow(byproduct.getCount());
             }
         }
         biomassProcessed = 0;
+    }
+
+    private boolean byproductFits(ItemStack byproduct) {
+        ItemStack existing = itemHandler.getStackInSlot(FERTILIZER_SLOT);
+        int limit = Math.min(itemHandler.getSlotLimit(FERTILIZER_SLOT), byproduct.getMaxStackSize());
+        return existing.isEmpty() || ItemStack.isSameItemSameComponents(existing, byproduct) && existing.getCount() + byproduct.getCount() <= limit;
+    }
+
+    /** The heat sets the time: this is the time at the full heat input. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.heat_per_operation", getRunHeatRequired(), SpecSheet.Unit.HU, SpecSheet.Sense.BY_RECIPE);
+        out.main("spec.mio_icif.time", getRunHeatRequired() / (double) MAX_HEAT_RECEIVE, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.tank_in", BIOMASS_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.tank_out", BIOGAS_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        FluidStack input = biomassTank.getFluid();
+        FermenterRecipe recipe = currentProperty();
+        if (input.isEmpty()) {
+            out.add(Explain.noFluid(Explain.about("fermentable"), 0, 0));
+        } else if (recipe == null) {
+            out.add(MachineProblem.of(MachineProblem.Cause.WRONG_FLUID).about(input.getHoverName()));
+        } else if (input.getAmount() < recipe.getInput().amount()) {
+            out.add(Explain.noFluid(input.getHoverName(), input.getAmount(), recipe.getInput().amount()));
+        } else if (prepareOperation().isEmpty()) {
+            FluidStack made = biogasTank.getFluid();
+            out.add(made.isEmpty() || FluidStack.isSameFluidSameComponents(made, recipe.getOutput()) ? Explain.tankFull(biogasTank)
+                : MachineProblem.of(MachineProblem.Cause.WRONG_FLUID).about(made.getHoverName()));
+        } else if (!isWorking) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_HEAT).amount(getRunHeat(), getRunHeatRequired(), MachineProblem.Unit.HU));
+        }
+        // the machine goes on with a full slot, and the by-product is lost
+        FermenterRecipe last = byproductRecipe();
+        if (last != null && !last.getByproduct().isEmpty() && !byproductFits(last.getByproduct()))
+            out.add(MachineProblem.of(MachineProblem.Cause.DERATED).about(Explain.about("byproduct_lost")).at(FERTILIZER_SLOT));
     }
 
     /** The recipe whose by-product the fermented input counts toward: the last run's, else the current one. */

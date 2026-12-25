@@ -112,6 +112,20 @@ MioIcifAPI.instance().getMultiblockAPI()
 
 注册按控制方块的精确 Java 类匹配；需要多个不同验证器时使用不同的控制方块子类。同类再次注册会替换旧描述，可用 `isControllerRegistered(MyControllerBlock.class)` 查询是否注册。
 
+## 3.2 诊断、规格与设置（0.1.11.446）
+
+继承 `core.prefab` 机器基类的方块实体可以覆盖三个方法，让窗口、Jade、终端、物品提示、手册和设置卡使用同一份内容：
+
+| 方法 | 说明 |
+| --- | --- |
+| `explain(List<MachineProblem> out)` | 机器为什么停机；只读，先调用 `super` |
+| `specs(SpecSheet out)` | 机器的规格；数值取自常量 |
+| `settings(SettingSheet out)` | 可以复制的设置；写入走机器自己的 setter |
+
+`maySet(Player)` 决定领地权限之外谁可以改设置。不覆盖时，机器仍有供电、红石等通用原因，也能复制红石模式和超频。物品（不是方块）实现 `core.api.item.TechnicalItem`。
+
+例子见 [FluidMachine](../src/addonExample/java/example/sicore/FluidMachine.java)，规则与检查方法见 [NEXUS 开发指南](dev/nexus/developer-guide.md)。
+
 ## 4. 组合方式
 
 当已有方块实体不能改父类时，实现 `EnergyComponentHost` 并持有 `EnergyComponent`。完整例子见 [ComposedStorage](../src/addonExample/java/example/sicore/ComposedStorage.java)。

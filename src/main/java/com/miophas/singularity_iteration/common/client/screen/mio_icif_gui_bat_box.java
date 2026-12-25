@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.storage.BatBoxMenu;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
 import java.util.ArrayList;
@@ -14,7 +16,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import com.miophas.singularity_iteration.common.util.EuText;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
 
 /**
@@ -32,6 +33,8 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
     private static final int CH_X = 9, CH_Y = 17, CH_W = 158, CH_H = 54, BOX = 48;
     private static final int READ_Y = 76, MAP_X = 7, MAP_Y = 104, MAP_W = 62, MAP_H = 32, INFO_X = 71, INFO_W = 98;
     private static final String[] TIERS = {"bat_box", "cesu", "mfe", "mfsu", "lesu", "eesu"};
+    /** The face each tier sends its power out of. */
+    private static final String[] OUTPUTS = {"block_bat_box_west_east", "block_cesu_north", "storage_front_orange", "block_mfsu_north", "storage_front_orange", "block_eesu_north"};
     private static final int[] COLOURS = {0xFFC98D4A, 0xFFE86A1A, 0xFFF2C12E, 0xFF3FD8E8, 0xFF9AA3AD, 0xFFA54CFF};
 
     private boolean isRedstoneButtonPressed = false;
@@ -74,14 +77,14 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         for (int i = 0; i < CH_W; i += 8) g.fill(cx + i, cy, cx + i + 1, cy + CH_H, 0xFF2D333A);
         for (int j = 0; j < CH_H; j += 8) g.fill(cx, cy + j, cx + CH_W, cy + j + 1, 0xFF2D333A);
         int bx = cx + 55, by = cy + 3, line = by + 24;
-        ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/wiring/block_" + TIERS[tier()] + ".png");
-        int texW = tier() == 0 ? 80 : 64;
+        ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/wiring/block_" + TIERS[tier()] + (tier() == 0 ? "_north" : "_west_east") + ".png"),
+            output = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/wiring/" + OUTPUTS[tier()] + ".png");
         boolean bank = menu.bankSize.get() > 1;
         // the bank behind it
         if (bank) {
             for (int k = 1; k <= 2; k++) for (int sd = -1; sd <= 1; sd += 2) {
                 int nx = sd < 0 ? bx - 26 * k : bx + BOX + 26 * k - 32;
-                g.blit(tex, nx, by + 8, 32, 32, 48, 0, 16, 16, texW, 16);
+                g.blit(tex, nx, by + 8, 32, 32, 0, 0, 16, 16, 16, 16);
                 g.fill(nx, by + 8, nx + 32, by + 40, 0xB8262B31);
             }
         }
@@ -103,7 +106,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
             g.fill(dx, line, dx + 3, line + 2, 0xFFF2C14E);
         }
         // the box's side, the stripes above its charge dimmed
-        g.blit(tex, bx, by, BOX, BOX, 48, 0, 16, 16, texW, 16);
+        g.blit(tex, bx, by, BOX, BOX, 0, 0, 16, 16, 16, 16);
         int lit = (int) Math.round(share() * 40);
         g.fill(bx + 6, by + 4, bx + BOX - 6, by + 44 - lit, 0xAD101316);
         if (in && share() < 1) {
@@ -111,7 +114,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
             g.fill(bx + 6, sy, bx + BOX - 6, sy + 1, 0x99FFFFFF);
         }
         // the output face, small, where the packets leave
-        g.blit(tex, ox - 4, by + 30, 16, 16, tier() == 0 ? 64 : 32, 0, 16, 16, texW, 16);
+        g.blit(output, ox - 4, by + 30, 16, 16, 0, 0, 16, 16, 16, 16);
         // the lamps: input, output, output shut by redstone
         int lx = cx + CH_W - 22, ly = cy + 4;
         UuMachineArt.lamp(g, lx, ly, 0xFF8FE06A, in);
@@ -177,7 +180,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
     }
 
     private void info(GuiGraphics g, int x, int y) {
-        VanillaFrame.inset(g, x, y, INFO_W, MAP_H, 0xFFB9B9B9);
+        VanillaFrame.inset(g, x, y, INFO_W, MAP_H, VanillaFrame.WELL);
         int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = menu.bankSize.get();
         if (n > 1) {
             Component p = Component.translatable(K + "packets", Math.min(n, EnergyPacketPolicy.MAX_PACKETS_PER_ROUND));
@@ -189,7 +192,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
             drawFitted(g, font, Component.translatable(K + "alone"), left, y + 4, w, SiGuiTheme.INK, false);
             drawFitted(g, font, Component.translatable(K + (menu.tier.get() < 0 ? "alone.none" : "alone.hint")), left, y + 13, w, SiGuiTheme.DIM, false);
         }
-        String pct = Math.round(share() * 100) + "%";
+        String pct = Quantity.percent(share());
         int bw = w - 22;
         VanillaFrame.inset(g, left, y + 23, bw, 6, 0xFF1B2230);
         int f = (int) Math.round((bw - 2) * share());
@@ -202,15 +205,13 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
 
     /** EU in full below ten thousand, else in k, M or B with up to three figures. */
     private static String compact(long v) {
-        return EuText.compact(v);   // 0.1.11.367: was B
+        return Quantity.compact(v);   // 0.1.11.367: was B
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (isHoveringRedstoneButton((int) mouseX, (int) mouseY, REDSTONE_BUTTON_X, REDSTONE_BUTTON_Y)) {
-            isRedstoneButtonPressed = true;
-            press(0);
-            return true;
+            isRedstoneButtonPressed = Steps.choice(button) != 0;   // the base sends it: the next mode, or the one before
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
@@ -238,7 +239,7 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         boolean bank = menu.bankSize.get() > 1;
         if (in(mouseX, mouseY, CH_X + 55, CH_Y + 3, BOX, BOX) || in(mouseX, mouseY, 8, READ_Y, 120, 16) || in(mouseX, mouseY, INFO_X, MAP_Y + 20, INFO_W, 12)) {
             tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", menu.energy.get(), menu.maxEnergy.get())).getVisualOrderText());
-            if (bank) tip.add(Component.translatable(K + "own", String.format(Locale.ROOT, "%,d", menu.ownEnergy.get())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
+            if (bank) tip.add(Component.translatable(K + "own", Quantity.exact(menu.ownEnergy.get())).withStyle(ChatFormatting.GRAY).getVisualOrderText());
         } else if (in(mouseX, mouseY, CH_X + CH_W - 23, CH_Y + 3, 21, 6)) {
             for (String lamp : new String[]{"in", "out", "off"}) tip.addAll(font.split(Component.translatable(K + "lamp." + lamp), 220));
         } else if (in(mouseX, mouseY, MAP_X, MAP_Y, MAP_W, MAP_H)) {

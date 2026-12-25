@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pattern_storage;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.PatternStorageMenu;
@@ -66,12 +68,16 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
     }
 
     private void updateButtons() {
-        previous.active = next.active = menu.maxIndex.get() > 1;
+        int patterns = menu.maxIndex.get();
+        for (SiButton turn : List.of(previous, next)) turn.because(patterns > 1 ? null : Component.translatable(K + (patterns == 0 ? "why.empty" : "why.single")));
         ItemStack crystal = menu.getSlot(PatternStorageMenu.MEMORY_SLOT).getItem();
         boolean full = crystal.getItem() instanceof mio_icif_memory memory && memory.hasData(crystal);
         // 0.1.11.442: a button that could do nothing (a full library, no EU for the crystal) is grey
-        load.active = full && menu.maxIndex.get() < PatternStorageMenu.LIBRARY;
-        store.active = !crystal.isEmpty() && !full && menu.maxIndex.get() > 0 && menu.energy.get() >= mio_icif_pattern_storage.ENERGY_PER_OPERATION;
+        String noLoad = !full ? "why.no_pattern" : patterns >= PatternStorageMenu.LIBRARY ? "why.full" : null;
+        String noStore = patterns == 0 ? "why.empty" : crystal.isEmpty() || full ? "why.no_crystal" : null;
+        load.because(noLoad == null ? null : Component.translatable(K + noLoad));
+        store.because(noStore != null ? Component.translatable(K + noStore)
+            : menu.energy.get() < mio_icif_pattern_storage.ENERGY_PER_OPERATION ? Component.translatable("gui.mio_icif.why.no_power") : null);
     }
 
     @Override
@@ -94,7 +100,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         VanillaFrame.bolt(g, x + BOLT_X, y + BOLT_Y, menu.energy.get() / (double) Math.max(1, menu.maxEnergy.get()));
         library(g, x, y, time);
         showcase(g, x, y, time);
-        VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, 0xFFB9B9B9);
+        VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, VanillaFrame.WELL);
         info(g, x + WIN_X + 4, y + WIN_Y + 5, WIN_W - 8);
     }
 
@@ -156,7 +162,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         }
         int[][] base = {{6, UuMachineArt.CRYSTAL_DARK}, {10, UuMachineArt.CRYSTAL}, {14, UuMachineArt.CRYSTAL_LIGHT}};
         for (int i = 0; i < base.length; i++) g.fill(mid - base[i][0] / 2, y + 118 + i, mid + base[i][0] / 2, y + 119 + i, size > 0 ? base[i][1] : 0xFF59616A);
-        String page = (size <= 0 ? 0 : menu.currentIndex.get() + 1) + "/" + size;
+        String page = Quantity.exact(size <= 0 ? 0 : menu.currentIndex.get() + 1) + " / " + Quantity.exact(size);
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
         g.drawString(font, page, mid - font.width(page) / 2, y + CASE_Y + 2, 0xFFFFFFFF, true);
@@ -202,6 +208,12 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         if (rx < 0 || ry < 0 || rx >= LIB_COLS * CELL || ry >= PatternStorageMenu.LIBRARY / LIB_COLS * CELL) return -1;
         int i = ry / CELL * LIB_COLS + rx / CELL;
         return i < menu.maxIndex.get() ? i : -1;
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.scan(LIB_X, LIB_Y, LIB_COLS * CELL, PatternStorageMenu.LIBRARY / LIB_COLS * CELL, this::libraryAt);
     }
 
     @Override

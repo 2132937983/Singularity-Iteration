@@ -26,7 +26,9 @@ EU断路器导线是内置断路器的 IV 导线，保护其后方的线路。
 
 让靠近机器的断路器延时短于干线断路器。发生故障时只有最近的断路器断开。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:wiring/block_eu_breaker_cable" />
 
 此方块不消耗EU。
 

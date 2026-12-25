@@ -108,4 +108,9 @@ public final class AreaPreviewService {
             PacketDistributor.sendToPlayer(player, packet);
         }
     }
+
+    /** 0.1.11.446: marks one wrong block for {@code player}, for a machine without a window. */
+    public static void mark(ServerPlayer player, BlockPos wrong) {
+        send(player, new AreaPreviewPacket(List.of(new AreaPreviewPacket.Entry(wrong, List.of(WorkArea.wrong(wrong)))), false, 0));
+    }
 }

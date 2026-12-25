@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.producer.CannerElcMenu;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
@@ -124,7 +125,7 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
 
     private static Component tankLine(String key, FluidStack fluid, int amount, int capacity) {
         Component name = fluid.isEmpty() ? Component.literal("") : fluid.getHoverName();
-        return Component.translatable(K + key, String.format(Locale.ROOT, "%,d", amount), String.format(Locale.ROOT, "%,d", capacity), name);
+        return Component.translatable(K + key, Quantity.exact(amount), Quantity.exact(capacity), name);
     }
 
     @Override
@@ -137,7 +138,7 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
         if (!menu.getOutputFluid().isEmpty() || m == 1 || m == 3)
             lines.add(tankLine("tank_out", menu.getOutputFluid(), menu.outputFluidAmount.get(), menu.outputFluidCapacity.get()));
         int max = menu.maxProgress.get();
-        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * max, menu.power.get(), max));
+        lines.add(energyLine((long) menu.power.get() * max, menu.power.get(), max));
         return lines;
     }
 
@@ -154,14 +155,14 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
         Component[] modes = new Component[MODES.length + 1];
         for (int i = 0; i < MODES.length; i++) modes[i] = Component.translatable("gui.mio_icif.canner." + MODES[i]);
         modes[MODES.length] = Component.translatable("gui.mio_icif.canner." + MODES[mode()]);
-        iconButton(g, CannerElcMenu.BUTTON_SWITCH_MODE, ICON_CYCLE, false, CannerElcMenu.BUTTON_SWITCH_MODE, mouseX, mouseY,
+        iconChoice(g, CannerElcMenu.BUTTON_SWITCH_MODE, ICON_CYCLE, CannerElcMenu.MODE, mouseX, mouseY,
             List.of(Component.translatable(K + "switch_mode"),
                 Component.translatable("gui.mio_icif.canner.tip.switch_mode", (Object[]) modes).withStyle(ChatFormatting.GRAY)));
         iconButton(g, CannerElcMenu.BUTTON_SWAP_TANKS, ICON_SWAP, false, CannerElcMenu.BUTTON_SWAP_TANKS, mouseX, mouseY,
             List.of(Component.translatable(K + "swap"), Component.translatable("gui.mio_icif.canner.swap_fluids").withStyle(ChatFormatting.GRAY)));
-        iconButton(g, CannerElcMenu.BUTTON_CLEAR_INPUT, ICON_CLEAR_TANK, false, CannerElcMenu.BUTTON_CLEAR_INPUT, mouseX, mouseY,
+        iconQuestion(g, CannerElcMenu.BUTTON_CLEAR_INPUT, ICON_CLEAR_TANK, CannerElcMenu.BUTTON_CLEAR_INPUT, mouseX, mouseY,
             List.of(Component.translatable("gui.mio_icif.canner.clear_input_tank")));
-        iconButton(g, CannerElcMenu.BUTTON_CLEAR_OUTPUT, ICON_CLEAR_TANK, false, CannerElcMenu.BUTTON_CLEAR_OUTPUT, mouseX, mouseY,
+        iconQuestion(g, CannerElcMenu.BUTTON_CLEAR_OUTPUT, ICON_CLEAR_TANK, CannerElcMenu.BUTTON_CLEAR_OUTPUT, mouseX, mouseY,
             List.of(Component.translatable("gui.mio_icif.canner.clear_output_tank")));
     }
 

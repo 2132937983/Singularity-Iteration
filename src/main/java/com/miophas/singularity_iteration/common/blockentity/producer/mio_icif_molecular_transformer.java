@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -139,6 +143,40 @@ public class mio_icif_molecular_transformer extends AbstractProcessingMachineBlo
 
         // any stored energy advances the recipe: a weak line no longer has to fill a 32768 EU tick first
         return energyStorage.getAmount() > 0;
+    }
+
+    /** The recipe sets the energy, and it takes as much per tick as there is. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.input", "spec.mio_icif.use");
+        out.words("spec.mio_icif.per_operation", Component.translatable("spec.mio_icif.recipe"), true);
+        out.words("spec.mio_icif.time", Component.translatable("spec.mio_icif.time.supply"), true);
+    }
+
+    /** No upgrade slots, thus no share of overclockers to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        // any stored EU advances the recipe: DEFAULT_ENERGY_PER_TICK is no threshold
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.NO_POWER);
+        if (!isWorking && energyStorage.getAmount() <= 0) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER)
+            .amount(0, currentRecipeEU == null ? 0 : currentRecipeEU - consumedEU, MachineProblem.Unit.EU));
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        if (input.isEmpty()) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(INPUT_SLOT));
+            return;
+        }
+        if (level == null) return;
+        var recipe = recipeCache2.find(level, new mio_icif_MolecularTransformerRecipeInput(input));
+        if (recipe.isEmpty() || recipe.get().value().getEuCost() <= 0) out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, INPUT_SLOT));
+        else if (!canAddItem(OUTPUT_SLOT, recipe.get().value().getResult())) out.add(Explain.outputFull(itemHandler, OUTPUT_SLOT));
     }
 
     /** Never overvolted: every packet tier is accepted. */

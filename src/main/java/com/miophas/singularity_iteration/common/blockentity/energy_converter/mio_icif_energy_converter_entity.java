@@ -1,5 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.energy_converter;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.energy_converter.mio_icif_block_energy_converter;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPacketPolicy;
@@ -108,8 +115,11 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
 
     /** Sets the mode and the dead band (10, 25 or 50; other values become 25). */
     public void setMode(Mode next, int nextBand) {
-        mode = next == null ? Mode.EXPORT : next;
-        band = validBand(nextBand);
+        next = next == null ? Mode.EXPORT : next;
+        nextBand = validBand(nextBand);
+        if (next == mode && nextBand == band) return;
+        mode = next;
+        band = nextBand;
         apply();
         changedSettings();
     }
@@ -129,7 +139,9 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
 
     /** Sets the limit in EU/t (one of {@link #LIMITS}; other values become 2,048). */
     public void setLimit(long next) {
-        limit = validLimit(next);
+        next = validLimit(next);
+        if (next == limit) return;
+        limit = next;
         apply();
         changedSettings();
     }
@@ -138,6 +150,31 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
     public void cycleLimit() {
         for (int i = 0; i < LIMITS.length; i++) if (LIMITS[i] == limit) { setLimit(LIMITS[(i + 1) % LIMITS.length]); return; }
         setLimit(LIMITS[0]);
+    }
+
+    /** The highest of its limits; the direction and the limit are settings. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", LIMITS[LIMITS.length - 1], SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", "1 EU", EU_TO_FE_RATE + " FE"), true);
+    }
+
+    /**
+     * The mode as the player steps through it: export, import, then bidirectional with each band. The grid gives this block
+     * no priority: it takes what the loads leave.
+     */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+        int step = mode == Mode.EXPORT ? 0 : mode == Mode.IMPORT ? 1 : 2 + Math.max(0, Arrays.binarySearch(BANDS, band));
+        out.choice("setting.mio_icif.grid_tie_mode", step, 0, 2 + BANDS.length,
+            i -> setMode(i == 0 ? Mode.EXPORT : i == 1 ? Mode.IMPORT : Mode.BIDIRECTIONAL, i < 2 ? band : BANDS[i - 2]),
+            i -> i < 2 ? Component.translatable("setting.mio_icif.grid_tie_mode." + (i == 0 ? "export" : "import"))
+                : Component.translatable("setting.mio_icif.grid_tie_mode.bidirectional", BANDS[i - 2]));
+        out.number("setting.mio_icif.grid_tie_limit", limit, 2048, LIMITS[0], LIMITS[LIMITS.length - 1], this::setLimit,
+            v -> Component.literal(Quantity.exact(v) + " EU/t"));
     }
 
     private static int validBand(int value) {
@@ -285,10 +322,66 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
                 else if (stored < lowerEdge()) moved = ledger.pull(capped(frontAdapter, toFe(lowerEdge() - stored)), 0, this::live);
             }
         }
-        if (moved > 0) PerfCounters.add(PerfCounters.Kind.FE_GRID_TIE, moved);
+        if (moved > 0) {
+            crossedAt = server.getGameTime();
+            PerfCounters.add(PerfCounters.Kind.FE_GRID_TIE, moved);
+        }
+    }
+
+    /** The last tick in which FE crossed the front (not saved): an interface that moves energy has no problem. */
+    private long crossedAt = Long.MIN_VALUE / 2;
+    private static final int IDLE_TICKS = 40;
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (level == null) return;
+        long now = level.getGameTime();
+        if (now < frontFaultUntil) {
+            out.add(MachineProblem.of(MachineProblem.Cause.HELD).about(Explain.about("front_fault"))
+                .amount(0, (frontFaultUntil - now) / 20.0, MachineProblem.Unit.SECONDS));
+            return;
+        }
+        BlockPos at = worldPosition.relative(getFrontFacing());
+        if (now - crossedAt < IDLE_TICKS || !level.isLoaded(at)) return;
+        if (IndependentSiEnergy.controls(level.getBlockState(at))) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.about("front_si")));
+            return;
+        }
+        if (frontAdapter == null) return;
+        long stored = energyStorage.getAmount();
+        switch (mode) {
+            case EXPORT -> {
+                if (stored > 0) out.add(frontTakesNone());
+                else out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER));
+            }
+            case IMPORT -> {
+                if (stored >= CAPACITY) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL));
+                else out.add(frontGivesNone());
+            }
+            case BIDIRECTIONAL -> {   // between the edges it rests
+                if (stored > upperEdge()) out.add(frontTakesNone());
+                else if (stored < lowerEdge()) out.add(frontGivesNone());
+            }
+        }
+    }
+
+    /** The block in front is full, or it is none that takes FE. */
+    private MachineProblem frontTakesNone() {
+        return frontAdapter.canReceive() ? MachineProblem.of(MachineProblem.Cause.STORE_FULL)
+            : MachineProblem.of(MachineProblem.Cause.NO_TAKER).about(Explain.about("front_takes_none"));
+    }
+
+    private static MachineProblem frontGivesNone() {
+        return MachineProblem.of(MachineProblem.Cause.NO_POWER).about(Explain.about("front_gives_none"));
     }
 
     private boolean live() { return !isRemoved() && level != null; }
+
+    private void crossed(int fe) {
+        if (level != null) crossedAt = level.getGameTime();
+        PerfCounters.add(PerfCounters.Kind.FE_GRID_TIE, fe);
+    }
 
     private static long toFe(long eu) { return eu > Long.MAX_VALUE / EU_TO_FE_RATE ? Long.MAX_VALUE : eu * EU_TO_FE_RATE; }
 
@@ -317,14 +410,14 @@ public class mio_icif_energy_converter_entity extends AbstractEnergyBlockEntity
                 if (mode == Mode.EXPORT || amount <= 0) return 0;
                 long room = mode == Mode.IMPORT ? amount : toFe(Math.max(0, lowerEdge() - energyStorage.getAmount()));
                 int taken = scexFeBridge().ledger().receive((int) Math.min(amount, room), simulate);
-                if (!simulate && taken > 0) PerfCounters.add(PerfCounters.Kind.FE_GRID_TIE, taken);
+                if (!simulate && taken > 0) crossed(taken);
                 return taken;
             }
             @Override public int extractEnergy(int amount, boolean simulate) {
                 if (mode == Mode.IMPORT || amount <= 0) return 0;
                 long held = mode == Mode.EXPORT ? amount : toFe(Math.max(0, energyStorage.getAmount() - upperEdge()));
                 int given = scexFeBridge().ledger().extract((int) Math.min(amount, held), simulate);
-                if (!simulate && given > 0) PerfCounters.add(PerfCounters.Kind.FE_GRID_TIE, given);
+                if (!simulate && given > 0) crossed(given);
                 return given;
             }
             @Override public int getEnergyStored() { return FeLedger.fe(energyStorage.scexExactAmount()); }

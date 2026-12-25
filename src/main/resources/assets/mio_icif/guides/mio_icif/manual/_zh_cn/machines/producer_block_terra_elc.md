@@ -6,6 +6,13 @@ navigation:
   position: 65
 item_ids:
   - mio_icif:producer/block_terra_elc
+  - mio_icif:env_template/evt_empty
+  - mio_icif:env_template/evt_cultivation
+  - mio_icif:env_template/evt_irrigation
+  - mio_icif:env_template/evt_desert
+  - mio_icif:env_template/evt_chilling
+  - mio_icif:env_template/evt_flatification
+  - mio_icif:env_template/evt_mushroom
 ---
 
 # 地形转换机
@@ -20,16 +27,22 @@ item_ids:
 模板包括耕作、沙漠、灌溉、冰冻、平整和蘑菇。
 机器没有界面。默认半径为128格。服务器配置决定半径。
 
-## 电力数据
+## 模板
 
-| 项目 | 数值 |
+| 模板 | 作用 |
 |---|---|
-| 输入电压等级 | HV (512 EU) |
-| 每 tick 优先输入 | 512 EU/t |
-| 储能 | 100,000 EU |
-| 工作耗电 | 100 EU/t |
+| <ItemLink id="mio_icif:env_template/evt_cultivation" /> | 把沙漠变成草地和植物 |
+| <ItemLink id="mio_icif:env_template/evt_irrigation" /> | 引来水并让植物生长 |
+| <ItemLink id="mio_icif:env_template/evt_desert" /> | 把土地变成沙漠 |
+| <ItemLink id="mio_icif:env_template/evt_chilling" /> | 让土地变冷：雪和冰 |
+| <ItemLink id="mio_icif:env_template/evt_flatification" /> | 把土地铲平 |
+| <ItemLink id="mio_icif:env_template/evt_mushroom" /> | 把土地变成蘑菇岛 |
 
-这些数值由本版本的方块实体实测得出。
+它们都用<ItemLink id="mio_icif:env_template/evt_empty" />制作，空白模板本身没有作用。
+
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_terra_elc" />
 
 ## 使用步骤
 
@@ -40,13 +53,11 @@ item_ids:
 
 ## 注意
 
-
 > **警告：** 地形变化是永久的。先在没有建筑的区域测试模板。
 
 - 红石信号使机器停止。
 
 > **警告：** 电压高于HV时，机器因过压爆炸。
-
 
 ## 配方
 

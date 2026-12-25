@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.integration.jade;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider;
 import com.miophas.singularity_iteration.common.machine.MinerState;
 import net.minecraft.ChatFormatting;
@@ -30,10 +31,10 @@ public enum MinerProvider implements IBlockComponentProvider, IServerDataProvide
             case NO_POWER -> ChatFormatting.GOLD;
             case BLOCKED -> ChatFormatting.RED;
         }));
-        if (!state.fine()) tooltip.add(Component.translatable(state.hintKey(), String.format("%,d", data.getInt("MinerPower"))).withStyle(ChatFormatting.GRAY));
+        if (!state.fine()) tooltip.add(Component.translatable(state.hintKey(), Quantity.exact(data.getInt("MinerPower"))).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("gui.mio_icif.advanced_miner.depth", data.getInt("MinerDepth")));
         if (data.getInt("MinerRemaining") > 0)
-            tooltip.add(Component.translatable(data.getBoolean("MinerOfLayer") ? "gui.mio_icif.miner.remaining_layer" : "gui.mio_icif.miner.remaining", String.format("%,d", data.getInt("MinerRemaining"))));
+            tooltip.add(Component.translatable(data.getBoolean("MinerOfLayer") ? "gui.mio_icif.miner.remaining_layer" : "gui.mio_icif.miner.remaining", Quantity.exact(data.getInt("MinerRemaining"))));
         if (data.getInt("MinerSkipped") > 0) tooltip.add(Component.translatable("gui.mio_icif.miner.skipped", data.getInt("MinerSkipped")));
         if (data.getBoolean("MinerUnloaded") && state != MinerState.DONE_UNLOADED)
             tooltip.add(Component.translatable("gui.mio_icif.miner.missed_unloaded"));

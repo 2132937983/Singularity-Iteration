@@ -6,6 +6,8 @@ navigation:
   position: 17
 item_ids:
   - mio_icif:wiring/block_tesu_controller
+  - mio_icif:wiring/block_tesu_casing
+  - mio_icif:wiring/block_tesu_cell
 ---
 
 # TESU Controller
@@ -20,11 +22,9 @@ The TESU Controller is the core of the TESU (Tera Energy Storage Unit), a 7×7×
 the input and output ports in the base ring move it in and out. It faces out of the front of the structure, and the structure
 turns with it. Its own faces take and give nothing: connect cables to the ports.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Energy storage | 227,000,000,000 EU |
+<SiSpecs id="mio_icif:wiring/block_tesu_controller" />
 
 ## Procedure
 
@@ -43,7 +43,7 @@ turns with it. Its own faces take and give nothing: connect cables to the ports.
 |---|---|
 | 1 | Base: a 7×7 layer of TESU Casing |
 | 2 | The controller in the middle of the front, 8 port slots (2 on each side), the rest casing |
-| 3–11 | Shell: casing walls with a Reinforced Glass window three blocks wide in the middle of each side; inside, a 3-5-5-5-3 disc of TESU Energy Cells (21 a layer, 189 in all) and casing in the four inner corners |
+| 3–11 | Shell: casing walls with a <ItemLink id="mio_icif:build/block_alloy_glass" /> window three blocks wide in the middle of each side; inside, a 3-5-5-5-3 disc of TESU Energy Cells (21 a layer, 189 in all) and casing in the four inner corners |
 | 12 | Lid: a 7×7 layer of casing |
 | 13 | Top: a 7×7 layer of casing |
 

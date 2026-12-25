@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.menu.producer.LatheMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
@@ -35,6 +36,10 @@ import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import java.util.Collections;
 import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * Lathe block entity, aligned with IC2 TileEntityLathe (2.2.828 experimental).
@@ -381,5 +386,44 @@ public class mio_icif_lathe extends StatefulBlockEntity implements MenuProvider,
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
         return new LatheMenu(id, playerInventory, this);
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.kinetic_per_operation", KU_COST_PER_OPERATION, SpecSheet.Unit.KU);
+        out.main("spec.mio_icif.kinetic_buffer", MAX_KU_BUFFER, SpecSheet.Unit.KU);
+    }
+
+    /** 0.1.11.446: what keeps the buttons from cutting (the checks of {@link #process}). */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        ItemStack tool = itemHandler.getStackInSlot(TOOL_SLOT), piece = itemHandler.getStackInSlot(LATHE_SLOT);
+        if (tool.isEmpty()) out.add(MachineProblem.of(Cause.NO_PART).about(Explain.about("lathe_tool")).at(TOOL_SLOT));
+        if (piece.isEmpty()) out.add(MachineProblem.of(Cause.NO_INPUT).about(Explain.about("workpiece")).at(LATHE_SLOT));
+        if (tool.getItem() instanceof ILatheItem.ILatheTool t && piece.getItem() instanceof ILatheItem l) {
+            if (!canWork(true)) {
+                out.add(Explain.item(Cause.WEAK_PART, itemHandler, TOOL_SLOT).amount(t.getHardness(tool), l.getHardness(piece) + 1, Unit.NONE));
+            } else {
+                int[] left = l.getCurrentState(piece);
+                boolean thick = false, room = false;
+                for (int i = 0; i < POSITION_COUNT; i++) if (left[i] > 1) {
+                    thick = true;
+                    room |= canAddOutput(l.getOutputItem(piece, i));
+                }
+                if (!thick) {
+                    out.add(Explain.item(Cause.DONE, itemHandler, LATHE_SLOT));
+                    return;
+                }
+                if (!room) out.add(Explain.outputFull(itemHandler, OUTPUT_SLOT));
+            }
+        }
+        if (kUBuffer < KU_COST_PER_OPERATION) {
+            boolean source = false;
+            for (Direction side : Direction.values()) source |= kineticNeighbour(side) != null;
+            MachineProblem weak = MachineProblem.of(Cause.NO_KINETIC).amount(kUBuffer, KU_COST_PER_OPERATION, Unit.KU);
+            out.add(source ? weak : weak.about(Explain.about("no_kinetic_beside")));
+        }
     }
 }

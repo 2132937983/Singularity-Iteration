@@ -19,7 +19,9 @@ item_ids:
 The Reactor Chamber adds one column of component slots to an adjacent Nuclear Reactor Generator.
 The chamber shares the reactor inventory, EU output and heat. A redstone signal on the chamber also enables the reactor.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:reactor/block_reactor_chamber" />
 
 This block uses no EU.
 
@@ -35,7 +37,6 @@ This block uses no EU.
 - A chamber must touch exactly one reactor. Otherwise the chamber breaks and drops as an item.
 
 > **WARNING:** A chamber adds no heat capacity. Check the reactor heat after each change of components.
-
 
 ## Recipe
 

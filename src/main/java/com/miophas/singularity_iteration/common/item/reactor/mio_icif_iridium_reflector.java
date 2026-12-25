@@ -1,12 +1,7 @@
 package com.miophas.singularity_iteration.common.item.reactor;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 
-import java.util.List;
 
 /**
  * 铱中子反射板（对齐 IC2 1.12.2 {@code ItemReactorIridiumReflector}）。
@@ -26,10 +21,5 @@ public class mio_icif_iridium_reflector extends mio_icif_neutron_reflector {
     @Override
     public boolean isBarVisible(ItemStack stack) {
         return false;
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.mio_icif.reactor.component.infinite_durability").withStyle(ChatFormatting.GRAY));
     }
 }

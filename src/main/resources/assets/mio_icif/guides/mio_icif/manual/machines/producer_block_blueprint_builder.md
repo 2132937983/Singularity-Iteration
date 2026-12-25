@@ -26,16 +26,14 @@ The drones take the building material from an [Armory Material Interface](produc
 * A file from your own computer, on a server: click "Upload" and pick a file of your `schematics` folder. It goes to the server (as with Create's Schematic Table) and the builder loads it at once. The server keeps it in `schematics/uploads/<your UUID>/`; the same file again is not sent a second time. In single player this is not needed: your files are already in the list.
 * A multiblock structure of this mod: click "Catalog" and pick one on the left (the fusion tokamak, the TESU, the steam tunnel, the reactors and more: the build plans of JEI's "Multiblock Structures"). On the right it turns with a drag, zooms with the wheel and shows one layer at a time as in JEI, with the blocks it needs below; then click "Build this". Where a position takes several blocks, the suggested one is placed; the fusion reactor gets each port in its slot, and the TESU's port slots take an input port and an output port in turn. Spaces the structure needs empty (the fusion plasma channel, the inside of a TESU or a steam tunnel) are not cleared.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_blueprint_builder" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | MV (128 EU) |
-| Energy storage | 200,000 EU |
-| Energy for each block | 40 EU |
 | Range | No limit (the blueprint offset up to 1,024 blocks per axis); blocks in chunks that are not loaded wait until they are (a Chunk Loader helps for very large builds) |
 | Blueprint size | No block limit; only the server's memory limits it (the status says "too large" when it cannot hold the blueprint) |
-| Drones | 4 |
 
 ## Procedure
 

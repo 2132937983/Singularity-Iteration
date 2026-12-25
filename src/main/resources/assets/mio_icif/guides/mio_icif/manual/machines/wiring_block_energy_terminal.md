@@ -27,7 +27,7 @@ Since 0.1.10.22 the Panel button opens the grid monitoring panel (full screen, f
 - **Devices**: every device. Set the priority of a machine or storage block here: critical, normal or deferrable. When the energy is too little, deferrable devices stop first and critical devices last.
 - **Protection**: breaker and fuse cables with their state and settings (Reset for a breaker), and the alarm log: trips, lockouts, blown fuses, melted cables, exploded machines and critical loads without energy.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

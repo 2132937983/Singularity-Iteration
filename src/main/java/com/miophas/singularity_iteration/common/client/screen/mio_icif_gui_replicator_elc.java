@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import static com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc.*;
 
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
@@ -41,7 +45,7 @@ import net.minecraft.client.gui.components.Button;
 public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMenu> {
     private static final String K = "gui.mio_icif.replicator.", S = "gui.mio_icif.scanner.";
     // 0.1.11.264: the machine chamber above (y 15-60), the queue below it across the whole width
-    private static final int WIN_X = 7, WIN_W = 162, TOP_Y = 15, LIST_Y = 62, LIST_H = 50, WIN_FILL = 0xFFB9B9B9;
+    private static final int WIN_X = 7, WIN_W = 162, TOP_Y = 15, LIST_Y = 62, LIST_H = 50, WIN_FILL = VanillaFrame.WELL;
     private static final int ROW = 16, VISIBLE = 3, BAR_Y = 113, BAR_H = 13, TOTAL_Y = 127, BOLT_X = 160, BOLT_Y = 4;
     private static final int TANK_X = 31, TANK_Y = 18, TANK_W = 12, TANK_H = 36;
     private static final int CHAMBER_X = 54, CHAMBER_Y = 17, CHAMBER_W = 48, CHAMBER_H = 38, TEXT_X = 115, STRIP_Y = 57;
@@ -110,7 +114,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
 
     private SiButton priority(int x, int by) {
         SiButton button = addRenderableWidget(new SiButton(leftPos + x, topPos + PRIORITY_Y, 14, BAR_H, Component.empty(),
-            b -> act(Action.PRIORITY, 0, 0, Math.clamp(network().priority() + by * (hasShiftDown() ? 10 : 1), -NetworkCopies.MAX_PRIORITY, NetworkCopies.MAX_PRIORITY))));
+            b -> act(Action.PRIORITY, 0, 0, Math.clamp(network().priority() + by * Steps.factor(), -NetworkCopies.MAX_PRIORITY, NetworkCopies.MAX_PRIORITY))));
         tip(button, "ae.priority.hint");
         return button;
     }
@@ -181,13 +185,15 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         higher.active = network().priority() < NetworkCopies.MAX_PRIORITY;
         allow.setMessage(Component.translatable(K + (network().enabled() ? "ae.on" : "ae.off")));
         pause.setMessage(Component.translatable(K + (paused() ? "resume" : "pause")));
-        add.active = rows.size() < ReplicationQueue.SIZE;
-        up.active = own && at > 0;
-        down.active = own && at < rows.size() - 1;
-        remove.active = at >= 0;
+        Component full = rows.size() < ReplicationQueue.SIZE ? null : Component.translatable(K + "why.full", ReplicationQueue.SIZE);
+        add.because(full);
+        Component fixed = at < 0 ? Component.translatable(K + "why.nothing") : own ? null : Component.translatable(K + "why.builder");
+        up.because(fixed != null ? fixed : at > 0 ? null : Component.translatable(K + "why.first"));
+        down.because(fixed != null ? fixed : at < rows.size() - 1 ? null : Component.translatable(K + "why.last"));
+        remove.because(at >= 0 ? null : fixed);
         if (picking && chosenIndex() < 0) chosen = patterns().isEmpty() ? ItemStack.EMPTY : patterns().getFirst().item();
         int i = chosenIndex();
-        confirm.active = i >= 0 && patterns().get(i).price() > 0 && rows.size() < ReplicationQueue.SIZE;
+        confirm.because(i < 0 ? Component.translatable(K + "why.no_pattern") : patterns().get(i).price() <= 0 ? Component.translatable(K + "why.no_price") : full);
         endless.selected(false);
         count.setEditable(!noEnd);
         less.active = more.active = !noEnd;
@@ -262,7 +268,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         if (settings) return Component.translatable(K + (network().priority() < 0 ? "ae.low" : network().priority() > 0 ? "ae.high" : "ae.same"));
         if (picking) return Component.translatable(K + (noEnd ? "endless.hint" : "count.range"), ReplicationQueue.MAX_COUNT);
         double missing = need.mb() - available();
-        if (need.mb() <= 0) return Component.translatable(K + "speed", String.format(Locale.ROOT, "%.2f", menu.getSpeed()), String.format(Locale.ROOT, "%,d", menu.power.get()));
+        if (need.mb() <= 0) return Component.translatable(K + "speed", String.format(Locale.ROOT, "%.2f", menu.getSpeed()), Quantity.exact(menu.power.get()));
         if (missing > 0.05) return Component.translatable(K + "missing", UuFormat.mb(need.mb() / 1000), UuFormat.mb(missing / 1000));
         return Component.translatable(K + (need.endless() > 0 ? "total.counted" : "total"), UuFormat.mb(need.mb() / 1000), time(need.ticks()));
     }
@@ -550,6 +556,13 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     }
 
     @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.scan(WIN_X, LIST_Y, WIN_W, VISIBLE * ROW + 2, this::rowAt).scan(GRID_X, GRID_Y, COLS * PITCH, GRID_ROWS * PITCH, this::patternAt);
+        if (listing()) out.add(WIN_X + 2, TOP_Y + 2, BACK, BACK);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
             int row = rowAt(mouseX, mouseY), pattern = patternAt(mouseX, mouseY);
@@ -589,16 +602,14 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
 
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
+        if (picking && count.isFocused() && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+            confirm();
+            return true;
+        }
+        if (Fields.key(this, key, scan, modifiers)) return true;
         if (listing() && key == GLFW.GLFW_KEY_ESCAPE) {
             pick(false);
             return true;
-        }
-        if (picking && count.isFocused()) {
-            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-                confirm();
-                return true;
-            }
-            if (count.keyPressed(key, scan, modifiers) || key != GLFW.GLFW_KEY_TAB) return true;   // E must not close the screen
         }
         return super.keyPressed(key, scan, modifiers);
     }
@@ -642,7 +653,7 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     private void add(List<FormattedCharSequence> tip, String key) { tip.addAll(font.split(Component.translatable(K + key), 200)); }
 
     private Component speedLine() {
-        return Component.translatable(K + "speed", String.format(Locale.ROOT, "%.2f", menu.getSpeed()), String.format(Locale.ROOT, "%,d", menu.power.get())).withStyle(ChatFormatting.GRAY);
+        return Component.translatable(K + "speed", String.format(Locale.ROOT, "%.2f", menu.getSpeed()), Quantity.exact(menu.power.get())).withStyle(ChatFormatting.GRAY);
     }
 
     private void balance(List<FormattedCharSequence> tip) {
@@ -689,6 +700,6 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         double speed = UuCopyCost.speed(shown);
         long eu = Math.round(energyPerTick * speed / UuCopyCost.speed(active));
         return List.of(Component.translatable(K + "overclock", String.format(Locale.ROOT, "%.2f", speed), UuCopyCost.MAX_STEPS),
-            Component.translatable(K + "overclock.energy", String.format(Locale.ROOT, "%,d", eu)));
+            Component.translatable(K + "overclock.energy", Quantity.exact(eu)));
     }
 }

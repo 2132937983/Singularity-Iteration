@@ -12,6 +12,12 @@ item_ids:
   - mio_icif:normal/item_weeding_trowel
   - mio_icif:item_tool_cutter
   - mio_icif:item_tool_hammer
+  - mio_icif:block_rub_wood
+  - mio_icif:stripped_rubber_wood
+  - mio_icif:block_rub_leaves
+  - mio_icif:block_rub_sapling
+  - mio_icif:resource/item_harz
+  - mio_icif:resource/item_rubber
 ---
 
 # 链锯与农具
@@ -40,3 +46,9 @@ item_ids:
 - <ItemLink id="mio_icif:normal/item_weeding_trowel" />：右键作物架清除杂草，掉落杂草。没有耐久。
 - <ItemLink id="mio_icif:item_tool_cutter" />：合成材料；潜行右键去掉导线的一层绝缘。
 - <ItemLink id="mio_icif:item_tool_hammer" />：合成材料，每次合成扣 1 耐久。
+
+## 橡胶
+
+- 橡胶树生长在森林、丛林和针叶林。找<ItemLink id="mio_icif:block_rub_wood" />上的树脂孔。
+- 1 个<ItemLink id="mio_icif:resource/item_harz" />在<ItemLink id="mio_icif:producer/block_extractor_elc" />里得到 3 个<ItemLink id="mio_icif:resource/item_rubber" />，在熔炉里得到 1 个。
+- <ItemLink id="mio_icif:block_rub_wood" />和<ItemLink id="mio_icif:block_rub_sapling" />在提取机里各得 1 个橡胶。

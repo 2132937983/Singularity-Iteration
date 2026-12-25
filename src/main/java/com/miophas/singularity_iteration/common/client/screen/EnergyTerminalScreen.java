@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot.Category;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot.Device;
@@ -48,7 +51,7 @@ import java.util.Locale;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminalMenu> {
+public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminalMenu> implements Pointer.Host {
     private static final int W = 320, H = 214;
     private static final int GEN = DspUi.GREEN, USE = DspUi.ORANGE, CHARGE = DspUi.CYAN;
     private static final int TILE_Y = 17, TILE_H = 38, TILE_W = 75;
@@ -294,19 +297,19 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         mio_icif_screen.drawFitted(g, font, title, 8, 6, infoX - 14, SiGuiTheme.INK, false);
 
         float balance = s.generation - s.consumption;
-        tile(g, 0, "gui.mio_icif.energy_terminal.generation", DspUi.compact(s.generation),
-            "/ " + DspUi.compact(s.generationCapacity) + " EU/t", pct(s.generationRatio()) + " " + tr("gui.mio_icif.energy_terminal.util"), GEN);
+        tile(g, 0, "gui.mio_icif.energy_terminal.generation", Quantity.compact(s.generation),
+            "/ " + Quantity.compact(s.generationCapacity) + " EU/t", pct(s.generationRatio()) + " " + tr("gui.mio_icif.energy_terminal.util"), GEN);
         float demandRatio = s.demandRatio();
-        tile(g, 1, "gui.mio_icif.energy_terminal.consumption", DspUi.compact(s.consumption),
-            "/ " + DspUi.compact(s.demand) + " EU/t", pct(demandRatio) + " " + tr("gui.mio_icif.energy_terminal.satisfied"),
+        tile(g, 1, "gui.mio_icif.energy_terminal.consumption", Quantity.compact(s.consumption),
+            "/ " + Quantity.compact(s.demand) + " EU/t", pct(demandRatio) + " " + tr("gui.mio_icif.energy_terminal.satisfied"),
             demandRatio >= 0.999F ? GEN : demandRatio >= 0.5F ? USE : DspUi.RED);
         tile(g, 2, "gui.mio_icif.energy_terminal.storage", pct(s.chargeFraction()),
-            "+" + DspUi.compact(s.storageIn) + " / -" + DspUi.compact(s.storageOut), DspUi.compact(s.stored) + " EU", CHARGE);
+            "+" + Quantity.compact(s.storageIn) + " / -" + Quantity.compact(s.storageOut), Quantity.compact(s.stored) + " EU", CHARGE);
         float flow = s.storageIn - s.storageOut;
-        String eta = flow > 0.01F ? tr("gui.mio_icif.energy_terminal.full_in") + " " + DspUi.duration((s.capacity - s.stored) / (flow * 20.0))
-            : flow < -0.01F ? tr("gui.mio_icif.energy_terminal.empty_in") + " " + DspUi.duration(s.stored / (-flow * 20.0))
+        String eta = flow > 0.01F ? tr("gui.mio_icif.energy_terminal.full_in") + " " + Quantity.duration((s.capacity - s.stored) / (flow * 20.0))
+            : flow < -0.01F ? tr("gui.mio_icif.energy_terminal.empty_in") + " " + Quantity.duration(s.stored / (-flow * 20.0))
             : tr("gui.mio_icif.energy_terminal.steady");
-        tile(g, 3, "gui.mio_icif.energy_terminal.net", (balance >= 0 ? "+" : "") + DspUi.compact(balance), "EU/t", eta,
+        tile(g, 3, "gui.mio_icif.energy_terminal.net", (balance >= 0 ? "+" : "") + Quantity.compact(balance), "EU/t", eta,
             balance >= 0 ? GEN : DspUi.RED);
 
         // chart header and legend
@@ -314,10 +317,9 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         lx = legend(g, lx, GRAPH_Y + 3, "gui.mio_icif.energy_terminal.legend.charge", CHARGE);
         lx = legend(g, lx, GRAPH_Y + 3, "gui.mio_icif.energy_terminal.legend.use", USE);
         lx = legend(g, lx, GRAPH_Y + 3, "gui.mio_icif.energy_terminal.legend.gen", GEN);
-        small(g, font.plainSubstrByWidth(tr("gui.mio_icif.energy_terminal.chart"), (int) Math.max(0, (lx - GRAPH_X - 8) / 0.75F)),
-            GRAPH_X + 4, GRAPH_Y + 3, DspUi.TEXT_DIM);
-        small(g, DspUi.compact(lastChartMax), GRAPH_X + 4, GRAPH_Y + 12, DspUi.TEXT_DIM);
-        small(g, "-112s", GRAPH_X + 4, GRAPH_Y + GRAPH_H - 8, DspUi.TEXT_DIM);
+        CutText.draw(g, font, tr("gui.mio_icif.energy_terminal.chart"), GRAPH_X + 4, GRAPH_Y + 3, lx - GRAPH_X - 8, 0.75F, DspUi.TEXT_DIM);
+        small(g, Quantity.compact(lastChartMax), GRAPH_X + 4, GRAPH_Y + 12, DspUi.TEXT_DIM);
+        small(g, "-112 s", GRAPH_X + 4, GRAPH_Y + GRAPH_H - 8, DspUi.TEXT_DIM);
         small(g, tr("gui.mio_icif.energy_terminal.now"), GRAPH_X + GRAPH_W - 4 - DspUi.smallWidth(font, tr("gui.mio_icif.energy_terminal.now")),
             GRAPH_Y + GRAPH_H - 8, DspUi.TEXT_DIM);
 
@@ -334,9 +336,9 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             g.renderItem(icon(rank.blockId()), 0, 0);
             g.pose().popPose();
             String label = (rank.count() > 1 ? rank.count() + "× " : "") + name(rank.blockId());
-            String value = DspUi.compact(rank.use()) + " (" + Math.round(100 * rank.use() / total) + "%)";
+            String value = Quantity.compact(rank.use()) + " (" + Quantity.percent(rank.use() / total) + ")";
             int vw = DspUi.smallWidth(font, value);
-            small(g, font.plainSubstrByWidth(label, (int) ((RANK_W - 20 - vw) / 0.75F)), RANK_X + 14, ry, r == 0 ? DspUi.TEXT : DspUi.TEXT_DIM);
+            CutText.draw(g, font, label, RANK_X + 14, ry, RANK_W - 20 - vw, 0.75F, r == 0 ? DspUi.TEXT : DspUi.TEXT_DIM);
             small(g, value, RANK_X + RANK_W - 4 - vw, ry, r == 0 ? DspUi.RED : USE);
         }
         if (ranking.isEmpty()) small(g, tr("gui.mio_icif.energy_terminal.no_consumers"), RANK_X + 4, RANK_Y + 16, DspUi.TEXT_DIM);
@@ -374,7 +376,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             smallFitted(g, subnetHeader(i, n), RANK_X + 5, ry, RANK_W - 9 - devW - 3, subnetColor(i));
             // line 2: the meter is at the right (renderBg); the flow uses the width left of it
             int flowMax = RANK_W - 9 - SUBNET_METER_W - 3;
-            String flow = "+" + DspUi.compact(n.generation) + " / -" + DspUi.compact(n.consumption);
+            String flow = "+" + Quantity.compact(n.generation) + " / -" + Quantity.compact(n.consumption);
             if (DspUi.smallWidth(font, flow + " EU/t") <= flowMax) flow += " EU/t";
             smallFitted(g, flow, RANK_X + 5, ry + 7, flowMax, n.generation >= n.consumption ? GEN : DspUi.RED);
         }
@@ -383,7 +385,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
     private static String subnetHeader(int index, EnergyNetworkSnapshot.Subnet n) {
         long packet = Math.max(n.ratedPacket, (long) n.measuredPacket);
         return "#" + (index + 1) + " " + NetworkWalker.tierName(packet)
-            + (packet > 0 ? " " + DspUi.compact(packet) + "V" : "");
+            + (packet > 0 ? " " + Quantity.compact(packet) + "V" : "");
     }
 
     /** EN: Indexes of the sub-networks that have devices or cables. ZH: 有设备或线缆的子网索引。JA: 機器か電線がある子網の番号。 */
@@ -412,7 +414,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         if (maxPx <= 0) return;
         if (DspUi.smallWidth(font, text) <= maxPx) { small(g, text, x, y, color); return; }
         int room = (int) (maxPx / 0.75F) - font.width("…");
-        small(g, font.plainSubstrByWidth(text, Math.max(0, room)) + "…", x, y, color);
+        CutText.draw(g, font, text, x, y, Math.max(0, room) * 0.75F, 0.75F, color);
     }
 
     private static int subnetColor(int i) {
@@ -437,13 +439,13 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             g.pose().popPose();
             String nm = stack.isEmpty() ? d.blockId() : stack.getHoverName().getString();
             int nameColor = d.disabled() ? 0xFF5E6E7B : DspUi.TEXT;
-            g.drawString(font, font.plainSubstrByWidth(nm, 140), LIST_X + 19, ry + 3, nameColor, false);
+            CutText.draw(g, font, nm, LIST_X + 19, ry + 3, 140, 1, nameColor);
             if (menu.snapshot().global && d.subnet() >= 0) small(g, "#" + (d.subnet() + 1), LIST_X + 162, ry + 4, subnetColor(d.subnet()));
             String value = switch (d.category()) {
-                case GENERATOR -> "+" + DspUi.compact(d.output());
-                case CONSUMER -> "-" + DspUi.compact(d.input());
-                case STORAGE -> d.capacity() > 0 ? String.format("%.0f%%", 100.0 * d.stored() / d.capacity()) : "-";
-                default -> DspUi.compact(Math.max(d.input(), d.output()));
+                case GENERATOR -> "+" + Quantity.compact(d.output());
+                case CONSUMER -> "-" + Quantity.compact(d.input());
+                case STORAGE -> d.capacity() > 0 ? Quantity.percent(d.stored(), d.capacity()) : "-";
+                default -> Quantity.compact(Math.max(d.input(), d.output()));
             };
             int vColor = d.disabled() ? 0xFF5E6E7B : CATEGORY_COLOR[d.category().ordinal()];
             g.drawString(font, value, LIST_X + LIST_W - 32 - font.width(value), ry + 3, vColor, false);
@@ -458,10 +460,10 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
     private void tile(GuiGraphics g, int index, String key, String value, String sub, String foot, int color) {
         int tx = 7 + index * (TILE_W + 2) + 30, ty = TILE_Y;
         // label across the tile top (above the gauge), never past the tile edge
-        small(g, font.plainSubstrByWidth(tr(key), (int) ((TILE_W - 8) / 0.75F)), tx - 26, ty + 3, DspUi.TEXT_DIM);
-        g.drawString(font, font.plainSubstrByWidth(value, TILE_W - 32), tx, ty + 11, color, false);
-        small(g, font.plainSubstrByWidth(sub, (int) ((TILE_W - 32) / 0.75F)), tx, ty + 21, DspUi.TEXT_DIM);
-        small(g, font.plainSubstrByWidth(foot, (int) ((TILE_W - 32) / 0.75F)), tx, ty + 29, color);
+        CutText.draw(g, font, tr(key), tx - 26, ty + 3, TILE_W - 8, 0.75F, DspUi.TEXT_DIM);
+        CutText.draw(g, font, value, tx, ty + 11, TILE_W - 32, 1, color);
+        CutText.draw(g, font, sub, tx, ty + 21, TILE_W - 32, 0.75F, DspUi.TEXT_DIM);
+        CutText.draw(g, font, foot, tx, ty + 29, TILE_W - 32, 0.75F, color);
     }
 
     private int legend(GuiGraphics g, int rightX, int y, String key, int color) {
@@ -479,9 +481,9 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
 
     private static String tr(String key) { return Component.translatable(key).getString(); }
 
-    private static String pct(float f) { return String.format("%.0f%%", f * 100); }
+    private static String pct(float f) { return Quantity.percent(f); }
 
-    private static String rate(float euPerTick) { return DspUi.compact(euPerTick) + " EU/t"; }
+    private static String rate(float euPerTick) { return Quantity.compact(euPerTick) + " EU/t"; }
 
     private void renderTooltips(GuiGraphics g, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
@@ -494,8 +496,8 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 case 1 -> List.of(Component.translatable("gui.mio_icif.energy_terminal.consumption"),
                     Component.translatable("gui.mio_icif.energy_terminal.tip.demand", rate(s.consumption), rate(s.demand), pct(s.demandRatio())).withStyle(ChatFormatting.GRAY));
                 case 2 -> List.of(Component.translatable("gui.mio_icif.energy_terminal.storage"),
-                    Component.literal(String.format("%,d / %,d EU", s.stored, s.capacity)).withStyle(ChatFormatting.AQUA),
-                    Component.translatable("gui.mio_icif.energy_terminal.storage_flow", DspUi.compact(s.storageIn), DspUi.compact(s.storageOut)).withStyle(ChatFormatting.GRAY));
+                    Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", s.stored, s.capacity)).withStyle(ChatFormatting.AQUA),
+                    Component.translatable("gui.mio_icif.energy_terminal.storage_flow", Quantity.compact(s.storageIn), Quantity.compact(s.storageOut)).withStyle(ChatFormatting.GRAY));
                 default -> List.of(Component.translatable("gui.mio_icif.energy_terminal.net"),
                     Component.translatable("gui.mio_icif.energy_terminal.tip.net").withStyle(ChatFormatting.GRAY));
             };
@@ -510,7 +512,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 Component.translatable("gui.mio_icif.energy_terminal.ago", ago),
                 Component.literal(rate(s.genHistory[i])).withColor(GEN),
                 Component.literal(rate(s.useHistory[i])).withColor(USE),
-                Component.literal(String.format("%.1f%%", s.chargeHistory[i] * 100)).withColor(CHARGE)), mouseX, mouseY);
+                Component.literal(Quantity.finePercent(s.chargeHistory[i], 1)).withColor(CHARGE)), mouseX, mouseY);
             return;
         }
         if (s.global) {
@@ -526,13 +528,13 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 List<Component> lines = new ArrayList<>();
                 lines.add(Component.literal(subnetHeader(i, n)).withColor(subnetColor(i)));
                 lines.add(Component.translatable("gui.mio_icif.energy_terminal.tip.subnet.packet",
-                    DspUi.compact(n.measuredPacket), DspUi.compact(n.ratedPacket)).withStyle(ChatFormatting.GRAY));
+                    Quantity.compact(n.measuredPacket), Quantity.compact(n.ratedPacket)).withStyle(ChatFormatting.GRAY));
                 lines.add(Component.translatable("gui.mio_icif.energy_terminal.tip.generation",
                     rate(n.generation), rate(n.generationCapacity), pct(n.generationCapacity <= 0 ? 0 : Math.min(1F, n.generation / n.generationCapacity))).withStyle(ChatFormatting.GRAY));
                 lines.add(Component.translatable("gui.mio_icif.energy_terminal.tip.demand",
                     rate(n.consumption), rate(n.demand), pct(need <= 0 ? 1F : Math.min(1F, n.consumption / need))).withStyle(ChatFormatting.GRAY));
                 lines.add(Component.translatable("gui.mio_icif.energy_terminal.storage_flow",
-                    DspUi.compact(n.storageIn), DspUi.compact(n.storageOut)).withStyle(ChatFormatting.GRAY));
+                    Quantity.compact(n.storageIn), Quantity.compact(n.storageOut)).withStyle(ChatFormatting.GRAY));
                 lines.add(Component.translatable("gui.mio_icif.energy_terminal.summary", n.devices, n.conductors).withStyle(ChatFormatting.DARK_GRAY));
                 if (packet <= 0) lines.add(Component.translatable("gui.mio_icif.energy_terminal.tip.subnet.idle").withStyle(ChatFormatting.DARK_GRAY));
                 if (nonEmptySubnets(s).size() > SUBNET_ROWS)
@@ -560,17 +562,18 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             lines.add(stack.isEmpty() ? Component.literal(d.blockId()) : stack.getHoverName().copy());
             lines.add(Component.translatable("gui.mio_icif.energy_terminal.category." + d.category().name().toLowerCase(Locale.ROOT))
                 .withColor(CATEGORY_COLOR[d.category().ordinal()]));
-            lines.add(Component.literal(String.format("in %s / out %s EU/t", DspUi.compact(d.input()), DspUi.compact(d.output()))).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("gui.mio_icif.energy_terminal.tip.flow", Quantity.compact(d.input()), Quantity.compact(d.output())).withStyle(ChatFormatting.GRAY));
             if (d.rated() > 0) lines.add(Component.translatable("gui.mio_icif.energy_terminal.tip.rated", rate(d.rated())).withStyle(ChatFormatting.GRAY));
-            if (d.capacity() > 0) lines.add(Component.literal(String.format("%,d / %,d EU", d.stored(), d.capacity())).withStyle(ChatFormatting.GRAY));
+            if (d.capacity() > 0) lines.add(Component.literal(Quantity.exactOf(d.stored(), d.capacity(), "EU")).withStyle(ChatFormatting.GRAY));
             lines.add(Component.literal(d.pos().toShortString()).withStyle(ChatFormatting.DARK_GRAY));
             if (d.switchable()) lines.add(Component.translatable(d.disabled()
                 ? "gui.mio_icif.energy_terminal.switched_off" : "gui.mio_icif.energy_terminal.switch_hint")
                 .withStyle(d.disabled() ? ChatFormatting.RED : ChatFormatting.DARK_AQUA));
-            // 0.1.11.277: why it has the power it has
+            // 0.1.11.446: why it does what it does, as its own window says it; 0.1.11.277: without an answer yet, why it has the power it has
+            var problems = ProblemText.entries(ProblemText.poll(d.pos()));
             var power = s.power.get(d.pos().asLong());
-            if (power != null && power.reason() != PowerDiagnosis.Reason.MEASURING)
-                lines.addAll(PowerReasonText.lines(power));
+            if (!problems.isEmpty()) lines.addAll(ProblemText.tooltip(problems));
+            else if (power != null && power.reason() != PowerDiagnosis.Reason.MEASURING) lines.addAll(PowerReasonText.lines(power));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
         }
@@ -581,6 +584,13 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
     }
 
     // ------------------------------------------------------------------ input
+    @Override
+    public void spots(Pointer.Spots out) {
+        out.widgets(this).from(leftPos, topPos);
+        for (int r = 0; r < ROWS && r + scroll < rows.size(); r++)
+            if (rows.get(r + scroll).switchable()) out.add(LIST_X + LIST_W - 26, LIST_Y + r * ROW_H + 2, 22, 10);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {

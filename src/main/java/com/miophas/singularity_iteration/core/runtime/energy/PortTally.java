@@ -24,6 +24,9 @@ final class PortTally {
     /** The EU received in this tick, in all windows: a sink in two windows does not get its rated input twice. */
     EnergyAmount received(WorldGrid grid) { return frame == grid.tallyFrame ? received : EnergyAmount.ZERO; }
 
+    /** 0.1.11.446: the EU given to the network in this tick. */
+    double given(WorldGrid grid) { return frame == grid.tallyFrame ? out : 0; }
+
     /** {@code credit}: exactly what a receiver got, or zero for a source. The highest voltage of the tick is kept. */
     void add(WorldGrid grid, EnergyAmount credit, double input, double output, double packet) {
         if (frame != grid.tallyFrame) {

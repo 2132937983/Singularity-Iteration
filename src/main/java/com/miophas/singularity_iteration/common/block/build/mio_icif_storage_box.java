@@ -112,6 +112,6 @@ public class mio_icif_storage_box extends BaseEntityBlock {
             int slots = tag.contains("SlotCount") ? tag.getInt("SlotCount") : slotCount;
             tooltip.add(Component.translatable("tooltip.mio_icif.storage_box.items", filled, slots).withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("tooltip.mio_icif.storage_box.capacity", slotCount).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("tooltip.mio_icif.storage_box.capacity", slotCount).withStyle(ChatFormatting.GRAY));
     }
 }

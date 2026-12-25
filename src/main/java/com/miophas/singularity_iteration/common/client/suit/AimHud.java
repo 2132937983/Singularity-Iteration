@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
@@ -176,9 +177,9 @@ public final class AimHud {
         ink.plate(x, y, w, h, f.order, rgb, 1);
         ink.plain(Component.translatable("hud.mio_icif.telemetry.title"), x + 6, y + 8 - tall / 2, small, 0, HudInk.DIM, 0.9F);
         ink.plain(Component.translatable("hud.mio_icif.telemetry." + (over ? "over" : idle ? "idle" : "live")), x + w - 6, y + 8 - tall / 2, small, 1, rgb, 0.95F);
-        String flow = FcsDraw.si(reply.throughput()) + " EU/t";
+        String flow = Quantity.compact(reply.throughput()) + " EU/t";
         ink.plain(flow, x + 6, y + 19 - ink.height(7) / 2, 7, 0, HudInk.REST, 0.95F);
-        ink.plain(NetworkWalker.tierName(reply.voltage()) + "  " + FcsDraw.si(reply.voltage()) + " EU", x + w - 6, y + 19 - tall / 2, small, 1, rgb, 0.95F);
+        ink.plain(NetworkWalker.tierName(reply.voltage()) + "  " + Quantity.compact(reply.voltage()) + " EU/p", x + w - 6, y + 19 - tall / 2, small, 1, rgb, 0.95F);
         // how much of what the wire takes one packet is; past its end the wire burns
         float share = reply.ratedPacket() > 0 ? reply.voltage() / (float) reply.ratedPacket() : 0;
         ink.band(x + 6, y + 31, x + w - 40, y + 31, 1.7F, HudInk.RELAY, Math.min(1, share), 0, 1, 0, rgb, over && !f.calm ? 0.7F + 0.3F * Mth.sin(ink.time * 12) : 0.95F);

@@ -6,6 +6,9 @@ navigation:
   position: 1
 item_ids:
   - mio_icif:reactor/block_ic_tnt
+  - mio_icif:normal/item_dynamite
+  - mio_icif:normal/item_sticky_dynamite
+  - mio_icif:normal/item_remote
 ---
 
 # Industrial TNT
@@ -19,7 +22,7 @@ item_ids:
 Industrial TNT is an explosive block with a stronger blast than vanilla TNT.
 A redstone signal, fire, a burning projectile or a nearby explosion ignites the block. Industrial TNT is also the main charge of the Nuclear Bomb.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 
@@ -32,10 +35,20 @@ This block uses no EU.
 
 ## Notes
 
-
 > **WARNING:** A right-click on the block with any item in your hand ignites the TNT.
 
+## Dynamite
+
+- Right-click to throw <ItemLink id="mio_icif:normal/item_dynamite" />. It explodes after 2.5 s. A dispenser can throw it too.
+- <ItemLink id="mio_icif:normal/item_sticky_dynamite" /> sticks to the block that it hits and waits.
+- The <ItemLink id="mio_icif:normal/item_remote" /> sets off all sticky dynamite within 64 blocks, also that of other players.
 
 ## Recipe
 
 <RecipesFor id="mio_icif:reactor/block_ic_tnt" fallbackText="-" />
+
+<RecipesFor id="mio_icif:normal/item_dynamite" fallbackText="-" />
+
+<RecipesFor id="mio_icif:normal/item_sticky_dynamite" fallbackText="-" />
+
+<RecipesFor id="mio_icif:normal/item_remote" fallbackText="-" />

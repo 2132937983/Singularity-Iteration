@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -598,5 +599,12 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements BlockE
             this.handler = handler;
             this.isPipe = isPipe;
         }
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.transfer", getTransferRate(), SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.tank", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
     }
 }

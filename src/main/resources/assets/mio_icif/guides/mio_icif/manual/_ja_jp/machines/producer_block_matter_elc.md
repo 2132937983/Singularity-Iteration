@@ -6,6 +6,7 @@ navigation:
   position: 42
 item_ids:
   - mio_icif:producer/block_matter_elc
+  - mio_icif:normal/item_matter
 ---
 
 # 物質生成機
@@ -19,14 +20,9 @@ item_ids:
 物質生成機は大量のEUをUU物質に変える。
 増幅スロットのスクラップ、スクラップボックス、トリウムスクラップボックスはEU消費を減らす。
 
-## 電力データ
+## 技術データ
 
-| 項目 | 値 |
-|---|---|
-| 入力電圧Tier | EV (2,048 EU) |
-| 優先入力（1 tick） | 8,192 EU/t |
-
-この値は本バージョンのブロックエンティティから計測した。
+<SiSpecs id="mio_icif:producer/block_matter_elc" />
 
 ## 使用手順
 
@@ -41,7 +37,6 @@ item_ids:
 - GUIは次の 1 mB までの進み具合、増幅の残り、現在の入力、1 mB にかかるおおよその時間を表示する。増幅中は入力 1 EU を 6 EU として数えるので、残りはすぐ尽きる。
 
 > **警告：** EVを超える過電圧で機械は爆発する。上位の電圧Tierには変圧アップグレードを入れる。
-
 
 ## レシピ
 

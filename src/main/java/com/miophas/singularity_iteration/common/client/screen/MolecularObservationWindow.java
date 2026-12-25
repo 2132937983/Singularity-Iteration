@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.recipe.molecular_transformer.MolecularProcess;
@@ -12,7 +13,6 @@ import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import com.miophas.singularity_iteration.common.util.EuText;
 
 /**
  * 0.1.11.6: the observation window of the Molecular Transformer screen, drawn as photographic film: the record a real
@@ -47,7 +47,7 @@ public final class MolecularObservationWindow {
     private static final String K = "gui.mio_icif.mt.";
 
     private static final int FILM = 0xFF0E0D0B, EMULSION = 0xECE8DC, AMBER = 0xECBE6E, PENCIL = 0xE8C547, LEAK = 0xFFAA5A;
-    private static final int PAPER = 0xFFE9E4D6, RULE = 0xFFB8C6D6, MARGIN = 0xFFD29B9B, INK = 0x24324A, RED = 0x9C2F2A, FADED = 0x6F7A88;
+    private static final int PAPER = 0xFFE9E4D6, RULE = 0xFFB8C6D6, MARGIN = 0xFFD29B9B, INK = 0x24324A, RED = 0x9C2F2A, FADED = 0x55606E;
     /** Bubble tracks fade over this many seconds (an exposure that keeps adding up). */
     private static final double TRACK_LIFE = 4.0;
     private static final int MAX_BUBBLES = 6000;
@@ -390,7 +390,7 @@ public final class MolecularObservationWindow {
             case "lattice" -> {
                 lines.add(names(s));
                 if (!compact) lines.add(Component.translatable(K + "line.lattice_note"));
-                lines.add(Component.translatable(K + "log.new_rings", Math.round(conv * 100) + "%"));
+                lines.add(Component.translatable(K + "log.new_rings", Quantity.percent(conv)));
             }
             case "exotic" -> {
                 lines.add(names(s));
@@ -401,7 +401,7 @@ public final class MolecularObservationWindow {
             default -> {
                 lines.add(names(s));
                 if (!compact) lines.add(Component.translatable("unknown".equals(kind) ? K + "path.unknown" : K + "line.molecular_note"));
-                lines.add(Component.translatable(K + "log.peak", String.valueOf((int) masses(s.outHash())[0]), Math.round(conv * 100) + "%"));
+                lines.add(Component.translatable(K + "log.peak", String.valueOf((int) masses(s.outHash())[0]), Quantity.percent(conv)));
             }
         }
         for (Component c : lines) {
@@ -417,7 +417,7 @@ public final class MolecularObservationWindow {
             String rate = perSec >= 10 ? String.format(Locale.ROOT, "%.0f", perSec) : String.format(Locale.ROOT, "%.1f", perSec);
             fit(g, Component.translatable(K + "line.rate", rate), x0, yy, colW, INK, u);
         } else {
-            fit(g, Component.literal(Math.round(p * 100) + "% · ").append(Component.translatable(K + "line.power", si(s.euPerTick()))),
+            fit(g, Component.literal(Quantity.percent(p) + " · ").append(Component.translatable(K + "line.power", si(s.euPerTick()))),
                 x0, yy, colW, low ? RED : INK, u);
         }
         yy += lh;
@@ -447,7 +447,7 @@ public final class MolecularObservationWindow {
     }
 
     private static String si(long v) {
-        return EuText.compact(v);
+        return Quantity.compact(v);
     }
 
     // ------------------------------------------------------------------ drawing helpers

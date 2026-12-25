@@ -3,10 +3,15 @@ package com.miophas.singularity_iteration.common.item.reactor;
 import com.miophas.singularity_iteration.common.item.component.FuelRodDurability;
 import com.miophas.singularity_iteration.common.item.component.ReactorComponentData;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
+import com.miophas.singularity_iteration.core.api.item.TechnicalItem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.reactor.IBaseReactorComponent;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorComponentType;
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -20,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  *   Such items have no vanilla durability and can stack to 64.
  */
 @SuppressWarnings("null")
-public class mio_icif_reactor extends Item implements IBaseReactorComponent {
+public class mio_icif_reactor extends Item implements IBaseReactorComponent, TechnicalItem {
     
     // Maximum durability (service life) of the component.
     protected final int maxDurability;
@@ -497,5 +502,16 @@ public class mio_icif_reactor extends Item implements IBaseReactorComponent {
             return 0xFF0000;
         }
     }
-}
 
+    /** 0.1.11.446: from the table that the reactor calculates with ({@link ReactorPartFacts}). */
+    @Override
+    public void specs(ItemStack stack, SpecSheet out) { ReactorPartFacts.specs(stack, out); }
+
+    /** 0.1.11.446: a used part says what is left of it; the figures of a new one are technical data. */
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, lines, flag);
+        Component state = ReactorPartFacts.state(stack);
+        if (state != null) lines.add(state);
+    }
+}

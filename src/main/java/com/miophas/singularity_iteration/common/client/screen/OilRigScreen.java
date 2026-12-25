@@ -21,7 +21,7 @@ public class OilRigScreen extends CalmScreen<OilRigPanelMenu> {
         drawFitted(g, font, Component.literal(menu.drillX.get() + ", " + menu.drillY.get() + ", " + menu.drillZ.get()), x + 8, y + 33, 160, TITLE, false);
         g.drawString(font, Component.translatable(K + "state"), x + 8, y + 50, MUTED, false);
         int state = menu.coreState.get();
-        String key = state == -1 ? "state.no_energy" : state == 2 ? "state.finished" : state == 3 ? "state.working" : "state.incomplete";
+        String key = state == -1 ? "state.no_energy" : state == 4 ? "state.tanks_full" : state == 2 ? "state.finished" : state == 3 ? "state.working" : "state.incomplete";
         drawFitted(g, font, Component.translatable(K + key), x + 8, y + 61, 160, state == -1 ? SiGuiTheme.BAD : state == 2 || state == 3 ? SiGuiTheme.GOOD : SiGuiTheme.WARN, false);
     }
 }

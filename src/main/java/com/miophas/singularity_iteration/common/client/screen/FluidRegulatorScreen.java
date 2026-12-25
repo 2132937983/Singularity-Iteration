@@ -34,7 +34,16 @@ public class FluidRegulatorScreen extends CalmScreen<FluidRegulatorElcMenu> {
             menu.mode.show(tick ? 1 : 0);
             press(tick ? FluidRegulatorElcMenu.PER_TICK : FluidRegulatorElcMenu.PER_SECOND);
         }));
+        dial(DIGITS_X, UP_Y, 4 * DIGIT_W, 44, 0, 1, () -> true);
         containerTick();
+    }
+
+    /** The number moves at once; the server's follows. */
+    @Override
+    protected void step(int setting, int by) {
+        by = Math.clamp(by, -1000, 1000);
+        menu.outputmb.show(Math.clamp(menu.outputmb.get() + by, 0, 1000));
+        super.step(setting, by);
     }
 
     private void change(int by, int button) {

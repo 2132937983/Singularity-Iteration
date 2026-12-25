@@ -21,7 +21,7 @@ item_ids:
 
 ショーケースは 1 着だけを部屋に飾るためのもの。スーツをまとめて保管・整備するには[武装庫](producer_block_armory.md)と[武装庫ハンガー](producer_block_armory_hangar.md)を使う。
 
-## 電力データ
+## 技術データ
 
 このブロックはEUを使わない。
 

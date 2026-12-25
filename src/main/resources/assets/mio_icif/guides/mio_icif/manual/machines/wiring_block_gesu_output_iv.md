@@ -20,13 +20,9 @@ The GESU Output Module (IV) takes EU from the GESU Core and sends the EU to cabl
 The module is a structural part. The module works only in a complete GESU structure.
 Each output module adds to the output rate of the core.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Energy storage | 16,384 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/block_gesu_output_iv" />
 
 ## Procedure
 
@@ -37,9 +33,7 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
-
 > **WARNING:** The output is IV. A machine with a lower voltage tier explodes on overvoltage.
-
 
 ## Recipe
 

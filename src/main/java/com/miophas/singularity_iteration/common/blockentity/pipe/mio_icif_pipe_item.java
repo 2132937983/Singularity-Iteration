@@ -1,9 +1,12 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemPipeRoute;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -199,6 +202,9 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements BlockEn
             transferCooldown=20; route=null; releaseSearch();
         } finally { isProcessing=false; }
     }
+    /** "64 items / 0.4 s" */
+    static Component items(int count, int ticks) { return Component.translatable("spec.mio_icif.items", count, Quantity.ticks(ticks)); }
+
     protected int extractionLimit() { return TRANSFER_RATE; }
     protected int extractionCooldown() { return TRANSFER_COOLDOWN; }
     protected void extracted(int count) { }
@@ -384,5 +390,11 @@ public class mio_icif_pipe_item extends mio_icif_pipe_default implements BlockEn
             if(!simulate){bufferItem.shrink(count);if(bufferItem.isEmpty()){bufferFromDirection=null;sourceContainer=null;}route=null;dirty();}
             return result;
         }
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.transfer", items(MAX_TRANSFER_RATE, TRANSFER_COOLDOWN), true);
     }
 }

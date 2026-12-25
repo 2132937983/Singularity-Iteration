@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.tool.mio_icif_od_scanner_menu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -47,7 +48,7 @@ public class OdScannerScreen extends CalmScreen<mio_icif_od_scanner_menu> {
                 String nameKey = at < 0 ? key : key.substring(0, at);
                 String name = (nameKey.contains(".") ? Component.translatable(nameKey) : Component.literal(nameKey)).getString();
                 if (at >= 0) name = name + " · " + nearest(key.substring(at + 1));
-                lines.add(new Line(name, String.format("%,d", e.getValue())));
+                lines.add(new Line(name, Quantity.exact(e.getValue())));
             });
         scroll = 0;
     }
@@ -145,8 +146,7 @@ public class OdScannerScreen extends CalmScreen<mio_icif_od_scanner_menu> {
             int ly = y + LIST_Y + row * LINE_H;
             if (((scroll + row) & 1) == 1) g.fill(x + LIST_X, ly - 1, x + LIST_X + LIST_W, ly + LINE_H - 1, 0xFF20262C);
             int countW = font.width(line.count());
-            String name = font.plainSubstrByWidth(line.name(), LIST_W - countW - 8);
-            g.drawString(font, name, x + LIST_X + 2, ly + 1, 0xFFE6EBF0, false);
+            CutText.draw(g, font, line.name(), x + LIST_X + 2, ly + 1, LIST_W - countW - 8, 1, 0xFFE6EBF0);
             g.drawString(font, line.count(), x + LIST_X + LIST_W - countW - 2, ly + 1, 0xFF8FE06A, false);
         }
         g.disableScissor();

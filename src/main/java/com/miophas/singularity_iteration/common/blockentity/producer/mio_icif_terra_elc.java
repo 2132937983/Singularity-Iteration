@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
@@ -24,8 +28,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.tags.BlockTags;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import com.miophas.singularity_iteration.common.area.WorkArea;
 import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
 import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
@@ -67,24 +72,17 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
     private int failedAttempts = 0;    // 连续失败次数
     private int processedBlocks = 0;       // 已处理的方块总数
     private int convertedBlocks;       // 本次转换的方块数
-    // 待处理的方块更改队列
-    private final List<BlockChange> pendingChanges = new ArrayList<>();
+    // 待处理的方块更改队列：0.1.11.446 起每个位置只排一次，排满时先停止搜索
+    private final Map<BlockPos, BlockChange> pendingChanges = new LinkedHashMap<>();
     private int tickCounter = 0;
     /** 0.1.11.79: ticks of work in the End (not saved); 1200 = 60 s grant "The End as Paradise". */
     private int endWorkTicks;
     public static final int END_PARADISE_TICKS = 1200;
     private static final int BATCH_SIZE = 10;  // 每tick最多应用10个方块更改
     private static final int SKIP_TICKS = 2;   // 每2tick应用一次待处理更改
-    // 方块更改记录类
-    private static class BlockChange {
-        final BlockPos pos;
-        final BlockState newState;
-        
-        BlockChange(BlockPos pos, BlockState newState) {
-            this.pos = pos;
-            this.newState = newState;
-        }
-    }
+    private static final int MOST_PENDING = 512;
+    /** 0.1.11.446: {@code found}: what stood there; a block that changed in the meantime (somebody built there) is left alone. */
+    private record BlockChange(BlockState found, BlockState newState) {}
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()
         .input(1)
@@ -143,8 +141,7 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
      */
     @Override
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
-        // 只有电池槽可以提取
-        return slot == BATTERY_SLOT;
+        return slot == BATTERY_SLOT && emptyBattery(slot);
     }
 
     /**
@@ -215,21 +212,46 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
             if (!serverLevel.isLoaded(worldPosition)) {
                 return false;
             }
-            // 检查是否有玩家在附近128格以内
-            boolean hasNearbyPlayer = false;
-            for (var player : serverLevel.players()) {
-                if (player.distanceToSqr(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()) < 128 * 128) {
-                    hasNearbyPlayer = true;
-                    break;
-                }
-            }
-            if (!hasNearbyPlayer) {
+            if (!playerNear(serverLevel)) {
                 return false;
             }
         }
 
         // 检查是否有足够能量来完成地形类任务
         return super.hasEnoughEnergy();
+    }
+
+    private static final int PLAYER_RANGE = 128;
+
+    /** 检查是否有玩家在附近128格以内 */
+    private boolean playerNear(ServerLevel serverLevel) {
+        for (var player : serverLevel.players()) {
+            if (player.distanceToSqr(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()) < PLAYER_RANGE * PLAYER_RANGE) return true;
+        }
+        return false;
+    }
+
+    /** The radius comes from the server configuration. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.radius", getRange()), true);
+    }
+
+    /** No upgrade slots, thus no share of overclockers to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!hasTemplate()) out.add(MachineProblem.of(MachineProblem.Cause.NO_PART).about(Explain.about("terraform_template")).at(TEMPLATE_SLOT));
+        else if (isBlankTemplate()) out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, TEMPLATE_SLOT));
+        if (level instanceof ServerLevel serverLevel && !playerNear(serverLevel))
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.about("player_near", PLAYER_RANGE)));
     }
 
     /**
@@ -242,14 +264,7 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
         }
 
         // 每次执行前再次检查附近玩家，防止玩家离开后继续工作
-        boolean hasNearbyPlayer = false;
-        for (var player : serverLevel.players()) {
-            if (player.distanceToSqr(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()) < 128 * 128) {
-                hasNearbyPlayer = true;
-                break;
-            }
-        }
-        if (!hasNearbyPlayer) {
+        if (!playerNear(serverLevel)) {
             stopWork();
             return;
         }
@@ -284,19 +299,16 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
             return;
         }
         
-        // 每tick最多应用BATCH_SIZE个方块更改
-        int toApply = Math.min(BATCH_SIZE, pendingChanges.size());
-        
-        for (int i = 0; i < toApply; i++) {
-            BlockChange change = pendingChanges.remove(0);
-            
-            // 检查位置是否仍然加载
-            if (!serverLevel.isLoaded(change.pos)) {
-                continue;
-            }
-            
+        // 每次最多应用BATCH_SIZE个方块更改
+        var queue = pendingChanges.entrySet().iterator();
+        for (int i = 0; i < BATCH_SIZE && queue.hasNext(); i++) {
+            var change = queue.next();
+            queue.remove();
+            BlockPos at = change.getKey();
+            // 检查位置是否仍然加载，方块是否还是排队时的那个
+            if (!serverLevel.isLoaded(at) || serverLevel.getBlockState(at) != change.getValue().found()) continue;
             // 使用flags=2来应用更改，不触发方块更新
-            serverLevel.setBlock(change.pos, change.newState, 2);
+            serverLevel.setBlock(at, change.getValue().newState(), 2);
         }
         
         if (!pendingChanges.isEmpty()) {
@@ -309,6 +321,7 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
      * 使用机器位置开始，逐次从lastPos附近搜索下一个螺旋转换位置
      */
     protected void performSpiralTransformation(ServerLevel serverLevel) {
+        if (pendingChanges.size() >= MOST_PENDING) return;
         int centerX = worldPosition.getX();
         int centerY = worldPosition.getY();
         int centerZ = worldPosition.getZ();
@@ -429,8 +442,8 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
         BlockState currentState = serverLevel.getBlockState(pos);
         Block currentBlock = currentState.getBlock();
 
-        // 跳过空气方块
-        if (currentState.isAir()) {
+        // 跳过空气方块；0.1.11.446：也不动带内容的方块（箱子、机器）和挖不掉的方块
+        if (currentState.isAir() || currentState.hasBlockEntity() || currentState.getDestroySpeed(serverLevel, pos) < 0) {
             return false;
         }
 
@@ -438,9 +451,17 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
         BlockState newState = getTargetState(currentState, currentBlock, pos, serverLevel);
         
         if (newState != null) {
-            // 加入待处理队列，不是立即更改
-            pendingChanges.add(new BlockChange(pos, newState));
-            return true;
+            if (newState == currentState) {
+                // 降温模板：泥土类方块不变，雪落在它上面；其他模板表示已经转换过
+                BlockPos above = pos.above();
+                if (getTemplateType() != mio_icif_EvT_default.TemplateType.CHILLING || !serverLevel.getBlockState(above).isAir()
+                    || !Blocks.SNOW.defaultBlockState().canSurvive(serverLevel, above)) return false;
+                pos = above;
+                currentState = serverLevel.getBlockState(above);
+                newState = Blocks.SNOW.defaultBlockState();
+            }
+            // 加入待处理队列，不是立即更改；已在队列里的位置不再算一次
+            return pendingChanges.putIfAbsent(pos.immutable(), new BlockChange(currentState, newState)) == null;
         }
         
         return false;
@@ -524,8 +545,8 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
      */
     @Nullable
     protected BlockState getChillingTargetState(BlockState state, Block block) {
-        // 检查是否有流体状态，如果有则转为冰
-        if (!state.getFluidState().isEmpty()) {
+        // 水转为冰；0.1.11.446：含水的方块（楼梯、栅栏）和岩浆不再被换成冰
+        if (block == Blocks.WATER) {
             return Blocks.ICE.defaultBlockState();
         }
 

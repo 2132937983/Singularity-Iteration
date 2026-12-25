@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_scanner_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_scanner_elc.State;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
@@ -38,7 +40,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private static final String K = "gui.mio_icif.scanner.";
     // 0.1.11.264: the machine above (y 15-57): the copper clamp of the block round the item, the data screen, the crystal; the
     // price below it across the whole width
-    private static final int WIN_X = 7, WIN_Y = 59, WIN_W = 162, WIN_H = 77, WIN_FILL = 0xFFB9B9B9;
+    private static final int WIN_X = 7, WIN_Y = 59, WIN_W = 162, WIN_H = 77, WIN_FILL = VanillaFrame.WELL;
     private static final int TEXT_X = WIN_X + 4, TEXT_W = WIN_W - 8, LINE = 10, ITEM_ROW = 17, COST_ROW = 10, BACK = 11;
     private static final int STATE_Y = 138, BOLT_X = 160, BOLT_Y = 4, SCREEN_X = 62, SCREEN_Y = 19, SHARE_H = 6;
     /** The colours of the inputs in the share bar and beside their rows; EU and the fixed cost have their own. */
@@ -61,7 +63,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     @Override
     protected void init() {
         super.init();
-        discard = addRenderableWidget(new SiButton(leftPos + DISCARD_X, topPos + BUTTON_Y, BUTTON_W, BUTTON_H, Component.translatable(K + "discard"), b -> press(0)));
+        discard = addRenderableWidget(new SiButton(leftPos + DISCARD_X, topPos + BUTTON_Y, BUTTON_W, BUTTON_H, Component.translatable(K + "discard"), b -> press(0)).asks(twice));
         discard.setTooltip(Tooltip.create(Component.translatable(K + "discard.hint")));
         updateButtons();
     }
@@ -415,7 +417,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private void status(GuiGraphics g, int x, int y) {
         int ticks = Math.max(1, menu.maxProgress.get()), left = Math.max(0, ticks - menu.progress.get());
         boolean buttons = discard.visible;
-        Component state = Component.translatable(K + "state." + stateKey(), menu.progress.get() * 100 / ticks);
+        Component state = Component.translatable(K + "state." + stateKey(), (int) (menu.progress.get() * 100L / ticks));
         Component time = MinerReadout.time((left + 19) / 20);
         boolean timed = !buttons && (state() == State.SCANNING || state() == State.NO_ENERGY);
         int room = buttons ? DISCARD_X - 12 : 160 - (timed ? font.width(time) + 6 : 0);
@@ -423,6 +425,13 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
         if (timed) g.drawString(font, time, x + 168 - font.width(time), y + STATE_Y, SiGuiTheme.DIM, false);
         if (!buttons) drawFitted(g, font, Component.translatable(K + "scan_cost", UuFormat.eu(mio_icif_scanner_elc.TOTAL_ENERGY_COST),
             mio_icif_scanner_elc.DEFAULT_SCAN_TIME / 20), x + 8, y + STATE_Y + 11, 160, SiGuiTheme.DIM, false);
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.scan(WIN_X, WIN_Y, WIN_W, WIN_H, this::rowAt);
+        if (menu.depth() > 0) out.add(TEXT_X - 2, WIN_Y + 2, BACK, BACK);
     }
 
     @Override
@@ -487,7 +496,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     private void rowTip(List<FormattedCharSequence> tip, ScannerDetail d, Row row) {
         tip.addAll(font.split(row.target().name(), 200));
         if (row.target().isFluid())
-            tip.add(Component.translatable(K + "amount", String.format(Locale.ROOT, "%,d", row.count() * 1000)).withStyle(ChatFormatting.GRAY).getVisualOrderText());
+            tip.add(Component.translatable(K + "amount", Quantity.exact(row.count() * 1000L)).withStyle(ChatFormatting.GRAY).getVisualOrderText());
         if (d.kind().priced()) tip.add(Component.translatable(K + "row", row.count(), UuFormat.mb(row.cost() / row.count()), UuFormat.mb(row.cost()))
             .withStyle(ChatFormatting.GRAY).getVisualOrderText());
         if (row.returns()) tip.addAll(font.split(Component.translatable(K + "returns").withStyle(ChatFormatting.GRAY), 200));

@@ -24,16 +24,12 @@ The Ore Washer uses EU and water to wash crushed ores into purified crushed ores
 
 The GUI draws the washing drum, the settling tank and the return pipe, and shows the tank content, the flow and the net use.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_washer_elc" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 8,000 EU |
-| Use while working | By recipe (default 16 EU/t) |
-| Operation time | By recipe (default 400 tick) |
-| Energy per operation | By recipe (default 6,400 EU) |
 | Water use | Flow by recipe (crushed ore 1,000 mB), 80% recovered |
 | Net water for crushed ore | 200 mB per operation (0.5 mB/t) |
 
@@ -51,7 +47,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

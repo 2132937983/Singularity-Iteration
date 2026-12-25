@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import static net.minecraft.world.entity.EquipmentSlot.CHEST;
 import static net.minecraft.world.entity.EquipmentSlot.FEET;
 import static net.minecraft.world.entity.EquipmentSlot.HEAD;
@@ -282,6 +285,11 @@ public enum SuitModuleType {
     public String featureKey() { return featureKey; }
     public String nameKey() { return nameKey; }
     public String descriptionKey() { return descriptionKey; }
+
+    /** 0.1.11.446: what the unit does, with the figures of the config; tier 2 is the line on what Mk.II adds. */
+    public MutableComponent description(int tier) {
+        return Component.translatable(tier >= 2 ? descriptionKey + ".mk2" : descriptionKey, NanoConfig.figures(this, tier));
+    }
     EquipmentSlot[] slotArray() { return slotArray; }
 
     /** 0.1.8.5: suit classes, lattice points and burst. */

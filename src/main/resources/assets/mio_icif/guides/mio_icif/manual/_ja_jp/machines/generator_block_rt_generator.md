@@ -6,6 +6,7 @@ navigation:
   position: 26
 item_ids:
   - mio_icif:generator/block_rt_generator
+  - mio_icif:resource/item_rtg_pellet
 ---
 
 # 放射性同位体熱電発電機
@@ -21,15 +22,9 @@ item_ids:
 熱電発電機なので、冷却側が冷たいほど多く発電する。6 面のうち一番良い面が冷却側になる：氷・氷塊・青氷・雪ブロック・粉雪 ×1.25、水 ×1.15。それ以外は空気で、暑いバイオーム（35 °C 以上）×0.9、ネザー ×0.7。どこかの面に溶岩が接するとさらに ×0.6。
 画面は記録計：高温接点と冷却側の温度計、直近 12 秒の出力とペレット表、冷却側の係数。
 
-## 電力データ
+## 技術データ
 
-| 項目 | 値 |
-|---|---|
-| 出力電圧Tier | LV (32 EU) |
-| 出力 | 32 EU/t |
-| 蓄電容量 | 20,000 EU |
-
-この値は本バージョンのブロックエンティティから計測した。
+<SiSpecs id="mio_icif:generator/block_rt_generator" />
 
 ## 使用手順
 
@@ -39,3 +34,5 @@ item_ids:
 ## レシピ
 
 <RecipesFor id="mio_icif:generator/block_rt_generator" fallbackText="-" />
+
+<RecipesFor id="mio_icif:resource/item_rtg_pellet" fallbackText="-" />

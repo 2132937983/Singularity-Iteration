@@ -20,15 +20,9 @@ The MFSU is an EV storage block. The MFSU stores EU and supplies EU to machines.
 The front face outputs EU. The other five faces receive EU.
 The top slot charges an item. The bottom slot takes EU from a battery.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | EV (2,048 EU) |
-| Priority input per tick | 2,048 EU/t |
-| Energy storage | 40,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/block_mfsu" />
 
 ## Procedure
 
@@ -42,7 +36,6 @@ The game measured these values from the block entity of this version.
 - The redstone mode can stop the output or emit a signal at a charge level.
 
 > **WARNING:** The output is EV. A machine with a lower voltage tier explodes on overvoltage.
-
 
 ## Parallel connection
 

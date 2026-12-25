@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.machine.canner;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import net.minecraft.network.chat.Component;
+import java.util.Locale;
+import com.miophas.singularity_iteration.common.recipe.canner.canning.DynamicCanningRecipe;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.item.build.CFSprayerItem;
 import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.common.recipe.canner.mix.MixRecipe;
@@ -86,7 +94,10 @@ public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntit
     }
 
     @Override
-    protected boolean canInsertItem(int slot, ItemStack stack, @Nullable Direction side) { return isItemValidForSlot(slot, stack); }
+    protected boolean canInsertItem(int slot, ItemStack stack, @Nullable Direction side) {
+        // 0.1.11.446: not the upgrade slots, as in the other machines
+        return (slot == INPUT_SLOT || slot == MATERIAL_SLOT || slot == BATTERY_SLOT) && isItemValidForSlot(slot, stack);
+    }
 
     @Override
     protected int[] getSlotsForDirection(Direction side) {
@@ -109,15 +120,20 @@ public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntit
 
     /** What the machine would do now, or null when something is missing or has no room. */
     private @Nullable CannerOperation operation(@Nullable RecipeHolder<?> recipe) {
+        CannerOperation next = plan(recipe);
+        return next != null && next.fits(in(OUTPUT_SLOT), inputTank, outputTank) ? next : null;
+    }
+
+    /** What the containers and the material in the slots give, also when there is no room for it. */
+    private @Nullable CannerOperation plan(@Nullable RecipeHolder<?> recipe) {
         ItemStack container = in(INPUT_SLOT), material = in(MATERIAL_SLOT);
-        CannerOperation next = switch (mode) {
+        return switch (mode) {
             case CANNING -> recipe == null ? null : CannerOperation.canning(recipe.value(), recipes.input(container, material), level.registryAccess());
             case EMPTY_TO_TANK -> CannerOperation.emptying(container);
             case FILL_FROM_TANK -> CannerOperation.filling(container, inputTank.getFluid());
             case MIX -> material.getItem() instanceof CFSprayerItem sprayer ? CannerOperation.refilling(sprayer, material, inputTank.getFluid())
                 : recipe != null && recipe.value() instanceof MixRecipe mix ? CannerOperation.mixing(mix, container) : null;
         };
-        return next != null && next.fits(in(OUTPUT_SLOT), inputTank, outputTank) ? next : null;
     }
 
     @Override
@@ -202,16 +218,64 @@ public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntit
         return true;
     }
 
-    /**
-     * 0.1.11.116 (processing overhaul M9): why the canner runs or stands (a {@link ProcessStatus} code): a stand with an input
-     * and power is "no recipe" (nothing to can, fill, empty or mix with what is there, or no room).
-     */
+    /** Why the canner runs or stands (a {@link ProcessStatus} code): the most urgent of {@link #explain}. */
     public int processStatus() {
-        if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
-        if (isWorking) return ProcessStatus.RUNNING;
-        if (in(INPUT_SLOT).isEmpty() && mode != CannerMode.MIX) return ProcessStatus.NO_INPUT;
-        return hasEnoughEnergy() ? ProcessStatus.NO_RECIPE : ProcessStatus.NO_POWER;
+        return isWorking ? ProcessStatus.RUNNING : ProcessStatus.of(problems());
+    }
+
+    /** The usual cost; a recipe can set its own. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.use", energyPerTick, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.BY_RECIPE);
+        out.main("spec.mio_icif.time", baseMaxProgress, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.per_operation", (double) energyPerTick * baseMaxProgress, SpecSheet.Unit.EU, SpecSheet.Sense.BY_RECIPE);
+
+        out.detail("spec.mio_icif.tank_in", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.tank_out", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.choice("setting.mio_icif.canner_mode", getModeId(), CannerMode.CANNING.getId(), CannerMode.values().length, this::setMode,
+            i -> Component.translatable("gui.mio_icif.canner.mode_" + CannerMode.fromId(i).name().toLowerCase(Locale.ROOT)));
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (level == null || isWorking) return;
+        RecipeHolder<?> found = findRecipe();
+        CannerOperation next = plan(found);
+        if (next == null) { out.add(missing(found)); return; }
+        if (next.fits(in(OUTPUT_SLOT), inputTank, outputTank)) return;
+        if (!next.drained().isEmpty() && inputTank.getFluidAmount() < next.drained().getAmount())
+            out.add(Explain.noFluid(next.drained().getHoverName(), inputTank.getFluidAmount(), next.drained().getAmount()));
+        else if (!next.poured().isEmpty() && outputTank.fill(next.poured(), IFluidHandler.FluidAction.SIMULATE) < next.poured().getAmount())
+            out.add(Explain.tankFull(outputTank));
+        else out.add(Explain.outputFull(itemHandler, OUTPUT_SLOT));
+    }
+
+    /** What the mode needs and does not have. */
+    private MachineProblem missing(@Nullable RecipeHolder<?> found) {
+        ItemStack container = in(INPUT_SLOT), material = in(MATERIAL_SLOT);
+        boolean fromTank = mode == CannerMode.FILL_FROM_TANK || mode == CannerMode.MIX;
+        if (fromTank && inputTank.isEmpty()) return MachineProblem.of(MachineProblem.Cause.NO_FLUID);
+        if (mode == CannerMode.MIX) {
+            if (material.isEmpty()) return MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(MATERIAL_SLOT);
+            return Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, MATERIAL_SLOT);
+        }
+        if (container.isEmpty()) return MachineProblem.of(MachineProblem.Cause.NO_CONTAINER).about(Explain.about(switch (mode) {
+            case CANNING -> "can";
+            case EMPTY_TO_TANK -> "full_container";
+            default -> "empty_container";
+        })).at(INPUT_SLOT);
+        if (mode != CannerMode.CANNING) return Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, INPUT_SLOT);
+        if (material.isEmpty()) return MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(MATERIAL_SLOT);
+        if (found != null && found.value() instanceof DynamicCanningRecipe counted)
+            return Explain.tooFew(itemHandler, INPUT_SLOT, counted.getRequiredCanCount(recipes.input(container, material)));
+        return Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, MATERIAL_SLOT);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, CannerBlockEntity canner) {

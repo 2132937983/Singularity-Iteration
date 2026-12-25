@@ -18,7 +18,9 @@ item_ids:
 
 石油钻机储油模块储存钻头产出的原油。管道可从模块中取出原油。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:oilrig/block_oil_rig_output" />
 
 该方块不使用EU。
 

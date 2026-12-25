@@ -6,6 +6,9 @@ navigation:
   position: 56
 item_ids:
   - mio_icif:producer/block_recycler_elc
+  - mio_icif:normal/item_scrap
+  - mio_icif:normal/item_scrapbox
+  - mio_icif:normal/item_thorium_scrapbox
 ---
 
 # 回收机
@@ -22,17 +25,9 @@ item_ids:
 
 **产出按比例累计：** 每回收一件，把产出率（废料 1/8，回收配方可以写自己的产物和比例）加进累计值，满 1 出一个产物。所以正好每 8 件出 1 个废料，没有随机。换成另一种产物时，累计值从 0 开始。界面显示产出率、当前累计值和还差几件。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输入电压等级 | LV (32 EU) |
-| 每 tick 优先输入 | 32 EU/t |
-| 储能 | 45 EU |
-| 工作耗电 | 1 EU/t |
-| 单次工作时间 | 45 tick |
-| 单次耗电 | 45 EU |
-| 产出 | 每 8 件 1 个废料（按比例累计） |
+<SiSpecs id="mio_icif:producer/block_recycler_elc" />
 
 表中的工时和耗电是没有超频时的值。每个超频升级让工时变为 0.7 倍、耗电变为 1.6 倍。界面和 JEI 显示当前输入的实际数值。
 
@@ -49,6 +44,11 @@ item_ids:
 
 > **警告：** 电压高于LV时，机器因过压爆炸。安装变压升级可提高电压等级。
 
+## 废料的用途
+
+- 9 个<ItemLink id="mio_icif:normal/item_scrap" />合成<ItemLink id="mio_icif:normal/item_scrapbox" />。使用废料盒得到一件随机物品。
+- <ItemLink id="mio_icif:normal/item_scrapbox" />加 4 个<ItemLink id="mio_icif:resource/item_thorium_dust" />合成<ItemLink id="mio_icif:normal/item_thorium_scrapbox" />，奖品更好。
+- 三种都能让<ItemLink id="mio_icif:producer/block_matter_elc" />省电。
 
 ## 配方
 

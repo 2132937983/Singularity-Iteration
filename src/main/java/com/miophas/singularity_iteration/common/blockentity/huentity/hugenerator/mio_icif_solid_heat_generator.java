@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +25,10 @@ import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 
 /**
  * 固体加热机方块实体
@@ -144,6 +149,7 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
         }
         long accepted = ThermalOutput.offer(receiver, Math.min(HEAT_GENERATION_RATE, scexHeatCredit));
         scexHeatCredit -= accepted;
+        untaken = accepted > 0 ? 0 : untaken + 1;
         burnTime = (int) Math.min(Integer.MAX_VALUE, (scexHeatCredit + HEAT_GENERATION_RATE - 1) / HEAT_GENERATION_RATE);
         // 原版 IC2 的激活状态 = “还在燃烧”(fuel > 0)，而不是“本 tick 真的输出出去了”
         isWorking = scexHeatCredit > 0;
@@ -387,5 +393,32 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
         scexHeatCredit = (long) this.burnTime * HEAT_GENERATION_RATE;
         scexAshPending |= this.burnTime > 0;
         setChanged();
+    }
+
+    /** 0.1.11.446: ticks in a row in which nothing took the heat (not saved). */
+    private int untaken;
+
+    /** It stores no heat. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.heat_buffer");
+        out.main("spec.mio_icif.heat_out", HEAT_GENERATION_RATE, SpecSheet.Unit.HU_PER_TICK);
+        out.detail("spec.mio_icif.burn_time", 1.0 / VANILLA_TICKS_PER_FUEL_UNIT, SpecSheet.Unit.PERCENT);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        ItemStack fuel = itemHandler.getStackInSlot(FUEL_SLOT);
+        if (isWorking) {
+            mio_icif_fluid_heat_generator.explainFront(out, this, untaken);
+        } else if (!scexStoreAsh(true)) {
+            out.add(Explain.outputFull(itemHandler, ASH_SLOT));
+        } else if (getBurnTime(fuel) / VANILLA_TICKS_PER_FUEL_UNIT <= 0) {
+            out.add(MachineProblem.of(Cause.NO_FUEL).at(FUEL_SLOT));
+        } else if (fuel.getCount() > 1 && !fuel.getCraftingRemainingItem().isEmpty()) {
+            out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.about("one_at_a_time")).at(FUEL_SLOT));   // its container needs the slot
+        }
     }
 }

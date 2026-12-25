@@ -7,6 +7,8 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
+import com.miophas.singularity_iteration.common.area.AreaPreviewService;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -70,6 +72,7 @@ public class mio_icif_block_steam_tunnel extends mio_icif_entity_block {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SteamTunnelBlockEntity tunnel) {
             tunnel.validate();
             player.displayClientMessage(tunnel.status(), true);
+            if (tunnel.wrongAt() != null && player instanceof ServerPlayer viewer) AreaPreviewService.mark(viewer, tunnel.wrongAt());
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

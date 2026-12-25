@@ -26,16 +26,13 @@ The Advanced High-Pressure Compressor uses the Compressor recipes at MV.
 
 The GUI draws the hydraulic press and the accumulator oil bottle. The oil level is the current oil pressure. The red line is the oil pressure the next stroke needs.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_compressor_advanced_elc" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage (accumulator) | 20,000 EU (full pressure 32 MPa) |
 | Press power | 4 times the recipe (default 8 EU/t) |
-| Operation time | 1/4 of the recipe (default 75 tick) |
-| Energy per operation | Same as the Compressor (default 600 EU) |
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
 
@@ -51,7 +48,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

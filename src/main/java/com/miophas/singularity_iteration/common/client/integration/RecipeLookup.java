@@ -19,6 +19,25 @@ public final class RecipeLookup {
 
     public static boolean available() { return EMI || JEI; }
 
+    /** 0.1.11.446: whether the player types in the viewer's search field. */
+    public static boolean typing() {
+        try {
+            return EMI ? EmiBridge.typing() : JEI && JeiBridge.typing();
+        } catch (LinkageError | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Whether the viewer has recipes that run in {@code machine}; with {@code open} it shows them. */
+    public static boolean machine(ItemStack machine, boolean open) {
+        if (!EMI && !JEI || machine.isEmpty()) return false;
+        try {
+            return EMI ? EmiBridge.machine(machine, open) : JeiBridge.machine(machine, open);
+        } catch (LinkageError | RuntimeException e) {
+            return false;
+        }
+    }
+
     /** Shows the recipes of {@code stack} ({@code uses}: where it is used). False when no viewer opened. */
     public static boolean show(ItemStack stack, boolean uses) {
         if (!EMI && !JEI) return false;

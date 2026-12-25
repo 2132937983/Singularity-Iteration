@@ -6,6 +6,8 @@ navigation:
   position: 15
 item_ids:
   - mio_icif:producer/block_canner_elc
+  - mio_icif:normal/item_tin_empty_can
+  - mio_icif:normal/item_tin_filled_can
 ---
 
 # 装罐机
@@ -22,17 +24,11 @@ item_ids:
 
 界面左边是进液罐，右边是出液罐，各 8,000 mB。当前模式用到的管道上有流动的点。「切换模式」和「交换液体」按钮在界面里，「交换液体」把两个罐子对调。「清空输入液体槽」和「清空输出液体槽」按钮分别丢弃对应储罐中的流体。每条配方按自己写的工时和功率运行。
 
-## 电力数据
+食物每恢复 1 点饥饿值，就需要一个<ItemLink id="mio_icif:normal/item_tin_empty_can" />。每个<ItemLink id="mio_icif:normal/item_tin_filled_can" />恢复 2 点饥饿值，并退还空罐。
 
-| 项目 | 数值 |
-|---|---|
-| 输入电压等级 | LV (32 EU) |
-| 每 tick 优先输入 | 32 EU/t |
-| 储能 | 800 EU |
-| 工作耗电 | 按配方（默认 4 EU/t） |
-| 单次工作时间 | 按配方（默认 200 tick） |
-| 单次耗电 | 按配方（默认 800 EU） |
-| 储罐 | 进液、出液各 8,000 mB |
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_canner_elc" />
 
 表中的工时和耗电是没有超频时的值。每个超频升级让工时变为 0.7 倍、耗电变为 1.6 倍。界面和 JEI 显示当前输入的实际数值。
 
@@ -48,7 +44,6 @@ item_ids:
 - 红石信号使机器停止。红石信号反转升级可反转此行为。
 
 > **警告：** 电压高于LV时，机器因过压爆炸。安装变压升级可提高电压等级。
-
 
 ## 配方
 

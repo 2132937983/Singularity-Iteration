@@ -6,6 +6,21 @@ navigation:
   position: 40
 item_ids:
   - mio_icif:fusion/block_fusion_controller
+  - mio_icif:fusion/block_fusion_blanket
+  - mio_icif:fusion/block_fusion_central_solenoid
+  - mio_icif:fusion/block_fusion_cryo_port
+  - mio_icif:fusion/block_fusion_cryostat
+  - mio_icif:fusion/block_fusion_divertor
+  - mio_icif:fusion/block_fusion_ecrh_port
+  - mio_icif:fusion/block_fusion_exhaust_port
+  - mio_icif:fusion/block_fusion_fuel_port
+  - mio_icif:fusion/block_fusion_mitigation_port
+  - mio_icif:fusion/block_fusion_nbi_port
+  - mio_icif:fusion/block_fusion_poloidal_coil
+  - mio_icif:fusion/block_fusion_toroidal_coil
+  - mio_icif:fusion/block_fusion_vacuum_vessel
+  - mio_icif:fusion/block_fusion_viewport
+  - mio_icif:normal/item_frozen_neon_pellet
 ---
 
 # Fusion Reactor Console
@@ -33,16 +48,14 @@ This section explains the reactor's parts as a real tokamak works. The game's nu
 - **Superconducting magnets and the cold**: the coils are superconductors, so their current flows without resistive loss, but only at about −269 °C. The "magnet upkeep" is really the power of the cryogenic plant. When the cooling falls behind, part of a coil stops superconducting and turns back into a resistive conductor, and the energy stored in the magnet turns into heat there in moments: a **quench**.
 - **Disruptions**: when the plasma loses all its heat and current within milliseconds, that is a **disruption**. The plasma's heat strikes the first wall, and the falling current induces huge electromagnetic forces in the structure. A mitigation system injects a large amount of matter into the plasma just before, so that the energy leaves as radiation spread over the whole wall instead of striking one spot.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:fusion/block_fusion_controller" />
 
 | Item | Value |
 |---|---|
 | Output | no cap; heat x 35% steam cycle efficiency; 41,440,000 EU/t with the example blanket (118,400,000 EU/t of heat) |
 | Fusion power | grows with the square of the feed step: 9,800,000 EU/t at 16 steps, a quarter of that at 8 |
-| Input voltage tier | LuV (32,768 EU), any face |
-| Input storage | 20,000,000 EU |
-| Magnet upkeep | 392,000 EU/t |
-| Start-up (central solenoid) | 300,000,000 EU, 30 s at the fastest |
 | Heating | 245,000 EU/t per heating port, on until ignition |
 
 ## Structure

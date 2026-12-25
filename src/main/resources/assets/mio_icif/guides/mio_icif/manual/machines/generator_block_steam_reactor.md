@@ -20,7 +20,9 @@ The machine burns nuclear fuel rods and makes heat, but no EU.
 Steam Vents in the machine change their heat into steam. Hotter vents make more steam.
 Each adjacent Steam Reactor Chamber adds one column of component slots. A Reactor Chamber does not connect.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:generator/block_steam_reactor" />
 
 This block uses no EU.
 
@@ -42,9 +44,7 @@ The heat stages, the radiation shielding and the accident audit are the same as 
 
 > **WARNING:** Without water or steam room, the heat stays in the Steam Vents. The vents and the hull get hot.
 
-
 > **WARNING:** The reactor explodes when the hull heat reaches its limit.
-
 
 ## Structure
 

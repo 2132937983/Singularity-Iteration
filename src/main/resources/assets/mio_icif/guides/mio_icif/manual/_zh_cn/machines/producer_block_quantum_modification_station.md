@@ -22,15 +22,9 @@ item_ids:
 每个纳米单元占用 1 至 3 LP。纳米晶格致密剂为部件增加 2 LP，每件最多 2 次。
 部分单元只适用于一种套装。单元的提示中会显示类别与 LP。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-| 输入电压等级 | HV (512 EU) |
-| 每 tick 优先输入 | 512 EU/t |
-| 储能 | 40,000 EU |
-| 工作耗电 | 64 EU/t |
-| 单次时间 | 100 tick (5 s) |
-| 单次耗电 | 6,400 EU |
+<SiSpecs id="mio_icif:producer/block_quantum_modification_station" />
 
 ## 使用步骤
 

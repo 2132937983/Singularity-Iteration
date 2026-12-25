@@ -6,6 +6,8 @@ navigation:
   position: 15
 item_ids:
   - mio_icif:producer/block_canner_elc
+  - mio_icif:normal/item_tin_empty_can
+  - mio_icif:normal/item_tin_filled_can
 ---
 
 # Canner
@@ -22,17 +24,11 @@ Mix mode makes Coolant from Distilled Water and lapis dust.
 
 The left side of the GUI is the input tank and the right side is the output tank, 8,000 mB each. Moving dots show on the pipes that the current mode uses. The "Switch mode" and "Swap" buttons are in the GUI. "Swap" exchanges the two tanks. The "Clear Input Tank" and "Clear Output Tank" buttons each discard the fluid in the corresponding tank. Each recipe runs at its own operation time and power.
 
-## Power data
+A food needs one <ItemLink id="mio_icif:normal/item_tin_empty_can" /> for each hunger point that it restores. A <ItemLink id="mio_icif:normal/item_tin_filled_can" /> restores 2 hunger points and gives the empty can back.
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 800 EU |
-| Use while working | By recipe (default 4 EU/t) |
-| Operation time | By recipe (default 200 tick) |
-| Energy per operation | By recipe (default 800 EU) |
-| Tanks | Input and output, 8,000 mB each |
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_canner_elc" />
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
 
@@ -48,7 +44,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

@@ -20,11 +20,12 @@ item_ids:
 每燃烧一个燃料物品，灰烬槽位中增加一个灰烬。
 机器只从正面输出热能。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:hugenerator/block_solid_heat_generator" />
 
 | 项目 | 数值 |
 |---|---|
-| 热量输出 | 燃烧时 20 HU/t |
 | 燃烧时间 | 熔炉燃烧时间 ÷ 4 (煤炭：400 t，8,000 HU) |
 
 该方块不使用EU。

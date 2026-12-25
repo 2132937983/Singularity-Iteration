@@ -3,10 +3,7 @@ package com.miophas.singularity_iteration.common.item.reactor;
 import com.miophas.singularity_iteration.common.item.component.ReactorComponentData;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorComponentType;
-import java.util.List;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 
 /** Saturating storage from normal R116 observations; repair amounts are SI public constructor contracts. */
 public class mio_icif_condensator extends mio_icif_reactor {
@@ -32,5 +29,4 @@ public class mio_icif_condensator extends mio_icif_reactor {
     @Override public boolean isMelted(ItemStack stack){return stack.isEmpty();}
     @Override public boolean isBarVisible(ItemStack stack){return getStoredHeat(stack)>0;}
     @Override public int getBarColor(ItemStack stack){return isFull(stack)?0xFF5555:0xFFAA00;}
-    @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){super.appendHoverText(stack,context,lines,flag);lines.add(Component.literal(getStoredHeat(stack)+" / "+capacity+" HU"));}
 }

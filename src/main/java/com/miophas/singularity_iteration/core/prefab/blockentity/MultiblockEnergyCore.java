@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.machine.IMultiblockStructure;
 
@@ -107,6 +109,19 @@ public abstract class MultiblockEnergyCore extends GenericEnergyBlockEntity {
      * time for one break, so the implementation must accept repeated calls.
      */
     public abstract void onMultiblockBroken();
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!isStructureComplete()) explainStructure(out);
+    }
+
+    /**
+     * <b>EN:</b> Server: the structure is not complete. A core whose check knows the wrong block says which one and where.
+     * <p><b>ZH:</b> 服务端：结构不完整。检查时知道哪一块不对的核心，写明是哪一块、在哪里。
+     * <p><b>JA:</b> サーバー：構造が未完成。どのブロックが違うか分かるコアは、それと場所を示す。
+     */
+    protected void explainStructure(List<MachineProblem> out) { out.add(MachineProblem.of(MachineProblem.Cause.STRUCTURE)); }
 
     @Override
     protected void state(StateIO s) {

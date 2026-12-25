@@ -25,17 +25,9 @@ The machine has one input slot, one output slot, one battery slot and four upgra
 
 The GUI draws the chamber. The color of the heating wire changes with the furnace temperature, and the large number is the furnace temperature.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 600 EU |
-| Use while working | 3 EU/t |
-| Operation time | 100 tick (5 s), plus heating from a cold furnace |
-| Energy per operation | 300 EU |
-| Required temperature | Food 250 °C, others 1,000 °C |
+<SiSpecs id="mio_icif:producer/block_furnace_elc" />
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
 
@@ -51,7 +43,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

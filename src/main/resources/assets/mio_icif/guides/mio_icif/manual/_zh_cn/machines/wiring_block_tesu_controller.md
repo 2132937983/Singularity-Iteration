@@ -6,6 +6,8 @@ navigation:
   position: 17
 item_ids:
   - mio_icif:wiring/block_tesu_controller
+  - mio_icif:wiring/block_tesu_casing
+  - mio_icif:wiring/block_tesu_cell
 ---
 
 # TESU 控制器
@@ -19,11 +21,9 @@ item_ids:
 TESU 控制器是 TESU（太级储电罐）的核心，这是一座 7×7×13 的长方体储电设备。控制器存电，底圈上的输入端口和输出端口负责进出电。
 控制器朝向结构外侧，整个结构随它的朝向转动。控制器自己的面不收发电，电线要接在端口上。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 储电 | 227,000,000,000 EU |
+<SiSpecs id="mio_icif:wiring/block_tesu_controller" />
 
 ## 使用步骤
 

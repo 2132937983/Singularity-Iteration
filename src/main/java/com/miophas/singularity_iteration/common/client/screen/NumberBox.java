@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import java.util.function.LongConsumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -15,18 +19,23 @@ import org.lwjgl.glfw.GLFW;
  *   <li>selects its digits when a click gives it the focus, so typing replaces the number;</li>
  *   <li>has room for every digit of its maximum and clips to the maximum as it is typed (the panel shows what it sends);</li>
  *   <li>takes full-width digits (an IME) as digits;</li>
- *   <li>steps with the mouse wheel and the arrow keys (Shift x64, Ctrl x10) and with {@link #step} for the panels' +/- buttons.</li>
+ *   <li>steps with the mouse wheel and the arrow keys (0.1.11.446: by {@link Steps}, as every number) and with {@link #step}
+ *       for the panels' +/- buttons;</li>
+ *   <li>0.1.11.446: tells {@link #onEntry} the number once, when the player leaves the field with a new one ({@link Fields}).</li>
  * </ul>
  * {@link #value} reads the number clamped to the range.
  */
-public class NumberBox extends EditBox {
+public class NumberBox extends EditBox implements Fields.Entry {
     private long min, max;
+    /** The number when the field took the cursor. */
+    private long before;
+    private @Nullable LongConsumer entry;
 
     public NumberBox(Font font, long min, long max, long value) {
         super(font, 0, 0, 50, 12, Component.empty());
         setRange(min, max);
         setFilter(s -> s.chars().allMatch(c -> c >= '0' && c <= '9'));
-        setValue(Long.toString(clamp(value)));
+        set(value);
         setBordered(true);
     }
 
@@ -39,6 +48,35 @@ public class NumberBox extends EditBox {
         String v = getValue();
         if (v != null && !v.isEmpty() && parse(v, this.min) > this.max) setValue(Long.toString(this.max));
         setMaxLength(Long.toString(this.max).length());
+        setTooltip(Tooltip.create(Steps.hint(this.min, this.max)));
+    }
+
+    /** What to do with a number the player entered: it runs when the field is left (Enter, Tab, a click elsewhere), not for each key. */
+    public NumberBox onEntry(LongConsumer entry) {
+        this.entry = entry;
+        return this;
+    }
+
+    @Override
+    public void undo() { put(before); }
+
+    /** Sends a number that is typed but not yet entered (the screen closes). */
+    public void enter() {
+        long now = value();
+        if (now == before) return;
+        before = now;
+        if (entry != null) entry.accept(now);
+    }
+
+    @Override
+    public void setFocused(boolean focused) {
+        boolean was = isFocused();
+        super.setFocused(focused);
+        if (!was && isFocused()) before = value();
+        else if (was && !isFocused()) {
+            if (getValue().isEmpty() && entry != null) put(before);   // an empty field may mean "not set" where nothing is sent
+            enter();
+        }
     }
 
     public long min() { return min; }
@@ -50,17 +88,21 @@ public class NumberBox extends EditBox {
         return clamp(parse(getValue(), min));
     }
 
-    /** Sets the number (clamped). */
+    /** Sets the number (clamped); it is not an entry of the player. */
     public void set(long v) {
-        setValue(Long.toString(clamp(v)));
+        put(v);
+        if (!isFocused()) before = value();
     }
 
-    /** Adds {@code steps} (negative to subtract), times 64 with Shift, 10 with Ctrl. */
+    private void put(long v) { setValue(Long.toString(clamp(v))); }
+
+    /** Adds {@code steps} (negative to subtract), times {@link Steps#factor}. */
     public void step(int steps) {
-        long unit = Screen.hasShiftDown() ? 64 : Screen.hasControlDown() ? 10 : 1;
+        long unit = Steps.factor();
         long base = parse(getValue(), min);
         long next = steps >= 0 ? (base > max - unit * steps ? max : base + unit * steps) : base + unit * steps;
-        set(next);
+        put(next);
+        if (!isFocused()) enter();
     }
 
     long clamp(long v) {

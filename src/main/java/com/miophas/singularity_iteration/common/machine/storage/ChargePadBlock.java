@@ -3,13 +3,9 @@ package com.miophas.singularity_iteration.common.machine.storage;
 
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.api.block.IChargepadBlock;
-import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -54,9 +50,4 @@ public class ChargePadBlock extends StorageBoxBlock implements IChargepadBlock {
     @Override
     protected BlockEntityTicker<StorageBoxBlockEntity> ticker() { return StorageBoxBlockEntity::padTick; }
 
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        super.addBlockTooltip(stack, tooltip);
-        tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.charger").withStyle(ChatFormatting.YELLOW));
-    }
 }

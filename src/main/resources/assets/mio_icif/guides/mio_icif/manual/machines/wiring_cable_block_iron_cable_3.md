@@ -20,13 +20,9 @@ The Triple-Insulated Extra-High-Voltage Cable is an EV cable with three insulati
 The insulation stops shocks at the full EV voltage.
 A packet above the cable limit burns the cable.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Rated voltage tier | EV (2,048 EU) |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/cable/block_iron_cable_3" />
 
 ## Procedure
 
@@ -37,7 +33,7 @@ The game measured these values from the block entity of this version.
 ## Notes
 
 - Cables with different colours do not connect. A black cable connects to all colours.
-- You can lay the cable through an iron scaffold and foam the scaffold. The cable conducts inside the reinforced stone.
+- You can lay the cable through an iron scaffold and foam the scaffold. The cable conducts inside the <ItemLink id="mio_icif:build/block_construction_wall" />.
 
 ## Recipe
 

@@ -53,7 +53,7 @@ public final class Round111194GameTests {
         h.succeed();
     }
 
-    /** T1: a tool shows its tier, the cost per use and the uses left, and the energy has grouped digits. */
+    /** T1: a tool shows the cost per use and the uses left, and the energy has grouped digits. */
     @GameTest(template = "empty")
     public static void toolTooltipShowsTheStats(GameTestHelper h) {
         Item drill = item("item_tool_iridium_driller");
@@ -64,12 +64,12 @@ public final class Round111194GameTests {
         Object[] stats = null, energy = null;
         for (Component line : lines) {
             if (line.getContents() instanceof TranslatableContents t) {
-                if (t.getKey().equals("tooltip.mio_icif.tool.stats")) stats = t.getArgs();
+                if (t.getKey().equals("tooltip.mio_icif.tool.per_use")) stats = t.getArgs();
                 if (t.getKey().equals("tooltip.mio_icif.energy")) energy = t.getArgs();
             }
         }
         h.assertTrue(stats != null, "The stats line is shown: " + lines);
-        h.assertTrue("1,250".equals(String.valueOf(stats[2])), "1,000,000 EU at 800 EU a use leaves 1,250 uses, shown " + stats[2]);
+        h.assertTrue("1,250".equals(String.valueOf(stats[1])), "1,000,000 EU at 800 EU a use leaves 1,250 uses, shown " + stats[1]);
         h.assertTrue(energy != null && "1,000,000".equals(String.valueOf(energy[0])), "Energy has grouped digits");
         h.succeed();
     }

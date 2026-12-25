@@ -18,7 +18,7 @@ public final class DspUi {
 
     public static final int BG = 0xFF0C1622, BG_HI = 0xFF13212F, GRID = 0x1A7FD8F5, FRAME = 0xFF2B4A63;
     public static final int CYAN = 0xFF5FD3F5, CYAN_DIM = 0xFF3F8BA6, ORANGE = 0xFFF5A23C, GREEN = 0xFF63D88A,
-        RED = 0xFFF05A5A, VIOLET = 0xFFA98BF5, TEXT = 0xFFE6F4FA, TEXT_DIM = 0xFF7F9AAB;
+        RED = 0xFFF05A5A, VIOLET = 0xFFA98BF5, TEXT = 0xFFE6F4FA, TEXT_DIM = 0xFF8DA9BA;
 
     private static void rect(VertexConsumer vc, org.joml.Matrix4f m,
                              int x1, int y1, int x2, int y2, int color) {
@@ -121,11 +121,7 @@ public final class DspUi {
     }
 
     public static void small(GuiGraphics g, Font font, String text, int x, int y, int color) {
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(0.75F, 0.75F, 1);
-        g.drawString(font, text, 0, 0, color, false);
-        g.pose().popPose();
+        SmallText.draw(g, font, text, x, y, 0.75F, color);
     }
 
     public static int smallWidth(Font font, String text) {
@@ -137,22 +133,4 @@ public final class DspUi {
         return (argb & 0xFF000000) | (r << 16) | (gg << 8) | b;
     }
 
-    /** Compact number: 12.3k, 4.56M ... */
-    public static String compact(double v) {
-        double a = Math.abs(v);
-        if (a >= 1e9) return String.format(Locale.ROOT, "%.2fG", v / 1e9);
-        if (a >= 1e6) return String.format(Locale.ROOT, "%.2fM", v / 1e6);
-        if (a >= 1e4) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
-        if (a >= 100) return String.format(Locale.ROOT, "%.0f", v);
-        return String.format(Locale.ROOT, "%.1f", v);
-    }
-
-    /** m:ss / h:mm:ss for a duration in seconds; "∞" when not depleting. */
-    public static String duration(double seconds) {
-        if (!Double.isFinite(seconds) || seconds < 0) return "∞";
-        long s = Math.round(seconds);
-        if (s >= 360000) return ">99h";
-        if (s >= 3600) return String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
-        return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
-    }
 }

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.producer.NeutronPolymerizerMenu;
@@ -44,7 +46,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
     private static final int ENERGY_X = 35, ENERGY_Y = 43, ENERGY_W = 9, ENERGY_H = 13;   // the bolt beside the battery
     private static final int FILM_H = 24, FRAME_W = 24, FRAMES_H = 37, HEAD_Y = 98, LINE_Y = 115, LINE_H = 10;
     private static final int CHAMBER_X = 50, CHAMBER_Y = 16, CHAMBER_W = 82, CHAMBER_H = 42, CORE_X = 91, CORE_Y = 37;
-    private static final int PAPER = 0xFFE9E5DA, FILM = 0xFF16140F, EMULSION = 0xF0ECDC, INK = 0x24324A, RED = 0x9C2F2A, FADED = 0x6F7A88;
+    private static final int PAPER = 0xFFE9E5DA, FILM = 0xFF16140F, EMULSION = 0xF0ECDC, INK = 0x24324A, RED = 0x9C2F2A, FADED = 0x55606E;
     private static final String K = "gui.mio_icif.polymerizer.";
 
     public mio_icif_gui_neutron_polymerizer(NeutronPolymerizerMenu menu, Inventory playerInventory, Component title) {
@@ -165,7 +167,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         int stateColour = !working ? SiGuiTheme.DIM : ramp < 0.99F ? SiGuiTheme.WARN : SiGuiTheme.GOOD;
         Component head = st == null ? Component.translatable(K + "log") : Component.translatable(K + "kind." + kindKey(st.process()));
         if (2 * font.width(head) + 6 + font.width(state) <= right - left) VanillaFrame.bigText(g, head, left, top + HEAD_Y, SiGuiTheme.INK);
-        else g.drawString(font, fit(head, right - left - font.width(state) - 6), left, top + HEAD_Y + 4, SiGuiTheme.INK, false);   // 0.1.11.183
+        else CutText.draw(g, font, head, left, top + HEAD_Y + 4, right - left - font.width(state) - 6, SiGuiTheme.INK);   // 0.1.11.183
         g.drawString(font, state, right - font.width(state), top + HEAD_Y + 4, stateColour, false);
         int ly = top + LINE_Y;
         if (st == null) {
@@ -182,7 +184,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
             if (!l2.getString().isEmpty()) l2.append(" \u00B7 ");
             l2.append(Component.translatable(K + "ratio", fmt(ratio), fmt(p.densityTo() / (double) p.densityFrom())));
         }
-        g.drawString(font, fit(l2, right - left), left, ly + LINE_H, ReadoutPanel.MUTED, false);
+        CutText.draw(g, font, l2, left, ly + LINE_H, right - left, ReadoutPanel.MUTED);
         int radius = menu.radiationRadius.get();
         Component flag = radius > 0 ? Component.translatable(K + "radiation", radius)
             : radius == 0 ? Component.translatable(K + "shielded")
@@ -190,12 +192,12 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         int speed = Math.max(1, menu.speedPermille.get());
         double secs = Math.max(0, menu.maxProgress.get() - menu.progress.get()) / (speed / 1000.0) / 20.0;
         Component l3 = flag.copy().append(" \u00B7 ").append(Component.translatable(K + "eta", time(secs)));
-        g.drawString(font, fit(l3, right - left), left, ly + 2 * LINE_H, radius > 0 || !p.real() ? RED : ReadoutPanel.MUTED, false);
+        CutText.draw(g, font, l3, left, ly + 2 * LINE_H, right - left, radius > 0 || !p.real() ? RED : ReadoutPanel.MUTED);
     }
 
     private Component fit(Component c, int maxW) {
         if (font.width(c) <= maxW) return c;
-        return Component.literal(font.plainSubstrByWidth(c.getString(), Math.max(0, maxW - font.width("\u2026"))) + "\u2026");
+        return Component.literal(CutText.fit(font, c.getString(), maxW));
     }
 
     private static String kindKey(PolymerizerProcess p) {
@@ -217,10 +219,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
     }
 
     private static String time(double seconds) {
-        long s = Math.round(seconds);
-        if (s >= 3600) return Component.translatable("gui.mio_icif.pump.time.hm", s / 3600, (s % 3600) / 60).getString();
-        if (s >= 60) return Component.translatable("gui.mio_icif.pump.time.ms", s / 60, s % 60).getString();
-        return Component.translatable("gui.mio_icif.pump.time.s", s).getString();
+        return Quantity.duration(seconds);
     }
 
     // ------------------------------------------------------------------ the strip: chain target and warm-up
@@ -234,13 +233,19 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         if (t >= 0 && (job.size() < 2 || !job.get(job.size() - 1).result().is(BuiltInRegistries.ITEM.byId(t)))) t = -1;
         Component label = t < 0 ? Component.translatable(K + "chain.off")
             : Component.translatable(K + "chain.to", new ItemStack(BuiltInRegistries.ITEM.byId(t)).getHoverName());
-        g.drawString(font, fit(label, CHAIN_W - 14), bx + 4, y + 2, 0x404040, false);
-        g.drawString(font, "\u25BE", bx + CHAIN_W - 9, y + 2, SiGuiTheme.DIM, false);
+        CutText.draw(g, font, label, bx + 4, y + 2, CHAIN_W - 14, 0x404040);
+        g.drawString(font, "\u25BE", bx + CHAIN_W - 9, y + 2, SiGuiTheme.INK, false);
         float ramp = menu.rampPermille.get() / 1000F;
-        Component pct = Component.literal(Math.round(ramp * 100) + "%");
+        Component pct = Component.literal(Quantity.percent(ramp));
         int barX = x + CHAIN_X + CHAIN_W + 6, barW = x + 168 - font.width(pct) - 4 - barX;   // 0.1.11.181: the name went to the tooltip
         VanillaFrame.flatBar(g, barX, y + 2, barW, ramp);
         g.drawString(font, pct, x + 168 - font.width(pct), y + 2, 0x404040, false);
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.add(CHAIN_X, STRIP_Y, CHAIN_W, 12);
     }
 
     @Override

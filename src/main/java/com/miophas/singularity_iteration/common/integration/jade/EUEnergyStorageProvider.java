@@ -1,6 +1,10 @@
 package com.miophas.singularity_iteration.common.integration.jade;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
+import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
+import net.minecraft.server.level.ServerLevel;
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_wire;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
@@ -26,14 +30,8 @@ import snownee.jade.api.ui.BoxStyle;
 import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.api.ui.ProgressStyle;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
-import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
-import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
-import com.miophas.singularity_iteration.common.util.EuText;
-import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 
 /**
  * Jade provider for the EU energy storage display.
@@ -70,26 +68,16 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
             }
         }
 
-        if (data.contains("OutputPower")) {
-            tooltip.add(Component.translatable("jade.mio_icif.output_power", data.getLong("OutputPower")));
-        }
-
-        // 0.1.11.277: the supply in one line
-        if (data.contains("PowerReason")) {
-            var reasons = PowerDiagnosis.Reason.values();
-            int i = data.getInt("PowerReason");
-            if (i >= 0 && i < reasons.length && reasons[i] != PowerDiagnosis.Reason.MEASURING) {
-                var r = new PowerDiagnosis.Result(reasons[i], data.getFloat("PowerGot"),
-                    data.getFloat("PowerWanted"), BlockPos.ZERO, data.getInt("PowerDetail"), 0, 0, 0, 0, List.of());
-                var line = PowerReasonText.line(r);
-                if (r.reason() == PowerDiagnosis.Reason.OK)
-                    line = line.copy().append(" · " + PowerReasonText.eu(r.got()) + " EU/t");
-                tooltip.add(line.withColor(PowerReasonText.color(r) & 0xFFFFFF));
-            }
+        if (data.contains("Rated")) {
+            String rated = Quantity.exact(data.getLong("Rated"));
+            if (!data.contains("FlowOut")) tooltip.add(Component.translatable("jade.mio_icif.output_rated", rated));
+            else if (data.contains("FlowIn"))
+                tooltip.add(Component.translatable("jade.mio_icif.flow", Quantity.exact(data.getDouble("FlowIn"), 1), Quantity.exact(data.getDouble("FlowOut"), 1), rated));
+            else tooltip.add(Component.translatable("jade.mio_icif.output_power", Quantity.exact(data.getDouble("FlowOut"), 1), rated));
         }
 
         if (data.contains("WorkPower")) {
-            tooltip.add(Component.translatable("jade.mio_icif.work_power", data.getLong("WorkPower")));
+            tooltip.add(Component.translatable("jade.mio_icif.work_power", Quantity.exact(data.getLong("WorkPower"))));
         }
 
         // 0.1.11.36 (chunk loader audit L-9): chunks held now, selected, the state and the EU it pays per tick
@@ -98,7 +86,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
             int status = data.getInt("ChunkLoaderStatus");
             String name = status >= 0 && status < names.length ? names[status] : "starting";
             tooltip.add(Component.translatable("jade.mio_icif.chunk_loader", data.getInt("ChunkLoaderHeld"), data.getInt("ChunkLoaderSelected"),
-                Component.translatable("gui.mio_icif.chunk_loader.state." + name), data.getLong("ChunkLoaderCost")));
+                Component.translatable("gui.mio_icif.chunk_loader.state." + name), Quantity.exact(data.getLong("ChunkLoaderCost"))));
         }
 
         if (data.contains("CableTier")) {
@@ -123,15 +111,15 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
      * 将能量数值格式化为带 K/M/B/G 单位的短字符串，与 EU 电表显示风格保持一致。
      */
     private static String formatEnergy(long energy) {
-        return EuText.compact(energy);   // 0.1.11.367: was G for trillions, B, K
+        return Quantity.compact(energy);   // 0.1.11.367: was G for trillions, B, K
     }
 
     /**
-     * Power hint for the tooltip: a generator reports the power it currently outputs (which for a
-     * dynamic-tier generator follows its live voltage tier), a storage box reports its rated
-     * discharge rate, and an ordinary machine reports its effective per-tick consumption.
+     * Power hint for the tooltip. 0.1.11.446: a generator and a storage box show what the network measured at {@code port}, the
+     * block the player looks at, in the last second, next to the rated output (they showed the rated output as if it were the
+     * real one). An ordinary machine shows its use per tick.
      */
-    private static void appendPower(CompoundTag data, BlockEntity blockEntity) {
+    private static void appendPower(CompoundTag data, BlockEntity blockEntity, BlockEntity port) {
         if (blockEntity instanceof mio_icif_chunk_loader loader) {
             data.putInt("ChunkLoaderStatus", loader.status());
             data.putInt("ChunkLoaderHeld", loader.getForcedChunkCount());
@@ -140,18 +128,31 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
             return;
         }
         if (blockEntity instanceof IGeneratorBlock generator) {
-            data.putLong("OutputPower", generator.getPowerOutput());
+            data.putLong("Rated", blockEntity instanceof AbstractGeneratorBlockEntity machine ? machine.ratedOutput() : generator.getPowerOutput());
+            appendFlow(data, port, false);
         } else if (blockEntity instanceof IProducerBlock producer) {
             data.putLong("WorkPower", producer.getDisplayedEnergyPerTick());
         } else if (blockEntity instanceof IEnergyContainerBlock container) {
-            data.putLong("OutputPower", container.getDischargeRate());
+            data.putLong("Rated", container.getDischargeRate());
+            appendFlow(data, port, true);
         }
+    }
+
+    /** Nothing when the block has no place in the network, or when its first second is not over. */
+    private static void appendFlow(CompoundTag data, BlockEntity port, boolean both) {
+        if (!(port.getLevel() instanceof ServerLevel level)) return;
+        var engine = IndependentSiEnergy.current(level.getServer());
+        if (engine == null) return;
+        var flow = engine.readFlow(level, port.getBlockPos());
+        if (flow.ticks() == 0) return;
+        if (both) data.putDouble("FlowIn", flow.in());
+        data.putDouble("FlowOut", flow.out());
     }
 
     /**
      * A machine registered with a dynamic tier (IC2 conversion-generator pattern) reports the
      * voltage tier it is producing right now, derived from its live source tier, instead of the
-     * static cable tier it was built with. Every other machine keeps its fixed tier.
+     * static cable tier it was built with. Every other machine shows the tier of the packets it sends or takes.
      */
     private static ICableTier currentTier(BlockEntity blockEntity, ICableTier fallback) {
         if (!EnergyNodeRegistry.dynamicTier(BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock()))
@@ -169,16 +170,6 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
         if (blockEntity == null) {
             return;
         }
-        // 0.1.11.277: why the machine has the power it has
-        if (accessor.getLevel() instanceof ServerLevel server) {
-            var power = PowerDiagnosis.diagnose(server, blockEntity.getBlockPos());
-            if (power != null) {
-                data.putInt("PowerReason", power.reason().ordinal());
-                data.putFloat("PowerGot", power.got());
-                data.putFloat("PowerWanted", power.wanted());
-                data.putInt("PowerDetail", power.detail());
-            }
-        }
 
         if (blockEntity instanceof IJadeDisplayDelegate delegate) {
             BlockEntity target = delegate.getJadeDisplayTarget();
@@ -190,7 +181,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
                     data.putLong("MaxEnergy", targetStorage.getCapacity());
                 }
                 if (target instanceof AbstractEnergyBlockEntity energyBlock) {
-                    var tier = currentTier(target, energyBlock.getEffectiveCableTier());
+                    var tier = currentTier(target, energyBlock.packetTier());
                     data.putString("CableTier", tier.getDisplayName());
                     data.putInt("TierLevel", tier.getTier() + 1);
                     data.putLong("PowerRating", tier.getPowerRating());
@@ -201,7 +192,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
                     data.putInt("DelegateTierLevel", delegateTier.getTier() + 1);
                     data.putLong("DelegatePowerRating", delegateTier.getPowerRating());
                 }
-                appendPower(data, target);
+                appendPower(data, target, blockEntity);
                 data.putBoolean("IsDisplayDelegate", true);
                 return;
             }
@@ -219,7 +210,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
         }
 
         if (blockEntity instanceof AbstractEnergyBlockEntity energyBlock) {
-            var tier = currentTier(blockEntity, energyBlock.getEffectiveCableTier());
+            var tier = currentTier(blockEntity, energyBlock.packetTier());
             String tierName = tier.getDisplayName();
             data.putString("CableTier", tierName);
             data.putInt("TierLevel", tier.getTier() + 1);
@@ -238,7 +229,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
             data.putLong("PowerRating", tier.getPowerRating());
         }
 
-        appendPower(data, blockEntity);
+        appendPower(data, blockEntity, blockEntity);
     }
 
     @Override
@@ -254,7 +245,7 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
         String text = data.contains(levelKey) ? data.getInt(levelKey) + " · " + shown : shown;
         if (data.contains(ratingKey)) {
             long rating = data.getLong(ratingKey);
-            String packet = rating >= Long.MAX_VALUE / 2 ? "∞" : String.format(Locale.ROOT, "%,d", rating);
+            String packet = rating >= Long.MAX_VALUE / 2 ? "∞" : Quantity.exact(rating);
             text += " " + Component.translatable("jade.mio_icif.tier_packet", packet).getString();
         }
         return text;

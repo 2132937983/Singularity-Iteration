@@ -19,7 +19,9 @@ item_ids:
 蒸汽反应仓为相邻的蒸汽反应堆增加一列元件槽位。
 反应仓共享反应堆的物品栏、热量、水和蒸汽。管道通过反应仓给反应堆加水和抽出蒸汽。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:reactor/block_steam_reactor_chamber" />
 
 该方块不使用EU。
 

@@ -19,7 +19,9 @@ item_ids:
 The EU Splitter Cable is an IV cable with a redstone switch.
 Without a redstone signal, the cable conducts EU. With a redstone signal, the cable cuts the line.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:wiring/block_eu_splitter_cable" />
 
 This block uses no EU.
 

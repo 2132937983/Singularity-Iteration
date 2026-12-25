@@ -19,7 +19,9 @@ item_ids:
 The Advanced Titanium Alloy Blast Furnace uses heat (HU) and Compressed Air to process the Blast Furnace recipes.
 The furnace works faster than the Blast Furnace. The furnace takes heat only from its front face.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_blast_furnace_advanced" />
 
 This block uses no EU.
 

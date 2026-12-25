@@ -20,15 +20,9 @@ The MFE Charger is an HV storage block with a charge pad on top.
 The pad charges the armor, held items and inventory items of a player on top.
 The front face outputs EU. The other five faces receive EU.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 4,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/block_mfe_charger" />
 
 ## Procedure
 
@@ -42,7 +36,6 @@ The game measured these values from the block entity of this version.
 - The pad charges only while the redstone mode allows output.
 
 > **WARNING:** The output is HV. A machine with a lower voltage tier explodes on overvoltage.
-
 
 ## Parallel connection
 

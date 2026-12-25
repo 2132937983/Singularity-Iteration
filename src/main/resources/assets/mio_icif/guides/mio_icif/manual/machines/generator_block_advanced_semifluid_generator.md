@@ -23,19 +23,16 @@ The machine is an engine that follows the grid: it makes what is taken, plus a t
 Fuel per EU is lowest near 80 % load (5 % better than at full load) and rises at part load. A cold engine has 80 % of its efficiency until the coolant reaches about 80 °C.
 The screen is an engine room monitor: exhaust temperature per cylinder, tachometer, coolant, fuel tank and a record of the load and exhaust temperature.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:generator/block_advanced_semifluid_generator" />
 
 | Item | Value |
 |---|---|
-| Output voltage tier | MV (128 EU) |
-| Output | 36 EU/t |
-| Energy storage | 100,000 EU |
 | Fuel: Biogas | 0.9 mB/t → 36 EU/t (40 EU/mB) |
 | Fuel: Biomass | 3.6 mB/t → 36 EU/t (10 EU/mB) |
 | Fuel: Crude Oil | 1.8 mB/t → 36 EU/t (20 EU/mB) |
 | Fuel: Diesel Oil | 0.225 mB/t → 36 EU/t (160 EU/mB) |
-
-The game measured these values from the block entity of this version.
 
 With a generator output multiplier other than 1.0 (config GeneratorOutput), the EU values change. The fuel use stays the same.
 

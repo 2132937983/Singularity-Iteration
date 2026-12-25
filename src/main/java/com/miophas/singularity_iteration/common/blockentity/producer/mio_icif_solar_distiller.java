@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
@@ -13,6 +14,7 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.machine.ISlotLayout;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.processing.OwnedFluidConversion;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.core.BlockPos;
@@ -54,6 +56,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 
 /**
  * Block entity for the solar distiller.
@@ -116,7 +121,7 @@ public class mio_icif_solar_distiller extends StatefulBlockEntity implements Men
         return List.of(MachineConversion.of(mio_icif_blocks.SOLAR_DISTILLER.get())
             .fluidIn(FLUID_PER_CYCLE, Fluids.WATER).fluidOut(mio_icif_fluids.DISTILLEDWATER.get(), FLUID_PER_CYCLE)
             .time(PRODUCTION_INTERVAL)
-            .note("conversion.mio_icif.solar_distiller.rate", FLUID_PER_CYCLE, MachineConversion.seconds(PRODUCTION_INTERVAL)).build());
+            .note("conversion.mio_icif.solar_distiller.rate", FLUID_PER_CYCLE, Quantity.ticks(PRODUCTION_INTERVAL)).build());
     }
 
     // Operation time window. It is the same as the time window of the solar generator.
@@ -606,4 +611,28 @@ public class mio_icif_solar_distiller extends StatefulBlockEntity implements Men
     /**
      * Combined fluid handler.
      */
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.water_out", Component.literal(FLUID_PER_CYCLE + " mB / " + Quantity.ticks(PRODUCTION_INTERVAL)), true);
+        out.detail("spec.mio_icif.water_tank", WATER_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.distilled_tank", DISTILLED_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.upgrades", slotLayout.getCount(SlotType.UPGRADE), SpecSheet.Unit.COUNT);
+    }
+
+    /** 0.1.11.446: the reason of the last tick. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        switch (reason) {
+            case REASON_DRY -> out.add(Explain.noFluid(Explain.name(Fluids.WATER), waterTank.getFluidAmount(), FLUID_PER_CYCLE).at(WATER_INPUT_SLOT));
+            case REASON_FULL -> out.add(Explain.tankFull(distilledTank));
+            case REASON_DIMENSION -> out.add(MachineProblem.of(Cause.PLACE).about(Component.translatable("gui.mio_icif.solar_distiller.status.dimension")));
+            case REASON_WEATHER -> out.add(MachineProblem.of(Cause.WEATHER).about(Explain.about("rain")));
+            case REASON_NIGHT -> out.add(MachineProblem.of(Cause.WEATHER).about(Component.translatable("gui.mio_icif.solar.state.night")));
+            case REASON_COVERED -> out.add(MachineProblem.of(Cause.PLACE).about(Component.translatable("gui.mio_icif.solar_distiller.status.covered")));
+            default -> { }
+        }
+    }
 }

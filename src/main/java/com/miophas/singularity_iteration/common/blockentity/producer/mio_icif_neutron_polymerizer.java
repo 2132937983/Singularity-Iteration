@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -215,6 +221,48 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
             job.get(0).ingredientCount(), outputSlots, List.of(job.get(job.size() - 1).result()));
     }
 
+    /** Its warm-up and the radiation around it while it works. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.detail("spec.mio_icif.warm_up", WARMUP_TICKS, SpecSheet.Unit.TICKS);
+        out.detail("spec.mio_icif.radiation_radius", RADIATION_RANGE, SpecSheet.Unit.BLOCKS, SpecSheet.Sense.UP_TO);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        var items = BuiltInRegistries.ITEM;
+        out.data("setting.mio_icif.polymerizer_target", StringTag.valueOf(target == null ? "" : items.getKey(target).toString()), StringTag.valueOf(""), saved -> {
+            if (!(saved instanceof StringTag id)) return;
+            if (id.getAsString().isEmpty()) setTarget(null);
+            else items.getOptional(ResourceLocation.tryParse(id.getAsString())).ifPresent(this::setTarget);
+        }, saved -> saved.getAsString().isEmpty() ? Component.translatable("gui.mio_icif.polymerizer.chain.off")
+            : Component.translatable("gui.mio_icif.polymerizer.chain.to", items.getOptional(ResourceLocation.tryParse(saved.getAsString()))
+                .map(Item::getDescription).orElse(Component.literal(saved.getAsString()))));
+    }
+
+    /** A cold accelerator is no problem: an item costs the same energy, and it is warm after 10 seconds of work. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        ItemStack input = itemHandler.getStackInSlot(inputSlot);
+        if (input.isEmpty()) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(inputSlot));
+            return;
+        }
+        var job = job();
+        if (job.isEmpty()) {
+            var withMore = PolymerizerChain.step(level, input.copyWithCount(64));
+            out.add(withMore != null ? Explain.tooFew(itemHandler, inputSlot, withMore.ingredientCount())
+                : Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, inputSlot));
+        } else if (input.getCount() < job.get(0).ingredientCount()) {
+            out.add(Explain.tooFew(itemHandler, inputSlot, job.get(0).ingredientCount()));
+        } else if (plan(job).isEmpty()) {
+            out.add(Explain.outputFull(itemHandler, outputSlots));
+        }
+    }
+
     @Override
     protected void doWork() {
         var job = job();
@@ -269,13 +317,16 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     public boolean cycleTarget() {
         if (level == null) return false;
         var targets = PolymerizerChain.targets(level, itemHandler.getStackInSlot(inputSlot));
-        if (targets.isEmpty()) target = null;
-        else {
-            int i = target == null ? -1 : targets.indexOf(target);
-            target = i + 1 < targets.size() ? targets.get(i + 1) : null;
-        }
-        setChanged();
+        int i = target == null ? -1 : targets.indexOf(target);
+        setTarget(i + 1 < targets.size() ? targets.get(i + 1) : null);
         return true;
+    }
+
+    /** What the chain ends at, null for one step. An item that the input cannot become changes nothing: one step is made. */
+    public void setTarget(@org.jetbrains.annotations.Nullable Item next) {
+        if (target == next) return;
+        target = next;
+        setChanged();
     }
 
     public float getRamp() { return ramp; }

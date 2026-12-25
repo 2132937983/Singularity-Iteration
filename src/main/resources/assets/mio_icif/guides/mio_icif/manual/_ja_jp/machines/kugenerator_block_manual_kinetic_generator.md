@@ -19,7 +19,9 @@ item_ids:
 プレイヤーが右クリックすると、機械は運動エネルギー（KU）を作る。
 クリックごとに隣接するKU消費機械へKUを送り、プレイヤーの満腹度を消費する。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:kugenerator/block_manual_kinetic_generator" />
 
 このブロックはEUを使わない。
 

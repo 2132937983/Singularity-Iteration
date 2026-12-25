@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBayBlock;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -283,6 +285,34 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         return false;
     }
 
+    /** Shows the work area to everyone, or hides it. */
+    public void setPreview(boolean shown) {
+        if (preview == shown) return;
+        preview = shown;
+        markSync();
+    }
+
+    /** It pays for each block that a drone places. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.per_block", EU_PER_BLOCK, SpecSheet.Unit.EU);
+        out.main("spec.mio_icif.drones", DRONES, SpecSheet.Unit.COUNT);
+        out.detail("spec.mio_icif.material_range", INTERFACE_RANGE, SpecSheet.Unit.BLOCKS, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.blueprint_offset", OFFSET_LIMIT, SpecSheet.Unit.BLOCKS, SpecSheet.Sense.UP_TO);
+    }
+
+    /** The blueprint and how it lies are tied to this place. No upgrade slots, thus no share of overclockers to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+        out.flag("setting.mio_icif.builder_preview", preview, true, this::setPreview);
+    }
+
+    @Override
+    public boolean maySet(Player player) { return mayAdjust(player); }
+
     public void setOwner(Player player) {
         owner = player.getUUID();
         ownerName = player.getGameProfile().getName();
@@ -359,7 +389,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
                 missingUntil.clear();
                 if (running) { checkPasses = 0; checkAt = -1; checkFrom = -1; }   // 0.1.11.189: a start checks the whole build again
             }
-            case A_PREVIEW -> preview = !preview;
+            case A_PREVIEW -> setPreview(!preview);
             case A_STOP -> stop();
             default -> { }
         }

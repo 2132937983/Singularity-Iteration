@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu.Value;
@@ -44,12 +45,12 @@ public class BlastFurnaceScreen<T extends MachineMenu<?>> extends CalmScreen<T> 
     }
 
     private static List<Component> heatTip(Value heat, Value maxHeat) {
-        Component now = Component.translatable("gui.mio_icif.gauge.heat", String.format("%,d", heat.get()), String.format("%,d", maxHeat.get()));
+        Component now = Component.translatable("gui.mio_icif.gauge.heat", Quantity.exact(heat.get()), Quantity.exact(maxHeat.get()));
         return heat.get() >= maxHeat.get() ? List.of(now) : List.of(now, Component.translatable("gui.mio_icif.blast_furnace.needs_heat"));
     }
 
     private boolean hot() { return heat.get() >= maxHeat.get(); }
-    private boolean running() { return hot() && air.get() > 0 && progress.get() > 0; }
+    private boolean running() { return hot() && air.get() > 0 && progress.get() > 0 && halted() == null; }
 
     @Override
     protected void drawMachine(GuiGraphics g, int x, int y) {
@@ -75,9 +76,6 @@ public class BlastFurnaceScreen<T extends MachineMenu<?>> extends CalmScreen<T> 
         VanillaFrame.arrow(g, x + 54, y + 34, 0);
         boolean running = running();
         VanillaFrame.bigText(g, Component.literal(percent(running ? share(progress, maxProgress) : share(heat, maxHeat))), x + 114, y + 19, TITLE);
-        Component state = running ? Component.translatable("gui.mio_icif.process.status.running")
-            : !hot() ? Component.translatable(heat.get() > 0 ? "gui.mio_icif.process.status.heating" : "gui.mio_icif.blast_furnace.no_heat")
-            : Component.translatable(air.get() <= 0 ? "gui.mio_icif.blast_furnace.no_air" : "gui.mio_icif.process.status.no_input");
-        drawFitted(g, font, state, x + 114, y + 38, 57, running ? SiGuiTheme.GOOD : MUTED, false);
+        stateLines(g, state(running), x + 114, y + 38, 57, running ? SiGuiTheme.GOOD : MUTED);
     }
 }

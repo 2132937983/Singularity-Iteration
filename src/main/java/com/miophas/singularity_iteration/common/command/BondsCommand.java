@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.command;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.exchange.BondRules;
 import com.miophas.singularity_iteration.common.exchange.BondsFund;
 import com.miophas.singularity_iteration.common.exchange.BountyMath;
@@ -47,7 +48,7 @@ public final class BondsCommand {
                 .then(Commands.literal("all").requires(s -> s.hasPermission(2)).executes(c -> fundAll(c.getSource()))))));
     }
 
-    static String number(long v) { return String.format(Locale.ROOT, "%,d", v); }
+    static String number(long v) { return Quantity.exact(v); }
 
     static void say(CommandSourceStack source, String key, Object... args) {
         source.sendSuccess(() -> Component.translatable(key, args), false);

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindPhysics;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
@@ -73,7 +75,7 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         int col = status == mio_icif_Wind_Kinetic_Generator.STATUS_OVERLOAD || status == mio_icif_Wind_Kinetic_Generator.STATUS_BLOCKED_ROTOR
             ? SiGuiTheme.BAD : status == mio_icif_Wind_Kinetic_Generator.STATUS_GENERATING ? SiGuiTheme.GOOD : SiGuiTheme.DIM;
         // 0.1.11.145: the output leads, the state beside it
-        ReadoutPanel.headline(Component.literal(menu.output.get() + " KU/t"), Component.translatable(K + key), col);
+        headline(Component.literal(Quantity.exact(menu.output.get()) + " KU/t"), Component.translatable(K + key), col);
 
         cutLines = ReadoutPanel.end(g, x + 7, y + READ_Y, 162, READ_H);
 
@@ -141,6 +143,12 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         float wind = Math.min(vmax, menu.wind.get());
         FcsDraw.disc(g, (float) X.applyAsDouble(wind), (float) Y.applyAsDouble(menu.output.get()), 1.8F, SiGuiTheme.BAD);
         PumpCrossSection.text(g, Component.translatable(K + "axis_ku"), px + 2, py - 1, SiGuiTheme.DIM, u);
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.add(STRIP_X, STRIP_Y, STORM_W, 12);
     }
 
     @Override

@@ -22,13 +22,9 @@ item_ids:
 画面はプラントの模擬盤：熱の入力、加熱ヘッドと冷却端の温度付きのエンジン、フライホイール、発電機と EU 出力。
 定格熱流：256 HU/t。
 
-## 電力データ
+## 技術データ
 
-| 項目 | 値 |
-|---|---|
-| 出力電圧Tier | MV (128 EU) |
-| 蓄電容量 | 200,000 EU |
-| 変換 | 2 HU → 1 EU |
+<SiSpecs id="mio_icif:generator/block_stirling_generator" />
 
 発電倍率（設定 GeneratorOutput）が 1.0 以外のとき、EU の値が変わる。
 

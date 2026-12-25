@@ -20,7 +20,9 @@ The machine burns semifluid fuel and makes heat (HU).
 The machine accepts biogas, biomass, crude oil and diesel oil.
 The machine gives heat only through its front face.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:hugenerator/block_fluid_heat_generator" />
 
 | Item | Value |
 |---|---|
@@ -28,7 +30,6 @@ The machine gives heat only through its front face.
 | Fuel: Biomass | 1 mB/t → 16 HU/t (16 HU/mB) |
 | Fuel: Crude Oil | 0.5 mB/t → 32 HU/t (64 HU/mB) |
 | Fuel: Diesel Oil | 0.25 mB/t → 768 HU/t (3,072 HU/mB) |
-| Fuel tank | 10,000 mB |
 
 This block uses no EU.
 

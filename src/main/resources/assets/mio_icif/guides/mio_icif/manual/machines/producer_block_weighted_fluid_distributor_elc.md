@@ -19,7 +19,9 @@ item_ids:
 The Advanced Fluid Distributor takes fluid at the front face and outputs the fluid to the selected faces in a priority order.
 Faces that are not in the list do not connect. The block uses no EU.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_weighted_fluid_distributor_elc" />
 
 This block uses no EU.
 

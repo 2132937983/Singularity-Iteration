@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matter_elc;
 import com.miophas.singularity_iteration.common.menu.producer.MatterElcMenu;
@@ -90,7 +91,7 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         feeder(g, x, y, time);
         chamber(g, x, y, time);
         tank(g, x, y, time);
-        VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, 0xFFB9B9B9);
+        VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, VanillaFrame.WELL);
         info(g, x + WIN_X + 4, y + WIN_Y + 4, WIN_W - 8);
     }
 
@@ -242,7 +243,7 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
     /** What it does, how far the next millibucket is, the amplifier left, and the input. */
     private void info(GuiGraphics g, int left, int ty, int w) {
         String key = statusKey();
-        Component percent = Component.literal(String.format(Locale.ROOT, "%.1f%%", 100 * share()));
+        Component percent = Component.literal(Quantity.finePercent(share(), 1));
         int pw = font.width(percent);
         drawFitted(g, font, Component.translatable(K + "status." + key), left, ty, w - pw - 6, statusInk(key), false);
         g.drawString(font, percent, left + w - pw, ty, SiGuiTheme.INK, false);
@@ -287,7 +288,7 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
                 tip.addAll(font.split(Component.translatable(K + "lamp." + lamp), 220));
         } else if (in(mouseX, mouseY, CHAMBER_X, CHAMBER_Y, CHAMBER_W, CHAMBER_H)) {
             tip.add(Component.literal(String.format(Locale.ROOT, "%,d / %,d EU", Math.min(menu.work.get(), unit()), unit())).getVisualOrderText());
-            tip.addAll(font.split(Component.translatable(K + "chamber.hint", String.format(Locale.ROOT, "%,d", unit())).withStyle(ChatFormatting.GRAY), 220));
+            tip.addAll(font.split(Component.translatable(K + "chamber.hint", Quantity.exact(unit())).withStyle(ChatFormatting.GRAY), 220));
         } else if (in(mouseX, mouseY, BOLT_X - 1, BOLT_Y - 1, 11, 15)) {
             tip.add(Component.literal(String.format(Locale.ROOT, "%,d EU", menu.stored.get())).getVisualOrderText());
         }

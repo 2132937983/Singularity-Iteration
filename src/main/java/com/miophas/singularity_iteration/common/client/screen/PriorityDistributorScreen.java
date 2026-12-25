@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.blockentity.producer.PriorityDistributor;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
@@ -79,6 +80,12 @@ public class PriorityDistributorScreen<T extends MachineMenu<?>> extends CalmScr
         Direction side = Direction.from3DDataValue(key % 6);
         g.renderComponentTooltip(font, side == machine.getFacing() ? List.of(side(side), Component.translatable("gui.mio_icif.distributor.front")) : List.of(side(side)), mouseX, mouseY);
         return true;
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.scan(KEYS_X, KEYS_Y, 6 * STEP, ROWS * STEP, this::keyAt);
     }
 
     @Override

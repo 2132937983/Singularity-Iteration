@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_validation_result;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -226,7 +234,14 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     public static final int MIN_SETPOINT=30,MAX_SETPOINT=100;
     public boolean isTripped(){return tripped;}
     public int getScramSetpoint(){return scramSetpoint;}
-    public void setScramSetpoint(int percent){scramSetpoint=Math.max(MIN_SETPOINT,Math.min(MAX_SETPOINT,percent));dirty();}
+    public void setScramSetpoint(int percent){int v=Math.max(MIN_SETPOINT,Math.min(MAX_SETPOINT,percent));if(v!=scramSetpoint){scramSetpoint=v;dirty();}}
+    /** The feed only where the window has it: not in fluid mode and not in a steam reactor. */
+    @Override protected void settings(SettingSheet out){
+        super.settings(out);
+        if(!steamMode()&&!isFluidMode())out.number("setting.mio_icif.fission_feed",feedRate,MIN_FEED,MIN_FEED,MAX_FEED,v->setFeedRate((int)v),v->Component.literal("x"+v));
+        out.number("setting.mio_icif.scram_setpoint",scramSetpoint,MAX_SETPOINT,MIN_SETPOINT,MAX_SETPOINT,v->setScramSetpoint((int)v),
+            v->v>=MAX_SETPOINT?Component.translatable("gui.mio_icif.reactor.control.setpoint_off"):Component.literal(v+"%"));
+    }
     public void scram(){if(!tripped){tripped=true;lastSignal=true;dirty();}}
     private boolean belowSetpoint(){long max=heat.getMaxHeatStored();return scramSetpoint>=MAX_SETPOINT||max<=0||heat.getHeatStored()*100<max*scramSetpoint;}
     /** Resets a trip when the hull is below the setpoint; true when the reactor may run again. */
@@ -270,7 +285,8 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         }
     }
 
-    private boolean enabled(){return !tripped&&signal();}
+    /** 0.1.11.446: the remote switch stops the reaction too; before, it only cut the cable and the rods burned on for nothing. */
+    private boolean enabled(){return !tripped&&!isRemotelyDisabled()&&signal();}
     /** A redstone signal on the reactor, a chamber or a redstone port. */
     private boolean signal(){
         if(level.hasNeighborSignal(worldPosition))return true;
@@ -300,9 +316,47 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         for(var side:Direction.values()){var at=worldPosition.relative(side);if(isChamber(at))out.add(at);}return List.copyOf(out);
     }
     private boolean fluidAvailable(){return operational()&&mode==mio_icif_reactor_mode.FLUID&&isValidFluidReactorStructure();}
+    /** Why the last check of the 5x5x5 fluid structure failed (null: it did not, or there was no check yet). */
+    @org.jetbrains.annotations.Nullable private mio_icif_multiblock_validation_result structureFailure;
+    /**
+     * 0.1.11.446: for a hatch or a fluid port that no fluid reactor serves: the wrong block of the structure. The reactor itself
+     * does not say it, because without the structure it is a complete electric reactor.
+     */
+    public MachineProblem structureProblem(){return StructureCheck.of(structureFailure);}
+    /** True when a slot of the reactor holds a part of this kind (a fuel rod only while it has fuel). */
+    protected final boolean holds(ReactorCycle.Kind kind){
+        int columns=getAvailableColumns();
+        for(int i=0;i<SLOT_COUNT;i++){
+            if(i%9>=columns)continue;
+            try{
+                var part=ReactorInventory.read(itemHandler.getStackInSlot(i));
+                if(part!=null&&part.profile().kind()==kind&&(kind!=ReactorCycle.Kind.FUEL||part.remaining()>0))return true;
+            }catch(IllegalArgumentException unreadable){/* the cycle stops on it and the status says so */}
+        }
+        return false;
+    }
+    /** {@link #statusCode}, then what the cycle lacks: fuel; in fluid mode also cold coolant and room for the hot coolant. */
+    @Override protected void explainSource(List<MachineProblem> out){
+        int status=statusCode();
+        if(status==STATUS_OFF)out.add(MachineProblem.of(Cause.REDSTONE_WAIT));
+        else if(status!=STATUS_OK){
+            var stop=MachineProblem.of(Cause.TRIPPED).about(Component.translatable(statusKey(status)));
+            // above the setpoint a reset does nothing yet: show the heat and the setpoint
+            if(status==STATUS_TRIPPED&&!belowSetpoint())stop=stop.amount(heat.getHeatStored(),heat.getMaxHeatStored()*scramSetpoint/100.0,Unit.HU);
+            out.add(stop);
+            if(status!=STATUS_TRIPPED)return;
+        }
+        if(!holds(ReactorCycle.Kind.FUEL)){out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.about("fuel_rod")));return;}
+        if(!isFluidMode())return;
+        out.removeIf(p->p.cause()==Cause.STORE_FULL);   // it makes hot coolant, not EU
+        if(!fluid.isOutputCompatible())out.add(MachineProblem.of(Cause.WRONG_FLUID).about(fluid.getOutputTank().getFluid().getHoverName()));
+        else if(fluid.getOutputFluidAmount()>=fluid.getOutputCapacity())out.add(Explain.tankFull(fluid.getOutputTank()));
+        if(fluid.getInputFluidAmount()<=0)out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.name(mio_icif_fluid_reactor_handler.COOLANT.cold())));
+    }
     private void refreshStructure(){
         if(steamMode())return;   // 0.1.10.36: a steam reactor has no 5x5x5 structure
-        var validator=new mio_icif_fluid_reactor_validator();boolean valid=validator.validate(level,worldPosition).isValid();
+        var validator=new mio_icif_fluid_reactor_validator();var checked=validator.validate(level,worldPosition);boolean valid=checked.isValid();
+        structureFailure=valid?null:checked;
         if(structure!=null&&structure.isValid()){
             if(!valid)structure.invalidateStructure(level);
         }else if(valid){new mio_icif_multiblock_manager<>(worldPosition,validator).tryForm(level);}
@@ -959,5 +1013,15 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     @Override
     public long ratedOutput() {
         return Math.round(rate.toDouble());
+    }
+
+    /** The layout sets the output; each chamber adds a column of slots. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("starts");
+        out.main("spec.mio_icif.output", MAX_EXTRACT, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.reactor_slots", Component.literal(ROWS * BASE_COLUMNS + "–" + ROWS * MAX_COLUMNS), true);
+        out.main("spec.mio_icif.hull_heat", getMaxHeat(), SpecSheet.Unit.HU);
     }
 }

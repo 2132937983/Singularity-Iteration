@@ -20,7 +20,9 @@ item_ids:
 機械はバイオガス、バイオマス、原油、軽油を受け入れる。
 機械は正面だけから熱を出す。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:hugenerator/block_fluid_heat_generator" />
 
 | 項目 | 値 |
 |---|---|
@@ -28,7 +30,6 @@ item_ids:
 | 燃料：バイオマス | 1 mB/t → 16 HU/t (16 HU/mB) |
 | 燃料：原油 | 0.5 mB/t → 32 HU/t (64 HU/mB) |
 | 燃料：ディーゼル燃料 | 0.25 mB/t → 768 HU/t (3,072 HU/mB) |
-| 燃料タンク | 10,000 mB |
 
 このブロックはEUを使わない。
 

@@ -21,7 +21,9 @@ The Item Buffer stores items in two halves of 24 slots each (left and right in t
 - A side face puts items into the right half only. It takes items from the right half first, and from the left half once the right half is empty.
 - The two upgrade slots take Ejector and Pulling Upgrades. Each upgrade works on all 48 slots.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_item_buffer_elc" />
 
 This block uses no EU.
 

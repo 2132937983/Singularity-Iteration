@@ -4,13 +4,8 @@ import com.miophas.singularity_iteration.common.item.component.ReactorComponentD
 import com.miophas.singularity_iteration.common.reactor.ReactorInventory;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorComponentType;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 
-import java.util.List;
 
 /**
  * 锂单元（对齐 IC2 1.12.2 {@code ItemReactorLithiumCell}）。
@@ -37,11 +32,5 @@ public class mio_icif_lithium_cell extends mio_icif_reactor {
     public int getBredAmount(ItemStack stack) {
         ReactorComponentData data = stack.get(mio_icif_data_components.REACTOR_COMPONENT_DATA.get());
         return data == null ? 0 : data.storedValue();
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.mio_icif.reactor.component.breeding_progress",
-            getBredAmount(stack), THRESHOLD).withStyle(ChatFormatting.GRAY));
     }
 }

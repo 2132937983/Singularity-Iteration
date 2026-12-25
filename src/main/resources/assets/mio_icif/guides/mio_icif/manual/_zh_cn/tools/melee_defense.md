@@ -8,6 +8,7 @@ item_ids:
   - mio_icif:item_tool_nanosaber
   - mio_icif:item_tool_quantum_sword
   - mio_icif:item_tool_steel_shield
+  - mio_icif:item_tool_bronze_sword
 ---
 
 # 近战武器与盾牌
@@ -21,6 +22,7 @@ item_ids:
 - **纳米剑。**G 键开启（扣开启费），关闭时伤害 5。开启时砍蜘蛛网很快。可以设置“保护友方”：对驯服的动物、村民和傀儡只造成关闭时的伤害。
 - **量子剑。**G 键切换超载。电量不够一击时伤害只有 5。
 - 两把剑都能附锋利、抢夺等剑类附魔。
+- <ItemLink id="mio_icif:item_tool_bronze_sword" />不用电：6 点伤害，每秒挥 1.6 次。
 
 ## 钢盾
 

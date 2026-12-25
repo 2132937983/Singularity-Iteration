@@ -1,14 +1,19 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -36,6 +41,69 @@ public abstract class StatefulBlockEntity extends BlockEntity {
      * <p><b>JA:</b> すべてのフィールドを書く。最初に {@code super.state(s)} を呼ぶ。
      */
     protected void state(StateIO s) {}
+
+    /**
+     * Server: what keeps this machine from working now, or from full output. Call {@code super.explain(out)} first and add to
+     * {@code out}; the order does not matter. It runs only while somebody looks, thus it may read the world, but it must not
+     * change anything.
+     * <p><b>ZH:</b> 服务端：现在是什么使这台机器不能工作或达不到满输出。先调用 {@code super.explain(out)}，再往 {@code out} 里加；
+     * 顺序无所谓。只在有人查看时调用，可以读世界，但不得改动任何东西。
+     * <p><b>JA:</b> サーバー：この機械が今動かない、または全出力に届かない理由。最初に {@code super.explain(out)} を呼び、
+     * {@code out} に足す。順序は問わない。誰かが見ている間だけ呼ばれる。何も変更してはならない。
+     */
+    protected void explain(List<MachineProblem> out) {}
+
+    /** Server: {@link #explain} in order, the most urgent problem first; empty when the machine works or has nothing to say. */
+    @ApiStatus.Internal
+    public final List<MachineProblem> problems() {
+        if (level == null || level.isClientSide()) return List.of();
+        List<MachineProblem> found = new ArrayList<>();
+        explain(found);
+        found.sort(Comparator.comparing(MachineProblem::cause));
+        return List.copyOf(found);
+    }
+
+    /**
+     * Server: names the settings of this machine that a player may copy to another one; call {@code super.settings(out)} first. See
+     * {@link SettingSheet} for what is a setting and what is not.
+     * <p><b>ZH:</b> 服务端：列出这台机器上允许玩家复制的设置，先调用 {@code super.settings(out)}。什么算设置见 {@link SettingSheet}。
+     * <p><b>JA:</b> サーバー：他の機械へ写してよい設定を書く。最初に {@code super.settings(out)} を呼ぶ。{@link SettingSheet} を参照。
+     */
+    protected void settings(SettingSheet out) {}
+
+    /**
+     * Names the technical data of this machine as it is new and without upgrades; call {@code super.specs(out)} first. It has no level
+     * here. See {@link SpecSheet}.
+     * <p><b>ZH:</b> 列出这台机器全新、无升级时的技术规格，先调用 {@code super.specs(out)}。此时没有世界。见 {@link SpecSheet}。
+     * <p><b>JA:</b> 新品でアップグレードのない状態の仕様を書く。最初に {@code super.specs(out)} を呼ぶ。ワールドはない。
+     * {@link SpecSheet} を参照。
+     */
+    protected void specs(SpecSheet out) {}
+
+    /** {@link #specs(SpecSheet)}; ask a newly made block entity. */
+    @ApiStatus.Internal
+    public final SpecSheet specSheet() {
+        SpecSheet sheet = new SpecSheet();
+        specs(sheet);
+        return sheet;
+    }
+
+    /**
+     * Server: whether {@code player} may change the settings of this machine, apart from the protection of the area: a machine with an
+     * owner asks here for the same right as its own window.
+     * <p><b>ZH:</b> 服务端：除领地保护外，{@code player} 是否可以改这台机器的设置；有所有者的机器在这里检查与自己界面相同的权限。
+     * <p><b>JA:</b> サーバー：領域保護とは別に、{@code player} がこの機械の設定を変えてよいか。所有者のいる機械は自分の画面と同じ
+     * 権限をここで確かめる。
+     */
+    public boolean maySet(Player player) { return true; }
+
+    /** Server: {@link #settings(SettingSheet)} as they are now; empty when there are none. */
+    @ApiStatus.Internal
+    public final SettingSheet settingSheet() {
+        SettingSheet sheet = new SettingSheet();
+        if (level != null && !level.isClientSide()) settings(sheet);
+        return sheet;
+    }
 
     /** Takes off {@code tag} what must not travel with the item; {@code pickedUp}: it comes from a machine in the world. */
     @ApiStatus.Internal

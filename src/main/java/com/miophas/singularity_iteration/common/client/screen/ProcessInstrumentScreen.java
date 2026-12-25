@@ -1,5 +1,12 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.ChatFormatting;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
@@ -15,10 +22,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
 import java.util.ArrayList;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -50,13 +55,13 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
      * 0.1.11.120: the readouts in the vanilla font (one font pixel a GUI pixel): the headline row (headline, its bar, the
      * status on the right), then up to four lines; the buttons stack in a column on the right of the lines.
      */
-    public static final int HEAD_Y = 101, LINE_Y = 112, LINE_H = 10, BUTTON_W = 76, BUTTON_H = 12, TEXT = 0x404040;
+    public static final int HEAD_Y = 101, LINE_Y = 112, LINE_H = 10, BUTTON_W = 76, BUTTON_H = 12, TEXT = ReadoutPanel.TEXT;
     protected static final String K = "gui.mio_icif.process.";
     /**
      * 0.1.11.141 (calm layout, docs/gui_processing_machines.md): the flat figure window, the muted third level of text, the
      * rows of the headline (twice the vanilla font), its right-hand text and the readout lines.
      */
-    public static final int MUTED = 0x80868A, CALM_HEAD_Y = 100, CALM_SIDE_Y = 104, CALM_LINE_Y = 122,
+    public static final int MUTED = ReadoutPanel.MUTED, CALM_HEAD_Y = 100, CALM_SIDE_Y = 104, CALM_LINE_Y = 122,
         CALM_LINE_H = 12, CALM_LINES = 3, ICON = 11;
 
     private long lastNanos;
@@ -96,6 +101,11 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
 
     /** The readout lines under the headline (material, energy, the machine's own figures). */
     protected abstract List<Component> readouts();
+
+    /** The energy of one operation, the power it takes and the time it needs at full power. */
+    protected static Component energyLine(long eu, long perTick, long ticks) {
+        return Component.translatable(K + "energy_line", Quantity.exact(eu), Quantity.exact(perTick), Quantity.ticks(ticks));
+    }
 
     /** The status code ({@link ProcessStatus}). */
     protected abstract int status();
@@ -193,6 +203,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
     protected int arrowY() { return ARROW_Y; }
 
     /** 0.1.11.178: whether panel position (rx, ry) is on a progress arrow (the induction furnace has two). */
+    @Override protected int[] recipeArea() { return new int[]{arrowX(), arrowY(), 22, 15}; }
     protected boolean overArrow(int rx, int ry) { return inside(rx, ry, arrowX(), arrowY(), 22, 15); }
 
     /**
@@ -252,12 +263,22 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         int code = status();
         if (code == ProcessStatus.RUNNING && menu.parallelPerSecond.get() > 0)   // 0.1.11.286: several operations a tick
             return Component.translatable(K + "parallel", menu.parallelLastTick.get(),
-                String.format(Locale.ROOT, "%,d", menu.parallelPerSecond.get()));
+                Quantity.exact(menu.parallelPerSecond.get()));
         if (code == ProcessStatus.RUNNING) {
             int max = menu.maxProgress.get();
-            return Component.literal((max > 0 ? Math.round(100F * menu.progress.get() / max) : 0) + "%");
+            return Component.literal(Quantity.percent(menu.progress.get(), max));
         }
-        return Component.translatable(K + "status." + ProcessStatus.KEYS[Math.max(0, Math.min(ProcessStatus.KEYS.length - 1, code))]);
+        return statusText(code);
+    }
+
+    /** The status beside the headline says it. */
+    @Override
+    protected boolean tellsWaits() { return false; }
+
+    /** "Running", or the cause of the stop in the words that Jade and the strip above the window use. */
+    private static Component statusText(int code) {
+        MachineProblem.Cause cause = ProcessStatus.cause(code);
+        return cause == null ? Component.translatable(K + "status.running") : ProblemText.title(cause);
     }
 
     @Override
@@ -309,7 +330,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         int left = x + READ_X, right = x + READ_WIN_X + READ_WIN_W - 4;
         int code = status();
         int colour = code == ProcessStatus.RUNNING ? GREEN : ProcessStatus.isFault(code) ? RED : TEXT;
-        Component st = Component.translatable(K + "status." + ProcessStatus.KEYS[Math.max(0, Math.min(ProcessStatus.KEYS.length - 1, code))]);
+        Component st = statusText(code);
         Component head = fit(headline(), READ_W / 2);
         int headEnd = left + font.width(head);
         st = fit(st, right - headEnd - 8);
@@ -330,7 +351,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         int ty = y + LINE_Y;
         for (Component c : readouts()) {
             if (ty > y + LINE_Y + 3 * LINE_H) break;
-            g.drawString(font, fit(c, lineW), left, ty, TEXT, false);
+            CutText.draw(g, font, c, left, ty, lineW, TEXT);
             ty += LINE_H;
         }
         drawExtras(g, right - BUTTON_W, y + LINE_Y - 1, mouseX, mouseY);
@@ -408,19 +429,39 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         ICON_SWAP = {".....#.", "#######", ".....#.", ".......", ".#.....", "#######", ".#....."};
 
     protected void iconButton(GuiGraphics g, int index, String[] icon, boolean on, int id, int mouseX, int mouseY, List<Component> tooltip) {
+        icon(g, index, icon, on ? 0xFF6B7176 : 0, on, mouseX, mouseY);
+        panelButtons.add(new PanelButton(iconButtonX(index), iconButtonY(index), ICON, ICON, id, Kind.PRESS, tooltip));
+    }
+
+    /** 0.1.11.446: an icon that goes through the choices of setting {@code setting} ({@code MachineMenu#stepped}); the tooltip says how. */
+    protected void iconChoice(GuiGraphics g, int index, String[] icon, int setting, int mouseX, int mouseY, List<Component> tooltip) {
+        icon(g, index, icon, 0, false, mouseX, mouseY);
+        List<Component> all = new ArrayList<>(tooltip);
+        all.add(Steps.choiceHint().copy().withStyle(ChatFormatting.DARK_GRAY));
+        panelButtons.add(new PanelButton(iconButtonX(index), iconButtonY(index), ICON, ICON, setting, Kind.CHOICE, all));
+    }
+
+    /** 0.1.11.446: an icon whose work cannot be undone: it turns red and asks for a second click. */
+    protected void iconQuestion(GuiGraphics g, int index, String[] icon, int id, int mouseX, int mouseY, List<Component> tooltip) {
+        boolean asked = twice.asks(id);
+        icon(g, index, icon, asked ? SiGuiTheme.BAD : 0, asked, mouseX, mouseY);
+        List<Component> all = new ArrayList<>(tooltip);
+        all.add(Component.translatable("gui.mio_icif.control." + (asked ? "again" : "asks")).withStyle(asked ? ChatFormatting.RED : ChatFormatting.DARK_GRAY));
+        panelButtons.add(new PanelButton(iconButtonX(index), iconButtonY(index), ICON, ICON, id, Kind.QUESTION, all));
+    }
+
+    /** The picture on {@code back} (0: none, lighter under the mouse), white when {@code lit}. */
+    private void icon(GuiGraphics g, int index, String[] icon, int back, boolean lit, int mouseX, int mouseY) {
         int bx = iconButtonX(index), by = iconButtonY(index);   // 0.1.11.175: a merged screen places them
         boolean hover = inside(mouseX - leftPos, mouseY - topPos, bx, by, ICON, ICON);
-        if (hover || on) g.fill(leftPos + bx, topPos + by, leftPos + bx + ICON, topPos + by + ICON, on ? 0xFF6B7176 : 0x30FFFFFF);
-        SiButton.picture(g, leftPos + bx + 2, topPos + by + 2, icon, on ? 0xFFFFFFFF : 0xFF3C4245);
-        panelButtons.add(new PanelButton(bx, by, ICON, ICON, id, tooltip));
+        if (hover || back != 0) g.fill(leftPos + bx, topPos + by, leftPos + bx + ICON, topPos + by + ICON, back != 0 ? back : 0x30FFFFFF);
+        SiButton.picture(g, leftPos + bx + 2, topPos + by + 2, icon, lit ? 0xFFFFFFFF : 0xFF3C4245);
     }
 
     /** {@code c} cut to {@code maxW} pixels with an ellipsis. */
     protected Component fit(Component c, int maxW) {
         if (font.width(c) <= maxW) return c;
-        String s = c.getString();
-        String cut = font.plainSubstrByWidth(s, Math.max(0, maxW - font.width("…")));
-        return Component.literal(cut + "…").withStyle(c.getStyle());
+        return Component.literal(CutText.fit(font, c.getString(), maxW)).withStyle(c.getStyle());
     }
 
     /** 0.1.11.120: a bar like the furnace's: sunk grey track, filled white from the left. */
@@ -446,7 +487,9 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
 
     // ---- 0.1.11.113: menu buttons drawn in the panel (flat, no outline) ----
 
-    private record PanelButton(int x, int y, int w, int h, int id, List<Component> tooltip) {}
+    private enum Kind { PRESS, CHOICE, QUESTION }
+
+    private record PanelButton(int x, int y, int w, int h, int id, Kind kind, List<Component> tooltip) {}
 
     /** 0.1.11.180: a readout line cut with an ellipsis (panel coordinates of what is drawn), with its whole text. */
     private record CutLine(int x, int y, int w, Component text) {}
@@ -454,17 +497,35 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
     private final ArrayList<PanelButton> panelButtons = new ArrayList<>();
 
     @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        for (PanelButton b : panelButtons) out.add(b.x, b.y, b.w, b.h);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && minecraft != null && minecraft.gameMode != null) {
-            for (PanelButton b : panelButtons) {
-                if (inside(mouseX - leftPos, mouseY - topPos, b.x, b.y, b.w, b.h)) {
-                    minecraft.gameMode.handleInventoryButtonClick(menu.containerId, b.id);
-                    minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-                    return true;
-                }
-            }
+        PanelButton b = panelButton(mouseX, mouseY);
+        if (b == null || b.kind != Kind.CHOICE && button != 0 || Steps.choice(button) == 0) return super.mouseClicked(mouseX, mouseY, button);
+        switch (b.kind) {
+            case PRESS -> press(b.id);
+            case CHOICE -> step(b.id, Steps.choice(button));
+            case QUESTION -> { if (twice.press(b.id)) press(b.id); }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        playClick();
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        PanelButton b = scrollY == 0 ? null : panelButton(mouseX, mouseY);
+        if (b == null || b.kind != Kind.CHOICE) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        step(b.id, -Steps.wheel(scrollY));
+        return true;
+    }
+
+    private @Nullable PanelButton panelButton(double mouseX, double mouseY) {
+        for (PanelButton b : panelButtons) if (inside(mouseX - leftPos, mouseY - topPos, b.x, b.y, b.w, b.h)) return b;
+        return null;
     }
 
     /** Colour of a body at {@code celsius} (RGB with alpha): dark below 500 °C, then red, orange, yellow, pale yellow-white. */
@@ -515,11 +576,11 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         // } else if (!merged() && inside(rx, ry, FIG_WIN_X, FIG_WIN_Y, FIG_WIN_W, FIG_WIN_H)) {
         //     g.renderComponentTooltip(this.font, figureTooltip(), mouseX, mouseY);
         } else if (overArrow(rx, ry)) {   // 0.1.11.120: the arrow is the progress (0.1.11.178: any of them)
-            g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.progress", menu.progress.get(), menu.maxProgress.get())), mouseX, mouseY);
+            g.renderComponentTooltip(this.font, withRecipes(List.of(Component.translatable(K + "tip.progress", menu.progress.get(), menu.maxProgress.get()))), mouseX, mouseY);
         } else if (inside(rx, ry, boltX() - 2, boltY() - 1, 13, 15)) {   // the bolt is the stored energy
             g.renderComponentTooltip(this.font, withPowerLines(List.of(Component.translatable(K + "tip.energy",
-                String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.energy.get())),
-                String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.maxEnergy.get()))))), mouseX, mouseY);
+                Quantity.exact(Integer.toUnsignedLong(menu.energy.get())),
+                Quantity.exact(Integer.toUnsignedLong(menu.maxEnergy.get()))))), mouseX, mouseY);
         }
     }
 

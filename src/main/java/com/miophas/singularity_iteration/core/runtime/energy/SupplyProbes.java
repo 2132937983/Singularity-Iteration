@@ -24,7 +24,8 @@ final class SupplyProbes {
             var probe = e.getValue();
             if (frame - probe.readAt > SupplyProbe.EXPIRY) { it.remove(); continue; }
             var tally = grid.tallies.get(e.getLongKey());
-            probe.close(grid.sampleTick, tally == null ? 0 : tally.received(grid).toDouble(), grid.cutAt == grid.sampleTick);
+            probe.close(grid.sampleTick, tally == null ? 0 : tally.received(grid).toDouble(),
+                tally == null ? 0 : tally.given(grid), grid.cutAt == grid.sampleTick);
         }
     }
 

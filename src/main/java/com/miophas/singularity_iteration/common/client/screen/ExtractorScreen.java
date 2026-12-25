@@ -116,7 +116,7 @@ public class ExtractorScreen extends ProcessInstrumentScreen<ExtractorMenu> {
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
         int max = menu.maxProgress.get();
-        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * max, menu.power.get(), max));
+        lines.add(energyLine((long) menu.power.get() * max, menu.power.get(), max));
         if (max > 0) lines.add(Component.translatable(K + "rate_line", f1(1200.0 / max)));
         return lines;
     }

@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractKineticGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.world.WindSim;
@@ -29,6 +32,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * 风力动能发生机方块实体
@@ -64,7 +73,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     // 刷新间隔（IC2 的 getTickRate = 32 刻）
     public static final int UPDATE_INTERVAL = 32;
     // 转子损伤间隔（与刷新同步，IC2 为每 32 刻损伤 1 点）
-    public static final int ROTOR_DAMAGE_INTERVAL = 32;
+    public static final int ROTOR_DAMAGE_INTERVAL = IKineticRotor.WIND_WEAR_TICKS;
 
     // 风力强度范围：由全局风场 WindSim 决定（保留常量以兼容旧引用，不再用作硬上限）
     @SuppressWarnings("unused")
@@ -253,6 +262,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         double simWind = sim.getWindAt(worldPosition.getY() + 0.5);
         windBearing = sim.getWindDirection();
         rawWind = (int) simWind;
+        strongWind = simWind * STRONG_FIELD / Math.max(1, sim.getWindStrength());
 
         IKineticRotor rotor = getRotor();
         if (rotor == null) {
@@ -305,10 +315,26 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     }
 
     /** Menu button 0: storm protection on / off. */
-    public void toggleStormProtection() {
-        stormProtection = !stormProtection;
+    public void toggleStormProtection() { setStormProtection(!stormProtection); }
+
+    public void setStormProtection(boolean on) {
+        if (on == stormProtection) return;
+        stormProtection = on;
         currentKineticOutput = calculateKineticOutput();
         setChanged();
+    }
+
+    /** The wind and the rotor set the output, thus there is no one figure. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.kinetic_out", Component.translatable("spec.mio_icif.kinetic_out.wind", Quantity.exact(OUTPUT_MODIFIER, 1)), true);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.flag("setting.mio_icif.storm_protection", stormProtection, true, this::setStormProtection);
     }
 
     public boolean hasStormProtection() { return stormProtection; }
@@ -371,8 +397,8 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
 
     /**
      * 对转子造成耐久损伤（IC2兼容逻辑）
-     * 正常发电：1点损伤/秒
-     * 过载（风力>最大承受）：4点损伤/秒
+     * 正常发电：每 32 刻 1 点损伤
+     * 过载（风力>最大承受）：4 倍损伤
      */
     private void damageRotor() {
         ItemStack rotorStack = getRotorStack();
@@ -421,7 +447,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
             level.updateNeighbourForOutputSignal(pos, state.getBlock());
         }
 
-        // 每ROTOR_DAMAGE_INTERVAL刻（1秒）对转子造成一次损伤
+        // 每ROTOR_DAMAGE_INTERVAL刻对转子造成一次损伤
         blockEntity.ticksUntilRotorDamage--;
         if (blockEntity.ticksUntilRotorDamage <= 0) {
             blockEntity.ticksUntilRotorDamage = ROTOR_DAMAGE_INTERVAL;
@@ -434,6 +460,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         // IC2 机制：不主动推送动能。KU 由下游的动能发电机按需从背面拉取
         // （见 extractKinetic），风力条件满足时转子保持运转并损耗耐久。
         blockEntity.isGenerating = blockEntity.currentKineticOutput > 0;
+        blockEntity.untaken = blockEntity.isGenerating ? blockEntity.untaken + 1 : 0;
 
         if (wasGenerating != blockEntity.isGenerating) {
             blockEntity.setChanged();
@@ -454,7 +481,10 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
     public long extractKinetic(long toExtract, boolean simulate) {
         if (toExtract <= 0 || currentKineticOutput <= 0) return 0;
         long served = Math.min(toExtract, currentKineticOutput);
-        if (!simulate && served > 0) setChanged();
+        if (!simulate && served > 0) {
+            untaken = 0;
+            setChanged();
+        }
         return served;
     }
 
@@ -629,4 +659,43 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         return createItemHandler();
     }
 
+    // ---- 0.1.11.446: why it gives nothing, or less than its rotor could -------------------------------------------------
+
+    /** The upper end of the wind field's usual range (WindSim): a height at which this is too weak is a bad place. */
+    private static final double STRONG_FIELD = 30;
+    /** The wind that {@link #STRONG_FIELD} gives at this height (not saved). */
+    private double strongWind;
+    /** Ticks in a row in which nothing took the KU (not saved). */
+    private int untaken;
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        IKineticRotor rotor = getRotor();
+        if (rotor == null) {
+            out.add(MachineProblem.of(Cause.NO_PART).about(Component.translatable("gui.mio_icif.water.rotor")).at(ROTOR_SLOT));
+            return;
+        }
+        int least = rotor.getMinWindStrength(getRotorStack()), most = rotor.getMaxWindStrength(getRotorStack());
+        double free = Math.min(obstructionFactor, wakeFactor), worth = mio_icif_Water_Kinetic_Generator.WORTH_SAYING;
+        Component inFront = Explain.about(obstructionFactor <= wakeFactor ? "blocks_in_front" : "wake");
+        switch (generatorStatus) {
+            case STATUS_BLOCKED_ROTOR -> out.add(MachineProblem.of(Cause.PLACE).about(Explain.about("turbine_too_close")));
+            case STATUS_WEAK_WIND -> {
+                MachineProblem place = MachineProblem.of(Cause.PLACE), wind = MachineProblem.of(Cause.WEATHER), weak;
+                if (strongWind < least) weak = place.about(Component.translatable("gui.mio_icif.wind.state.too_low"));
+                else if (rawWind >= least && free < worth) weak = place.about(inFront);
+                else if (rawWind >= least && facingFactor < worth) weak = wind.about(Explain.about("side_wind"));
+                else weak = wind.about(Component.translatable("gui.mio_icif.wind.state.weak"));
+                out.add(weak.amount(windStrength, least, Unit.NONE));
+            }
+            case STATUS_FEATHERED -> out.add(MachineProblem.of(Cause.WEATHER).about(Explain.about("storm_protection")).amount(windStrength, most, Unit.NONE));
+            case STATUS_GENERATING, STATUS_OVERLOAD -> {
+                mio_icif_Water_Kinetic_Generator.explainBack(out, this, untaken);
+                // the wind turns by itself: only blocks and other turbines are for the player to change
+                if (free < worth) out.add(MachineProblem.of(Cause.DERATED).about(inFront).amount(free, 1, Unit.PERCENT));
+            }
+            default -> { }   // the rotor is new: no measurement yet
+        }
+    }
 }

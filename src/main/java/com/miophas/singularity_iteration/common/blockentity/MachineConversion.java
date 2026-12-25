@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
@@ -40,12 +41,7 @@ public record MachineConversion(List<ItemLike> machines, List<List<FluidStack>> 
 
     /** A number for a note: "1,000,000", "2.25". */
     public static String number(double n) {
-        return String.format(Locale.ROOT, "%,.2f", n).replaceAll("\\.?0+$", "");
-    }
-
-    /** Ticks as seconds for a note: "2.25 s". */
-    public static String seconds(int ticks) {
-        return number(ticks / 20.0) + " s";
+        return Quantity.exact(n, 2);
     }
 
     /** A chance (0..1) as a percentage for a note: "80%". */

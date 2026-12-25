@@ -8,6 +8,32 @@ item_ids:
   - mio_icif:crop/stick
   - mio_icif:crop/stick_upgraded
   - mio_icif:normal/item_crop_analyzer
+  - mio_icif:normal/item_crop_seed
+  - mio_icif:crop/iron_rich_seed
+  - mio_icif:crop/iron_rich_crop
+  - mio_icif:crop/copper_rich_seed
+  - mio_icif:crop/copper_rich_crop
+  - mio_icif:crop/tin_rich_seed
+  - mio_icif:crop/tin_rich_crop
+  - mio_icif:crop/lead_rich_seed
+  - mio_icif:crop/lead_rich_crop
+  - mio_icif:crop/titanium_rich_seed
+  - mio_icif:crop/titanium_rich_crop
+  - mio_icif:crop/uranium_rich_seed
+  - mio_icif:crop/uranium_rich_crop
+  - mio_icif:crop/weed
+  - mio_icif:normal/item_weed
+  - mio_icif:normal/item_weedex
+  - mio_icif:normal/item_herbicide_matron
+  - mio_icif:resource/item_fertilizer
+  - mio_icif:resource/item_fertilizer_matron
+  - mio_icif:resource/item_grin_dust
+  - mio_icif:resource/item_plant_extract
+  - mio_icif:normal/item_hops
+  - mio_icif:resource/item_terra_wart
+  - mio_icif:resource/item_milk_wart
+  - mio_icif:resource/item_oil_berry
+  - mio_icif:resource/item_bobs_yer_uncle_ranks_berry
 ---
 
 # 作物と交配
@@ -106,6 +132,22 @@ item_ids:
 - 新しい作物の各特性値は、親の平均に、親の数までの乱数の変化を加えた値。親 4 本で変化が最大（±4）。
 - 隣の作物が 1 本だけのときは、交配用作物棒はその作物を同じ特性値のまま複製する。
 - 環境は交配の確率を変えない。環境が変えるのは、親が成熟するまでの速さと、新しい作物が交配用作物棒で育てるかどうか。
+
+## 金属を含む種
+
+金属を含む種からは金属が育つ。<ItemLink id="mio_icif:resource/item_plant_extract" /> 4 個、その金属の粉砕鉱石 4 個、小麦の種で作る。6 種類ある：<ItemLink id="mio_icif:crop/iron_rich_seed" />、<ItemLink id="mio_icif:crop/copper_rich_seed" />、<ItemLink id="mio_icif:crop/tin_rich_seed" />、<ItemLink id="mio_icif:crop/lead_rich_seed" />、<ItemLink id="mio_icif:crop/titanium_rich_seed" />、<ItemLink id="mio_icif:crop/uranium_rich_seed" />。
+
+- 耕地に植えると小麦のように 8 段階で育つ。骨粉も効く。実ると、その金属の塊と種が採れる。
+- ウランの作物からは<ItemLink id="mio_icif:resource/item_uran_238_small" />、ときどき<ItemLink id="mio_icif:resource/item_uran_235_small" />か<ItemLink id="mio_icif:resource/item_plutonium_small" />が採れる。
+- 空の<ItemLink id="mio_icif:crop/stick" />に植えると、その金属の金属作物になる。特性はすべて 0 で、交配の出発点になる。
+
+## 肥料と雑草
+
+- <ItemLink id="mio_icif:resource/item_fertilizer" />：<ItemLink id="mio_icif:normal/item_scrap" />と骨粉 1 個ずつで 2 個。<ItemLink id="mio_icif:producer/block_fermenter_elc" />からも出る。作物棒に養分 100 を足す。
+- <ItemLink id="mio_icif:normal/item_weedex" />は雑草を防ぐ。レッドストーン、<ItemLink id="mio_icif:resource/item_grin_dust" />、空のセルで作り、64 回使える。<ItemLink id="mio_icif:producer/block_matron_elc" />にも入る。
+- <ItemLink id="mio_icif:resource/item_grin_dust" />：粉砕機で青くなったジャガイモ（1 個）かクモの目（2 個）から作る。
+- 雑草を取り除くと<ItemLink id="mio_icif:normal/item_weed" />になる。<ItemLink id="mio_icif:producer/block_powder_elc" />で 32 個から<ItemLink id="mio_icif:normal/item_biochaff" /> 1 個ができる。
+- 作物を壊すと、その作物の種袋が出ることがある。特性は残る。中身のないものが<ItemLink id="mio_icif:normal/item_crop_seed" />。
 
 ## 牛乳イボ
 

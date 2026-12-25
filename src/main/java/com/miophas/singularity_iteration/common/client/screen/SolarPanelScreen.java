@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlockEntity;
@@ -14,7 +16,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.machine.solar.SolarFootprint;
-import com.miophas.singularity_iteration.common.util.EuText;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
@@ -246,6 +247,12 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
     }
 
     @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.add(8, TAB_Y, 40, 11).add(50, TAB_Y, 56, 11);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int rx = (int) Math.floor(mouseX) - leftPos, ry = (int) Math.floor(mouseY) - topPos;
         if (button == 0 && ry >= TAB_Y && ry < TAB_Y + 11 && (rx >= 8 && rx < 48 || rx >= 50 && rx < 106)) {
@@ -301,7 +308,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
 
     /** How many panels, how they tie, what they make together, and what they store. */
     private void info(GuiGraphics g, int x, int y) {
-        VanillaFrame.inset(g, x, y, INFO_W, WIN_H, 0xFFB9B9B9);
+        VanillaFrame.inset(g, x, y, INFO_W, WIN_H, VanillaFrame.WELL);
         int left = x + 4, right = x + INFO_W - 4, w = INFO_W - 8, n = menu.panels.get();
         int tie = menu.tie.get();
         boolean none = tie == SolarFootprint.Tie.NONE.ordinal();
@@ -441,8 +448,8 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
         else if (out >= rated - 0.01) { state = "state.clipped"; colour = SiGuiTheme.GOOD; }
         else { state = "state.run"; colour = SiGuiTheme.GOOD; }
         // 0.1.11.145: the output leads, the state beside it
-        ReadoutPanel.headline(Component.literal(f1(out) + " EU/t"), Component.translatable(K + state), colour);
-        WindRoseView.line(g, Component.translatable(K + "out_line", f1(out), f1(rated), String.format(Locale.ROOT, "%,d", Integer.toUnsignedLong(menu.today.get()))),
+        headline(Component.literal(f1(out) + " EU/t"), Component.translatable(K + state), colour);
+        WindRoseView.line(g, Component.translatable(K + "out_line", f1(out), f1(rated), Quantity.exact(Integer.toUnsignedLong(menu.today.get()))),
             tx, ty + 2 * lh, SiGuiTheme.DIM, w);
     }
 
@@ -452,7 +459,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
 
     /** EU in full below ten million, else in k, M or G with three figures. */
     private static String compact(long v) {
-        return EuText.compact(v, 10_000_000L);
+        return Quantity.compact(v, 10_000_000L);
     }
 
     @Override

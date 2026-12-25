@@ -38,6 +38,14 @@ public class FusionControllerMenu extends MachineMenu<FusionControllerBlockEntit
     /** Number {@code i} of {@link FusionControllerBlockEntity#screenValues()}. */
     public long value(int i) { return (long) values.get(2 * i + 1) << 32 | values.get(2 * i) & 0xFFFFFFFFL; }
 
+    /** 0: the feed. */
+    @Override
+    protected boolean stepped(FusionControllerBlockEntity reactor, Player player, int setting, int by) {
+        if (setting != 0) return false;
+        reactor.setFeed(reactor.getFeed() + by);
+        return true;
+    }
+
     /** 0, 1: one step less or more fuel; 2, 3: four steps. */
     @Override
     protected boolean pressed(FusionControllerBlockEntity reactor, Player player, int button) {

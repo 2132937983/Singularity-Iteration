@@ -24,17 +24,9 @@ The screen shows today's record: the sunlight on the panel, a clear day for comp
 The machine sends its 768 EU/t as two HV packets (512 EU each) a tick, so HV cable is enough.
 The machine charges items in four slots.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | HV (512 EU) |
-| Output | 768 EU/t |
-| Output at night | 0 EU/t |
-| Full output from | 850 W/m² |
-| Energy storage | 1,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_ultimate_hybrid_solar_panel" />
 
 ## Procedure
 

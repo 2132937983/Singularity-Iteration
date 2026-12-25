@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.registry;
 
+import com.miophas.singularity_iteration.common.settings.SettingsCard;
 import com.miophas.singularity_iteration.core.api.item.BatteryEnergy;
 
 import com.miophas.singularity_iteration.common.item.component.FuelRodDurability;
@@ -92,6 +93,12 @@ public class mio_icif_data_components {
         DATA_COMPONENTS.registerComponentType("reactor_layout",
             builder -> builder.persistent(ReactorLayout.CODEC)
                 .networkSynchronized(ReactorLayout.STREAM_CODEC));
+
+    /** 0.1.11.446: what a machine settings card holds (absent = blank card). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SettingsCard>> SETTINGS_CARD =
+        DATA_COMPONENTS.registerComponentType("settings_card",
+            builder -> builder.persistent(SettingsCard.CODEC)
+                .networkSynchronized(SettingsCard.STREAM_CODEC));
 
     /** Colour palette of a suit piece (0.1.8.0): primary plate colour and accent light colour. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<SuitPalette>> SUIT_PALETTE =

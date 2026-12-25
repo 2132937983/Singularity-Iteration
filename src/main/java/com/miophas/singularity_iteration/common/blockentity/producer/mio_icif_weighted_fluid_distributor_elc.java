@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.settings.SideSettings;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -97,13 +103,17 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
     }
 
     public void setPriority(List<Direction> priorities) {
-        this.priority.clear();
         Direction facing = getFacing();
-        for (Direction side : priorities) if (side != facing && !priority.contains(side)) priority.add(side);
+        List<Direction> next = new ArrayList<>();
+        for (Direction side : priorities) if (side != facing && !next.contains(side)) next.add(side);
+        if (next.equals(priority)) return;
+        priority.clear();
+        priority.addAll(next);
         setChanged();
         if (level != null && !level.isClientSide) {
             BlockState oldState = getBlockState();
             level.sendBlockUpdated(worldPosition, oldState, oldState, 3);
+            invalidateCapabilities();   // a side gives only while it is in the list
         }
     }
 
@@ -140,16 +150,52 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
             WeightedFluidDistributorElcMenu.FLUID_INPUT_SLOT, WeightedFluidDistributorElcMenu.FLUID_OUTPUT_SLOT, fluidTank);
     }
 
+    /** Game time of the last fluid that went out (not saved): the tank is often empty right after it. */
+    private long movedAt = Long.MIN_VALUE / 2;
+
+    /** It uses no energy. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.voltage_in", "spec.mio_icif.input", "spec.mio_icif.storage");
+        out.main("spec.mio_icif.tank", FLUID_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** It takes no energy and has no upgrades. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority").without("setting.mio_icif.overclock");
+        SideSettings.order(out, priority, this::setPriority);
+    }
+
+    /** It needs no energy; it waits for its output sides, for fluid or for a neighbour that takes it. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        out.removeIf(p -> p.cause() == Cause.NO_POWER);
+        if (level == null || level.getGameTime() - movedAt <= 20) return;
+        if (priority.isEmpty()) {
+            if (!hasFluidContainerToProcess()) out.add(MachineProblem.of(Cause.SETTING).about(Explain.about("output_sides")));
+        } else if (fluidTank.isEmpty()) out.add(MachineProblem.of(Cause.NO_FLUID));
+        else if (!anyTaker()) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("fluid_taker")));
+    }
+
+    /** Whether a neighbour on a chosen side takes the fluid of the tank now. */
+    private boolean anyTaker() {
+        for (Direction dir : priority) {
+            IFluidHandler target = getAdjacentFluidHandler(worldPosition.relative(dir), dir.getOpposite());
+            if (target != null && target.fill(fluidTank.getFluid().copy(), IFluidHandler.FluidAction.SIMULATE) > 0) return true;
+        }
+        return false;
+    }
+
     @Override
     protected void doWork() {
         processFluidContainer();
 
-        if (priority.isEmpty() || fluidTank.getFluidAmount() <= 0) {
-            return;
-        }
-
         boolean didWork = false;
-        for (Direction dir : priority) {
+        if (fluidTank.getFluidAmount() > 0) for (Direction dir : priority) {
             IFluidHandler target = getAdjacentFluidHandler(worldPosition.relative(dir), dir.getOpposite());
             if (target == null) continue;
 
@@ -160,6 +206,7 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
                 if (!drained.isEmpty()) {
                     target.fill(drained, IFluidHandler.FluidAction.EXECUTE);
                     didWork = true;
+                    if (level != null) movedAt = level.getGameTime();
                 }
                 if (fluidTank.getFluidAmount() <= 0) break;
             }

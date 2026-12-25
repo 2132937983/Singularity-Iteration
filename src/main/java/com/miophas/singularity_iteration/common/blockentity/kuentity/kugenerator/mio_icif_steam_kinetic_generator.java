@@ -11,6 +11,7 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -51,6 +52,10 @@ import java.util.List;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * 蒸汽动能发生机方块实体：消耗蒸汽产出 KU 动能。
@@ -757,4 +762,32 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
         return 0;
     }
 
+    /** It uses as much steam as the machine in front takes KU, thus its output has no limit of its own. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.kinetic_out", "spec.mio_icif.kinetic_buffer");
+        out.words("spec.mio_icif.conversion_steam", Component.translatable("spec.mio_icif.conversion.value", "1 mB", KU_PER_MB_STEAM + " KU"), true);
+        out.words("spec.mio_icif.conversion_hot", Component.translatable("spec.mio_icif.conversion.value", "1 mB", KU_PER_MB_SUPERHEATED + " KU"), true);
+        out.detail("spec.mio_icif.steam_tank", STEAM_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.distilled_tank", WATER_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.upgrades", UPGRADE_SLOT_COUNT, SpecSheet.Unit.COUNT);
+    }
+
+    /** 0.1.11.446: no turbine, a turbine full of water, no steam, or nothing in front that takes the KU; running, what costs output. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!hasTurbine()) out.add(MachineProblem.of(Cause.NO_PART).about(Explain.name(mio_icif_normal.STEAM_TURBIN.get())).at(TURBINE_SLOT));
+        if (waterTank.getSpace() == 0) out.add(Explain.tankFull(waterTank));
+        if (lastKineticOutput > 0) {
+            if (throttled) out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("water_in_turbine"))
+                .amount(1 - waterTank.getFluidAmount() / (double) waterTank.getCapacity(), 1, Unit.PERCENT));
+            if (!exhaustCondensed) out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("no_condenser")));
+        } else if (steamTank.isEmpty()) {
+            out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.name(mio_icif_fluids.STEAM.get())));
+        } else if (frontAcceptance() == 0) {
+            out.add(mio_icif_Kinetic_Generator_elc.noFrontTaker(this));
+        }
+    }
 }

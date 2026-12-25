@@ -2,6 +2,12 @@ package com.miophas.singularity_iteration.core.prefab.blockentity;
 
 
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyStorageAccess;
@@ -197,6 +203,46 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
     public MachineStatus machineStatus() {
         return runFlag() ? MachineStatus.RUNNING
             : MachineStatus.OFF;
+    }
+
+    /** An energy terminal can switch the machine off from afar. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isRemotelyDisabled()) out.add(MachineProblem.of(MachineProblem.Cause.REMOTE_OFF));
+    }
+
+    /**
+     * The tier that a cable at this source needs: the grid sends the packets of its profile, which for some generators are smaller than
+     * those of the tier they were built with.
+     */
+    public final ICableTier packetTier() {
+        ICableTier built = getEffectiveCableTier();
+        long packet = isPowerSource ? EnergyNodeRegistry.generatorPacket(BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock()), built.getPowerRating()) : built.getPowerRating();
+        if (packet == built.getPowerRating()) return built;
+        for (CableTier tier : CableTier.allTiers()) if (tier.getPowerRating() >= packet) return tier;
+        return built;
+    }
+
+    /** The side of the grid it stands on, what it takes at most, and its buffer; nothing for a block without a connection. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        if (isPowerSource) out.voltage("spec.mio_icif.voltage_out", packetTier(),
+            EnergyNodeRegistry.dynamicTier(BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock())) ? SpecSheet.Sense.UP_TO : SpecSheet.Sense.EXACTLY);
+        else if (getEffectiveMaxReceive() > 0) {
+            out.voltage("spec.mio_icif.voltage_in", getEffectiveCableTier());
+            out.detail("spec.mio_icif.input", getEffectiveMaxReceive(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        } else return;
+        if (getEffectiveCapacity() > 0) out.detail("spec.mio_icif.storage", getEffectiveCapacity(), SpecSheet.Unit.EU);
+    }
+
+    /** The priority in the grid; a generator takes it out again. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.choice("setting.mio_icif.priority", loadPriority.ordinal(), LoadPriority.NORMAL.ordinal(), LoadPriority.values().length,
+            i -> setLoadPriority(LoadPriority.values()[i]), i -> Component.translatable("gui.mio_icif.grid_panel.priority." + i));
     }
 
     /** True when the block state carries a set run flag (lit / active / working / running). */

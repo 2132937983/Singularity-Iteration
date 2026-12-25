@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -429,11 +431,29 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         }
     }
     
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.storage", getEffectiveCapacity(), SpecSheet.Unit.EU);
+        out.main("spec.mio_icif.output", getDischargeRate(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.redstone("choice");
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.choice("setting.mio_icif.redstone_mode", redstoneMode, 0, REDSTONE_MODES, i -> setRedstoneMode((byte) i),
+            i -> Component.translatable(redstoneModeName(i)));
+    }
+
     /**
      * Gets the redstone mode name (translation key for the GUI).
      */
-    public String getRedstoneModeName() {
-        return switch (this.redstoneMode) {
+    public String getRedstoneModeName() { return redstoneModeName(this.redstoneMode); }
+
+    /** The translation key of the name of a redstone mode. */
+    public static String redstoneModeName(int mode) {
+        return switch (mode) {
             case 0 -> "mode.redstone.none";
             case 1 -> "mode.redstone.full";
             case 2 -> "mode.redstone.partial";

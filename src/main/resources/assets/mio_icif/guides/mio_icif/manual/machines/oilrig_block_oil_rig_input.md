@@ -18,15 +18,9 @@ item_ids:
 
 The Oil Rig Input Module receives EU from cables and stores the EU for the rig. The core takes EU from all Input Modules.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 50,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:oilrig/block_oil_rig_input" />
 
 ## Procedure
 

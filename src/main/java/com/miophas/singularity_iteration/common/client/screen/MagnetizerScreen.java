@@ -21,6 +21,6 @@ public class MagnetizerScreen extends CalmScreen<MagnetizerMenu> {
     protected void drawParts(GuiGraphics g, int x, int y) {
         VanillaFrame.bigText(g, Component.literal(percent(share(menu.energy, menu.maxEnergy))), x + 70, y + 25, TITLE);
         drawFitted(g, font, amount(menu.energy.get(), menu.maxEnergy.get(), "EU"), x + 70, y + 44, 76, MUTED, false);
-        drawFitted(g, font, state(menu.working.on(), menu.energy), x + 70, y + 55, 76, menu.working.on() ? SiGuiTheme.GOOD : MUTED, false);
+        drawFitted(g, font, state(menu.working.on()), x + 70, y + 55, 76, menu.working.on() ? SiGuiTheme.GOOD : MUTED, false);
     }
 }

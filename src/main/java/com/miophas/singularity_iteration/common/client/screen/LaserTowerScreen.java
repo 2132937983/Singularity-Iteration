@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import java.util.Locale;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.producer.tower.LaserTowerStats;
 import com.miophas.singularity_iteration.common.blockentity.producer.tower.TargetFilter;
 import com.miophas.singularity_iteration.common.client.screen.widget.PieChart;
@@ -25,7 +29,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.miophas.singularity_iteration.common.util.EuText;
 import net.minecraft.client.gui.components.Tooltip;
 
 /**
@@ -88,13 +91,13 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
 
         // Control: range buttons (-8 -1 +1 +8) for X/Z and Y
         addRangeRow(41, 0);
-        addRangeRow(66, 2);
+        addRangeRow(66, 1);
 
         // Statistics
         SiButton reset = new SiButton(leftPos + 140, topPos + 83, 29, 10, Component.translatable("gui.mio_icif.laser_tower.reset"), b -> {
-            if (hasShiftDown()) send(LaserTowerConfigPacket.RESET_STATS, 0, "");
+            send(LaserTowerConfigPacket.RESET_STATS, 0, "");
             click();
-        });
+        }).asks(twice);
         reset.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.laser_tower.reset.tip")));
         statsWidgets.add(addRenderableWidget(reset));
 
@@ -106,7 +109,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         entryBox.setBordered(false);
         entryBox.setTextColor(SiGuiTheme.INK);
         entryBox.setMaxLength(TargetFilter.MAX_LENGTH);
-        entryBox.setHint(Component.translatable("gui.mio_icif.laser_tower.entry.hint").withStyle(ChatFormatting.DARK_GRAY));
+        entryBox.setHint(Component.translatable("gui.mio_icif.laser_tower.entry.hint").withStyle(ChatFormatting.GRAY));
         addRenderableWidget(entryBox);
         targetWidgets.add(entryBox);
         targetWidgets.add(addRenderableWidget(new SiButton(leftPos + 151, topPos + 35, 18, 11, Component.literal("+"), b -> submitEntry())));
@@ -114,14 +117,16 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         selectTab(tab);
     }
 
-    /** Buttons in display order -8, -1, +1, +8 mapped onto menu button ids. */
-    private void addRangeRow(int y, int base) {
-        int[] ids = {base + 4, base, base + 1, base + 5};
-        String[] labels = {"-8", "-1", "+1", "+8"};
+    /** The keys -8, -1, +1, +8 of a range (0: across, 1: up and down); the wheel turns it over the keys and the number above. */
+    private void addRangeRow(int y, int setting) {
         for (int i = 0; i < 4; i++) {
-            int id = ids[i];
-            controlWidgets.add(addRenderableWidget(new SiButton(leftPos + 8 + i * 23, topPos + y, 22, 11, Component.literal(labels[i]), b -> pressRange(id))));
+            int by = new int[] {-8, -1, 1, 8}[i];
+            SiButton key = addRenderableWidget(new SiButton(leftPos + 8 + i * 23, topPos + y, 22, 11, Component.literal(by > 0 ? "+" + by : "−" + -by),
+                b -> step(setting, by * Steps.factor())));
+            key.setTooltip(Tooltip.create(Steps.hint()));
+            controlWidgets.add(key);
         }
+        dial(8, y - 11, 92, 22, setting, 1, () -> tab == TAB_CONTROL);
     }
 
     private void selectTab(int newTab) {
@@ -132,11 +137,6 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         targetWidgets.forEach(w -> w.visible = tab == TAB_TARGETS);
         for (int i = 0; i < 3; i++) tabButtons[i].selected(i == tab);
         if (tab != TAB_TARGETS) entryBox.setFocused(false);
-    }
-
-    private void pressRange(int id) {
-        press(id);
-        click();
     }
 
     private void submitEntry() {
@@ -167,8 +167,10 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (tab == TAB_TARGETS && entryBox.isFocused()) {
+            // the field keeps the cursor: a list is typed line by line
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) { submitEntry(); return true; }
-            if (keyCode != GLFW.GLFW_KEY_ESCAPE) { entryBox.setTextColor(SiGuiTheme.INK); return entryBox.keyPressed(keyCode, scanCode, modifiers) || true; }
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) entryBox.setValue("");
+            entryBox.setTextColor(SiGuiTheme.INK);
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
@@ -333,7 +335,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         for (int i = 0; i < Math.min(pieCount, 3); i++) {
             int ly = 31 + i * 8;
             g.fill(lx, ly + 1, lx + 5, ly + 6, PieChart.PALETTE[i]);
-            small(g, font.plainSubstrByWidth(typeName(pieKeys[i]), 80), lx + 7, ly + 1, SiGuiTheme.INK);
+            CutText.draw(g, font, typeName(pieKeys[i]), lx + 7, ly + 1, 80 * 0.75F, 0.75F, SiGuiTheme.INK);
             String n = compact(pieValues[i]);
             small(g, n, 167 - (int) (font.width(n) * 0.75F), ly + 1, SiGuiTheme.DIM);
         }
@@ -354,11 +356,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
 
     /** Text at 3/4 scale for dense read-outs. */
     private void small(GuiGraphics g, String text, int x, int y, int color) {
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(0.75F, 0.75F, 1);
-        g.drawString(font, text, 0, 0, color, false);
-        g.pose().popPose();
+        SmallText.draw(g, font, text, x, y, 0.75F, color);
     }
 
     private void renderTargetLabels(GuiGraphics g) {
@@ -367,11 +365,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
             ? "gui.mio_icif.laser_tower.mode.whitelist.desc" : "gui.mio_icif.laser_tower.mode.blacklist.desc").getString();
         var lines = font.split(Component.literal(desc), 116);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
-            g.pose().pushPose();
-            g.pose().translate(82, 19 + i * 7, 0);
-            g.pose().scale(0.75F, 0.75F, 1);
-            g.drawString(font, lines.get(i), 0, 0, SiGuiTheme.INK, false);
-            g.pose().popPose();
+            SmallText.draw(g, font, lines.get(i), 82, 19 + i * 7, 0.75F, SiGuiTheme.INK, false);
         }
         List<String> entries = f.entries();
         listScroll = Mth.clamp(listScroll, 0, Math.max(0, entries.size() - LIST_ROWS));
@@ -381,7 +375,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
             int ry = LIST_Y + row * ROW_H + 1;
             String e = entries.get(i);
             int color = e.startsWith("#") ? SiGuiTheme.WARN : e.indexOf(':') >= 0 ? SiGuiTheme.INK : SiGuiTheme.GOOD;
-            g.drawString(font, font.plainSubstrByWidth(entryLabel(e), LIST_W - 14), LIST_X + 2, ry, color, false);
+            CutText.draw(g, font, entryLabel(e), LIST_X + 2, ry, LIST_W - 14, 1, color);
             g.drawString(font, "\u00d7", LIST_X + LIST_W - 8, ry, SiGuiTheme.BAD, false);
         }
         if (entries.isEmpty()) {
@@ -405,10 +399,18 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
     }
 
     private static String compact(long v) {
-        return EuText.compact(v);
+        return Quantity.compact(v);
     }
 
     // ------------------------------------------------------------------ input
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        if (tab == TAB_TARGETS) for (int i = 0; i < LIST_ROWS && i + listScroll < menu.filter().entries().size(); i++)
+            out.add(LIST_X + LIST_W - 11, LIST_Y + i * ROW_H, 11, ROW_H);
+        if (tab == TAB_STATS && pieCount > 0) out.add(PIE_CX + (PIE_R + PIE_IN) / 2 - 1, PIE_CY - 1, 2, 2);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (tab == TAB_TARGETS && button == 0) {
@@ -446,7 +448,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         int x = leftPos, y = topPos;
         if (isHovering(mouseX, mouseY, x + BAR_X, y + BAR_Y - 1, BAR_W, BAR_H + 2)) {
             g.renderTooltip(font, Component.translatable("gui.mio_icif.laser_tower.energy",
-                String.format("%,d", menu.energy.get()), String.format("%,d", menu.maxEnergy.get())), mouseX, mouseY);
+                Quantity.exact(menu.energy.get()), Quantity.exact(menu.maxEnergy.get())), mouseX, mouseY);
             return true;
         }
         if (tab == TAB_CONTROL) {
@@ -463,14 +465,14 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
                 long total = 0;
                 for (int k = 0; k < pieCount; k++) total += pieValues[k];
                 g.renderTooltip(font, Component.literal(typeName(pieKeys[i]) + ": " + pieValues[i]
-                    + String.format(" (%.1f%%)", 100.0 * pieValues[i] / Math.max(1, total))), mouseX, mouseY);
+                    + String.format(Locale.ROOT, " (%.1f%%)", 100.0 * pieValues[i] / Math.max(1, total))), mouseX, mouseY);
             } else if (isHovering(mouseX, mouseY, x + 73, y + 18, 96, 36)) {
                 List<Component> lines = new ArrayList<>();
                 lines.add(Component.translatable("gui.mio_icif.laser_tower.recent").withStyle(ChatFormatting.AQUA));
                 List<LaserTowerStats.Recent> recent = menu.stats().recent();
                 for (int k = recent.size() - 1; k >= 0; k--) {
                     LaserTowerStats.Recent r = recent.get(k);
-                    lines.add(Component.literal(String.format("%s  -%.1f❤", r.name(), r.damage()))
+                    lines.add(Component.literal(String.format(Locale.ROOT, "%s  -%.1f❤", r.name(), r.damage()))
                         .withStyle(r.killed() ? ChatFormatting.RED : ChatFormatting.GRAY));
                 }
                 if (recent.isEmpty()) lines.add(Component.translatable("gui.mio_icif.laser_tower.no_data").withStyle(ChatFormatting.GRAY));

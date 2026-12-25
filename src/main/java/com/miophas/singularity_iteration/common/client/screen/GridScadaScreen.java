@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Recall;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot.Category;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot.Device;
@@ -46,7 +49,7 @@ import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu> {
+public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu> implements Pointer.Host {
     private static final String K = "gui.mio_icif.grid_panel.";
     private static final int[] CATEGORY_COLOUR = {DspUi.GREEN, DspUi.ORANGE, DspUi.CYAN, DspUi.VIOLET, 0xFFFFB347};
     private static final int ROW = 18;
@@ -54,7 +57,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
     private final Inventory inventory;
     private final ShellUi ui = new ShellUi();
     private final Map<String, ItemStack> icons = new HashMap<>();
-    private int tab, filter = -1, deviceScroll, alarmScroll, breakerScroll;
+    private int tab = Recall.number("grid.page", 0), filter = -1, deviceScroll, alarmScroll, breakerScroll;
 
     public GridScadaScreen(EnergyTerminalMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -73,12 +76,24 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
     // ------------------------------------------------------------------ input
 
     @Override
+    public void removed() {
+        super.removed();
+        Recall.keep("grid.page", tab);
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        ui.spots(out.widgets(this));
+    }
+
+    @Override
     public boolean mouseClicked(double mx, double my, int button) {
         return ui.clicked(mx, my, button);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (ui.scrolled(mx, my, sy)) return true;
         int step = (int) -Math.signum(sy);
         if (tab == 2) deviceScroll = Math.max(0, deviceScroll + step);
         if (tab == 3) {
@@ -104,7 +119,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         return stack.isEmpty() ? blockId : stack.getHoverName().getString();
     }
 
-    private static String rate(double euPerTick) { return DspUi.compact(euPerTick) + " EU/t"; }
+    private static String rate(double euPerTick) { return Quantity.compact(euPerTick) + " EU/t"; }
 
     // ------------------------------------------------------------------ render
 
@@ -162,7 +177,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         ui.screen(x, y, w, h);
         ui.text(label, x + 5, y + 4, PanelStyle.DIM);
         ui.text(value, x + 5, y + 15, colour);
-        if (sub != null) ui.text(font.plainSubstrByWidth(sub, w - 10), x + 5, y + 26, PanelStyle.DIM);
+        if (sub != null) ui.line(sub, x + 5, y + 26, w - 10, PanelStyle.DIM);
         if (fraction >= 0) PanelCharts.bar(g, x + 5, y + h - 6, w - 10, 3, fraction, colour, false);
     }
 
@@ -173,7 +188,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         tile(g, 6 + tw + gap, top, tw, th, Component.translatable(K + "consumption").getString(), rate(s.consumption),
             Component.translatable(K + "of_demand", rate(s.demand)).getString(), s.demandRatio(), CATEGORY_COLOUR[1]);
         tile(g, 6 + 2 * (tw + gap), top, tw, th, Component.translatable(K + "storage").getString(),
-            String.format(Locale.ROOT, "%.1f %%", s.chargeFraction() * 100), DspUi.compact(s.stored) + " / " + DspUi.compact(s.capacity) + " EU",
+            Quantity.finePercent(s.chargeFraction(), 1), Quantity.compact(s.stored) + " / " + Quantity.compact(s.capacity) + " EU",
             s.chargeFraction(), CATEGORY_COLOUR[2]);
         float net = s.generation + s.storageOut - s.consumption - s.storageIn;
         tile(g, 6 + 3 * (tw + gap), top, tw, th, Component.translatable(K + "balance").getString(), (net >= 0 ? "+" : "") + rate(net),
@@ -188,7 +203,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         DspUi.area(g, gx, gy, gw, gh, s.genHistory, max * 1.1F, CATEGORY_COLOUR[0]);
         DspUi.area(g, gx, gy, gw, gh, s.useHistory, max * 1.1F, CATEGORY_COLOUR[1]);
         DspUi.line(g, gx, gy, gw, gh, s.chargeHistory, 1F, CATEGORY_COLOUR[2]);
-        ui.right(DspUi.compact(max * 1.1F), 6 + cw - 4, gy, PanelStyle.DIM);
+        ui.right(Quantity.compact(max * 1.1F), 6 + cw - 4, gy, PanelStyle.DIM);
         ui.right("0", 6 + cw - 4, gy + gh - 8, PanelStyle.DIM);
         ui.hover(gx, gy, gw, gh, Component.translatable(K + "trend_help"));
         // dispatch stack, critical loads, cost
@@ -243,7 +258,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             var n = s.subnets.get(i);
             int sx = 10 + col * colW;
             String text = "#" + (i + 1) + " " + rate(n.generation) + " / " + rate(n.consumption) + "  " + NetworkWalker.tierName(n.ratedPacket);
-            ui.text(font.plainSubstrByWidth(text, colW - 6), sx, sy, PanelStyle.TEXT);
+            ui.line(text, sx, sy, colW - 6, PanelStyle.TEXT);
             if (++col * colW + colW > width - 12) { col = 0; sy += 10; }
         }
     }
@@ -304,7 +319,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             int colour = sn.demand > 0 && sn.consumption < sn.demand * 0.95F ? PanelStyle.WARN : PanelStyle.ACCENT;
             g.fill(bx[i], by[i] - 1, bx[i] + bw[i], by[i] + 2, colour);
             String label = "#" + (i + 1) + " " + NetworkWalker.tierName(sn.ratedPacket);
-            ui.text(font.plainSubstrByWidth(label, bw[i]), bx[i], by[i] - 11, PanelStyle.TEXT);
+            ui.line(label, bx[i], by[i] - 11, bw[i], PanelStyle.TEXT);
             String flow = rate(sn.generation) + " → " + rate(sn.consumption);
             ui.small(flow, bx[i], by[i] + 5, bw[i], PanelStyle.DIM);
             // breakers of the bus
@@ -320,7 +335,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
                 k++;
             }
             ui.hover(bx[i], by[i] - 12, bw[i], 16, Component.translatable(K + "bus_tip", i + 1, sn.conductors, sn.devices,
-                rate(sn.generation), rate(sn.consumption), rate(sn.demand), String.format(Locale.ROOT, "%.0f%%", load * 100)));
+                rate(sn.generation), rate(sn.consumption), rate(sn.demand), Quantity.percent(load)));
         }
         ui.line(Component.translatable(K + "legend").getString(), 10, top + 4, width - 20, PanelStyle.DIM);
     }
@@ -364,29 +379,28 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             ui.stripe(i, x + 1, y, width - 14, ROW);
             g.fill(x + 1, y, x + 3, y + ROW, CATEGORY_COLOUR[Math.min(4, d.category().ordinal())]);
             g.renderItem(icon(d.blockId()), x + 5, y + 1);
-            ui.text(font.plainSubstrByWidth(name(d.blockId()), cPrio - cName - 6), cName, y + 5, d.disabled() ? PanelStyle.DIM : PanelStyle.TEXT);
+            ui.line(name(d.blockId()), cName, y + 5, cPrio - cName - 6, d.disabled() ? PanelStyle.DIM : PanelStyle.TEXT);
             ui.hover(cName, y, cPrio - cName, ROW, Component.literal(name(d.blockId()) + "  " + d.pos().toShortString()));
             if (d.priority() >= 0) {
-                final int next = (d.priority() + 1) % 3;
                 int colour = d.priority() == 0 ? PanelStyle.BAD : d.priority() == 2 ? PanelStyle.DIM : PanelStyle.TEXT;
                 Component label = Component.translatable(K + "priority." + d.priority());
-                ui.button(cPrio, y + 2, cFlow - cPrio - 8, 14, label, false, true,
-                    () -> send(GridPackets.SET_PRIORITY, d.pos(), next));
+                ui.choice(cPrio, y + 2, cFlow - cPrio - 8, 14, label.getString(), false, true,
+                    by -> send(GridPackets.SET_PRIORITY, d.pos(), Math.floorMod(d.priority() + by, 3)));
                 if (d.priority() == 0) g.renderOutline(cPrio, y + 2, cFlow - cPrio - 8, 14, colour);
             } else if (d.dispatch() >= 0) {
                 ui.text(Component.translatable(K + "class." + d.dispatch()), cPrio + 2, y + 5,
                     d.dispatch() == 1 ? DspUi.ORANGE : DspUi.GREEN);
             }
             String flow = d.category() == Category.GENERATOR ? rate(d.output())
-                : d.category() == Category.STORAGE ? "+" + DspUi.compact(d.input()) + " / -" + DspUi.compact(d.output()) : rate(d.input());
+                : d.category() == Category.STORAGE ? "+" + Quantity.compact(d.input()) + " / -" + Quantity.compact(d.output()) : rate(d.input());
             if (d.category() == Category.PROTECTION) {
                 var b = breaker(s, d.pos());
                 flow = b == null ? "-" : rate(b.flow());
             }
             ui.text(flow, cFlow, y + 5, PanelStyle.TEXT);
             ui.text(d.category() == Category.STORAGE && d.capacity() > 0
-                ? String.format(Locale.ROOT, "%.0f %%", 100.0 * d.stored() / d.capacity()) : rate(d.rated()), cRated, y + 5, PanelStyle.DIM);
-            ui.text(d.voltage() > 0 ? DspUi.compact(d.voltage()) + " " + NetworkWalker.tierName(d.voltage()) : "-", cVolt, y + 5, PanelStyle.DIM);
+                ? Quantity.percent(d.stored(), d.capacity()) : rate(d.rated()), cRated, y + 5, PanelStyle.DIM);
+            ui.text(d.voltage() > 0 ? Quantity.compact(d.voltage()) + " EU/p " + NetworkWalker.tierName(d.voltage()) : "-", cVolt, y + 5, PanelStyle.DIM);
             if (d.switchable()) {
                 ui.button(width - 52, y + 2, 40, 14, Component.translatable(d.disabled() ? K + "off" : K + "on"), !d.disabled(), true,
                     () -> PacketDistributor.sendToServer(new EnergyTerminalTogglePacket(menu.containerId, d.pos())));
@@ -411,7 +425,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             String state = Component.translatable("gui.mio_icif.protection.state." + new String[] {"closed", "tripped", "locked_out", "blown"}[Math.min(3, b.state())]).getString();
             int colour = b.state() == 0 ? PanelStyle.GOOD : b.state() == 1 ? PanelStyle.WARN : PanelStyle.BAD;
             String kind = Component.translatable(b.kind() == 1 ? "block.mio_icif.wiring.block_eu_fuse_cable" : "block.mio_icif.wiring.block_eu_breaker_cable").getString();
-            ui.text(font.plainSubstrByWidth(kind + "  " + b.pos().toShortString(), half - 90), 10, y + 2, PanelStyle.TEXT);
+            ui.line(kind + "  " + b.pos().toShortString(), 10, y + 2, half - 90, PanelStyle.TEXT);
             ui.right(state, 6 + half - 6, y + 2, colour);
             float ratio = b.ratedFlow() <= 0 ? 0 : b.flow() / b.ratedFlow();
             int barW = half - 16;
@@ -420,7 +434,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             if (b.heat() > 0) PanelCharts.bar(g, 10, y + 18, barW, 1, b.heat(), PanelStyle.WARN, false);
             String settings = Component.translatable(K + "settings", rate(b.flow()),
                 b.ratedFlow() > 0 ? rate(b.ratedFlow()) : Component.translatable("gui.mio_icif.protection.not_set").getString(),
-                b.ratedVoltage() > 0 ? DspUi.compact(b.ratedVoltage()) + " EU" : "-", String.format(Locale.ROOT, "%.2f", b.delay() / 20.0)).getString();
+                b.ratedVoltage() > 0 ? Quantity.compact(b.ratedVoltage()) + " EU" : "-", String.format(Locale.ROOT, "%.2f", b.delay() / 20.0)).getString();
             ui.small(settings, 10, y + 21, half - 70, PanelStyle.DIM);
             if (b.kind() == 0 && b.state() != 0) {
                 ui.button(6 + half - 54, y + 15, 48, 13, Component.translatable("gui.mio_icif.protection.reset"), false, true,
@@ -430,8 +444,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
                 "gui.mio_icif.protection.cause." + new String[] {"none", "overload", "short_circuit", "overvoltage"}[Math.min(3, b.cause())]),
                 b.reclose() ? Component.translatable("gui.mio_icif.protection.reclose_on") : Component.translatable("gui.mio_icif.protection.reclose_off")));
         }
-        if (s.breakers.isEmpty()) ui.text(font.plainSubstrByWidth(Component.translatable(K + "no_breakers").getString(), half - 10),
-            10, top + 18, PanelStyle.DIM);
+        if (s.breakers.isEmpty()) ui.line(Component.translatable(K + "no_breakers").getString(), 10, top + 18, half - 10, PanelStyle.DIM);
         int x = 12 + half;
         ui.screen(x, top, half, bottom - top);
         ui.text(Component.translatable(K + "alarms", s.alarms.size()), x + 4, top + 4, PanelStyle.ACCENT);
@@ -445,12 +458,12 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             String type = types[Math.min(types.length - 1, a.type())];
             int colour = switch (type) { case "reclose", "reset", "loader_restored" -> PanelStyle.GOOD; case "trip", "fuse", "shortfall", "loader_grace" -> PanelStyle.WARN; default -> PanelStyle.BAD; };
             long ago = Math.max(0, s.gameTime - a.time()) / 20;
-            ui.text(font.plainSubstrByWidth(Component.translatable(K + "alarm." + type).getString(), half - 70), x + 4, y, colour);
-            ui.right(Component.translatable(K + "ago", DspUi.duration(ago)).getString(), x + half - 4, y, PanelStyle.DIM);
+            ui.line(Component.translatable(K + "alarm." + type).getString(), x + 4, y, half - 70, colour);
+            ui.right(Component.translatable(K + "ago", Quantity.duration(ago)).getString(), x + half - 4, y, PanelStyle.DIM);
             String detail = a.pos().toShortString();
             if (type.equals("trip") || type.equals("lockout") || type.equals("fuse"))
                 detail += " · " + Component.translatable("gui.mio_icif.protection.cause." + new String[] {"none", "overload", "short_circuit", "overvoltage"}[Math.min(3, a.detail())]).getString()
-                    + (a.value() > 0 ? " · " + (a.detail() == 3 ? DspUi.compact(a.value()) + " EU" : rate(a.value())) : "");
+                    + (a.value() > 0 ? " · " + (a.detail() == 3 ? Quantity.compact(a.value()) + " EU" : rate(a.value())) : "");
             else if (type.equals("melt") || type.equals("insulation")) detail += " · " + Component.translatable(K + "count", a.detail()).getString();
             else if (type.equals("shortfall")) {
                 // 0.1.11.277: the reason, when the alarm carries one
@@ -460,7 +473,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
                         new PowerDiagnosis.Result(reasons[a.detail()], 0, 0, a.pos(), 0, 0, 0, 0, 0, List.of())).getString();
                 detail += " · " + rate(a.value());
             }
-            else if (type.equals("explosion") && a.value() > 0) detail += " · " + DspUi.compact(a.value()) + " EU";
+            else if (type.equals("explosion") && a.value() > 0) detail += " · " + Quantity.compact(a.value()) + " EU";
             ui.small(detail, x + 4, y + 10, half - 8, PanelStyle.DIM);
         }
         if (s.alarms.isEmpty()) ui.text(Component.translatable(K + "no_alarms"), x + 4, top + 18, PanelStyle.DIM);

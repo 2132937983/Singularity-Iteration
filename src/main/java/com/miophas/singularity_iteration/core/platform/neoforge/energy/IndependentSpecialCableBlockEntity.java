@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.platform.neoforge.energy;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import net.minecraft.network.chat.Component;
+import java.util.Locale;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.GridAlarms;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay;
@@ -140,9 +144,43 @@ public final class IndependentSpecialCableBlockEntity extends StatefulBlockEntit
     /** 0.1.10.22 (G5): settings from the player (server side, checked by the caller). */
     public void configure(long ratedFlow, long ratedVoltage, int delay, boolean autoReclose) {
         if (relay == null) return;
+        long flow = relay.ratedFlow(), voltage = relay.ratedVoltage();
+        int wait = relay.delay();
+        boolean reclose = relay.autoReclose();
         relay.configure(ratedFlow, ratedVoltage, delay, autoReclose);
+        if (relay.ratedFlow() == flow && relay.ratedVoltage() == voltage && relay.delay() == wait && relay.autoReclose() == reclose) return;
         setChanged();
         sync();
+    }
+
+    /** A protective cable takes the lowest rating of the cables beside it; the others have none. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.voltage_rated", Component.translatable(relay != null ? "spec.mio_icif.voltage_rated.neighbours" : "spec.mio_icif.tier.any"), true);
+        if (relay != null && relay.kind() == ProtectionRelay.Kind.BREAKER) out.detail("spec.mio_icif.reclose_time", ProtectionRelay.RECLOSE_TICKS, SpecSheet.Unit.TICKS);
+        if (!detector && (relay == null || relay.kind() != ProtectionRelay.Kind.FUSE)) out.redstone("opens");
+    }
+
+    /** A breaker or a fuse: what its screen sets. The other special cables have no settings. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        if (relay == null) return;
+        ProtectionRelay fresh = new ProtectionRelay(relay.kind());
+        out.number("setting.mio_icif.protection_flow", relay.ratedFlow(), fresh.ratedFlow(), ProtectionRelay.MIN_FLOW, ProtectionRelay.MAX_FLOW,
+            v -> configure(v, relay.ratedVoltage(), relay.delay(), relay.autoReclose()),
+            v -> v <= 0 ? Component.translatable("gui.mio_icif.protection.not_set") : Component.literal(String.format(Locale.ROOT, "%,d EU/t", v)));
+        out.number("setting.mio_icif.protection_voltage", relay.ratedVoltage(), fresh.ratedVoltage(), ProtectionRelay.VOLTAGE_OFF, ProtectionRelay.MAX_FLOW,
+            v -> configure(relay.ratedFlow(), v, relay.delay(), relay.autoReclose()),
+            v -> v == ProtectionRelay.VOLTAGE_AUTO ? Component.translatable("setting.mio_icif.protection_voltage.auto")
+                : v < 0 ? Component.translatable("gui.mio_icif.protection.voltage_off") : Component.literal(String.format(Locale.ROOT, "%,d EU/p", v)));
+        out.number("setting.mio_icif.protection_delay", relay.delay(), fresh.delay(), ProtectionRelay.MIN_DELAY, ProtectionRelay.MAX_DELAY,
+            v -> configure(relay.ratedFlow(), relay.ratedVoltage(), (int) v, relay.autoReclose()),
+            v -> Component.literal(String.format(Locale.ROOT, "%.2f s", v / 20.0)));
+        if (relay.kind() == ProtectionRelay.Kind.BREAKER)
+            out.flag("setting.mio_icif.protection_reclose", relay.autoReclose(), fresh.autoReclose(),
+                on -> configure(relay.ratedFlow(), relay.ratedVoltage(), relay.delay(), on));
     }
 
     /** 0.1.10.22 (G5): a player closes the open breaker or restores the blown fuse. True when it changed. */

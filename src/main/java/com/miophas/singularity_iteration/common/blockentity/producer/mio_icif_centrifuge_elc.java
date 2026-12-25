@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
@@ -233,6 +236,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
             return;
         }
 
+        if (blockEntity.recipeTicks() != blockEntity.timedFor) blockEntity.updateProcessingParameters();
         // Update the heat system.
         blockEntity.updateHeat();
 
@@ -277,6 +281,24 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
      * at a 10 cm radius, about 16,000 g.
      */
     public static final double SPIN_UP_PER_TICK = 0.10 / 20, COAST_PER_TICK = 0.05 / 20, FULL_RPM = 12_000, RADIUS_M = 0.10;
+
+    /** The recipe time that the present length of an operation stands for. */
+    private int timedFor;
+
+    /**
+     * 0.1.11.446: the time that the recipe of the input asks for, 500 ticks where it names none. Every recipe ran in 500 ticks, also Heavy
+     * Water, for which the recipe, its recipe page and the handbook say 1,200.
+     */
+    private int recipeTicks() {
+        return level == null ? DEFAULT_WORK_TIME : getRecipe(itemHandler.getStackInSlot(INPUT_SLOT)).map(SeparationRecipe::getProcessingTime).orElse(DEFAULT_WORK_TIME);
+    }
+
+    @Override
+    protected void updateProcessingParameters() {
+        timedFor = recipeTicks();
+        maxProgress = cycleScaledTicks(timedFor);
+        if (level != null) progress = Math.min(progress, maxProgress);   // before the level is there, the recipe is not known
+    }
 
     private double rotorSpeed, rotorCarry;
     private boolean advancedThisTick;
@@ -341,10 +363,32 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         if (rotorSpeed != before && (rotorSpeed == 0 || rotorSpeed == 1)) setChanged();
     }
 
+    /** It heats itself before it works; the recipe sets how much heat it needs. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.time", DEFAULT_WORK_TIME, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.per_operation", (double) energyPerTick * DEFAULT_WORK_TIME, SpecSheet.Unit.EU, SpecSheet.Sense.BY_RECIPE);
+        out.main("spec.mio_icif.heat_needed", MIN_HEAT_FOR_WORK, SpecSheet.Unit.HU, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.heater", HEAT_GENERATION_RATE / (double) HEAT_PER_EU, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.spin_up", 1 / SPIN_UP_PER_TICK, SpecSheet.Unit.TICKS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        if (input.isEmpty()) { out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(INPUT_SLOT)); return; }
+        if (getRecipe(input).isEmpty()) { out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, INPUT_SLOT)); return; }
+        if (!RecipeSlots.fits(itemHandler, INPUT_SLOT, 1, getOutputSlots(), getProcessingResults(input))) out.add(Explain.outputFull(itemHandler, getOutputSlots()));
+        if (heatStorage < requiredHeat())
+            out.add(MachineProblem.of(MachineProblem.Cause.WARMING).amount(heatStorage, requiredHeat(), MachineProblem.Unit.HU));
+    }
+
     /** Why the centrifuge runs, heats or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
     public int processStatus() {
         if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (!canWorkRedstone()) return ProcessStatus.stopped(this);
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty()) return ProcessStatus.NO_INPUT;
         if (getRecipe(input).isEmpty()) return ProcessStatus.NO_RECIPE;

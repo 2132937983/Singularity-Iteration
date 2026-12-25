@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity;
 import com.miophas.singularity_iteration.common.suit.QuantumModStationMenu;
@@ -269,6 +270,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
         if (coreSocket() && FrameCores.core(menu.suit()) != null) {
             int ex = leftPos + CORE_EJECT_X, ey = topPos + CORE_EJECT_Y;
             if (mouseX >= ex && mouseX < ex + 9 && mouseY >= ey && mouseY < ey + 9) {
@@ -307,8 +309,8 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
         super.render(g, mouseX, mouseY, partial);
         int x = leftPos, y = topPos;
         if (mouseX >= x + ENERGY_X && mouseX < x + ENERGY_X + ENERGY_W && mouseY >= y + ENERGY_Y && mouseY < y + ENERGY_Y + ENERGY_H) {
-            g.renderComponentTooltip(font, List.of(Component.literal(menu.energy.get() + " / " + menu.maxEnergy.get() + " EU"),
-                Component.translatable("gui.mio_icif.station.cost", SuitModules.INSTALL_EU_PER_TICK, SuitModules.INSTALL_TICKS)
+            g.renderComponentTooltip(font, List.of(Component.literal(Quantity.exactOf(menu.energy.get(), menu.maxEnergy.get(), "EU")),
+                Component.translatable("gui.mio_icif.station.cost", Quantity.exact(SuitModules.INSTALL_EU_PER_TICK), Quantity.ticks(SuitModules.INSTALL_TICKS))
                     .withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
         }
         // 0.1.9.0: core socket tooltip
@@ -334,7 +336,7 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
                 List<Component> tip = new ArrayList<>();
                 tip.add(Component.translatable(type.nameKey()).withStyle(s -> s.withColor(type.color())));
                 if (SuitModules.tier(menu.suit(), type.key()) >= 2) tip.add(Component.translatable("module.mio_icif.tooltip.mk2").withStyle(ChatFormatting.LIGHT_PURPLE));
-                tip.add(Component.translatable(type.descriptionKey()).withStyle(ChatFormatting.GRAY));
+                tip.add(type.description().withStyle(ChatFormatting.GRAY));
                 tip.add(type.builtin() == SuitModuleType.DEFLECTOR
                     ? Component.translatable("module.mio_icif.tooltip.deflector_cost", SuitShield.POINTS, SuitModules.DEFLECTOR_EU_PER_DAMAGE)
                     : Component.translatable("module.mio_icif.tooltip.drain", type.drainPerTick()));

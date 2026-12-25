@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Recall;
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import java.util.Locale;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle;
 import com.miophas.singularity_iteration.common.exchange.CardClientState;
@@ -34,12 +39,12 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class IdCardScreen extends Screen {
+public class IdCardScreen extends Screen implements Pointer.Host {
     private static final String K = "gui.mio_icif.card.";
     private static final int W = 300, H = 210;
 
     private final ShellUi ui = new ShellUi();
-    private int tab, timer, scroll;
+    private int tab = Recall.number("card.page", 0), timer, scroll;
 
     public IdCardScreen() {
         super(Component.translatable(K + "title"));
@@ -68,13 +73,24 @@ public class IdCardScreen extends Screen {
     @Override
     public void removed() {
         super.removed();
+        Recall.keep("card.page", tab);
         CardClientState.clear();
     }
 
     @Override
     public boolean isPauseScreen() { return false; }
 
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        return Fields.plainKey(this, key, scan, modifiers) || super.keyPressed(key, scan, modifiers);
+    }
+
     private void act(int kind, long a) { PacketDistributor.sendToServer(new CardPackets.CAction(kind, a)); }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        ui.spots(out.widgets(this));
+    }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
@@ -131,7 +147,7 @@ public class IdCardScreen extends Screen {
         y += 11;
         String allowance = v.allowance() < 0 ? Component.translatable("gui.mio_icif.exchange.box.unlimited").getString() : PanelStyle.number(v.allowance());
         ui.text(Component.translatable(K + "allowance", allowance), 9, y, PanelStyle.DIM);
-        if (v.factor() < 1) ui.right(Component.translatable(K + "factor", String.format("%.0f%%", v.factor() * 100)).getString(), W - 9, y, PanelStyle.WARN);
+        if (v.factor() < 1) ui.right(Component.translatable(K + "factor", Quantity.percent(v.factor())).getString(), W - 9, y, PanelStyle.WARN);
         y += 13;
         ui.text(Component.translatable(K + "orders"), 9, y, PanelStyle.ACCENT);
         y += 12;
@@ -169,7 +185,7 @@ public class IdCardScreen extends Screen {
     private void cards(CardView v) {
         int y = 27;
         ui.text(Component.translatable(K + "issued", v.cards().size()), 9, y, PanelStyle.ACCENT);
-        if (!v.cards().isEmpty()) ui.button(W - 89, y - 3, 80, 13, Component.translatable(K + "revoke_all"), false, true, () -> act(CardPackets.REVOKE_ALL, 0));
+        if (!v.cards().isEmpty()) ui.danger(W - 89, y - 3, 80, 13, Component.translatable(K + "revoke_all").getString(), true, "revoke_all", () -> act(CardPackets.REVOKE_ALL, 0));
         y += 15;
         if (v.cards().isEmpty()) ui.text(Component.translatable(K + "no_cards"), 11, y, PanelStyle.DIM);
         int max = (H - 19 - y) / 13;
@@ -179,7 +195,7 @@ public class IdCardScreen extends Screen {
             int ry = y + (i - scroll) * 13;
             ui.line(Component.translatable(K + "card_line", c.holder(), Component.translatable("gui.mio_icif.terminal.level." + Math.max(0, Math.min(4, c.level()))),
                 c.expiry() + 1, Math.max(0, c.expiry() - v.day() + 1), c.serial()).getString(), 9, ry, W - 74, PanelStyle.TEXT);
-            ui.button(W - 61, ry - 2, 52, 12, Component.translatable(K + "revoke"), false, true, () -> act(CardPackets.REVOKE, c.serial()));
+            ui.danger(W - 61, ry - 2, 52, 12, Component.translatable(K + "revoke").getString(), true, c.serial(), () -> act(CardPackets.REVOKE, c.serial()));
         }
         ui.line(Component.translatable(K + "cards_help").getString(), 8, H - 13, W - 16, PanelStyle.DIM);
     }

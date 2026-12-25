@@ -20,13 +20,9 @@ The Oil Rig Core controls the oil rig multiblock. The rig drills down to bedrock
 The drill removes the blocks below the rig. Each removed block can give crude oil to the Output Modules.
 The rig stops after the drill finishes a limited area around the core.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Energy storage | 50,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:oilrig/block_oil_rig_core" />
 
 ## Procedure
 
@@ -42,7 +38,6 @@ The game measured these values from the block entity of this version.
 - Right-click the Oil Rig Panel to see the rig status. The core has no GUI.
 
 > **WARNING:** The drill destroys the blocks in its columns and drops no items. Do not build the rig above your base.
-
 
 ## Structure
 

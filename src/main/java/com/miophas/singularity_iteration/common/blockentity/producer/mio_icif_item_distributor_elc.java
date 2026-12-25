@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.settings.SideSettings;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -81,9 +87,12 @@ public class mio_icif_item_distributor_elc extends StatefulBlockEntity implement
     }
 
     public void setPriority(List<Direction> priorities) {
-        this.priority.clear();
         Direction facing = getFacing();
-        for (Direction side : priorities) if (side != facing && !priority.contains(side)) priority.add(side);
+        List<Direction> next = new ArrayList<>(5);
+        for (Direction side : priorities) if (side != facing && !next.contains(side)) next.add(side);
+        if (next.equals(priority)) return;
+        priority.clear();
+        priority.addAll(next);
         setChanged();
     }
 
@@ -106,6 +115,48 @@ public class mio_icif_item_distributor_elc extends StatefulBlockEntity implement
     protected IItemHandler getAdjacentItemHandler(BlockPos pos, @Nullable Direction side) {
         if (level == null) return null;
         return NeighbourCaps.at(this, Capabilities.ItemHandler.BLOCK, pos, side);
+    }
+
+    /** It uses no energy. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.slots", BUFFER_SLOT_COUNT, SpecSheet.Unit.COUNT);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        SideSettings.order(out, priority, this::setPriority);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (priority.isEmpty()) {
+            out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(Explain.about("output_sides")));
+            return;
+        }
+        List<IItemHandler> targets = new ArrayList<>();
+        for (Direction side : priority) {
+            IItemHandler target = getAdjacentItemHandler(worldPosition.relative(side), side.getOpposite());
+            if (target != null) targets.add(target);
+        }
+        for (int i = 0; i < BUFFER_SLOT_COUNT; i++) {
+            ItemStack stack = itemHandler.getStackInSlot(i);
+            if (stack.isEmpty()) continue;
+            if (targets.isEmpty()) {
+                out.add(MachineProblem.of(MachineProblem.Cause.NO_TAKER).about(Explain.about("inventory_beside")).at(i));
+                return;
+            }
+            boolean taken = false;
+            for (IItemHandler target : targets)
+                taken |= ItemHandlerHelper.insertItemStacked(target, stack.copy(), true).getCount() < stack.getCount();
+            if (!taken) {
+                out.add(Explain.item(MachineProblem.Cause.OUTPUT_FULL, itemHandler, i));
+                return;
+            }
+        }
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_item_distributor_elc blockEntity) {

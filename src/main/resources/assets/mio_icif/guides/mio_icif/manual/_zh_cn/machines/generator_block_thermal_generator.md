@@ -19,15 +19,9 @@ item_ids:
 机器燃烧熔炉燃料并产生 EU。
 机器为电池槽位中的电池充电。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输出电压等级 | LV (32 EU) |
-| 输出 | 10 EU/t |
-| 储能 | 4,000 EU |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:generator/block_thermal_generator" />
 
 ## 使用步骤
 

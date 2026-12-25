@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.energy;
 
+import java.util.Locale;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyTerminalBlockEntity;
 import com.miophas.singularity_iteration.common.client.screen.DspUi;
@@ -94,25 +96,25 @@ public final class VoltageHud {
             var r = MeterHudPacket.latest();
             if (r != null && r.pos().equals(pos)) {
                 String tier = NetworkWalker.tierName(r.voltage());
-                float amps = r.voltage() > 0 ? r.throughput() / r.voltage() : 0;
-                lines.add(new String[]{tier + "  " + (r.voltage() > 0 ? DspUi.compact(r.voltage()) + " V" : "0 V") + "   " + String.format("%.2f A", amps), "o"});
-                lines.add(new String[]{DspUi.compact(r.throughput()) + " EU/t  ·  " + Component.translatable("hud.mio_icif.voltage.nodes",
+                float packets = r.voltage() > 0 ? r.throughput() / r.voltage() : 0;
+                lines.add(new String[]{tier + "  " + Quantity.compact(r.voltage()) + " EU/p   " + Quantity.compact(packets) + " p/t", "o"});
+                lines.add(new String[]{Quantity.compact(r.throughput()) + " EU/t  ·  " + Component.translatable("hud.mio_icif.voltage.nodes",
                     r.conductors(), r.endpoints()).getString(), "c"});
                 // 0.1.11.30: the cable in the crosshair itself (the lines above are its whole network)
                 if (r.cableFlow() >= 0) lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.here",
-                    DspUi.compact(r.cableFlow()), DspUi.compact(r.cablePeak())).getString(), r.cableFlow() > 0 ? "o" : "d"});
+                    Quantity.compact(r.cableFlow()), Quantity.compact(r.cablePeak())).getString(), r.cableFlow() > 0 ? "o" : "d"});
                 if (r.idleConductors() > 0) lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.idle",
                     r.idleConductors()).getString(), "r"});
                 if (r.ratedPacket() > 0) lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.rated",
                     NetworkWalker.tierName(r.ratedPacket()),
-                    DspUi.compact(r.ratedPacket())).getString(), r.voltage() > r.ratedPacket() ? "r" : "d"});
+                    Quantity.compact(r.ratedPacket())).getString(), r.voltage() > r.ratedPacket() ? "r" : "d"});
             } else {
                 lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.measuring").getString(), "d"});
             }
         } else if (be instanceof AbstractWireBlockEntity wire && wire.getCableTier() != null) {
             long rated = wire.getCableTier().getMaxTransfer();
             lines.add(new String[]{Component.translatable("hud.mio_icif.voltage.cable",
-                NetworkWalker.tierName(rated), DspUi.compact(rated)).getString(), "c"});
+                NetworkWalker.tierName(rated), Quantity.compact(rated)).getString(), "c"});
         } else {
             return;
         }

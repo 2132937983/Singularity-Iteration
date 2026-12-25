@@ -22,16 +22,9 @@ The block texture shows the current mode.
 
 The operation time is one fifth of the recipe time (rounded up), and the power is fixed at 50 EU/t. So each operation uses the same energy as the Metal Former and is 5 times as fast. Example: rolling an iron plate into an iron casing takes 60 tick.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 1,000 EU |
-| Use while working | 50 EU/t |
-| Operation time | 1/5 of the recipe time (default 40 tick) |
-| Energy per operation | Same as the Metal Former (default 2,000 EU) |
+<SiSpecs id="mio_icif:producer/block_metal_former_advanced" />
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
 
@@ -47,7 +40,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

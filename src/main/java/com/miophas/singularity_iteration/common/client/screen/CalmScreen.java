@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import java.util.ArrayList;
@@ -9,6 +11,7 @@ import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -72,8 +75,12 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
     /** The furnace arrow (22 x 15). */
     protected final void progress(int x, int y, MachineMenu.Value done, MachineMenu.Value needed) {
         gauges.add(new Gauge(x, y, 22, 15, (g, px, py) -> VanillaFrame.arrow(g, px, py, share(done, needed)),
-            () -> List.of(Component.translatable("gui.mio_icif.gauge.progress", percent(share(done, needed))))));
+            () -> withRecipes(List.of(Component.translatable("gui.mio_icif.gauge.progress", percent(share(done, needed)))))));
+        arrow = new int[]{x, y, 22, 15};
     }
+
+    private int[] arrow;
+    @Override protected final int[] recipeArea() { return arrow; }
 
     /** A sunk bar that fills from the left with {@code argb}; (w, h) is its outer size. */
     protected final void bar(int x, int y, int w, int h, int argb, DoubleSupplier share, Supplier<List<Component>> tip) {
@@ -160,20 +167,37 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
         drawFitted(g, font, text, cx - Math.min(room, font.width(text)) / 2, y, room, rgb, false);
     }
 
+    /** A state in a narrow place: one line, or two small ones when it is longer than {@code room}. */
+    protected final void stateLines(GuiGraphics g, Component text, int x, int y, int room, int rgb) {
+        if (font.width(text) <= room) { g.drawString(font, text, x, y, rgb, false); return; }
+        var lines = font.getSplitter().splitLines(text, (int) (room / 0.75F), Style.EMPTY);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) SmallText.draw(g, font, lines.get(i).getString(), x, y - 1 + 8 * i, 0.75F, rgb);
+    }
+
     protected static double share(MachineMenu.Value part, MachineMenu.Value whole) {
         return whole.get() <= 0 ? 0 : Math.clamp((double) part.get() / whole.get(), 0, 1);
     }
 
-    /** One word for what an electric machine does: running, no power, or idle. */
-    protected static Component state(boolean working, MachineMenu.Value energy) {
-        return Component.translatable(working ? "gui.mio_icif.process.status.running"
-            : energy.get() <= 0 ? "gui.mio_icif.process.status.no_power" : "gui.mio_icif.gauge.idle");
+    /**
+     * What the machine does, in a few words: running, or the most urgent reason why not (0.1.11.446: the server's, as the line
+     * over the window has it; it was a guess from the energy), or idle. The line over the window then leaves out what only waits.
+     */
+    protected final Component state(boolean working) {
+        stateShown = true;
+        if (working) return Component.translatable("gui.mio_icif.process.status.running");
+        var answer = diagnosis();
+        return answer == null || answer.problems().isEmpty() ? Component.translatable("gui.mio_icif.gauge.idle") : ProblemText.title(answer.problems().getFirst().cause());
     }
 
-    protected static String percent(double share) { return (int) (100 * share + 1e-9) + "%"; }
+    private boolean stateShown;
+
+    @Override
+    protected boolean tellsWaits() { return !stateShown; }
+
+    protected static String percent(double share) { return Quantity.percent(share); }
 
     protected static Component amount(long part, long whole, String unit) {
-        return Component.literal(String.format(Locale.ROOT, "%,d / %,d %s", part, whole, unit));
+        return Component.literal(Quantity.exactOf(part, whole, unit));
     }
 
     // ---- the frame ----

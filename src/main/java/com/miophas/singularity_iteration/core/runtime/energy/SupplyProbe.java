@@ -15,7 +15,7 @@ public final class SupplyProbe {
     /** Ticks without a read before the probe is dropped. */
     public static final int EXPIRY = 100;
 
-    private final double[] got = new double[TICKS], wanted = new double[TICKS];
+    private final double[] got = new double[TICKS], wanted = new double[TICKS], gave = new double[TICKS];
     private final boolean[] windowed = new boolean[TICKS], outranked = new boolean[TICKS], lossCut = new boolean[TICKS], cut = new boolean[TICKS];
     private int next, filled;
     long readAt;
@@ -38,9 +38,10 @@ public final class SupplyProbe {
      * Closes tick {@code closing}: the sink received {@code received} in it. 0.1.11.284: {@code cutShort}: the settlement of the
      * tick stopped before every source had its turn; a tick without a window then counts as one the network did not reach.
      */
-    void close(long closing, double received, boolean cutShort) {
+    void close(long closing, double received, double given, boolean cutShort) {
         boolean inWindow = tick == closing;
         got[next] = received;
+        gave[next] = given;
         wanted[next] = inWindow ? want : -1;
         windowed[next] = inWindow;
         outranked[next] = inWindow && outrankedNow;
@@ -62,6 +63,27 @@ public final class SupplyProbe {
             if (lossCut[i]) cut++;
         }
         return new Reading(filled, windows, filled == 0 ? 0 : g / filled, windows == 0 ? -1 : w / windows, out, cut, missed);
+    }
+
+    /** 0.1.11.446: what the block took and gave, whatever its role: the readout of generators and batteries. */
+    public Flow flow() {
+        double in = 0, out = 0;
+        for (int i = 0; i < filled; i++) {
+            in += got[i];
+            out += gave[i];
+        }
+        return filled == 0 ? Flow.NONE : new Flow(filled, in / filled, out / filled);
+    }
+
+    /**
+     * What went through a block, averaged over the last second.
+     *
+     * @param ticks the ticks recorded (0 for a new probe)
+     * @param in average EU a tick taken from the network
+     * @param out average EU a tick given to the network
+     */
+    public record Flow(int ticks, double in, double out) {
+        public static final Flow NONE = new Flow(0, 0, 0);
     }
 
     /**

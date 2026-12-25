@@ -18,7 +18,7 @@ item_ids:
 
 The Oil Rig Panel shows the rig status and the current drill coordinate. The panel lights up while the rig works.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

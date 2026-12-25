@@ -6,6 +6,10 @@ navigation:
   position: 39
 item_ids:
   - mio_icif:producer/block_lathe
+  - mio_icif:item_iron_lathing_tool
+  - mio_icif:item_diamond_lathing_tool
+  - mio_icif:normal/item_iron_turning_blanks
+  - mio_icif:normal/item_wooden_turning_blanks
 ---
 
 # Lathe
@@ -46,9 +50,12 @@ Every kinetic generator except the Electric Kinetic Generator needs a part. Use 
 | Wooden Turning Blanks (width 3, Sticks 10%) | 0 | - |
 | Iron Turning Blanks (width 5, Small Iron Dust 50%) | 2 | - |
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_lathe" />
 
 This block uses no EU. It stores up to 10,000 KU and takes KU from any side.
+
 The buffer loses 1% per tick. The Lathe is active above 500 KU. Each cut uses 1,000 KU.
 
 ## Procedure

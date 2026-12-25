@@ -35,6 +35,7 @@ import com.miophas.singularity_iteration.common.energy.EngineGovernor;
 import com.miophas.singularity_iteration.common.energy.GeneratorOutput;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
@@ -45,6 +46,12 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * 半流质发电机方块实体
@@ -466,5 +473,38 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity i
                 level.setBlock(pos, now.setValue(active, burnTime > 0), 3);
         }
         TickMarks.saved(this);
+    }
+
+    // ---- 0.1.11.446: why it makes nothing ------------------------------------------------------------------------------
+
+    /** The fuel sets the output; the best one is the limit. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        long best = 0;
+        for (Fluid fuel : SemifluidFuels.acceptedFluids()) best = Math.max(best, SemifluidFuels.generatorValue(fuel).energyPerTick());
+        out.main("spec.mio_icif.output", best * outputScale(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.fuel_tank", fuelTank.getCapacity(), SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        explainEngine(out, this, fuelTank, engine, Explain.about("semifluid_fuel"));
+    }
+
+    /** The engines (this one, the advanced one, diesel): no fuel, or the governor waits until the storage went down. */
+    static void explainEngine(List<MachineProblem> out, AbstractGeneratorBlockEntity machine, FluidTank tank, EngineGovernor engine, Component fuel) {
+        if (machine.isBurning()) return;
+        if (tank.isEmpty()) out.add(noFuel(machine, fuel));
+        long stored = machine.getEnergyStorage().getAmount(), cap = machine.getEnergyStorage().getCapacity();
+        if (!engine.running() && stored < cap) out.add(MachineProblem.of(Cause.STORE_FULL)
+            .about(Explain.about("restarts_below", Math.round(EngineGovernor.START_BELOW * 100) + "%")).amount(stored, cap, Unit.EU));
+    }
+
+    /** The tank is empty: a full container waits for room in the slot of the empty ones, or there is no fuel. */
+    static MachineProblem noFuel(AbstractGeneratorBlockEntity machine, Component fuel) {
+        IItemHandler items = machine.getItemHandler();
+        return machine.getFuelBurnTime(items.getStackInSlot(FUEL_BUCKET_SLOT)) > 0 && !items.getStackInSlot(EMPTY_BUCKET_SLOT).isEmpty()
+            ? Explain.outputFull(items, EMPTY_BUCKET_SLOT) : MachineProblem.of(Cause.NO_FUEL).about(fuel).at(FUEL_BUCKET_SLOT);
     }
 }

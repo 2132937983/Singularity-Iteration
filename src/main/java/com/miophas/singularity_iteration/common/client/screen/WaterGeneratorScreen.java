@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 
 import com.miophas.singularity_iteration.common.menu.generator.WaterGeneratorMenu;
@@ -57,7 +58,7 @@ public class WaterGeneratorScreen extends MimicScreen<WaterGeneratorMenu> {
         else if (eu > 0) { state = "state.running"; colour = SiGuiTheme.GOOD; }
         else if (!front) state = "state.not_in_water";
         else state = "state.still";
-        ReadoutPanel.headline(Component.literal(eu + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(Quantity.exact(eu) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

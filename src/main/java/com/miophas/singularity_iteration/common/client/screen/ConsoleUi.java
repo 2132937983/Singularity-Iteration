@@ -25,9 +25,8 @@ public final class ConsoleUi {
         g.renderOutline(x, y, w, h, c);
         g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, (c & 0x00FFFFFF) | 0xA0000000);
         int room = Math.max(4, w - 4);
-        if (DspUi.smallWidth(font, label) > room) label = font.plainSubstrByWidth(label, (int) (room / 0.75F));
-        int tw = DspUi.smallWidth(font, label);
-        DspUi.small(g, font, label, x + (w - tw) / 2, y + (h - 6) / 2, enabled ? DspUi.TEXT : DspUi.TEXT_DIM);
+        int tw = Math.min(room, DspUi.smallWidth(font, label));
+        CutText.draw(g, font, label, x + (w - tw) / 2, y + (h - 6) / 2, room, 0.75F, enabled ? DspUi.TEXT : DspUi.TEXT_DIM);
     }
 
     /** 0.1.11.398: the button of {@link ShellUi}'s dark screens: the label in the game's size when it fits; a chosen one ({@code on}) is filled. */
@@ -56,8 +55,7 @@ public final class ConsoleUi {
             icon.draw(g, x + 2, y + 3, on ? DspUi.CYAN : 0xFF4A5560);
             textX = x + 11;
         }
-        String text = font.plainSubstrByWidth(label, (int) ((x + w - 1 - textX) / 0.75F));
-        DspUi.small(g, font, text, textX, y + 4, on ? DspUi.TEXT : SiGuiTheme.INK);
+        CutText.draw(g, font, label, textX, y + 4, x + w - 1 - textX, 0.75F, on ? DspUi.TEXT : SiGuiTheme.INK);
     }
 
     // ---- pictograms of the Armory screen's side panel

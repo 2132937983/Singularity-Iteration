@@ -3,6 +3,8 @@ package com.miophas.singularity_iteration.common.multiblock;
 import net.minecraft.core.BlockPos;
 
 import java.util.*;
+import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Result of one multiblock shape check.
@@ -40,6 +42,12 @@ private final Set<BlockPos> structureBlocks;
     
     // Extra structure values, for example module counts. Read-only view.
     private final Map<String, Object> structureData;
+
+    // 0.1.11.446: for the player, the first wrong block (null when no one place is wrong) and what belongs there.
+    @Nullable
+    private BlockPos wrongAt;
+    @Nullable
+    private Component expected;
     
     // Private constructor. Use the static factory methods or the Builder.
     // A null set or map becomes an empty read-only collection.
@@ -83,6 +91,28 @@ private final Set<BlockPos> structureBlocks;
     public static mio_icif_multiblock_validation_result failure(String errorMessage) {
         return new mio_icif_multiblock_validation_result(false, errorMessage, null, null);
     }
+
+    /**
+     * Makes a failure result that a machine window can show.
+     *
+     * @param errorMessage the reason for the failure, for the log
+     * @param wrongAt the first wrong position, or {@code null} when no one position is wrong
+     * @param expected what belongs there, or what the structure needs
+     */
+    public static mio_icif_multiblock_validation_result failure(String errorMessage, @Nullable BlockPos wrongAt, Component expected) {
+        mio_icif_multiblock_validation_result result = failure(errorMessage);
+        result.wrongAt = wrongAt;
+        result.expected = expected;
+        return result;
+    }
+
+    /** The first wrong position, or {@code null} when the check knows none. */
+    @Nullable
+    public BlockPos wrongAt() { return wrongAt; }
+
+    /** What belongs at {@link #wrongAt} or what the structure needs, or {@code null} when the check does not say it. */
+    @Nullable
+    public Component expected() { return expected; }
     
     /**
      * Tells if the shape is complete.

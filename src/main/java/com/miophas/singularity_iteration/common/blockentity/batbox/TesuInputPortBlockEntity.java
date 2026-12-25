@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
@@ -48,6 +50,14 @@ public class TesuInputPortBlockEntity extends MultiblockEnergyPart implements IS
             port.consumeEnergy(accepted, false);
             core.setChanged();
         }
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (controller() != null) return;
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.STRUCTURE);
+        TesuControllerBlockEntity.explainPort(null, out);
     }
 
     @Override

@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
+import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
@@ -85,6 +91,8 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     public static final int WEED_CONTROL_LIMIT = 150;
     public static final int HERBICIDE_VALUE = 50;
     public static final long MIN_START_ENERGY = 31L;
+    /** Fertilizer, water or Weed-EX for one crop or one farmland. */
+    private static final long ENERGY_PER_SUPPLY = 10L;
     public static final int SCAN_RADIUS = CropScanCursor.RADIUS;
     public static final int SCAN_VOLUME = CropScanCursor.VOLUME;
     protected final FluidTank waterTank;
@@ -220,7 +228,7 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         blockEntity.processWaterCell();
         blockEntity.processWeedExCell();
         // 对齐 1.7.10：每 tick 扫描一次，门槛 31 EU
-        if (!blockEntity.canWork()) {
+        if (blockEntity.isRemotelyDisabled() || !blockEntity.canWork()) {
             // EN: 0.1.8.1: count the hold down also without power, so the state turns off.
             // ZH: 0.1.8.1：无电时也递减保持计数，使状态能够关闭。
             // JA: 0.1.8.1：電力がなくても保持カウントを減らし、状態が消えるようにする。
@@ -287,7 +295,7 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
         scanIndex = CropScanCursor.next(scanIndex);
         apiUseEnergy(1, false);
         setChanged();
-        // 水平 ±5（11 格）、垂直 -1..1（3 层）：与原版 scanX/scanY/scanZ 相同的推进顺序
+        // 水平 ±4（9 格）、垂直 -1..1（3 层）：与原版 scanX/scanY/scanZ 相同的推进顺序
         BlockPos target = CropScanCursor.target(worldPosition, scanIndex);
         boolean worked = false;
         if (world.isLoaded(target)) {
@@ -296,12 +304,68 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
                 // ZH: 0.1.8.2：照料持续两个完整扫描周期，作物在两次访问之间保持被照料状态。
                 // JA: 0.1.8.2：管理状態は走査 2 周分続くので、訪問と訪問の間も管理下のままになる。
                 crop.markTended(world.getGameTime() + TEND_TICKS);
-                if (tryFertilize(crop)) { apiUseEnergy(10, false); worked = true; }
-                if (tryHydrate(crop)) { apiUseEnergy(10, false); worked = true; }
-                if (tryRemoveWeed(crop)) { apiUseEnergy(10, false); worked = true; }
-            } else if (tryHydrateFarmland(world, target)) { apiUseEnergy(10, false); worked = true; }
+                if (tryFertilize(crop)) { apiUseEnergy(ENERGY_PER_SUPPLY, false); worked = true; }
+                if (tryHydrate(crop)) { apiUseEnergy(ENERGY_PER_SUPPLY, false); worked = true; }
+                if (tryRemoveWeed(crop)) { apiUseEnergy(ENERGY_PER_SUPPLY, false); worked = true; }
+            } else if (tryHydrateFarmland(world, target)) { apiUseEnergy(ENERGY_PER_SUPPLY, false); worked = true; }
         }
         updateWorkingState(world, worldPosition, worked);
+    }
+
+    /** It looks at one block a tick and pays extra for what it gives. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("ignored");
+        out.without("spec.mio_icif.time", "spec.mio_icif.per_operation");
+        out.main("spec.mio_icif.per_supply", ENERGY_PER_SUPPLY, SpecSheet.Unit.EU);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.box",
+            CropScanCursor.WIDTH, CropScanCursor.VOLUME / (CropScanCursor.WIDTH * CropScanCursor.WIDTH), CropScanCursor.WIDTH), true);
+        out.detail("spec.mio_icif.scan_time", SCAN_VOLUME, SpecSheet.Unit.TICKS);
+        out.detail("spec.mio_icif.min_storage", MIN_START_ENERGY, SpecSheet.Unit.EU);
+        out.detail("spec.mio_icif.water_tank", waterTank.getCapacity(), SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.tank_weedex", weedExTank.getCapacity(), SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** It takes no overclockers, thus there is no share of them to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        // the scan in tick() looks neither at redstone nor at the work cycle, and it needs MIN_START_ENERGY
+        out.removeIf(p -> p.cause() != MachineProblem.Cause.REMOTE_OFF);
+        long stored = energyStorage.getAmount();
+        if (stored < MIN_START_ENERGY) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, MIN_START_ENERGY, MachineProblem.Unit.EU));
+        if (!hasField()) out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.about("crops")));
+        boolean fertilizer = false;
+        for (int i = 0; i < SLOT_FERTILIZER_COUNT; i++) fertilizer |= isFertilizerItem(itemHandler.getStackInSlot(SLOT_FERTILIZER_START + i));
+        if (!fertilizer && waterTank.isEmpty() && weedExTank.isEmpty()) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).about(Explain.about("crop_supplies")).at(SLOT_FERTILIZER_START));
+            return;
+        }
+        // it works with one supply, but the crops do not get the others
+        if (!fertilizer) out.add(lacks(Explain.name(mio_icif_resources.FERTILIZER.get())).at(SLOT_FERTILIZER_START));
+        if (waterTank.isEmpty()) out.add(lacks(Explain.name(Fluids.WATER)).at(SLOT_WATER_CELL_INPUT));
+        if (weedExTank.isEmpty()) out.add(lacks(Explain.name(weedEx())).at(SLOT_WEEDEX_START));
+    }
+
+    private static MachineProblem lacks(Component supply) {
+        return MachineProblem.of(MachineProblem.Cause.DERATED).about(Explain.about("missing", supply));
+    }
+
+    /** A crop stick or farmland in the scanned area. */
+    private boolean hasField() {
+        if (level == null) return false;
+        for (int i = 0; i < SCAN_VOLUME; i++) {
+            BlockPos at = CropScanCursor.target(worldPosition, i);
+            if (level.isLoaded(at) && (level.getBlockState(at).is(Blocks.FARMLAND) || level.getBlockEntity(at) instanceof IPlanter)) return true;
+        }
+        return false;
     }
 
     /**

@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -89,6 +93,11 @@ public class mio_icif_gesu_core_entity extends StorageCoreBlockEntity {
             onMultiblockBroken();
         }
     }
+
+    private final StructureCheck structureCheck = new StructureCheck(new mio_icif_gesu_validator());
+
+    @Override
+    protected void explainStructure(List<MachineProblem> out) { out.add(structureCheck.problem(level, worldPosition)); }
 
     @Override
     public void onMultiblockFormed(IMultiblockStructure structure) {
@@ -199,4 +208,9 @@ public class mio_icif_gesu_core_entity extends StorageCoreBlockEntity {
         }
     }
 
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.storage", energyStorage.getCapacity(), SpecSheet.Unit.EU);
+    }
 }

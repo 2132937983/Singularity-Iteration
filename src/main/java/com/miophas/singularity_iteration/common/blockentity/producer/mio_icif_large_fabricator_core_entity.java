@@ -1,5 +1,13 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
@@ -160,7 +168,7 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
 
         // The scrap module's value pays first; the inputs only need the EU the scrap leaves.
         mio_icif_large_fabricator_scrap_entity scrapModule = findScrapModule();
-        long discount = scrapModule == null ? 0L : (long) Math.min(scrapModule.getScrapValue(), (float) ENERGY_PER_MB);
+        long discount = scrapDiscount(scrapModule);
         long cost = ENERGY_PER_MB - discount;
         if (pooled < cost) return;
         if (discount > 0) scrapModule.consumeScrapValue(discount);
@@ -169,6 +177,53 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
             cost -= input.consumeEnergy(cost, false);
         }
         produceUuMatter();
+    }
+
+    /** The EU of one mB that the scrap value pays. */
+    private static long scrapDiscount(@Nullable mio_icif_large_fabricator_scrap_entity scrapModule) {
+        return scrapModule == null ? 0L : (long) Math.min(scrapModule.getScrapValue(), (float) ENERGY_PER_MB);
+    }
+
+    private final StructureCheck structureCheck = new StructureCheck(new mio_icif_large_fabricator_validator());
+
+    @Override
+    protected void explainStructure(List<MachineProblem> out) { out.add(structureCheck.problem(level, worldPosition)); }
+
+    /** The input modules pay for the UU-matter; the core has no connection of its own. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.energy_per_mb", ENERGY_PER_MB, SpecSheet.Unit.EU);
+        out.main("spec.mio_icif.tank", UUMATTER_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** The input modules are the load, not this block. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+    }
+
+    /** The conditions of {@link #processFabrication}: room for UU-matter, then the EU of one mB in the input modules. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!isStructureComplete() || isRunning()) return;
+        if (!canProduceUuMatter()) {
+            out.add(MachineProblem.of(Cause.TANK_FULL).about(Explain.name(mio_icif_fluids.UUMATTER.get()))
+                .amount(getTotalUuMatterAmount(), getTotalUuMatterCapacity(), Unit.MILLIBUCKETS));
+            return;
+        }
+        long pooled = getInputEnergy(), cost = ENERGY_PER_MB - scrapDiscount(findScrapModule());
+        if (pooled < cost) out.add(MachineProblem.of(pooled <= 0 ? Cause.NO_POWER : Cause.CHARGING).amount(pooled, cost, Unit.EU));
+    }
+
+    /** Adds what the core of a module says: its formed core, or the unformed core beside it. */
+    static void explainModule(MultiblockEnergyPart part, List<MachineProblem> out) {
+        BlockPos at = part.isStructureCompleted() ? part.getCorePosition() : null;
+        if (at != null && part.getLevel() != null && part.getLevel().isLoaded(at)
+                && part.getLevel().getBlockEntity(at) instanceof mio_icif_large_fabricator_core_entity core) StructureCheck.repeat(core, out);
+        else StructureCheck.loosePart(part, mio_icif_large_fabricator_core_entity.class::isInstance, out);
     }
 
     private boolean canProduceUuMatter() {

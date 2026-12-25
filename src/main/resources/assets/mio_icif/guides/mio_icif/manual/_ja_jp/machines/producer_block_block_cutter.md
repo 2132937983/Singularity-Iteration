@@ -6,6 +6,9 @@ navigation:
   position: 14
 item_ids:
   - mio_icif:producer/block_block_cutter
+  - mio_icif:resource/item_iron_cut_blade
+  - mio_icif:resource/item_adviron_cutblade
+  - mio_icif:resource/item_diamond_cut_blade
 ---
 
 # ブロックカッター
@@ -23,17 +26,14 @@ item_ids:
 
 **刃の摩耗：** 各レシピは最低限の刃の硬度を要求する。鉄切断刃は硬度 2、耐久 64。ダイヤモンド切断刃は硬度 8、耐久 1,024。1 ブロック切るごとに刃は (材料硬度 ÷ 刃の硬度)² 摩耗する。1 ポイントに満たない摩耗は累積され、使い切ると刃は砕ける。例：鉄切断刃は硬度 2 の材料を 64 個、または硬度 1 の材料を 256 個切れる。刃がないか柔らかすぎると、状態に「刃が柔らかすぎるか、ない」と表示される。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_block_cutter" />
 
 | 項目 | 値 |
 |---|---|
-| 入力電圧Tier | MV (128 EU) |
-| 優先入力（1 tick） | 128 EU/t |
-| 蓄電容量 | 43,200 EU |
-| 稼働時消費 | レシピによる（金属ブロック 16 EU/t） |
 | 1回の処理時間 | レシピによる（金属ブロック 150 tick × 硬度） |
 | 1回あたりの電力 | レシピによる（鉄ブロック 12,000 EU） |
-| 刃の摩耗 | 1 ブロックごとに (材料硬度 ÷ 刃の硬度)² |
 
 表の処理時間と電力はオーバークロックなしの値。オーバークロックアップグレード 1 個ごとに処理時間は 0.7 倍、電力は 1.6 倍になる。画面と JEI は現在の入力の実際の値を表示する。
 
@@ -50,6 +50,7 @@ item_ids:
 
 > **警告：** MVを超える過電圧で機械は爆発する。上位の電圧Tierには変圧アップグレードを入れる。
 
+- <ItemLink id="mio_icif:resource/item_adviron_cutblade" />はほかの 2 つの中間で、硬度 5、耐久値 256。
 
 ## レシピ
 

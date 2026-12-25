@@ -21,6 +21,12 @@ import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * 放射性同位素温差发电机(RTG) 方块实体
@@ -44,7 +50,9 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     // 能量容量
     public static final long ENERGY_CAPACITY = 10000L;
     // 最大输出速率 (LV)
-    public static final long MAX_EXTRACT = 32L;
+    /** 0.1.11.446: two packets a tick. Beside ice six pellets make 40 EU/t, and one packet of 32 EU left the rest in the machine. */
+    private static final int PACKETS = 2;
+    public static final long MAX_EXTRACT = PACKETS * CableTier.LV.getPowerRating();
     // 最大接收速率 (RTG不接收外部能量)
     public static final long MAX_RECEIVE = 0L;
     // 基础发电速率 (会在tick中根据靶丸数量动态调整)
@@ -235,5 +243,29 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     @Override
     public long ratedOutput() {
         return Math.round(Math.max(0, currentGenerationRate) * outputScale());
+    }
+
+    @Override
+    public int getPacketCount() { return PACKETS; }
+
+    /** The output with all pellet slots full, and ice beside it. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", Math.min(MAX_EXTRACT, INDEPENDENT_GENERATION_RATES[SLOT_COUNT] * RtgPhysics.ICE * outputScale()), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.fuel_slots", SLOT_COUNT, SpecSheet.Unit.COUNT);
+    }
+
+    /** 0.1.11.446: no pellets, or a warm cold side (the last reading: {@link #coldSide()} may read the world again). */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        if (countPellets() == 0) {
+            out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.name(mio_icif_resources.RTG_PELLET.get())).at(0));
+            return;
+        }
+        RtgPhysics.ColdSide side = cold;
+        if (side != null && side.factor() < 1 && lastEu > 0)
+            out.add(MachineProblem.of(Cause.DERATED).about(Explain.about(side.lava() ? "lava_beside" : "hot_surroundings"))
+                .amount(currentGenerationRate * side.factor(), currentGenerationRate, Unit.EU_PER_TICK));
     }
 }

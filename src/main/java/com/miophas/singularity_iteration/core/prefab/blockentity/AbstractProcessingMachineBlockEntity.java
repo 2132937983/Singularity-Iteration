@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -928,6 +933,41 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return stored > 0 ? MachineStatus.BLOCKED : MachineStatus.OFF;
     }
 
+    /** The redstone input, a held start and the energy; a machine adds its input, its output and its own conditions. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!isRemotelyDisabled() && !canWorkRedstone())
+            out.add(MachineProblem.of(upgradeStats.isRedstoneInverted() ? MachineProblem.Cause.REDSTONE_WAIT : MachineProblem.Cause.REDSTONE_STOP));
+        if (cycle.held) out.add(MachineProblem.of(MachineProblem.Cause.HELD));
+        long stored = apiGetStoredEnergy(), need = Math.max(1, energyToStart());
+        if (!isWorking && stored < need) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, need, MachineProblem.Unit.EU));
+    }
+
+    /** The draw while it works, and one operation; a machine whose cost follows the recipe says so. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        if (out.get("spec.mio_icif.storage") != null) out.detail("spec.mio_icif.storage", getProcessingCapacity(), SpecSheet.Unit.EU);
+        var sense = this instanceof ProcessCost.Source ? SpecSheet.Sense.BY_RECIPE : SpecSheet.Sense.EXACTLY;
+        if (energyPerTick > 0) {
+            out.main("spec.mio_icif.use", energyPerTick, SpecSheet.Unit.EU_PER_TICK, sense);
+            if (baseMaxProgress > 1) {
+                out.main("spec.mio_icif.time", baseMaxProgress, SpecSheet.Unit.TICKS, sense);
+                out.detail("spec.mio_icif.per_operation", (double) energyPerTick * baseMaxProgress, SpecSheet.Unit.EU, sense);
+            }
+        }
+        if (getUpgradeSlotCount() > 0) out.detail("spec.mio_icif.upgrades", getUpgradeSlotCount(), SpecSheet.Unit.COUNT);
+        out.redstone("stops");   // 0.1.11.446: a machine with another rule says so
+    }
+
+    /** The share of the installed overclockers that work. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.number("setting.mio_icif.overclock", overclock.throttle(), 100, 0, 100, v -> setOverclockThrottle((int) v), v -> Component.literal(v + "%"));
+    }
+
     public static final int WORK_SOUND_INTERVAL = 40;
     protected int workSoundTick;
 
@@ -1068,6 +1108,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     protected boolean canExtractItem(int slot, @Nullable Direction side) {
         SlotType type = slotLayout.getInternalSlotType(slot);
         return type == SlotType.OUTPUT;
+    }
+
+    /** 0.1.11.446: automation takes a battery out of a machine only when it is empty; before, a hopper took a full one at once. */
+    protected final boolean emptyBattery(int slot) {
+        ItemStack stack = itemHandler.getStackInSlot(slot);
+        return !stack.isEmpty() && apiGetBatteryStored(stack) <= 0;
     }
 
     /**

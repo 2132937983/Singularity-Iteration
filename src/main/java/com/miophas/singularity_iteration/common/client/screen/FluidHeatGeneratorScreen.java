@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.huentity.FluidHeatGeneratorMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -27,8 +28,8 @@ public class FluidHeatGeneratorScreen extends CalmScreen<FluidHeatGeneratorMenu>
 
     @Override
     protected void drawParts(GuiGraphics g, int x, int y) {
-        VanillaFrame.bigText(g, Component.literal(menu.transmitHeat.get() + " HU/t"), x + TEXT_X, y + 22, TITLE);
-        drawFitted(g, font, Component.translatable("gui.mio_icif.max").append(" " + menu.maxHeatOutput.get() + " HU/t"), x + TEXT_X, y + 42, 70, MUTED, false);
+        VanillaFrame.bigText(g, Component.literal(Quantity.exact(menu.transmitHeat.get()) + " HU/t"), x + TEXT_X, y + 22, TITLE);
+        drawFitted(g, font, Component.translatable("gui.mio_icif.max").append(" " + Quantity.exact(menu.maxHeatOutput.get()) + " HU/t"), x + TEXT_X, y + 42, 70, MUTED, false);
         VanillaFrame.flatBar(g, x + TEXT_X, y + 56, 70, fuelLeft());
     }
 }

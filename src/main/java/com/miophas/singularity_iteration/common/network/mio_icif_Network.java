@@ -5,6 +5,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.miophas.singularity_iteration.common.settings.SettingsPackets;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.ArmoryActionPacket;
 import com.miophas.singularity_iteration.common.armory.ArmoryConsolePacket;
@@ -37,7 +38,7 @@ import com.miophas.singularity_iteration.common.machine.MinerFxPacket;
 import com.miophas.singularity_iteration.common.menu.tool.CropScannerPacket;
 import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
 import com.miophas.singularity_iteration.common.menu.tool.MeterNetworkPacket;
-import com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket;
+import com.miophas.singularity_iteration.common.menu.tool.DiagnosisPacket;
 import com.miophas.singularity_iteration.common.processing.SiMaterials;
 import com.miophas.singularity_iteration.common.split.EntityShatterPacket;
 import com.miophas.singularity_iteration.common.split.EntitySplitPacket;
@@ -111,6 +112,8 @@ public class mio_icif_Network {
         // 0.1.10.28 (X4): the account screen of a personal ID card
         CardPackets.register(registrar);
         GridPackets.register(registrar);   // 0.1.10.22
+        // 0.1.11.446: the machine settings card and the settings keys of a machine window
+        SettingsPackets.register(registrar);
 
         // C2S (0.1.10.6): overclock slider of a machine GUI.
         registrar.playToServer(MachineOverclockPacket.TYPE, MachineOverclockPacket.CODEC, MachineOverclockPacket::handle);
@@ -159,8 +162,8 @@ public class mio_icif_Network {
         registrar.playToServer(MeterHudPacket.Request.TYPE, MeterHudPacket.Request.CODEC, MeterHudPacket::handleRequest);   // voltage detector HUD: asks what is on the network at a position
         registrar.playToClient(MeterHudPacket.Reply.TYPE, MeterHudPacket.Reply.CODEC, MeterHudPacket::handleReply);   // answer to MeterHudPacket.Request
         registrar.playToClient(GridRulesPacket.TYPE, GridRulesPacket.CODEC, GridRulesPacket::handle);   // the server's line loss model, for the cable tooltip (0.1.11.279)
-        registrar.playToServer(PowerReasonPacket.Request.TYPE, PowerReasonPacket.Request.CODEC, PowerReasonPacket::handleRequest);   // why the machine at a position has the power it has (0.1.11.277)
-        registrar.playToClient(PowerReasonPacket.Reply.TYPE, PowerReasonPacket.Reply.CODEC, PowerReasonPacket::handleReply);   // answer to PowerReasonPacket.Request
+        registrar.playToServer(DiagnosisPacket.Request.TYPE, DiagnosisPacket.Request.CODEC, DiagnosisPacket::handleRequest);   // why the machine at a position does what it does (0.1.11.446)
+        registrar.playToClient(DiagnosisPacket.Reply.TYPE, DiagnosisPacket.Reply.CODEC, DiagnosisPacket::handleReply);   // answer to DiagnosisPacket.Request
         registrar.playToClient(MeterNetworkPacket.TYPE, MeterNetworkPacket.CODEC, MeterNetworkPacket::handle);   // network data and samples for the open EU meter menu
         registrar.playToClient(MachineStatusPacket.TYPE, MachineStatusPacket.CODEC, MachineStatusPacket::handle);   // status lamp states of machines in one chunk
         registrar.playToClient(MinerFxPacket.TYPE, MinerFxPacket.CODEC, MinerFxPacket::handle);   // blocks an advanced miner found and mined, for its effects

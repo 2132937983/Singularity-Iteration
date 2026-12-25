@@ -250,8 +250,8 @@ public class mio_icif_block_pipe_item extends mio_icif_entity_block {
     protected void addBlockTooltip(ItemStack stack,List<Component> tooltip) {
         super.addBlockTooltip(stack,tooltip);
         var data=stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        if(data!=null && data.copyTag().contains("scex_pipe_phase"))tooltip.add(Component.literal(
-            "包含待核对的物品转移记录；重新放置后仍暂停。").withStyle(ChatFormatting.YELLOW));
+        if(data!=null && data.copyTag().contains("scex_pipe_phase"))tooltip.add(Component.translatable(
+            "tooltip.mio_icif.pipe.unsettled").withStyle(ChatFormatting.YELLOW));
     }
 
     private static boolean requiresPackedDrop(mio_icif_pipe_item pipe) {

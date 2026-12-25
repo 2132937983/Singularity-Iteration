@@ -20,12 +20,9 @@ item_ids:
 输出为普通蒸汽。过热蒸汽产出两倍，因为产生它也要两倍的热量。
 机器从正面以外的所有面获取热量。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 蒸汽 | 10 mB + 1 HU → 10 mB |
-| 过热蒸汽 | 10 mB + 1 HU → 20 mB |
+<SiSpecs id="mio_icif:producer/block_steam_repressurizer" />
 
 该方块不使用EU。
 

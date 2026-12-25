@@ -30,15 +30,9 @@ The quantum generator takes its energy from the zero-point fluctuations of the v
 - The two solar panels no longer receive outside sunlight. They receive the photons made in the cavity: the photon resonance panel turns the photon energy directly into charge separation, and the concentrator panel focuses the remaining photons onto an absorber and turns that heat into power.
 - The iridium casing shields the cavity, so no outside disturbance can break the vacuum state. This is why the output stays constant in any time of day, weather and temperature.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | IV (8,192 EU) |
-| Output | 8,192 EU/t |
-| Energy storage | 100,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_quantum_generator" />
 
 ## Procedure
 

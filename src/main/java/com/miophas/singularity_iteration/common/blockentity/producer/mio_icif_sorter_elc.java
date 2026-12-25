@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.settings.ListSettings;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -79,6 +85,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
     }
 
     public void setDefaultOutputDirection(Direction dir) {
+        if (dir == defaultOutputDirection) return;
         this.defaultOutputDirection = dir;
         setChanged();
     }
@@ -149,9 +156,10 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         return ItemStack.isSameItemSameComponents(aPatch, bPatch);
     }
 
-    private boolean isItemInAnyFilter(ItemStack stack) {
+    /** 0.1.11.446: the filters of the default side do not count: they kept an item that only they name in the buffer for ever. */
+    private boolean isItemInOtherFilter(ItemStack stack) {
         for (int dir = 0; dir < 6; dir++) {
-            if (matchesFilter(dir, stack)) return true;
+            if (FILTER_DIRECTIONS[dir] != defaultOutputDirection && matchesFilter(dir, stack)) return true;
         }
         return false;
     }
@@ -321,7 +329,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         }
 
         // 默认路由: 仅当该物品未被任何过滤匹配时才走默认路由 (对应IC2的inFilter 检查)
-        boolean inFilter = isItemInAnyFilter(stack);
+        boolean inFilter = isItemInOtherFilter(stack);
 
         if (!inFilter) {
             IItemHandler target = getAdjacentItemHandler(worldPosition.relative(defaultOutputDirection), defaultOutputDirection.getOpposite());
@@ -335,6 +343,78 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         }
 
         return false;
+    }
+
+    /** It pays for each item that it moves. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.energy_per_item", ENERGY_PER_ITEM, SpecSheet.Unit.EU);
+        out.main("spec.mio_icif.filters", FILTER_SLOTS_PER_DIRECTION, SpecSheet.Unit.COUNT);
+        out.detail("spec.mio_icif.slots", BUFFER_SLOT_COUNT, SpecSheet.Unit.COUNT);
+    }
+
+    /** It takes transformer upgrades only. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+        ListSettings.items(out, "setting.mio_icif.sorter_filters", level.registryAccess(), FILTER_SLOT_COUNT, this::getFilterStack, this::setFilterStack);
+        out.choice("setting.mio_icif.default_side", defaultOutputDirection.get3DDataValue(), Direction.DOWN.get3DDataValue(), 6,
+            i -> setDefaultOutputDirection(Direction.from3DDataValue(i)), i -> Component.translatable("item.mio_icif.upgrade.direction." + Direction.from3DDataValue(i).getName()));
+    }
+
+    /** The first buffer item that cannot go out; an item that can go out is no problem. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        long stored = energyStorage.getAmount();
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.NO_POWER);
+        if (stored < ENERGY_PER_ITEM) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, ENERGY_PER_ITEM, MachineProblem.Unit.EU));
+            return;
+        }
+        List<Route> routes = routes();
+        for (int slot = BUFFER_SLOT_START; slot < BUFFER_SLOT_START + BUFFER_SLOT_COUNT; slot++) {
+            MachineProblem problem = itemHandler.getStackInSlot(slot).isEmpty() ? null : stuck(slot, routes);
+            if (problem == null) continue;
+            out.add(problem);
+            return;
+        }
+    }
+
+    /** Why {@link #tryOutputItem} leaves the item in {@code slot}, null when it moves it. */
+    @Nullable
+    private MachineProblem stuck(int slot, List<Route> routes) {
+        ItemStack stack = itemHandler.getStackInSlot(slot);
+        MachineProblem found = null;
+        for (Route route : routes) {
+            IItemHandler target = getAdjacentItemHandler(worldPosition.relative(route.face), route.face.getOpposite());
+            if (target == null) continue;
+            for (int j = 0; j < FILTER_SLOTS_PER_DIRECTION; j++) {
+                ItemStack filter = filterStacks[route.dir * FILTER_SLOTS_PER_DIRECTION + j];
+                if (filter.isEmpty() || !ic2ItemEquality(stack, filter)) continue;
+                int batch = filter.getCount();
+                long cost = ENERGY_PER_ITEM * batch;
+                if (stack.getCount() < batch) {
+                    if (found == null) found = Explain.tooFew(itemHandler, slot, batch);
+                } else if (energyStorage.getAmount() < cost) {
+                    if (found == null) found = MachineProblem.of(MachineProblem.Cause.NO_POWER)
+                        .amount(energyStorage.getAmount(), cost, MachineProblem.Unit.EU);
+                } else if (ItemHandlerHelper.insertItemStacked(target, stack.copyWithCount(batch), true).isEmpty()) {
+                    return null;
+                } else {
+                    if (found == null) found = Explain.item(MachineProblem.Cause.OUTPUT_FULL, itemHandler, slot);
+                    break;
+                }
+            }
+        }
+        if (found != null) return found;
+        IItemHandler target = isItemInOtherFilter(stack) ? null
+            : getAdjacentItemHandler(worldPosition.relative(defaultOutputDirection), defaultOutputDirection.getOpposite());
+        if (target == null) return MachineProblem.of(MachineProblem.Cause.NO_TAKER).about(Explain.about("inventory_beside")).at(slot);
+        return ItemHandlerHelper.insertItemStacked(target, stack.copyWithCount(1), true).isEmpty() ? null
+            : Explain.item(MachineProblem.Cause.OUTPUT_FULL, itemHandler, slot);
     }
 
     public boolean hasAdjacentInventory(Direction dir) {

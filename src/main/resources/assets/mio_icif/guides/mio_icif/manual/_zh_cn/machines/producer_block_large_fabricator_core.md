@@ -20,7 +20,9 @@ item_ids:
 结构至少需要1个输入模块（IV）和1个储罐模块。废料输入模块最多1个。
 核心把输入模块的EU转化为UU物质，并存入储罐模块。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_large_fabricator_core" />
 
 该方块不使用EU。
 

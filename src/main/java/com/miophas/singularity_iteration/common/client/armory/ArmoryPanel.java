@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.armory.ArmoryLayout;
 import com.miophas.singularity_iteration.common.armory.ArmoryLayout.Box;
 import com.miophas.singularity_iteration.common.armory.HangarMotion;
@@ -256,7 +257,7 @@ public final class ArmoryPanel {
         int full = (int) Math.round(w * Math.min(1.0, Math.max(0L, energy) / (double) Math.max(1L, capacity)));
         g.fill(b.x() + 1, b.y() + 1, full, h, 0xFF2A6F94);
         if (two) g.fill(b.x() + 1, b.y() + 6, (int) Math.round(w * Math.min(1.0, mana / (double) Math.max(1, manaCapacity))), 2, 0xFF7C8CF0);
-        String t = compact(energy) + " / " + compact(capacity) + " EU";
+        String t = Quantity.of(energy, capacity, "EU");
         g.text(t, b.x() + (b.w() - g.width(t, SMALL)) / 2F, b.y() + 2, SMALL, PALE);
     }
 
@@ -486,11 +487,6 @@ public final class ArmoryPanel {
 
     /** The colour of a word on the light panel for its colour on a dark one. */
     private static int ink(int lit) { return lit == AMBER || lit == RED ? INK_AMBER : lit == PALE ? INK_GOOD : lit == QUIET ? SOFT : 0xFF2A5D8A; }
-
-    static String compact(double v) {
-        return v >= 1e9 ? String.format(java.util.Locale.ROOT, "%.2fG", v / 1e9) : v >= 1e6 ? String.format(java.util.Locale.ROOT, "%.2fM", v / 1e6)
-            : v >= 1e4 ? String.format(java.util.Locale.ROOT, "%.1fk", v / 1e3) : String.format(java.util.Locale.ROOT, "%.0f", v);
-    }
 
     /** The state in the colour in which the heads of the hall say it. */
     public static int colour(Work work) {

@@ -19,18 +19,9 @@ item_ids:
 The Replicator uses UU-Matter and EU to make a copy of an item from a stored pattern.
 The pattern comes from a Pattern Storage Crystal in the memory slot or from an adjacent Pattern Storage.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | EV (2,048 EU) |
-| Priority input per tick | 8,192 EU/t |
-| Energy storage | 2,000,000 EU |
-| Use while working | 512 EU/t |
-| Operation time | 100 tick (5 s) |
-| Energy per operation | 51,200 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_replicator_elc" />
 
 ## Procedure
 
@@ -96,7 +87,6 @@ This section applies only when AE2 is installed.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above EV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

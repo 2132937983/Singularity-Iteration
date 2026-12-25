@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.item.build.PainterItem;
 import com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem;
 import com.miophas.singularity_iteration.common.item.tools.WeedingTrowelItem;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_frequency_transmitter;
+import com.miophas.singularity_iteration.common.settings.SettingsCardItem;
 import com.miophas.singularity_iteration.common.item.crop.enriched.RichSeedItem;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.entity.boat.mio_icif_boat_item;
@@ -130,6 +131,8 @@ public class mio_icif_normal {
     public static final DeferredItem<Item> EMPTY_FUEL_CAN = ITEMS.register("normal/item_empty_fuel_can", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> EMPTY_MUG = ITEMS.register("normal/item_empty_mug", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> FREQ = ITEMS.register("normal/item_freq", () -> new mio_icif_frequency_transmitter(new Item.Properties()));
+    // 0.1.11.446: copies the settings of machines
+    public static final DeferredItem<Item> SETTINGS_CARD = ITEMS.register("normal/item_settings_card", () -> new SettingsCardItem(new Item.Properties()));
     public static final DeferredItem<Item> FUEL_CAN = ITEMS.register("normal/item_fuel_can", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> FUEL_ROD = ITEMS.register("normal/item_fuel_rod", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> HOPS = ITEMS.register("normal/item_hops", () -> new Item(new Item.Properties()));

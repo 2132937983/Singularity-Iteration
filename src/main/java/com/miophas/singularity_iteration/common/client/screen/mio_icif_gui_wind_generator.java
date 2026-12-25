@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.WindGeneratorMenu;
 import java.util.List;
@@ -56,13 +57,13 @@ public class mio_icif_gui_wind_generator extends mio_icif_screen<WindGeneratorMe
         boolean generating = menu.generating.on();
         String state = generating ? "state.run" : menu.output.get() > 0 ? "state.full" : menu.height.get() <= menu.baseHeight.get() ? "state.too_low" : "state.weak";
         // 0.1.11.145: the output leads, the state beside it
-        ReadoutPanel.headline(Component.literal(menu.output.get() + " EU/t"), Component.translatable(K + state), generating ? SiGuiTheme.GOOD : SiGuiTheme.DIM);
+        headline(Component.literal(Quantity.exact(generating ? menu.output.get() : 0) + " EU/t"), Component.translatable(K + state), generating ? SiGuiTheme.GOOD : SiGuiTheme.DIM);
         cutLines = ReadoutPanel.end(g, x + 7, y + READ_Y, 162, READ_H);
 
         // strip: stored energy (0.1.11.121: vanilla font, furnace-style bar)
         long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
         VanillaFrame.labelledBar(g, x + 8, y + STRIP_Y, 160, Component.translatable(K + "stored"), Math.min(1.0, e / (double) cap),
-            Component.literal(e + " / " + cap + " EU"));
+            Component.literal(Quantity.exactOf(e, cap, "EU")));
     }
 
     /** 0.1.11.181: the turbine on its mast, the blades turning while it makes power; the cable down the mast to the battery. */

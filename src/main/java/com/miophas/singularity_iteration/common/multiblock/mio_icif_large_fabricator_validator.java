@@ -5,10 +5,12 @@ import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_la
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_large_fabricator_tank;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_large_fabricator_scrap;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_core_entity;
+import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -97,21 +99,25 @@ public class mio_icif_large_fabricator_validator implements mio_icif_multiblock_
                 structureBlocks.add(adjacentPos);
             } else {
                 return mio_icif_multiblock_validation_result.failure(
-                        "All 6 faces of Large Fabricator Core must have a module (missing: " + direction.getName() + ")");
+                        "All 6 faces of Large Fabricator Core must have a module (missing: " + direction.getName() + ")",
+                        adjacentPos, Explain.about("fabricator_module"));
             }
         }
 
         // The count rules run only after all 6 faces hold a module.
         if (inputModuleCount < 1) {
-            return mio_icif_multiblock_validation_result.failure("At least 1 Input Module required");
+            return mio_icif_multiblock_validation_result.failure("At least 1 Input Module required",
+                null, Component.translatable("structure.mio_icif.large_fabricator.input"));
         }
 
         if (tankModuleCount < 1) {
-            return mio_icif_multiblock_validation_result.failure("At least 1 Tank Module required");
+            return mio_icif_multiblock_validation_result.failure("At least 1 Tank Module required",
+                null, Component.translatable("structure.mio_icif.large_fabricator.tank"));
         }
 
         if (scrapModuleCount > 1) {
-            return mio_icif_multiblock_validation_result.failure("Maximum 1 Scrap Module allowed");
+            return mio_icif_multiblock_validation_result.failure("Maximum 1 Scrap Module allowed",
+                null, Component.translatable("structure.mio_icif.large_fabricator.scrap"));
         }
 
         LOGGER.debug("[LargeFabricator] Valid! Input: " + inputModuleCount

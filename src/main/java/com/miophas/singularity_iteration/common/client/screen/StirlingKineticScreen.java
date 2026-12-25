@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.menu.generator.StirlingKineticGeneratorMenu;
@@ -54,7 +55,7 @@ public class StirlingKineticScreen extends MimicScreen<StirlingKineticGeneratorM
 
         Component cooling = Component.translatable(K + "water");
         line(g, x, y, 0, Component.translatable(K + "temps", Math.round(hot), Math.round(cold), cooling,
-            Math.round(StirlingPhysics.carnot(hot, cold) * 100) + "%", Math.round(factor * 100) + "%"), SiGuiTheme.INK);
+            Quantity.percent(StirlingPhysics.carnot(hot, cold)), Quantity.percent(factor)), SiGuiTheme.INK);
         line(g, x, y, 1, Component.translatable(K + "kinetic_flow", Math.round(flow), f("%.2f", 3 * factor), menu.output.get(), f("%,d", menu.water.get())), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (menu.overspeed.on()) state = "state.overspeed";
@@ -63,7 +64,7 @@ public class StirlingKineticScreen extends MimicScreen<StirlingKineticGeneratorM
         else if (flow < 0.5) state = menu.flywheel.get() > 0 ? "state.coasting" : "state.no_heat";
         else if (hot < 400) state = "state.warming";
         else { state = "state.running"; colour = SiGuiTheme.GOOD; }
-        ReadoutPanel.headline(Component.literal(menu.output.get() + " KU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(Quantity.exact(menu.output.get()) + " KU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

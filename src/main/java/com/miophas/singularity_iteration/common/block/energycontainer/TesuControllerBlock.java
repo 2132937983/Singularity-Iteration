@@ -3,14 +3,10 @@ package com.miophas.singularity_iteration.common.block.energycontainer;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuControllerBlockEntity;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -54,12 +50,4 @@ public class TesuControllerBlock extends mio_icif_entity_block {
         super.onRemove(state, level, pos, newState, moved);
     }
 
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        long stored = getStoredEnergyFromStack(stack);
-        if (stored >= 0) tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.stored", stored, TesuControllerBlockEntity.CAPACITY).withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.capacity", TesuControllerBlockEntity.CAPACITY).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.tesu.controller").withStyle(ChatFormatting.LIGHT_PURPLE));
-        tooltip.add(Component.translatable("tooltip.mio_icif.tesu.multiblock_hint").withStyle(ChatFormatting.YELLOW));
-    }
 }

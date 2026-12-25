@@ -10,6 +10,10 @@ item_ids:
   - mio_icif:item_electric_force_field_generator
   - mio_icif:item_electric_fishing_rod
   - mio_icif:item_electric_lighter
+  - mio_icif:normal/entity_rubber_boat
+  - mio_icif:normal/entity_coal_boat
+  - mio_icif:normal/entity_electric_boat
+  - mio_icif:normal/item_broken_rubber_boat
 ---
 
 # 随身装置
@@ -31,3 +35,9 @@ item_ids:
 
 - <ItemLink id="mio_icif:item_electric_fishing_rod" />：每次收杆 100 EU，可附饵钓和海之眷顾。
 - <ItemLink id="mio_icif:item_electric_lighter" />：右键放置电光源（500 EU），右键已有的光源关掉它，潜行右键关掉 8 格内的全部电光源。
+
+## 船
+
+- <ItemLink id="mio_icif:normal/entity_rubber_boat" />：便宜轻便。高速撞毁时只剩<ItemLink id="mio_icif:normal/item_broken_rubber_boat" />。
+- <ItemLink id="mio_icif:normal/entity_coal_boat" />：比橡皮艇结实。
+- <ItemLink id="mio_icif:normal/entity_electric_boat" />：向前划时加速，每 tick 从穿戴的电动护甲或快捷栏的电池取 1 EU；没电时和普通船一样。

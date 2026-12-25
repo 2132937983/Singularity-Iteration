@@ -26,6 +26,8 @@ public final class VanillaFrame {
 
     public static final int PANEL = 0xFFC6C6C6, LIGHT = 0xFFFFFFFF, SHADOW = 0xFF555555, OUTLINE = 0xFF000000,
         SLOT = 0xFF8B8B8B, SLOT_DARK = 0xFF373737, BOLT = 0xFFF2C14E;
+    /** The ground of a well that holds text: light enough for every ink of {@link SiGuiTheme}. */
+    public static final int WELL = 0xFFCECECE;
     /** RGB of the vanilla container title. */
     public static final int TITLE = 0x404040;
 

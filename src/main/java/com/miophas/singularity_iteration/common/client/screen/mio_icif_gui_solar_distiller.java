@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_solar_distiller;
 import com.miophas.singularity_iteration.common.menu.producer.SolarDistillerMenu;
@@ -264,7 +265,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
 
     /** The group's size, its output and its two tanks. */
     private void info(GuiGraphics g, int x, int y) {
-        VanillaFrame.inset(g, x + INFO_X, y + MAP_Y, INFO_W, MAP_BOX_H, 0xFFB9B9B9);
+        VanillaFrame.inset(g, x + INFO_X, y + MAP_Y, INFO_W, MAP_BOX_H, VanillaFrame.WELL);
         int left = x + INFO_X + 4, right = x + INFO_X + INFO_W - 4, w = INFO_W - 8, n = menu.getGroupSize(), working = menu.groupWorking.get();
         int ty = y + MAP_Y + 4;
         drawFitted(g, font, n <= 1 ? Component.translatable(K + "single") : Component.translatable(K + "group", n), left, ty, w, SiGuiTheme.INK, false);
@@ -284,7 +285,7 @@ public class mio_icif_gui_solar_distiller extends mio_icif_screen<SolarDistiller
 
     /** A label, a bar and its percentage on one line. */
     private void bar(GuiGraphics g, int left, int ty, int w, Component label, double share, int fill, int light) {
-        String pct = Math.round(Math.max(0, Math.min(1, share)) * 100) + "%";
+        String pct = Quantity.percent(Math.max(0, Math.min(1, share)));
         int lw = Math.min(font.width(label), 40), pw = font.width("100%");
         drawFitted(g, font, label, left, ty, lw, SiGuiTheme.DIM, false);
         g.drawString(font, pct, left + w - font.width(pct), ty, SiGuiTheme.DIM, false);

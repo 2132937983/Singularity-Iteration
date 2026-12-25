@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.oilrig;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
@@ -55,6 +56,15 @@ public class mio_icif_oil_rig_input_entity extends MultiblockEnergyPart {
         }
         // 0.1.10.10 (D1): save mark only (setChanged() every tick also updated the six neighbours)
         TickMarks.saved(blockEntity);
+    }
+
+    /** A loose module says what is wrong with the unformed core that it stands at. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isStructureCompleted()) return;
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.STRUCTURE);
+        OilRigCoreBlockEntity.explainModule(this, out);
     }
 
     private static List<mio_icif_oil_rig_input_entity> findOtherInputs(Level level, BlockPos corePos, BlockPos selfPos) {

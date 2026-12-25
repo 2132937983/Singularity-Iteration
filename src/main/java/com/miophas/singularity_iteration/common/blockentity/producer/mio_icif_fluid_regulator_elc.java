@@ -1,5 +1,13 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -63,16 +71,43 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
     }
 
     public void onNetworkEvent(int event) {
-        if (event == 1001 || event == 1002) {
-            if (event == 1001 && mode == 0) mode = 1;
-            if (event == 1002 && mode == 1) mode = 0;
-            setChanged();
-            return;
-        }
-        outputmb += event;
-        if (outputmb > MAX_FLOW_RATE) outputmb = MAX_FLOW_RATE;
-        if (outputmb < 0) outputmb = 0;
+        if (event == 1001 || event == 1002) setMode(event == 1001 ? 1 : 0);
+        else setOutputmb(outputmb + event);
+    }
+
+    /** The flow in mB, a second or a tick ({@link #setMode}). */
+    public void setOutputmb(int mb) {
+        int next = Math.clamp(mb, 0, MAX_FLOW_RATE);
+        if (next == outputmb) return;
+        outputmb = next;
         setChanged();
+    }
+
+    /** 1: the flow counts for a tick; any other value: for a second. */
+    public void setMode(int value) {
+        int next = value == 1 ? 1 : 0;
+        if (next == mode) return;
+        mode = next;
+        setChanged();
+    }
+
+    /** It pays for each time that it passes fluid on. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.flow", MAX_FLOW_RATE, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.per_operation", ENERGY_PER_OPERATION, SpecSheet.Unit.EU);
+        out.detail("spec.mio_icif.tank", FLUID_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** It has no upgrades. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+        out.number("setting.mio_icif.flow_rate", outputmb, 0, 0, MAX_FLOW_RATE, v -> setOutputmb((int) v), v -> Component.literal(Quantity.fluid(v)));
+        out.choice("setting.mio_icif.flow_rate_unit", mode == 1 ? 1 : 0, 0, 2, this::setMode,
+            i -> Component.translatable("gui.mio_icif.fluid_regulator." + (i == 1 ? "per_tick" : "per_second")));
     }
 
     public Direction getFacing() {
@@ -142,6 +177,24 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
                 level.setBlockAndUpdate(worldPosition, newState);
                 level.sendBlockUpdated(worldPosition, oldState, newState, 3);
             }
+        }
+    }
+
+    /** The conditions of {@link #work}; {@code newActive}: the last push moved fluid. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        out.removeIf(p -> p.cause() == Cause.NO_POWER);   // it pays for each push, not for each tick
+        if (newActive) return;
+        if (outputmb == 0) out.add(MachineProblem.of(Cause.SETTING).about(Explain.about("flow_rate")));
+        long stored = energyStorage.getAmount();
+        if (stored < ENERGY_PER_OPERATION) out.add(MachineProblem.of(Cause.NO_POWER).amount(stored, ENERGY_PER_OPERATION, MachineProblem.Unit.EU));
+        if (fluidTank.isEmpty()) out.add(MachineProblem.of(Cause.NO_FLUID));
+        else if (outputmb > 0) {
+            Direction facing = getFacing();
+            IFluidHandler target = getAdjacentFluidHandler(worldPosition.relative(facing), facing.getOpposite());
+            if (target == null || target.fill(fluidTank.drain(outputmb, IFluidHandler.FluidAction.SIMULATE), IFluidHandler.FluidAction.SIMULATE) <= 0)
+                out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("fluid_taker")));
         }
     }
 

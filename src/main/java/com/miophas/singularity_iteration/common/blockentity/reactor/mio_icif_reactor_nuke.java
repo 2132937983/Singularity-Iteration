@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -215,6 +218,23 @@ public class mio_icif_reactor_nuke extends StatefulBlockEntity implements ItemHa
         }
         ItemStack nuclear = itemHandler.getStackInSlot(NUCLEAR_SLOT);
         return !nuclear.isEmpty() && nuclear.getCount() >= nuclear.getMaxStackSize();
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("detonates");
+        out.main("spec.mio_icif.countdown", COUNTDOWN_TICKS, SpecSheet.Unit.TICKS);
+        out.detail("spec.mio_icif.tnt_slots", ICTNT_SLOT_COUNT, SpecSheet.Unit.COUNT);
+    }
+
+    /** Not armed: it needs a charge, then a redstone signal. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isArmed || level == null) return;
+        if (isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).about(Explain.name(mio_icif_blocks.IC_TNT.get())).at(ICTNT_SLOT_START));
+        else if (!level.hasNeighborSignal(worldPosition)) out.add(MachineProblem.of(MachineProblem.Cause.REDSTONE_WAIT));
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_reactor_nuke blockEntity) {

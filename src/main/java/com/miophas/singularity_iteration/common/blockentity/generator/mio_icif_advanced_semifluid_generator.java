@@ -26,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.energy.EngineGovernor;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
@@ -35,6 +36,9 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 
 @SuppressWarnings("null")
 public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBlockEntity implements EngineMachine {
@@ -335,5 +339,17 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
                 level.setBlock(pos, now.setValue(active, burnTime > 0), 3);
         }
         TickMarks.saved(this);
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.detail("spec.mio_icif.fuel_tank", FUEL_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** 0.1.11.446 */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        mio_icif_Semifluid_generator.explainEngine(out, this, fuelTank, engine, Explain.about("semifluid_fuel"));
     }
 }

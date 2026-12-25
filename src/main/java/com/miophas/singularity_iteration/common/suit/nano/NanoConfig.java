@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.nano;
 
+import java.util.Locale;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.core.api.suit.SuitBurstSpec;
 import java.util.EnumMap;
@@ -152,6 +154,31 @@ public final class NanoConfig {
         if (def == null || v == null || !loaded()) return def;
         return new SuitBurstSpec(get(v[0], def.reserveCost()), get(v[1], def.heat()), get(v[2], def.cooldownTicks()), def.sustained());
     }
+
+    /**
+     * 0.1.11.446: the figures of the config that the description of a unit names, in the order of the text. The texts had them by
+     * hand, so a changed config showed the old ones. Mk.II (tier 2) calculates as the unit does.
+     */
+    public static Object[] figures(SuitModuleType type, int tier) {
+        boolean mk2 = tier >= 2;
+        return switch (type) {
+            case MICRO_CAPACITOR -> new Object[] {Quantity.exact(mk2 ? capacitorBonus() * 8 / 5 : capacitorBonus())};
+            case MYOFIBER -> new Object[] {share(sprintBonus() * (mk2 ? 22.0 / 15.0 : 1)), dashDistance() + (mk2 ? 2 : 0), share(hfAttackSpeed())};
+            case OPTICAL_CAMO -> new Object[] {camoMaxTicks() * (mk2 ? 3 : 2) / 2 / 20, plain(burst(type).reserveCost() * (mk2 ? 0.75 : 1))};
+            case JAMMER -> new Object[] {plain(mk2 ? jammerRange() * 2.0 / 3.0 : jammerRange())};
+            case KINETIC_MESH -> new Object[] {share(Math.min(0.9, meshReduction() + (mk2 ? 0.1 : 0)))};
+            case SELF_REPAIR -> new Object[] {Quantity.exact(repairEu())};
+            case HYDROPHOBIC -> new Object[] {share(swimBonus() + (mk2 ? 0.2 : 0))};
+            case SOLAR_SKIN -> new Object[] {solarEuPerTick() * (mk2 ? 2 : 1)};
+            case EMP_EMITTER -> new Object[] {empRadius() + (mk2 ? 2 : 0), plain(empStunTicks() * (mk2 ? 3 : 2) / 2 / 20.0)};
+            case RECON_CLOUD -> new Object[] {plain(reconRange() * (mk2 ? 4.0 / 3.0 : 1))};
+            default -> new Object[0];
+        };
+    }
+
+    private static String share(double part) { return Math.round(part * 100) + "%"; }
+
+    private static String plain(double value) { return value == Math.rint(value) ? Long.toString((long) value) : String.format(Locale.ROOT, "%.1f", value); }
 
     public static boolean empVsPlayers() { return get(empVsPlayers, true); }
     public static boolean camoVsPlayers() { return get(camoVsPlayers, true); }

@@ -359,8 +359,7 @@ public class JEIPlugin implements IModPlugin {
                 @Override
                 public List<Rect2i> getGuiExtraAreas(
                         mio_icif_screen<?> screen) {
-                    int[] b = screen.dockBounds();
-                    return b[2] <= 0 ? List.of() : List.of(new Rect2i(b[0], b[1], b[2] + 2, b[3]));
+                    return screen.outerAreas().stream().map(b -> new Rect2i(b[0], b[1], b[2], b[3])).toList();
                 }
             });
         // 0.1.10.24: the full-screen data panels (futures exchange, grid monitoring) use the whole window: no JEI overlay on them

@@ -19,9 +19,8 @@ public class HarvesterScreen extends CalmScreen<HarvestElcMenu> {
 
     @Override
     protected void drawParts(GuiGraphics g, int x, int y) {
-        boolean full = menu.pendingDrops.get() > 0;   // drops wait for a free slot
-        boolean running = menu.energy.get() > 0;
-        centred(g, full ? Component.translatable("gui.mio_icif.harvest.storage_full") : state(running, menu.energy),
-            x + 89, y + 88, 160, full ? SiGuiTheme.BAD : running ? SiGuiTheme.GOOD : MUTED);
+        var answer = diagnosis();
+        boolean full = menu.pendingDrops.get() > 0, running = answer == null ? menu.energy.get() > 0 : answer.problems().isEmpty();
+        centred(g, state(running), x + 89, y + 88, 160, full ? SiGuiTheme.BAD : running ? SiGuiTheme.GOOD : MUTED);
     }
 }

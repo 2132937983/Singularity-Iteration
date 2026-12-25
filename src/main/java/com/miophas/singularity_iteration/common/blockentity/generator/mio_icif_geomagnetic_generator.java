@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.GenericGenerato
 import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.registry.IMioIcifRegistries;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +25,13 @@ import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import net.minecraft.world.level.block.Block;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 @SuppressWarnings("null")
 public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity {
@@ -90,23 +98,18 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
 
         if (antennaBlock == null || pedestalBlock == null) return false;
 
-        BlockState topestAntenna = level.getBlockState(getBlockPos().above(2));
-        BlockState midAntenna = level.getBlockState(getBlockPos().above(1));
-        BlockState ABase = level.getBlockState(getBlockPos().offset(1, -1, 0));
-        BlockState BBase = level.getBlockState(getBlockPos().offset(-1, -1, 0));
-        BlockState CBase = level.getBlockState(getBlockPos().offset(0, -1, 1));
-        BlockState DBase = level.getBlockState(getBlockPos().offset(0, -1, -1));
+        return firstWrongPart(antennaBlock, pedestalBlock) == null;
+    }
 
-        if (topestAntenna.getBlock() == antennaBlock
-            && midAntenna.getBlock() == antennaBlock) {
-            if (ABase.getBlock() == pedestalBlock
-                && BBase.getBlock() == pedestalBlock
-                && CBase.getBlock() == pedestalBlock
-                && DBase.getBlock() == pedestalBlock) {
-                return true;
-            }
-        }
-        return false;
+    /** The first place of the structure with a wrong block (two antennas above, four pedestals around its foot), or null. */
+    @Nullable
+    private BlockPos firstWrongPart(Block antenna, Block pedestal) {
+        BlockPos at = getBlockPos();
+        for (BlockPos antennaAt : new BlockPos[]{at.above(1), at.above(2)})
+            if (level.getBlockState(antennaAt).getBlock() != antenna) return antennaAt;
+        for (BlockPos pedestalAt : new BlockPos[]{at.offset(1, -1, 0), at.offset(-1, -1, 0), at.offset(0, -1, 1), at.offset(0, -1, -1)})
+            if (level.getBlockState(pedestalAt).getBlock() != pedestal) return pedestalAt;
+        return null;
     }
 
     /** 0.1.11.11: EU made on the last tick (the screen and the energy terminal showed the 30720 rating). */
@@ -315,5 +318,31 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
     @Override
     public long ratedOutput() {
         return shouldMachineWork ? super.ratedOutput() : 0;
+    }
+
+    /** The disturbance of the field sets the output, thus there is no one figure. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.output", Component.translatable("spec.mio_icif.output.geomagnetic", Quantity.exact(Math.round(ENERGY_GENERATION_RATE * outputScale())),
+            Quantity.exact(GeomagPhysics.MAX, 1)), true);
+    }
+
+    /** 0.1.11.446: the block that is missing, or what the site gives (the last reading; the field's own ups and downs are not a fault). */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        if (!shouldMachineWork) {
+            Block antenna = antennaBlock, pedestal = pedestalBlock;
+            BlockPos at = getBlockPos();
+            BlockPos wrong = antenna == null || pedestal == null || !level.hasChunksAt(at.offset(-1, -1, -1), at.offset(1, 2, 1))
+                ? null : firstWrongPart(antenna, pedestal);
+            MachineProblem problem = MachineProblem.of(Cause.STRUCTURE);
+            out.add(wrong == null ? problem : problem.about(Explain.about("missing_at",
+                (wrong.getY() > at.getY() ? antenna : pedestal).getName(), wrong.getX() + ", " + wrong.getY() + ", " + wrong.getZ())));
+        } else if (sourceValid) {
+            float ratio = lastSourceValue * biomeMultiplier;
+            if ((int) (ratio * 6) <= 0) out.add(MachineProblem.of(Cause.PLACE).about(Explain.about("weak_field")).amount(ratio, 1, Unit.PERCENT));
+            else if (ratio < 0.95F && lastGenerated > 0) out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("field_site")).amount(ratio, 1, Unit.PERCENT));
+        }
     }
 }

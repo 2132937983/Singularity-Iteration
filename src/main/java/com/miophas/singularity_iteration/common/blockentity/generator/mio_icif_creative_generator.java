@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_creative_generator;
 import com.miophas.singularity_iteration.common.menu.generator.CreativeGeneratorMenu;
@@ -19,6 +22,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * 0.1.10.11: Creative Generator, a debug source for creative mode.
@@ -133,4 +141,34 @@ public class mio_icif_creative_generator extends AbstractEnergyBlockEntity imple
         }
     }
 
+    /** Its store is always one tick of the output that the player sets. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.storage");
+        out.main("spec.mio_icif.output", MAX_RATE, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+        out.flag("setting.mio_icif.output_on", enabled, true, on -> configure(rate, on));
+        out.number("setting.mio_icif.output_rate", rate, DEFAULT_RATE, 0, MAX_RATE, v -> configure(v, enabled),
+            v -> Component.literal(Quantity.exact(v) + " EU/t"));
+    }
+
+    /** Only who may open its window. */
+    @Override
+    public boolean maySet(Player player) { return mio_icif_block_creative_generator.allowed(player); }
+
+    /** 0.1.11.446 */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        long stored = energyStorage.getAmount();
+        if (!enabled) out.add(MachineProblem.of(Cause.SWITCHED_OFF));
+        else if (rate <= 0) out.add(MachineProblem.of(Cause.SETTING).about(Explain.about("output_zero")));
+        else if (stored >= rate) out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, rate, Unit.EU));
+    }
 }

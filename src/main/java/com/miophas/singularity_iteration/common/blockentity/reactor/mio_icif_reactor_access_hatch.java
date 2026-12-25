@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -315,6 +317,16 @@ public class mio_icif_reactor_access_hatch extends StatefulBlockEntity implement
         return null;
     }
     
+    /** The hatch opens the reactor's window, thus it says what the reactor says; without one, what the structure lacks. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        boolean near = level != null && connectedReactorPos != null && level.isLoaded(connectedReactorPos);
+        mio_icif_nuclear_reactor_generator reactor = near ? getConnectedReactor() : null;
+        if (reactor != null) out.addAll(reactor.problems());
+        else out.add(mio_icif_reactor_fluid_port.looseProblem(level, formAttemptedFor));   // the reactor that the last search found
+    }
+
     /**
      * 获取连接的核反应堆位置
      */

@@ -54,7 +54,7 @@ public class RtgScreen extends MimicScreen<RTGeneratorMenu> {
         else if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (menu.lava.on()) state = "state.lava";
         else { state = "state.running"; colour = SiGuiTheme.GOOD; }
-        ReadoutPanel.headline(Component.literal(f("%.1f EU/t", eu)), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(f("%.1f EU/t", eu)), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     /** 0.1.11.181: the lead container of the six pellet slots (also the RT heat generator's). */

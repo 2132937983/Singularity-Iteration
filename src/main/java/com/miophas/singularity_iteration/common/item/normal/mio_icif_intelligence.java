@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.normal;
 
+import java.util.Locale;
 import com.miophas.singularity_iteration.common.future.FutureCommodity;
 import com.miophas.singularity_iteration.common.future.FutureCommodityManager;
 import com.miophas.singularity_iteration.common.future.FutureMarketData;
@@ -124,7 +125,7 @@ public class mio_icif_intelligence extends Item {
         String eventTypeName = getEventTypeName(event.getType());
         
         // 事件强度
-        String intensityStr = String.format("%.1f", event.getIntensity() * 100) + "%";
+        String intensityStr = String.format(Locale.ROOT, "%.1f", event.getIntensity() * 100) + "%";
         
         // 构建完整消息
         return Component.translatable("message.mio_icif.intelligence.event_info_header")

@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.menu.generator.ReactorGuideMenu;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.menu.generator.FluidReactorMenu;
@@ -82,11 +86,11 @@ public class FluidReactorScreen extends CalmScreen<FluidReactorMenu> {
         // 0.1.10.39: a reactor that makes nothing says why (off without a redstone signal, stopped, on hold) in place of the output
         String statusKey = mio_icif_nuclear_reactor_generator.statusKey(menu.status.get());
         Component outputLine = statusKey != null ? Component.translatable(statusKey)
-            : Component.translatable("gui.mio_icif.reactor.heat_output", heatOutput);
+            : Component.translatable("gui.mio_icif.reactor.heat_output", Quantity.exact(heatOutput));
         int outputMax = (PANEL_X1 - PANEL_X0) / 2 - 4;
         int outputWidth = Math.min(this.font.width(outputLine), outputMax);
         drawFittedRight(guiGraphics, this.font, outputLine, PANEL_X1 - 2, INFO_TEXT_Y, outputMax, statusKey != null ? 0xFFFF7A6A : OUTPUT_INK, true);
-        drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.nuclear_reactor.heat", heat, maxHeat),
+        drawFitted(guiGraphics, this.font, Component.translatable("gui.mio_icif.nuclear_reactor.heat", Quantity.exact(heat), Quantity.exact(maxHeat)),
             INFO_TEXT_X, INFO_TEXT_Y, PANEL_X1 - 2 - outputWidth - 8 - INFO_TEXT_X, heatInk(heatFraction), true);
         drawScramRow(guiGraphics, mouseX, mouseY);
         card.drawMismatches(guiGraphics);
@@ -124,13 +128,27 @@ public class FluidReactorScreen extends CalmScreen<FluidReactorMenu> {
     }
 
     @Override
+    protected void init() {
+        super.init();
+        dial(120, SCRAM_Y, 85, 10, ReactorGuideMenu.SETPOINT, ReactorControlScreen.SETPOINT_STEP, () -> true);
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        out.add(SCRAM_BUTTONS);
+        card.spots(out);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (card.mouseClicked(leftPos, topPos, mouseX, mouseY, button)) return true;   // 0.1.11.76
         if (button == 0 && this.minecraft != null && this.minecraft.gameMode != null) {
             int left = (this.width - this.imageWidth) / 2, top = (this.height - this.imageHeight) / 2;
             for (int[] b : SCRAM_BUTTONS)
                 if (mouseX >= left + b[0] && mouseX < left + b[0] + b[2] && mouseY >= top + b[1] && mouseY < top + b[1] + b[3]) {
-                    this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, b[4]);
+                    if (b[4] >= 12) step(ReactorGuideMenu.SETPOINT, (b[4] == 12 ? -1 : 1) * ReactorControlScreen.SETPOINT_STEP * Steps.factor());
+                    else press(b[4]);
                     return true;
                 }
         }

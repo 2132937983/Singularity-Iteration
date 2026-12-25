@@ -19,7 +19,7 @@ item_ids:
 The Reactor Fluid Port connects pipes to the coolant tanks of a fluid reactor. Coolant goes in and hot coolant comes out.
 The port has one upgrade slot for a fluid ejector upgrade or a fluid pulling upgrade.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 
@@ -35,7 +35,6 @@ This block uses no EU.
 - The port works with a reactor in fluid mode within 2 blocks.
 
 > **WARNING:** Keep the hot coolant output free. A full hot coolant tank stops the cooling, and the reactor can overheat.
-
 
 ## Recipe
 

@@ -1,5 +1,15 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayBlock;
 import com.miophas.singularity_iteration.common.block.energycontainer.TesuRelayColumnBlock;
@@ -71,6 +81,43 @@ public class TesuRelayBlockEntity extends StatefulBlockEntity {
         if (current.hasProperty(TesuRelayBlock.POWERED) && current.getValue(TesuRelayBlock.POWERED) != relay.powered)
             level.setBlock(pos, current.setValue(TesuRelayBlock.POWERED, relay.powered), Block.UPDATE_CLIENTS);
         TesuRelayColumnBlock.power(level, pos, relay.powered);
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.around", TesuWireless.RANGE), true);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        TesuControllerBlockEntity core = feed();
+        if (core != null) TesuControllerBlockEntity.explainPort(core, out);
+        else if (level != null) out.add(brokenLink(level));
+    }
+
+    /** The first link on the way to a TESU that does not hold: the same walk as {@link TesuWireless#feed}. */
+    private MachineProblem brokenLink(Level level) {
+        Set<BlockPos> seen = new HashSet<>();
+        TesuRelayBlockEntity relay = this;
+        while (seen.size() < TesuWireless.MAX_LINKS && seen.add(relay.worldPosition)) {
+            BlockPos from = relay.worldPosition, next = relay.parent;
+            if (next == null) return MachineProblem.of(Cause.SETTING).about(relay == this ? Explain.about("relay_link")
+                : Explain.about("relay_link_at", from.getX(), from.getY(), from.getZ()));
+            if (!TesuWireless.covers(next, from)) {
+                int far = Math.max(Math.abs(next.getX() - from.getX()), Math.max(Math.abs(next.getY() - from.getY()), Math.abs(next.getZ() - from.getZ())));
+                return MachineProblem.of(Cause.PLACE).about(Explain.about("relay_range")).amount(far, TesuWireless.RANGE, Unit.BLOCKS);
+            }
+            if (!level.isLoaded(next))
+                return MachineProblem.of(Cause.NO_TARGET).about(Explain.about("chunk_unloaded", next.getX(), next.getY(), next.getZ()));
+            BlockEntity node = level.getBlockEntity(next);
+            if (node instanceof TesuWirelessPortBlockEntity) return MachineProblem.of(Cause.STRUCTURE).about(Component.translatable("gui.mio_icif.tesu_output.unformed"));
+            if (!(node instanceof TesuRelayBlockEntity up))
+                return MachineProblem.of(Cause.NO_TARGET).about(Explain.about("relay_no_node", next.getX(), next.getY(), next.getZ()));
+            relay = up;
+        }
+        return MachineProblem.of(Cause.SETTING).about(Explain.about("relay_loop"));
     }
 
     private void sync() {

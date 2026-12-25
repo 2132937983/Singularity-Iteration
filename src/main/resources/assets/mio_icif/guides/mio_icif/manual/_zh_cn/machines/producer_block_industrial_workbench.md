@@ -20,7 +20,9 @@ item_ids:
 左侧工具槽位使用锻造锤，右侧工具槽位使用板材切割剪刀加工材料。
 关闭界面后，网格和存储中的物品保留。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_industrial_workbench" />
 
 该方块不使用EU。
 

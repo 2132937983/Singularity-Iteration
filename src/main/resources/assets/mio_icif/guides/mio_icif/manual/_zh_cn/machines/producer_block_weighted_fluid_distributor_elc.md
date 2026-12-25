@@ -19,7 +19,9 @@ item_ids:
 高级流体分配机从正面接收流体，并按优先顺序输出到选定的面。
 不在列表中的面不连接。本方块不消耗EU。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_weighted_fluid_distributor_elc" />
 
 该方块不使用EU。
 

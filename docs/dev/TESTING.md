@@ -14,7 +14,7 @@
 
 | 位置 | 编译时能看到 | 什么时候用 | 怎么跑 |
 |---|---|---|---|
-| `src/test/java`（JUnit 5） | 主代码 + core | 纯逻辑：数字格式、能量数值、分配算法、定价，不需要世界、方块或注册表 | `./gradlew test`，约 1 秒，`check` 自动包含 |
+| `src/test/java`（JUnit 5） | 主代码 + core | 纯逻辑：数字格式、能量数值、分配算法、定价，不需要世界、方块或注册表（NBT、文本、ResourceLocation 这类数据类可以用） | `./gradlew test`，约 1 秒，`check` 自动包含 |
 | `src/contentTest/java`（模组 `si_content_test`） | 主代码 + core | 需要世界的模组内容测试：机器、界面、交易所、僚机等 | `./gradlew runAddonGameTestServer` |
 | `src/addonExample/java`（模组 `si_core_example`） | 只有 core JAR | 附属示例，以及只走 core 公开入口的测试 | 同上 |
 

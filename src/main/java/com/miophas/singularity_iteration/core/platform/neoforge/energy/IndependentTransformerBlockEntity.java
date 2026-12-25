@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.platform.neoforge.energy;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
+import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
@@ -27,6 +31,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  */
 public final class IndependentTransformerBlockEntity extends StatefulBlockEntity {
     private final long lowPacket;
+    private final int initialMode;
     private volatile double savedBuffer;
     private volatile long savedFraction;
     private volatile int savedMode;
@@ -44,6 +49,7 @@ public final class IndependentTransformerBlockEntity extends StatefulBlockEntity
         new TransformerAccounting.Configuration(lowPacket, false);
         this.lowPacket = lowPacket;
         savedMode = initialMode;
+        this.initialMode = initialMode;
     }
 
     private void requireServerThread() {
@@ -147,6 +153,25 @@ public final class IndependentTransformerBlockEntity extends StatefulBlockEntity
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         applyActiveProperty();
+    }
+
+    /** Both sides, and what passes at most: four packets of the low side, or one of the high side. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        for (CableTier tier : CableTier.allTiers()) {
+            if (tier.getPowerRating() == lowPacket) out.voltage("spec.mio_icif.voltage_low", tier);
+            if (tier.getPowerRating() == lowPacket * 4) out.voltage("spec.mio_icif.voltage_high", tier);
+        }
+        out.main("spec.mio_icif.output", lowPacket * 4, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.redstone("transformer");
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.choice("setting.mio_icif.transformer_mode", savedMode, initialMode, 3, this::setSavedMode,
+            i -> Component.translatable("gui.mio_icif.transformer.mode." + (i == 0 ? "step_up" : i == 1 ? "step_down" : "redstone_control")));
     }
 
     /** Called after the complete numeric transaction, never from inside its write phase. */

@@ -38,7 +38,7 @@ public final class PumpCrossSection {
     private final Random rnd = new Random();
 
     private static final int AIR = 0xFFEEF0F1, GRID = 0xFFE4E6E8, EARTH = 0xFF7B5B3E, EARTH_DARK = 0xFF5E4430, BED = 0xFF4A3727;
-    private static final int INK = 0x2A2E33, DIM = 0x80868D, RED = 0xC8423C, AMBER = 0xD2902A;
+    private static final int INK = 0x2A2E33, DIM = 0x55606E, RED = 0xC8423C, AMBER = 0xD2902A;
 
     /** What the screen knows this frame. */
     public record Data(int mode, int count, int flags, int peak, int filled, byte[] low, byte[] high, int pumpColumn, int activeColumn,
@@ -68,7 +68,10 @@ public final class PumpCrossSection {
         if (!known || !any || d.fluid() == null) {
             Component msg = Component.translatable("gui.mio_icif.pump.view." + ((d.flags() & mio_icif_pump_elc.FLAG_SCANNING) != 0 ? "scanning"
                 : discharge ? "no_basin" : "no_body"));
-            text(g, msg, x + w / 2F - PumpCrossSection.width(msg, u) / 2, y + h / 2F - 4 * u, DIM, u);
+            var font = Minecraft.getInstance().font;
+            var lines = font.split(msg, (int) w - 8);
+            for (int i = 0; i < lines.size(); i++)
+                g.drawString(font, lines.get(i), (int) (x + (w - font.width(lines.get(i))) / 2), (int) (y + h / 2F - 5 * lines.size() + 10 * i), DIM, false);
             return;
         }
         // vertical range: the body, the pump (at 0) and the target, with a block of margin

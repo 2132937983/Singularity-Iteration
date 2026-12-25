@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
@@ -173,7 +174,7 @@ public class EngineScreen extends mio_icif_screen<EngineMenu<?>> {
             default -> { state = "state.running"; colour = GREEN; }
         }
         // 0.1.11.145: the output leads, the state beside it
-        ReadoutPanel.headline(Component.literal(f1(menu.output.get() / 100.0) + " EU/t"), Component.translatable(K + state), colour & 0xFFFFFF);
+        headline(Component.literal(f1(menu.output.get() / 100.0) + " EU/t"), Component.translatable(K + state), colour & 0xFFFFFF);
     }
 
     private void strip(GuiGraphics g, int x, int sy) {
@@ -190,7 +191,7 @@ public class EngineScreen extends mio_icif_screen<EngineMenu<?>> {
     /** 0.1.11.181: the gauges' figures (they were written beside the gauges), then what the drawing shows. */
     private List<Component> engineTip() {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal(String.format(Locale.ROOT, "%d rpm · ", menu.rpm.get())).append(Component.translatable(K + "load", Math.round(load() * 100) + "%"))
+        lines.add(Component.literal(String.format(Locale.ROOT, "%d rpm · ", menu.rpm.get())).append(Component.translatable(K + "load", Quantity.percent(load())))
             .append(" · ").append(Component.translatable(K + "egt_value", Math.round(EngineGovernor.exhaust(load(), coolant(), firing()))))
             .append(" · ").append(Component.translatable(K + "coolant", String.format(Locale.ROOT, "%.0f", coolant()))));
         // EXPLAIN_TIP_HIDDEN (0.1.11.182): only the gauges' figures; the drawing's how-it-works lines are hidden for now

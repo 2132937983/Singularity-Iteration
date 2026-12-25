@@ -20,18 +20,9 @@ The Pattern Scanner uses EU to scan an item and record its pattern.
 The GUI also shows what a copy costs, and why, as soon as an item is in the slot.
 A completed scan consumes the scanned item. The machine then saves the pattern to a blank Pattern Storage Crystal in the memory slot. Without a blank crystal, it saves the pattern to an adjacent Pattern Storage.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 512,000 EU |
-| Use while working | 256 EU/t |
-| Operation time | 3,300 tick (165 s) |
-| Energy per operation | 844,800 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_scanner_elc" />
 
 ## Procedure
 
@@ -72,7 +63,6 @@ The game measured these values from the block entity of this version.
 - A redstone signal stops the machine.
 
 > **WARNING:** The machine explodes on overvoltage above HV.
-
 
 ## Recipe
 

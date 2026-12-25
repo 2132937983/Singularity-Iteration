@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_centrifuge_elc;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
@@ -80,7 +81,7 @@ public class mio_icif_gui_centrifuge_elc extends ProcessInstrumentScreen<Centrif
 
     @Override
     protected Component headline() {
-        return Component.translatable(K + "rpm", String.format(Locale.ROOT, "%,d", Math.round(mio_icif_centrifuge_elc.FULL_RPM * speed())));
+        return Component.translatable(K + "rpm", Quantity.exact(Math.round(mio_icif_centrifuge_elc.FULL_RPM * speed())));
     }
 
     @Override
@@ -92,11 +93,11 @@ public class mio_icif_gui_centrifuge_elc extends ProcessInstrumentScreen<Centrif
     @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(K + "heat_line", String.format(Locale.ROOT, "%,d", menu.heat.get()),
-            String.format(Locale.ROOT, "%,d", menu.requiredHeat.get())));
+        lines.add(Component.translatable(K + "heat_line", Quantity.exact(menu.heat.get()),
+            Quantity.exact(menu.requiredHeat.get())));
         double omega = mio_icif_centrifuge_elc.FULL_RPM * speed() * 2 * Math.PI / 60;
-        lines.add(Component.translatable(K + "rcf", String.format(Locale.ROOT, "%,d", Math.round(omega * omega * mio_icif_centrifuge_elc.RADIUS_M / 9.81))));
-        lines.add(Component.translatable(K + "energy_line", mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK * menu.maxProgress.get(),
+        lines.add(Component.translatable(K + "rcf", Quantity.exact(Math.round(omega * omega * mio_icif_centrifuge_elc.RADIUS_M / 9.81))));
+        lines.add(energyLine(mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK * menu.maxProgress.get(),
             mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK, menu.maxProgress.get()));
         return lines;
     }

@@ -7,6 +7,8 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlo
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.energy.storage.IEUEnergyStorage;
@@ -16,6 +18,7 @@ import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -35,6 +38,14 @@ import com.miophas.singularity_iteration.core.runtime.ComparatorSignals;
 import com.miophas.singularity_iteration.core.runtime.diagnostics.QuietFailures;
 import com.miophas.singularity_iteration.core.runtime.processing.LostReceipt;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import java.util.function.Predicate;
+import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Independently authored from normal R102 HU/EU receipts. No predecessor implementation was inspected. */
 public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
@@ -62,9 +73,10 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     private final StirlingPhysics.Head head=new StirlingPhysics.Head(RATED_HU);
     private long prevFrameHu;
     public StirlingPhysics.Head head(){return head;}
+    private static final double EU_PER_HU=0.5;
     /** EU per HU now: 0.5 at the design point, times the heater factor and the output multiplier. */
-    public double ratio(){return 0.5*GeneratorOutput.multiplier(this)*head.factor();}
-    private boolean exact(){return ratio()==0.5;}
+    public double ratio(){return EU_PER_HU*GeneratorOutput.multiplier(this)*head.factor();}
+    private boolean exact(){return ratio()==EU_PER_HU;}
     /** The back face: a heat input face, and the only face without EU output (as before 0.1.10.9). */
     private Direction input(){return getBlockState().getValue(BlockStateProperties.FACING).getOpposite();}
     /** 0.1.10.9: the front face (the copper plate, toward the player at placement) takes heat too; it still outputs EU. */
@@ -248,5 +260,59 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     @Override
     public int comparatorSignal() {
         return IComparatorSource.fill(energy.getAmount(), energy.getCapacity());
+    }
+
+    /** The conversion is that at the rated heat; a colder or a crowded heater gives less. */
+    @Override
+    protected void specs(SpecSheet out) {
+        out.voltage("spec.mio_icif.voltage_out", CableTier.MV);
+        out.main("spec.mio_icif.output", energy.getMaxExtract(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        super.specs(out);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", "1 HU",
+            Quantity.exact(EU_PER_HU * GeneratorOutput.multiplier(this), 2) + " EU"), true);
+        out.detail("spec.mio_icif.heat_rated", RATED_HU, SpecSheet.Unit.HU_PER_TICK);
+        out.detail("spec.mio_icif.storage", energy.getCapacity(), SpecSheet.Unit.EU);
+    }
+
+    /** 0.1.11.446: a full store, no heat, or no demand (it takes heat out of a source only for the energy that is asked for). */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isWorking()) {
+            explainHeater(out, head);
+            return;
+        }
+        if (ratio() <= 0) return;   // off by the output multiplier
+        if (huFor(energy.scexExactAmount().roomBelow(energy.getCapacity())) == 0) {
+            out.add(MachineProblem.of(Cause.STORE_FULL).amount(energy.getAmount(), energy.getCapacity(), Unit.EU));
+            return;
+        }
+        if (heatStorage.getHeatStored() > 0) return;
+        for (Direction side : heatFaces()) {
+            var source = supplier(side);
+            if (legacyHold.isEmpty() && source != null && source.canExtractHeat() && source.extractHeat(1000, true) > 0) {
+                out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("no_demand")));
+                return;
+            }
+        }
+        out.add(noHeat(this, this::heatFace));
+    }
+
+    /** No heat comes in: the source on an {@code open} side gives none, or there is no heat source beside {@code machine}. */
+    public static MachineProblem noHeat(BlockEntity machine, Predicate<Direction> open) {
+        for (Direction side : Direction.values()) {
+            if (!open.test(side)) continue;
+            var heat = ThermalOutput.neighbour(machine, side);
+            // a machine that takes heat is no source
+            if (heat != null && !heat.canReceiveHeat()) return MachineProblem.of(Cause.NO_HEAT).about(Explain.about("heat_source_idle"));
+        }
+        return MachineProblem.of(Cause.NO_HEAT).about(Explain.about("no_heat_source"));
+    }
+
+    /** The Stirling engines: under 0.6 of the temperature that its heat flow drives it to, a heater gives less than about 80 %. */
+    public static void explainHeater(List<MachineProblem> out, StirlingPhysics.Head head) {
+        if (head.share() <= 0.002) return;
+        double target = StirlingPhysics.heaterTarget(head.cold(), head.share());
+        if (head.hot() < target * 0.6) out.add(MachineProblem.of(Cause.WARMING).amount(head.hot(), target, Unit.CELSIUS));
     }
 }

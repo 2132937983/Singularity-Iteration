@@ -34,15 +34,13 @@ The large steam turbine of IC2 Classic: a hollow box of 3 x 3 x 5 blocks that ch
 - It returns 1 mB of water per 100 mB of steam, the same ratio at which the Steam Reactor boils water, so a reactor loop loses no water (IC2 Classic does the same at its own 1:160 ratio). The water tank holds 2,000 mB; water that does not fit is lost.
 - The controller has no menu. Right-click it to see its state (running, idle, or what is missing and where), or look at it with Jade (steam, water, EU buffer, output).
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:generator/block_steam_tunnel" />
 
 | Item | Value |
 |---|---|
-| Output voltage tier | HV (512 EU), at the power ports |
-| Output | 2,048 EU/t without rotors, up to 3,968 EU/t with three netherite rotors (4 to 8 HV packets of 512 EU a tick) |
-| Steam tank | 16,000 mB |
-| Water tank | 2,000 mB |
-| Energy buffer | 10,000 EU |
+| Output | 2,048 EU/t without rotors, up to 3,968 EU/t with three netherite rotors; Superheated Steam gives about 2.05 times as much, up to 8,128 EU/t |
 
 ## Structure
 
@@ -81,7 +79,7 @@ Up to three Steam Turbine Rotors go into the three blocks inside the tunnel. Eac
 | Iridium | +128 (+25%) | 896 EU per 1,024 mB |
 | Netherite | +160 (+31.25%) | 992 EU per 1,024 mB (3,968 EU/t) |
 
-- One power port carries the full output: it sends 4 to 8 HV packets of 512 EU a tick, as the rotors need (up to 3,968 EU/t).
+- One power port carries the full output: it sends as many HV packets of 512 EU a tick as the output needs, up to 16 (8,192 EU/t).
 - Placing or removing a rotor takes effect at once, and a rotor may face any of the six directions. Jade shows the rotors inside, the steam use (full output needs 4,096 mB/t) and the maximum output, and says when the tunnel waits for steam or its buffer is full; a right-click on the controller says the same and shows the EU per step.
 - A rotor is four rotor blades of its metal in the corners of the crafting grid with a shaft in the middle (an X; the plus shape makes a kinetic rotor). The netherite rotor is an iridium rotor upgraded at a smithing table with a netherite ingot and a Netherite Upgrade template.
 

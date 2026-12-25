@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper;
 import java.util.ArrayList;
@@ -73,4 +74,10 @@ public class TesuInductionPortBlockEntity extends TesuWirelessPortBlockEntity {
 
     /** The machines found in the cube at the last look (tests). */
     public int machineCount() { return machines.size(); }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.charge_per_item", PER_ITEM, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+    }
 }

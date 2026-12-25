@@ -41,7 +41,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
  * <p>对齐要点：
  * <ul>
  *     <li><b>悬空强度</b>：从与地面（固体方块）相连的脚手架柱出发，可水平悬空的最大格数。
- *         IC2 数值：木质 2 / 加固木 5 / 铁质 5 / 加固铁 12。</li>
+ *         IC2 数值：木质 2 / 加固木 5 / 铁质 5 / 加固铁 12。实际伸出格数是强度加一（紧挨柱子的一格不计）。
+ *         0.1.11.446：放置与支撑用同一数值；强度取自身与所依柱子中较大的一个，所以加固柱子后整段都能伸得更远。</li>
  *     <li><b>加固</b>：右键木质脚手架（消耗 2 根木棍）或铁质脚手架（消耗 1 个铁栅栏）加固，
  *         必须位于与地面相连的立柱上；钢/碳纤维等附加档不可加固。</li>
  *     <li><b>掉落</b>：加固脚手架破坏时额外返还对应加固材料。</li>
@@ -57,9 +58,6 @@ public class mio_icif_block_scaffold extends Block {
 
     // 脚手架的碰撞箱（略微缩小，像IC2一样）
     private static final VoxelShape SCAFFOLD_SHAPE = Block.box(0.5, 0, 0.5, 15.5, 16, 15.5);
-
-    /** 放置时使用的支撑距离（对齐 IC2：放置检查固定按木质脚手架 2 格判定）。 */
-    private static final int PLACEMENT_SUPPORT_DISTANCE = 2;
 
     // 水平悬空支撑距离（IC2：木质 2、铁质 5）
     private final int strength;
@@ -78,6 +76,8 @@ public class mio_icif_block_scaffold extends Block {
      * keeping the work and temporary search grid finite.
      */
     private static final int MAX_HORIZONTAL_SUPPORT_DISTANCE = 32;
+    /** The largest strength of a column among the bundled kinds: reinforced iron and carbon. */
+    private static final int REINFORCED_REACH = 12;
 
     /** Mutable lookup state is thread-local because client and server can tick concurrently. */
     private static final ThreadLocal<BlockPos.MutableBlockPos> SUPPORT_QUERY_POS =
@@ -162,12 +162,10 @@ public class mio_icif_block_scaffold extends Block {
         return true;
     }
 
-    /**
-     * 放置检查 - 脚手架需要有支撑（对齐 IC2：使用木质脚手架的强度判定）。
-     */
+    /** 0.1.11.446: with its own reach; every kind was placed with the reach of wood, so the others never got to theirs. */
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return hasSupport(level, pos, PLACEMENT_SUPPORT_DISTANCE);
+        return hasSupport(level, pos, getStrength(state));
     }
 
     /**
@@ -212,7 +210,8 @@ public class mio_icif_block_scaffold extends Block {
         }
 
         // 4. 多源有界 BFS：从相邻脚手架开始寻找垂直支撑或固体墙面。
-        int maxDistance = Math.min(rawMaxDistance, MAX_HORIZONTAL_SUPPORT_DISTANCE);
+        int own = Math.min(rawMaxDistance, MAX_HORIZONTAL_SUPPORT_DISTANCE);
+        int maxDistance = Math.max(own, REINFORCED_REACH);   // a stronger column carries weaker scaffolds this far
         int gridRadius = maxDistance + 1;
         int gridSide = gridRadius * 2 + 1;
         int gridSize = gridSide * gridSide;
@@ -247,7 +246,8 @@ public class mio_icif_block_scaffold extends Block {
             int worldX = originX + relativeX;
             int worldZ = originZ + relativeZ;
 
-            if (hasVerticalSupport(world, queryPos, worldX, originY, worldZ)) {
+            if ((depth <= own || depth <= strengthAt(world, queryPos, worldX, originY, worldZ))
+                    && hasVerticalSupport(world, queryPos, worldX, originY, worldZ)) {
                 return true;
             }
             if (depth >= maxDistance) {
@@ -268,13 +268,18 @@ public class mio_icif_block_scaffold extends Block {
                         distance[nextIndex] = nextDepth;
                         queue[tail++] = nextIndex;
                     }
-                } else if (isSolidBlock(nextState, world, queryPos)) {
+                } else if (depth < own && isSolidBlock(nextState, world, queryPos)) {
                     return true;
                 }
             }
         }
 
         return false;
+    }
+
+    private static int strengthAt(LevelReader world, BlockPos.MutableBlockPos pos, int x, int y, int z) {
+        BlockState state = world.getBlockState(pos.set(x, y, z));
+        return state.getBlock() instanceof mio_icif_block_scaffold scaffold ? scaffold.getStrength(state) : 0;
     }
 
     private static int toGridIndex(int relativeX, int relativeZ, int gridRadius, int gridSide) {

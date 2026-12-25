@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import com.miophas.singularity_iteration.common.armory.WingmanFriendly;
+import com.miophas.singularity_iteration.common.client.screen.SmallText;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.client.suit.TacticalMapClient;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -16,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -90,8 +93,11 @@ public final class HoloTableScreen extends Screen {
         FcsDraw.textCentered(g, String.format(Locale.ROOT, "R %dm  ·  %s", HoloTable.radius,
             Component.translatable("gui.mio_icif.holo_table.rotate").getString()), w / 2F, 18, FcsDraw.argb(0xBFFFF2, 0.9F), 0.5F);
         chips(g, mouseX, mouseY);
-        String hint = Component.translatable("gui.mio_icif.holo_table.hint").getString();
-        FcsDraw.textCentered(g, hint, w / 2F, h - 14, FcsDraw.argb(0x9FDFFF, 0.75F), 0.5F);
+        List<FormattedCharSequence> hint = FcsDraw.lines(Component.translatable("gui.mio_icif.holo_table.hint"), w - 24, 0.5F);
+        int foot = h - 9 - hint.size() * 6;
+        int wide = hint.stream().mapToInt(font::width).max().orElse(0) / 2;
+        g.fill(w / 2 - wide / 2 - 4, foot - 3, w / 2 + wide / 2 + 4, foot + hint.size() * 6 + 1, 0x90000000);   // readable before a bright sky
+        for (int i = 0; i < hint.size(); i++) SmallText.draw(g, font, hint.get(i), w / 2F - font.width(hint.get(i)) / 4F, foot + i * 6, 0.5F, FcsDraw.argb(0x9FDFFF, 1F), false);
         // hover read-out next to the mouse
         String line = null;
         int col = 0x5CEBFF;
@@ -110,7 +116,7 @@ public final class HoloTableScreen extends Screen {
             g.fill(mouseX + 8, mouseY - 12, (int) (mouseX + 14 + tw), mouseY - 2, 0x90000000);
             FcsDraw.text(g, line, mouseX + 11, mouseY - 10, FcsDraw.argb(col, 1F), 0.55F);
         }
-        if (SquadClient.ticks - ackAt < 30) FcsDraw.textCentered(g, ack, w / 2F, h - 26, FcsDraw.argb(0xFFE08A, 1F), 0.6F);
+        if (SquadClient.ticks - ackAt < 30) FcsDraw.textCentered(g, ack, w / 2F, foot - 12, FcsDraw.argb(0xFFE08A, 1F), 0.6F);
     }
 
     private void chips(GuiGraphics g, int mouseX, int mouseY) {
@@ -225,6 +231,6 @@ public final class HoloTableScreen extends Screen {
             onClose();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return Fields.plainKey(this, keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);
     }
 }

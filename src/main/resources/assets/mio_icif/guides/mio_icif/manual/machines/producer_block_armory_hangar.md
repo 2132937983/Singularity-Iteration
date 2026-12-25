@@ -36,7 +36,7 @@ There are two sizes, made of the same blocks:
 
 A small hangar from an older world works as before and does not grow by itself.
 
-## Power data
+## Technical data
 
 The hangar takes no power of its own: the Armory pays for the service and the launches. In the hangar, a suit may use up to 8 times the Armory's maintenance budget (4 times its input) in one tick, from the Armory's buffer.
 

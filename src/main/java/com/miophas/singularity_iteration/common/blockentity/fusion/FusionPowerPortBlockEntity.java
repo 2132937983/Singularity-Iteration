@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.fusion;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.fusion.FusionPlasma;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -89,6 +93,33 @@ public class FusionPowerPortBlockEntity extends AbstractEnergyBlockEntity implem
     }
 
     public long rate() { return rate; }
+
+    /** Nobody takes what the port holds. */
+    boolean full() { return apiGetStoredEnergy() >= CAPACITY; }
+
+    /** A port without a reactor is no source yet, thus the common rows are not there. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.voltage("spec.mio_icif.voltage_out", getEffectiveCableTier(), SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.output", CAPACITY, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.storage", CAPACITY, SpecSheet.Unit.EU);
+    }
+
+    /** A source has no priority as a load. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (level == null) return;
+        FusionControllerBlockEntity.explainPort(level, worldPosition, controller(), slot -> -1, out);
+        if (full() && out.stream().noneMatch(p -> p.cause() == MachineProblem.Cause.STORE_FULL)) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL));
+    }
 
     /**
      * 0.1.11.99: what the port offers each tick, its share of the reactor's output (0 while the reactor makes nothing): the

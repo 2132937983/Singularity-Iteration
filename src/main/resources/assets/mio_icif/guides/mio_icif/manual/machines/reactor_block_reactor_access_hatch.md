@@ -19,7 +19,7 @@ item_ids:
 The Reactor Access Hatch opens the GUI of the fluid reactor from the outer shell. The hatch has no inventory of its own.
 The hatch switches the connected reactor to fluid mode when the structure is complete.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 
@@ -31,9 +31,7 @@ This block uses no EU.
 
 ## Notes
 
-
 > **WARNING:** Do not place the hatch within 2 blocks of two reactors. The hatch then explodes.
-
 
 ## Recipe
 

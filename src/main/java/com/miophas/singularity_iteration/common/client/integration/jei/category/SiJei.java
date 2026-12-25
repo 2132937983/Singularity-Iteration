@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.integration.jei.category;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.integration.RecipeViews;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
@@ -34,12 +35,12 @@ public final class SiJei {
 
     /** Ticks as seconds: "15 s", "0.5 s". */
     public static String seconds(int ticks) {
-        return RecipeViews.seconds(ticks);
+        return Quantity.ticks(ticks);
     }
 
     /** A number with thousands separators: 2,304,000. */
     public static String number(long n) {
-        return RecipeViews.number(n);
+        return Quantity.exact(n);
     }
 
     /** "15 s · 2 EU/t · 600 EU"; without energy "15 s". Too long for big machines: use {@link #rate} and {@link #total}. */

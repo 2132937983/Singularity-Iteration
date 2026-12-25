@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
 import com.miophas.singularity_iteration.common.client.hud.Brow;
 import com.miophas.singularity_iteration.common.client.hud.Horizon;
 import com.miophas.singularity_iteration.common.client.hud.HudFocus;
@@ -203,9 +204,11 @@ public class HudLayoutScreen extends Screen {
             }
             sample(ink, order, hot, player == null ? 0 : player.getYRot());
         });
-        int y = height / 2 - 3 * ROW - 22;
+        var hint = font.split(Component.translatable("screen.mio_icif.hud_layout.hint"), Math.min(width - 16, 2 * WIDE + 4));
+        int y = height / 2 - 3 * ROW - 12 - 10 * hint.size();
+        g.fill(width / 2 - WIDE - 6, y - 4, width / 2 + WIDE + 6, y + 12 + 10 * hint.size(), 0x90000000);   // the sample instruments lie behind it
         g.drawCenteredString(font, title, width / 2, y, 0xFFFFFF);
-        g.drawCenteredString(font, Component.translatable("screen.mio_icif.hud_layout.hint"), width / 2, y + 12, 0xB9CBDB);
+        for (int i = 0; i < hint.size(); i++) g.drawCenteredString(font, hint.get(i), width / 2, y + 12 + 10 * i, 0xB9CBDB);
         super.render(g, mouseX, mouseY, partial);
     }
 
@@ -213,6 +216,11 @@ public class HudLayoutScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) { }
 
     // ------------------------------------------------------------------ the hand
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        return Fields.plainKey(this, key, scan, modifiers) || super.keyPressed(key, scan, modifiers);
+    }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {

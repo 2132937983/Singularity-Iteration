@@ -21,7 +21,7 @@ With an Armory Remote, the Equipment Console can exchange your worn suit with th
 
 A showcase puts one suit on show in a room of its own. To store and service whole sets of suits, use the [Armory](producer_block_armory.md) and the [Armory Hangar](producer_block_armory_hangar.md).
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

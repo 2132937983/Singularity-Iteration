@@ -54,5 +54,19 @@ public class PumpElcMenu extends ElectricMenu<mio_icif_pump_elc> {
         return section;
     }
 
+    /** The settings of {@link #stepped}: the buckets it leaves in the pool, the height it fills to. */
+    public static final int KEEP = 0, TARGET = 1;
+
+    @Override
+    protected boolean stepped(mio_icif_pump_elc machine, Player player, int setting, int by) {
+        if (setting > TARGET) return false;
+        int step = setting == KEEP ? 100 : 1;   // the machine's keys: 7, 5, 3 and 6, 4, 2 by 100, 10, 1; 8 and 9 by 1
+        for (int left = Math.min(Math.abs(by), 10_000); left > 0; left -= step) {
+            while (left < step) step /= 10;
+            machine.handleButton(setting == TARGET ? by < 0 ? 8 : 9 : (step == 100 ? 6 : step == 10 ? 4 : 2) + (by < 0 ? 0 : 1));
+        }
+        return true;
+    }
+
     @Override protected boolean pressed(mio_icif_pump_elc machine, Player player, int button) { return machine.handleButton(button); }
 }

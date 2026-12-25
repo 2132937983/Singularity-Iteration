@@ -8,6 +8,8 @@ item_ids:
   - mio_icif:module/item_module_compute_core
   - mio_icif:module/item_module_smart_guidance_mk2
   - mio_icif:module/item_module_resonance_field_mk2
+  - mio_icif:module/item_module_smart_guidance
+  - mio_icif:module/item_module_resonance_field
 ---
 
 # 纠缠与协同
@@ -72,7 +74,7 @@ HUD 上，正在起作用的协同以蓝字写在热栏右侧的算力读数旁�
 ## 量子演算核心
 
 <ItemLink id="mio_icif:module/item_module_compute_core" />（胸甲或护腿，6 EU/t）使带宽预算增加 8 QB，中枢链接增加 1 条。胸甲与护腿上的核心可以叠加：两个都在工作时增加 16 QB 与 2 条链接。
-只有工作中的核心生效：面板开关打开，且套装有电。矩阵底部显示它的状态（运行、已关闭、缺电）；装备控制台的链接行显示 CPU、CPU- 或 CPU!。
+只有工作中的核心生效：面板开关打开，且套装有电。矩阵底部显示它的状态（运行、已关闭、电量不足）；装备控制台的链接行显示 CPU、CPU- 或 CPU!。
 
 ## Mk.II：诱导与共振解体
 

@@ -49,7 +49,7 @@ The SAFE check runs the design for a full uranium fuel load (20,000 cycles, 5 h 
 * A vent removes heat from itself. Some vents also pull heat from the hull.
 * A component vent removes heat from the adjacent components.
 * Plating increases the maximum hull heat.
-* A component that gets more heat than its capacity melts. Then its heat goes to the hull.
+* A component that gets more heat than its capacity melts. Its own heat is gone with it, but the heat that it took away before now goes to the hull.
 
 ## Tutorial 1: first reactor (5 EU/t)
 

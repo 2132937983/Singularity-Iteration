@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import net.minecraft.world.level.Level;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
@@ -124,9 +126,16 @@ public abstract class SingleInputMachineBlockEntity<R extends Recipe<?>> extends
     /** Why the machine runs or stands, a {@link ProcessStatus} code for the screen. */
     public int processStatus() {
         if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (!canWorkRedstone()) return ProcessStatus.stopped(this);
         int blocker = recipeLogic().blocker(level, itemHandler);
         return blocker != SingleInputRecipe.READY ? blocker : readyStatus();
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        MachineProblem items = recipeLogic().problem(level, itemHandler);
+        if (items != null) out.add(items);
     }
 
     /**

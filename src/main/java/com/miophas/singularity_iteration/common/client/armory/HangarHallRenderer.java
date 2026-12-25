@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBayBlock;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
@@ -419,7 +420,7 @@ final class HangarHallRenderer {
             case FAULT -> Component.translatable(key + (armory.shownMaintenance() == ArmoryMaintenance.NEED_MANA ? "need_mana" : "need_power"));
             case INSTALL -> Component.translatable(key + "install");
             case SCAN -> Component.translatable(key + "scan");
-            case REPAIR -> armory.repairLeft(i) > 0 ? Component.translatable(key + "repair_time", WingmanService.formatSeconds((armory.repairLeft(i) + 19) / 20))
+            case REPAIR -> armory.repairLeft(i) > 0 ? Component.translatable(key + "repair_time", Quantity.duration((armory.repairLeft(i) + 19) / 20))
                 : Component.translatable(key + "repair", Integer.bitCount(cue.worn));
             case CHARGE -> Component.translatable(key + "charge", Math.round(cue.energy * 100F));
             case READY -> Component.translatable(key + "ready");

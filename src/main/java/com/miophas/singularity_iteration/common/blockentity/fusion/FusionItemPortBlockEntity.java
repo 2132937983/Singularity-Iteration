@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.fusion;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
 import com.miophas.singularity_iteration.common.menu.fusion.FusionItemPortMenu;
@@ -153,6 +155,30 @@ public class FusionItemPortBlockEntity extends StatefulBlockEntity implements Me
         if (c == null) return new int[]{0, 0, 0};
         if (kind == Kind.COOLANT) return new int[]{1, c.getItems().getStackInSlot(FusionControllerBlockEntity.SLOT_MITIGATION).getCount(), 0};
         return new int[]{1, (int) c.deuterium(), (int) c.tritium()};
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.slots", kind.slots, SpecSheet.Unit.COUNT);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (level != null) FusionControllerBlockEntity.explainPort(level, worldPosition, controller(), this::ownSlot, out);
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.STORE_FULL);   // no power passes here
+    }
+
+    /** The slot of this port that feeds (or empties) a slot of the controller, or -1. */
+    private int ownSlot(int controllerSlot) {
+        if (kind != Kind.FUEL) return -1;
+        return switch (controllerSlot) {
+            case FusionControllerBlockEntity.SLOT_DEUTERIUM -> DEUTERIUM_0;
+            case FusionControllerBlockEntity.SLOT_TRITIUM -> TRITIUM_0;
+            case FusionControllerBlockEntity.SLOT_EMPTY_CELL, FusionControllerBlockEntity.SLOT_EMPTY_ROD -> EMPTY_0;
+            default -> -1;
+        };
     }
 
     /** Everything in the port (dropped when it is broken). */

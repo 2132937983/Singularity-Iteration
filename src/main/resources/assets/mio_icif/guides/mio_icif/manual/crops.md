@@ -8,6 +8,32 @@ item_ids:
   - mio_icif:crop/stick
   - mio_icif:crop/stick_upgraded
   - mio_icif:normal/item_crop_analyzer
+  - mio_icif:normal/item_crop_seed
+  - mio_icif:crop/iron_rich_seed
+  - mio_icif:crop/iron_rich_crop
+  - mio_icif:crop/copper_rich_seed
+  - mio_icif:crop/copper_rich_crop
+  - mio_icif:crop/tin_rich_seed
+  - mio_icif:crop/tin_rich_crop
+  - mio_icif:crop/lead_rich_seed
+  - mio_icif:crop/lead_rich_crop
+  - mio_icif:crop/titanium_rich_seed
+  - mio_icif:crop/titanium_rich_crop
+  - mio_icif:crop/uranium_rich_seed
+  - mio_icif:crop/uranium_rich_crop
+  - mio_icif:crop/weed
+  - mio_icif:normal/item_weed
+  - mio_icif:normal/item_weedex
+  - mio_icif:normal/item_herbicide_matron
+  - mio_icif:resource/item_fertilizer
+  - mio_icif:resource/item_fertilizer_matron
+  - mio_icif:resource/item_grin_dust
+  - mio_icif:resource/item_plant_extract
+  - mio_icif:normal/item_hops
+  - mio_icif:resource/item_terra_wart
+  - mio_icif:resource/item_milk_wart
+  - mio_icif:resource/item_oil_berry
+  - mio_icif:resource/item_bobs_yer_uncle_ranks_berry
 ---
 
 # Crops and Crossbreeding
@@ -106,6 +132,22 @@ At night the sky light falls to 4. A torch gives light 9 at a distance of 5 bloc
 - Each trait of the new crop is the average of the parents plus a random change of up to the number of parents. Four parents give the largest change (plus or minus 4).
 - With only one crop neighbour, the crossing stick copies that crop with the same traits.
 - The environment does not change the crossing chance. It changes how fast the parents get mature and if the new crop can grow at the stick.
+
+## Rich seeds
+
+A rich seed grows metal. Craft it from 4 <ItemLink id="mio_icif:resource/item_plant_extract" />, 4 crushed ores of the metal and wheat seeds. There are six: <ItemLink id="mio_icif:crop/iron_rich_seed" />, <ItemLink id="mio_icif:crop/copper_rich_seed" />, <ItemLink id="mio_icif:crop/tin_rich_seed" />, <ItemLink id="mio_icif:crop/lead_rich_seed" />, <ItemLink id="mio_icif:crop/titanium_rich_seed" />, <ItemLink id="mio_icif:crop/uranium_rich_seed" />.
+
+- On farmland it grows like wheat, in 8 stages. Bone meal works. The ripe crop gives nuggets of the metal and seeds.
+- The uranium crop gives <ItemLink id="mio_icif:resource/item_uran_238_small" /> and, now and then, <ItemLink id="mio_icif:resource/item_uran_235_small" /> or <ItemLink id="mio_icif:resource/item_plutonium_small" />.
+- On an empty <ItemLink id="mio_icif:crop/stick" /> it becomes the metal crop of that metal, with all traits at 0. Use it to start breeding.
+
+## Fertilizer and weeds
+
+- <ItemLink id="mio_icif:resource/item_fertilizer" />: one <ItemLink id="mio_icif:normal/item_scrap" /> and one bone meal give 2. The <ItemLink id="mio_icif:producer/block_fermenter_elc" /> also makes it. It adds 100 nutrients to a crop stick.
+- <ItemLink id="mio_icif:normal/item_weedex" /> keeps weeds away. Craft it from redstone, <ItemLink id="mio_icif:resource/item_grin_dust" /> and an empty cell. It has 64 uses. The <ItemLink id="mio_icif:producer/block_matron_elc" /> takes it too.
+- <ItemLink id="mio_icif:resource/item_grin_dust" />: macerate a poisonous potato (1) or a spider eye (2).
+- A <ItemLink id="mio_icif:normal/item_weed" /> is what you get when you remove a weed. The <ItemLink id="mio_icif:producer/block_powder_elc" /> makes 32 of them into one <ItemLink id="mio_icif:normal/item_biochaff" />.
+- Breaking a crop can give an <ItemLink id="mio_icif:normal/item_crop_seed" /> filled with that crop: it keeps the traits.
 
 ## Milk Wart
 

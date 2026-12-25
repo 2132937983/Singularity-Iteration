@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
@@ -17,7 +19,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import java.util.function.IntConsumer;
-import net.minecraft.client.gui.screens.Screen;
 
 /**
  * 0.1.11.255: the range of a miner. Its size stands in the corner of the window; a click turns the window into the panel
@@ -96,6 +97,9 @@ final class MinerRangePanel {
 
     private String chip() { return (open ? "< " : "") + (max() <= 0 ? "—" : size(radius())) + (open ? "" : " >"); }
     private int chipWidth(Font font) { return font.width(chip()) + 4; }
+    /** The label that opens the panel. */
+    void spots(Pointer.Spots out, Font font) { out.from(x, y).add(0, 0, chipWidth(font), CHIP_H); }
+
     private boolean overChip(double mx, double my, Font font) { return mx >= x && mx < x + chipWidth(font) && my >= y && my < y + CHIP_H + 1; }
     private boolean overSlider(double mx, double my) {
         return open && max() > 0 && mx >= sliderX() - 2 && mx < sliderX() + sliderW() + 2 && my >= sliderY() - 1 && my < sliderY() + SLIDER_H + 1;
@@ -161,10 +165,10 @@ final class MinerRangePanel {
         return true;
     }
 
-    /** One block a notch, five with Shift. */
+    /** One block a notch, more with the keys of {@link Steps}. */
     boolean scrolled(double mx, double my, double amount) {
         if (!open || max() <= 0 || amount == 0 || mx < x || mx >= x + width || my < y || my >= y + height) return false;
-        int step = Screen.hasShiftDown() ? 5 : 1;
+        int step = Steps.factor();
         draft = Math.clamp(radius() + (amount > 0 ? step : -step), 1, max());
         sendAt = Util.getMillis() + SEND_DELAY;
         return true;

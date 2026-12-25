@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu.Value;
 import com.miophas.singularity_iteration.common.menu.huentity.HeatGeneratorElcMenu;
@@ -39,10 +40,8 @@ public class ElectricConverterScreen<T extends ElectricMenu<?>> extends CalmScre
 
     @Override
     protected void drawParts(GuiGraphics g, int x, int y) {
-        Component now = Component.literal(output.get() + unit);
-        VanillaFrame.bigText(g, now, x + 44, y + 66, TITLE);
-        int room = 168 - (44 + 2 * font.width(now) + 6);
-        if (most.get() > 0 && room > 20)
-            drawFittedRight(g, font, Component.translatable("gui.mio_icif.max").append(" " + most.get() + unit), x + 168, y + 70, room, MUTED, false);
+        VanillaFrame.bigText(g, Component.literal(Quantity.exact(output.get()) + unit), x + 44, y + 66, TITLE);
+        if (most.get() > 0)
+            drawFitted(g, font, Component.translatable("gui.mio_icif.max").append(" " + Quantity.exact(most.get()) + unit), x + 44, y + 16, 124, MUTED, false);
     }
 }

@@ -34,6 +34,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import com.miophas.singularity_iteration.common.menu.producer.SteamRepressurizerMenu;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator;
+import net.minecraft.world.level.material.Fluid;
 
 /**
  * IC2 2.8.221 steam repressurizer: 10 mB input + 1 HU per batch, producing ordinary steam. 0.1.11.11: at most
@@ -115,15 +120,17 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
         }
     }
 
+    /** Steam from one batch of this fluid; -1 when it takes no such fluid. */
+    private static int outputPerBatch(Fluid input) {
+        return input == mio_icif_fluids.STEAM.get() ? Singularity_Iteration_Config.REPRESSURIZER_STEAM_OUTPUT.get()
+            : input == mio_icif_fluids.SUPERHEATEDSTEAM.get() ? Singularity_Iteration_Config.REPRESSURIZER_SUPERHEATED_OUTPUT.get() : -1;
+    }
+
     private int repressurizeSteam() {
         FluidStack input = inputTank.getFluid();
         if (input.isEmpty() || input.getAmount() < INPUT_BATCH) return 0;
-        int outputPerBatch;
-        if (input.getFluid() == mio_icif_fluids.STEAM.get()) {
-            outputPerBatch = Singularity_Iteration_Config.REPRESSURIZER_STEAM_OUTPUT.get();
-        } else if (input.getFluid() == mio_icif_fluids.SUPERHEATEDSTEAM.get()) {
-            outputPerBatch = Singularity_Iteration_Config.REPRESSURIZER_SUPERHEATED_OUTPUT.get();
-        } else return 0;
+        int outputPerBatch = outputPerBatch(input.getFluid());
+        if (outputPerBatch < 0) return 0;
         var product = new FluidStack(mio_icif_fluids.STEAM.get(), outputPerBatch);
         int freeOutput = outputTank.fill(product.copyWithAmount(Integer.MAX_VALUE),
             IFluidHandler.FluidAction.SIMULATE);
@@ -151,10 +158,16 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
                 .note("conversion.mio_icif.steam_repressurizer.heat", HEAT_PER_BATCH).build());
     }
 
-    // The source owns its direction/bandwidth; this consumer draws HU instead of accepting
-    // speculative pushes. No steam demand means no heat drawn from a generator.
-    @Override public long receiveHeat(long amount, boolean simulate) { return 0; }
-    @Override public boolean canReceiveHeat() { return false; }
+    // It draws HU from sources that let it, and takes what the solid, fluid and RT heaters push (0.1.11.446: they only push, so
+    // those three never heated it). Either way only what the steam in its tank needs: no steam, no heat.
+    private long wantedHeat() {
+        return Math.max(0, (long) inputTank.getFluidAmount() / INPUT_BATCH * HEAT_PER_BATCH - getHeatStored());
+    }
+    @Override public long receiveHeat(long amount, boolean simulate) {
+        long taken = Math.min(Math.max(0, amount), wantedHeat());
+        return taken == 0 ? 0 : generateHeatInternal(taken, simulate);
+    }
+    @Override public boolean canReceiveHeat() { return wantedHeat() > 0; }
     @Override public boolean isOverheated() { return false; }
     /** 0.1.10.42: heat enters on every face but the front. */
     @Override public IMioIcifCapabilities.IHeatStorage getHeatStorageCapability(@Nullable Direction side) {
@@ -210,4 +223,28 @@ public class mio_icif_steam_repressurizer extends AbstractHeatBlockEntity implem
     }
 
     @Override public ItemStackHandler getItemHandler() { return itemHandler; }
+
+    /** 0.1.11.446: steam for one batch, room for its output, or heat from a side other than the front. */
+    @Override protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isWorking) return;
+        int have = inputTank.getFluidAmount();
+        if (have < INPUT_BATCH) out.add(Explain.noFluid(Explain.name(mio_icif_fluids.STEAM.get()), have, INPUT_BATCH));
+        else if (outputTank.getSpace() < outputPerBatch(inputTank.getFluid().getFluid())) out.add(Explain.tankFull(outputTank));
+        if (getHeatStored() < HEAT_PER_BATCH) out.add(mio_icif_stirling_generator.noHeat(this, side -> side != front()));
+    }
+
+    /** It can work off a full input tank in one tick. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        String steam = INPUT_BATCH + " mB", heat = HEAT_PER_BATCH + " HU";
+        out.words("spec.mio_icif.conversion_steam", Component.translatable("spec.mio_icif.conversion.two", steam, heat,
+            Singularity_Iteration_Config.REPRESSURIZER_STEAM_OUTPUT.get() + " mB"), true);
+        out.words("spec.mio_icif.conversion_hot", Component.translatable("spec.mio_icif.conversion.two", steam, heat,
+            Singularity_Iteration_Config.REPRESSURIZER_SUPERHEATED_OUTPUT.get() + " mB"), true);
+        out.main("spec.mio_icif.heat_in", INPUT_TANK_CAPACITY / INPUT_BATCH * HEAT_PER_BATCH, SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.tank_in", INPUT_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.tank_out", OUTPUT_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
 }

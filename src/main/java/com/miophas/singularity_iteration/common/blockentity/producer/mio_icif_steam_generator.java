@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
@@ -36,6 +39,11 @@ import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator;
 
 /**
  * 蒸汽机方块实
@@ -78,6 +86,7 @@ public static final float HEAT_PER_HU = 5.0E-4F;   //
     public static final int MAX_HU_PER_TICK = 1200;     // 
     public static final int STEAM_EXPANSION = 100;      // 1mB
     public static final int MAX_PRESSURE = 300;         // 压力阀上限（bar）
+    public static final int MAX_INPUT_MB = 1000;        // 给水量上限（mB/t）
     public static final int SUPERHEATED_PRESSURE = 220; // 从该压力起目标温度达到 374℃，产出过热蒸汽
 
     public static final int MAX_CALCIFICATION = 100000; // 钙化上限（原版）
@@ -278,7 +287,7 @@ IC2 风格
         }
 
         float hUneeded = huPerMb(pressure);
-        float targetTemp = 100.0F + pressure / 220.0F * 100.0F * 2.74F;
+        float targetTemp = targetTemperature();
         float reqHeat = targetTemp - systemHeat;
 
         // === 先计算实际需要的 HU ===
@@ -523,7 +532,7 @@ IC2 风格
         s.tank("waterTank", waterTank);
         s.tank("steamTank", steamTank);
         s.items("items", itemHandler);
-        calcification = s.io("calcification", calcification);
+        calcification = s.io("calcification", calcification, StateIO.PLACE);   // 0.1.11.446: gone when the boiler is taken down, as in IC2
         isWorking = s.io("isWorking", isWorking, StateIO.READING);
         systemHeat = s.io("systemHeat", systemHeat);
         pressure = s.io("pressure", pressure);
@@ -590,21 +599,24 @@ public int getLastWaterInput() { return lastWaterInput; }
 IC2 压力/流量调节
  */
     public void onButtonEvent(int eventId) {
-        if (eventId >= 2000) {
-            // 左侧：压力调
-        int delta = eventId - 2000;
-            pressure = Math.min(MAX_PRESSURE, Math.max(0, pressure + delta));
-        } else if (eventId <= -2000) {
-            // 左侧：压力减
-        int delta = -(eventId + 2000);
-            pressure = Math.min(MAX_PRESSURE, Math.max(0, pressure - delta));
-        } else if (eventId > 0) {
-            // 右侧：流量增
-        inputMB = Math.min(1000, inputMB + eventId);
-        } else if (eventId < 0) {
-            // 右侧：流量减
-        inputMB = Math.max(0, inputMB + eventId);
-        }
+        if (eventId >= 2000) setPressure(pressure + eventId - 2000);
+        else if (eventId <= -2000) setPressure(pressure + eventId + 2000);
+        else setInputMB(inputMB + eventId);
+    }
+
+    /** The pressure valve, 0 to {@link #MAX_PRESSURE} bar. */
+    public void setPressure(int bar) {
+        int next = Math.clamp(bar, 0, MAX_PRESSURE);
+        if (next == pressure) return;
+        pressure = next;
+        setChanged();
+    }
+
+    /** The feed water, 0 to {@link #MAX_INPUT_MB} mB per tick. */
+    public void setInputMB(int mb) {
+        int next = Math.clamp(mb, 0, MAX_INPUT_MB);
+        if (next == inputMB) return;
+        inputMB = next;
         setChanged();
     }
 
@@ -626,4 +638,51 @@ outputtyp
     /**
      * 组合流体处理
  */
+
+    /** The limits are those of the full heat. The upgrade slots are only there for old saves and take nothing. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.heat_buffer", "spec.mio_icif.upgrades");
+        out.main("spec.mio_icif.steam_out", Math.floor(MAX_HU_PER_TICK / huPerMb(0)) * STEAM_EXPANSION, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.steam_out_hot", Math.floor(MAX_HU_PER_TICK / huPerMb(SUPERHEATED_PRESSURE)) * STEAM_EXPANSION, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.superheat_pressure", SUPERHEATED_PRESSURE, SpecSheet.Unit.BAR, SpecSheet.Sense.FROM);
+        out.detail("spec.mio_icif.water_tank", WATER_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.scale_limit", MAX_CALCIFICATION, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        // its own value as the first one: "back to the first settings" must not cut the water of a hot boiler, which would burst
+        out.number("setting.mio_icif.feed_water", inputMB, inputMB, 0, MAX_INPUT_MB, v -> setInputMB((int) v), v -> Component.literal(Quantity.exact(v) + " mB/t"));
+        out.number("setting.mio_icif.pressure_valve", pressure, 0, 0, MAX_PRESSURE, v -> setPressure((int) v), v -> Component.literal(v + " bar"));
+    }
+
+    /** 0.1.11.446: scale, heat, water and its flow; the boiler warms up first, and steam that nothing takes escapes. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isCalcified()) {
+            out.add(MachineProblem.of(Cause.TRIPPED).about(Explain.about("scale")).amount(calcification / (double) MAX_CALCIFICATION, 1, Unit.PERCENT));
+            return;
+        }
+        float target = targetTemperature();
+        boolean fed = !waterTank.isEmpty() && inputMB > 0;
+        if (lastHeatInput <= 0) out.add(mio_icif_stirling_generator.noHeat(this, side -> true));
+        if (waterTank.isEmpty()) out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.name(Fluids.WATER)));
+        if (inputMB <= 0) out.add(MachineProblem.of(Cause.SETTING).about(Explain.about("feed_water")));
+        // heat without water goes on until the boiler bursts at MAX_SYSTEM_HEAT
+        if (systemHeat > target + 20 && systemHeat > MAX_SYSTEM_HEAT * 0.8F)
+            out.add(MachineProblem.of(Cause.OVERHEATED).amount(systemHeat, MAX_SYSTEM_HEAT, Unit.CELSIUS));
+        if (outputFluid == OutputType.STEAM || outputFluid == OutputType.SUPERHEATEDSTEAM) {
+            if (lastSteamOutput < outputMB) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("steam_no_room"))
+                .amount(lastSteamOutput, outputMB, Unit.MILLIBUCKETS_PER_TICK));
+        } else if (lastHeatInput > 0 && fed && systemHeat < target - 1) {
+            out.add(MachineProblem.of(Cause.WARMING).amount(systemHeat, target, Unit.CELSIUS));
+        }
+    }
+
+    /** The temperature at which water boils at the set pressure. */
+    private float targetTemperature() { return 100.0F + pressure / 220.0F * 100.0F * 2.74F; }
 }

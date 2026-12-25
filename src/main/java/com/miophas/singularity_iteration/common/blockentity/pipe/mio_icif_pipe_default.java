@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.settings.SideSettings;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_item;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_water;
@@ -247,6 +249,15 @@ public abstract class mio_icif_pipe_default extends StatefulBlockEntity implemen
             mio_icif_block_pipe_item.updateBlockState(level, worldPosition, state, 
                 (mio_icif_pipe_item) this);
         }
+    }
+
+    /** The sides that a wrench closed; an open side is no choice, it follows the neighbour. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        SideSettings.closed(out, this::isDirectionBlocked, (side, close) -> {
+            if (close) blockDirection(side); else unblockDirection(side);
+        });
     }
 
     /** The tag to read the energy of an extractor from: an old save has it under "stored_energy". */

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
@@ -51,6 +54,8 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
     public static final int HEAT_CAPACITY=50000,HEAT_STORAGE_CAPACITY=50100,MAX_HEAT_RECEIVE=1000,MAX_HEAT_EXTRACT=0,
             MAX_TEMP=1000,AIR_TANK_CAPACITY=8000,AIR_PER_TICK=1,BASE_OPERATION_TICKS=6000,AIR_PER_OPERATION=6000;
     public static final float HEAT_LOSS_FACTOR=0.0f;
+    /** The most heat it takes in one tick. */
+    private static final int HEAT_PER_TICK=100;
     private static final SlotLayout LAYOUT=SlotLayout.builder().input(1).output(2).fluidInput(1).output(1).upgrade(2).build();
     private final FluidTank air;
     private final HeatPort[] ports=new HeatPort[6];
@@ -112,7 +117,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
     // R112: a source-fed tick gains heat without ordinary cooling. Other ticks lose one HU.
     @Override public long receiveHeat(long amount,boolean simulate){
         if(!live()||changing||pulling||held()||amount<=0||recipe()==null||getHeatStored()>HEAT_CAPACITY)return 0;
-        frame();long accepted=Math.min(amount,Math.min(Math.max(0,100-received),HEAT_STORAGE_CAPACITY-getHeatStored()));
+        frame();long accepted=Math.min(amount,Math.min(Math.max(0,HEAT_PER_TICK-received),HEAT_STORAGE_CAPACITY-getHeatStored()));
         if(!simulate&&accepted>0){heatStorage.generateHeatInternal(accepted,false);received+=accepted;dirty();}return accepted;
     }
     @Override public boolean canReceiveHeat(){return receiveHeat(1,true)>0;}
@@ -127,8 +132,8 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         try{
             var source=s.getCapability(IMioIcifCapabilities.HEAT_STORAGE_BLOCK,at,front().getOpposite());
             if(source==null||source==this||!source.canExtractHeat())return;
-            long proposed=source.extractHeat(Math.min(100,HEAT_STORAGE_CAPACITY-getHeatStored()),true);
-            if(proposed<=0||proposed>100)return;
+            long proposed=source.extractHeat(Math.min(HEAT_PER_TICK,HEAT_STORAGE_CAPACITY-getHeatStored()),true);
+            if(proposed<=0||proposed>HEAT_PER_TICK)return;
             uncertain=proposed;dirty();
             long taken=source.extractHeat(proposed,false);
             if(taken<0||taken>proposed){failure="Invalid external HU receipt";lost.invalid(level,taken,proposed);return;}
@@ -174,6 +179,31 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
             progress=progress+1==duration?0:progress+1;if(progress==0)plan=new CompoundTag();dirty();
         }finally{changing=false;}
     }
+    @Override protected void explain(List<MachineProblem> out){
+        super.explain(out);
+        if(held()){out.add(MachineProblem.of(MachineProblem.Cause.TRIPPED).about(Explain.about("saved_state")));return;}
+        if(!canWorkRedstone())out.add(MachineProblem.of(upgradeStats.isRedstoneInverted()?MachineProblem.Cause.REDSTONE_WAIT:MachineProblem.Cause.REDSTONE_STOP));
+        var holder=recipe();
+        // it takes no heat without a recipe, so the heat is no second problem then
+        if(holder==null){out.add(noRecipe(level,itemHandler,INPUT_SLOT));return;}
+        var r=holder.value();
+        if(!isHot())out.add(MachineProblem.of(received>0?MachineProblem.Cause.WARMING:MachineProblem.Cause.NO_HEAT)
+            .amount(getHeatStored(),HEAT_CAPACITY,MachineProblem.Unit.HU));
+        if(air.getFluidAmount()<r.getAirCostPerTick())out.add(Explain.noFluid(Explain.name(mio_icif_fluids.AIR.get()),air.getFluidAmount(),
+            (long)r.getAirCostPerTick()*Math.max(1,r.getDuration()-progress)));
+        if(!RecipeSlots.fits(itemHandler,INPUT_SLOT,r.getIngredientCount(),new int[]{OUTPUT_SLOT_1,OUTPUT_SLOT_2},List.of(r.getResult(),r.getSecondaryResult())))
+            out.add(Explain.outputFull(itemHandler,OUTPUT_SLOT_1,OUTPUT_SLOT_2));
+    }
+    /** Why no blast furnace recipe takes the stack in {@code slot}: it is empty, too small, or no input. For the three blast furnaces. */
+    static MachineProblem noRecipe(Level level,IItemHandler items,int slot){
+        var input=items.getStackInSlot(slot);
+        if(input.isEmpty())return MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(slot);
+        var recipes=MioIcifAPI.instance().getRecipeAPI();
+        var withMore=recipes.findBlastFurnaceRecipe(input.copyWithCount(64),level);
+        return withMore.isPresent()?Explain.tooFew(items,slot,recipes.getRecipeIngredientCount(withMore.get()))
+            :Explain.item(MachineProblem.Cause.NO_RECIPE,items,slot);
+    }
+
     public boolean isHot(){return getHeatStored()>=HEAT_CAPACITY;}
     @Override public ItemStackHandler getItemHandler(){return itemHandler;}
     public IFluidHandler getAirTank(){return air;}
@@ -243,4 +273,15 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         public long getMaxExtract(){return 0;}
     }
 
+    /** It takes less heat in a tick than its store could. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("stops");
+        out.main("spec.mio_icif.heat_in", HEAT_PER_TICK, SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.heat_needed", HEAT_CAPACITY, SpecSheet.Unit.HU);
+        out.main("spec.mio_icif.time", BASE_OPERATION_TICKS, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.air_use", AIR_PER_TICK, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.BY_RECIPE);
+        out.detail("spec.mio_icif.air_tank", AIR_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
 }

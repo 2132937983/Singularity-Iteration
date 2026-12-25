@@ -7,6 +7,9 @@ navigation:
 item_ids:
   - mio_icif:producer/block_future_elc
   - mio_icif:normal/item_portable_futures_trader
+  - mio_icif:normal/item_coin
+  - mio_icif:normal/item_intelligence
+  - mio_icif:normal/item_modify
 ---
 
 # 期货机
@@ -72,15 +75,9 @@ item_ids:
 - 现在即使没有加载的期货机或交易终端，市场日也会推进。
 - 市场新增十种基础机器，也会出现在悬赏中：基础机械外壳、打粉机、提取机、压缩机、电炉、回收机、火力发电机、地热发电机、太阳能发电机与储电盒。存有内容的机器（用扳手拆下的）不予收购。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输入电压等级 | LV (32 EU) |
-| 每 tick 优先输入 | 100 EU/t |
-| 储能 | 10,000 EU |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:producer/block_future_elc" />
 
 ## 使用步骤
 
@@ -103,6 +100,8 @@ item_ids:
 - 自 0.1.10.35 起，服务器配置（或 economy.json）可以设置 commissionDefaultHours（24）与 commissionMaxHours（168）、orderHours（72）、reserveWeeks（4；0 = 不设储备，手续费照旧销毁）、shopsEnabled（true）、shopMaxOffers（12）、shopStacks（54）、shopOfferFee（50）、shopUpkeepPerWeek（10）、shopIdleDays（7）与 shopCloseDays（30）。
 - 自 0.1.10.42 起，服务器配置（或 economy.json）还可设置 shopUpkeepHours（24）、shopUpkeepMaxPerShop（60）、futuresMaxOpenCollateral（5,000,000；仅多人游戏）与 wealthRanking（true）。shopUpkeepPerWeek（10）保留原名，现在是每个报价每期的维护费。
 - 自 0.1.10.43 起，服务器配置（或 economy.json）还可设置 bondsEnabled（true）、bondMaxPerPlayer（1,000,000 货币；0 = 不限）、bondMaxSupplyPercent（25；0 = 不限）与 treasuryFund（true）。
+- 使用<ItemLink id="mio_icif:normal/item_intelligence" />，查看一种随机商品当前的事件。
+- 主手拿<ItemLink id="mio_icif:normal/item_modify" />、副手拿商品，使用后刷新该商品今天的价格。用一次就消耗掉。
 
 ## 配方
 

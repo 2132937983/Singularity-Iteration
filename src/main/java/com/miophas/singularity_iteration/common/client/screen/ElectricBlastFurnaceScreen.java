@@ -19,8 +19,8 @@ public class ElectricBlastFurnaceScreen extends CalmScreen<BlastFurnaceElcMenu> 
 
     @Override
     protected void drawParts(GuiGraphics g, int x, int y) {
-        boolean running = menu.working.on() || menu.progress.get() > 0;
-        drawFitted(g, font, running ? Component.literal(percent(share(menu.progress, menu.maxProgress))) : state(false, menu.energy),
+        boolean running = menu.working.on();   // 0.1.11.446: a job that stands still half way tells why
+        drawFitted(g, font, running ? Component.literal(percent(share(menu.progress, menu.maxProgress))) : state(false),
             x + 42, y + 63, 126, running ? SiGuiTheme.GOOD : MUTED, false);
     }
 }

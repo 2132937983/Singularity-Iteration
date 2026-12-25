@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.machine.mining.MinerBlockEntity;
@@ -103,7 +109,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     public static final int MODE_PUMP = 0, MODE_DISCHARGE = 1;
     public static final int TARGET_MIN = -24, TARGET_MAX = 8;
     public static final int FLAG_INFINITE = 1, FLAG_CAPPED = 2, FLAG_SCANNING = 4, FLAG_HOLD = 8, FLAG_NO_BUCKET = 16,
-        FLAG_NO_PLACE = 32, FLAG_BASIN_FULL = 64, FLAG_TANK_FULL = 128, FLAG_NO_BODY = 256;
+        FLAG_NO_PLACE = 32, FLAG_BASIN_FULL = 64, FLAG_TANK_FULL = 128, FLAG_NO_BODY = 256, FLAG_RUNNING = 512;
     /** Ticks between two surveys of the same body. */
     public static final int SURVEY_PERIOD = 100;
     private int mode = MODE_PUMP, keepBuckets, targetOffset;
@@ -404,6 +410,31 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
             progress = paidWork; isWorking = true; ContainerToTank.markUnsaved(this);
         } finally { changing = false; }
     }
+    /** The conditions of {@link #tick}, {@link #tickProduction} and {@link #dischargeTick}, in their order. */
+    @Override protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (hasUnmappedLegacy()) { out.add(MachineProblem.of(Cause.TRIPPED).about(Explain.about("saved_state"))); return; }
+        if (!actionOwner.canAct()) { out.add(MachineProblem.of(Cause.PERMISSION).about(Explain.about("unknown_placer"))); return; }
+        if (isWorking) return;
+        boolean paid = paidWork >= DEFAULT_WORK_TIME;
+        if (paid) out.removeIf(p -> p.cause() == Cause.NO_POWER);   // this bucket is paid already
+        Component held = tank.isEmpty() ? null : tank.getFluid().getHoverName();
+        if (discharging()) {
+            if (tank.getFluidAmount() < FLUID_PER_OPERATION) out.add(Explain.noFluid(held, tank.getFluidAmount(), FLUID_PER_OPERATION));
+            else if ((statusFlags & FLAG_NO_BUCKET) != 0) out.add(MachineProblem.of(Cause.WRONG_FLUID).about(held));
+            else if ((statusFlags & FLAG_NO_PLACE) != 0) out.add(MachineProblem.of(Cause.PERMISSION));
+            else if ((statusFlags & FLAG_BASIN_FULL) != 0) out.add(MachineProblem.of(Cause.DONE).about(Explain.about("pump_basin")));
+            return;
+        }
+        if (tank.getFluidAmount() > FLUID_CAPACITY - FLUID_PER_OPERATION) out.add(Explain.tankFull(tank));
+        else if ((statusFlags & FLAG_HOLD) != 0) out.add(MachineProblem.of(Cause.DONE).about(Explain.about("pump_keep", keepBuckets)));
+        else if (cachedSource == null && currentTick() < retryAt && !frontHandlerDrainable()) {   // the last search or removal failed
+            // a paid bucket and a pool that still has some: a claim refused the removal
+            boolean refused = paid && survey.hasResult() && survey.resultKind() == PumpSurvey.Kind.POOL && survey.count() > 0;
+            out.add(refused ? MachineProblem.of(Cause.PERMISSION)
+                : MachineProblem.of(Cause.NO_TARGET).about(held == null ? Explain.about("pump_source") : held));
+        }
+    }
     @Override protected boolean canWork() {
         return mayTransfer() && (room(cachedFluid, FLUID_PER_OPERATION) || frontHandlerDrainable());
     }
@@ -571,7 +602,8 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         return surveyFluid == Fluids.EMPTY ? -1 : BuiltInRegistries.FLUID.getId(surveyFluid);
     }
     public int currentFlags() {
-        int f = statusFlags;
+        boolean running = isWorking || lastCompletion >= 0 && currentTick() - lastCompletion <= 1;   // the tick that takes the bucket pays nothing
+        int f = running ? statusFlags | FLAG_RUNNING : statusFlags;   // 0.1.11.446: a bucket half paid is not a pump at work
         if (!survey.hasResult()) f |= survey.running() ? FLAG_SCANNING : FLAG_NO_BODY;
         else {
             if (survey.infinite()) f |= FLAG_INFINITE;
@@ -731,18 +763,72 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     /** Menu buttons: 0 mode, 1 waterlogged switch, 2/3 keep -/+1, 4/5 keep -/+10, 6/7 keep -/+100, 8/9 target -/+1. */
     public boolean handleButton(int id) {
         switch (id) {
-            case 0 -> { mode = discharging() ? MODE_PUMP : MODE_DISCHARGE; restartWork(); }
-            case 1 -> { includeWaterlogged = !includeWaterlogged; restartWork(); }
+            case 0 -> setMode(discharging() ? MODE_PUMP : MODE_DISCHARGE);
+            case 1 -> setIncludeWaterlogged(!includeWaterlogged);
             case 2, 3, 4, 5, 6, 7 -> {
                 int step = id < 4 ? 1 : id < 6 ? 10 : 100;
-                keepBuckets = Math.max(0, Math.min(PumpSurvey.CAP, keepBuckets + (id % 2 == 0 ? -step : step)));
+                setKeepBuckets(keepBuckets + (id % 2 == 0 ? -step : step));
             }
-            case 8, 9 -> { targetOffset = Math.max(TARGET_MIN, Math.min(TARGET_MAX, targetOffset + (id == 8 ? -1 : 1))); survey.clear(); }
+            case 8, 9 -> setTargetOffset(targetOffset + (id == 8 ? -1 : 1));
             default -> { return false; }
         }
+        return true;
+    }
+
+    /** {@link #MODE_DISCHARGE}, or {@link #MODE_PUMP} for any other value. */
+    public void setMode(int value) {
+        int next = value == MODE_DISCHARGE ? MODE_DISCHARGE : MODE_PUMP;
+        if (next == mode) return;
+        mode = next;
+        restartWork();
+        settingChanged();
+    }
+
+    public void setIncludeWaterlogged(boolean on) {
+        if (on == includeWaterlogged) return;
+        includeWaterlogged = on;
+        restartWork();
+        settingChanged();
+    }
+
+    public void setKeepBuckets(int buckets) {
+        int next = Math.clamp(buckets, 0, PumpSurvey.CAP);
+        if (next == keepBuckets) return;
+        keepBuckets = next;
+        settingChanged();
+    }
+
+    public void setTargetOffset(int offset) {
+        int next = Math.clamp(offset, TARGET_MIN, TARGET_MAX);
+        if (next == targetOffset) return;
+        targetOffset = next;
+        survey.clear();
+        settingChanged();
+    }
+
+    private void settingChanged() {
         ContainerToTank.markUnsaved(this);
         setChanged();
-        return true;
+    }
+
+    /** What an operation moves, and the tank. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.fluid_per_operation", FLUID_PER_OPERATION, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.tank", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.choice("setting.mio_icif.pump_mode", discharging() ? MODE_DISCHARGE : MODE_PUMP, MODE_PUMP, 2, this::setMode,
+            i -> Component.translatable("gui.mio_icif.pump.mode." + (i == MODE_DISCHARGE ? "discharge" : "pump")));
+        out.flag("setting.mio_icif.pump_waterlogged", includeWaterlogged, true, this::setIncludeWaterlogged);
+        out.number("setting.mio_icif.pump_keep", keepBuckets, 0, 0, PumpSurvey.CAP, v -> setKeepBuckets((int) v),
+            v -> Component.translatable("setting.mio_icif.buckets", Quantity.exact(v)));
+        out.number("setting.mio_icif.pump_target", targetOffset, 0, TARGET_MIN, TARGET_MAX, v -> setTargetOffset((int) v),
+            v -> Component.translatable("gui.mio_icif.pump.target.value", (v >= 0 ? "+" : "") + v));
     }
 
     private void restartWork() {

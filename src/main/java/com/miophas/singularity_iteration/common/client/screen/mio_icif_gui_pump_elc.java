@@ -1,13 +1,16 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.blockentity.producer.PumpSurvey;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
 import com.miophas.singularity_iteration.common.menu.producer.PumpElcMenu;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import java.util.Locale;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,6 +62,13 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
     }
 
 
+    @Override
+    protected void init() {
+        super.init();
+        dial(STEP_X, KEEP_Y, 168 - STEP_X, STEP, PumpElcMenu.KEEP, 1, () -> active(-2));
+        dial(STEP_X, TARGET_Y, 168 - STEP_X, STEP, PumpElcMenu.TARGET, 1, () -> active(8));
+    }
+
     private boolean discharge() { return menu.mode.get() == mio_icif_pump_elc.MODE_DISCHARGE; }
 
     /** 0.1.11.147: the calm layout (title on the left, no lamp or upgrade hint, window text in the vanilla font). */
@@ -100,10 +110,10 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         int cols = menu.columns.get();
         int active = (cols >> 8) & 0xFF;
         return new PumpCrossSection.Data(menu.mode.get(), menu.count.get(), menu.flags.get(), menu.peak.get(), menu.filled.get(), low, high, cols & 0xFF, active == 0xFF ? -1 : active,
-            menu.lift.get(), bodyFluid(), menu.progress.get(), menu.progress.get() > 0 || isWorkingNow(), menu.keepBuckets.get(), menu.targetOffset.get());
+            menu.lift.get(), bodyFluid(), menu.progress.get(), isWorkingNow(), menu.keepBuckets.get(), menu.targetOffset.get());
     }
 
-    private boolean isWorkingNow() { return menu.progress.get() > 0; }
+    private boolean isWorkingNow() { return (menu.flags.get() & mio_icif_pump_elc.FLAG_RUNNING) != 0; }
 
     private Fluid bodyFluid() {
         int id = menu.bodyFluid.get();
@@ -133,18 +143,23 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
             : dis ? Component.translatable(K + "basin_free", grouped(count))
             : infinite ? Component.translatable(K + "infinite")
             : Component.translatable(K + (capped ? "pool_capped" : "pool"), grouped(count));
-        Component side = Component.translatable(K + stateKey);
+        var halted = stateKey.equals("state.idle") ? halted() : null;
+        Component side = halted != null ? halted.title() : Component.translatable(K + stateKey);
+        if (halted != null) stateColour = halted.ink();
         int left = x + VIEW_X - 1, right = x + VIEW_X + VIEW_W + 1;   // 0.1.11.181: x 7..169
-        VanillaFrame.bigText(g, fit(head, (right - left - font.width(side) - 8) / 2), left, y + HEAD_Y, SiGuiTheme.INK);
-        g.drawString(font, side, right - font.width(side), y + HEAD_Y + 4, stateColour, false);
+        int sideW = Math.min(font.width(side), Math.max((right - left) / 2, right - left - 2 * font.width(head) - 8));
+        int headW = right - left - sideW - 8;
+        if (2 * font.width(head) <= headW) VanillaFrame.bigText(g, head, left, y + HEAD_Y, SiGuiTheme.INK);
+        else g.drawString(font, fit(head, headW), left, y + HEAD_Y + 4, SiGuiTheme.INK, false);
+        CutText.draw(g, font, side, right - sideW, y + HEAD_Y + 4, sideW, stateColour);
         // the fluid, flow and lift; then the time left (or why there is none)
         Fluid fluid = bodyFluid();
         MutableComponent l1 = (fluid == null ? Component.literal("\u2014") : fluid.getFluidType().getDescription().copy())
-            .append(" \u00B7 ").append(Component.translatable(K + "flow", String.format(Locale.ROOT, ppt == 1 ? "%.0f" : "%.1f", (double) ppt)));
+            .append(" \u00B7 ").append(Component.translatable(K + "flow", Quantity.exact(50L * ppt)));
         int lift = menu.lift.get();
         if (lift != Integer.MIN_VALUE) l1.append(" \u00B7 ").append(dis ? Component.translatable(K + "drop", String.valueOf(Math.max(0, -lift)))
             : lift <= 0 ? Component.translatable(K + "lift", String.valueOf(-lift)) : Component.translatable(K + "gravity", String.valueOf(lift)));
-        g.drawString(font, fit(l1, right - left), left, y + LINE1_Y, ReadoutPanel.TEXT, false);
+        CutText.draw(g, font, l1, left, y + LINE1_Y, right - left, ReadoutPanel.TEXT);
         Component l2;
         if (scanning) l2 = Component.translatable(K + "scanning");
         else if (none) l2 = Component.translatable(K + (dis ? "no_basin" : "no_body"));
@@ -154,24 +169,21 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         else l2 = Component.translatable(K + (capped ? "eta_more" : "eta"), time(Math.max(0, count - menu.keepBuckets.get()) / (double) ppt));
         if (fluid != null) l2 = l2.copy().append(" \u00B7 ").append(Component.translatable(K + "props",
             String.valueOf(fluid.getFluidType().getTemperature()), String.valueOf(fluid.getFluidType().getDensity())));
-        g.drawString(font, fit(l2, right - left), left, y + LINE2_Y, ReadoutPanel.MUTED, false);
+        CutText.draw(g, font, l2, left, y + LINE2_Y, right - left, ReadoutPanel.MUTED);
     }
 
     /** {@code c} cut to {@code maxW} pixels with an ellipsis. */
     private Component fit(Component c, int maxW) {
         if (font.width(c) <= maxW) return c;
-        return Component.literal(font.plainSubstrByWidth(c.getString(), Math.max(0, maxW - font.width("\u2026"))) + "\u2026");
+        return Component.literal(CutText.fit(font, c.getString(), maxW));
     }
 
     private static String grouped(int n) {
-        return String.format(Locale.ROOT, "%,d", n);
+        return Quantity.exact(n);
     }
 
     private static String time(double seconds) {
-        long s = Math.round(seconds);
-        if (s >= 3600) return Component.translatable(K + "time.hm", s / 3600, (s % 3600) / 60).getString();
-        if (s >= 60) return Component.translatable(K + "time.ms", s / 60, s % 60).getString();
-        return Component.translatable(K + "time.s", s).getString();
+        return Quantity.duration(seconds);
     }
 
     // ------------------------------------------------------------------ controls
@@ -201,14 +213,20 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
         Component keep = Component.literal(grouped(menu.keepBuckets.get()));
         Component target = Component.translatable(K + "target.value", (menu.targetOffset.get() >= 0 ? "+" : "") + menu.targetOffset.get());
         int mid = STEP_X + STEP + (168 - STEP - STEP_X - STEP) / 2;
-        g.drawString(font, keep, x + mid - font.width(keep) / 2, y + KEEP_Y + 2, dis ? 0x9AA0A6 : SiGuiTheme.INK, false);
-        g.drawString(font, target, x + mid - font.width(target) / 2, y + TARGET_Y + 2, dis ? SiGuiTheme.INK : 0x9AA0A6, false);
+        g.drawString(font, keep, x + mid - font.width(keep) / 2, y + KEEP_Y + 2, dis ? 0x7C7C7C : SiGuiTheme.INK, false);
+        g.drawString(font, target, x + mid - font.width(target) / 2, y + TARGET_Y + 2, dis ? SiGuiTheme.INK : 0x7C7C7C, false);
     }
 
     /** A small flat icon button (on: pressed in, white). */
     private static void icon(GuiGraphics g, int x, int y, String[] rows, boolean on, boolean hover) {
         if (on || hover) g.fill(x, y, x + 11, y + 11, on ? 0xFF6B7176 : 0x30FFFFFF);
         SiButton.picture(g, x + 2, y + 2, rows, on ? 0xFFFFFFFF : 0xFF3C4245);
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        for (int[] c : CONTROLS) if (active(c[4])) out.add(c[0], c[1], c[2], c[3]);
     }
 
     @Override
@@ -219,11 +237,11 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
                 if (mouseX < bx || mouseX >= bx + c[2] || mouseY < by || mouseY >= by + c[3]) continue;
                 int id = c[4];
                 if (!active(id)) return true;
-                if (id == -2 || id == -3) {
-                    int step = Screen.hasControlDown() ? 6 : Screen.hasShiftDown() ? 4 : 2;
-                    id = step + (id == -3 ? 1 : 0);
+                switch (id) {
+                    case -2, -3 -> step(PumpElcMenu.KEEP, (id == -3 ? 1 : -1) * Steps.factor());
+                    case 8, 9 -> step(PumpElcMenu.TARGET, (id == 9 ? 1 : -1) * Steps.factor());
+                    default -> press(id);
                 }
-                Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, id);
                 playClick();
                 return true;
             }
@@ -253,6 +271,7 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
                         tip.add(Component.translatable(K + "tip.keep_step")); }
                     default -> tip.add(Component.translatable(K + "tip.target"));
                 }
+                if (!active(c[4])) tip.add(Component.translatable(K + (discharge() ? "tip.only_pump" : "tip.only_discharge")).withStyle(ChatFormatting.GOLD));
             }
         }
         if (!tip.isEmpty()) g.renderComponentTooltip(this.font, tip, mouseX, mouseY);

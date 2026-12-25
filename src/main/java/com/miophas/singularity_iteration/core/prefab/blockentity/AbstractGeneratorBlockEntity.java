@@ -1,9 +1,14 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
+import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.item.IItemAPI;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -71,6 +76,21 @@ public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEn
      */
     public long ratedOutput() {
         return Math.round(energyGenerationRate * outputScale());
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        if (ratedOutput() > 0) out.main("spec.mio_icif.output", ratedOutput(), SpecSheet.Unit.EU_PER_TICK);
+        int slots = slotLayout.getCount(SlotType.UPGRADE);
+        if (slots > 0) out.detail("spec.mio_icif.upgrades", slots, SpecSheet.Unit.COUNT);
+    }
+
+    /** A source has no priority as a load. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
     }
 
     /** {@code eu} times the output multiplier in whole EU, with this generator's one carry for the fraction. */
@@ -440,6 +460,24 @@ protected static final int CHARGE_SLOT = 1;
         long cap = getEnergyStorage().getCapacity();
         if (cap > 0 && getEnergyStorage().getAmount() >= cap) return MachineStatus.BLOCKED;
         return MachineStatus.NO_POWER;
+    }
+
+    /** A full store, and why its source gives nothing ({@link #explainSource}). */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        long stored = getEnergyStorage().getAmount(), cap = getEnergyStorage().getCapacity();
+        if (cap > 0 && stored >= cap) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL).amount(stored, cap, MachineProblem.Unit.EU));
+        explainSource(out);
+    }
+
+    /**
+     * <b>EN:</b> Server: why this generator makes nothing, or less than it can. Default: it burns nothing and its fuel slot is empty.
+     * <p><b>ZH:</b> 服务端：这台发电机为什么不发电或达不到满输出。默认：没有在燃烧，且燃料槽是空的。
+     * <p><b>JA:</b> サーバー：この発電機が発電しない、または全出力に届かない理由。既定では、燃焼しておらず燃料スロットが空の場合。
+     */
+    protected void explainSource(List<MachineProblem> out) {
+        if (!isBurning() && !runFlag() && getFuelBurnTime(getFuelSlotItem()) <= 0) out.add(MachineProblem.of(MachineProblem.Cause.NO_FUEL).at(FUEL_SLOT));
     }
 
     /**

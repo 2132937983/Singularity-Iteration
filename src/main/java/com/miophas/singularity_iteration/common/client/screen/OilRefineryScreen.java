@@ -23,7 +23,7 @@ public class OilRefineryScreen extends CalmScreen<OilRefineryElcMenu> {
     @Override
     protected void drawParts(GuiGraphics g, int x, int y) {
         boolean running = menu.working.on();
-        drawFitted(g, font, running ? Component.literal(percent(share(menu.progress, menu.maxProgress))) : state(false, menu.energy),
+        drawFitted(g, font, running ? Component.literal(percent(share(menu.progress, menu.maxProgress))) : state(false),
             x + 98, y + 70, 70, running ? SiGuiTheme.GOOD : MUTED, false);
     }
 }

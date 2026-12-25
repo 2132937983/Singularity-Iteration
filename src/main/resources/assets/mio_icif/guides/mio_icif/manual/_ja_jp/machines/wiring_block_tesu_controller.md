@@ -6,6 +6,8 @@ navigation:
   position: 17
 item_ids:
   - mio_icif:wiring/block_tesu_controller
+  - mio_icif:wiring/block_tesu_casing
+  - mio_icif:wiring/block_tesu_cell
 ---
 
 # TESUコントローラー
@@ -20,11 +22,9 @@ TESUコントローラーは TESU（テラ級蓄電タンク）の中核で、7�
 底部リングの入力ポートと出力ポートが出し入れします。構造の外側を向き、構造はその向きに合わせて回ります。
 コントローラー自身の面は電力を受け渡ししません。ケーブルはポートにつないでください。
 
-## 電力データ
+## 技術データ
 
-| 項目 | 値 |
-|---|---|
-| 蓄電量 | 227,000,000,000 EU |
+<SiSpecs id="mio_icif:wiring/block_tesu_controller" />
 
 ## 手順
 

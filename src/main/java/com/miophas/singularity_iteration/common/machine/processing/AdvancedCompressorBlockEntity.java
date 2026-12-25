@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.processing.Pressing;
@@ -86,6 +88,15 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
     protected int runParallelOperations(int operations, long energyPerOperation) {
         charging = false;
         return super.runParallelOperations(operations, energyPerOperation);
+    }
+
+    /** The accumulator pays for a whole stroke at once, thus "not enough power" is the wait for its pressure. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!charging) return;
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.NO_POWER);
+        out.add(MachineProblem.of(MachineProblem.Cause.CHARGING).amount(apiGetStoredEnergy(), strokeEnergy(), MachineProblem.Unit.EU));
     }
 
     /** Waiting for the accumulator to hold one stroke. */

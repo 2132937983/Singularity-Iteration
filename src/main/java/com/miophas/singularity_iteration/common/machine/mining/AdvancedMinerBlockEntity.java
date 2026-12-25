@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.machine.mining;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.settings.ListSettings;
+import net.minecraft.core.Holder;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -185,6 +189,7 @@ private int currentDepth = 0;           // 当前挖掘深度
     private final List<Ore> ores = new ArrayList<>();
     /** The kinds that are left in the ground (by key; not in the whitelist mode). */
     private final TreeSet<String> oresOff = new TreeSet<>();
+    private static final int MAX_ORES_OFF = 256;
     private final it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<Block, String> oreKeys = new it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap<>();
     /** A cut through the ground three blocks thick, east to west through the machine: 0 or the place in {@link #ores} + 1. */
     private final byte[] map = new byte[MAP_W * MAP_H];
@@ -332,12 +337,14 @@ private int currentDepth = 0;           // 当前挖掘深度
         return MinerRange.radius(rangeChoice, maxRadius(), getScannerType() == ScannerType.OV ? 32 : 16);
     }
 
+    private static final int RADIUS_OD = 24, RADIUS_OV = 48;
+
     /** 0.1.11.255: 48 and 24 (32 and 16 before). */
     @Override
     public int maxRadius() {
         return switch (getScannerType()) {
-            case OV -> 48;
-            case OD -> 24;
+            case OV -> RADIUS_OV;
+            case OD -> RADIUS_OD;
             default -> 0;
         };
     }
@@ -676,6 +683,52 @@ private int currentDepth = 0;           // 当前挖掘深度
         String key = ores.get(index).key;
         if (!oresOff.remove(key)) oresOff.add(key);
         restart();
+    }
+
+    /** Makes {@code keys} (of {@link #oreKey}) the kinds of ore that stay in the ground; the ground is scanned again. */
+    private void setOresOff(ListTag keys) {
+        TreeSet<String> next = new TreeSet<>();
+        for (Tag key : keys) if (next.size() < MAX_ORES_OFF && ResourceLocation.tryParse(key.getAsString()) != null) next.add(key.getAsString());
+        if (next.equals(oresOff)) return;
+        oresOff.clear();
+        oresOff.addAll(next);
+        restart();
+    }
+
+    private ListTag savedOresOff() {
+        ListTag off = new ListTag();
+        for (String key : oresOff) off.add(StringTag.valueOf(key));
+        return off;
+    }
+
+    /** The name of the first block of a kind of ore. */
+    private static Component oreName(String key) {
+        ResourceLocation id = ResourceLocation.tryParse(key);
+        if (id == null) return Component.literal(key);
+        return BuiltInRegistries.BLOCK.getOptional(id).or(() -> BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, id))
+            .flatMap(kind -> kind.stream().findFirst()).map(Holder::value)).map(block -> (Component) block.getName()).orElse(Component.literal(key));
+    }
+
+    /** It takes a block a tick; the scanner sets the range. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.per_block", BASE_ENERGY_COST, SpecSheet.Unit.EU);
+        out.words("spec.mio_icif.mining_speed", Component.translatable("spec.mio_icif.mining_speed.value", blocksPerTick() * 20), true);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.scanner", RADIUS_OD, RADIUS_OV), true);
+        out.detail("spec.mio_icif.use", fullSpeedPower(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.choice("setting.mio_icif.miner_mode", miningMode(), 0, 3, this::setMiningMode,
+            i -> Component.translatable("gui.mio_icif.advanced_miner.mode." + (i == 0 ? "ores" : i == 1 ? "all" : "whitelist")));
+        ListSettings.items(out, "setting.mio_icif.miner_filter", level.registryAccess(), FILTER_COUNT, this::getFilterStack, this::setFilterStack);
+        out.data("setting.mio_icif.miner_ores_off", savedOresOff(), new ListTag(), saved -> { if (saved instanceof ListTag keys) setOresOff(keys); },
+            saved -> ListSettings.list(((ListTag) saved).stream().map(key -> oreName(key.getAsString())).toList()));
+        out.flag("setting.mio_icif.silk_touch", silkTouchMode, false, this::setSilkTouchMode);
+        out.flag("setting.mio_icif.fill_holes", fillHoles, false, this::setFillHoles);
     }
 
     /** For the menu, two for each kind: the block's number + 1 (its top bit set when the kind is left), and how many there are. */
@@ -1095,9 +1148,7 @@ private int currentDepth = 0;           // 当前挖掘深度
             }
             tag.putInt("scex_pass_radius", passRadius);
             if (!oresOff.isEmpty()) {
-                var off = new ListTag();
-                for (String key : oresOff) off.add(StringTag.valueOf(key));
-                tag.put("scex_ores_off", off);
+                tag.put("scex_ores_off", savedOresOff());
             }
             if (!ores.isEmpty()) {
                 var list = new ListTag();
@@ -1130,7 +1181,7 @@ private int currentDepth = 0;           // 当前挖掘深度
             for (long chunk : tag.getLongArray("scex_unloaded_chunks")) if (unloadedChunks.size() < MAX_CHUNKS) unloadedChunks.add(chunk);
             for (long chunk : tag.getLongArray("scex_pass_chunks")) if (passChunks.size() < MAX_CHUNKS) passChunks.add(chunk);
             oresOff.clear();
-            for (var key : tag.getList("scex_ores_off", Tag.TAG_STRING)) if (oresOff.size() < 256) oresOff.add(key.getAsString());
+            for (var key : tag.getList("scex_ores_off", Tag.TAG_STRING)) if (oresOff.size() < MAX_ORES_OFF) oresOff.add(key.getAsString());
             ores.clear();
             for (var found : tag.getList("scex_ores_found", Tag.TAG_COMPOUND)) {
                 CompoundTag entry = (CompoundTag) found;
@@ -1252,18 +1303,8 @@ private int currentDepth = 0;           // 当前挖掘深度
 
         switch (id) {
             case 0 -> restart();
-            case 1 -> {   // 0.1.11.252: ores, everything, whitelist
-                if (whitelistMode) { whitelistMode = false; oresOnly = true; }
-                else if (oresOnly) oresOnly = false;
-                else whitelistMode = true;
-                restart();
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            }
-            case 2 -> {
-                silkTouchMode = !silkTouchMode;
-                setChanged();
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            }
+            case 1 -> stepMode(1);
+            case 2 -> setSilkTouchMode(!silkTouchMode);
             case 3 -> setFillHoles(!fillHoles);
             default -> {
                 if (id > RANGE_BUTTON) chooseRadius(id - RANGE_BUTTON);
@@ -1272,15 +1313,40 @@ private int currentDepth = 0;           // 当前挖掘深度
         }
     }
 
+    /** 0.1.11.252: ores, everything, whitelist; {@code by} places on in this list. */
+    public void stepMode(int by) { setMiningMode(Math.floorMod(miningMode() + by, 3)); }
+
+    /** 0: ores, 1: everything, 2: whitelist. */
+    public int miningMode() { return whitelistMode ? 2 : oresOnly ? 0 : 1; }
+
+    /** Another mode scans the ground again. */
+    public void setMiningMode(int mode) {
+        if (level == null || level.isClientSide || mode < 0 || mode > 2 || mode == miningMode()) return;
+        whitelistMode = mode == 2;
+        if (mode < 2) oresOnly = mode == 0;
+        restart();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     /** Buttons from this one on mine or leave the kinds of ore. */
     public static final int ORE_BUTTON = 10;
 
     // Getters
     /** 0.1.11.253: fills the holes with cobblestone from the containers next to it. */
     public boolean isFillHoles() { return fillHoles; }
-    public void setFillHoles(boolean fill) { fillHoles = fill; fillAt = 0; setChanged(); }
+    public void setFillHoles(boolean fill) {
+        if (fillHoles == fill) return;
+        fillHoles = fill;
+        fillAt = 0;
+        setChanged();
+    }
     public boolean isSilkTouchMode() { return silkTouchMode; }
-    public void setSilkTouchMode(boolean mode) { this.silkTouchMode = mode; setChanged(); }
+    public void setSilkTouchMode(boolean mode) {
+        if (silkTouchMode == mode) return;
+        silkTouchMode = mode;
+        setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
     public boolean isAutoEjectMode() { return autoEjectMode; }
     public void setAutoEjectMode(boolean mode) { this.autoEjectMode = mode; setChanged(); }
     public boolean isWhitelistMode() { return whitelistMode; }

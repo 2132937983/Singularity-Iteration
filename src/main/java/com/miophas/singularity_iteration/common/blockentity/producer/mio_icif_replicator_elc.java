@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -515,11 +520,13 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
     private void networkChanged(){linkTimer=0;ContainerToTank.markUnsaved(this);wakeFromIdleSleep();}
     public boolean setNetworkEnabled(boolean value){
         if(!mayEdit())return false;
-        network.setEnabled(value);networkChanged();return true;
+        if(network.enabled()!=value){network.setEnabled(value);networkChanged();}
+        return true;
     }
     public boolean setNetworkPriority(int value){
         if(!mayEdit()||Math.abs((long)value)>NetworkCopies.MAX_PRIORITY)return false;
-        network.setPriority(value);networkChanged();return true;
+        if(network.priority()!=value){network.setPriority(value);networkChanged();}
+        return true;
     }
     public boolean setNetworkExcluded(ItemStack item,boolean value){
         if(!mayEdit()||!network.setExcluded(item,value))return false;
@@ -604,9 +611,63 @@ public class mio_icif_replicator_elc extends AbstractProcessingMachineBlockEntit
         if(!fitsOutput())return STATUS_OUTPUT_FULL;
         if(processed>=price)return STATUS_READY;
         if(pendingUu==0&&availableUu()<Math.min(BASE_RATE,price-processed))return STATUS_NO_UU;
-        long due=pendingUu==0?stepEu:pendingEu-paidEu;
+        long due=stepDue();
         if(due>0&&energyStorage.getAmount()<due)return STATUS_NO_ENERGY;
         return STATUS_READY;
+    }
+    /** The EU that the next step, or the rest of the current one, still costs. */
+    private long stepDue(){return pendingUu==0?stepEu:pendingEu-paidEu;}
+    /** A copy costs by its UU-matter: there is no fixed operation ({@link UuCopyCost}). */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        double mbPerStep = UuCopyCost.STEP_BUCKETS * 1000;
+        out.without("spec.mio_icif.time", "spec.mio_icif.per_operation");
+        out.main("spec.mio_icif.energy_per_mb", Math.round(UuCopyCost.STEP_EU / mbPerStep), SpecSheet.Unit.EU);
+        out.main("spec.mio_icif.uu_use", mbPerStep, SpecSheet.Unit.MILLIBUCKETS_PER_TICK);
+        out.detail("spec.mio_icif.tank", UUMATTER_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** The queue is work to do, not a setting; the AE2 lines only where AE2 is there. */
+    @Override protected void settings(SettingSheet out){
+        super.settings(out);
+        out.flag("setting.mio_icif.replicator_paused",paused,false,this::setPaused);
+        if(!Ae2Plugin.replication())return;
+        out.flag("setting.mio_icif.replicator_network",network.enabled(),false,this::setNetworkEnabled);
+        out.number("setting.mio_icif.replicator_network_priority",network.priority(),NetworkCopies.DEFAULT_PRIORITY,-NetworkCopies.MAX_PRIORITY,NetworkCopies.MAX_PRIORITY,
+            v->setNetworkPriority((int)v),v->Component.literal(Quantity.exact(v)));
+    }
+
+    /** What {@link #statusCode()} says, with the item, the fluid and the numbers. */
+    @Override protected void explain(List<MachineProblem> out){
+        super.explain(out);
+        out.removeIf(p->p.cause()==MachineProblem.Cause.NO_POWER);   // the status knows what the step still costs
+        switch(statusCode()){
+            case STATUS_HELD->out.add(MachineProblem.of(MachineProblem.Cause.TRIPPED).about(Explain.about("saved_state")));
+            case STATUS_PATTERN_PAUSED->out.add(noPattern(selected));
+            case STATUS_PAUSED->out.add(MachineProblem.of(MachineProblem.Cause.SWITCHED_OFF));
+            case STATUS_STOPPED->{
+                if(network.enabled()&&isNetworkOnline())return;   // it waits for the orders of the network
+                out.add(patterns().isEmpty()?MachineProblem.of(MachineProblem.Cause.NO_PART).about(Explain.about("pattern_source")).at(MEMORY_SLOT)
+                    :MachineProblem.of(MachineProblem.Cause.DONE).about(Explain.about("queue_empty")));
+            }
+            case STATUS_NO_PATTERN->{
+                for(var row:queue.rows()){
+                    if(row.issue()==ReplicationQueue.READY)continue;
+                    out.add(row.issue()==ReplicationQueue.NO_PATTERN?noPattern(row.item())
+                        :MachineProblem.of(MachineProblem.Cause.NO_RECIPE).about(row.item().getHoverName()));
+                    return;
+                }
+            }
+            case STATUS_NO_UU->out.add(Explain.noFluid(Explain.name(uuFluid()),(long)Math.floor(availableUu()*1000),
+                Math.max(1,(long)Math.ceil((price-processed)*1000-1e-9))));
+            case STATUS_NO_ENERGY->out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(energyStorage.getAmount(),stepDue(),MachineProblem.Unit.EU));
+            case STATUS_OUTPUT_FULL->out.add(Explain.outputFull(itemHandler,OUTPUT_SLOTS));
+            default->{}
+        }
+    }
+    private static MachineProblem noPattern(ItemStack item){
+        return MachineProblem.of(MachineProblem.Cause.NO_PART).about(Explain.about("pattern_of",item.getHoverName())).at(MEMORY_SLOT);
     }
     /** 0.1.11.219: true while a paid copy waits for its pattern. */
     public boolean isWaitingForPattern(){return patternMissing&&hasPaidCopy();}

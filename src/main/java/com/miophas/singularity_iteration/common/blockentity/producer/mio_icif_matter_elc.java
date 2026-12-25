@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -212,6 +218,37 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
             }
         }
     }
+    /** It works with what comes in; the buffer opens with the first tick, so the base class does not see it. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.energy_per_mb", EU_PER_MB, SpecSheet.Unit.EU);
+        out.main("spec.mio_icif.output", UUMATTER_OUTPUT_AMOUNT, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.storage", capacity, SpecSheet.Unit.EU);
+        out.detail("spec.mio_icif.tank", UUMATTER_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.words("spec.mio_icif.amplifier", Component.translatable("spec.mio_icif.amplifier.value",
+            Quantity.exact(SCRAP_BONUS), Quantity.exact(SCRAPBOX_BONUS), AMPLIFIER_MULTIPLIER), false);
+    }
+
+    /** It counts its overclockers itself and always uses all of them. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override protected void explain(List<MachineProblem> out){
+        super.explain(out);
+        // It pays with the EU that came in this tick, not from a store.
+        out.removeIf(p->p.cause()==MachineProblem.Cause.NO_POWER);
+        if(hasUnmappedState()){out.add(MachineProblem.of(MachineProblem.Cause.TRIPPED).about(Explain.about("saved_state")));return;}
+        if(!canWorkRedstone())return;
+        if(lastInput==0&&work.compareTo(UNIT)<0)out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(work.whole(),EU_PER_MB,MachineProblem.Unit.EU));
+        if(matter.getFluidAmount()>=UUMATTER_CAPACITY)out.add(Explain.tankFull(matter));
+        if(lastInput>0&&amplifier.isZero()&&itemHandler.getStackInSlot(AMPLIFIER_SLOT).isEmpty())
+            out.add(MachineProblem.of(MachineProblem.Cause.DERATED).about(Explain.about("no_amplifier")).at(AMPLIFIER_SLOT));
+    }
+
     public FluidTank getUuMatterTank(){return matter;}
     public int getUuMatterAmount(){return matter.getFluidAmount();}
     public int getUuMatterCapacity(){return UUMATTER_CAPACITY;}

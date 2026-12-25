@@ -16,13 +16,14 @@ item_ids:
 
 Sends the [fusion reactor's](fusion_block_fusion_controller.md) output into the energy network. Put it in a port slot of the reactor; it serves the console while the structure is formed. With several power output ports the output is shared evenly among them.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:fusion/block_fusion_power_port" />
 
 | Item | Value |
 |---|---|
 | Output voltage tier | the lowest tier whose 64 packets carry its share: IV (8,192 EU) up to 524,288 EU/t, then LuV, ZPMV, UV, UHV (2,097,152 EU), UEV (8,388,608 EU), UIV (33,554,432 EU) |
 | Packets per tick | up to 64 |
-| Energy storage | 2,147,483,647 EU |
 
 ## Notes
 

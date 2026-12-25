@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.integration.jade;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -30,30 +32,17 @@ public enum DualFluidStorageProvider implements IBlockComponentProvider, IServer
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag data = accessor.getServerData();
-        
-        // Show the input tank. The tooltip always shows it.
-        if (data.contains("InputFluid") && data.contains("InputFluidAmount") && data.contains("InputFluidCapacity")) {
-            String fluidName = data.getString("InputFluid");
-            int amount = data.getInt("InputFluidAmount");
-            int capacity = data.getInt("InputFluidCapacity");
-            
-            if (capacity > 0) {
-                tooltip.add(Component.translatable("jade.mio_icif.input_fluid", 
-                    fluidName, amount, capacity));
-            }
-        }
-        
-        // Show the output tank. The tooltip always shows it.
-        if (data.contains("OutputFluid") && data.contains("OutputFluidAmount") && data.contains("OutputFluidCapacity")) {
-            String fluidName = data.getString("OutputFluid");
-            int amount = data.getInt("OutputFluidAmount");
-            int capacity = data.getInt("OutputFluidCapacity");
-            
-            if (capacity > 0) {
-                tooltip.add(Component.translatable("jade.mio_icif.output_fluid", 
-                    fluidName, amount, capacity));
-            }
-        }
+        line(tooltip, data, "Input", "jade.mio_icif.input_fluid");
+        line(tooltip, data, "Output", "jade.mio_icif.output_fluid");
+    }
+
+    /** The name in the player's language: 0.1.11.446 sends the fluid itself; the server's word for it, or a raw key, was sent before. */
+    private static void line(ITooltip tooltip, CompoundTag data, String tank, String key) {
+        int capacity = data.getInt(tank + "FluidCapacity");
+        if (capacity <= 0) return;
+        FluidStack fluid = new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(data.getString(tank + "Fluid"))), 1000);
+        Component name = fluid.isEmpty() ? Component.translatable("jade.mio_icif.fluid.empty") : fluid.getHoverName();
+        tooltip.add(Component.translatable(key, name, Quantity.fluid(data.getInt(tank + "FluidAmount")), Quantity.fluid(capacity)));
     }
 
     @Override
@@ -63,33 +52,16 @@ public enum DualFluidStorageProvider implements IBlockComponentProvider, IServer
             return;
         }
 
-        // 尝试获取双流体槽能力
-        // Use a custom interface to get both fluid tanks.
-    DualFluidHandler dualHandler = getDualFluidHandler(blockEntity);
-        
-        if (dualHandler != null) {
-            // Input tank. Always send its data, also when the tank is empty.
-        FluidStack inputFluid = dualHandler.getInputFluid();
-            if (!inputFluid.isEmpty()) {
-                data.putString("InputFluid", inputFluid.getDisplayName().getString());
-                data.putInt("InputFluidAmount", inputFluid.getAmount());
-            } else {
-                data.putString("InputFluid", "jade.mio_icif.fluid.empty");
-                data.putInt("InputFluidAmount", 0);
-            }
-            data.putInt("InputFluidCapacity", dualHandler.getInputCapacity());
-            
-            // Output tank. Always send its data, also when the tank is empty.
-        FluidStack outputFluid = dualHandler.getOutputFluid();
-            if (!outputFluid.isEmpty()) {
-                data.putString("OutputFluid", outputFluid.getDisplayName().getString());
-                data.putInt("OutputFluidAmount", outputFluid.getAmount());
-            } else {
-                data.putString("OutputFluid", "jade.mio_icif.fluid.empty");
-                data.putInt("OutputFluidAmount", 0);
-            }
-            data.putInt("OutputFluidCapacity", dualHandler.getOutputCapacity());
-        }
+        DualFluidHandler dualHandler = getDualFluidHandler(blockEntity);
+        if (dualHandler == null) return;
+        put(data, "Input", dualHandler.getInputFluid(), dualHandler.getInputCapacity());
+        put(data, "Output", dualHandler.getOutputFluid(), dualHandler.getOutputCapacity());
+    }
+
+    private static void put(CompoundTag data, String tank, FluidStack fluid, int capacity) {
+        data.putString(tank + "Fluid", BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString());
+        data.putInt(tank + "FluidAmount", fluid.getAmount());
+        data.putInt(tank + "FluidCapacity", capacity);
     }
 
     /**

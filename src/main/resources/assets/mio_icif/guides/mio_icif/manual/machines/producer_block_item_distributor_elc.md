@@ -19,7 +19,9 @@ item_ids:
 The Advanced Item Distributor sends the items in its 9-slot buffer to adjacent inventories in a priority order.
 The GUI sets the face order. The block uses no EU.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_item_distributor_elc" />
 
 This block uses no EU.
 

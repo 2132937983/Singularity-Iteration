@@ -16,6 +16,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import net.minecraft.server.level.ServerLevel;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 
 /**
  * 手动动能发电机方块实
@@ -125,5 +130,22 @@ public class mio_icif_Manual_KineticU_Generator extends AbstractKineticGenerator
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         // 手动发电机不需GUI，直接返null
         return null;
+    }
+
+    /** One turn of the crank gives its KU at once. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.kinetic_out", "spec.mio_icif.kinetic_buffer");
+        out.main("spec.mio_icif.kinetic_per_click", KINETIC_PER_CLICK, SpecSheet.Unit.KU);
+        out.detail("spec.mio_icif.food", MIN_HUNGER, SpecSheet.Unit.COUNT, SpecSheet.Sense.FROM);
+    }
+
+    /** 0.1.11.446: a click does nothing when no machine beside it has room for KU. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        for (Direction side : Direction.values()) if (KineticOutput.room(KineticOutput.at(this, side), MAX_RPM) > 0) return;
+        out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("beside_no_kinetic_machine")));
     }
 }

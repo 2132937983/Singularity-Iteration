@@ -5,9 +5,20 @@ import com.miophas.singularity_iteration.common.client.integration.RecipeViews;
 import com.miophas.singularity_iteration.common.guide.GuideBook;
 import guideme.Guide;
 import guideme.GuideItemSettings;
+import guideme.Guides;
+import guideme.GuidesCommon;
+import guideme.PageAnchor;
+import guideme.indices.ItemIndex;
+import net.minecraft.client.Minecraft;
 import guideme.compiler.PageCompiler;
 import guideme.compiler.TagCompiler;
+import com.miophas.singularity_iteration.common.client.tooltip.SpecText;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import guideme.document.block.LytBlockContainer;
+import guideme.document.block.table.LytTable;
+import guideme.document.block.table.LytTableRow;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
 import guideme.document.interaction.LytWidget;
 import guideme.libs.mdast.mdx.model.MdxJsxFlowElement;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
@@ -42,6 +53,9 @@ import java.util.LinkedHashMap;
  * {@code <SiStructureInfo id="ns:path"/>} lists its materials and rules. Addon guides can use both tags for
  * their own blueprints.
  *
+ * <p>0.1.11.446: {@code <SiSpecs id="ns:path"/>} writes the technical data of a block or an item as a table. The
+ * figures come from the game ({@link SpecText}), as in the tooltip, so a page cannot disagree with the machine.
+ *
  * <p>Only {@code Singularity_Iteration_Client} calls {@link #register}, and only when GuideME is
  * loaded, so no GuideME class loads without GuideME.
  */
@@ -56,7 +70,16 @@ public final class GuideMeIntegration {
             .extension(TagCompiler.EXTENSION_POINT, new ReactorSimulatorTag())
             .extension(SceneElementTagCompiler.EXTENSION_POINT, new StructureSceneElement())
             .extension(TagCompiler.EXTENSION_POINT, new StructureInfoTag())
+            .extension(TagCompiler.EXTENSION_POINT, new SpecsTag())
             .build();
+    }
+
+    /** Whether the manual names {@code item} in the {@code item_ids} of a page; with {@code open} it shows that page. */
+    public static boolean page(ItemStack item, boolean open) {
+        Guide guide = Guides.getById(GuideBook.GUIDE_ID);
+        PageAnchor page = guide == null ? null : guide.getIndex(ItemIndex.class).get(BuiltInRegistries.ITEM.getKey(item.getItem()));
+        if (page != null && open) GuidesCommon.openGuide(Minecraft.getInstance().player, GuideBook.GUIDE_ID, page);
+        return page != null;
     }
 
     /** {@code <ReactorSimulator chambers="6" preset="rows/separated/by/slash"/>}: the interactive simulator. */
@@ -149,6 +172,39 @@ public final class GuideMeIntegration {
             }
             lines.forEach((text, count) -> parent.append(LytParagraph.of(count + " × " + text)));
             for (String note : blueprint.noteKeys()) parent.append(LytParagraph.of(Component.translatable(note).getString()));
+        }
+    }
+
+    /** {@code <SiSpecs id="mio_icif:producer/block_powder_elc"/>}: all rows of the {@link SpecSheet}, name and value. */
+    static final class SpecsTag implements TagCompiler {
+        @Override
+        public Set<String> getTagNames() {
+            return Set.of("SiSpecs");
+        }
+
+        @Override
+        public void compileBlockContext(PageCompiler compiler, LytBlockContainer parent, MdxJsxFlowElement el) {
+            String raw = el.getAttributeString("id", "").trim();
+            ResourceLocation id = raw.isEmpty() ? null : ResourceLocation.tryParse(raw);
+            SpecSheet sheet = id == null || !BuiltInRegistries.ITEM.containsKey(id) ? null
+                : SpecText.of(new ItemStack(BuiltInRegistries.ITEM.get(id)));
+            if (sheet == null || sheet.isEmpty()) {
+                parent.appendError(compiler, "No technical data: " + raw, el);
+                return;
+            }
+            LytTable table = new LytTable();
+            LytTableRow head = table.appendRow();
+            head.appendCell().append(LytParagraph.of(Component.translatable("spec.mio_icif.head.name").getString()));
+            head.appendCell().append(LytParagraph.of(Component.translatable("spec.mio_icif.head.value").getString()));
+            boolean upgrades = false;
+            for (SpecSheet.Row row : sheet.all()) {
+                LytTableRow line = table.appendRow();
+                line.appendCell().append(LytParagraph.of(SpecText.name(row).getString()));
+                line.appendCell().append(LytParagraph.of(SpecText.value(row).getString()));
+                upgrades |= row.key().equals("spec.mio_icif.upgrades");
+            }
+            parent.append(table);
+            if (upgrades) parent.append(LytParagraph.of(Component.translatable("spec.mio_icif.without_upgrades").getString()));
         }
     }
 }

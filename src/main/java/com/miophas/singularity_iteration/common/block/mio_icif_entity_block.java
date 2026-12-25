@@ -1,11 +1,7 @@
 package com.miophas.singularity_iteration.common.block;
 
 
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
-import com.miophas.singularity_iteration.core.api.energy.ICableTier;
-import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.common.util.mio_icif_tags;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -36,7 +32,6 @@ import java.util.ArrayList;
 import java.util.List;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
-import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
 import com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
@@ -47,7 +42,6 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlo
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
-import java.util.Locale;
 import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -258,47 +252,10 @@ public abstract class mio_icif_entity_block extends BaseEntityBlock implements I
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         addBlockTooltip(stack, tooltip);
-        addVoltageTierTooltip(stack, tooltip);
     }
 
+    /** What the stack itself holds; the figures of the machine come from its {@code specs}. */
     protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-    }
-
-    private void addVoltageTierTooltip(ItemStack stack, List<Component> tooltip) {
-        CableTier tier = null;
-
-        CustomData customData = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        if (customData != null) {
-            CompoundTag tag = customData.copyTag();
-            if (tag.contains("cable_tier")) {
-                String tierName = tag.getString("cable_tier");
-                try {
-                    tier = CableTier.getTier(tierName);
-                } catch (Exception ignored) {
-                }
-            }
-        }
-
-        if (tier == null) {
-            BlockEntity tempEntity = newBlockEntity(BlockPos.ZERO, defaultBlockState());
-            if (tempEntity instanceof AbstractEnergyBlockEntity energyBlock) {
-                ICableTier apiTier = energyBlock.getEffectiveCableTier();
-                if (apiTier instanceof CableTier cableTier) {
-                    tier = cableTier;
-                }
-            }   // 0.1.11.30: a cable shows its own lines (largest packet, loss, shock): mio_icif_block_wire
-        }
-
-        // 0.1.11.30: a cable shows its own lines instead (largest packet, loss, shock: mio_icif_block_wire)
-        if (tier != null && !(this instanceof mio_icif_block_wire)) {
-            // 以"能量等级"数字显示（LV = 能量等级1，MV = 能量等级2 ……）
-            // 0.1.11.30 (cable audit D-2): with the tier name and as the largest packet, as Jade shows it (it read "32 EU/t")
-            String packet = tier.powerRating >= Long.MAX_VALUE / 2 ? "∞" : String.format(Locale.ROOT, "%,d", tier.powerRating);
-            String tierDisplay = tier.getEnergyLevel() + " · " + tier.getDisplayName() + " "
-                + Component.translatable("jade.mio_icif.tier_packet", packet).getString();
-            tooltip.add(Component.translatable("tooltip.mio_icif.voltage_tier", tierDisplay)
-                    .withStyle(ChatFormatting.AQUA));
-        }
     }
 
     public static long getStoredEnergyFromStack(ItemStack stack) {

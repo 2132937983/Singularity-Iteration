@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.EnumSet;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.exchange.ExchangeEvents;
@@ -133,7 +141,7 @@ public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implemen
         if (!(level instanceof ServerLevel server)) return;
         // the market day (0.1.10.27: a terminal alone keeps the daily auction going)
         if ((server.getGameTime() & 15L) == 0L) MarketDayDriver.check(server);
-        if (TerminalRules.runsOn(server.getGameTime(), pos.asLong())) be.runOrders(server);
+        if (!be.isRemotelyDisabled() && TerminalRules.runsOn(server.getGameTime(), pos.asLong())) be.runOrders(server);
     }
 
     /** Runs the standing orders once (every {@link TerminalRules#RUN_TICKS} ticks, or at once from the panel). */
@@ -259,6 +267,82 @@ public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implemen
 
     public Status status(int index) { return index < statuses.size() ? statuses.get(index) : null; }
 
+    /** The price of a trade and the room for goods and orders. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.per_trade", Singularity_Iteration_Config.FUTURE_ENERGY_PER_TRADE.get(), SpecSheet.Unit.EU);
+        out.main("spec.mio_icif.sell_slots", TerminalRules.SELL_SLOTS, SpecSheet.Unit.COUNT);
+        out.detail("spec.mio_icif.output_slots", TerminalRules.OUTPUT_SLOTS, SpecSheet.Unit.COUNT);
+        out.detail("spec.mio_icif.orders", TerminalRules.MAX_ORDERS, SpecSheet.Unit.COUNT, SpecSheet.Sense.UP_TO);
+    }
+
+    /** The orders and the access rights stay here. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.flag("setting.mio_icif.trade_output", outputMode, false, this::setOutputMode);
+    }
+
+    @Override
+    public boolean maySet(Player player) { return TerminalRules.may(levelOf(player), TerminalRules.Action.OUTPUT_MODE); }
+
+    /** The energy of a trade, the owner and the outcome of each order in the last run ({@link #status}). */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!hasEnoughEnergy()) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER)
+            .amount(energyStorage.getAmount(), Singularity_Iteration_Config.FUTURE_ENERGY_PER_TRADE.get(), MachineProblem.Unit.EU));
+        if (!owner.canAct()) {
+            out.add(MachineProblem.of(MachineProblem.Cause.PERMISSION).about(Explain.about("no_owner")));
+            return;
+        }
+        if (orders.isEmpty()) {
+            if (!sellBuffer.isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(Explain.about("standing_order")));
+            return;
+        }
+        var said = EnumSet.noneOf(Status.class);
+        for (int i = 0; i < orders.size(); i++) {
+            Status s = status(i);
+            if (s == null || said.contains(s)) continue;
+            Order o = orders.get(i);
+            MachineProblem problem = problem(s, o.item());
+            if (o.side() == TerminalRules.Side.SELL && (s == Status.NOTHING || s == Status.BATCH)) {
+                // the buffer may have changed since the last run
+                long offer = TerminalOrders.count(sellBuffer, o.item()) - o.amount();
+                if (s == Status.NOTHING && offer <= 0)
+                    problem = MachineProblem.of(MachineProblem.Cause.NO_INPUT).about(commodityName(o.item()));
+                else if (s == Status.BATCH && offer < TerminalRules.BATCH)
+                    problem = MachineProblem.of(MachineProblem.Cause.TOO_FEW).about(commodityName(o.item()))
+                        .amount(Math.max(0, offer), TerminalRules.BATCH, MachineProblem.Unit.ITEMS);
+            }
+            if (problem == null) continue;
+            said.add(s);
+            out.add(problem);
+        }
+    }
+
+    /** What the outcome {@code s} of a run says, in the words of the panel; null for an outcome that is no problem by itself. */
+    @Nullable
+    static MachineProblem problem(Status s, @Nullable String commodity) {
+        MachineProblem.Cause cause = switch (s) {
+            case OFFLINE, LOCKED -> MachineProblem.Cause.PERMISSION;
+            case NO_COINS -> MachineProblem.Cause.TOO_FEW;
+            case NO_MARKET -> MachineProblem.Cause.NO_RECIPE;
+            case PRICE -> MachineProblem.Cause.NO_TARGET;
+            default -> null;
+        };
+        if (cause == null) return null;
+        Component why = s == Status.NO_COINS ? Explain.about("coins") : Component.translatable("gui.mio_icif.terminal.status." + s.ordinal());
+        return MachineProblem.of(cause).about(commodity == null || s == Status.OFFLINE ? why : Explain.about("of_item", why, commodityName(commodity)));
+    }
+
+    static Component commodityName(String id) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        Item item = key == null ? null : BuiltInRegistries.ITEM.getOptional(key).orElse(null);
+        return item == null ? Component.literal(id) : Explain.name(item);
+    }
+
     /** Replaces order {@code index}, or adds one ({@code index} -1); false when there are {@link TerminalRules#MAX_ORDERS}. */
     public boolean setOrder(int index, Order order) {
         if (index >= 0 && index < orders.size()) orders.set(index, order);
@@ -279,6 +363,7 @@ public class TradeTerminalBlockEntity extends AbstractEnergyBlockEntity implemen
     public boolean outputMode() { return outputMode; }
 
     public void setOutputMode(boolean on) {
+        if (outputMode == on) return;
         outputMode = on;
         setChanged();
     }

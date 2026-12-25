@@ -19,7 +19,9 @@ item_ids:
 タンクモジュールは大型物質生成機の部品だ。モジュールはコアのUU物質をためる。
 パイプでモジュールからUU物質を取り出せる。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_large_fabricator_tank" />
 
 このブロックはEUを使わない。
 

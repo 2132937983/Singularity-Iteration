@@ -311,7 +311,7 @@ public abstract class AbstractElectricArmor extends ArmorItem implements IElectr
      */
     protected void appendEnergyTooltip(ItemStack stack, List<Component> tooltipComponents) {
         tooltipComponents.add(
-            Component.translatable("tooltip.mio_icif.armor.energy", getEnergy(stack), getMaxEnergy(stack))
+            Component.translatable("tooltip.mio_icif.armor.energy", AbstractBattery.formatEu(getEnergy(stack)), AbstractBattery.formatEu(getMaxEnergy(stack)))
                 .withStyle(ChatFormatting.GRAY)
         );
     }

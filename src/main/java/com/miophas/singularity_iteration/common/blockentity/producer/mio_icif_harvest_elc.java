@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -208,7 +212,7 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
             return;
         }
         // 每 tick 扫描一次，门槛见 MIN_START_ENERGY
-        if (blockEntity.energyStorage.getAmount() < MIN_START_ENERGY) {
+        if (blockEntity.isRemotelyDisabled() || blockEntity.energyStorage.getAmount() < MIN_START_ENERGY) {
             blockEntity.updateWorkingState(level, pos, false);
             return;
         }
@@ -226,26 +230,67 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
         return level.isLoaded(target) && tryHarvestCropStick(level, target);
     }
 
+    /** True when the scan harvests this crop at its present size. */
+    private boolean ripe(IPlanter crop) {
+        var plant = crop.getPlant();
+        // 对齐 1.7.10 harvest_automated：canBeHarvested 为前置条件（杂草天然不满足）
+        if (plant == null || !plant.canBeHarvested(crop)) return false;
+        // IC2 2.8：在最佳收获尺寸收割，否则等到最大尺寸再收割。
+        // SI 扩展：装有作物分析仪时只在最佳收获尺寸收割（并额外计费）。
+        int stage = crop.getGrowthStage();
+        return stage == plant.getOptimalHarvestStage(crop) || !hasCropAnalyzer() && stage == plant.getMaxGrowthStage();
+    }
+
+    /** It looks at one block a tick and pays extra for what it reaps. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("ignored");
+        out.without("spec.mio_icif.time", "spec.mio_icif.per_operation");
+        out.main("spec.mio_icif.per_stack", ENERGY_PER_HARVEST, SpecSheet.Unit.EU);
+        out.detail("spec.mio_icif.per_stack_analyzer", ENERGY_PER_ANALYZER, SpecSheet.Unit.EU);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.box",
+            CropScanCursor.WIDTH, CropScanCursor.VOLUME / (CropScanCursor.WIDTH * CropScanCursor.WIDTH), CropScanCursor.WIDTH), true);
+        out.detail("spec.mio_icif.scan_time", SCAN_VOLUME, SpecSheet.Unit.TICKS);
+        out.detail("spec.mio_icif.min_storage", MIN_START_ENERGY, SpecSheet.Unit.EU);
+    }
+
+    /** It takes no overclockers, thus there is no share of them to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        // the scan in tick() looks neither at redstone nor at the work cycle, and it needs MIN_START_ENERGY
+        out.removeIf(p -> p.cause() != MachineProblem.Cause.REMOTE_OFF);
+        long stored = energyStorage.getAmount();
+        if (stored < MIN_START_ENERGY) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, MIN_START_ENERGY, MachineProblem.Unit.EU));
+        if (!pendingDrops.isEmpty())
+            out.add(MachineProblem.of(MachineProblem.Cause.OUTPUT_FULL).about(pendingDrops.getFirst().getHoverName()).at(SLOT_STORAGE_START));
+        else if (isStorageFull()) out.add(Explain.outputFull(itemHandler, SLOT_STORAGE_START));
+        if (level == null) return;
+        boolean planted = false;
+        for (int i = 0; i < SCAN_VOLUME; i++) {
+            BlockPos at = CropScanCursor.target(worldPosition, i);
+            if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof IPlanter crop) || crop.getPlant() == null) continue;
+            if (ripe(crop)) return;
+            planted = true;
+        }
+        out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.about(planted ? "crops_growing" : "no_crops")));
+    }
+
     private boolean tryHarvestCropStick(Level level, BlockPos pos) {
         if (!(level.getBlockEntity(pos) instanceof IPlanter cropEntity)) {
             return false;
         }
-        if (cropEntity.getPlant() == null) {
+        if (!ripe(cropEntity)) {
             return false;
         }
-        // 对齐 1.7.10 harvest_automated：canBeHarvested 为前置条件（杂草天然不满足）
-        if (!cropEntity.getPlant().canBeHarvested(cropEntity)) {
-            return false;
-        }
-        // IC2 2.8：在最佳收获尺寸收割，否则等到最大尺寸再收割。
-        // SI 扩展：装有作物分析仪时只在最佳收获尺寸收割（并额外计费）。
         boolean optimal = hasCropAnalyzer();
-        var plant = cropEntity.getPlant();
-        int stage = cropEntity.getGrowthStage();
-        boolean atOptimal = stage == plant.getOptimalHarvestStage(cropEntity);
-        if (!atOptimal && (optimal || stage != plant.getMaxGrowthStage())) {
-            return false;
-        }
         if (energyStorage.getAmount() < ENERGY_PER_HARVEST) {
             return false;
         }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -342,6 +343,16 @@ public class AbstractHeatBlockEntity extends StatefulBlockEntity implements Menu
 
     public int getUpgradeSlotCount() {
         return slotLayout != null ? slotLayout.getCount(SlotType.UPGRADE) : 0;
+    }
+
+    /** Its heat side; a machine that only passes heat on or only takes it says what it does with it itself. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        if (getMaxExtract() > 0) out.main("spec.mio_icif.heat_out", getMaxExtract(), SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
+        if (getMaxReceive() > 0) out.main("spec.mio_icif.heat_in", getMaxReceive(), SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
+        if (getMaxHeatStored() > 0) out.detail("spec.mio_icif.heat_buffer", getMaxHeatStored(), SpecSheet.Unit.HU);
+        if (getUpgradeSlotCount() > 0) out.detail("spec.mio_icif.upgrades", getUpgradeSlotCount(), SpecSheet.Unit.COUNT);
     }
 
     protected boolean canWorkRedstone() {

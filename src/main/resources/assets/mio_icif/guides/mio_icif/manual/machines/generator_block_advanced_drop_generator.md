@@ -23,15 +23,9 @@ The machine is an incinerator with a chamber temperature. Burning items heat the
 Every item leaves ash in the ash pit (one per burning item, two per other item). At 64 ash the machine stops taking items; take the ash out by hand, with a hopper or a pipe.
 The screen is a recorder: the chamber temperature of the last 12 seconds with a mark for every item, the efficiency, the output and the ash.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | ULV (8 EU) |
-| Output | 40 EU/t |
-| Energy storage | 100,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_advanced_drop_generator" />
 
 ## Procedure
 
@@ -41,9 +35,7 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
-
 > **WARNING:** The machine destroys every dropped item in its range, including your own items.
-
 
 ## Recipe
 

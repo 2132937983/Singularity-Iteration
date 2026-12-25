@@ -1,0 +1,88 @@
+package com.miophas.singularity_iteration.common.energy;
+
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import io.netty.buffer.ByteBuf;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 0.1.11.446: why a machine does what it does. It joins what the block entity says about itself
+ * ({@link StatefulBlockEntity#problems}) with what the grid says about its supply ({@link PowerDiagnosis}). The machine windows,
+ * Jade and the energy terminal ask here, thus they cannot contradict each other. Server thread only, and only when a player looks.
+ */
+public final class MachineDiagnosis {
+    private MachineDiagnosis() {}
+
+    /** More problems than this say nothing new. */
+    private static final int MOST = 6;
+    private static final Set<Class<?>> FAILED = new HashSet<>();
+
+    /**
+     * The answer: the problems, the most urgent first, the supply (null for a block that takes no EU from a grid), and how many
+     * settings of the machine a player may copy.
+     */
+    public record Answer(@Nullable PowerDiagnosis.Result power, List<MachineProblem> problems, int settings) {
+        public static final Answer NOTHING = new Answer(null, List.of(), 0);
+
+        private static final StreamCodec<ByteBuf, Cause> CAUSE = ByteBufCodecs.VAR_INT.map(i -> Cause.values()[Math.floorMod(i, Cause.values().length)], Cause::ordinal);
+        private static final StreamCodec<ByteBuf, MachineProblem.Unit> UNIT =
+            ByteBufCodecs.VAR_INT.map(i -> MachineProblem.Unit.values()[Math.floorMod(i, MachineProblem.Unit.values().length)], MachineProblem.Unit::ordinal);
+        private static final StreamCodec<RegistryFriendlyByteBuf, MachineProblem> PLAIN = StreamCodec.composite(
+            CAUSE, MachineProblem::cause, ComponentSerialization.TRUSTED_STREAM_CODEC, MachineProblem::about, ByteBufCodecs.DOUBLE, MachineProblem::have,
+            ByteBufCodecs.DOUBLE, MachineProblem::need, UNIT, MachineProblem::unit, ByteBufCodecs.VAR_INT, MachineProblem::slot, MachineProblem::new);
+        private static final StreamCodec<RegistryFriendlyByteBuf, MachineProblem> PROBLEM = StreamCodec.composite(
+            PLAIN, p -> p, ByteBufCodecs.optional(BlockPos.STREAM_CODEC), p -> Optional.ofNullable(p.place()), (p, at) -> at.map(p::where).orElse(p));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Answer> CODEC = StreamCodec.composite(
+            ByteBufCodecs.optional(PowerDiagnosis.Result.CODEC), a -> Optional.ofNullable(a.power),
+            PROBLEM.apply(ByteBufCodecs.list(MOST)), Answer::problems, ByteBufCodecs.VAR_INT, Answer::settings,
+            (power, problems, settings) -> new Answer(power.orElse(null), problems, settings));
+
+        public boolean has(Cause cause) { return problems.stream().anyMatch(p -> p.cause() == cause); }
+    }
+
+    /** Whether a cable or a machine touches the block or a place where it gives energy out; true for a block that gives none by itself. */
+    private static boolean connected(ServerLevel level, BlockEntity be) {
+        if (!(be instanceof AbstractEnergyBlockEntity)) return true;
+        if (!(be instanceof IEnergyEmissionSource source)) return PowerDiagnosis.touches(level, be.getBlockPos());
+        return source.electricalContactPositions().stream().anyMatch(at -> PowerDiagnosis.touches(level, at));
+    }
+
+    /** Null when the block at {@code pos} is none that can explain itself. */
+    public static @Nullable Answer of(ServerLevel level, BlockPos pos) {
+        BlockEntity be = level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
+        PowerDiagnosis.Result power = be == null ? null : PowerDiagnosis.diagnose(level, pos);
+        List<MachineProblem> problems = new ArrayList<>();
+        int settings = 0;
+        if (be instanceof StatefulBlockEntity machine) {
+            try {
+                problems.addAll(machine.problems());
+                settings = machine.settingSheet().all().size();
+            } catch (RuntimeException e) {   // an explanation must never cost the machine or the connection
+                if (FAILED.add(be.getClass())) Singularity_Iteration.LOGGER.error("{} at {} cannot say why it stands", be.getClass().getSimpleName(), pos, e);
+            }
+        } else if (power == null) return null;
+        // a full generator that touches nothing: the missing cable is the reason
+        for (int i = 0; i < problems.size(); i++) {
+            MachineProblem p = problems.get(i);
+            if (p.cause() == Cause.STORE_FULL && power == null && !connected(level, be))
+                problems.set(i, new MachineProblem(Cause.NOT_CONNECTED, p.about(), p.have(), p.need(), p.unit(), p.slot()));
+        }
+        return new Answer(power, List.copyOf(problems.size() > MOST ? problems.subList(0, MOST) : problems), settings);
+    }
+}

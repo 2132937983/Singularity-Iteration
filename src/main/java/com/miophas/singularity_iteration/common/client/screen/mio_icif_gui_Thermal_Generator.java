@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
@@ -171,7 +172,7 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         Component state;
         int stateColour;
         if (banked) { state = Component.translatable(K + "state.banked"); stateColour = SiGuiTheme.ACCENT; }
-        else if (firing && heat < 0.995) { state = Component.translatable(K + "state.warming", Math.round(heat * 100) + "%"); stateColour = SiGuiTheme.WARN; }
+        else if (firing && heat < 0.995) { state = Component.translatable(K + "state.warming", Quantity.percent(heat)); stateColour = SiGuiTheme.WARN; }
         else if (firing) { state = Component.translatable(K + "state.full"); stateColour = SiGuiTheme.GOOD; }
         else if (heat > 0.005) { state = Component.translatable(K + "state.cooling"); stateColour = SiGuiTheme.DIM; }
         else { state = Component.translatable(K + "state.cold"); stateColour = SiGuiTheme.DIM; }
@@ -197,7 +198,7 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         // 0.1.11.121: vanilla font, furnace-style bar; the damper reopens at 85 % (blue mark)
         long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
         int[] bar = VanillaFrame.labelledBar(g, x + 8, sy, 160, Component.translatable(K + "stored"), Math.min(1.0, e / (double) cap),
-            Component.literal(e + " / " + cap + " EU"));
+            Component.literal(Quantity.exactOf(e, cap, "EU")));
         int mark = (int) (bar[0] + bar[1] * mio_icif_Thermal_Generator.REOPEN);
         if (bar[1] > 0) g.fill(mark, sy + 1, mark + 1, sy + 10, SiGuiTheme.ACCENT);
     }

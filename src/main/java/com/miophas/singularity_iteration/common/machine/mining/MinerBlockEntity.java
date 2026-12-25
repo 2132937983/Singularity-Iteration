@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.machine.mining;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
 
@@ -1158,6 +1160,18 @@ public class MinerBlockEntity extends AbstractMinerBlockEntity {
         long second = (long) Math.ceil(20 * Math.min(MAX_STEPS, exactProgressPerTick() / Math.max(1, maxProgress))) * toolCost();
         ToolEnergy.chargeAfterWork(itemHandler, SLOT_DRILL, energyStorage, getItemAPI(), second, reserve);
         ToolEnergy.chargeAfterWork(itemHandler, SLOT_SCANNER, energyStorage, getItemAPI(), 0, reserve);
+    }
+
+    /** The drill and the scanner set the cost of a step, the speed and the range. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.per_operation", Component.translatable("spec.mio_icif.per_operation.miner",
+            Quantity.exact(SiTuningValues.MINER_IRON_DRILL_MIN.get() + SiTuningValues.MINER_OD_SCANNER_MIN.get()),
+            Quantity.exact(SiTuningValues.MINER_IRIDIUM_DRILL_MAX.get() + SiTuningValues.MINER_OV_SCANNER_MAX.get())), true);
+        out.words("spec.mio_icif.mining_speed", Component.translatable("spec.mio_icif.mining_speed.drill",
+            SPEED_IRON * 20 / DEFAULT_WORK_TIME, SPEED_LASER * 20 / DEFAULT_WORK_TIME), true);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.scanner", SCAN_RADIUS_OD, SCAN_RADIUS_OV), true);
     }
 
     @Override

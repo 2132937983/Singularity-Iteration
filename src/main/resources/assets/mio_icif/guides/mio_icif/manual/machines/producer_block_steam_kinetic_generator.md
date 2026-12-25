@@ -6,6 +6,8 @@ navigation:
   position: 62
 item_ids:
   - mio_icif:producer/block_steam_kinetic_generator
+  - mio_icif:normal/item_steam_turbin
+  - mio_icif:normal/item_steam_turbine_blade
 ---
 
 # Steam Kinetic Generator
@@ -22,7 +24,9 @@ The machine sends the exhaust steam to an adjacent Condenser and keeps the conde
 When an adjacent Condenser takes all of the exhaust, the turbine expands to 0.1 bar instead of 1 bar: about 1.6 × the KU for Steam and 1.3 × for Superheated Steam.
 The screen is a plant mimic: inlet, turbine with its blade life, the shaft, condensate and the exhaust path.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_steam_kinetic_generator" />
 
 | Item | Value |
 |---|---|
@@ -42,7 +46,6 @@ This block uses no EU.
 
 ## Notes
 
-
 > **WARNING:** Steam that the machine cannot vent causes explosions.
 
 - Distilled Water in the tank reduces the output. A full water tank blocks the turbine.
@@ -50,3 +53,5 @@ This block uses no EU.
 ## Recipe
 
 <RecipesFor id="mio_icif:producer/block_steam_kinetic_generator" fallbackText="-" />
+
+<RecipesFor id="mio_icif:normal/item_steam_turbin" fallbackText="-" />

@@ -14,9 +14,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** The nuclear reactor that makes EU: 0.1.11.21 the control room. */
 public class NuclearReactorGeneratorMenu extends ReactorGuideMenu {
-    public static final int REACTOR_SLOTS_X = 14, REACTOR_SLOTS_Y = 20;
+    public static final int REACTOR_SLOTS_X = 14, REACTOR_SLOTS_Y = 16;
     /** 0.1.11.76: the config card, left of the player's inventory, after all other slots. */
-    public static final int CARD_SLOT_X = 27, CARD_SLOT_Y = 218;
+    public static final int CARD_SLOT_X = 27, CARD_SLOT_Y = 178;
     public final Value heat = value(m -> m.getHeatStorage().getHeatStored()), maxHeat = value(m -> m.getHeatStorage().getMaxHeatStored()),
         output = value(mio_icif_nuclear_reactor_generator::getCurrentOutput), columns = value(mio_icif_nuclear_reactor_generator::getAvailableColumns),
         feedRate = value(mio_icif_nuclear_reactor_generator::getFeedRate);
@@ -38,11 +38,26 @@ public class NuclearReactorGeneratorMenu extends ReactorGuideMenu {
             single(i, REACTOR_SLOTS_X + column * 18, REACTOR_SLOTS_Y + i / 9 * 18,
                 stack -> stack.getItem() instanceof mio_icif_reactor && (machine != null || column < columns.get()));
         }
-        player(inventory, 69, 200, 258);
+        player(inventory, 69, 160, 218);
         card(CARD_SLOT_X, CARD_SLOT_Y);
     }
 
     private static int[] row(int count, IntUnaryOperator read) { return IntStream.range(0, count).map(read).toArray(); }
+
+    /** The setting of {@link #stepped} besides {@link #SETPOINT}: the feed rate. */
+    public static final int FEED = 0;
+
+    @Override
+    protected boolean stepped(mio_icif_nuclear_reactor_generator reactor, Player player, int setting, int by) {
+        if (setting == FEED) reactor.setFeedRate(reactor.getFeedRate() + by);
+        else if (!super.stepped(reactor, player, setting, by)) return false;
+        click(reactor, player);
+        return true;
+    }
+
+    private static void click(mio_icif_nuclear_reactor_generator reactor, Player player) {
+        player.level().playSound(null, reactor.getBlockPos(), mio_icif_sounds.UI_CLICK.get(), SoundSource.BLOCKS, 0.6F, 0.8F + reactor.getFeedRate() / 20F);
+    }
 
     /** 0, 1, 2: slower, faster, as it was; 3, 4: by 4; every button but the card's clicks. */
     @Override
@@ -55,8 +70,7 @@ public class NuclearReactorGeneratorMenu extends ReactorGuideMenu {
             case 4 -> reactor.setFeedRate(reactor.getFeedRate() + 4);
             default -> { if (!super.pressed(reactor, player, button)) return false; }
         }
-        if (!ReactorLayoutGuide.isButton(button))
-            player.level().playSound(null, reactor.getBlockPos(), mio_icif_sounds.UI_CLICK.get(), SoundSource.BLOCKS, 0.6F, 0.8F + reactor.getFeedRate() / 20F);
+        if (!ReactorLayoutGuide.isButton(button)) click(reactor, player);
         return true;
     }
 }

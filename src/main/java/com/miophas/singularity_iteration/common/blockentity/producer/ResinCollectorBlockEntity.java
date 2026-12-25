@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.ResinCollectorBlock;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
@@ -88,8 +91,7 @@ public class ResinCollectorBlockEntity extends StatefulBlockEntity implements Me
         BlockPos logPos = worldPosition.relative(front.getOpposite());
         if (!level.isLoaded(logPos)) return false;   // chunk border: wait for the poll
         BlockState log = level.getBlockState(logPos);
-        if (!(log.getBlock() instanceof IRubberWood wood) || !log.hasProperty(ResinCollectorBlock.FACING)
-                || log.getValue(ResinCollectorBlock.FACING) != front || !wood.isTappable(log) || !wood.hasResin(log)) return false;
+        if (!tappable(log, front) || !(log.getBlock() instanceof IRubberWood wood) || !wood.hasResin(log)) return false;
         ItemStack resin = new ItemStack(mio_icif_resources.HARZ.get());
         if (!items.insertItem(0, resin, true).isEmpty()) return false;
         // Server-thread operation: clear the wet state once before notifying storage observers.
@@ -102,6 +104,28 @@ public class ResinCollectorBlockEntity extends StatefulBlockEntity implements Me
         }
         return true;
     }
+    /** A rubber log with a resin hole on the side of the collector; the hole may be dry. */
+    private static boolean tappable(BlockState log, Direction front) {
+        return log.getBlock() instanceof IRubberWood wood && log.hasProperty(ResinCollectorBlock.FACING)
+            && log.getValue(ResinCollectorBlock.FACING) == front && wood.isTappable(log);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        BlockState own = getBlockState();
+        if (level == null || !(own.getBlock() instanceof ResinCollectorBlock)) return;
+        Direction front = own.getValue(ResinCollectorBlock.FACING);
+        BlockPos logPos = worldPosition.relative(front.getOpposite());
+        if (level.isLoaded(logPos)) {
+            BlockState log = level.getBlockState(logPos);
+            if (!tappable(log, front)) out.add(MachineProblem.of(MachineProblem.Cause.PLACE).about(Explain.about("rubber_log")));
+            else if (!((IRubberWood) log.getBlock()).hasResin(log))
+                out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.about("resin_growing")));
+        }
+        if (!items.insertItem(0, new ItemStack(mio_icif_resources.HARZ.get()), true).isEmpty()) out.add(Explain.outputFull(items, 0));
+    }
+
     @Override
     protected void state(StateIO s) {
         super.state(s);

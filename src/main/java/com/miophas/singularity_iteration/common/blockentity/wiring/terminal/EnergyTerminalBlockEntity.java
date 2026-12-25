@@ -343,6 +343,9 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         history[history.length - 1] = value;
     }
 
+    /** Whether a device at {@code target} is on this network. */
+    public boolean has(BlockPos target) { return devicePos.contains(target); }
+
     /** GUI request: flip the remote switch of a device that is on this network. */
     public boolean toggle(BlockPos target) {
         if (!(level instanceof ServerLevel server) || !devicePos.contains(target) || !server.isLoaded(target)) return false;

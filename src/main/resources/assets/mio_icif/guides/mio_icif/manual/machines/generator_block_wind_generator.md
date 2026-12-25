@@ -20,15 +20,9 @@ The machine makes EU from wind.
 The output increases with height above Y 64. Rain and thunder also increase the output.
 Blocks in a 9x9x7 zone around the machine decrease the output.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | LV (32 EU) |
-| Output | 32 EU/t |
-| Energy storage | 64,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_wind_generator" />
 
 ## Procedure
 

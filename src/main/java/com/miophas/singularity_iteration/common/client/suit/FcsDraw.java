@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.screen.SmallText;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import net.minecraft.client.Minecraft;
@@ -216,20 +217,12 @@ public final class FcsDraw {
 
     public static void text(GuiGraphics g, String s, float x, float y, int argb, float scale) {
         if (pixels != null) { deferredText.add(() -> text(g, s, x, y, argb, scale)); return; }
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(scale, scale, 1);
-        g.drawString(font(), s, 0, 0, argb, false);
-        g.pose().popPose();
+        SmallText.draw(g, font(), s, x, y, scale, argb);
     }
 
     public static void text(GuiGraphics g, Component s, float x, float y, int argb, float scale) {
         if (pixels != null) { deferredText.add(() -> text(g, s, x, y, argb, scale)); return; }
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(scale, scale, 1);
-        g.drawString(font(), s, 0, 0, argb, false);
-        g.pose().popPose();
+        SmallText.draw(g, font(), s.getVisualOrderText(), x, y, scale, argb, false);
     }
 
     public static void textCentered(GuiGraphics g, String s, float cx, float y, int argb, float scale) {
@@ -239,6 +232,15 @@ public final class FcsDraw {
     public static void textRight(GuiGraphics g, String s, float right, float y, int argb, float scale) {
         text(g, s, right - font().width(s) * scale, y, argb, scale);
     }
+
+    /** {@code s} in lines of at most {@code room}, {@code step} apart; returns how many. For a sentence that no one shortened for a small window. */
+    public static int paragraph(GuiGraphics g, Component s, float x, float y, float room, float step, int argb, float scale) {
+        List<FormattedCharSequence> lines = lines(s, room, scale);
+        for (int i = 0; i < lines.size(); i++) SmallText.draw(g, font(), lines.get(i), x, y + i * step, scale, argb, false);
+        return lines.size();
+    }
+
+    public static List<FormattedCharSequence> lines(Component s, float room, float scale) { return font().split(s, Math.max(20, (int) (room / scale))); }
 
     public static float width(String s, float scale) { return font().width(s) * scale; }
 
@@ -257,16 +259,6 @@ public final class FcsDraw {
             quad(g, tx, y + h - 2, tx + 1, y + h - 2, tx + 1, y + h, tx, y + h, 0x80000000);
         }
         g.flush();
-    }
-
-    /** "12.3k" style EU numbers. */
-    public static String si(double v) {
-        double a = Math.abs(v);
-        if (a >= 1.0E9) return String.format(Locale.ROOT, "%.2fG", v / 1.0E9);
-        if (a >= 1.0E6) return String.format(Locale.ROOT, "%.2fM", v / 1.0E6);
-        if (a >= 1.0E4) return String.format(Locale.ROOT, "%.1fk", v / 1.0E3);
-        if (a >= 100) return String.format(Locale.ROOT, "%.0f", v);
-        return String.format(Locale.ROOT, "%.1f", v);
     }
 
     // ------------------------------------------------------------------ 0.1.11.444: the same figures with the ink of the visor

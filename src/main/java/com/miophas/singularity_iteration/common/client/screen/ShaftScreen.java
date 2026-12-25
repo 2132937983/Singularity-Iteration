@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 
@@ -54,15 +55,15 @@ public class ShaftScreen extends MimicScreen<KineticGeneratorMenu<?>> {
         if (load > 0) FcsDraw.fill(g, x + 101, y + 57, x + 101 + Math.max(1, Math.round(32 * load)), y + 61, MachineArt.KU);
         MachineArt.euCable(g, eu > 0, time, x + 134, y + 39, x + 168, y + 39);
 
-        line(g, x, y, 0, Component.translatable(K + "in", kuIn, f("%,d", max), Math.round(load * 100) + "%"), SiGuiTheme.INK);
+        line(g, x, y, 0, Component.translatable(K + "in", kuIn, f("%,d", max), Quantity.percent(load)), SiGuiTheme.INK);
         Component ratio = Component.translatable(K + (turbo ? (kind == 2 ? "ratio_other" : "ratio_natural") : "ratio"), f("%.2f", menu.euPerKu.get() / 1000.0));
-        line(g, x, y, 1, ratio.copy().append(" → ").append(Component.literal(eu + " EU/t")), SiGuiTheme.DIM);
+        line(g, x, y, 1, ratio.copy().append(" → ").append(Component.literal(Quantity.exact(eu) + " EU/t")), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (kind == 0) state = "state.no_source";
         else if (kuIn <= 0) state = "state.idle";
         else { state = "state.running"; colour = SiGuiTheme.GOOD; }
-        ReadoutPanel.headline(Component.literal(eu + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(Quantity.exact(eu) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

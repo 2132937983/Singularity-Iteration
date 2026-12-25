@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.IKineticGeneratorBlock;
 import com.miophas.singularity_iteration.core.api.util.BoundedUnits;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
@@ -16,6 +17,7 @@ import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandle
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,6 +41,12 @@ import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.prefab.fluid.FluidTankGroup;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_stirling_generator;
 
 /**
  * 斯特林动能发生机（对齐原版 IC2 {@code TileEntityStirlingKineticGenerator}）。
@@ -917,5 +925,39 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
     @Override
     public void setBurnTime(int ticks) {
         // 斯特林动能机不燃烧燃料
+    }
+
+    /** The conversion is that at the rated heat. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.heat_in", MAX_HEATBUFFER, SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.two", HU_PER_OPERATION + " HU",
+            Component.literal(MB_PER_OPERATION + " mB ").append(Explain.name(Fluids.WATER)), KU_PER_OPERATION + " KU"), true);
+        out.detail("spec.mio_icif.heat_rated", RATED_HU, SpecSheet.Unit.HU_PER_TICK);
+        out.detail("spec.mio_icif.water_tank", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.hot_water_tank", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.upgrades", UPGRADE_SLOT_COUNT, SpecSheet.Unit.COUNT);
+    }
+
+    /** 0.1.11.446: the conditions of {@link #convertHeat()}, or a heater that is still cold. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (active) {
+            mio_icif_stirling_generator.explainHeater(out, head);
+        } else if (FLYWHEEL_CAPACITY - kuBuffer < PARTS_KU) {
+            boolean machine = KineticOutput.front(this) != null;
+            out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about(machine ? "flywheel_full" : "front_no_kinetic_machine"))
+                .amount(kuBuffer, FLYWHEEL_CAPACITY, Unit.KU));
+        } else if (waterTank.isEmpty()) {
+            boolean blocked = isValidWaterContainer(itemHandler.getStackInSlot(COOL_FLUID_INPUT_SLOT)) && !itemHandler.getStackInSlot(COOL_OUTPUT_SLOT).isEmpty();
+            out.add(blocked ? Explain.outputFull(itemHandler, COOL_OUTPUT_SLOT)
+                : MachineProblem.of(Cause.NO_FLUID).about(Explain.name(Fluids.WATER)).at(COOL_FLUID_INPUT_SLOT));
+        } else if (hotWaterTank.getSpace() == 0) {
+            out.add(Explain.tankFull(hotWaterTank));
+        } else if (heatBuffer < PARTS_TOTAL && head.flow() < 1) {   // a weak source fills one part in some ticks: the mean flow counts
+            out.add(mio_icif_stirling_generator.noHeat(this, side -> side != getFacing()).amount(heatBuffer, PARTS_TOTAL, Unit.HU));
+        }
     }
 }

@@ -20,16 +20,9 @@ item_ids:
 马达槽位中的每个电动马达都使 KU 输出增加。
 机器只从正面输出 KU。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输入电压等级 | EV (2,048 EU) |
-| 每 tick 优先输入 | 2,048 EU/t |
-| 储能 | 40,000 EU |
-| 工作耗电 | 100 EU/t |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:kugenerator/block_kinetic_generator_elc" />
 
 ## 使用步骤
 

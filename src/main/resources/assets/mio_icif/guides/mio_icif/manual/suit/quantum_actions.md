@@ -11,8 +11,6 @@ item_ids:
   - mio_icif:module/item_module_phase_modulator_mk2
   - mio_icif:module/item_module_coherence_capacitor
   - mio_icif:module/item_module_entanglement_relay
-  - mio_icif:module/item_module_deflector_mk2
-  - mio_icif:module/item_module_behavior_predictor_mk2
   - mio_icif:module/item_quantum_bay_expander
 ---
 

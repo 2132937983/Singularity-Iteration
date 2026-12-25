@@ -6,13 +6,9 @@ import com.miophas.singularity_iteration.common.blockentity.batbox.TesuInputPort
 import com.miophas.singularity_iteration.common.blockentity.batbox.TesuOutputPortBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.MultiblockEnergyPart;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -78,9 +74,4 @@ public class TesuPortBlock extends mio_icif_entity_block {
         super.onRemove(state, level, pos, newState, moved);
     }
 
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable(output ? "tooltip.mio_icif.tesu.output" : "tooltip.mio_icif.tesu.input").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.tesu.port_slot").withStyle(ChatFormatting.YELLOW));
-    }
 }

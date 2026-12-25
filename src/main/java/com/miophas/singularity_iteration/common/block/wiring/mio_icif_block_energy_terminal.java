@@ -27,11 +27,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumMap;
 import java.util.Map;
 import com.miophas.singularity_iteration.common.client.terminal.EnergyTerminalClient;
-import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 /** Energy Management Terminal: console desk that monitors and switches its cable network. */
 @SuppressWarnings("null")
@@ -94,11 +90,6 @@ public class mio_icif_block_energy_terminal extends mio_icif_entity_block {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos from, boolean moving) {
         super.neighborChanged(state, level, pos, neighbor, from, moving);
         if (level.getBlockEntity(pos) instanceof EnergyTerminalBlockEntity terminal) terminal.invalidateTopology();
-    }
-
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.mio_icif.energy_terminal").withStyle(ChatFormatting.GRAY));
     }
 
     @Nullable

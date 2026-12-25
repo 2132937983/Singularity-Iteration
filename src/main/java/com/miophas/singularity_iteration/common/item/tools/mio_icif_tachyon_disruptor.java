@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import java.util.Locale;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -102,12 +104,12 @@ public class mio_icif_tachyon_disruptor extends AbstractEnergyGun implements ITu
         long cost = shotCost(stack);
         int hits = 1 + tuning(stack, "multi");
         return List.of(
-            Component.translatable("tuning.mio_icif.tachyon.damage", String.format("%.0f", damage(stack)), hits,
+            Component.translatable("tuning.mio_icif.tachyon.damage", String.format(Locale.ROOT, "%.0f", damage(stack)), hits,
                 tuning(stack, "true_damage")),
             Component.translatable("tuning.mio_icif.tachyon.pierce", PIERCE_COUNT + 2 * tuning(stack, "pierce"), 2 * tuning(stack, "pierce")),
-            Component.translatable("tuning.mio_icif.tachyon.cost", String.format("%,d", cost),
-                String.format("%.1f", cost / (double) ENERGY_PER_SHOT)),
-            Component.translatable("tuning.mio_icif.tachyon.shots", String.format("%,d", Math.max(0, getEnergy(stack) / Math.max(1, cost)))));
+            Component.translatable("tuning.mio_icif.tachyon.cost", Quantity.exact(cost),
+                String.format(Locale.ROOT, "%.1f", cost / (double) ENERGY_PER_SHOT)),
+            Component.translatable("tuning.mio_icif.tachyon.shots", Quantity.exact(Math.max(0, getEnergy(stack) / Math.max(1, cost)))));
     }
 
     @Override

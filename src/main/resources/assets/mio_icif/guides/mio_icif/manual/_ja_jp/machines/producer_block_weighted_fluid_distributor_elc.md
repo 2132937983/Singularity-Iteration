@@ -19,7 +19,9 @@ item_ids:
 高度流体分配機は正面で流体を受け、選んだ面へ優先順に出す。
 リストにない面は接続しない。このブロックはEUを使わない。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_weighted_fluid_distributor_elc" />
 
 このブロックはEUを使わない。
 

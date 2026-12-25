@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.miophas.singularity_iteration.common.menu.producer.ChunkLoaderMenu;
@@ -79,7 +80,7 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
             Component.literal("+"), b -> area(true)));
         all.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.chunk_loader.select_all")));
         var none = addRenderableWidget(new SiButton(x + 7, y + 82, 18, 14,
-            Component.literal("−"), b -> area(false)));
+            Component.literal("−"), b -> area(false)).asks(twice));
         none.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.chunk_loader.clear")));
     }
 
@@ -240,6 +241,13 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
      * 0.1.11.38 (chunk loader audit C2): left click toggles a chunk, a left drag selects the rectangle (nearest first, up
      * to the limit), a right click or right drag clears it (the loader's own chunk stays).
      */
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        if (menu.blockPos != null) for (int dz = -MAP_RADIUS; dz <= MAP_RADIUS; dz++) for (int dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++)
+            out.add(MAP_CENTER_X + dx * MAP_CELL_SIZE, MAP_CENTER_Y + dz * MAP_CELL_SIZE, MAP_CELL_SIZE, MAP_CELL_SIZE);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int[] cell = cellAt(mouseX, mouseY);

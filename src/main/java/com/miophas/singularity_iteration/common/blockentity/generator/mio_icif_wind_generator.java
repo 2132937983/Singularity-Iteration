@@ -17,11 +17,18 @@ import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindRoseBuffer;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
 import com.miophas.singularity_iteration.core.runtime.world.WindSim;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import net.minecraft.network.chat.Component;
 
 /**
  * 风力发电机方块实体类
@@ -183,7 +190,7 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
         double weatherFactor = weather();   // 0.1.11.9: rain 1.25 like the wind field (was 1.2)
         
         // 计算发电量：p = w * s * (h - 64) / 750
-        double output = weatherFactor * windStrength * (effectiveHeight - base) / 750.0;
+        double output = weatherFactor * windStrength * (effectiveHeight - base) / WIND_HEIGHT_PER_EU;
         
         // 返回整数发电量，负数视为0
         return Math.max(0, (int) Math.round(output));
@@ -386,5 +393,43 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
         // Obstacles inside this box reduce the wind output.
         return List.of(WorkArea.box(worldPosition, OBSTACLE_RANGE_HORIZONTAL, OBSTACLE_RANGE_DOWN, OBSTACLE_RANGE_UP,
             OBSTACLE_RANGE_HORIZONTAL, WorkArea.FIELD));
+    }
+
+    // ---- 0.1.11.446: why it makes nothing, or less than its height allows ---------------------------------------------
+
+    /** Wind x height for 1 EU/t. */
+    private static final double WIND_HEIGHT_PER_EU = 750;
+    /** Wind x height that makes the first EU: the output is their product over {@link #WIND_HEIGHT_PER_EU}, rounded. */
+    private static final double FIRST_EU = WIND_HEIGHT_PER_EU / 2;
+    /** Blocks above {@link #baseHeight()} that the strongest wind needs in clear weather. */
+    private static final int CLEAR_HEIGHT = (int) Math.ceil(FIRST_EU / MAX_WIND_STRENGTH);
+
+    /** The wind and the height set the output, thus there is no one figure. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        int blocks = 100;
+        out.words("spec.mio_icif.output", Component.translatable("spec.mio_icif.output.wind", blocks,
+            Quantity.exact(blocks * MAX_WIND_STRENGTH / WIND_HEIGHT_PER_EU * outputScale(), 1), MAX_WIND_STRENGTH), true);
+    }
+
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        int base = baseHeight(), height = worldPosition.getY() - base, free = effectiveHeight - base;
+        if (currentEnergyOutput > 0) {
+            long unblocked = free > 0 ? Math.round(currentEnergyOutput * (double) height / free) : 0;
+            if (isGenerating && unblocked > currentEnergyOutput)
+                out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("blocks_around", obstacleCount)).amount(currentEnergyOutput, unblocked, Unit.EU_PER_TICK));
+        } else if (height < CLEAR_HEIGHT) {
+            out.add(MachineProblem.of(Cause.PLACE).about(Explain.about("too_low", base + CLEAR_HEIGHT)));
+        } else if (effectiveHeight == 0 && obstacleCount == 0) {   // it measures every UPDATE_INTERVAL ticks, and not at once
+            out.add(MachineProblem.of(Cause.WEATHER).about(Explain.about("measuring_wind"))
+                .amount((UPDATE_INTERVAL - ticksUntilUpdate) / 20.0, UPDATE_INTERVAL / 20.0, Unit.SECONDS));
+        } else if (free < CLEAR_HEIGHT) {
+            out.add(MachineProblem.of(Cause.PLACE).about(Explain.about("blocks_lower", obstacleCount, effectiveHeight, base + CLEAR_HEIGHT)));
+        } else {
+            out.add(MachineProblem.of(Cause.WEATHER).about(Component.translatable("gui.mio_icif.wind.state.weak"))
+                .amount(windStrength, Math.ceil(FIRST_EU / (weather() * free)), Unit.NONE));
+        }
     }
 }

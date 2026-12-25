@@ -327,7 +327,7 @@ public class CropAnalyzerMenu extends AbstractContainerMenu {
         }
         if (id >= BTN_GENE_ADJUST && id < BTN_GENE_ADJUST + 12) {
             int stat = (id - BTN_GENE_ADJUST) / 4, op = (id - BTN_GENE_ADJUST) % 4;
-            int delta = switch (op) { case 0 -> -1; case 1 -> 1; case 2 -> -5; default -> 5; };
+            int delta = switch (op) { case 0 -> -1; case 1 -> 1; case 2 -> -10; default -> 10; };
             setGeneTarget(stat, state.geneTarget[stat] + delta);
             return true;
         }

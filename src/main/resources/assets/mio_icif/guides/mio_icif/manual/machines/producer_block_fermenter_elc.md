@@ -6,6 +6,8 @@ navigation:
   position: 26
 item_ids:
   - mio_icif:producer/block_fermenter_elc
+  - mio_icif:normal/item_biochaff
+  - mio_icif:resource/item_fuel_plant_ball
 ---
 
 # Fermenter
@@ -20,7 +22,11 @@ The Fermenter uses heat (HU) to convert Biomass into Biogas.
 The machine takes heat only from a heat source on its front face.
 The machine also produces Fertilizer from the processed Biomass.
 
-## Power data
+To make Biomass, macerate plants to <ItemLink id="mio_icif:normal/item_biochaff" /> and mix it with 1,000 mB of water in the <ItemLink id="mio_icif:producer/block_canner_elc" />.
+
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_fermenter_elc" />
 
 This block uses no EU.
 

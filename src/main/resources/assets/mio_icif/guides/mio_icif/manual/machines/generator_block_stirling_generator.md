@@ -22,13 +22,9 @@ The ratio below is the design point: heater 650 °C, cooler 40 °C. The engine's
 The screen is a plant mimic: heat in, the engine with its heater and cooler temperatures, the flywheel, the generator and the EU out.
 Rated heat flow: 256 HU/t.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | MV (128 EU) |
-| Energy storage | 200,000 EU |
-| Conversion | 2 HU → 1 EU |
+<SiSpecs id="mio_icif:generator/block_stirling_generator" />
 
 With a generator output multiplier other than 1.0 (config GeneratorOutput), the EU values change.
 

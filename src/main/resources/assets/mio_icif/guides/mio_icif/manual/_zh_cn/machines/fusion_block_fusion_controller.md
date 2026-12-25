@@ -6,6 +6,21 @@ navigation:
   position: 40
 item_ids:
   - mio_icif:fusion/block_fusion_controller
+  - mio_icif:fusion/block_fusion_blanket
+  - mio_icif:fusion/block_fusion_central_solenoid
+  - mio_icif:fusion/block_fusion_cryo_port
+  - mio_icif:fusion/block_fusion_cryostat
+  - mio_icif:fusion/block_fusion_divertor
+  - mio_icif:fusion/block_fusion_ecrh_port
+  - mio_icif:fusion/block_fusion_exhaust_port
+  - mio_icif:fusion/block_fusion_fuel_port
+  - mio_icif:fusion/block_fusion_mitigation_port
+  - mio_icif:fusion/block_fusion_nbi_port
+  - mio_icif:fusion/block_fusion_poloidal_coil
+  - mio_icif:fusion/block_fusion_toroidal_coil
+  - mio_icif:fusion/block_fusion_vacuum_vessel
+  - mio_icif:fusion/block_fusion_viewport
+  - mio_icif:normal/item_frozen_neon_pellet
 ---
 
 # 核聚变堆控制台
@@ -33,16 +48,14 @@ D-T 聚变能量的 20% 留在等离子体里维持温度，80% 以中子进入�
 - **超导磁体与低温**：线圈是超导体，电流在里面没有电阻损耗，但要冷却到 −269 ℃ 左右才能超导。“磁体维持”的电量其实是低温制冷厂的耗电。冷却跟不上时，线圈的某一段先失去超导，变回有电阻的导体，磁体储存的能量在那里迅速变成热，这叫**失超**。
 - **破裂**：等离子体在几毫秒内失去全部热量和电流，叫**破裂**。等离子体的热量砸到第一壁上，下降的电流还会在结构里感应出巨大的电磁力。破裂缓解系统在破裂前向等离子体注入大量物质，让能量以辐射的形式均匀散开，不集中打在一处。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:fusion/block_fusion_controller" />
 
 | 项目 | 数值 |
 |---|---|
 | 输出 | 不封顶；热功率 × 蒸汽循环效率 35%；示例包层 41,440,000 EU/t（热功率 118,400,000 EU/t） |
 | 聚变功率 | 与加料档位的平方成正比：16 档为 9,800,000 EU/t，8 档为四分之一 |
-| 输入电压等级 | LuV (32,768 EU)，任意面 |
-| 输入储能 | 20,000,000 EU |
-| 磁体维持 | 392,000 EU/t |
-| 启动（中心螺线管） | 300,000,000 EU，最快 30 秒 |
 | 加热 | 每个加热端口 245,000 EU/t，点火前一直开着 |
 
 ## 结构

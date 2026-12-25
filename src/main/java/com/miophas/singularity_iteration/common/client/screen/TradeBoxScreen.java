@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.panel.PanelStyle;
 import com.miophas.singularity_iteration.common.exchange.TradeBoxClientState;
 import com.miophas.singularity_iteration.common.exchange.TradeBoxPackets;
@@ -17,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * 0.1.10.42: the Trade Box panel: the box (27 or 54 slots) and the inventory on the left; the owner, the sell mode, the
@@ -31,7 +33,9 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
     private static final int W = 334, H = 222, COL_X = 179, COL_W = 146, FILTER_X = 196, FILTER_Y = TradeBoxMenu.RETURN_Y;
 
     private final ShellUi ui = new ShellUi();
-    private int requestTimer, editTimer;
+    private int requestTimer;
+    /** Ticks the field keeps a number that the server has not confirmed yet. */
+    private int unconfirmed;
     private NumberBox minBox;
     /** The minimum the box shows: -1 until the first view (then the number box follows the server until it is edited). */
     private long shownMin = -1;
@@ -47,7 +51,7 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
     protected void init() {
         super.init();
         long v = minBox == null ? TradeBoxRules.DEFAULT_PERCENT : minBox.value();
-        minBox = new NumberBox(font, 0, shownInCoins ? TradeBoxRules.MAX_COINS : 100, v);
+        minBox = new NumberBox(font, 0, shownInCoins ? TradeBoxRules.MAX_COINS : 100, v).onEntry(this::enterMin);
         addRenderableWidget(minBox);
         request();
     }
@@ -69,23 +73,24 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
         if (++requestTimer >= 20) request();
         TradeBoxView v = TradeBoxClientState.view();
         if (v == null) return;
-        // the number box follows the server until the player types; a typed number is sent half a second after the last key
-        if (minBox.isFocused()) {
-            long typed = minBox.value();
-            if (typed != shownMin && ++editTimer >= 10) {
-                act(v.inCoins() ? TradeBoxPackets.COINS : TradeBoxPackets.PERCENT, 0, typed);
-                shownMin = typed;
-                editTimer = 0;
-            }
-        } else {
-            long server = v.inCoins() ? v.coins() : v.percent();
-            if (server != shownMin || v.inCoins() != shownInCoins) {
-                shownInCoins = v.inCoins();
-                minBox.setRange(shownInCoins ? 1 : 0, shownInCoins ? TradeBoxRules.MAX_COINS : 100);
-                minBox.set(server);
-                shownMin = server;
-            }
+        // the number box follows the server until the player types (0.1.11.446: a number is sent when the field is left; it
+        // was sent half a second after the last key and was lost when the field or the screen was left before that)
+        if (minBox.isFocused()) return;
+        long server = v.inCoins() ? v.coins() : v.percent();
+        if (server == shownMin && v.inCoins() == shownInCoins) unconfirmed = 0;
+        else if (unconfirmed > 0 && v.inCoins() == shownInCoins) unconfirmed--;
+        else {
+            shownInCoins = v.inCoins();
+            minBox.setRange(shownInCoins ? 1 : 0, shownInCoins ? TradeBoxRules.MAX_COINS : 100);
+            minBox.set(server);
+            shownMin = server;
         }
+    }
+
+    private void enterMin(long min) {
+        act(shownInCoins ? TradeBoxPackets.COINS : TradeBoxPackets.PERCENT, 0, min);
+        shownMin = min;
+        unconfirmed = 40;
     }
 
     @Override
@@ -97,29 +102,15 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
     // ------------------------------------------------------------------ input
 
     @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        ui.spots(out);
+    }
+
+    @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (minBox.isVisible() && minBox.mouseClicked(mx, my, button)) { setFocused(minBox); editTimer = 0; return true; }
-        if (minBox.isFocused()) { minBox.setFocused(false); setFocused(null); }
-        if (ui.clicked(mx, my, button)) return true;
+        if (Fields.clicked(this, mx, my, button) || ui.clicked(mx, my, button)) return true;
         return super.mouseClicked(mx, my, button);
-    }
-
-    @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
-        if (minBox.isFocused() && key != GLFW.GLFW_KEY_ESCAPE) { editTimer = 0; return minBox.keyPressed(key, scan, modifiers) || true; }
-        return super.keyPressed(key, scan, modifiers);
-    }
-
-    @Override
-    public boolean charTyped(char c, int modifiers) {
-        if (minBox.isFocused()) { editTimer = 0; return minBox.charTyped(c, modifiers) || true; }
-        return super.charTyped(c, modifiers);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if (minBox.isVisible() && minBox.mouseScrolled(mx, my, sx, sy)) { editTimer = 0; setFocused(minBox); minBox.setFocused(true); return true; }
-        return super.mouseScrolled(mx, my, sx, sy);
     }
 
     // ------------------------------------------------------------------ drawing helpers
@@ -140,7 +131,7 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
         ui.begin(g, leftPos, topPos, mx, my);
         ui.shell(W, H);
         boolean advanced = menu.advanced();
-        g.drawString(font, font.plainSubstrByWidth(title.getString(), COL_X - 12), leftPos + 8, topPos + 6, VanillaFrame.TITLE, false);
+        CutText.draw(g, font, title.getString(), leftPos + 8, topPos + 6, COL_X - 12, 1, VanillaFrame.TITLE);
         for (int i = 0; i < menu.sellSlots; i++) ui.slot(TradeBoxMenu.SELL_X + (i % 9) * 18, TradeBoxMenu.SELL_Y + (i / 9) * 18);
         ui.text(Component.translatable("container.inventory"), TradeBoxMenu.SELL_X, TradeBoxMenu.INV_Y - 10, PanelStyle.DIM);
         ui.inventory(TradeBoxMenu.SELL_X, TradeBoxMenu.INV_Y, TradeBoxMenu.HOTBAR_Y);
@@ -240,12 +231,11 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
         String full = coins < 0 ? n(items) : tr("today_value", n(items), n(coins));
         String value = full;
         if (font.width(label) > w - font.width(full) - 4)
-            value = coins < 0 ? PanelStyle.compact(items) : tr("today_value", PanelStyle.compact(items), PanelStyle.compact(coins));
+            value = coins < 0 ? Quantity.compact(items) : tr("today_value", Quantity.compact(items), Quantity.compact(coins));
         int vw = font.width(value);
         ui.text(value, x + w - vw, y, colour);
         int room = w - vw - 4;
-        String shown = font.width(label) <= room ? label : font.plainSubstrByWidth(label, Math.max(0, room - font.width(".."))) + "..";
-        ui.text(shown, x, y, PanelStyle.DIM);
+        ui.text(CutText.fit(font, label, room), x, y, PanelStyle.DIM);
         String tip = label + ": " + (coins < 0 ? n(items) : tr("today_value_help", n(items), n(coins)));
         ui.hover(x, y - 1, w, 10, help.isEmpty() ? tip : tip + "\n" + help);
     }

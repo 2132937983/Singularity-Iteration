@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_core_entity;
 import com.miophas.singularity_iteration.common.menu.producer.LargeFabricatorCoreMenu;
@@ -61,7 +62,7 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
         UuMachineArt.lamp(g, x + AREA_X + 4, y + AREA_Y + 4, menu.formed.on() ? 0xFF50D080 : 0xFFF0552F, true);
         UuMachineArt.lamp(g, x + AREA_X + 4, y + AREA_Y + 11, 0xFF50D080, run);
         UuMachineArt.lamp(g, x + AREA_X + 4, y + AREA_Y + 18, 0xFFF2A33A, menu.scrapValue.get() > 0);
-        VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, 0xFFB9B9B9);
+        VanillaFrame.inset(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, VanillaFrame.WELL);
         info(g, x + WIN_X + 4, y + WIN_Y + 4, WIN_W - 8);
     }
 
@@ -220,7 +221,7 @@ public class mio_icif_gui_large_fabricator_core extends mio_icif_screen<LargeFab
             if (kind != 0) tip.add(Component.literal(String.format(Locale.ROOT, "%.1f%%", fill / 10.0)).withStyle(ChatFormatting.GRAY).getVisualOrderText());
         }
         if (tip.isEmpty() && in(mouseX, mouseY, CX - CORE / 2, CY - CORE / 2, CORE, CORE))
-            tip.addAll(font.split(Component.translatable(K + "core.hint", String.format(Locale.ROOT, "%,d", mio_icif_large_fabricator_core_entity.ENERGY_PER_MB)), 220));
+            tip.addAll(font.split(Component.translatable(K + "core.hint", Quantity.exact(mio_icif_large_fabricator_core_entity.ENERGY_PER_MB)), 220));
         else if (tip.isEmpty() && in(mouseX, mouseY, AREA_X + 3, AREA_Y + 3, 6, 21))
             for (String lamp : new String[]{"formed", "running", "scrap"}) tip.addAll(font.split(Component.translatable(K + "lamp." + lamp), 220));
         else if (tip.isEmpty() && in(mouseX, mouseY, BOLT_X - 1, BOLT_Y - 1, 11, 15))

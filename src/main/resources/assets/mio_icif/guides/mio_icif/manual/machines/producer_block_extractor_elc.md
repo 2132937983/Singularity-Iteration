@@ -23,16 +23,9 @@ The machine has one input slot, one output slot, one battery slot and four upgra
 
 **Time and power:** Each recipe runs at its own operation time and power: most recipes 100 tick × 10 EU/t (1,000 EU); gravel, gunpowder, flint dust, netherrack and similar 150 tick × 12 EU/t; emptying a Tin Can 50 tick × 5 EU/t. Recipes without values (Sticky Resin, rubber sapling, Water Cell) take 300 tick × 2 EU/t.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 1,200 EU |
-| Use while working | By recipe (default 2 EU/t) |
-| Operation time | By recipe (default 300 tick) |
-| Energy per operation | By recipe (default 600 EU) |
+<SiSpecs id="mio_icif:producer/block_extractor_elc" />
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
 
@@ -48,7 +41,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

@@ -57,6 +57,14 @@ public class AdvancedMinerMenu extends AbstractMinerMenu<AdvancedMinerBlockEntit
         return map.get(cell / 4) >>> 8 * (cell % 4) & 0xFF;
     }
 
+    /** 0: the mode. */
+    @Override
+    protected boolean stepped(AdvancedMinerBlockEntity miner, Player player, int setting, int by) {
+        if (setting != 0) return false;
+        miner.stepMode(by);
+        return true;
+    }
+
     @Override
     protected boolean pressed(AdvancedMinerBlockEntity miner, Player player, int button) {
         miner.handleButtonClick(button);

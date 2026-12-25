@@ -10,6 +10,10 @@ item_ids:
   - mio_icif:item_electric_force_field_generator
   - mio_icif:item_electric_fishing_rod
   - mio_icif:item_electric_lighter
+  - mio_icif:normal/entity_rubber_boat
+  - mio_icif:normal/entity_coal_boat
+  - mio_icif:normal/entity_electric_boat
+  - mio_icif:normal/item_broken_rubber_boat
 ---
 
 # 携帯装置
@@ -31,3 +35,9 @@ item_ids:
 
 - <ItemLink id="mio_icif:item_electric_fishing_rod" />：糸を巻き取るたびに 100 EU。入れ食いと宝釣りを付けられる。
 - <ItemLink id="mio_icif:item_electric_lighter" />：右クリックで電気光源を置く（500 EU）。既存の光源を右クリックすると消える。スニーク右クリックで 8 ブロック以内の電気光源をすべて消す。
+
+## ボート
+
+- <ItemLink id="mio_icif:normal/entity_rubber_boat" />：安くて軽い。速い速度で壊れると<ItemLink id="mio_icif:normal/item_broken_rubber_boat" />だけが残る。
+- <ItemLink id="mio_icif:normal/entity_coal_boat" />：ゴムボートより丈夫。
+- <ItemLink id="mio_icif:normal/entity_electric_boat" />：前へこぐと加速する。着けている電動の防具かホットバーのバッテリーから 1 EU/t を使う。EU がなければ普通のボートと同じ。

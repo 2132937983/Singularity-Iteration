@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPortPolicy;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -67,4 +68,14 @@ public class mio_icif_pipe_item_extract extends mio_icif_pipe_item implements En
         s.off(StateIO.PLACE, "scex_fe_uncertain_output");
     }
 
+    /** With energy it moves as much as the item pipe carries. */
+    @Override
+    protected void specs(SpecSheet out) {
+        out.voltage("spec.mio_icif.voltage_in", energy.tier());
+        super.specs(out);
+        out.main("spec.mio_icif.energy_per_item", EU_PER_ITEM, SpecSheet.Unit.EU);
+        out.words("spec.mio_icif.transfer_idle", items(BASE_TRANSFER_RATE, BASE_TRANSFER_COOLDOWN), false);
+        out.detail("spec.mio_icif.input", MAX_RECEIVE, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.storage", energy.capacity(), SpecSheet.Unit.EU);
+    }
 }

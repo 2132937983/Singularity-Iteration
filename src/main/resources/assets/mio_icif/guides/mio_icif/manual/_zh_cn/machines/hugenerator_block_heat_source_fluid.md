@@ -20,13 +20,14 @@ item_ids:
 岩浆变为绳状熔岩。热冷却液变为冷却液。
 每个热传导器都使产热量增加。机器只从正面输出热能。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:hugenerator/block_heat_source_fluid" />
 
 | 项目 | 数值 |
 |---|---|
 | 熔岩 → 熔岩岩浆 | 1 mB → 1 mB，每 mB 20 HU |
 | 热冷却液 → 冷却液 | 1 mB → 1 mB，每 mB 20 HU |
-| 热量输出 | 每个热传导器 10 HU/t，最多 100 HU/t |
 | 流体消耗 | 每个热传导器 0.5 mB/t，最多 5 mB/t |
 
 该方块不使用EU。

@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import net.minecraft.client.gui.components.Tooltip;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
@@ -16,7 +19,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import com.miophas.singularity_iteration.common.util.EuText;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -78,29 +80,19 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
         int[] ids = {2, 0, 1, 3}, xs = {DX, DX + 28, DX + 106, DX + 134};
         for (int i = 0; i < 4; i++) {
             int id = ids[i];
-            addRenderableWidget(new SiButton(leftPos + xs[i], topPos + FEED_Y, 26, 14, Component.literal(labels[i]), b -> click(id)));
+            SiButton key = addRenderableWidget(new SiButton(leftPos + xs[i], topPos + FEED_Y, 26, 14, Component.literal(labels[i]),
+                b -> step(0, (id < 2 ? 1 : 4) * (id % 2 == 0 ? -1 : 1) * Steps.factor())));
+            key.setTooltip(Tooltip.create(Steps.hint()));
         }
-    }
-
-    private void click(int id) {
-        press(id);
+        dial(DX, FEED_Y, 160, 14, 0, 1, () -> true);
     }
 
     /** 39,200,000 -> 39.2M. */
     static String compact(long v) {
-        return EuText.compact(v);
+        return Quantity.compact(v);
     }
 
     private long v(int i) { return menu.value(i); }
-
-    /** 9,547,583 -> 9.5M (one decimal, for the narrow readout line). */
-    static String brief(long v) {
-        double a = Math.abs(v);
-        if (a >= 1e9) return String.format(Locale.ROOT, "%.1fG", v / 1e9);
-        if (a >= 1e6) return String.format(Locale.ROOT, "%.1fM", v / 1e6);
-        if (a >= 1e4) return String.format(Locale.ROOT, "%.0fk", v / 1e3);
-        return Long.toString(v);
-    }
 
     /**
      * 0.1.11.151: the silhouettes of what goes into the fuel slots (deuterium rod, tritium rod) and the mitigation slot (a frozen
@@ -189,12 +181,12 @@ public class FusionControllerScreen extends mio_icif_screen<FusionControllerMenu
             side = Component.translatable(K + "status." + STATUS[status]);
             sideColour = SiGuiTheme.BAD;
         }
-        ReadoutPanel.headline(Component.literal(brief(v(4)) + " EU/t"), side, sideColour);
+        ReadoutPanel.headline(Component.literal(Quantity.compact(v(4)) + " EU/t"), side, sideColour);
         double kev = v(1) / 100.0;
         long q = v(16);
         ReadoutPanel.add(1, plasma ? Component.translatable(K + "line_temp", String.format(Locale.ROOT, "%.1f", kev), String.format(Locale.ROOT, "%.2f", kev * 0.116),
             q < 0 ? "∞" : String.format(Locale.ROOT, "%.1f", q / 100.0)) : Component.translatable(K + "line_temp_none"), 0x404040);
-        ReadoutPanel.add(2, Component.translatable(K + "line_power", brief(v(3)), brief(v(4))), 0x404040);
+        ReadoutPanel.add(2, Component.translatable(K + "line_power", Quantity.compact(v(3)), Quantity.compact(v(4))), 0x404040);
         if (plasma) {
             long worst = Math.max(v(40), v(41));
             ReadoutPanel.add(3, Component.translatable(K + "balance.limits", v(40) / 10, v(41) / 10), worst >= 1000 ? SiGuiTheme.BAD : worst >= 900 ? SiGuiTheme.WARN : SiGuiTheme.DIM);

@@ -46,7 +46,15 @@ public class LaserTowerMenu extends ElectricMenu<mio_icif_laser_tower> {
         player(inventory, 118, 176);
     }
 
-    /** H-1, H+1, V-1, V+1, H-8, H+8, V-8, V+8; the tower keeps to its limits. */
+    /** 0: the range across, 1: up and down; the tower keeps to its limits. */
+    @Override
+    protected boolean stepped(mio_icif_laser_tower tower, Player player, int setting, int by) {
+        if (setting > 1) return false;
+        tower.adjustRange(setting == 0 ? by : 0, setting == 1 ? by : 0);
+        return true;
+    }
+
+    /** H-1, H+1, V-1, V+1, H-8, H+8, V-8, V+8. */
     @Override
     protected boolean pressed(mio_icif_laser_tower tower, Player player, int button) {
         if (button < 0 || button >= 8) return false;

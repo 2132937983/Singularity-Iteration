@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.block.build;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.block.MachineItemData;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_tank_entity;
@@ -106,8 +107,7 @@ public class mio_icif_tank extends mio_icif_entity_block {
         if (data != null && context.registries() != null) {
             FluidStack fluid = FluidStack.parseOptional(context.registries(), data.copyTag().getCompound("FluidTank").getCompound("Fluid"));
             tooltip.add((fluid.isEmpty() ? Component.translatable("tooltip.mio_icif.tank.empty")
-                : Component.translatable("tooltip.mio_icif.tank.fluid", fluid.getHoverName(), fluid.getAmount(), capacity)).withStyle(ChatFormatting.GRAY));
+                : Component.translatable("tooltip.mio_icif.tank.fluid", fluid.getHoverName(), Quantity.exact(fluid.getAmount()), Quantity.exact(capacity))).withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("tooltip.mio_icif.tank.capacity", capacity).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

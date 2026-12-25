@@ -18,7 +18,9 @@ item_ids:
 
 石油リグ貯油モジュールはドリルが掘り出した原油を蓄える。パイプでモジュールから原油を取り出せる。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:oilrig/block_oil_rig_output" />
 
 このブロックはEUを使わない。
 

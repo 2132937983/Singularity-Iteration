@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import net.minecraft.client.gui.components.Tooltip;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.network.GridPackets;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
@@ -7,14 +11,12 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRe
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
 import net.minecraft.ChatFormatting;
 
 /**
@@ -31,7 +33,10 @@ public class ProtectionSettingsScreen extends Screen {
     private static final int W = 240, H = 232;   // 0.1.11.34: taller for the longer help text
 
     private final BlockPos pos;
-    private EditBox flowBox, delayBox;
+    /** The largest rating the field takes (ten digits, as before). */
+    private static final long MAX_FLOW = 9_999_999_999L;
+
+    private NumberBox flowBox, delayBox;
     private SiButton voltageButton, recloseButton, resetButton;
     private int voltageIndex;
     private boolean reclose;
@@ -56,22 +61,26 @@ public class ProtectionSettingsScreen extends Screen {
         var relay = relay();
         if (relay == null) { onClose(); return; }
         int x = (width - W) / 2, y = (height - H) / 2;
-        flowBox = new EditBox(font, x + W - 96, y + 52, 80, 14, Component.empty());
-        flowBox.setMaxLength(10);
-        flowBox.setFilter(s -> s.chars().allMatch(Character::isDigit));
-        flowBox.setValue(relay.ratedFlow() > 0 ? Long.toString(relay.ratedFlow()) : "");   // 0.1.11.34: empty = not set
-        flowBox.setHint(Component.translatable(K + "not_set").withStyle(ChatFormatting.DARK_GRAY));
+        flowBox = new NumberBox(font, 0, MAX_FLOW, relay.ratedFlow());
+        flowBox.setX(x + W - 96);
+        flowBox.setY(y + 52);
+        flowBox.setWidth(80);
+        flowBox.setHeight(14);
+        if (relay.ratedFlow() <= 0) flowBox.setValue("");   // 0.1.11.34: empty = not set
+        flowBox.setHint(Component.translatable(K + "not_set").withStyle(ChatFormatting.GRAY));
         addRenderableWidget(flowBox);
         voltageIndex = 0;
         for (int i = 0; i < VOLTAGES.length; i++) if (VOLTAGES[i] == relay.ratedVoltage()) voltageIndex = i;
-        voltageButton = addRenderableWidget(new SiButton(x + W - 96, y + 70, 80, 14, voltageLabel(), b -> {
-            voltageIndex = (voltageIndex + 1) % VOLTAGES.length;
-            b.setMessage(voltageLabel());
+        voltageButton = addRenderableWidget(SiButton.choice(x + W - 96, y + 70, 80, 14, voltageLabel(), by -> {
+            voltageIndex = Math.floorMod(voltageIndex + by, VOLTAGES.length);
+            voltageButton.setMessage(voltageLabel());
         }));
-        delayBox = new EditBox(font, x + W - 96, y + 88, 80, 14, Component.empty());
-        delayBox.setMaxLength(4);
-        delayBox.setFilter(s -> s.chars().allMatch(Character::isDigit));
-        delayBox.setValue(Integer.toString(relay.delay()));
+        voltageButton.setTooltip(Tooltip.create(Steps.choiceHint()));
+        delayBox = new NumberBox(font, 1, ProtectionRelay.MAX_DELAY, relay.delay());
+        delayBox.setX(x + W - 96);
+        delayBox.setY(y + 88);
+        delayBox.setWidth(80);
+        delayBox.setHeight(14);
         addRenderableWidget(delayBox);
         reclose = relay.autoReclose();
         if (relay.kind() == ProtectionRelay.Kind.BREAKER) {
@@ -82,7 +91,7 @@ public class ProtectionSettingsScreen extends Screen {
         }
         addRenderableWidget(new SiButton(x + 8, y + H - 22, 70, 14, Component.translatable(K + "apply"), b -> apply(false)));
         resetButton = addRenderableWidget(new SiButton(x + 85, y + H - 22, 70, 14, Component.translatable(K + "reset"), b -> apply(true)));
-        addRenderableWidget(new SiButton(x + W - 78, y + H - 22, 70, 14, Component.translatable("gui.done"), b -> onClose()));
+        addRenderableWidget(new SiButton(x + W - 78, y + H - 22, 70, 14, Component.translatable("gui.cancel"), b -> onClose()));
     }
 
     private Component voltageLabel() {
@@ -90,9 +99,9 @@ public class ProtectionSettingsScreen extends Screen {
         if (v == ProtectionRelay.VOLTAGE_AUTO) {
             var level = Minecraft.getInstance().level;
             long line = level != null && level.getBlockEntity(pos) instanceof IndependentSpecialCableBlockEntity cable ? cable.refreshLineVoltage() : 0;
-            return line > 0 ? Component.translatable(K + "voltage_auto", line) : Component.translatable(K + "voltage_auto_none");
+            return line > 0 ? Component.translatable(K + "voltage_auto", Quantity.exact(line)) : Component.translatable(K + "voltage_auto_none");
         }
-        return v == ProtectionRelay.VOLTAGE_OFF ? Component.translatable(K + "voltage_off") : Component.literal(v + " EU");
+        return v == ProtectionRelay.VOLTAGE_OFF ? Component.translatable(K + "voltage_off") : Component.literal(Quantity.exact(v) + " EU/p");
     }
 
     private Component recloseLabel() {
@@ -123,8 +132,12 @@ public class ProtectionSettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
-        if (getFocused() instanceof EditBox box && key != GLFW.GLFW_KEY_ESCAPE) return box.keyPressed(key, scan, modifiers) || true;
-        return super.keyPressed(key, scan, modifiers);
+        return Fields.plainKey(this, key, scan, modifiers) || super.keyPressed(key, scan, modifiers);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        return Fields.clicked(this, mx, my, button) || super.mouseClicked(mx, my, button);
     }
 
     @Override
@@ -159,13 +172,13 @@ public class ProtectionSettingsScreen extends Screen {
             String cause = Component.translatable(K + "cause." + relay.lastCause().name().toLowerCase(Locale.ROOT)).getString();
             if (relay.kind() == ProtectionRelay.Kind.BREAKER && relay.recentTrips() > 0)
                 cause += " · " + Component.translatable(K + "trips", relay.recentTrips()).getString();
-            g.drawString(font, font.plainSubstrByWidth(Component.translatable(K + "last", cause).getString(), W - 16), x + 8, y + 32, SiGuiTheme.DIM, false);
+            CutText.draw(g, font, Component.translatable(K + "last", cause).getString(), x + 8, y + 32, W - 16, 1, SiGuiTheme.DIM);
         }
         g.drawString(font, Component.translatable(K + "flow"), x + 8, y + 55, SiGuiTheme.INK, false);
         g.drawString(font, Component.translatable(K + "voltage"), x + 8, y + 73, SiGuiTheme.INK, false);
         g.drawString(font, Component.translatable(K + "delay", String.format(Locale.ROOT, "%.2f", parse(delayBox.getValue(), 20) / 20.0)),
             x + 8, y + 91, SiGuiTheme.INK, false);
-        if (recloseButton != null) g.drawString(font, Component.translatable(K + "reclose"), x + 8, y + 109, SiGuiTheme.INK, false);
+        if (recloseButton != null) mio_icif_screen.drawFitted(g, font, Component.translatable(K + "reclose"), x + 8, y + 109, W - 108, SiGuiTheme.INK, false);
         int ty = y + 126;
         for (var line : font.split(Component.translatable(relay.kind() == ProtectionRelay.Kind.FUSE ? K + "help_fuse" : K + "help"), W - 16)) {
             if (ty > y + H - 30) break;

@@ -3,11 +3,8 @@ package com.miophas.singularity_iteration.common.item.reactor;
 import com.miophas.singularity_iteration.common.item.component.ReactorComponentData;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorComponentType;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 
 /** Independent item operations consistent with the R116/R117 observed cooling and melt boundaries. */
 public class mio_icif_heat_vent extends mio_icif_reactor {
@@ -40,5 +37,4 @@ public class mio_icif_heat_vent extends mio_icif_reactor {
     @Override public boolean isDepleted(ItemStack stack){return isMelted(stack);}
     public int getRemainingHeatCapacity(ItemStack stack){return stack.isEmpty()?0:Math.max(0,capacity-getStoredHeat(stack));}
     @Override public int getBarColor(ItemStack stack){return getStoredHeat(stack)*2L>=capacity?0xFF5555:0x55AAFF;}
-    @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){super.appendHoverText(stack,context,lines,flag);lines.add(Component.literal(getStoredHeat(stack)+" / "+capacity+" HU; "+selfCooling+" HU / 20 ticks"));}
 }

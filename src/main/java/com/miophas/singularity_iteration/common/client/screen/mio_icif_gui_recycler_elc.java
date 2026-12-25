@@ -115,7 +115,7 @@ public class mio_icif_gui_recycler_elc extends ProcessInstrumentScreen<RecyclerE
             lines.add(Component.translatable(K + "carry_line", String.format(Locale.ROOT, "%.3f", menu.carryPermille.get() / 1000.0), Math.max(1, left)));
         }
         int max = menu.maxProgress.get();
-        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * max, menu.power.get(), max));
+        lines.add(energyLine((long) menu.power.get() * max, menu.power.get(), max));
         return lines;
     }
 

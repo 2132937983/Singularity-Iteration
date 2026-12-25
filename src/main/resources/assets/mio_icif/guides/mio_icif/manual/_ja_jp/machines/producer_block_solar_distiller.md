@@ -19,7 +19,9 @@ item_ids:
 太陽熱蒸留器は日光で水を蒸留水に変える。機械はEUを使わない。
 機械はオーバーワールドで、昼、晴天、真上に空が見えるときだけ動く。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_solar_distiller" />
 
 このブロックはEUを使わない。
 

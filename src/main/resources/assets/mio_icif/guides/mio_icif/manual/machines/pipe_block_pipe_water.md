@@ -19,7 +19,9 @@ item_ids:
 The Water Pipe moves fluid between connected pipes and fluid containers. The pipe holds one fluid type at a time.
 The pipe connects to each adjacent pipe and to each adjacent block with a fluid tank.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:pipe/block_pipe_water" />
 
 This block uses no EU.
 

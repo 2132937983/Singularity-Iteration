@@ -20,15 +20,13 @@ item_ids:
 有目标的节点从相邻导线取电，并把EU送到目标。
 无目标的节点向相邻机器和导线供电。电力包大小适配最弱的相邻方块。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:wiring/block_wireless_power_transmission_node" />
 
 | 项目 | 数值 |
 |---|---|
-| 输入电压等级 | LuV (32,768 EU) |
 | 每 tick 优先输入 | 524,288 EU/t（默认值；服务器配置 `wirelessNodeTransferPerTick` 可改，储能为它的 6 倍） |
-| 储能 | 3,145,728 EU |
-
-这些数值由本版本的方块实体实测得出。
 
 ## 使用步骤
 

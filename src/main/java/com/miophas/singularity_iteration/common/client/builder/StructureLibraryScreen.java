@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.common.client.screen.CutText;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderMenu;
 import com.miophas.singularity_iteration.common.builder.Blueprint;
@@ -179,7 +182,7 @@ public final class StructureLibraryScreen extends Screen {
             if (i == selected) g.fill(listX + 1, ry, listX + listW - 1, ry + ROW_H, 0x553A6EA5);
             else if (i == hover) g.fill(listX + 1, ry, listX + listW - 1, ry + ROW_H, 0x30000000);
             String name = Component.translatable(plans.get(i).titleKey()).getString();
-            g.drawString(font, fit(name, listW - 8), listX + 4, ry + 2, i == selected ? SiGuiTheme.ACCENT : SiGuiTheme.INK, false);
+            CutText.draw(g, font, name, listX + 4, ry + 2, listW - 8, 1, i == selected ? SiGuiTheme.ACCENT : SiGuiTheme.INK);
         }
         if (plans.size() > rows()) {   // a scroll bar
             int track = listH - 4, bar = Math.max(8, track * rows() / plans.size());
@@ -193,10 +196,10 @@ public final class StructureLibraryScreen extends Screen {
             g.fill(viewX + viewW - 1 - lw, viewY + 1, viewX + viewW - 1, viewY + 12, onLabel(mouseX, mouseY) ? 0xC0405060 : 0x80303840);
             g.drawString(font, label, viewX + viewW - 1 - lw + 3, viewY + 3, 0xFFFFFFFF, false);
             // 0.1.11.190: the size and the block count at the view's top left (they overlapped the Build button under the materials)
-            Component info = Component.translatable("gui.mio_icif.builder.structures.info", sizeX, sizeY, sizeZ, String.format("%,d", blockCount));
+            Component info = Component.translatable("gui.mio_icif.builder.structures.info", sizeX, sizeY, sizeZ, Quantity.exact(blockCount));
             int iw = font.width(info) + 6, iy = iw + lw + 2 > viewW - 2 ? viewY + 13 : viewY + 1;   // a narrow view: under the layer label's row
             g.fill(viewX + 1, iy, viewX + 1 + Math.min(iw, viewW - 2), iy + 11, 0x80303840);
-            g.drawString(font, fit(info.getString(), viewW - 8), viewX + 4, iy + 2, 0xFFFFFFFF, false);
+            CutText.draw(g, font, info, viewX + 4, iy + 2, viewW - 8, 0xFFFFFFFF);
         }
         for (int k = 0; k < materials.size() && k < perRow * MAT_ROWS; k++) {
             int mx = viewX + (k % perRow) * MAT + 1, my = matY + (k / perRow) * MAT + 1;
@@ -243,13 +246,8 @@ public final class StructureLibraryScreen extends Screen {
         return k < materials.size() ? k : -1;
     }
 
-    private String fit(String text, int width) {
-        if (font.width(text) <= width) return text;
-        return font.plainSubstrByWidth(text, width - font.width("…")) + "…";
-    }
-
     private static String compact(int n) {
-        return n < 1000 ? Integer.toString(n) : n < 10_000 ? String.format(Locale.ROOT, "%.1fk", n / 1000.0) : (n / 1000) + "k";
+        return n < 1000 ? Integer.toString(n) : Quantity.compact(n, 1000);
     }
 
     private void tooltips(GuiGraphics g, int mouseX, int mouseY, int hover) {
@@ -264,7 +262,7 @@ public final class StructureLibraryScreen extends Screen {
         if (m >= 0) {
             ItemStack stack = new ItemStack(materials.get(m).getKey());
             g.renderComponentTooltip(font, List.of(stack.getHoverName(),
-                Component.literal("× " + String.format("%,d", materials.get(m).getValue())).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+                Component.literal("× " + Quantity.exact(materials.get(m).getValue())).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
             return;
         }
         if (onLabel(mouseX, mouseY)) {
@@ -341,6 +339,6 @@ public final class StructureLibraryScreen extends Screen {
             if (selected >= scroll + rows()) scroll = selected - rows() + 1;
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return Fields.plainKey(this, keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);
     }
 }

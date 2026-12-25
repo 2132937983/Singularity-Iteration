@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.armory.ArmoryActionPacket;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
@@ -16,6 +17,7 @@ import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanRank;
 import com.miophas.singularity_iteration.common.armory.WingmanUpkeep;
 import com.miophas.singularity_iteration.common.armory.mio_icif_armory;
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.client.screen.SuitPreview;
 import com.miophas.singularity_iteration.common.client.screen.VanillaFrame;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
@@ -424,7 +426,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         panel.rows.clear();
         panel.table.clear();
         panel.install.label = I18n.get(GUI + "mod.install");
-        panel.price = ArmoryPanel.compact(mio_icif_armory.MOD_INSTALL_EU) + " EU";
+        panel.price = Quantity.compact(mio_icif_armory.MOD_INSTALL_EU) + " EU";
         ItemStack mod = menu.getSlot(mio_icif_armory.MOD_SLOT).getItem();
         modRefusal = piece < 0 ? null : mod.isEmpty() ? Component.translatable(GUI + "mod.put") : mio_icif_armory.modRefusal(stack(chosen, piece), mod, menu.energy.get());
         panel.install.can = piece >= 0 && modRefusal == null;
@@ -476,7 +478,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
             case "day" -> count(core.solarDay());
             case "night" -> count(core.solarNight());
             case "rate" -> count(core.transferLimit());
-            case "capacity" -> propulsion ? "+" + ArmoryPanel.compact(FrameCores.PROPULSION_CAPACITY) : "—";
+            case "capacity" -> propulsion ? "+" + Quantity.compact(FrameCores.PROPULSION_CAPACITY) : "—";
             case "thrust" -> propulsion ? "+" + Math.round((FrameCores.PROPULSION_THRUST - 1) * 100) + "%" : "—";
             case "ceiling" -> I18n.get(GUI + (propulsion ? "core.none_short" : "core.usual"));
             case "armor" -> "+1";
@@ -505,7 +507,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         }
         panel.upgrades.clear();
         panel.upgrades.add(I18n.get(GUI + "upgrade_input", count(ArmoryRules.inputRating(transformers))));
-        panel.upgrades.add(I18n.get(GUI + "upgrade_buffer", ArmoryPanel.compact(ArmoryRules.capacity(storage))));
+        panel.upgrades.add(I18n.get(GUI + "upgrade_buffer", Quantity.compact(ArmoryRules.capacity(storage))));
         panel.upgrades.add(I18n.get(GUI + "line.repair_rate", ArmoryRules.repairPerTick(overclockers) * 20));
         panel.places.clear();
         ArmoryHangarBlockEntity hangar = armory == null || armory.hangarPos() == null ? null
@@ -518,10 +520,10 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         place("place.pods", pods == 0 ? I18n.get(GUI + "place.none") : String.valueOf(pods), pods > 0, false);
         place("place.wingmen", menu.wingmen.get() + "/" + menu.wingmenMax.get(), menu.wingmen.get() > 0, false);
         panel.owner = I18n.get(GUI + "owner", armory != null && !armory.ownerName().isEmpty() ? armory.ownerName() : "—");
-        panel.unbind.label = I18n.get(GUI + "unbind");
-        panel.unbind.can = menu.bound.on() && hasShiftDown() && facts.busy == 0 && (armory == null || armory.shownDeployed() == 0);
+        panel.unbind.label = twice.asks("unbind") ? I18n.get("gui.mio_icif.control.again") : I18n.get(GUI + "unbind");
+        panel.unbind.can = menu.bound.on() && facts.busy == 0 && (armory == null || armory.shownDeployed() == 0);
         panel.unbindHint = !menu.bound.on() ? I18n.get(GUI + "line.unbound") : armory != null && armory.shownDeployed() != 0 ? I18n.get(GUI + "unbind.out")
-            : hasShiftDown() ? "" : I18n.get(GUI + "unbind.shift");
+            : "";
     }
 
     private void place(String what, String text, boolean on, boolean bad) {
@@ -834,6 +836,32 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         return new int[]{leftPos + p.x(), topPos + p.y(), p.w(), p.h()};
     }
 
+    /** 0.1.11.446: the arrow keys go to the bays, pages and buttons (they changed the bay only). */
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        for (int i = 0; i < ArmoryLayout.BAYS; i++) spot(out, ArmoryLayout.bay(i));
+        for (int i = 0; i < ArmoryLayout.PAGES; i++) spot(out, ArmoryLayout.tab(i));
+        for (int i = 0; i < ArmoryLayout.ACTIONS; i++) spot(out, ArmoryLayout.action(i));
+        spot(out, ArmoryLayout.NAME);
+        if (page == ArmoryLayout.SETTINGS) {
+            for (int i = 0; i < 3; i++) spot(out, ArmoryLayout.access(i));
+            spot(out, ArmoryLayout.UNBIND);
+        } else if (page != ArmoryLayout.MODIFY) spot(out, ArmoryLayout.REINFORCE);
+        else {
+            for (int c = 0; c < mio_icif_armory.PIECES; c++) spot(out, ArmoryLayout.choice(c));
+            if (piece >= 0) spot(out, ArmoryLayout.INSTALL);
+            if (piece >= 0 && comparing) spot(out, ArmoryLayout.TABLE);
+            else if (piece >= 0) for (int i = 0; i < ArmoryLayout.ROWS && panel.scroll + i < panel.rows.size(); i++) {
+                ArmoryPanel.Row row = panel.rows.get(panel.scroll + i);
+                if (row.out()) spot(out, ArmoryLayout.eject(i));
+                if (row.core()) spot(out, ArmoryPanel.compare(i));
+            }
+        }
+    }
+
+    private static void spot(Pointer.Spots out, Box box) { out.add(box.x(), box.y(), box.w(), box.h()); }
+
     private boolean pressModify(double x, double y) {
         for (int c = 0; c < mio_icif_armory.PIECES; c++) if (ArmoryLayout.choice(c).has(x, y)) {
             if ((panel.pieces >> c & 1) != 0 && c != piece) {
@@ -879,7 +907,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         }
         if (!ArmoryLayout.UNBIND.has(x, y)) return false;
         read();
-        if (panel.unbind.can) send(ArmoryActionPacket.UNBIND, 0, "");
+        if (panel.unbind.can && twice.press("unbind")) send(ArmoryActionPacket.UNBIND, 0, "");
         return true;
     }
 
@@ -906,11 +934,6 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         if (panel.renaming) {
             if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_ESCAPE) endRename(key != GLFW.GLFW_KEY_ESCAPE);
             else renameBox.keyPressed(key, scan, modifiers);
-            return true;
-        }
-        if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
-            select(Math.floorMod(chosen + (key == GLFW.GLFW_KEY_LEFT ? -1 : 1), mio_icif_armory.SETS));
-            click();
             return true;
         }
         return super.keyPressed(key, scan, modifiers);

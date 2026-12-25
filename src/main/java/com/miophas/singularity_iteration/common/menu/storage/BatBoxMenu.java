@@ -58,8 +58,13 @@ public class BatBoxMenu extends MachineMenu<AbstractEnergyStorageBlockEntity> {
     /** 0: the next redstone mode. */
     @Override
     protected boolean pressed(AbstractEnergyStorageBlockEntity machine, Player player, int button) {
-        if (button != 0) return false;
-        machine.cycleRedstoneMode();
+        return stepped(machine, player, button, 1);
+    }
+
+    @Override
+    protected boolean stepped(AbstractEnergyStorageBlockEntity machine, Player player, int setting, int by) {
+        if (setting != 0) return false;
+        machine.setRedstoneMode((byte) Math.floorMod(machine.getRedstoneMode() + by, AbstractEnergyStorageBlockEntity.REDSTONE_MODES));
         return true;
     }
 }

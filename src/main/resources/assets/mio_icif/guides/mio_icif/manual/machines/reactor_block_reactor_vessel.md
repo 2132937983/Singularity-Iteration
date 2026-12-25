@@ -19,7 +19,7 @@ item_ids:
 The Reactor Pressure Vessel is a structural part of the fluid reactor. The vessel has no GUI and no function of its own.
 The vessel forms the outer shell of the 5x5x5 fluid reactor. The vessel has a high blast resistance.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

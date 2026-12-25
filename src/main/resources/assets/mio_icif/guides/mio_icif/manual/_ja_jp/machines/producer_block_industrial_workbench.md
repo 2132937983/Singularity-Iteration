@@ -20,7 +20,9 @@ item_ids:
 左の工具スロットは鍛造ハンマーで、右の工具スロットは板切断ばさみで素材を加工する。
 GUIを閉じても、グリッドと保管庫のアイテムは残る。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_industrial_workbench" />
 
 このブロックはEUを使わない。
 

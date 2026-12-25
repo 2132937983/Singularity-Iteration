@@ -75,7 +75,7 @@ public class GeoScreen extends MimicScreen<GeoGeneratorMenu> {
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (menu.burning.on() || world > 0) { state = "state.running"; colour = SiGuiTheme.GOOD; }
         else state = "state.no_lava";
-        ReadoutPanel.headline(Component.literal(f("%.1f EU/t", world + (menu.burning.on() ? 20 : 0))), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(f("%.1f EU/t", world + (menu.burning.on() ? 20 : 0))), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

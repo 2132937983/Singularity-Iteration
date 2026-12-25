@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.fusion.FusionItemPortBlockEntity;
 import com.miophas.singularity_iteration.common.blockentity.fusion.FusionItemPortBlockEntity.Kind;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
@@ -94,7 +95,7 @@ public class FusionItemPortScreen extends AbstractContainerScreen<FusionItemPort
         if (menu.linked()) {
             Component stock = menu.kind() == Kind.FUEL
                 ? Component.translatable("gui.mio_icif.fusion_port.fuel_stock", FusionControllerScreen.compact(menu.first()), FusionControllerScreen.compact(menu.second()))
-                : Component.translatable("gui.mio_icif.fusion_port.coolant_stock", menu.first());
+                : Component.translatable("gui.mio_icif.fusion_port.coolant_stock", Quantity.exact(menu.first()));
             mio_icif_screen.drawFitted(g, font, stock, tx, WELL_Y + 13, tw, SiGuiTheme.INK, false);
         }
     }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
 import com.miophas.singularity_iteration.common.recipe.block_cutter.BlockCutterRecipe;
@@ -90,7 +91,7 @@ public final class MachineRecipeViews {
     /** The molecular transformer has no fixed time: it runs as fast as the power comes in; the line is the energy. */
     public static ItemMachine molecularTransformer(mio_icif_MolecularTransformerRecipe recipe) {
         List<ItemStack> inputs = recipe.getIngredients().isEmpty() ? List.of() : List.of(recipe.getIngredients().get(0).getItems());
-        return new ItemMachine(inputs, recipe.getResult(), 0, 0, List.of(Component.literal(RecipeViews.number(recipe.getEuCost()) + " EU")));
+        return new ItemMachine(inputs, recipe.getResult(), 0, 0, List.of(Component.literal(Quantity.exact(recipe.getEuCost()) + " EU")));
     }
 
     /** The total does not fit on the time and energy line. */
@@ -113,13 +114,13 @@ public final class MachineRecipeViews {
         int ticks = mio_icif_washer_elc.ticksOf(recipe);   // 0.1.11.117: as the machine runs it
         Component cost = RecipeViews.cost(ticks, mio_icif_washer_elc.powerOf(recipe));
         return new Separation(recipe.getIngredient(), Math.max(0, recipe.need()), recipe.places(), ticks, recipe.need() <= 0 ? List.of(cost)
-            : List.of(cost, Component.translatable("jei.mio_icif.washer.water", RecipeViews.number(recipe.need()))));
+            : List.of(cost, Component.translatable("jei.mio_icif.washer.water", Quantity.exact(recipe.need()))));
     }
 
     public static Separation centrifuge(SeparationRecipe recipe) {
         int ticks = mio_icif_centrifuge_elc.DEFAULT_WORK_TIME;
         return new Separation(recipe.getIngredient(), 0, recipe.places(), ticks,
-            List.of(Component.translatable("jei.mio_icif.centrifuge.heat", RecipeViews.number(recipe.need())),
+            List.of(Component.translatable("jei.mio_icif.centrifuge.heat", Quantity.exact(recipe.need())),
                 RecipeViews.cost(ticks, mio_icif_centrifuge_elc.DEFAULT_ENERGY_PER_TICK)));
     }
 
@@ -162,8 +163,8 @@ public final class MachineRecipeViews {
         }
         boolean usesAir = recipe.getAirCostPerTick() > 0;
         Component line = usesAir
-            ? Component.translatable("jei.mio_icif.blast_furnace.air", RecipeViews.seconds(recipe.getDuration()), RecipeViews.number(recipe.getAirCostPerTick()))
-            : Component.literal(RecipeViews.seconds(recipe.getDuration()));
+            ? Component.translatable("jei.mio_icif.blast_furnace.air", Quantity.ticks(recipe.getDuration()), Quantity.exact(recipe.getAirCostPerTick()))
+            : Component.literal(Quantity.ticks(recipe.getDuration()));
         return new Blasting(withCount(recipe.getIngredient(), recipe.getIngredientCount()), usesAir, cells, recipe.getResult(),
             recipe.getSecondaryResult(), recipe.getDuration(), List.of(line));
     }

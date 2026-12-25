@@ -84,7 +84,7 @@ public class mio_icif_block_metal_former_advanced extends mio_icif_entity_block 
             if (blockEntity instanceof MenuProvider) {
                 player.openMenu((MenuProvider) blockEntity);
             } else {
-                player.sendSystemMessage(Component.literal("This block does not have a GUI!"));
+                player.sendSystemMessage(Component.translatable("message.mio_icif.no_screen"));
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

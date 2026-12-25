@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.machine.IJadeDisplayDelegate;
 
@@ -71,16 +73,27 @@ public abstract class MultiblockEnergyPart extends GenericEnergyBlockEntity impl
     /**
      * Gets the block entity that Jade shows for this part.
      *
-     * @return the core block entity while the part is connected and the level is set,
+     * @return the core block entity while the part is connected, the level is set and the chunk of the core is loaded,
      *         otherwise {@code null}
      */
     @Override
     @Nullable
     public BlockEntity getJadeDisplayTarget() {
-        if (!structureCompleted || corePosition == null || level == null) {
+        if (!structureCompleted || corePosition == null || level == null || !level.isLoaded(corePosition)) {
             return null;
         }
         return level.getBlockEntity(corePosition);
+    }
+
+    /** A part says what its core says; without a core it belongs to no complete structure. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (structureCompleted && corePosition != null && level != null && !level.isLoaded(corePosition)) return;
+        BlockEntity core = getJadeDisplayTarget();
+        if (core == this) return;
+        if (core instanceof StatefulBlockEntity machine) out.addAll(machine.problems());
+        else if (core == null) out.add(MachineProblem.of(MachineProblem.Cause.STRUCTURE));
     }
 
     public long getStoredEnergy() {

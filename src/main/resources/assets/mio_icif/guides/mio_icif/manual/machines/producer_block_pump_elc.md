@@ -20,19 +20,9 @@ The Pump removes fluid source blocks in front of the machine and stores the flui
 The pump area is one layer high, 8 blocks long and 8 blocks to each side.
 Next to a Miner, the Pump also removes the fluids that the Miner finds.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 20 EU |
-| Use while working | 1 EU/t |
-| Operation time | 20 tick (1 s) |
-| Energy per operation | 20 EU |
-| Fluid per operation | 1,000 mB (one source block) |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_pump_elc" />
 
 ## Procedure
 
@@ -46,7 +36,6 @@ The game measured these values from the block entity of this version.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

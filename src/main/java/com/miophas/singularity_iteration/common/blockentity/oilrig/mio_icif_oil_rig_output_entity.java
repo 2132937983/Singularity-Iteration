@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.oilrig;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import net.minecraft.core.BlockPos;
@@ -26,6 +29,18 @@ public class mio_icif_oil_rig_output_entity extends StatefulBlockEntity implemen
 
     public static void tick(Level level, BlockPos pos, BlockState state, mio_icif_oil_rig_output_entity blockEntity) {
         if (level.isClientSide()) return;
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.tank", TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        OilRigCoreBlockEntity.explainModule(this, out);
     }
 
     public int fill(FluidStack resource, IFluidHandler.FluidAction action) {

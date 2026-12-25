@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.block.pipe.mio_icif_block_pipe_water_extract;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.EnergyPortPolicy;
@@ -234,6 +235,17 @@ public class mio_icif_pipe_fluid_extract extends mio_icif_pipe_fluid implements 
                 setChanged();
             }
         }
+    }
+
+    /** The energy of each tick sets the rate. */
+    @Override
+    protected void specs(SpecSheet out) {
+        out.voltage("spec.mio_icif.voltage_in", energy.tier());
+        super.specs(out);
+        out.main("spec.mio_icif.transfer", BASE_TRANSFER_RATE + (int) (MAX_RECEIVE / EU_PER_MB), SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.use", MAX_RECEIVE, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.transfer_idle", BASE_TRANSFER_RATE, SpecSheet.Unit.MILLIBUCKETS_PER_TICK);
+        out.detail("spec.mio_icif.storage", energy.capacity(), SpecSheet.Unit.EU);
     }
 }
 

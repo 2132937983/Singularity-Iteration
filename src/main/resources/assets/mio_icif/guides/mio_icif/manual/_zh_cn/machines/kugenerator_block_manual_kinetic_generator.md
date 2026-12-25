@@ -19,7 +19,9 @@ item_ids:
 玩家右键点击时，机器产生动能（KU）。
 每次点击都向相邻的动能机器输出 KU，并消耗玩家饱食度。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:kugenerator/block_manual_kinetic_generator" />
 
 该方块不使用EU。
 

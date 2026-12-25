@@ -8,6 +8,8 @@ import com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_Rea
 import com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_Reactor_Chamber;
 import com.miophas.singularity_iteration.common.block.reactor.mio_icif_Block_reactorvessel;
 import com.miophas.singularity_iteration.common.block.reactor.mio_icif_block_reactor_redstone_port;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -64,26 +66,26 @@ public class mio_icif_fluid_reactor_validator implements mio_icif_multiblock_val
     @Override public mio_icif_multiblock_validation_result validate(Level level,BlockPos center){
         // Test the chunk of each X/Z column of the cube. The cube spans at most 2 chunks on each axis.
         for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)
-            if(!level.getChunkSource().hasChunk((center.getX()+x)>>4,(center.getZ()+z)>>4))return mio_icif_multiblock_validation_result.failure("Structure chunk unavailable");
+            if(!level.getChunkSource().hasChunk((center.getX()+x)>>4,(center.getZ()+z)>>4))return mio_icif_multiblock_validation_result.failure("Structure chunk unavailable",null,Explain.about("chunk_unloaded",center.getX()+x,center.getY(),center.getZ()+z));
         if(!(level.getBlockState(center).getBlock() instanceof mio_icif_Block_Nuclear_Reactor_Generator))return mio_icif_multiblock_validation_result.failure("Missing reactor");
         var members=new HashSet<BlockPos>();members.add(center);
         // The 6 face neighbors of the reactor must all be chambers.
         for(var side:Direction.values()){
-            var at=center.relative(side);if(!(level.getBlockState(at).getBlock() instanceof mio_icif_Block_Reactor_Chamber))return mio_icif_multiblock_validation_result.failure("Missing chamber");members.add(at);
+            var at=center.relative(side);if(!(level.getBlockState(at).getBlock() instanceof mio_icif_Block_Reactor_Chamber))return mio_icif_multiblock_validation_result.failure("Missing chamber",at,mio_icif_blocks.REACTOR_CHAMBER.get().getName());members.add(at);
         }
         var redstone=new HashSet<BlockPos>();int fluids=0,hatches=0;
         // Walk the full cube. Keep only the outer layer: the Chebyshev distance from the center is 2.
         for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++)for(int z=-2;z<=2;z++){
             if(Math.max(Math.max(Math.abs(x),Math.abs(y)),Math.abs(z))!=2)continue;
             var at=center.offset(x,y,z);Block block=level.getBlockState(at).getBlock();
-            if(!(block instanceof mio_icif_Block_reactorvessel)&&!functional(block))return mio_icif_multiblock_validation_result.failure("Incomplete vessel shell");
+            if(!(block instanceof mio_icif_Block_reactorvessel)&&!functional(block))return mio_icif_multiblock_validation_result.failure("Incomplete vessel shell",at,Explain.about("reactor_shell"));
             members.add(at);
             if(block instanceof mio_icif_Block_Reactor_Fluid_Port)fluids++;
             if(block instanceof mio_icif_Block_Reactor_Access_Hatch)hatches++;
             if(block instanceof mio_icif_block_reactor_redstone_port)redstone.add(at);
         }
         // A closed shell with no port gives no access to the reactor. Thus at least 1 port is necessary.
-        if(fluids+hatches+redstone.size()==0)return mio_icif_multiblock_validation_result.failure("Missing functional port");
+        if(fluids+hatches+redstone.size()==0)return mio_icif_multiblock_validation_result.failure("Missing functional port",null,Explain.about("reactor_no_port"));
         return mio_icif_multiblock_validation_result.builder().setValid(true).addBlocks(members)
             .setStructureData("fluidPortCount",fluids).setStructureData("accessHatchCount",hatches)
             .setStructureData("redstonePortCount",redstone.size()).setStructureData("redstonePortPositions",redstone).build();

@@ -133,18 +133,15 @@ public class AbstractElectricTool extends AbstractBattery implements IElectricTo
     // ==================== Tooltip ====================
 
     /**
-     * 0.1.11.194 (T1): every electric tool shows its tier and, when a use costs energy, the cost per use (after Energy
-     * Saving) and the uses left, under the energy line. Before, only the futures terminal showed its cost.
+     * 0.1.11.194 (T1): when a use costs energy, the cost per use (after Energy Saving) and the uses left, under the energy
+     * line. 0.1.11.446: without the tier of the tool, a number that limits nothing.
      */
     @Override
     protected void appendEnergyTooltip(ItemStack stack, List<Component> tooltipComponents) {
         super.appendEnergyTooltip(stack, tooltipComponents);
         long cost = EnergySaving.apply(stack, getEnergyPerUse());
-        Component line = cost > 0
-            ? Component.translatable("tooltip.mio_icif.tool.stats", getToolTier(), formatEu(cost),
-                formatEu(getEnergy(stack) / cost))
-            : Component.translatable("tooltip.mio_icif.tool.tier", getToolTier());
-        tooltipComponents.add(line.copy().withStyle(ChatFormatting.DARK_GRAY));
+        if (cost > 0) tooltipComponents.add(Component.translatable("tooltip.mio_icif.tool.per_use", formatEu(cost), formatEu(getEnergy(stack) / cost))
+            .withStyle(ChatFormatting.GRAY));
     }
 
     // ==================== Energy use ====================

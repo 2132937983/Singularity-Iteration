@@ -15,6 +15,8 @@ import net.minecraft.world.phys.AABB;
  */
 public record WorkArea(AABB box, int color, int kind) {
     public static final int PRIMARY = 0, MARKER = 1, ENVELOPE = 2;
+    /** 0.1.11.446: one block that is wrong; it is shown through walls until it changes. */
+    public static final int WRONG = 3;
 
     /** Palette shared by all machines so a colour always means the same thing. */
     public static final int MINING = 0xFFE0B020, DEFENCE = 0xFFC8423C, FLUID = 0xFF3FA7D6,
@@ -33,6 +35,8 @@ public record WorkArea(AABB box, int color, int kind) {
     public static WorkArea cell(BlockPos pos, int color) {
         return new WorkArea(new AABB(pos), color, MARKER);
     }
+
+    public static WorkArea wrong(BlockPos pos) { return new WorkArea(new AABB(pos), DEFENCE, WRONG); }
 
     public WorkArea asEnvelope() {
         return new WorkArea(box, color, ENVELOPE);

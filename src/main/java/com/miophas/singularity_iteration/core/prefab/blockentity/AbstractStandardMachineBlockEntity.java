@@ -12,6 +12,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 
 public abstract class AbstractStandardMachineBlockEntity extends AbstractProcessingMachineBlockEntity {
     private StandardProcessingTiming timing;
@@ -38,6 +39,12 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
     }
 
     @Override
+    protected void specs(SpecSheet out) {
+        if (timing == null) updateProcessingParameters();   // the buffer follows the length and the draw of one operation
+        super.specs(out);
+    }
+
+    @Override
     protected void updateProcessingParameters() {
         int count = upgradeStats.getOverclockerCount();
         var cost = processCost();
@@ -59,16 +66,16 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
         if (timing != null && !processCost().equals(timedCost)) { updateProcessingParameters(); fitBuffer(); }
         // 0.1.11.286: an operation shorter than a tick: the exact number of operations this tick (it rounded up to a batch)
         if (runsParallel()) { tickParallel(); return; }
-        // Validate the input/output even during a power outage. A blocked recipe
-        // clears progress, while a valid recipe waiting for power keeps progress.
+        // Validate the input/output even during a power outage. 0.1.11.446: a full output keeps the progress, as in the other
+        // machines (the energy of the operation is spent); only a missing input or one without a recipe clears it.
         boolean available;
         paidForThisTick = true;
         try { available = canWork(); } finally { paidForThisTick = false; }
         if (!available) {
-            boolean changed = progress != 0 || isWorking;
-            progress = 0;
+            boolean reset = progress != 0 && shouldResetProgress(), changed = reset || isWorking;
+            if (reset) progress = 0;
             stopWork();
-            closeWorkCycle();   // 0.1.11.2
+            if (progress == 0) closeWorkCycle();   // 0.1.11.2
             if (changed) setChanged();
             return;
         }

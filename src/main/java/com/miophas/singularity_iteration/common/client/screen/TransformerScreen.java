@@ -1,8 +1,8 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.storage.TransformerMenu;
-import com.miophas.singularity_iteration.common.util.EuText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -40,10 +40,10 @@ public class TransformerScreen extends CalmScreen<TransformerMenu> {
     @Override
     protected void drawParts(GuiGraphics g, int x, int y) {
         long low = menu.lowSideLimit.get(), high = menu.highSideLimit.get(), in = menu.stepsUp() ? low : high, out = menu.stepsUp() ? high : low;
-        bigCentred(g, Component.literal(EuText.compact(in, 10_000)), x + 45, y + 24, TITLE);
-        bigCentred(g, Component.literal(EuText.compact(out, 10_000)), x + 131, y + 24, TITLE);
+        bigCentred(g, Component.literal(Quantity.compact(in)), x + 45, y + 24, TITLE);
+        bigCentred(g, Component.literal(Quantity.compact(out)), x + 131, y + 24, TITLE);
         VanillaFrame.arrow(g, x + 77, y + 24, 0);
-        centred(g, Component.translatable("gui.mio_icif.transformer.input", in), x + 45, y + 46, 78, MUTED);
-        centred(g, Component.translatable("gui.mio_icif.transformer.output", out), x + 131, y + 46, 78, MUTED);
+        centred(g, Component.translatable("gui.mio_icif.transformer.input", Quantity.compact(in)), x + 45, y + 46, 78, MUTED);
+        centred(g, Component.translatable("gui.mio_icif.transformer.output", Quantity.compact(out)), x + 131, y + 46, 78, MUTED);
     }
 }

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.oilrig;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.menu.oilrig.OilRigPanelMenu;
@@ -22,6 +24,12 @@ public class mio_icif_oil_rig_panel_entity extends StatefulBlockEntity implement
 
     public mio_icif_oil_rig_panel_entity(BlockPos pos, BlockState state) {
         super(mio_icif_block_entities.OIL_RIG_PANEL.get(), pos, state);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        OilRigCoreBlockEntity.explainModule(this, out);
     }
 
     public void updateInfo(BlockPos drillCoord, int coreState) {

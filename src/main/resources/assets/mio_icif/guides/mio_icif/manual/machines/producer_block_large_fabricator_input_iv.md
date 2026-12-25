@@ -19,15 +19,9 @@ item_ids:
 The Input Module (IV) is a part of the Large Matter Fabricator. The module receives EU from IV cables.
 The core uses the EU in each Input Module to make UU-Matter. More Input Modules give more input.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | IV (8,192 EU) |
-| Priority input per tick | 8,192 EU/t |
-| Energy storage | 800,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_large_fabricator_input_iv" />
 
 ## Procedure
 
@@ -36,9 +30,7 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
-
 > **WARNING:** Supply IV or lower. The module explodes on overvoltage.
-
 
 ## Recipe
 

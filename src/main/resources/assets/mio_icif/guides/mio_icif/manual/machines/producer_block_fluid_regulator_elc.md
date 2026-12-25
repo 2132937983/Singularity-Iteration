@@ -19,15 +19,9 @@ item_ids:
 The Fluid Flow Regulator stores fluid in its tank and outputs the fluid at the front face at a set rate.
 The GUI sets the amount and the unit, per second or per tick. Each transfer costs EU.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | EV (2,048 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 10,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_fluid_regulator_elc" />
 
 ## Procedure
 
@@ -41,7 +35,6 @@ The game measured these values from the block entity of this version.
 - With a flow rate of zero, the regulator moves no fluid.
 
 > **WARNING:** The machine explodes on overvoltage above EV.
-
 
 ## Recipe
 

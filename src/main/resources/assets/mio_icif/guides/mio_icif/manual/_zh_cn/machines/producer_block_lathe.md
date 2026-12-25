@@ -6,6 +6,10 @@ navigation:
   position: 39
 item_ids:
   - mio_icif:producer/block_lathe
+  - mio_icif:item_iron_lathing_tool
+  - mio_icif:item_diamond_lathing_tool
+  - mio_icif:normal/item_iron_turning_blanks
+  - mio_icif:normal/item_wooden_turning_blanks
 ---
 
 # 车床
@@ -46,9 +50,12 @@ item_ids:
 | 木车刀坯（宽度3，木棍10%） | 0 | - |
 | 铁车刀坯（宽度5，小撮铁粉50%） | 2 | - |
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_lathe" />
 
 该方块不使用EU。它最多储存10,000 KU，可从任意一面获取KU。
+
 缓存每tick损失1%。KU高于500时车床处于工作状态。每次切削消耗1,000 KU。
 
 ## 使用步骤

@@ -22,17 +22,9 @@ Heat hardly matters: the output falls only 0.2 % per °C above 25 °C, by 15 % a
 At night, with open sky straight above it, the machine radiates its heat to the cold clear sky and makes power from that flow: 25 % of its rating (96 EU/t). Rain halves it, a thunderstorm leaves a quarter.
 The screen shows today's record: the sunlight on the panel, a clear day for comparison and the output, with the night sky factor.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Output voltage tier | HV (512 EU) |
-| Output | 384 EU/t |
-| Output at night | 96 EU/t |
-| Full output from | 450 W/m² |
-| Energy storage | 40,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:generator/block_photon_resonance_solar_generator" />
 
 ## Procedure
 

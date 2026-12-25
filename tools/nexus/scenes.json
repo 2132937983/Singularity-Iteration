@@ -1,0 +1,7 @@
+{
+  "transformer_menu": {"block": "wiring/transformer_lv_mv"},
+  "macerator_menu": {"states": {
+    "output_full": {"_settings": 2, "_problems": [{"cause": "OUTPUT_FULL", "slot": 1}, {"cause": "NO_POWER", "have": 120, "need": 4000, "unit": "EU"}]},
+    "settings_copied": {"_settings": 2, "_note": "message.mio_icif.settings.copied"}
+  }}
+}

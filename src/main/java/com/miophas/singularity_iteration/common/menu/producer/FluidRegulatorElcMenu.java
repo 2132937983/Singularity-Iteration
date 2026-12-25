@@ -34,6 +34,14 @@ public class FluidRegulatorElcMenu extends ElectricMenu<mio_icif_fluid_regulator
     /** Buttons: a second, a tick, then for each step up and down. */
     public static final int PER_SECOND = 0, PER_TICK = 1, FIRST_STEP = 2;
 
+    /** 0: the rate. */
+    @Override
+    protected boolean stepped(mio_icif_fluid_regulator_elc machine, Player player, int setting, int by) {
+        if (setting != 0 || by > 1000) return false;   // above, onNetworkEvent reads a mode
+        machine.onNetworkEvent(by);
+        return true;
+    }
+
     /** 0.1.11.408: the mode and the rate (they were packets of their own). */
     @Override
     protected boolean pressed(mio_icif_fluid_regulator_elc machine, Player player, int button) {

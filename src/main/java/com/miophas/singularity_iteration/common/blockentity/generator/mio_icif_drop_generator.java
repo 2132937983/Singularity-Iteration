@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -9,6 +11,7 @@ import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -35,6 +38,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 @SuppressWarnings("null")
 public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implements IComparatorSource, IGridDispatch, WorkAreaProvider, IGeneratorBlock {
@@ -311,5 +318,35 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
     @Override
     public int comparatorSignal() {
         return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
+    }
+
+    /** A cold chamber makes less than the full output. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", GeneratorOutput.rate(this, profile.production()), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.around", profile.scanRange()), false);
+    }
+
+    /** A source has no priority as a load. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.priority");
+    }
+
+    /** 0.1.11.446: a full store or ash pit, nothing to burn around it, or a chamber too cold to give energy. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
+        if (stored >= cap) out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
+        if (isWorking) {
+            if (euPerFuelTick() == 0) out.add(MachineProblem.of(Cause.WARMING).amount(chamber, IncineratorPhysics.IGNITION, Unit.CELSIUS));
+        } else if (!ashRoom(IncineratorPhysics.ASH_INERT)) {
+            out.add(Explain.outputFull(ash, 0));
+        } else if (fuel <= 0 && fuelLimit() > 0 && GeneratorOutput.multiplier(this) > 0) {
+            out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.about("items_around", profile.scanRange())));
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.machine;
 
+import java.util.Locale;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.client.terminal.EnergyTerminalClient;
@@ -215,7 +216,7 @@ public final class MachineSoundManager {
 
     /** Diagnostics: positions and sound ids of the loops currently playing. */
     public static String describe() {
-        StringBuilder b = new StringBuilder().append(String.format("scan %.3f ms; ", lastScanNanos / 1e6)).append(PLAYING.size()).append(" loops, ").append(PENDING.size()).append(" pending");
+        StringBuilder b = new StringBuilder().append(String.format(Locale.ROOT, "scan %.3f ms; ", lastScanNanos / 1e6)).append(PLAYING.size()).append(" loops, ").append(PENDING.size()).append(" pending");
         PLAYING.forEach((pos, s) -> b.append(" | ").append(pos.toShortString()).append(' ').append(s.getLocation().getPath()));
         return b.toString();
     }

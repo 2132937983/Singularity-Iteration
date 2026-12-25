@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.huentity.RTHeatGeneratorMenu;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,13 +33,13 @@ public class RtHeatScreen extends MimicScreen<RTHeatGeneratorMenu> {
 
         line(g, x, y, 0, Component.translatable(K + "heat_line", pellets, rate), SiGuiTheme.INK);
         line(g, x, y, 1, Component.translatable(K + "heat_front"), SiGuiTheme.DIM);
-        ReadoutPanel.headline(Component.literal(rate + " HU/t"), Component.translatable(K + (pellets > 0 ? "state.running" : "state.no_pellets")),
+        headline(Component.literal(Quantity.exact(rate) + " HU/t"), Component.translatable(K + (pellets > 0 ? "state.running" : "state.no_pellets")),
             pellets > 0 ? SiGuiTheme.GOOD : SiGuiTheme.WARN);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        bar(g, x, y, Component.translatable(K + "heat"), menu.maxHeat.get() > 0 ? menu.heat.get() / (double) menu.maxHeat.get() : 0, Component.literal(f("%,d / %,d HU", menu.heat.get(), menu.maxHeat.get())));
+        bar(g, x, y, Component.translatable(K + "heat"), menu.maxHeat.get() > 0 ? menu.heat.get() / (double) menu.maxHeat.get() : 0, Component.literal(Quantity.exactOf(menu.heat.get(), menu.maxHeat.get(), "HU")));
     }
 
     @Override

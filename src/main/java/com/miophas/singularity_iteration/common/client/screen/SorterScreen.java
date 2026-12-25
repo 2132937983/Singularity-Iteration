@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_sorter_elc;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.SorterElcMenu;
@@ -64,6 +65,12 @@ public class SorterScreen extends CalmScreen<SorterElcMenu> {
             }
         }
         return false;
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        for (int i = 0; i < 6; i++) out.add(KEY_X, ROW_Y - 1 + i * ROW_H, 18, 18);
     }
 
     @Override

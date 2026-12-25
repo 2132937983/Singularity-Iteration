@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
@@ -211,12 +212,10 @@ public final class SquadClient {
     public static String whereText(Unit u) {
         // 0.1.11.309 (audit U4): a shot-down Wingman's card shows its repair time left (its endurance field carries it)
         if (u.where() == WingmanCommandPackets.WHERE_REPAIR)
-            return Component.translatable("gui.mio_icif.command.where.repair", formatSeconds(Math.max(0, u.endurance()))).getString();
+            return Component.translatable("gui.mio_icif.command.where.repair", Quantity.duration(Math.max(0, u.endurance()))).getString();
         return Component.translatable(u.where() == WingmanCommandPackets.WHERE_UNLOADED ? "gui.mio_icif.command.where.unloaded"
             : "gui.mio_icif.command.where.other_dim").getString();
     }
-
-    private static String formatSeconds(int s) { return WingmanService.formatSeconds(s); }
 
     /**
      * 0.1.11.309 (audit U5): "namespace:path x y z" (the console's place of an unloaded Wingman) as "Unloaded · The Nether 120
@@ -238,7 +237,7 @@ public final class SquadClient {
         if (seconds == -1) return "∞";
         if (seconds == -2) return Component.translatable("gui.mio_icif.wingman.endurance.armory").getString();
         if (seconds < 0) return "";
-        return WingmanService.formatSeconds(seconds);
+        return Quantity.duration(seconds);
     }
 
     /** 0.1.11.41: the colour of {@link #enduranceText}: red under one minute, amber under three. */

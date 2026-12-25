@@ -1,11 +1,18 @@
 package com.miophas.singularity_iteration.common.client.screen.widget;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.gui.screens.Screen;
+import java.util.Objects;
+import java.util.function.IntConsumer;
+import com.miophas.singularity_iteration.common.client.screen.control.Twice;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
 import com.miophas.singularity_iteration.common.client.screen.VanillaFrame;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -23,6 +30,34 @@ public class SiButton extends Button {
     public static final int FACE = 0xFFB8B8B8, FACE_HOT = 0xFFD6E2EE;
 
     private boolean selected;
+    private @Nullable IntConsumer move;
+    private @Nullable Twice twice;
+
+    /**
+     * 0.1.11.446: a key that goes through a list of choices: the left button, the wheel down and Enter go on by one, the
+     * right button, the wheel up and Shift-Enter back. {@code move} hears +1 or -1.
+     */
+    public static SiButton choice(int x, int y, int w, int h, Component message, IntConsumer move) {
+        SiButton key = new SiButton(x, y, w, h, message, b -> move.accept(Screen.hasShiftDown() ? -1 : 1));
+        key.move = move;
+        return key;
+    }
+
+    /** 0.1.11.446: a key that asks before it does its work ({@link Twice}). */
+    public SiButton asks(Twice twice) { this.twice = twice; return this; }
+
+    private @Nullable Component reason;
+    private @Nullable Tooltip hint;
+
+    /** 0.1.11.446: grey, with {@code why} in place of its tooltip; null: the key works. */
+    public SiButton because(@Nullable Component why) {
+        active = why == null;
+        if (Objects.equals(why, reason)) return this;
+        if (reason == null) hint = getTooltip();
+        reason = why;
+        setTooltip(why == null ? hint : Tooltip.create(why));
+        return this;
+    }
 
     public SiButton(int x, int y, int w, int h, Component message, OnPress onPress) {
         super(x, y, w, h, message, onPress, DEFAULT_NARRATION);
@@ -58,6 +93,12 @@ public class SiButton extends Button {
             for (int i = 0; i < rows[j].length(); i++) if (rows[j].charAt(i) == '#') g.fill(x + i, y + j, x + i + 1, y + j + 1, color);
     }
 
+    /** 0.1.11.446: a key whose work cannot be undone: red with the question while {@code asked}. */
+    public static void question(GuiGraphics g, int x, int y, int w, int h, Component label, boolean asked, boolean hot, boolean enabled) {
+        if (asked) danger(g, x, y, w, h, Component.translatable("gui.mio_icif.control.again"), hot);
+        else draw(g, x, y, w, h, label, false, hot, enabled);
+    }
+
     /** The small key that goes back, {@code size} pixels, with an arrow head to the left. */
     public static void back(GuiGraphics g, int x, int y, int size, boolean hot) {
         int color = face(g, x, y, size, size, false, hot, true);
@@ -84,7 +125,23 @@ public class SiButton extends Button {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        draw(g, getX(), getY(), width, height, getMessage(), selected, active && isHoveredOrFocused() && !selected, active);
+        if (twice != null && twice.asks(this)) question(g, getX(), getY(), width, height, getMessage(), true, isHoveredOrFocused(), true);
+        else draw(g, getX(), getY(), width, height, getMessage(), selected, active && isHoveredOrFocused() && !selected, active);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (move == null || !active || !visible || !isMouseOver(mouseX, mouseY) || Steps.choice(button) == 0) return super.mouseClicked(mouseX, mouseY, button);
+        playDownSound(Minecraft.getInstance().getSoundManager());
+        move.accept(Steps.choice(button));
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (move == null || !active || !visible || !isMouseOver(mouseX, mouseY) || scrollY == 0) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        move.accept(-Steps.wheel(scrollY));
+        return true;
     }
 
     /** Precision key click (original synthesized UI sound) instead of the vanilla button click. */
@@ -96,6 +153,6 @@ public class SiButton extends Button {
 
     @Override
     public void onPress() {
-        if (!selected) super.onPress();
+        if (!selected && (twice == null || twice.press(this))) super.onPress();
     }
 }

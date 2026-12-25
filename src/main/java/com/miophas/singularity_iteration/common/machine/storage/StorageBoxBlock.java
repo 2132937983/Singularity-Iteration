@@ -5,17 +5,13 @@ import com.miophas.singularity_iteration.common.block.ConnectedFaces;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -104,14 +100,6 @@ public class StorageBoxBlock extends mio_icif_entity_block {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof MenuProvider menu) player.openMenu(menu);
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        long stored = getStoredEnergyFromStack(stack);
-        if (stored >= 0) tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.stored", stored, tier.capacity).withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.capacity", tier.capacity).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.io_rate", tier.rate()).withStyle(ChatFormatting.GRAY));
     }
 
     // ---- redstone: the box's redstone mode decides -------------------------------------------------------------------

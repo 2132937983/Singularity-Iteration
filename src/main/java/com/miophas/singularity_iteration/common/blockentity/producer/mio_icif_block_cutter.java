@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.recipe.block_cutter.BlockCutterRecipe;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
@@ -203,10 +207,34 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         }
     }
 
+    /** Every recipe sets its own time and power, and the hardness of the material wears the blade. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.use", Component.translatable("spec.mio_icif.recipe"), true);
+        out.words("spec.mio_icif.time", Component.translatable("spec.mio_icif.recipe"), true);
+        out.words("spec.mio_icif.per_operation", Component.translatable("spec.mio_icif.recipe"), false);
+        out.words("spec.mio_icif.blade_wear", Component.translatable("spec.mio_icif.blade_wear.value"), false);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        ItemStack blade = itemHandler.getStackInSlot(BLADE_SLOT);
+        if (!isValidBlade(blade)) out.add(MachineProblem.of(MachineProblem.Cause.NO_PART).about(Explain.about("blade")).at(BLADE_SLOT));
+        if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) { out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(INPUT_SLOT)); return; }
+        var recipe = getCurrentRecipe();
+        if (recipe == null) { out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, INPUT_SLOT)); return; }
+        if (isValidBlade(blade) && getBladeHardness(blade) < recipe.getHardness())
+            out.add(Explain.item(MachineProblem.Cause.WEAK_PART, itemHandler, BLADE_SLOT).amount(getBladeHardness(blade), recipe.getHardness(), MachineProblem.Unit.NONE));
+        else if (itemHandler.getStackInSlot(INPUT_SLOT).getCount() < recipe.getIngredientCount()) out.add(Explain.tooFew(itemHandler, INPUT_SLOT, recipe.getIngredientCount()));
+        else if (isValidBlade(blade) && prepareOperation().isEmpty()) out.add(Explain.outputFull(itemHandler, OUTPUT_SLOT));
+    }
+
     /** Why the cutter runs or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code); 9 is no or too soft a blade. */
     public int processStatus() {
         if (level == null) return ProcessStatus.NO_INPUT;
-        if (!canWorkRedstone()) return ProcessStatus.REDSTONE_OFF;
+        if (!canWorkRedstone()) return ProcessStatus.stopped(this);
         if (itemHandler.getStackInSlot(INPUT_SLOT).isEmpty()) return ProcessStatus.NO_INPUT;
         var recipe = getCurrentRecipe();
         if (recipe == null) return ProcessStatus.NO_RECIPE;

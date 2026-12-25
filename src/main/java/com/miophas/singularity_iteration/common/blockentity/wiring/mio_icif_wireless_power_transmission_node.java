@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.wiring;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyConductiveEndpoint;
@@ -177,6 +182,7 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
                                 long credited = targetStorage.generateEnergy(used, false);
                                 if (credited < used) storage.generateEnergy(used - credited, false);   // 0.1.11.366: what did not fit goes back
                                 transferred = true;
+                                if (absBE instanceof mio_icif_wireless_power_transmission_node node) node.fedAt = now;
                             }
                         }
                     } else {
@@ -227,6 +233,56 @@ public class mio_icif_wireless_power_transmission_node extends GenericEnergyBloc
     public boolean isTransmitting() {
         return isActive;
     }
+
+    /** The last tick in which another node sent energy here (not saved). */
+    private long fedAt = Long.MIN_VALUE / 2;
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", transferSpeed, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+    }
+
+    /** Its target is a place and its rate comes from the config: no settings. A receiver is a source, without a priority. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        if (isReceiver()) out.without("setting.mio_icif.priority");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (level == null || isActive) return;
+        boolean empty = getEnergyStorage().getAmount() <= 0;
+        if (targetPosition == null) {
+            if (empty && level.getGameTime() - fedAt > IDLE_TICKS) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).about(Explain.about("node_not_fed")));
+            return;
+        }
+        BlockPos at = targetPosition;
+        if (!level.isLoaded(at)) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.about("chunk_unloaded", at.getX(), at.getY(), at.getZ())));
+            return;
+        }
+        long room = roomAt(at);
+        if (room < 0) out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.about("node_no_store", at.getX(), at.getY(), at.getZ())));
+        else if (room == 0) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL).about(level.getBlockState(at).getBlock().getName()));
+        if (empty) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER));
+    }
+
+    /** EU that the loaded target has room for, or -1 when no energy can go there. */
+    private long roomAt(BlockPos at) {
+        BlockEntity target = level.getBlockEntity(at);
+        if (target == null) return -1;
+        if (target instanceof AbstractEnergyBlockEntity machine) {
+            IEnergyStorageAccess store = machine.getEnergyStorage();
+            return Math.max(0, store.getCapacity() - store.getAmount());
+        }
+        IEUEnergyStorage store = level.getCapability(EUApi.SIDED, at, null);
+        return store == null ? -1 : Math.max(0, store.getCapacity() - store.getAmount());
+    }
+
+    private static final int IDLE_TICKS = 40;
 
     @Override
     protected void state(StateIO s) {

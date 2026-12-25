@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen.panel;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.panel.PanelCanvas.Box;
 import com.miophas.singularity_iteration.common.exchange.BondFundView;
 import com.miophas.singularity_iteration.common.exchange.BondRules;
@@ -141,7 +142,7 @@ public final class FuturePanel {
         StringBuilder sb = new StringBuilder();
         while (m.find()) {
             String digits = m.group().replace(",", "");
-            String r = digits.length() > 18 ? m.group() : PanelStyle.compact(Long.parseLong(digits));
+            String r = digits.length() > 18 ? m.group() : Quantity.compact(Long.parseLong(digits));
             m.appendReplacement(sb, Matcher.quoteReplacement(r));
         }
         m.appendTail(sb);
@@ -162,7 +163,7 @@ public final class FuturePanel {
         else if (c.width(from) > w) {
             f = c.fit(from, w);
             int at = f.length();
-            if (at > 0 && at < from.length() && numeric(from.charAt(at - 1)) && (numeric(from.charAt(at)) || "kMB%u".indexOf(from.charAt(at)) >= 0)) {
+            if (at > 0 && at < from.length() && numeric(from.charAt(at - 1)) && (numeric(from.charAt(at)) || "kMGTPE%u".indexOf(from.charAt(at)) >= 0)) {
                 int k = at;
                 while (k > 0 && (numeric(from.charAt(k - 1)) || "/+-".indexOf(from.charAt(k - 1)) >= 0)) k--;
                 f = from.substring(0, k).stripTrailing();
@@ -184,7 +185,7 @@ public final class FuturePanel {
     int textNum(Function<LongFunction<String>, String> make, int x, int y, int w, int colour) {
         String full = make.apply(PanelStyle::number);
         if (c.width(full) <= w) { c.text(full, x, y, colour); return c.width(full); }
-        String compact = make.apply(PanelStyle::compact);
+        String compact = make.apply(Quantity::compact);
         int drawn = text(compact, x, y, w, colour);
         c.hover(x, y - 1, Math.max(1, drawn), 10, full);
         return drawn;
@@ -231,6 +232,13 @@ public final class FuturePanel {
 
     void button(int x, int y, int w, int h, String label, Runnable click) { button(x, y, w, h, label, false, click); }
 
+    /** 0.1.11.446: a button that asks for a second press: {@code action} and {@code id} name what it does. */
+    void danger(int x, int y, int w, int h, String label, String action, long id, Runnable click) {
+        String l = label(label, w);
+        c.danger(x, y, w, h, l, true, action + id, click);
+        if (!l.equals(label)) c.hover(x, y, w, h, label);
+    }
+
     /** 0.1.10.34: a button that may be off (drawn dim, does nothing). */
     void button(int x, int y, int w, int h, String label, boolean on, boolean enabled, Runnable click) {
         String l = label(label, w);
@@ -238,10 +246,9 @@ public final class FuturePanel {
         if (!l.equals(label)) c.hover(x, y, w, h, label);
     }
 
-    /** 0.1.10.34: seconds as m:ss. */
+    /** A time that goes down to 0. */
     static String clock(long seconds) {
-        long s = Math.max(0, seconds);
-        return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
+        return Quantity.duration(Math.max(0, seconds));
     }
 
     void place(Box b, int x, int y, int w) { c.box(b, x, y, w); }
@@ -354,11 +361,14 @@ public final class FuturePanel {
     }
 
     /** 0.1.10.33: the account line in a status bar at the bottom; its tooltip says that the day is the market's day. */
+    /** 0.1.11.446: the right half of the status bar is for what stops the machine (energy); the tabs stay free. */
+    public boolean halted;
+
     void status(ExchangeView v) {
         int y = H - STATUS;
         if (v == null) return;
         String line = tr("header_account", v.day() + 1, n(v.coins()), n(v.mailCoins()) + (v.bankMode() ? " B" : ""), n(v.uu()));
-        String fit = fitText(line, W - 16);
+        String fit = fitText(line, (halted ? W / 2 : W) - 16);
         c.text(fit, 8, y - 1, v.energy() ? PanelStyle.TEXT : PanelStyle.BAD);
         c.hover(0, y, W, STATUS, (fit.length() < line.length() ? line + " | " : "") + tr("day_help"));
     }
@@ -660,7 +670,7 @@ public final class FuturePanel {
                 c.hover(30, y, rx - 30, 21, tr("commission_lot_help", n(lot), n(CommissionLots.perLot(cl.quantity(), cl.rewardTotal(), lot))));
             final long id = cl.id();
             if (cl.mine()) {
-                button(buttonX, y + 3, 58, 15, tr("withdraw"), () -> c.act(ExchangePackets.WITHDRAW, "", id, 0, 0, 0, false, ""));
+                danger(buttonX, y + 3, 58, 15, tr("withdraw"), "withdraw", id, () -> c.act(ExchangePackets.WITHDRAW, "", id, 0, 0, 0, false, ""));
             } else {
                 final int left = cl.quantity() - cl.delivered();
                 button(buttonX, y + 3, 58, 15, tr("deliver"), () -> c.act(ExchangePackets.DELIVER, "", id, 0, 0, left, false, ""));
@@ -929,7 +939,7 @@ public final class FuturePanel {
             boolean can = open && (shopFromSettle || max >= 1);
             String why = !open ? tr(o.stock() <= 0 ? "shop_sold_out" : "offer_paused") : shopFromSettle ? tr("shop_src_help") : tr("take_help", n(max));
             c.button(bx, ry + 3, b1, 15, "x1", false, can, () -> shopTrade(owner, id, 1));
-            c.button(bx + b1 + 2, ry + 3, bn, 15, label("x" + PanelStyle.compact(nUnits), bn), false, can, () -> shopTrade(owner, id, nUnits));
+            c.button(bx + b1 + 2, ry + 3, bn, 15, label("x" + Quantity.compact(nUnits), bn), false, can, () -> shopTrade(owner, id, nUnits));
             c.button(bx + b1 + bn + 4, ry + 3, bm, 15, label(tr("take_max"), bm), false, can, () -> shopTrade(owner, id, shopFromSettle ? ShopRules.MAX_UNITS : max));
             c.hover(bx, ry + 3, b1 + bn + bm + 4, 15, why);
             ry += 22;
@@ -964,7 +974,7 @@ public final class FuturePanel {
         StringBuilder all = new StringBuilder();
         for (ExchangeView.MailLine m : sv.proceeds()) {
             all.append(all.length() == 0 ? "" : ", ").append(name(m.item())).append(" x").append(n(m.count()));
-            String cnt = PanelStyle.compact(m.count());
+            String cnt = Quantity.compact(m.count());
             int ew = 18 + c.width(cnt);
             if (px + ew > x + w - 4 - (pshown < sv.proceeds().size() - 1 ? 24 : 0)) continue;
             c.item(m.item(), px, y);
@@ -995,7 +1005,7 @@ public final class FuturePanel {
             button(bx + br + 2, ry + 3, bp, 15, tr(paused ? "shop_resume" : "shop_pause"), () -> c.act(ExchangePackets.SHOP_PAUSE, "", id, 0, 0, 0, !paused, ""));
             if (o.unpaid()) c.hover(bx + br + 2, ry + 3, bp, 15, tr("shop_resume_help",
                 n(ShopRules.resumeShare(sv.mine().size(), sv.upkeep(), sv.upkeepMax()))));
-            button(bx + br + bp + 4, ry + 3, bwd, 15, tr("withdraw"), () -> c.act(ExchangePackets.SHOP_WITHDRAW, "", id, 0, 0, 0, false, ""));
+            danger(bx + br + bp + 4, ry + 3, bwd, 15, tr("withdraw"), "shop", id, () -> c.act(ExchangePackets.SHOP_WITHDRAW, "", id, 0, 0, 0, false, ""));
             c.hover(bx + br + bp + 4, ry + 3, bwd, 15, tr("shop_withdraw_help"));
             ry += 22;
             shown++;
@@ -1169,7 +1179,7 @@ public final class FuturePanel {
 
     /** 0.1.10.42: a cap in short form (5,000,000 = 5M, 2,500,000 = 2.5M). */
     static String shortNumber(long v) {
-        return PanelStyle.compact(v).replaceAll("\\.?0+([kMB])$", "$1");
+        return Quantity.compact(v);
     }
 
     void positions(ExchangeView v, int px, int py, int pw, int ph, int open, long collateral, int cols) {
@@ -1410,7 +1420,7 @@ public final class FuturePanel {
             text(tr("bonds.row2", h.maturity() + 1, n(h.interest())), x + 4, y + 10, cw - ew - 4, PanelStyle.DIM);
             final long id = h.id();
             long p = h.units() * BondRules.UNIT, pen = BondRules.penalty(p);
-            button(x + half - 4 - ew, y + 2, ew, 14, tr("bonds.exit"), () -> c.act(ExchangePackets.BOND_EXIT, "", id, 0, 0, 0, false, ""));
+            danger(x + half - 4 - ew, y + 2, ew, 14, tr("bonds.exit"), "bond", id, () -> c.act(ExchangePackets.BOND_EXIT, "", id, 0, 0, 0, false, ""));
             c.hover(x + half - 4 - ew, y + 2, ew, 14, tr("bonds.exit_help", n(p - pen), n(pen), n(h.interest())));
             y += 22;
             shown++;
@@ -1683,9 +1693,9 @@ public final class FuturePanel {
     String column(boolean part, long quantity, long coins, int w) {
         String full = (part ? n(quantity) + ": " : "") + n(coins);
         if (c.width(full) <= w) return full;
-        String compact = (part ? PanelStyle.compact(quantity) + ": " : "") + PanelStyle.compact(coins);
+        String compact = (part ? Quantity.compact(quantity) + ": " : "") + Quantity.compact(coins);
         if (c.width(compact) <= w) return compact;
-        return fitText(PanelStyle.compact(coins), w);
+        return fitText(Quantity.compact(coins), w);
     }
 
     /** The footer of the sell and settlement quotes: totals, one value row, the minimum row and the two sale buttons. */
@@ -2030,7 +2040,7 @@ public final class FuturePanel {
         // 0.1.10.34: claim / abandon under the deliver button, or who claimed it
         boolean claimControl = false;
         if (b.claim() == ExchangeView.CLAIM_MINE) {
-            button(buttonX, y + 18, 58, 13, tr("bounty.abandon"), () -> c.act(ExchangePackets.BOUNTY_ABANDON, "", id, 0, 0, 0, false, ""));
+            danger(buttonX, y + 18, 58, 13, tr("bounty.abandon"), "bounty", id, () -> c.act(ExchangePackets.BOUNTY_ABANDON, "", id, 0, 0, 0, false, ""));
             c.hover(buttonX, y + 18, 58, 13, tr("bounty.abandon_help"));
             claimControl = true;
         } else if (b.claim() != ExchangeView.CLAIM_NONE) {

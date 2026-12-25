@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import java.util.List;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
@@ -50,6 +53,22 @@ public class mio_icif_large_fabricator_input_iv_entity extends MultiblockEnergyP
     @Nullable
     public BlockEntity getJadeDisplayTarget() {
         return this;
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.input", INPUT_RATE, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+    }
+
+    /**
+     * What the core says. It does not call super: there the machine that Jade shows is the core, but this module shows itself,
+     * thus it would ask itself without end.
+     */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        if (isRemotelyDisabled()) out.add(MachineProblem.of(MachineProblem.Cause.REMOTE_OFF));
+        mio_icif_large_fabricator_core_entity.explainModule(this, out);
     }
 
     @Override

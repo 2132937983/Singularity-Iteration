@@ -13,6 +13,21 @@ item_ids:
 Machines use EU to process items, fluids and blocks.
 Each page gives the input voltage tier, the use while working and the operation time.
 
+## Machine windows
+
+All windows work in the same way.
+
+- **Numbers.** The mouse wheel and the ± buttons change a number by 1; with Shift by 10, with Ctrl by 100, with both by 1,000. In a number box the up and down keys do the same, Enter keeps what you typed and Esc puts the old value back.
+- **Keyboard.** The arrow keys take the mouse pointer to the next control. Enter or Space presses it, with Shift as a right click. Page Up and Page Down are the wheel.
+- **Choices.** A left click takes the next choice, a right click the one before.
+- **Actions that cannot be undone** need two clicks: the first turns the button red, the second within 3 seconds does it.
+- **Settings.** Ctrl+C copies the settings of the machine, Ctrl+V pastes them into another one of the same kind, Ctrl+Z undoes it. The [Machine Settings Card](tools/linkers.md) does this in the world.
+- **Help.** The "?" button on the left, or F1, opens the page of the machine in this handbook. With JEI or EMI, a right click on "?" or a click on the progress arrow shows the recipes of the machine.
+
+## When a machine stands still
+
+The strip above the window says why, the most important cause first, and the slot with the problem gets a frame. Point at the strip for all causes and what to do. Jade shows the same causes when you look at the block. Red needs your action, amber waits for something, blue works below its best, gray is switched off.
+
 ## Picked-up machines as materials
 
 A machine picked up with the wrench keeps its inventory, upgrades included. When such a machine is a crafting material (for example for the next tier), its items come back: one stack as it is, several stacks in a <ItemLink id="mio_icif:normal/item_recovered_parts" /> that unpacks itself in your inventory. This also works in a Crafter and in AE2 molecular assemblers.
@@ -42,6 +57,7 @@ A machine picked up with the wrench keeps its inventory, upgrades included. When
 - Pulling from a chest and ejecting into the same chest still works.
 - After a run that moved nothing, the ejector and pulling upgrades (items and fluids) wait 4, 8, 16, then 20 ticks before they try again. A change of the machine's own inventory or tanks makes them try at the next tick. While something moves they run every tick. The config option Performance / automationPacing switches this off.
 - Idle sleep: a macerator, electric furnace, extractor, compressor, recycler or metal former that stood idle for 1 second stops checking its recipe. A change of its inventory, its settings or its stored energy wakes it at the next tick, and it checks again at the latest after 1 second. Its upgrades keep working while it sleeps. The config option Performance / machineSleep switches this off.
+- What each upgrade does and how many you need: see [Machine Upgrades](machines/upgrades.md).
 
 ## Fluid containers
 

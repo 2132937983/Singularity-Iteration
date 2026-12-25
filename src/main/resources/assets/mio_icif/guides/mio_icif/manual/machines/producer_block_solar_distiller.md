@@ -19,7 +19,9 @@ item_ids:
 The Solar Distiller turns water into Distilled Water with sunlight. The machine uses no EU.
 The machine works only in the Overworld, in daytime, in clear weather and with open sky above.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_solar_distiller" />
 
 This block uses no EU.
 

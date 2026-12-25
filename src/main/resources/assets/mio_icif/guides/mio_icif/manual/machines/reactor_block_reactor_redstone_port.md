@@ -19,7 +19,7 @@ item_ids:
 The Reactor Redstone Port is a shell block of the fluid reactor. A redstone signal on the port enables the reactor.
 The port has no GUI. The port texture changes when the port receives a signal.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 
@@ -33,9 +33,7 @@ This block uses no EU.
 
 ## Notes
 
-
 > **WARNING:** Remove the redstone signal before you change reactor components. A running reactor can overheat and explode.
-
 
 ## Recipe
 

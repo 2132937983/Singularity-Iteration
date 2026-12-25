@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
+import java.util.Locale;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.core.api.tool.ToggleableElectricTool;
 import java.util.ArrayList;
@@ -218,7 +219,7 @@ public class mio_icif_laser_miner extends mio_icif_tool_elc implements IToolMode
         out.add(Component.translatable("tool_mode.mio_icif.detail.range", (int) mode.range));
         if (mode.blocks > 0) out.add(Component.translatable("tool_mode.mio_icif.detail.blocks", mode.blocks));
         if (mode.damage > 0) out.add(Component.translatable("tool_mode.mio_icif.detail.damage", (int) mode.damage));
-        if (mode.explosion > 0) out.add(Component.translatable("tool_mode.mio_icif.detail.explosion", String.format("%.1f", mode.explosion)));
+        if (mode.explosion > 0) out.add(Component.translatable("tool_mode.mio_icif.detail.explosion", String.format(Locale.ROOT, "%.1f", mode.explosion)));
         return out;
     }
     @Override public void selectToolMode(ItemStack stack, Player player, int index) {

@@ -19,7 +19,7 @@ item_ids:
 The Advanced Machine Hull is a crafting component. The block has no function in the world.
 Advanced machines use this hull in their crafting recipes.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

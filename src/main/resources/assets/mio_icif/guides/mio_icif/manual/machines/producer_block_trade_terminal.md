@@ -6,6 +6,7 @@ navigation:
   position: 29
 item_ids:
   - mio_icif:producer/block_trade_terminal
+  - mio_icif:normal/item_id_card
 ---
 
 # Trade Terminal
@@ -33,12 +34,8 @@ Each trade costs the EU of one trade, like the Futures Machine. A terminal also 
 - **Settlement**: the minimum (percent or coins) applies to Sell now as well; "Coins to account" puts the coins of the container onto your coin account.
 - **Recipe** (since 0.1.10.42): the terminal takes an Advanced Trade Box instead of a chest. A Trade Box sells without energy and without standing orders; see Trade Boxes.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 100 EU/t |
-| Energy storage | 10,000 EU |
+<SiSpecs id="mio_icif:producer/block_trade_terminal" />
 
 The values are those of the Futures Machine (the terminal uses its config entries).

@@ -18,7 +18,7 @@ item_ids:
 
 The Oil Rig Base Module is a structural part of the oil rig. The module fills a module position and has no function of its own.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

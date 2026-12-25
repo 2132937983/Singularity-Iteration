@@ -6,6 +6,7 @@ navigation:
   position: 26
 item_ids:
   - mio_icif:generator/block_rt_generator
+  - mio_icif:resource/item_rtg_pellet
 ---
 
 # 放射性同位素温差发电机
@@ -21,15 +22,9 @@ item_ids:
 它是温差发电机：冷端越凉，发电越多。六面中最好的一面决定冷端：冰、浮冰、蓝冰、雪块或细雪 ×1.25，水 ×1.15；否则为空气，炎热群系（35 °C 以上）×0.9，下界 ×0.7。任何一面贴着岩浆再 ×0.6。
 界面是记录仪：热端与冷端两支温度计、最近 12 秒的输出与靶丸表，以及冷端系数。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输出电压等级 | LV (32 EU) |
-| 输出 | 32 EU/t |
-| 储能 | 20,000 EU |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:generator/block_rt_generator" />
 
 ## 使用步骤
 
@@ -39,3 +34,5 @@ item_ids:
 ## 配方
 
 <RecipesFor id="mio_icif:generator/block_rt_generator" fallbackText="-" />
+
+<RecipesFor id="mio_icif:resource/item_rtg_pellet" fallbackText="-" />

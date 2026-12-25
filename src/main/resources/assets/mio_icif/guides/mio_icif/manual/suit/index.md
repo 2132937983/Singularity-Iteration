@@ -4,6 +4,11 @@ navigation:
   icon: mio_icif:armor/item_armor_quantum_helmet
   parent: index.md
   position: 5
+item_ids:
+  - mio_icif:armor/item_armor_quantum_helmet
+  - mio_icif:armor/item_armor_quantum_chestplate
+  - mio_icif:armor/item_armor_quantum_leggings
+  - mio_icif:armor/item_armor_quantum_boots
 ---
 
 # Quantum suit upgrades

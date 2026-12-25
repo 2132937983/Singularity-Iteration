@@ -6,6 +6,7 @@ navigation:
   position: 9
 item_ids:
   - mio_icif:producer/block_armory
+  - mio_icif:normal/item_armory_remote
 ---
 
 # Armory
@@ -20,19 +21,17 @@ The Armory stores six suits. Each suit has six pieces: helmet, chestplate, leggi
 The Armory flies a stored suit to its owner on command, or sends it out as a Wingman that fights next to you.
 The Armory repairs and charges the stored pieces with EU. Botania gear uses mana from the Armory mana tank.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_armory" />
 
 | Item | Value |
 |---|---|
 | Input voltage tier | HV (512 EU); one tier up for each transformer upgrade (EV 2,048, IV 8,192, LuV 32,768) |
-| Priority input per tick | 512 EU/t (follows the transformer upgrades) |
 | Energy storage | 1,000,000 EU; 1,000,000 EU more for each energy storage upgrade |
-| Upgrade slots | 3 (transformer, energy storage, overclocker) |
 | Maintenance budget | 4 times the input in EU/t (HV 2,048) |
 | Charging | each piece at its own charge rate (quantum 12,000 EU/t a piece) |
 | Repair | 1 point a piece per tick, doubled by each overclocker upgrade (at most 8) |
-
-The game measured these values from the block entity of this version.
 
 ## Procedure
 

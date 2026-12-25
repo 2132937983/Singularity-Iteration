@@ -102,7 +102,7 @@ public class mio_icif_block_pump_elc extends mio_icif_entity_block {
                 );
                 player.openMenu(menuProvider);
             } else {
-                player.sendSystemMessage(Component.literal("This block does not have a GUI!"));
+                player.sendSystemMessage(Component.translatable("message.mio_icif.no_screen"));
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

@@ -10,6 +10,12 @@ item_ids:
   - mio_icif:module/item_core_solar_array_3
   - mio_icif:module/item_core_graviton
   - mio_icif:module/item_core_propulsion
+  - mio_icif:normal/item_solar_helmet
+  - mio_icif:armor/item_armor_advanced_solar_helmet
+  - mio_icif:armor/item_armor_hybrid_solar_helmet
+  - mio_icif:armor/item_armor_ultimate_solar_helmet
+  - mio_icif:armor/item_armor_heavy_quantum_chestplate
+  - mio_icif:armor/item_armor_advanced_quantum_chestplate
 ---
 
 # フレームコア

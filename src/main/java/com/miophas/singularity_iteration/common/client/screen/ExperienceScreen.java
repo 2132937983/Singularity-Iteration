@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.generator.ExperienceGeneratorMenu;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -35,7 +36,7 @@ public class ExperienceScreen extends MimicScreen<ExperienceGeneratorMenu> {
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (menu.working.on()) { state = "state.running"; colour = SiGuiTheme.GOOD; }
         else state = "state.no_xp";
-        ReadoutPanel.headline(Component.literal(menu.output.get() + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
+        headline(Component.literal(Quantity.exact(menu.output.get()) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
     @Override

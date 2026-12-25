@@ -6,6 +6,10 @@ navigation:
   position: 39
 item_ids:
   - mio_icif:producer/block_lathe
+  - mio_icif:item_iron_lathing_tool
+  - mio_icif:item_diamond_lathing_tool
+  - mio_icif:normal/item_iron_turning_blanks
+  - mio_icif:normal/item_wooden_turning_blanks
 ---
 
 # 旋盤
@@ -46,9 +50,12 @@ Electric Kinetic Generator以外の運動エネルギー発生機はすべて部
 | 木の旋削ブランク（幅3、棒10%） | 0 | - |
 | 鉄の旋削ブランク（幅5、小さな鉄の粉50%） | 2 | - |
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_lathe" />
 
 このブロックはEUを使わない。最大10,000 KUを蓄え、どの面からもKUを受け取る。
+
 バッファは毎tick 1%減る。500 KUを超えると稼働状態になる。各切削は1,000 KUを使う。
 
 ## 使用手順

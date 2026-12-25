@@ -23,17 +23,13 @@ The Induction Furnace uses EU to smelt two items at the same time with the furna
 
 **Smelting speed:** Smelting starts at 600 °C. A higher temperature is faster, and 1,600 °C is full speed: each of the two slots smelts one item every 12 tick. Smelting uses another 15 EU/t. Overclocking speeds up smelting, not heating.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_induction_elc" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 10,000 EU |
-| Heating power | Up to 64 EU/t |
-| Smelting use | 15 EU/t |
 | Speed at full temperature | One item per slot every 12 tick |
-| Start / full-speed temperature | 600 °C / 1,600 °C |
 | Heat loss at full temperature | 8 EU/t (2 EU/t with the Thermal Retention Unit) |
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
@@ -50,7 +46,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal keeps the machine hot and pauses the process.
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Heat hold
 

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
@@ -109,6 +110,14 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Ite
 
     public mio_icif_item_buffer_elc(BlockPos pos, BlockState state) {
         super(mio_icif_block_entities.ITEM_BUFFER_ELC.get(), pos, state);
+    }
+
+    /** It uses no energy. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.slots", LEFT_CONTENT_SLOTS + RIGHT_CONTENT_SLOTS, SpecSheet.Unit.COUNT);
+        out.detail("spec.mio_icif.upgrades", SLOT_COUNT - UPGRADE_SLOT_1, SpecSheet.Unit.COUNT);
     }
 
     private void refreshUpgradeStats() {

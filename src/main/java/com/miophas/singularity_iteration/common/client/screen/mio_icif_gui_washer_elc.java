@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_washer_elc;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
@@ -78,7 +79,7 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
     @Override
     protected List<Component> mergedTooltip(int rx, int ry) {
         if (inside(rx, ry, TANK_X - 2, TANK_Y - 2, TANK_W + 4, TANK_H + 4))
-            return List.of(Component.translatable(K + "tank", String.format(Locale.ROOT, "%,d", menu.fluidAmount.get())));
+            return List.of(Component.translatable(K + "tank", Quantity.exact(menu.fluidAmount.get())));
         return super.mergedTooltip(rx, ry);
     }
 
@@ -107,7 +108,7 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
 
     @Override
     protected Component headline() {
-        return Component.translatable(K + "tank", String.format(Locale.ROOT, "%,d", menu.fluidAmount.get()));
+        return Component.translatable(K + "tank", Quantity.exact(menu.fluidAmount.get()));
     }
 
     @Override
@@ -126,7 +127,7 @@ public class mio_icif_gui_washer_elc extends ProcessInstrumentScreen<WasherElcMe
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable(K + "wash_flow", menu.grossWater.get(), Math.round(mio_icif_washer_elc.RECOVERED_SHARE * 100)));
         lines.add(Component.translatable(K + "wash_net", menu.netWater.get()));
-        lines.add(Component.translatable(K + "energy_line", mio_icif_washer_elc.DEFAULT_ENERGY_PER_TICK * menu.maxProgress.get(),
+        lines.add(energyLine(mio_icif_washer_elc.DEFAULT_ENERGY_PER_TICK * menu.maxProgress.get(),
             mio_icif_washer_elc.DEFAULT_ENERGY_PER_TICK, menu.maxProgress.get()));
         return lines;
     }

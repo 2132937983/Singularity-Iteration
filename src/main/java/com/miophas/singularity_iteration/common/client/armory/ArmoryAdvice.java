@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -66,8 +67,6 @@ public final class ArmoryAdvice {
 
     /** {@code ticks} as m:ss or h:mm:ss, rounded up; dashes for a time nobody knows. */
     public static String clock(int ticks) {
-        if (ticks < 0) return "--:--";
-        int s = (ticks + 19) / 20;
-        return s >= 3600 ? String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String.format("%d:%02d", s / 60, s % 60);
+        return ticks < 0 ? "--:--" : Quantity.duration((ticks + 19) / 20);
     }
 }

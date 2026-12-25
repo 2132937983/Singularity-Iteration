@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.resource;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -200,7 +201,7 @@ public class mio_icif_memory extends Item {
             // 0.1.11.260: both are of the scan; the Replicator takes the price of the day
             tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.scan_price",
                 UuFormat.mb(getUuMatterCost(stack))));
-            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.scan_energy", String.format(Locale.ROOT, "%,d", getEnergyCost(stack))));
+            tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.scan_energy", Quantity.exact(getEnergyCost(stack))));
             tooltipComponents.add(Component.translatable("tooltip.mio_icif.memory.current_price"));
         } else {
             // 显示空状态

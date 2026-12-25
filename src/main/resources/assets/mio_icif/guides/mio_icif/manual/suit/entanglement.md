@@ -8,6 +8,8 @@ item_ids:
   - mio_icif:module/item_module_compute_core
   - mio_icif:module/item_module_smart_guidance_mk2
   - mio_icif:module/item_module_resonance_field_mk2
+  - mio_icif:module/item_module_smart_guidance
+  - mio_icif:module/item_module_resonance_field
 ---
 
 # Entanglement and synergies

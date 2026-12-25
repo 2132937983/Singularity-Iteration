@@ -1,18 +1,13 @@
 package com.miophas.singularity_iteration.common.block.producer;
 
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_large_fabricator_input_iv_entity;
-import com.miophas.singularity_iteration.core.api.MioIcifAPI;
-import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -25,14 +20,10 @@ import com.mojang.serialization.MapCodec;
 
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import net.minecraft.world.level.BlockGetter;
 
 @SuppressWarnings("null")
 public class mio_icif_block_large_fabricator_input_iv extends mio_icif_Block_Fabricator_Multiblock_Base {
-
-    private static final ICableTier TIER = MioIcifAPI.instance().getEnergyNetAPI().getCableTier("iv");
-    private static final long INPUT_RATE = TIER.getPowerRating();
 
     public static final MapCodec<mio_icif_block_large_fabricator_input_iv> CODEC = simpleCodec(mio_icif_block_large_fabricator_input_iv::new);
 
@@ -86,14 +77,6 @@ public class mio_icif_block_large_fabricator_input_iv extends mio_icif_Block_Fab
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.mio_icif.large_fabricator.input_rate", INPUT_RATE)
-                .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.large_fabricator.input_module")
-                .withStyle(ChatFormatting.AQUA));
     }
 
     @Override

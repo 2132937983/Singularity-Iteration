@@ -19,7 +19,9 @@ item_ids:
 废料输入模块是大型物质生成机的部件。模块接受废料、废料盒和钍废料盒。
 废料值降低UU物质的EU消耗。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_large_fabricator_scrap" />
 
 该方块不使用EU。
 

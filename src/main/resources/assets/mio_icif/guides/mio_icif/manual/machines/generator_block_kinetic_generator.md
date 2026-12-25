@@ -20,16 +20,13 @@ The machine converts kinetic energy (KU) into EU.
 The machine takes KU from the block at its front face.
 The screen is a plant mimic: the KU source on the front, the shaft turning at its speed, the generator and the EU out, with the input load and the EU per KU.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:generator/block_kinetic_generator" />
 
 | Item | Value |
 |---|---|
 | Output voltage tier | MV (128 EU); HV (512 EU) above 128 EU/t |
-| Production | 1 EU per 4 KU, up to 250 EU/t |
-| KU input | up to 1,000 KU/t |
-| Energy storage | 100,000 EU |
-
-The game measured these values from the block entity of this version.
 
 With a generator output multiplier other than 1.0 (config GeneratorOutput), the EU values change.
 

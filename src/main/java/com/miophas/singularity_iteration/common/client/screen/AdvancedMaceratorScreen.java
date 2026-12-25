@@ -125,7 +125,7 @@ public class AdvancedMaceratorScreen extends ProcessInstrumentScreen<AdvancedMac
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
         else lines.add(Component.translatable(K + "material", input.getHoverName(), f1(menu.workIndexTenths.get() / 10.0)));
         float s = speed();
-        lines.add(Component.translatable(K + "energy_line", menu.energyPerOperation.get(), Math.round(AdvancedMaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK * s),
+        lines.add(energyLine(menu.energyPerOperation.get(), Math.round(AdvancedMaceratorBlockEntity.DEFAULT_ENERGY_PER_TICK * s),
             menu.maxProgress.get()));
         lines.add(s > 0
             ? Component.translatable(K + "cyclone", Math.round(AdvancedMaceratorBlockEntity.FULL_SPEED_D50 / Math.sqrt(s)),

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import static com.miophas.singularity_iteration.common.blockentity.producer.MinerStateProvider.*;
 
 import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerBlockEntity;
@@ -65,7 +66,7 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
     protected void init() {
         super.init();
         MinerGroundView.reset();
-        modeButton = addRenderableWidget(new SiButton(leftPos + 7, topPos + BAR_Y, MODE_W, ICON, Component.empty(), b -> press(1)));
+        modeButton = addRenderableWidget(SiButton.choice(leftPos + 7, topPos + BAR_Y, MODE_W, ICON, Component.empty(), by -> step(0, by)));
         shownMode = "";
         updateMode();
     }
@@ -193,6 +194,14 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
 
     /** At most three characters, so that it fits the slot; the tooltip has the whole number. */
     private static String brief(int n) { return n < 1000 ? String.valueOf(n) : n < 1_000_000 ? n / 1000 + "k" : n / 1_000_000 + "M"; }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        for (int i = 0; i < ICONS.length; i++) out.add(iconX(i), BAR_Y, ICON, ICON);
+        out.scan(GRID_X - 1, GRID_Y - 1, PITCH * COLS, 18 * ROWS, this::oreAt);
+        rangePanel.spots(out, font);
+    }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {

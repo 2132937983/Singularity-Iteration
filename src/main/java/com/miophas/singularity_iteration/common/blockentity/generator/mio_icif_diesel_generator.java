@@ -23,11 +23,17 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.energy.EngineGovernor;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
 import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.miophas.singularity_iteration.core.runtime.energy.SolarItemCharging;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import net.minecraft.network.chat.Component;
 
 @SuppressWarnings("null")
 public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity implements EngineMachine {
@@ -248,5 +254,20 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity imple
                 level.setBlock(pos, now.setValue(active, burnTime > 0), 3);
         }
         TickMarks.saved(this);
+    }
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", "1 mB", Quantity.exact(EU_PER_MB * outputScale(), 1) + " EU"), true);
+        out.detail("spec.mio_icif.fuel_use", FUEL_CONSUME_PER_TICK, SpecSheet.Unit.MILLIBUCKETS_PER_TICK);
+        out.detail("spec.mio_icif.fuel_tank", FUEL_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** 0.1.11.446 */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        Fluid diesel = resolveDieselFluid();
+        mio_icif_Semifluid_generator.explainEngine(out, this, fuelTank, engine, diesel == null ? Component.empty() : Explain.name(diesel));
     }
 }

@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Recall;
+import com.miophas.singularity_iteration.common.client.screen.control.Pending;
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
 import com.miophas.singularity_iteration.common.client.screen.panel.FuturePanel;
 import com.miophas.singularity_iteration.common.client.screen.panel.PanelCanvas;
 import com.miophas.singularity_iteration.common.client.screen.panel.PanelCharts;
@@ -31,7 +35,6 @@ import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.exchange.BondRules;
 import com.miophas.singularity_iteration.common.exchange.FundRules;
 
@@ -57,6 +60,9 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     private final ShellUi ui = new ShellUi();
     private final EnumMap<Box, NumberBox> boxes = new EnumMap<>(Box.class);
     private int requestTimer;
+    /** 0.1.11.446: a double click does not buy twice; the next view from the server is the answer. */
+    private final Pending pending = new Pending();
+    private Object asked;
     /** 0.1.10.29: a quote request waits for the next free tick (box and container changes come in bursts). */
     private boolean requestPending;
     // 0.1.10.25 (X1): the sell box as last requested (a change asks the server for a new quote)
@@ -82,6 +88,7 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
         this.leftPos = 0;
         this.topPos = 0;
         // 0.1.10.29: the ranges of the actions; a new init (window resized) keeps what was typed
+        if (boxes.isEmpty()) recall();
         createNumberBox(Box.PRICE, panel.pricePercent ? 0 : 1, panel.pricePercent ? MinPrice.MAX_PERCENT : MAX_COINS, 1);
         createNumberBox(Box.QTY, 1, ExchangeService.MAX_QUANTITY, 1);
         createNumberBox(Box.POST_QTY, 1, ExchangeService.MAX_QUANTITY, 64);
@@ -99,6 +106,18 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
         createNumberBox(Box.BOND_UNITS, 1, BondRules.MAX_UNITS, 10);   // 0.1.10.43
         createNumberBox(Box.FUND_UNITS, 1, FundRules.MAX_UNITS, 10);
         request();
+    }
+
+    @Override
+    protected int[] powerInTitle() { return new int[]{width / 2, height - FuturePanel.STATUS - 1, width / 2 - 8}; }
+
+    /** 0.1.11.446: the page and the commodity of the last visit. */
+    private void recall() {
+        panel.selected = Recall.text("exchange.commodity", panel.selected);
+        panel.shopPage = Recall.number("exchange.shops", panel.shopPage);
+        panel.treasuryPage = Recall.number("exchange.treasury", panel.treasuryPage);
+        panel.tab = Recall.number("exchange.page", panel.tab);
+        pageChanged(0, panel.tab);
     }
 
     private void createNumberBox(Box which, long min, long max, long value) {
@@ -126,7 +145,9 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
 
     @Override
     public void act(int kind, String id, long a, long b, int c, int d, boolean flag, String text) {
-        PacketDistributor.sendToServer(new ExchangePackets.Action(kind, id, a, b, c, d, flag, text, panel.selected));
+        var action = new ExchangePackets.Action(kind, id, a, b, c, d, flag, text, panel.selected);
+        pending.send(action, () -> PacketDistributor.sendToServer(action));
+        asked = ExchangeClientState.view();
     }
 
     /** 0.1.10.27: the server learns whether the settlement page is shown (shift-clicks go to its slot). */
@@ -139,6 +160,7 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     @Override
     public void containerTick() {
         super.containerTick();
+        if (ExchangeClientState.view() != asked) pending.answered();
         // 0.1.10.25: a new quote as soon as the sell box changes
         if (panel.tab == 5) {
             StringBuilder seen = new StringBuilder();
@@ -161,39 +183,32 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     @Override
     public void removed() {
         super.removed();
+        Recall.keep("exchange.page", panel.tab);
+        Recall.keep("exchange.commodity", panel.selected);
+        Recall.keep("exchange.shops", panel.shopPage);
+        Recall.keep("exchange.treasury", panel.treasuryPage);
         ExchangeClientState.clear();
     }
 
     // ------------------------------------------------------------------ input
 
     @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        ui.spots(out);
+    }
+
+    @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        for (EditBox b : boxes.values()) {
-            if (b.isVisible() && b.mouseClicked(mx, my, button)) { setFocused(b); return true; }
-        }
-        if (getFocused() instanceof EditBox b) { b.setFocused(false); setFocused(null); }
+        if (Fields.clicked(this, mx, my, button)) return true;
         if (ui.clicked(mx, my, button)) return true;
         // 0.1.10.25: the slots of the sell page (vanilla clicks, drags, shift-clicks); 0.1.10.27: and of the settlement page
         return (panel.tab == 5 || panel.tab == 7) && super.mouseClicked(mx, my, button);
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
-        if (getFocused() instanceof EditBox b && b.isVisible() && key != GLFW.GLFW_KEY_ESCAPE) return b.keyPressed(key, scan, modifiers) || true;
-        return super.keyPressed(key, scan, modifiers);
-    }
-
-    /** 0.1.10.29: typed characters go to the focused box and stop there. */
-    @Override
-    public boolean charTyped(char c, int modifiers) {
-        if (getFocused() instanceof EditBox b && b.isVisible()) return b.charTyped(c, modifiers) || true;
-        return super.charTyped(c, modifiers);
-    }
-
-    @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        // 0.1.10.29: the wheel over a number box steps it
-        for (NumberBox b : boxes.values()) if (b.isVisible() && b.mouseScrolled(mx, my, sx, sy)) return true;
+        if (Fields.scrolled(this, mx, my, sx, sy)) return true;
         // 0.1.10.33: the wheel areas of the pages (lists, the inventory picker, the tabs on a narrow screen)
         if (ui.scrolled(mx, my, sy)) return true;
         return super.mouseScrolled(mx, my, sx, sy);
@@ -209,6 +224,7 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     protected void renderBg(GuiGraphics g, float partialTick, int mx, int my) {
         this.g = g;
         ui.begin(g, 0, 0, mx, my);
+        panel.halted = halted() != null;
         panel.render(this, ExchangeClientState.view());
         this.g = null;
     }
@@ -261,7 +277,7 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     public int width(String text) { return font.width(text); }
 
     @Override
-    public String fit(String text, int w) { return w <= 0 ? "" : font.plainSubstrByWidth(text, w); }
+    public String fit(String text, int w) { return w <= 0 ? "" : CutText.fit(font, text, w); }
 
     @Override
     public List<String> wrap(String text, int w) {
@@ -345,6 +361,11 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
     @Override
     public void button(int x, int y, int w, int h, String label, boolean on, boolean enabled, Runnable click) {
         ui.button(x, y, w, h, label, on, enabled, click);
+    }
+
+    @Override
+    public void danger(int x, int y, int w, int h, String label, boolean enabled, Object key, Runnable click) {
+        ui.danger(x, y, w, h, label, enabled, key, click);
     }
 
     @Override

@@ -125,7 +125,6 @@ public class mio_icif_block_energy_converter extends mio_icif_entity_block {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                  TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.mio_icif.energy_converter.desc"));
         tooltip.add(Component.translatable("tooltip.mio_icif.energy_converter.sneak_to_switch"));
         tooltip.add(Component.translatable("tooltip.mio_icif.energy_converter.limit"));
     }

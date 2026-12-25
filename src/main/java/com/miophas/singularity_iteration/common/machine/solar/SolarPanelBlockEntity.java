@@ -28,6 +28,11 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.world.Containers;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * Every solar panel. 0.1.11.14: one implementation for the basic solar generator, the four advanced solar panels and the
@@ -459,5 +464,42 @@ public class SolarPanelBlockEntity extends AbstractGeneratorBlockEntity {
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         return new SolarPanelMenu(panel.menu.get(), containerId, playerInventory, this, panel.chargeSlots);
+    }
+
+    // ---- 0.1.11.446: why it makes nothing, or less than the open sky gives -------------------------------------------
+
+    /** The rated output needs this much light on the panel. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        if (panel.corePower > 0) out.main("spec.mio_icif.output_night", Math.round(panel.corePower * outputScale()), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.full_sun", panel.profile.clip(), SpecSheet.Unit.WATTS_PER_SQUARE_METRE, SpecSheet.Sense.FROM);
+    }
+
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        if (!biomeCached || outputScale() == 0) return;   // no reading yet; off by the output multiplier
+        // a panel in a grid stops when the grid is full; its own storage may still have room then
+        SolarGrid g = grid;
+        if (g != null && g.valid() && g.size() > 1 && g.full() && out.stream().noneMatch(p -> p.cause() == Cause.STORE_FULL))
+            out.add(MachineProblem.of(Cause.STORE_FULL).amount(gridStored(), gridCapacity(), Unit.EU));
+        if (output <= 0) out.add(noLight());
+        else if (exposure == DIFFUSE && isGenerating && clearSky * cloud > 0)
+            out.add(MachineProblem.of(Cause.DERATED).about(Component.translatable("gui.mio_icif.solar.shade.diffuse")).amount(irradiance / (clearSky * cloud), 1, Unit.PERCENT));
+    }
+
+    /** Why the last reading of the sky gave no output. */
+    private MachineProblem noLight() {
+        MachineProblem place = MachineProblem.of(Cause.PLACE), sky = MachineProblem.of(Cause.WEATHER);
+        if (exposure == NO_SKY) return place.about(Component.translatable("gui.mio_icif.solar.shade.no_sky"));
+        if (exposure == DARK) return place.about(Component.translatable("gui.mio_icif.solar.shade.dark"));
+        if (elevation <= 0) {
+            // the night core works only under the open sky
+            return panel.corePower > 0 && exposure != OPEN ? place.about(Component.translatable("gui.mio_icif.solar_distiller.status.covered"))
+                : sky.about(Component.translatable("gui.mio_icif.solar.state.night"));
+        }
+        if (exposure == DIFFUSE && panel.profile.shade(false, 15) <= 0) return place.about(Component.translatable("gui.mio_icif.solar.shade.diffuse_none"));
+        boolean clouds = cloud < 1 && panel.profile.output(clearSky * panel.profile.shade(exposure == OPEN, 15), derate) > 0;
+        return sky.about(Explain.about(clouds ? "clouds" : "low_sun"));
     }
 }

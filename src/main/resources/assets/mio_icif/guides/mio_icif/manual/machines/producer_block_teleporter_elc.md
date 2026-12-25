@@ -20,15 +20,9 @@ The Teleporter sends the entity on top of the pad to the linked Teleporter.
 Each teleport costs EU. A longer distance costs more EU.
 The Teleporter has no GUI. The machine works only while it receives a redstone signal.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 8,192 EU/t |
-| Energy storage | 100,000,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_teleporter_elc" />
 
 ## Procedure
 
@@ -43,7 +37,6 @@ The game measured these values from the block entity of this version.
 - The link works in both directions.
 
 > **WARNING:** The machine explodes on overvoltage above HV.
-
 
 ## Recipe
 

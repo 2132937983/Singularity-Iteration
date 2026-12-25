@@ -12,7 +12,7 @@ This chapter covers hand tools, weapons and carried devices. Each page gives the
 
 ## Common rules
 
-- **Energy.** Electric tools store EU. A new tool is empty. The tooltip shows the tier, the cost per use and about how many uses are left.
+- **Energy.** Electric tools store EU. A new tool is empty. The tooltip shows the cost per use and about how many uses are left.
 - **Charging.** Energy storage blocks, charging pads, batteries, worn energy packs and the Armory charge tools. The tier is a label only; it does not limit charging. The tool's own charge rate limits the speed: tier 1 100, tier 2 128, tier 3 512, tier 4 2,048, tier 5 8,192 EU/t.
 - **Energy packs.** A tool in hand takes energy from a worn energy pack before a use.
 - **Without energy.** Drills and the chainsaw mine like a hand and drop nothing from blocks that need a tool. Weapons do not fire. A tool's attack bonus is gone.

@@ -19,9 +19,9 @@ item_ids:
 The Water Extraction Pipe pulls fluid from the block at its back and pushes the fluid out of its front.
 EU from an LV cable increases the transfer speed. Without EU, the pipe moves fluid at a low base speed.
 
-## Power data
+## Technical data
 
-Accepts up to 32 EU/t at LV and stores up to 64 EU.
+<SiSpecs id="mio_icif:pipe/block_pipe_water_extract" />
 
 ## Procedure
 

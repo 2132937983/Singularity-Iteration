@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.EngineMenu;
 import com.miophas.singularity_iteration.common.menu.generator.SteamTurbineMenu;
@@ -59,7 +60,7 @@ public class SteamTurbineScreen extends MimicScreen<SteamTurbineMenu> {
 
         line(g, x, y, 0, Component.translatable(K + "inlet", fluid, f("%.0f", menu.inletPressure.get() / 10.0), menu.inletTemperature.get(), f("%,d", menu.steam.amount()), f("%,d", menu.steam.capacity())), SiGuiTheme.INK);
         double quality = menu.quality.get() / 1000.0;
-        line(g, x, y, 1, Component.translatable(K + "expansion", f("%.1f", menu.backPressure.get() / 100.0), Math.round(quality * 100) + "%", menu.work.get(), f("%.2f", menu.euPerMb.get() / 1000.0)),
+        line(g, x, y, 1, Component.translatable(K + "expansion", f("%.1f", menu.backPressure.get() / 100.0), Quantity.percent(quality), menu.work.get(), f("%.2f", menu.euPerMb.get() / 1000.0)),
             quality < 0.88 ? SiGuiTheme.BAD : SiGuiTheme.DIM);
         Component exhaustLine = condensing ? Component.translatable(K + "to_condenser", menu.condensed.get()) : Component.translatable(K + "vented", menu.vented.get());
         // 0.1.11.145: the output leads; the exhaust goes on its own line

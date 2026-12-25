@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.screen.CutText;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.armory.ArmoryToastPacket;
@@ -97,12 +99,11 @@ public final class ArmoryToastOverlay {
         g.drawString(font, "✔", -3, -4, 0xFFFFFFFF, false);
         g.pose().popPose();
         // 0.1.11.40 (U-9): a long title (Russian, Japanese) is cut at the panel edge, like the detail line
-        g.drawString(font, font.plainSubstrByWidth(Component.translatable("toast.mio_icif.armory.done.title").getString(), W - 40), x + 36, y + 7,
-            HEAD, false);
+        CutText.draw(g, font, Component.translatable("toast.mio_icif.armory.done.title").getString(), x + 36, y + 7, W - 40, 1, HEAD);
         String detail = Component.translatable("toast.mio_icif.armory.done.detail", p.repairedPoints(),
-            String.format("%,d", p.chargedEu())).getString();
-        if (p.manaUsed() > 0) detail += Component.translatable("toast.mio_icif.armory.done.mana", String.format("%,d", p.manaUsed())).getString();
-        small(g, font, font.plainSubstrByWidth(detail, (int) ((W - 42) / 0.75F)), x + 36, y + 19, DETAIL);
+            Quantity.exact(p.chargedEu())).getString();
+        if (p.manaUsed() > 0) detail += Component.translatable("toast.mio_icif.armory.done.mana", Quantity.exact(p.manaUsed())).getString();
+        CutText.draw(g, font, detail, x + 36, y + 19, W - 42, 0.75F, DETAIL);
         String where = p.armory().pos().toShortString();
         small(g, font, where, x + 36, y + 27, DETAIL);
         g.pose().popPose();

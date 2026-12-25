@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.block.wire;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.api.energy.ICableBlock;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_foam;
@@ -728,7 +729,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
             tooltip.add(Component.translatable("tooltip.mio_icif.cable.any_packet").withStyle(grey));
         else
             tooltip.add(Component.translatable("tooltip.mio_icif.cable.packet",
-                String.format(Locale.ROOT, "%,d", cableTier.getPowerRating()), cableTier.getDisplayName()).withStyle(grey));
+                Quantity.exact(cableTier.getPowerRating()), cableTier.getDisplayName()).withStyle(grey));
         var id = BuiltInRegistries.BLOCK.getKey(this);
         Long milli = EnergyNodeRegistry.conductorLoss(id);
         boolean lossless = milli == null || milli <= 0 || GridRulesPacket.shownLineLoss()

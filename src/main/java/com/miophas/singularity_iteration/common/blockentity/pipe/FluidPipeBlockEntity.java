@@ -1,9 +1,14 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.core.api.transport.PipeSize;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -21,6 +26,28 @@ public final class FluidPipeBlockEntity extends mio_icif_pipe_fluid implements B
     }
 
     @Override protected boolean includeEqualPipes() { return true; }
+
+    /** One block has all sizes, and the item says its own; thus these rows have them all. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        var grade = ((FluidPipeBlock) getBlockState().getBlock()).grade();
+        String rates = "", tanks = "";
+        for (PipeSize size : PipeSize.values()) {
+            String gap = rates.isEmpty() ? "" : " / ";
+            rates += gap + Quantity.exact(grade.transferPerTick(size));
+            tanks += gap + Quantity.exact(grade.capacity(size));
+        }
+        out.words("spec.mio_icif.transfer", Component.translatable("spec.mio_icif.pipe_sizes", rates + " mB/t"), false);
+        out.words("spec.mio_icif.tank", Component.translatable("spec.mio_icif.pipe_sizes", tanks + " mB"), false);
+    }
+
+    /** Each joint of these pipes is opened by hand and belongs to two pipes ({@link #toggleConnection}): not a setting of one. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.closed_sides");
+    }
 
     @Override public int getTransferRate() {
         var state = getBlockState();

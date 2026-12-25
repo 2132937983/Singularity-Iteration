@@ -8,6 +8,32 @@ item_ids:
   - mio_icif:crop/stick
   - mio_icif:crop/stick_upgraded
   - mio_icif:normal/item_crop_analyzer
+  - mio_icif:normal/item_crop_seed
+  - mio_icif:crop/iron_rich_seed
+  - mio_icif:crop/iron_rich_crop
+  - mio_icif:crop/copper_rich_seed
+  - mio_icif:crop/copper_rich_crop
+  - mio_icif:crop/tin_rich_seed
+  - mio_icif:crop/tin_rich_crop
+  - mio_icif:crop/lead_rich_seed
+  - mio_icif:crop/lead_rich_crop
+  - mio_icif:crop/titanium_rich_seed
+  - mio_icif:crop/titanium_rich_crop
+  - mio_icif:crop/uranium_rich_seed
+  - mio_icif:crop/uranium_rich_crop
+  - mio_icif:crop/weed
+  - mio_icif:normal/item_weed
+  - mio_icif:normal/item_weedex
+  - mio_icif:normal/item_herbicide_matron
+  - mio_icif:resource/item_fertilizer
+  - mio_icif:resource/item_fertilizer_matron
+  - mio_icif:resource/item_grin_dust
+  - mio_icif:resource/item_plant_extract
+  - mio_icif:normal/item_hops
+  - mio_icif:resource/item_terra_wart
+  - mio_icif:resource/item_milk_wart
+  - mio_icif:resource/item_oil_berry
+  - mio_icif:resource/item_bobs_yer_uncle_ranks_berry
 ---
 
 # 作物与杂交
@@ -106,6 +132,22 @@ item_ids:
 - 新作物的每项属性为亲本平均值加上最多为亲本数的随机变化。4 个亲本变化最大（±4）。
 - 只有 1 个相邻作物时，杂交作物架会复制该作物，属性相同。
 - 环境不改变杂交几率。环境影响的是亲本成熟的速度，以及新作物能否在杂交作物架处生长。
+
+## 富金属种子
+
+富金属种子能种出金属。用 4 个<ItemLink id="mio_icif:resource/item_plant_extract" />、4 个该金属的粉碎矿石和小麦种子合成。共有六种：<ItemLink id="mio_icif:crop/iron_rich_seed" />、<ItemLink id="mio_icif:crop/copper_rich_seed" />、<ItemLink id="mio_icif:crop/tin_rich_seed" />、<ItemLink id="mio_icif:crop/lead_rich_seed" />、<ItemLink id="mio_icif:crop/titanium_rich_seed" />、<ItemLink id="mio_icif:crop/uranium_rich_seed" />。
+
+- 种在耕地上时像小麦一样生长，共 8 个阶段，骨粉有效。成熟后收获该金属的粒和种子。
+- 铀作物收获<ItemLink id="mio_icif:resource/item_uran_238_small" />，偶尔有<ItemLink id="mio_icif:resource/item_uran_235_small" />或<ItemLink id="mio_icif:resource/item_plutonium_small" />。
+- 种在空的<ItemLink id="mio_icif:crop/stick" />上时，变成该金属的金属作物，各项属性为 0，可用来开始杂交。
+
+## 肥料与杂草
+
+- <ItemLink id="mio_icif:resource/item_fertilizer" />：1 个<ItemLink id="mio_icif:normal/item_scrap" />加 1 个骨粉得到 2 个，<ItemLink id="mio_icif:producer/block_fermenter_elc" />也会产出。给作物架增加 100 养分。
+- <ItemLink id="mio_icif:normal/item_weedex" />防止杂草入侵，用红石、<ItemLink id="mio_icif:resource/item_grin_dust" />和空单元合成，可用 64 次。<ItemLink id="mio_icif:producer/block_matron_elc" />也能使用。
+- <ItemLink id="mio_icif:resource/item_grin_dust" />：用打粉机处理毒马铃薯（1 个）或蜘蛛眼（2 个）。
+- 清除杂草得到<ItemLink id="mio_icif:normal/item_weed" />。<ItemLink id="mio_icif:producer/block_powder_elc" />把 32 个磨成 1 个<ItemLink id="mio_icif:normal/item_biochaff" />。
+- 拆掉作物时有机会得到装有该作物的种子袋，属性保留。空的叫<ItemLink id="mio_icif:normal/item_crop_seed" />。
 
 ## 牛奶疣
 

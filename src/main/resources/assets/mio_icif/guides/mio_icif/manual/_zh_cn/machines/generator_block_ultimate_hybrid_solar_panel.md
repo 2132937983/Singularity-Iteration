@@ -24,17 +24,9 @@ item_ids:
 机器每 tick 以两个 HV 包（各 512 EU）送出 768 EU/t，HV 导线即可。
 机器可在四个槽位中为物品充电。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输出电压等级 | HV (512 EU) |
-| 输出 | 768 EU/t |
-| 夜间输出 | 0 EU/t |
-| 满功率辐照 | 850 W/m² |
-| 储能 | 1,000,000 EU |
-
-这些数值由本版本的方块实体实测得出。
+<SiSpecs id="mio_icif:generator/block_ultimate_hybrid_solar_panel" />
 
 ## 使用步骤
 

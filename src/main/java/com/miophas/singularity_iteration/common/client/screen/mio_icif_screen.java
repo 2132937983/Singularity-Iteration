@@ -1,13 +1,31 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import org.jetbrains.annotations.Nullable;
+import java.util.function.BooleanSupplier;
+import com.miophas.singularity_iteration.common.client.screen.control.Twice;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import net.neoforged.neoforge.items.SlotItemHandler;
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.energy.MachineDiagnosis;
+import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.menu.base.OverclockInfo;
+import com.miophas.singularity_iteration.common.settings.SettingsPackets;
+import com.miophas.singularity_iteration.common.client.settings.SettingsKeys;
+import com.miophas.singularity_iteration.common.client.help.MachineHelp;
+import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.util.mio_icif_gui_global_variables;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import com.miophas.singularity_iteration.common.client.area.PlaceMarker;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -39,11 +57,46 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * 能量发电机的GUI基类
  */
 @SuppressWarnings("null")
-public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
+public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> implements Pointer.Host {
 
     /** Presses button {@code id} of the menu: the game sends it with its own packet, the menu's clickMenuButton does it. */
     protected void press(int id) {
         if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+    }
+
+    /** 0.1.11.446: a number or a choice on the panel that the wheel turns; a choice also goes on with a click, back with a right click. */
+    private record Dial(int x, int y, int w, int h, int setting, int unit, boolean choice, BooleanSupplier on) {}
+    private final List<Dial> dials = new ArrayList<>();
+    /** The question of this screen's keys whose work cannot be undone. */
+    protected final Twice twice = new Twice();
+
+    /** The wheel over this part of the panel changes the number {@code setting} by {@code unit} times {@link Steps#factor}; name it in {@link #init}. */
+    protected void dial(int x, int y, int w, int h, int setting, int unit, BooleanSupplier on) { dials.add(new Dial(x, y, w, h, setting, unit, false, on)); }
+
+    /** This part of the panel is a choice: left click and wheel down go on, right click and wheel up back. */
+    protected void choice(int x, int y, int w, int h, int setting) { dials.add(new Dial(x, y, w, h, setting, 1, true, () -> true)); }
+
+    /**
+     * 0.1.11.446: every place where a click does something, for the arrow keys ({@link Pointer}). A screen that draws its own
+     * controls adds them after calling this; the corner is then the window's.
+     */
+    @Override
+    public void spots(Pointer.Spots out) {
+        out.widgets(this).from(leftPos, topPos);
+        for (Dial d : dials) if (d.on.getAsBoolean()) out.add(d.x, d.y, d.w, d.h);
+        for (int i = 0; i < dockButtons.size(); i++) out.add(2 - DOCK_W, dockButtonY(i) - topPos, DOCK_BUTTON, DOCK_BUTTON);
+        if (strip != null && wrongPlace() != null) out.add(strip[0] - leftPos, strip[1] - topPos, strip[2], strip[3]);
+    }
+
+    private @Nullable Dial dialAt(double mouseX, double mouseY) {
+        double x = mouseX - leftPos, y = mouseY - topPos;
+        for (Dial d : dials) if (x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h && d.on.getAsBoolean()) return d;
+        return null;
+    }
+
+    /** 0.1.11.446: changes setting {@code setting} of the menu by {@code by} ({@code MachineMenu#stepped}). */
+    protected void step(int setting, int by) {
+        if (by != 0) press(MachineMenu.step(setting, by));
     }
 
     // 引用全局常量
@@ -159,10 +212,12 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
     @Override
     protected void init() {
         dockButtons.clear();
+        dials.clear();
         super.init();
         this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
         this.inventoryLabelX = 8;
         this.inventoryLabelY = this.imageHeight - 94;
+        offerHelp();
     }
 
     @Override
@@ -215,11 +270,7 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
             guiGraphics.drawString(this.font, this.title, (int) l[0], this.titleLabelY, titleColor(), false);
             return;
         }
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(l[0], this.titleLabelY + (8 - 8 * l[1]) / 2F, 0);
-        guiGraphics.pose().scale(l[1], l[1], 1F);
-        guiGraphics.drawString(this.font, this.title, 0, 0, titleColor(), false);
-        guiGraphics.pose().popPose();
+        SmallText.draw(guiGraphics, this.font, this.title.getVisualOrderText(), l[0], this.titleLabelY + (8 - 8 * l[1]) / 2F, l[1], titleColor(), false);
     }
 
     /**
@@ -241,15 +292,12 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         float scale = Math.max(0.7F, (float) maxWidth / w);
         FormattedCharSequence shown = seq;
         if (w * scale > maxWidth) {
+            CutText.note(g, x, y, maxWidth, 8, text);
             int room = (int) (maxWidth / scale) - font.width("…");
             shown = Language.getInstance().getVisualOrder(
                 FormattedText.composite(font.substrByWidth(text, Math.max(0, room)), Component.literal("…")));
         }
-        g.pose().pushPose();
-        g.pose().translate(x, y + (8 - 8 * scale) / 2F, 0);
-        g.pose().scale(scale, scale, 1F);
-        g.drawString(font, shown, 0, 0, color, shadow);
-        g.pose().popPose();
+        SmallText.draw(g, font, shown, x, y + (8 - 8 * scale) / 2F, scale, color, shadow);
         return Math.min(maxWidth, (int) Math.ceil(font.width(shown) * scale));
     }
 
@@ -267,8 +315,10 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
 
     @Override
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        problems = ProblemText.entries(diagnosis());
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);   // blur + renderBg
         renderSlotSilhouettes(guiGraphics);
+        renderProblemSlots(guiGraphics);
         renderStatusLamp(guiGraphics);
         renderDock(guiGraphics, mouseX, mouseY);
     }
@@ -315,6 +365,46 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
 
     /** Adds a utility button to the dock (call from init(), or from a ScreenEvent.Init.Post listener). */
     public void addDockButton(DockButton button) { dockButtons.add(button); }
+
+    // ---- 0.1.11.446: the way to the handbook and to the recipes, the same in every window
+    private MachineHelp help = MachineHelp.NONE;
+
+    /** The first button of the dock is "?", when there is a page or a recipe and room beside the window. */
+    private void offerHelp() {
+        if (help.any() && leftPos > DOCK_W + 1) dockButtons.addFirst(helpButton);
+    }
+
+    private final DockButton helpButton = new DockButton((g, x, y, hovered) ->
+        g.drawString(font, "?", x + 6, y + 4, hovered ? SiGuiTheme.ACCENT : SiGuiTheme.INK, false), () -> help.tooltip(), () -> {
+            if (!help.openPage()) help.openRecipes();
+        });
+
+    /** Where the machine's progress arrow is (x, y, w, h in the window): a click there shows the recipes. Null: no arrow. */
+    protected int @Nullable [] recipeArea() { return null; }
+
+    /** {@code lines} of the arrow's hover text, with the click it offers. */
+    protected final List<Component> withRecipes(List<Component> lines) {
+        if (!help.recipes()) return lines;
+        List<Component> all = new ArrayList<>(lines);
+        all.add(MachineHelp.recipeLine(false));
+        return all;
+    }
+
+    private boolean recipesAt(double mouseX, double mouseY) {
+        int[] a = help.recipes() ? recipeArea() : null;
+        return a != null && mouseX >= leftPos + a[0] && mouseX < leftPos + a[0] + a[2] && mouseY >= topPos + a[1] && mouseY < topPos + a[1] + a[3];
+    }
+
+    /** The parts of this screen outside the window (x, y, w, h): the dock and the strip. A recipe viewer keeps its lists off them. */
+    public List<int[]> outerAreas() {
+        List<int[]> areas = new ArrayList<>();
+        int[] dock = dockBounds();
+        if (dock[2] > 0) areas.add(new int[]{dock[0], dock[1], dock[2] + 2, dock[3]});
+        if (strip != null) areas.add(strip);
+        return areas;
+    }
+
+    private int @Nullable [] strip;
 
     private int dockSlots() {
         return this.menu instanceof MachineMenu<?> m ? m.dockedUpgradeSlots() : 0;
@@ -517,7 +607,11 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
             ocSet(ocShown(info) + (scrollY > 0 ? 1 : -1), true);
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        if (Fields.scrolled(this, mouseX, mouseY, scrollX, scrollY)) return true;
+        Dial dial = scrollY == 0 || !menu.getCarried().isEmpty() ? null : dialAt(mouseX, mouseY);
+        if (dial == null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        step(dial.setting, dial.choice ? -Steps.wheel(scrollY) : Steps.wheel(scrollY) * dial.unit * Steps.factor());
+        return true;
     }
 
     private int dockButtonY(int i) {
@@ -566,16 +660,51 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         if (i >= 0) g.renderComponentTooltip(this.font, dockButtons.get(i).tooltip().get(), mouseX, mouseY);
     }
 
+    /** What is typed in a field counts when the screen closes. */
+    @Override
+    public void onClose() {
+        Fields.leave(this);
+        super.onClose();
+    }
+
+    /** 0.1.11.446: the fields come first; their rules are the same in every screen ({@link Fields}). */
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        return Fields.key(this, key, scan, modifiers) || key == GLFW.GLFW_KEY_F1 && help.openPage() || diagnosed() instanceof StatefulBlockEntity && powerTargetOverride() == null && SettingsKeys.pressed(key)
+            || super.keyPressed(key, scan, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char c, int modifiers) {
+        return Fields.typed(this, c, modifiers) || super.charTyped(c, modifiers);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int i = button == 0 ? dockButtonAt(mouseX, mouseY) : -1;
-        if (i >= 0) {
+        if (Fields.clicked(this, mouseX, mouseY, button)) return true;
+        int i = dockButtonAt(mouseX, mouseY);
+        if (i >= 0 && button == 0) {
             dockButtons.get(i).onClick().run();
             return true;
         }
+        BlockPos wrong = button == 0 && stripHover ? wrongPlace() : null;
+        if (wrong != null) {
+            onClose();
+            PlaceMarker.show(wrong);
+            if (minecraft.player != null) minecraft.player.displayClientMessage(Component.translatable("gui.mio_icif.why.marked",
+                wrong.getX(), wrong.getY(), wrong.getZ()), true);
+            return true;
+        }
+        if ((i >= 0 && button == 1 && dockButtons.get(i) == helpButton || button == 0 && recipesAt(mouseX, mouseY)) && help.openRecipes()) return true;
         if (button == 0 && overclock() != null && overOcTrack(mouseX, mouseY)) {
             ocDragging = true;
             ocSet(ocFromMouse(mouseY), false);
+            playClick();
+            return true;
+        }
+        Dial dial = Steps.choice(button) == 0 ? null : dialAt(mouseX, mouseY);
+        if (dial != null && dial.choice) {
+            step(dial.setting, Steps.choice(button));
             playClick();
             return true;
         }
@@ -611,46 +740,61 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         SiGuiTheme.led(guiGraphics, lx, ly, color);
     }
 
-    // ------------------------------------------------------------------ 0.1.11.277: why no power
+    // ------------------------------------------------------------------ 0.1.11.446: why it stands (0.1.11.277: why no power)
 
-    private BlockEntity powerTarget;
-    private boolean powerTargetResolved;
-    private int powerTargetTries;
+    private BlockEntity diagnosed;
+    private boolean diagnosedResolved;
+    private int diagnosedTries;
+    private List<ProblemText.Entry> problems = List.of();
 
-    /** The machine of this screen when it takes EU from the grid (else null). */
+    /** The machine of this screen, when it can explain itself (else null). */
     @org.jetbrains.annotations.Nullable
-    private BlockEntity powerTarget() {
+    private BlockEntity diagnosed() {
         // the client menu learns its machine from the synced binding a few frames after opening: look until it is there
-        if (powerTargetResolved || powerTargetTries > 400) return powerTarget;
-        powerTargetTries++;
+        if (diagnosedResolved || diagnosedTries > 400) return diagnosed;
+        diagnosedTries++;
         Object be = powerTargetOverride();
         if (be == null && this.menu instanceof MachineMenu<?> base) be = base.boundBlockEntity();
         if (be instanceof BlockEntity blockEntity) {
-            powerTargetResolved = true;
-            if (PowerDiagnosis.applies(blockEntity)) powerTarget = blockEntity;
+            diagnosedResolved = true;
+            if (blockEntity instanceof StatefulBlockEntity || PowerDiagnosis.applies(blockEntity)) diagnosed = blockEntity;
+            if (powerTargetOverride() == null) {
+                help = MachineHelp.of(new ItemStack(blockEntity.getBlockState().getBlock()));
+                offerHelp();
+            }
         }
-        return powerTarget;
+        return diagnosed;
     }
 
     /** A screen that shows another block's supply (the EU meter) names it here. */
     @org.jetbrains.annotations.Nullable
     protected Object powerTargetOverride() { return null; }
 
-    /** Whether the strip shows also when the supply is fine (the EU meter: it is a reading). */
+    /** The EU meter reads the supply of another block: the strip gives this reading, also when the supply is fine. */
     protected boolean alwaysShowPower() { return false; }
 
+    /** Whether the strip says what a healthy machine waits for (no material yet); a screen with its own status line does not need it. */
+    protected boolean tellsWaits() { return true; }
+
     /**
-     * 0.1.11.314: {x, y, width} (relative to the window) of a place in the screen's title row for the power answer, instead
+     * 0.1.11.314: {x, y, width} (relative to the window) of a place in the screen's title row for the answer, instead
      * of the strip above the window; null keeps the strip.
      */
     @org.jetbrains.annotations.Nullable
     protected int[] powerInTitle() { return null; }
 
+    /** The server's answer why this screen's machine does what it does (null: it cannot say, or no answer yet). */
+    @org.jetbrains.annotations.Nullable
+    protected MachineDiagnosis.Answer diagnosis() {
+        var be = diagnosed();
+        return be == null ? null : ProblemText.poll(be.getBlockPos());
+    }
+
     /** The server's answer why this screen's machine has the power it has (null: no such machine, or no answer yet). */
     @org.jetbrains.annotations.Nullable
     protected PowerDiagnosis.Result powerReason() {
-        var be = powerTarget();
-        return be == null ? null : PowerReasonText.poll(be.getBlockPos());
+        var answer = diagnosis();
+        return answer == null ? null : answer.power();
     }
 
     /** The power lines for an energy tooltip (empty when there is no answer). */
@@ -669,53 +813,149 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
     }
 
     /**
-     * When the machine is short of power or cut off: a strip above the window (below it when there is no room) with the
-     * answer in one line. Returns whether the mouse is over it (or over the status lamp), for the full tooltip.
+     * 0.1.11.446: the first line of a readout, the output and the state beside it. The screen works its state out from a few
+     * synced figures; when the server knows a reason why the machine stands still, that reason takes the place of the guess.
      */
-    private boolean renderPowerStrip(GuiGraphics g, int mouseX, int mouseY) {
-        var r = powerReason();
-        if (r == null) return false;
+    protected final void headline(Component output, Component state, int color) {
+        for (ProblemText.Entry entry : problems) {
+            boolean stopped = entry.severity() == MachineProblem.Severity.OFF || entry.severity() == MachineProblem.Severity.FAULT;
+            if (!stopped && (entry.severity() != MachineProblem.Severity.WAIT || (color & 0xFFFFFF) != (SiGuiTheme.DIM & 0xFFFFFF))) continue;
+            ReadoutPanel.headline(output, entry.title(), entry.ink());
+            return;
+        }
+        ReadoutPanel.headline(output, state, color);
+    }
+
+    /** What the server says keeps the machine from working; null when it says nothing. */
+    protected final @Nullable ProblemText.Entry halted() {
+        for (ProblemText.Entry entry : problems) if (entry.severity() != MachineProblem.Severity.NOTE) return entry;
+        return null;
+    }
+
+    /** Whether the strip shows {@code entry} by itself (the others are in its tooltip). */
+    private boolean told(ProblemText.Entry entry) {
+        return entry.supply() || switch (entry.severity()) {
+            case OFF, FAULT -> true;
+            case WAIT, NOTE -> tellsWaits();
+        };
+    }
+
+    /** A frame round each slot that keeps the machine from working. Before the items. */
+    private void renderProblemSlots(GuiGraphics g) {
+        for (ProblemText.Entry entry : problems) {
+            if (entry.slot() < 0 || entry.severity() != MachineProblem.Severity.FAULT) continue;
+            for (Slot slot : this.menu.slots) {
+                if (!(slot instanceof SlotItemHandler own) || own.getSlotIndex() != entry.slot() || !slot.isActive()) continue;
+                g.renderOutline(leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18, entry.color());
+                break;
+            }
+        }
+    }
+
+    /**
+     * What keeps the machine from working, in one line: a strip above the window, below it when there is no room, or in the
+     * title row of a window that fills the screen. Returns whether the mouse is over it (or over the status lamp), for the
+     * tooltip with all of it.
+     */
+    private boolean renderProblemStrip(GuiGraphics g, int mouseX, int mouseY) {
         boolean lampHover = false;
+        strip = null;
         if (!calmChrome()) {
             float[] l = titleLayout();
             int lx = leftPos + (int) l[0] - 8, ly = topPos + titleLabelY + 1;
             lampHover = (int) l[0] - 8 >= (hasUpgradeHint() ? 17 : 4) && mouseX >= lx - 1 && mouseX < lx + 7 && mouseY >= ly - 1 && mouseY < ly + 7;
         }
-        boolean show = alwaysShowPower() || r.missing() || r.reason() == PowerDiagnosis.Reason.REMOTE_OFF;
-        if (!show) return lampHover;
+        ProblemText.Entry main = problems.stream().filter(this::told).findFirst().orElse(null);
+        var reading = alwaysShowPower() ? powerReason() : null;
+        var note = SettingsPackets.note(NOTE_MS);   // what became of a settings key, for a moment
+        if (main == null && reading == null && note == null) return lampHover && !problems.isEmpty();
+        int color = note != null ? note.good() ? SiGuiTheme.GOOD : SiGuiTheme.WARN : reading != null ? PowerReasonText.color(reading) : main.color();
+        String text;
+        if (note != null) text = note.text().getString();
+        else if (reading != null) {
+            text = Component.translatable("gui.mio_icif.power.meter", PowerReasonText.line(reading)).getString();
+            if (reading.reason() == PowerDiagnosis.Reason.OK) text += " · " + PowerReasonText.eu(reading.got()) + " EU/t";
+        } else {
+            text = main.line().getString();
+            if (problems.size() > 1) text = "(" + problems.size() + ") " + text;
+        }
         int[] title = powerInTitle();
         if (title != null) {
             // 0.1.11.314: the answer in the screen's own title row, a lamp and one line in the vanilla font
             int tx = leftPos + title[0], ty = topPos + title[1];
-            SiGuiTheme.led(g, tx, ty + 1, PowerReasonText.color(r));
-            String text = PowerReasonText.line(r).getString();
-            int room = (int) ((title[2] - 9) / 0.75F);
-            if (this.font.width(text) > room) text = this.font.plainSubstrByWidth(text, room - this.font.width("…")) + "…";
-            DspUi.small(g, this.font, text, tx + 9, ty + 1, SiGuiTheme.WARN);
-            return lampHover || mouseX >= tx && mouseX < tx + title[2] && mouseY >= ty - 1 && mouseY < ty + 9;
+            SiGuiTheme.led(g, tx, ty + 1, color);
+            CutText.draw(g, this.font, text, tx + 9, ty + 1, title[2] - 9, 0.75F, SiGuiTheme.WARN);
+            return (reading != null || !problems.isEmpty()) && (lampHover || mouseX >= tx && mouseX < tx + title[2] && mouseY >= ty - 1 && mouseY < ty + 9);
         }
-        int h = 14, w = imageWidth;
-        int x = leftPos, y = topPos >= h + 2 ? topPos - h - 1 : topPos + imageHeight + 1;
+        boolean low = topPos >= 9 && topPos < 15;   // a tall window in a small game window: a strip without margins still fits over it
+        int h = low ? 10 : 14, w = imageWidth, x = leftPos, y = low ? topPos - h : topPos - h - 1;
+        if (y < -1) y = topPos + imageHeight + 1;
+        boolean inside = y + h > this.height;   // a window as high as the screen: the strip takes the title's place
+        if (inside) {
+            x = leftPos + 4;
+            y = topPos + 3;
+            w = titleEnd() - 4;
+            h = 12;
+        } else strip = new int[]{x, y, w, h};
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
-        g.fill(x, y, x + w, y + h, VanillaFrame.OUTLINE);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, VanillaFrame.PANEL);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, VanillaFrame.LIGHT);
-        g.fill(x + 1, y + 1, x + 2, y + h - 1, VanillaFrame.LIGHT);
-        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, VanillaFrame.SHADOW);
-        g.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, VanillaFrame.SHADOW);
-        SiGuiTheme.led(g, x + 5, y + 4, PowerReasonText.color(r));
-        String text = PowerReasonText.line(r).getString();
-        if (alwaysShowPower()) {
-            text = Component.translatable("gui.mio_icif.power.meter", text).getString();
-            if (r.reason() == PowerDiagnosis.Reason.OK)
-                text += " · " + PowerReasonText.eu(r.got()) + " EU/t";
+        if (inside) g.fill(x, y, x + w, y + h, VanillaFrame.PANEL);
+        else {
+            g.fill(x, y, x + w, y + h, VanillaFrame.OUTLINE);
+            g.fill(x + 1, y + 1, x + w - 1, y + h - 1, VanillaFrame.PANEL);
+            if (!low) {
+                g.fill(x + 1, y + 1, x + w - 1, y + 2, VanillaFrame.LIGHT);
+                g.fill(x + 1, y + 1, x + 2, y + h - 1, VanillaFrame.LIGHT);
+                g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, VanillaFrame.SHADOW);
+                g.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, VanillaFrame.SHADOW);
+            }
         }
-        int room = w - 22;
-        if (this.font.width(text) > room) text = this.font.plainSubstrByWidth(text, room - this.font.width("…")) + "…";
-        g.drawString(this.font, text, x + 15, y + 3, 0xFF404040, false);
+        SiGuiTheme.led(g, x + (inside ? 4 : 5), y + (h - 6) / 2, color);
+        drawFitted(g, this.font, Component.literal(text), x + (inside ? 13 : 15), y + (low ? 1 : 3), w - (inside ? 15 : 22), 0xFF404040, false);
         g.pose().popPose();
-        return lampHover || mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+        return (reading != null || !problems.isEmpty()) && (lampHover || mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h);
+    }
+
+    /** 0.1.11.446: over the title: that the machine's settings can be copied, and with which keys. */
+    private void renderTitleTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        int x = calmChrome() ? calmTitleX() : (int) titleLayout()[0];
+        if (mouseY < topPos + titleLabelY - 1 || mouseY >= topPos + titleLabelY + 9 || mouseX < leftPos + x
+            || mouseX >= leftPos + Math.min(titleEnd(), x + font.width(title))) return;
+        var answer = powerTargetOverride() == null ? diagnosis() : null;
+        if (answer != null && answer.settings() > 0) g.renderComponentTooltip(font, SettingsKeys.tooltip(title, answer.settings()), mouseX, mouseY);
+    }
+
+    /** How long the strip shows what became of a settings key. */
+    private static final long NOTE_MS = 3000;
+
+    @Override
+    public void removed() {
+        SettingsPackets.forget();
+        super.removed();
+    }
+
+    /** Where the title row ends: before a slot that stands in it (relative to the window). */
+    private int titleEnd() {
+        int right = this.imageWidth - 4;
+        for (Slot slot : this.menu.slots)
+            if (slot.x > this.imageWidth / 4 && slot.x < right && slot.y <= 14 && slot.y + 17 >= 3) right = slot.x - 3;
+        return right;
+    }
+
+    /** All that keeps the machine from working and what to do; the EU meter adds its reading. */
+    private List<Component> problemTooltip() {
+        if (alwaysShowPower()) return powerLines();
+        List<Component> lines = ProblemText.tooltip(problems);
+        if (wrongPlace() != null) lines.add(Component.translatable("gui.mio_icif.why.mark").withStyle(ChatFormatting.GRAY));
+        return lines;
+    }
+
+    private boolean stripHover;
+
+    /** The block that the most urgent problem with a place names. */
+    private @Nullable BlockPos wrongPlace() {
+        for (ProblemText.Entry entry : problems) if (entry.place() != null) return entry.place();
+        return null;
     }
 
     /** ARGB lamp colour for the machine state, or 0 to hide the lamp. */
@@ -737,9 +977,7 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         }
         if (active == null && working == null) return 0;
         if (Boolean.TRUE.equals(active) || (active == null && Boolean.TRUE.equals(working))) return SiGuiTheme.GOOD;
-        var power = powerReason();   // 0.1.11.277: the lamp says what the grid says
-        if (power != null && (power.missing() || power.reason() == PowerDiagnosis.Reason.REMOTE_OFF))
-            return PowerReasonText.color(power);
+        if (!problems.isEmpty()) return problems.getFirst().color();   // the lamp says what the strip says
         if (maxEnergy > 0 && energy == 0) return SiGuiTheme.WARN;
         return SiGuiTheme.LED_OFF;
     }
@@ -753,12 +991,13 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
             WindRoseView.vanillaText = false;
         }
         renderUpgradeHint(guiGraphics, mouseX, mouseY);
-        boolean powerHover = renderPowerStrip(guiGraphics, mouseX, mouseY);
+        stripHover = renderProblemStrip(guiGraphics, mouseX, mouseY);
         // 子类可以通过重写 renderCustomTooltips 来添加自定义悬浮提示
         renderCustomTooltips(guiGraphics, mouseX, mouseY);
         // 最后渲染物品栏的默认 tooltip
         this.renderTooltip(guiGraphics, mouseX, mouseY);
-        if (powerHover) guiGraphics.renderComponentTooltip(this.font, powerLines(), mouseX, mouseY);
+        if (stripHover) guiGraphics.renderComponentTooltip(this.font, problemTooltip(), mouseX, mouseY);
+        else renderTitleTooltip(guiGraphics, mouseX, mouseY);
         // 空格子的升级槽默认提示该机器支持的升级（放在最后以覆盖在物品 tooltip 之上）
         renderUpgradeSlotTooltip(guiGraphics, mouseX, mouseY);
         renderDockTooltip(guiGraphics, mouseX, mouseY);
@@ -912,18 +1151,8 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
      * @param redstoneMode 当前红石模式（0-7）
      */
     protected void renderRedstoneModeTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int redstoneMode) {
-        String translationKey = switch (redstoneMode) {
-            case 0 -> "mode.redstone.none";
-            case 1 -> "mode.redstone.full";
-            case 2 -> "mode.redstone.partial";
-            case 3 -> "mode.redstone.not_full";
-            case 4 -> "mode.redstone.empty";
-            case 5 -> "mode.redstone.inverted";
-            case 6 -> "mode.redstone.conditional";
-            case 7 -> "mode.redstone.redstone_on";
-            default -> "mode.redstone.unknown";
-        };
-        guiGraphics.renderTooltip(this.font, Component.translatable(translationKey), mouseX, mouseY);
+        guiGraphics.renderTooltip(this.font, Component.translatable("gui.mio_icif.settings.pair",
+            Component.translatable("setting.mio_icif.redstone_mode"), Component.translatable(AbstractEnergyStorageBlockEntity.redstoneModeName(redstoneMode))), mouseX, mouseY);
     }
 
     public static class AtlasComponent {

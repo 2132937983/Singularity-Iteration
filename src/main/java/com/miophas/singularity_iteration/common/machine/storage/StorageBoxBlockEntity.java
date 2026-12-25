@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.machine.storage;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper;
 import net.minecraft.core.BlockPos;
@@ -32,6 +36,14 @@ public class StorageBoxBlockEntity extends AbstractEnergyStorageBlockEntity {
     @Override
     protected boolean usesClassicRedstoneThresholds() {
         return tier.classicRedstone && !(getBlockState().getBlock() instanceof ChargePadBlock);
+    }
+
+    /** The redstone modes that hold the output back: 5 and 6 while there is a signal, 7 while there is none. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!shouldEmitEnergy())
+            out.add(MachineProblem.of(hasRedstoneInput ? Cause.REDSTONE_STOP : Cause.REDSTONE_WAIT).about(Explain.about("output")));
     }
 
     /** A charge pad: the storage's own tick, then the players on it; the lamp follows whether it charges. */

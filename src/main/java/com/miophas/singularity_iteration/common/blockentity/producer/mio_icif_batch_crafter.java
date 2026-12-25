@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.settings.ListSettings;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -407,6 +412,51 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     @Override
     protected boolean canWork() {
         return canCraft();
+    }
+
+    /** The buffer follows the length and the draw of one operation, thus the timing comes first. */
+    @Override
+    protected void specs(SpecSheet out) {
+        if (timing == null) updateProcessingParameters();
+        super.specs(out);
+    }
+
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        ListSettings.items(out, "setting.mio_icif.crafting_pattern", level.registryAccess(), CRAFTING_GRID_SIZE,
+            this::getCraftingGridStack, this::setCraftingGridStack);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        boolean empty = true;
+        for (ItemStack cell : craftingGrid) empty &= cell.isEmpty();
+        if (empty) {
+            out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(Explain.about("crafting_pattern")));
+        } else if (selectedRecipeForMenu() == null) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_RECIPE).about(Explain.about("crafting_pattern")));
+        } else if (!canWork()) {
+            out.add(missingIngredient());
+        } else if (!canOutput()) {
+            out.add(Explain.outputFull(itemHandler, CRAFTING_OUTPUT_SLOT));
+        }
+    }
+
+    /** The first ingredient slot that is empty, or holds an item that the recipe does not take there. */
+    private MachineProblem missingIngredient() {
+        for (int i = 0; i < INGREDIENT_SLOT_COUNT; i++) {
+            int slot = INGREDIENT_SLOT_START + i;
+            if (!craftingGrid[i].isEmpty() && itemHandler.getStackInSlot(slot).isEmpty())
+                return MachineProblem.of(MachineProblem.Cause.NO_INPUT).about(craftingGrid[i].getHoverName()).at(slot);
+        }
+        for (int i = 0; i < INGREDIENT_SLOT_COUNT; i++) {
+            int slot = INGREDIENT_SLOT_START + i;
+            ItemStack content = itemHandler.getStackInSlot(slot);
+            if (!content.isEmpty() && !acceptsIngredient(i, content)) return Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, slot);
+        }
+        return MachineProblem.of(MachineProblem.Cause.NO_RECIPE).about(Explain.about("crafting_pattern"));
     }
 
     @Override

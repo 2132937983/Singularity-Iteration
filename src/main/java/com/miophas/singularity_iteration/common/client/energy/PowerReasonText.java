@@ -1,46 +1,22 @@
 package com.miophas.singularity_iteration.common.client.energy;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
-import com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
 
-/** 0.1.11.277: the words and colours of a {@link PowerDiagnosis.Result}, and the once-a-second question to the server. */
+/** 0.1.11.277: the words and colours of a {@link PowerDiagnosis.Result}, for {@code ProblemText} and the energy terminal. */
 public final class PowerReasonText {
     private PowerReasonText() {}
 
     private static final String K = "gui.mio_icif.power.";
-    private static long askedAt;
-    private static long askedPos = Long.MIN_VALUE;
-
-    /**
-     * The last answer for {@code pos}; asks the server again when it is a second old (or about another block). Call each
-     * frame while the screen or reading is shown. Null before the first answer, or when the answer is older than 3 seconds.
-     */
-    @Nullable
-    public static PowerDiagnosis.Result poll(BlockPos pos) {
-        long now = System.currentTimeMillis();
-        if (askedPos != pos.asLong() || now - askedAt >= 1000) {
-            askedPos = pos.asLong();
-            askedAt = now;
-            try {
-                if (Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(new PowerReasonPacket.Request(pos));
-            } catch (RuntimeException ignored) { }
-        }
-        var answer = PowerReasonPacket.answer(pos);
-        return answer == null || now - answer.at() > 3000 ? null : answer.result();
-    }
 
     /** The status colour: green fine, grey off, amber short, red fault. */
     public static int color(PowerDiagnosis.Result r) {
@@ -115,7 +91,6 @@ public final class PowerReasonText {
 
     /** EU/t with one decimal below 100, whole above. */
     public static String eu(double v) {
-        if (v < 0) v = 0;
-        return v < 100 ? String.format(Locale.ROOT, "%.1f", v) : String.format(Locale.ROOT, "%,d", Math.round(v));
+        return Quantity.exact(Math.max(0, v), v < 100 ? 1 : 0);
     }
 }

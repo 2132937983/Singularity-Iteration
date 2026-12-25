@@ -12,7 +12,10 @@ import com.miophas.singularity_iteration.core.runtime.energy.grid.*;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
 import com.miophas.singularity_iteration.core.api.machine.IGeneratorBlock;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -32,6 +35,10 @@ import com.miophas.singularity_iteration.core.runtime.energy.DemandEnergySource;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 @SuppressWarnings("null")
 public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntity implements StirlingMachine, IComparatorSource, IGridDispatch, IEnergySource, IGeneratorBlock,
@@ -411,5 +418,33 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     @Override
     public int comparatorSignal() {
         return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
+    }
+
+    /** The conversion is that at the rated heat; it gives no heat to other machines. */
+    @Override
+    protected void specs(SpecSheet out) {
+        out.voltage("spec.mio_icif.voltage_out", CABLE_TIER);
+        out.main("spec.mio_icif.output", MAX_ENERGY_EXTRACT, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        super.specs(out);
+        out.without("spec.mio_icif.heat_out");
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", HU_PER_CONVERSION + " HU",
+            Quantity.exact(EU_PER_CONVERSION * GeneratorOutput.multiplier(this), 1) + " EU"), true);
+        out.detail("spec.mio_icif.heat_rated", RATED_HU, SpecSheet.Unit.HU_PER_TICK);
+        out.detail("spec.mio_icif.storage", ENERGY_CAPACITY, SpecSheet.Unit.EU);
+    }
+
+    /** 0.1.11.446 */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
+        if (cap - stored < EU_PER_CONVERSION) {
+            out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
+        } else if (isWorking || head.flow() >= 1) {   // a weak source fills one conversion in some ticks: the mean flow counts
+            mio_icif_stirling_generator.explainHeater(out, head);
+        } else {
+            long heat = heatBuffer + heatStorage.getHeatStored();
+            if (heat < HU_PER_CONVERSION) out.add(mio_icif_stirling_generator.noHeat(this, side -> true).amount(heat, HU_PER_CONVERSION, Unit.HU));
+        }
     }
 }

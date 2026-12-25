@@ -6,6 +6,7 @@ navigation:
   position: 29
 item_ids:
   - mio_icif:producer/block_trade_terminal
+  - mio_icif:normal/item_id_card
 ---
 
 # 交易终端
@@ -33,12 +34,8 @@ item_ids:
 - **大宗结算**：最低价（百分比或货币）同样适用于“立即出售”；“货币存入账户”把容器中的货币存入你的货币账户。
 - **配方**（自 0.1.10.42 起）：终端用高级交易箱代替箱子。交易箱不需要能量也不需要常设订单即可出售，见“交易箱”。
 
-## 能量数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输入电压等级 | LV（32 EU） |
-| 每 tick 优先输入 | 100 EU/t |
-| 储能 | 10,000 EU |
+<SiSpecs id="mio_icif:producer/block_trade_terminal" />
 
 数值与期货机相同（终端使用期货机的配置项）。

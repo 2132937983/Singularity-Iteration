@@ -6,6 +6,8 @@ navigation:
   position: 26
 item_ids:
   - mio_icif:producer/block_fermenter_elc
+  - mio_icif:normal/item_biochaff
+  - mio_icif:resource/item_fuel_plant_ball
 ---
 
 # 発酵槽
@@ -20,7 +22,11 @@ item_ids:
 機械は正面の熱源からだけ熱を受け取る。
 機械は処理したバイオマスから肥料も作る。
 
-## 電力データ
+バイオマスは、植物を粉砕機で<ItemLink id="mio_icif:normal/item_biochaff" />にし、<ItemLink id="mio_icif:producer/block_canner_elc" />で水 1,000 mB と混ぜて作る。
+
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_fermenter_elc" />
 
 このブロックはEUを使わない。
 

@@ -75,7 +75,7 @@ class ArmoryWindowTest {
         f = but(x -> x.repair = 400);
         assertNull(ArmoryAdvice.wear(f));
         assertEquals("message.mio_icif.wingman.repairing", key(ArmoryAdvice.sortie(f)));
-        assertEquals("0:20", ArmoryAdvice.sortie(f).args()[1]);
+        assertEquals("20 s", ArmoryAdvice.sortie(f).args()[1]);
         // weapons alone make no Wingman
         f = but(x -> { x.pieces = 2; x.armor = 0; });
         assertNull(ArmoryAdvice.wear(f));
@@ -99,8 +99,8 @@ class ArmoryWindowTest {
     @Test
     void aClockRoundsUp() {
         assertEquals("--:--", ArmoryAdvice.clock(-1));
-        assertEquals("0:00", ArmoryAdvice.clock(0));
-        assertEquals("0:01", ArmoryAdvice.clock(1));
+        assertEquals("0 s", ArmoryAdvice.clock(0));
+        assertEquals("1 s", ArmoryAdvice.clock(1));
         assertEquals("1:00", ArmoryAdvice.clock(1200));
         assertEquals("1:00:01", ArmoryAdvice.clock(72_001));
     }

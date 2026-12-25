@@ -20,18 +20,9 @@ The Magnetizer uses EU to magnetize connected iron bars and Iron Fence blocks.
 A player with iron, gold, netherite or electric boots moves up inside the magnetized bars.
 The machine magnetizes bars up to 20 blocks above or below its own height.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 100 EU |
-| Use while working | 5 EU/t |
-| Operation time | 100 tick (5 s) |
-| Energy per operation | 500 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_magnetizer" />
 
 ## Procedure
 
@@ -46,7 +37,6 @@ The game measured these values from the block entity of this version.
 - A redstone signal stops the machine.
 
 > **WARNING:** The machine explodes on overvoltage above LV.
-
 
 ## Recipe
 

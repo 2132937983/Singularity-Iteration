@@ -28,13 +28,13 @@ SI cables do not take FE and do not connect to the cables of other mods. The gri
 - On the SI side it sends one packet a tick, as large as the chosen limit. If the limit is above the voltage tier of a machine on the SI side, that machine explodes: lower the limit or add a transformer.
 - Look: the faces that send energy are bright, the faces that take it are dark (the front in export, the other five faces in import, all faces in bidirectional mode). The colour shows the limit: grey 32, red 128, yellow 512, cyan 2,048 EU/t.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:energy_converter/energy_converter" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | EV (2,048 EU) |
 | Maximum input and output | 32, 128, 512 or 2,048 EU/t (limit) |
-| Energy storage | 200,000 EU |
 | Dead band (bidirectional) | 10, 25 or 50 % of the buffer, around half charge |
 
 ## Procedure
@@ -46,12 +46,10 @@ SI cables do not take FE and do not connect to the cables of other mods. The gri
 
 ## Notes
 
-
 > **WARNING:** The machine explodes on overvoltage above EV.
 
 - The front face does not connect to SI cables or SI machines.
 - `/mio_icif perf` shows the FE per tick that grid-tie interfaces move.
-
 
 ## Recipe
 

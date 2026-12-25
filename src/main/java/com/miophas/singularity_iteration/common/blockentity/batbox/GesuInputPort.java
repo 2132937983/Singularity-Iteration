@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.batbox;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.multiblock.StructureCheck;
+import java.util.List;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
@@ -56,6 +59,13 @@ public class GesuInputPort extends MultiblockEnergyPart implements IStorageMembe
                 return;
             }
         }
+    }
+
+    /** A port without a core says what is wrong with the unformed core beside it. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (storageOwner() == null) StructureCheck.loosePart(this, mio_icif_gesu_core_entity.class::isInstance, out);
     }
 
     @Override

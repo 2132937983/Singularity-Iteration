@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import java.util.Locale;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
@@ -59,7 +60,7 @@ public class mio_icif_tactical_laser_rifle extends AbstractEnergyGun {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("tooltip.mio_icif.tactical_laser_rifle.melee", String.format("%.0f", MELEE_DAMAGE)));
+        tooltip.add(Component.translatable("tooltip.mio_icif.tactical_laser_rifle.melee", String.format(Locale.ROOT, "%.0f", MELEE_DAMAGE)));
     }
 
     @Override public boolean isEnchantable(ItemStack stack) { return true; }

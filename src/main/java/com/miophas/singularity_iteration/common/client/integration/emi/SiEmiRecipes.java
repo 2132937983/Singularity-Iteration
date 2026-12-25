@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration.emi;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
@@ -168,8 +169,8 @@ public final class SiEmiRecipes {
             if (!inFluids.isEmpty()) SiEmi.input(w, fluid, 49, 6);
             SiEmi.arrow(w, 73, 6, ticks);
             SiEmi.output(w, r, output, 103, 6);
-            SiEmi.line(w, Component.translatable("jei.mio_icif.fluid_refining.cycle", RecipeViews.seconds(ticks),
-                RecipeViews.number(mio_icif_oil_refinery_elc.DEFAULT_ENERGY_PER_TICK)), WIDTH, 30);
+            SiEmi.line(w, Component.translatable("jei.mio_icif.fluid_refining.cycle", Quantity.ticks(ticks),
+                Quantity.exact(mio_icif_oil_refinery_elc.DEFAULT_ENERGY_PER_TICK)), WIDTH, 30);
         }).noTree();
     }
 
@@ -192,9 +193,9 @@ public final class SiEmiRecipes {
             SiEmi.arrow(w, 55, 6, ticks);
             SiEmi.output(w, r, output, 85, 6);
             if (!byproduct.isEmpty()) SiEmi.output(w, r, EmiStack.of(byproduct), 103, 6);
-            SiEmi.line(w, Component.translatable("jei.mio_icif.fermenter.heat", RecipeViews.number(recipe.getHeat())), WIDTH, 30);
+            SiEmi.line(w, Component.translatable("jei.mio_icif.fermenter.heat", Quantity.exact(recipe.getHeat())), WIDTH, 30);
             if (!byproduct.isEmpty()) SiEmi.line(w, Component.translatable("jei.mio_icif.fermenter.byproduct", byproduct.getCount(),
-                byproduct.getHoverName(), RecipeViews.number(recipe.getByproductInterval())), WIDTH, 30 + SiEmi.LINE_HEIGHT);
+                byproduct.getHoverName(), Quantity.exact(recipe.getByproductInterval())), WIDTH, 30 + SiEmi.LINE_HEIGHT);
         }).noTree();
     }
 
@@ -219,7 +220,7 @@ public final class SiEmiRecipes {
             SiEmi.mainOutput(w, r, part, 113, 9);
             SiEmi.line(w, Component.translatable("jei.mio_icif.lathe.profile", shape.profile()), WIDTH, 34);
             SiEmi.line(w, Component.translatable("jei.mio_icif.lathe.cost", totalCuts,
-                RecipeViews.number((long) totalCuts * mio_icif_lathe.KU_COST_PER_OPERATION)), WIDTH, 44);
+                Quantity.exact((long) totalCuts * mio_icif_lathe.KU_COST_PER_OPERATION)), WIDTH, 44);
             SiEmi.line(w, Component.translatable("jei.mio_icif.lathe.part", shape.usedInItem().getDescription()), WIDTH, 54);
         }).noTree();
     }
@@ -319,7 +320,7 @@ public final class SiEmiRecipes {
         EmiStack input = EmiStack.of(BuiltInRegistries.ITEM.get(change.input()));
         EmiStack output = EmiStack.of(BuiltInRegistries.ITEM.get(change.output()));
         String key = "jei.mio_icif.reactor_transformation." + change.process().name().toLowerCase(Locale.ROOT);
-        Component process = change.amount() > 0 ? Component.translatable(key, String.format(Locale.ROOT, "%,d", change.amount()))
+        Component process = change.amount() > 0 ? Component.translatable(key, Quantity.exact(change.amount()))
             : Component.translatable(key + ".short");
         int height = 30 + (1 + change.notes().size()) * SiEmi.LINE_HEIGHT + 1;
         return new SiEmiRecipe(REACTOR_TRANSFORMATION, id(change.id().getNamespace(), "reactor_transformation/" + change.id().getPath()),

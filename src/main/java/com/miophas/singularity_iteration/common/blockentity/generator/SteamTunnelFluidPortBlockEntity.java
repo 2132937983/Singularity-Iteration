@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_rea
 import com.miophas.singularity_iteration.common.menu.generator.ReactorFluidPortMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.machine.IMachineUpgradeStats;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.component.FluidAutomationComponent;
 import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -26,6 +27,10 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
+import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 
 /**
  * 0.1.10.39: a fluid port of the Steam Tunnel: steam goes in, water comes out. Its controller links it while
@@ -126,4 +131,19 @@ public class SteamTunnelFluidPortBlockEntity extends StatefulBlockEntity impleme
         controller = s.opt("Controller", controller);
     }
 
+    /** What it pushes into the tanks beside it. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.fluid_per_side", PUSH_AMOUNT / (double) PUSH_TICKS, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+    }
+
+    /** 0.1.11.446: what its tunnel says; without one, the structure is not complete. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        SteamTunnelBlockEntity tunnel = tunnel();
+        if (tunnel != null) out.addAll(tunnel.problems());
+        else out.add(MachineProblem.of(Cause.STRUCTURE).about(mio_icif_blocks.STEAM_TUNNEL.get().getName()));
+    }
 }

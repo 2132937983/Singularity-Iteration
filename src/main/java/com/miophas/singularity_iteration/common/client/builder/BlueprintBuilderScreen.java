@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.screen.CutText;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderMenu;
 import com.miophas.singularity_iteration.common.builder.BuilderActionPacket;
@@ -186,7 +188,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
         if (previewButton != null) previewButton.setMessage(Component.translatable(!menu.preview.on() ? "gui.mio_icif.builder.preview.off"
             : BuilderGhosts.mode == BuilderGhosts.BLOCKS ? "gui.mio_icif.builder.preview.blocks"
             : BuilderGhosts.mode == BuilderGhosts.LAYER ? "gui.mio_icif.builder.preview.layer" : "gui.mio_icif.builder.preview.on"));
-        if (uploadButton != null && minecraft != null && !minecraft.isLocalServer()) uploadButton.active = !BlueprintUploadClient.busy();
+        if (uploadButton != null && minecraft != null && !minecraft.isLocalServer()) uploadButton.because(BlueprintUploadClient.busy() ? Component.translatable("gui.mio_icif.builder.upload.busy") : null);
     }
 
     @Override
@@ -221,11 +223,11 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
             : "gui.mio_icif.builder.upload.progress", Math.round(up * 100)).getString();
         else file = be == null || be.files().isEmpty() ? Component.translatable("gui.mio_icif.builder.no_files").getString()
             : be.files().get(Math.min(menu.fileIndex.get(), be.files().size() - 1));
-        small(g, font.plainSubstrByWidth(file, (int) (51 / 0.75F)), 43, 98, up >= 0 ? SiGuiTheme.ACCENT : SiGuiTheme.INK);
+        CutText.draw(g, font, file, 43, 98, 51, 0.75F, up >= 0 ? SiGuiTheme.ACCENT : SiGuiTheme.INK);
         String place = Component.translatable("gui.mio_icif.builder.placement", menu.rotation.get() * 90,
             Component.translatable("gui.mio_icif.builder.mirror." + menu.mirror.get()).getString(),
             menu.offset.get(0), menu.offset.get(1), menu.offset.get(2)).getString();
-        small(g, place, SX, 136, SiGuiTheme.DIM);
+        CutText.draw(g, font, place, SX, 136, SW, 0.75F, SiGuiTheme.DIM);
     }
 
     /** 0.1.11.182: this computer's schematics folder over the status window: a row a file with its size; a click uploads it. */
@@ -245,12 +247,12 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
             int ry = LIST_Y + r * ROW_H;
             if (scroll + r == hover) g.fill(SX + 2, ry - 1, SX + SW - 2, ry + ROW_H - 1, 0x30FFFFFF);
             int sw = (int) Math.ceil(font.width(size) * 0.75F);
-            small(g, font.plainSubstrByWidth(name, (int) ((SW - 14 - sw) / 0.75F)), tx, ry + 1, SiGuiTheme.INK);
+            CutText.draw(g, font, name, tx, ry + 1, SW - 14 - sw, 0.75F, SiGuiTheme.INK);
             small(g, size, SX + SW - 4 - sw, ry + 1, SiGuiTheme.DIM);
         }
         if (count > ROWS)
             small(g, (scroll + 1) + "-" + Math.min(count, scroll + ROWS) + " / " + count, SX + SW - 40, SY + 4, SiGuiTheme.DIM);
-        if (pickError != null) small(g, font.plainSubstrByWidth(pickError.getString(), (int) ((SW - 8) / 0.75F)), tx, SY + SH - 8, SiGuiTheme.BAD);
+        if (pickError != null) CutText.draw(g, font, pickError.getString(), tx, SY + SH - 8, SW - 8, 0.75F, SiGuiTheme.BAD);
     }
 
     private void status(GuiGraphics g, @Nullable BlueprintBuilderBlockEntity be) {
@@ -259,13 +261,13 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
             : menu.source.get() == 4 ? Component.translatable(be.blueprintName()).getString()   // 0.1.11.188: a structure's title key
             : be.blueprintName();
         String source = Component.translatable("gui.mio_icif.builder.source." + menu.source.get()).getString();
-        small(g, font.plainSubstrByWidth(name, (int) ((SW - 8) / 0.75F)), tx, ty, SiGuiTheme.INK);
+        CutText.draw(g, font, name, tx, ty, SW - 8, 0.75F, SiGuiTheme.INK);
         small(g, source, tx, ty + 8, SiGuiTheme.DIM);
         int st = menu.status.get();
         int color = st == BlueprintBuilderBlockEntity.RUNNING ? SiGuiTheme.GOOD : st == BlueprintBuilderBlockEntity.TOO_FAR
             || st == BlueprintBuilderBlockEntity.READ_ERROR || st == BlueprintBuilderBlockEntity.TOO_LARGE ? SiGuiTheme.BAD : st == BlueprintBuilderBlockEntity.DONE ? SiGuiTheme.ACCENT : SiGuiTheme.WARN;
         Component status = Component.translatable("gui.mio_icif.builder.status." + st, BlueprintBuilderBlockEntity.RANGE);
-        small(g, font.plainSubstrByWidth(status.getString(), (int) ((SW - 8) / 0.75F)), tx, ty + 16, color);
+        CutText.draw(g, font, status.getString(), tx, ty + 16, SW - 8, 0.75F, color);
         // 0.1.8.4: materials that replicators are making for this build (UU supply)
         if (be != null && !be.replicatingNames().isEmpty()) {
             small(g, Component.translatable("gui.mio_icif.builder.replicating").getString(), tx, ty + 24, SiGuiTheme.ACCENT);
@@ -325,8 +327,8 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
     @Override
     protected void renderCustomTooltips(GuiGraphics g, int mouseX, int mouseY) {
         if (over(BAR_X, BAR_Y - 1, BAR_W, BAR_H + 2, mouseX, mouseY)) {
-            g.renderTooltip(font, Component.translatable("gui.mio_icif.builder.energy", String.format("%,d", menu.energy.get()),
-                String.format("%,d", BlueprintBuilderBlockEntity.CAPACITY), BlueprintBuilderBlockEntity.EU_PER_BLOCK), mouseX, mouseY);
+            g.renderTooltip(font, Component.translatable("gui.mio_icif.builder.energy", Quantity.exact(menu.energy.get()),
+                Quantity.exact(BlueprintBuilderBlockEntity.CAPACITY), BlueprintBuilderBlockEntity.EU_PER_BLOCK), mouseX, mouseY);
             return;
         }
         if (picking) return;   // 0.1.11.182: the picker is over the status window

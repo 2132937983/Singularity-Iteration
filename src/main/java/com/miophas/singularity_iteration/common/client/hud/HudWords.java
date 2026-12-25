@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.hud;
 
+import com.miophas.singularity_iteration.common.client.screen.SmallText;
 import com.miophas.singularity_iteration.common.client.field.VisorCanvas;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import java.util.HashMap;
@@ -54,8 +55,7 @@ public final class HudWords {
         g.pose().pushPose();
         g.pose().translate(x / guiScale, y / guiScale, 0);
         g.pose().scale(scale, scale, 1);
-        Minecraft.getInstance().font.drawInBatch(line(text).text, 0, 0, a << 24 | rgb & 0xFFFFFF, false, g.pose().last().pose(), g.bufferSource(),
-            Font.DisplayMode.NORMAL, 0, 0xF000F0);
+        SmallText.draw(Minecraft.getInstance().font, line(text).text, scale, a << 24 | rgb & 0xFFFFFF, false, g.pose().last().pose(), g.bufferSource());
         g.pose().popPose();
     }
 }

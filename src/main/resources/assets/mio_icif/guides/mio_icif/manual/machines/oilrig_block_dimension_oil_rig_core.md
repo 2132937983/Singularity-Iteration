@@ -19,13 +19,9 @@ item_ids:
 The Dimension Oil Rig Core controls a larger oil rig. The drill moves in a spiral around the core and has no area limit.
 The rig uses the same modules as the Oil Rig. The rig gives more crude oil per block and uses more EU.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Energy storage | 200,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:oilrig/block_dimension_oil_rig_core" />
 
 ## Procedure
 
@@ -41,7 +37,6 @@ The game measured these values from the block entity of this version.
 - The structure needs at least one Input Module and one Output Module.
 
 > **WARNING:** The drill destroys the blocks in its path and drops no items. The drill area grows without limit.
-
 
 ## Structure
 

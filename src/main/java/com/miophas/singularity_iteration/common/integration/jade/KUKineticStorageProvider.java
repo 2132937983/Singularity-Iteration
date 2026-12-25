@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.integration.jade;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Kinetic_Generator_elc;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
@@ -34,7 +35,7 @@ public enum KUKineticStorageProvider implements IBlockComponentProvider, IServer
         // Check for the generator type (shows the output rate).
     if (data.contains("IsGenerator") && data.getBoolean("IsGenerator")) {
             int output = data.getInt("CurrentOutput");
-            tooltip.add(Component.translatable("jade.mio_icif.kinetic.generating", output));
+            tooltip.add(Component.translatable("jade.mio_icif.kinetic.generating", Quantity.exact(output)));
             return;
         }
         
@@ -44,7 +45,7 @@ public enum KUKineticStorageProvider implements IBlockComponentProvider, IServer
             int maxKinetic = data.getInt("MaxKinetic");
 
             if (maxKinetic > 0) {
-                tooltip.add(Component.translatable("jade.mio_icif.kinetic", kinetic, maxKinetic));
+                tooltip.add(Component.translatable("jade.mio_icif.kinetic", Quantity.exact(kinetic), Quantity.exact(maxKinetic)));
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.integration.curios;
 
+import java.util.Locale;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,8 +49,8 @@ public class ElectricLifeSupportRingCurio extends MioIcifTrinketBase implements 
         float pulsesPerSecond = 20 * rate(e);
         double euPerSecondFull = pulsesPerSecond * (HEAL_COST + FOOD_COST + ABSORB_COST) * costFactor(e);
         return List.of(
-            Component.translatable("tuning.mio_icif.ring.heal", String.format("%.1f", pulsesPerSecond * 0.5F)),
-            Component.translatable("tuning.mio_icif.ring.cost", String.format("%,.0f", euPerSecondFull)));
+            Component.translatable("tuning.mio_icif.ring.heal", String.format(Locale.ROOT, "%.1f", pulsesPerSecond * 0.5F)),
+            Component.translatable("tuning.mio_icif.ring.cost", String.format(Locale.ROOT, "%,.0f", euPerSecondFull)));
     }
 
     @Override

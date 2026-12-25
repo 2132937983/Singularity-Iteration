@@ -6,6 +6,9 @@ navigation:
   position: 13
 item_ids:
   - mio_icif:producer/block_blast_furnace
+  - mio_icif:normal/item_slag
+  - mio_icif:resource/item_adviron_ingot
+  - mio_icif:block_adviron
 ---
 
 # 高炉
@@ -19,7 +22,9 @@ item_ids:
 高炉利用热量（HU）和压缩空气，把铁矿石、铁粉或铁锭炼成精炼铁锭。
 副产物为炉渣。高炉只从正面的热源获取热量。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_blast_furnace" />
 
 该方块不使用EU。
 
@@ -35,6 +40,7 @@ item_ids:
 
 - 只有输入槽位有有效物品时，高炉才接收热量。
 - 红石信号使机器停止。红石信号反转升级可反转此行为。
+- <ItemLink id="mio_icif:producer/block_centrifuge_elc" />（热量 1,500）从 1 个<ItemLink id="mio_icif:normal/item_slag" />得到 5 个<ItemLink id="mio_icif:resource/item_coal_dust" />和 1 个<ItemLink id="mio_icif:resource/item_golden_dust_small" />。
 
 ## 热源摆放
 

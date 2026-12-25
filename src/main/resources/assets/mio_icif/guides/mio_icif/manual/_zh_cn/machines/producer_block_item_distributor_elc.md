@@ -19,7 +19,9 @@ item_ids:
 高级物品分配机按优先顺序，把9格缓冲区中的物品送往相邻容器。
 界面设置各面的顺序。本方块不消耗EU。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_item_distributor_elc" />
 
 该方块不使用EU。
 

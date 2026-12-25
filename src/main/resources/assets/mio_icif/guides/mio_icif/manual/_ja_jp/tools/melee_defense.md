@@ -8,6 +8,7 @@ item_ids:
   - mio_icif:item_tool_nanosaber
   - mio_icif:item_tool_quantum_sword
   - mio_icif:item_tool_steel_shield
+  - mio_icif:item_tool_bronze_sword
 ---
 
 # 近接武器と盾
@@ -21,6 +22,7 @@ item_ids:
 - **ナノセイバー。**G キーで起動する（起動費を払う）。停止中のダメージは 5。起動中はクモの巣を速く切る。「味方を保護」を設定すると、飼いならした動物、村人、ゴーレムには停止中のダメージだけを与える。
 - **量子剣。**G キーでハイパーを切り替える。1 撃分の電力がないとダメージは 5 だけになる。
 - どちらの剣にもダメージ増加、ドロップ増加などの剣のエンチャントを付けられる。
+- <ItemLink id="mio_icif:item_tool_bronze_sword" />は EU が要らない。ダメージ 6、1 秒に 1.6 回振れる。
 
 ## 電動シールド
 

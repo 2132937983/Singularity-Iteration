@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -147,7 +149,22 @@ public class ElectricFurnaceBlockEntity extends SingleInputMachineBlockEntity<Sm
         if (Math.abs(temperature - before) > 0.5) setChanged();
     }
 
+    /** The temperatures at which it begins. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.detail("spec.mio_icif.food_temperature", FOOD_TEMPERATURE, SpecSheet.Unit.CELSIUS);
+        out.detail("spec.mio_icif.smelt_temperature", SMELT_TEMPERATURE, SpecSheet.Unit.CELSIUS);
+    }
+
     /** 0.1.11.113: a working furnace below the recipe's temperature is heating. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (isWorking() && temperature() < requiredTemperature())
+            out.add(MachineProblem.of(MachineProblem.Cause.WARMING).amount(temperature(), requiredTemperature(), MachineProblem.Unit.CELSIUS));
+    }
+
     @Override
     protected int readyStatus() {
         if (isWorking() && temperature() < requiredTemperature()) return ProcessStatus.HEATING;

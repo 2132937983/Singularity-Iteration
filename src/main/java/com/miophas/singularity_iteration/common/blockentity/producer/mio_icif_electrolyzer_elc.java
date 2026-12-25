@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -122,9 +126,47 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     @Override
     protected boolean canWork() {
         if (scexProcessing || scexOutputting || uncertainOutput > 0 || prepareCell().isEmpty()) return false;
-        long freshNeeded = ENERGY_PER_WATER_CELL - Math.min(ENERGY_PER_WATER_CELL, legacyCellCredit);
-        if (freshNeeded > Math.max(0, DEFAULT_CAPACITY - chemicalEnergy)) return false;
+        long freshNeeded = freshNeeded();
+        if (freshNeeded > chemicalRoom()) return false;
         return energyAccumulator >= freshNeeded || apiGetStoredEnergy() > 0;
+    }
+
+    /** EU that the current cell still adds to the chemical energy. */
+    private long freshNeeded() { return ENERGY_PER_WATER_CELL - Math.min(ENERGY_PER_WATER_CELL, legacyCellCredit); }
+
+    private long chemicalRoom() { return Math.max(0, DEFAULT_CAPACITY - chemicalEnergy); }
+
+    /** It stores the energy of the water as chemical energy and gives it to the blocks next to it. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.output", DEFAULT_MAX_EXTRACT, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.per_operation", ENERGY_PER_WATER_CELL, SpecSheet.Unit.EU);
+        out.detail("spec.mio_icif.chemical_storage", DEFAULT_CAPACITY, SpecSheet.Unit.EU);
+    }
+
+    /** No upgrade slots, thus no share of overclockers to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (uncertainOutput > 0) {
+            out.add(MachineProblem.of(MachineProblem.Cause.TRIPPED).about(Explain.about("saved_state")));
+            return;
+        }
+        // any stored EU advances a cell: it does not wait for a full tick
+        if (apiGetStoredEnergy() > 0) out.removeIf(p -> p.cause() == MachineProblem.Cause.NO_POWER);
+        ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
+        if (input.isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(INPUT_SLOT));
+        else if (prepareCell().isEmpty()) out.add(isItemValidForSlot(INPUT_SLOT, input) ? Explain.outputFull(itemHandler, OUTPUT_SLOT)
+            : Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, INPUT_SLOT));
+        if (freshNeeded() > chemicalRoom()) out.add(MachineProblem.of(MachineProblem.Cause.STORE_FULL)
+            .amount(chemicalEnergy, DEFAULT_CAPACITY, MachineProblem.Unit.EU));
     }
 
     /** The output of an electrolyzer recipe for {@code single}, if one matches. */
@@ -218,7 +260,8 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
      */
     private void outputChemicalEnergy() {
         if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()
-                || scexOutputting || scexProcessing || uncertainOutput > 0 || chemicalEnergy <= 0) return;
+                || scexOutputting || scexProcessing || uncertainOutput > 0 || chemicalEnergy <= 0
+                || !canWorkRedstone()) return;   // 0.1.11.446: a stopped machine gives nothing out
         long budget = DEFAULT_MAX_EXTRACT;
         for (Direction direction : Direction.values()) {
             if (budget <= 0 || chemicalEnergy <= 0) break;

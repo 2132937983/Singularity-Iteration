@@ -19,7 +19,9 @@ item_ids:
 高級チタン合金高炉は熱（HU）と圧縮空気を使い、高炉のレシピを処理する。
 この高炉は高炉より速い。この高炉は正面からだけ熱を受け取る。
 
-## 電力データ
+## 技術データ
+
+<SiSpecs id="mio_icif:producer/block_blast_furnace_advanced" />
 
 このブロックはEUを使わない。
 

@@ -21,17 +21,13 @@ Heat Vents in the four vent slots increase the speed. Each Heat Vent uses EU.
 Beside a Steam Turbine or a Steam Kinetic Generator it takes their exhaust, which lowers their back pressure to 0.1 bar and raises their output.
 The screen is a plant mimic: steam in, cooling tubes and vent fans, distilled water out.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_condenser" />
 
 | Item | Value |
 |---|---|
-| Input voltage tier | HV (512 EU) |
-| Priority input per tick | 512 EU/t |
-| Energy storage | 10,000 EU |
-| Steam or Superheated Steam → Distilled Water | 10,000 mB → 100 mB |
 | Speed | 100 mB/t of steam, each Heat Vent +100 mB/t for 2 EU/t (4 vents: 500 mB/t, 8 EU/t) |
-
-The game measured these values from the block entity of this version.
 
 ## Procedure
 
@@ -45,7 +41,6 @@ The game measured these values from the block entity of this version.
 - Without Heat Vents the Condenser uses no EU.
 
 > **WARNING:** The machine explodes on overvoltage above HV.
-
 
 ## Recipe
 

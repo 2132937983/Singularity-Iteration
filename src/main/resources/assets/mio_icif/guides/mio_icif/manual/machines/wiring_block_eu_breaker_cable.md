@@ -26,7 +26,9 @@ The EU Breaker Cable is an IV cable with a circuit breaker. It protects the line
 
 Set a shorter delay on the breakers near the machines than on the breaker of the main line. Then a fault opens only the nearest breaker.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:wiring/block_eu_breaker_cable" />
 
 This block uses no EU.
 

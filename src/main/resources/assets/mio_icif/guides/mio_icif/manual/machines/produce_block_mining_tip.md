@@ -19,7 +19,7 @@ item_ids:
 The Mining Drill Tip is a structural block of the Miner. The Miner places the tip at the lower end of the Mining Pipe.
 The tip has no function of its own.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

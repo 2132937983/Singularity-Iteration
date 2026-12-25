@@ -13,8 +13,10 @@ import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.machine.IHeatGeneratorBlock;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.IBurnControl;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
@@ -45,6 +47,10 @@ import com.miophas.singularity_iteration.core.runtime.sync.ClientSyncThrottle;
 import java.util.Arrays;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * 流体热源
@@ -204,6 +210,7 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
 
         // 记录产热前的残留量：>0 表示上一 tick 产出的热没人取走（详见 outputHeat）
         blockEntity.carriedHeat = blockEntity.heatStorage.getHeatStored();
+        blockEntity.untaken = blockEntity.carriedHeat > 0 ? blockEntity.untaken + 1 : 0;
 
         // 每 tick 只把热缓冲补满到"一 tick 的产热量"（差多少补多少），对齐 IC2
         // TileEntityHeatSourceInventory#updateEntityServer；主体热量由用热方从【正面】
@@ -271,8 +278,7 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
         if (outputTankFreeCap == 0 || amountHotCoolant == 0) return;
 
         Fluid inputFluid = inputTank.getFluid().getFluid();
-        Fluid outputFluidType = inputFluid == Fluids.LAVA ? mio_icif_fluids.PAHOEHOELAVA.get()
-            : inputFluid == mio_icif_fluids.HOTCOOLANT.get() ? mio_icif_fluids.COOLANT.get() : null;
+        Fluid outputFluidType = product(inputFluid);
         if (outputFluidType == null) return;
         if (!outputTank.isEmpty() && outputTank.getFluid().getFluid() != outputFluidType) return;
 
@@ -283,13 +289,21 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
         // 第三支原版写的是硬编码的 `OutputTankFreeCap * 20`：它一次抽走输出罐空间的 20 倍流体，
         // 产生的 HU 会顶穿 HeatBuffer 上限（addtoHeatBuffer 不做夹取），属原版笔误。
         // 这里取该分支的**意图**（输出罐是瓶颈时按输出空间抽），不复制这个越界行为。
-        int mbToFillHeatBuffer = bufferspace / HU_PER_MB;
+        // 0.1.11.446：向上取整到整 mB（缓冲放得下时）。以前向下取整：1 个热传导器（10 HU）永远不产热，单数个少 10 HU/t
+        int mbToFillHeatBuffer = Math.min((bufferspace + HU_PER_MB - 1) / HU_PER_MB, (HEAT_CAPACITY - (int) heatStorage.getHeatStored()) / HU_PER_MB);
         int mbToProcess = Math.min(mbToFillHeatBuffer, Math.min(amountHotCoolant, outputTankFreeCap));
         if (mbToProcess <= 0) return;
 
         var result = new FluidStack(outputFluidType, mbToProcess);
         if (OwnedHeatExchange.exchange(
                 inputTank, outputTank, heatStorage, mbToProcess, result, (long) mbToProcess * HU_PER_MB)) setChanged();
+    }
+
+    /** What a hot fluid becomes when its heat is out, or null. */
+    @Nullable
+    private static Fluid product(Fluid hot) {
+        return hot == Fluids.LAVA ? mio_icif_fluids.PAHOEHOELAVA.get()
+            : hot == mio_icif_fluids.HOTCOOLANT.get() ? mio_icif_fluids.COOLANT.get() : null;
     }
 
     /**
@@ -448,7 +462,10 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
      * 等价于 IC2 {@code drawHeat} 里对 {@code transmitHeat} 的赋值。
      */
     public void recordDrawnHeat(int amount) {
-        if (amount > 0) this.transmitHeat = amount;
+        if (amount > 0) {
+            this.transmitHeat = amount;
+            untaken = 0;
+        }
     }
 
     /**
@@ -683,5 +700,45 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
     @Override
     public void setBurnTime(int ticks) {
         // Not applicable for heat source fluid
+    }
+
+    // ---- 0.1.11.446: why it gives no heat ------------------------------------------------------------------------------
+
+    /** Ticks in a row in which nothing took the heat (not saved). */
+    private int untaken;
+
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.heat_out", MAX_HEAT_OUTPUT, SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", "1 mB", HU_PER_MB + " HU"), true);
+        out.detail("spec.mio_icif.heat_per_exchanger", HEAT_PER_CONDUCTOR, SpecSheet.Unit.HU_PER_TICK);
+        out.detail("spec.mio_icif.tank_in", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.tank_out", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (currentHeatOutput <= 0) {
+            out.add(MachineProblem.of(Cause.NO_PART).about(Explain.name(mio_icif_resources.HEATCONDUCTOR.get()))
+                .at(HEAT_CONDUCTOR_START));
+            return;
+        }
+        if (heatStorage.getHeatStored() >= currentHeatOutput) {
+            mio_icif_fluid_heat_generator.explainFront(out, this, untaken);
+            return;
+        }
+        ItemStack held = itemHandler.getStackInSlot(INPUT_FLUID_BUCKET_SLOT);
+        if (!inputTank.isEmpty()) {
+            Fluid product = product(inputTank.getFluid().getFluid());
+            if (outputTank.getSpace() == 0) out.add(Explain.tankFull(outputTank));
+            else if (!outputTank.isEmpty() && outputTank.getFluid().getFluid() != product)
+                out.add(MachineProblem.of(Cause.WRONG_FLUID).about(Explain.about("output_holds", outputTank.getFluid().getHoverName())));
+        } else if (isItemValidForSlot(INPUT_FLUID_BUCKET_SLOT, held) && !itemHandler.getStackInSlot(INPUT_EMPTY_BUCKET_SLOT).isEmpty()) {
+            out.add(Explain.outputFull(itemHandler, INPUT_EMPTY_BUCKET_SLOT));
+        } else {
+            out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.about("hot_fluid")).at(INPUT_FLUID_BUCKET_SLOT));
+        }
     }
 }

@@ -29,6 +29,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 
 @SuppressWarnings("null")
@@ -43,7 +51,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
     public static final int MAX_RPM = 10000;
 
     public static final int UPDATE_INTERVAL = 20;
-    public static final int ROTOR_DAMAGE_INTERVAL = 10;
+    public static final int ROTOR_DAMAGE_INTERVAL = IKineticRotor.WATER_WEAR_TICKS;
 
     @SuppressWarnings("null")
     public enum BiomeType {
@@ -221,6 +229,7 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
  
     private void generateAndOutputKineticToBack() {
         if (currentKineticOutput <= 0 || level == null) return;
+        untaken++;
 
         Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         Direction backDirection = facing.getOpposite();
@@ -229,7 +238,10 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
 
         if (backKinetic != null && backKinetic.canReceiveKinetic()) {
             long transferred = backKinetic.receiveKinetic(currentKineticOutput, false);
-            if (transferred > 0) setChanged();
+            if (transferred > 0) {
+                untaken = 0;
+                setChanged();
+            }
         }
     }
 
@@ -450,5 +462,53 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
     @Nullable
     public IMioIcifCapabilities.IKineticStorage getKineticStorageCapability(@Nullable Direction side) {
         return kineticStorage;
+    }
+
+    // ---- 0.1.11.446: why it gives nothing, or less than its rotor could -------------------------------------------------
+
+    /** Ticks without a taker before a turbine says so: the machine behind it is full for a moment now and then. */
+    static final int UNTAKEN_TICKS = 20;
+    /** Below this, a wake or blocks in front are worth a line. */
+    static final double WORTH_SAYING = 0.95;
+    /** Ticks in a row in which nothing took the KU (not saved). */
+    private int untaken;
+
+    /** The limit is the peak of a spring tide in an ocean with the largest rotor; the other figure is the mean of all tides. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        int mean = WaterPhysics.meanOutput(WaterPhysics.MAX_DIAMETER, WaterPhysics.Source.OCEAN);
+        out.main("spec.mio_icif.kinetic_out", Math.round(mean * Math.pow(WaterPhysics.TIDE_PEAK, 3) * WaterPhysics.spring(0)), SpecSheet.Unit.KU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.kinetic_mean", mean, SpecSheet.Unit.KU_PER_TICK, SpecSheet.Sense.UP_TO);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (getRotor() == null) {
+            out.add(MachineProblem.of(Cause.NO_PART).about(Component.translatable("gui.mio_icif.water.rotor")).at(ROTOR_SLOT));
+            return;
+        }
+        if (disc == null) return;   // no scan yet
+        if (!isInNaturalWater) {
+            out.add(MachineProblem.of(Cause.PLACE).about(Explain.about("no_water_in_front")));
+        } else if (currentKineticOutput <= 0) {
+            boolean ocean = source == WaterPhysics.Source.OCEAN;
+            out.add(MachineProblem.of(ocean ? Cause.WEATHER : Cause.PLACE)
+                .about(ocean ? Explain.about("slack_tide") : Component.translatable("gui.mio_icif.water.source.none")));
+        } else {
+            explainBack(out, this, untaken);
+            if (disc.waterCells() < disc.discCells())
+                out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("rotor_out_of_water")).amount(disc.waterCells(), disc.discCells(), Unit.NONE));
+            if (wakeFactor < WORTH_SAYING) out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("wake")).amount(wakeFactor, 1, Unit.PERCENT));
+        }
+    }
+
+    /** The wind and water turbines give KU at their back: no machine there, or one that has taken nothing for a while. */
+    static void explainBack(List<MachineProblem> out, BlockEntity turbine, int untaken) {
+        if (untaken < 2) return;   // a machine that takes it itself may come before or after this one in a tick
+        Direction back = turbine.getBlockState().getValue(BlockStateProperties.FACING).getOpposite();
+        if (KineticOutput.neighbour(turbine, back) == null) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("back_no_kinetic_machine")));
+        else if (untaken >= UNTAKEN_TICKS) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("back_kinetic_full")));
     }
 }

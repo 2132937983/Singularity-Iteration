@@ -19,7 +19,9 @@ item_ids:
 The Tank Module is a part of the Large Matter Fabricator. The module stores the UU-Matter from the core.
 A pipe can take the UU-Matter out of the module.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:producer/block_large_fabricator_tank" />
 
 This block uses no EU.
 

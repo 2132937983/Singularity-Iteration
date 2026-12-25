@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.item.IStorageBlock;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -312,9 +315,10 @@ public class mio_icif_barrel_entity extends StatefulBlockEntity implements MenuP
         enforceUndetailed();
 
         if (this.type == TYPE_RUM) {
-            int progress = this.age * 100 / timeNeededForRum(this.boozeAmount);
+            // 0.1.11.446: the rest keeps its share of the time (whole hundredths were cut off, so young rum started again)
+            double share = (double) this.age / timeNeededForRum(this.boozeAmount);
             this.boozeAmount -= amount;
-            this.age = progress / 100 * timeNeededForRum(this.boozeAmount);
+            this.age = (int) (share * timeNeededForRum(this.boozeAmount));
         } else {
             this.boozeAmount -= amount;
         }
@@ -396,9 +400,7 @@ public class mio_icif_barrel_entity extends StatefulBlockEntity implements MenuP
         if (this.type == TYPE_RUM) {
             enforceUndetailed();
             int value = 0;
-            int progress = this.age * 100 / timeNeededForRum(this.boozeAmount);
-            if (progress > 100) progress = 100;
-            value |= progress; value <<= 5;
+            value |= getBrewProgressPercent(); value <<= 5;
             value |= this.boozeAmount - 1; value <<= 2;
             value |= this.type;
             return value;
@@ -448,6 +450,8 @@ public class mio_icif_barrel_entity extends StatefulBlockEntity implements MenuP
 
     // ============ 朗姆酒时间换算计算 ===========
 
+    private static final int AGE_LIMIT = 1_000_000_000;
+
     public int timeNeededForRum(int amount) {
         return (int) ((1200 * amount) * Math.pow(0.95, (amount - 1)));
     }
@@ -476,9 +480,11 @@ public class mio_icif_barrel_entity extends StatefulBlockEntity implements MenuP
 
         if (entity.treetapSide >= 2) return; // 如果木龙头连接则不再进行处理
 
-        // 设置酿速倍速器速度为1，玩家使用文字修改器改变
+        // ages 100 ticks of the IC2 recipe in one tick, since 0.1.7.14
         int brewSpeedMultiplier = 100;
-        entity.age += brewSpeedMultiplier;
+        // 0.1.11.446: finished rum stays at its full time (the count went over the range of an int after three hours)
+        entity.age = Math.min(entity.age + brewSpeedMultiplier,
+            entity.type == TYPE_RUM ? Math.max(entity.age, entity.timeNeededForRum(entity.boozeAmount)) : AGE_LIMIT);
 
         // 检查酿造阶段更新
         if (entity.type == TYPE_BEER && entity.timeRatio < 5) {
@@ -493,6 +499,20 @@ public class mio_icif_barrel_entity extends StatefulBlockEntity implements MenuP
         }
     }
 
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!isEmpty()) {
+            if (getBrewProgressPercent() >= 100) out.add(MachineProblem.of(MachineProblem.Cause.DONE));
+            return;
+        }
+        // an empty barrel without ingredients is a decoration; with one of the two it waits for the other
+        boolean raw = !itemHandler.getStackInSlot(BarrelMenu.SLOT_RAW_MATERIAL).isEmpty();
+        boolean water = itemHandler.getStackInSlot(BarrelMenu.SLOT_WATER).is(Items.WATER_BUCKET);
+        if (raw && !water) out.add(MachineProblem.of(MachineProblem.Cause.NO_CONTAINER).about(Explain.name(Items.WATER_BUCKET)).at(BarrelMenu.SLOT_WATER));
+        if (water && !raw) out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(BarrelMenu.SLOT_RAW_MATERIAL));
+    }
+
     public int getBrewProgressPercent() {
         if (isEmpty()) return 0;
 
@@ -504,9 +524,7 @@ public class mio_icif_barrel_entity extends StatefulBlockEntity implements MenuP
         }
 
         if (type == TYPE_RUM) {
-            int needed = timeNeededForRum(boozeAmount);
-            int progress = age * 100 / needed;
-            return Math.min(progress, 100);
+            return age < 0 ? 100 : (int) Math.min(100, age * 100L / timeNeededForRum(boozeAmount));   // below zero: a save from before .446
         }
 
         return 100;

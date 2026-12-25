@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeProbe;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeLookupCache;
@@ -132,16 +134,20 @@ public final class SingleInputRecipe<R extends Recipe<?>> {
         return operation.isPresent() && fits(inventory, operation.get());
     }
 
-    /**
-     * Why the next operation cannot run, as a {@link ProcessStatus} code: {@code NO_INPUT}, {@code NO_RECIPE} (also when
-     * the input holds fewer items than the recipe takes) or {@code OUTPUT_FULL}; {@link #READY} when nothing stops it.
-     */
-    public int blocker(@Nullable Level level, MachineItemHandler inventory) {
+    /** Why the next operation cannot run; null when nothing about the items stops it. */
+    public @Nullable MachineProblem problem(@Nullable Level level, MachineItemHandler inventory) {
         ItemStack input = inventory.getStackInSlot(inputSlot);
-        if (level == null || input.isEmpty()) return ProcessStatus.NO_INPUT;
+        if (level == null || input.isEmpty()) return MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(inputSlot);
         var operation = operation(level, inventory);
-        if (operation.isEmpty() || input.getCount() < operation.get().consumed()) return ProcessStatus.NO_RECIPE;
-        return fits(inventory, operation.get()) ? READY : ProcessStatus.OUTPUT_FULL;
+        if (operation.isEmpty()) return Explain.item(MachineProblem.Cause.NO_RECIPE, inventory, inputSlot);
+        if (input.getCount() < operation.get().consumed()) return Explain.tooFew(inventory, inputSlot, operation.get().consumed());
+        return fits(inventory, operation.get()) ? null : Explain.outputFull(inventory, outputSlots);
+    }
+
+    /** {@link #problem} as a {@link ProcessStatus} code; {@link #READY} when nothing stops the next operation. */
+    public int blocker(@Nullable Level level, MachineItemHandler inventory) {
+        MachineProblem problem = problem(level, inventory);
+        return problem == null ? READY : ProcessStatus.of(problem.cause());
     }
 
     /**

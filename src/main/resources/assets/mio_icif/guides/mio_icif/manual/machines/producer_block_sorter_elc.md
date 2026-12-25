@@ -19,15 +19,9 @@ item_ids:
 The Electric Sorter sends items to the six faces by filters. Each face has its own filter slots.
 Items that match no filter go to the default output face. Each moved item costs EU.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 15,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_sorter_elc" />
 
 ## Procedure
 
@@ -42,7 +36,6 @@ The game measured these values from the block entity of this version.
 - The stack size in a filter slot sets the batch size for that filter.
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

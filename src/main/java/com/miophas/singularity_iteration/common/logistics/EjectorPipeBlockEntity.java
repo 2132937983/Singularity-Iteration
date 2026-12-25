@@ -2,7 +2,10 @@
 package com.miophas.singularity_iteration.common.logistics;
 
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -169,4 +172,11 @@ public class EjectorPipeBlockEntity extends StatefulBlockEntity {
         s.tank("Tank", tank);
     }
 
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("stops");
+        out.words("spec.mio_icif.transfer", Component.translatable("spec.mio_icif.items", ITEMS_PER_SHOT, Quantity.ticks(ITEM_PERIOD)), true);
+        out.words("spec.mio_icif.transfer_fluid", Component.literal(Quantity.exact(TANK) + " mB / " + Quantity.ticks(FLUID_PERIOD)), true);
+    }
 }

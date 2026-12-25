@@ -6,6 +6,7 @@ navigation:
   position: 17
 item_ids:
   - mio_icif:producer/block_compressor_elc
+  - mio_icif:normal/item_industrial_diamond
 ---
 
 # 压缩机
@@ -29,16 +30,9 @@ item_ids:
 
 界面画出液压机的侧视图，压头随进度压下和回程。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输入电压等级 | LV (32 EU) |
-| 每 tick 优先输入 | 32 EU/t |
-| 储能 | 18,600 EU |
-| 工作耗电 | 按配方（默认 2 EU/t） |
-| 单次工作时间 | 按配方（默认 300 tick） |
-| 单次耗电 | 按配方（默认 600 EU） |
+<SiSpecs id="mio_icif:producer/block_compressor_elc" />
 
 表中的工时和耗电是没有超频时的值。每个超频升级让工时变为 0.7 倍、耗电变为 1.6 倍。界面和 JEI 显示当前输入的实际数值。
 
@@ -54,7 +48,6 @@ item_ids:
 - 红石信号使机器停止。红石信号反转升级可反转此行为。
 
 > **警告：** 电压高于LV时，机器因过压爆炸。安装变压升级可提高电压等级。
-
 
 ## 配方
 

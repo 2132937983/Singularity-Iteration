@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
@@ -417,6 +420,40 @@ public class mio_icif_chunk_loader extends AbstractEnergyBlockEntity implements 
     }
 
     private static int sq(int v) { return v * v; }
+
+    /** As for the areas; those are tied to this place and are no setting. */
+    @Override
+    public boolean maySet(Player player) { return mayEdit(player); }
+
+    /** It pays for each loaded chunk; the server configuration sets the price and the limit. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        int side = 2 * CHUNK_RADIUS + 1;
+        out.main("spec.mio_icif.chunks", maxChunks(), SpecSheet.Unit.COUNT, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.per_chunk", ChunkLoaderPolicy.euPerChunk(), SpecSheet.Unit.EU_PER_TICK);
+        out.words("spec.mio_icif.range", Component.translatable("spec.mio_icif.range.chunks", side, side), true);
+        out.detail("spec.mio_icif.upgrades", UPGRADE_SLOT_COUNT, SpecSheet.Unit.COUNT);
+    }
+
+    /** The same state as the screen and /mio_icif chunkloaders ({@link #status}). */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        switch (status) {
+            case STATUS_NO_ENERGY, STATUS_GRACE -> out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER)
+                .amount(energyStorage.getAmount(), cost(granted.size()), MachineProblem.Unit.EU));
+            case STATUS_LIMITED -> out.add(MachineProblem.of(MachineProblem.Cause.DERATED)
+                .about(Component.translatable("gui.mio_icif.chunk_loader.state.chunk_limit"))
+                .amount(getForcedChunkCount(), loadedChunks.size(), MachineProblem.Unit.NONE));
+            case STATUS_EMPTY -> out.add(MachineProblem.of(MachineProblem.Cause.SETTING).about(statusText()));
+            case STATUS_CONFIG_OFF, STATUS_ADMIN_OFF, STATUS_OWNER_OFFLINE, STATUS_CHUNK_LIMIT, STATUS_LOADER_LIMIT ->
+                out.add(MachineProblem.of(MachineProblem.Cause.PERMISSION).about(statusText()));
+            default -> { }
+        }
+    }
+
+    private Component statusText() { return Component.translatable("gui.mio_icif.chunk_loader.status." + STATUS_NAMES[status]); }
 
     private void updateTickets(ServerLevel server) {
         if (!live() || ticketUpdate || paidTick == server.getGameTime()) return;

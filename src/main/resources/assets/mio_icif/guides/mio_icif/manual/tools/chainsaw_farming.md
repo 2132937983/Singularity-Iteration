@@ -12,6 +12,12 @@ item_ids:
   - mio_icif:normal/item_weeding_trowel
   - mio_icif:item_tool_cutter
   - mio_icif:item_tool_hammer
+  - mio_icif:block_rub_wood
+  - mio_icif:stripped_rubber_wood
+  - mio_icif:block_rub_leaves
+  - mio_icif:block_rub_sapling
+  - mio_icif:resource/item_harz
+  - mio_icif:resource/item_rubber
 ---
 
 # Chainsaw and Farm Tools
@@ -40,3 +46,9 @@ The <ItemLink id="mio_icif:item_tool_iron_hoe" /> uses 10 EU per action per cell
 - <ItemLink id="mio_icif:normal/item_weeding_trowel" />: right-click a crop stick to clear its weed (the weed drops). No durability.
 - <ItemLink id="mio_icif:item_tool_cutter" />: a crafting tool; sneak + right-click strips one insulation layer off a cable.
 - <ItemLink id="mio_icif:item_tool_hammer" />: a crafting tool; each craft costs one use.
+
+## Rubber
+
+- Rubber trees grow in forests, jungles and taigas. Look for the resin holes in the <ItemLink id="mio_icif:block_rub_wood" />.
+- One <ItemLink id="mio_icif:resource/item_harz" /> gives 3 <ItemLink id="mio_icif:resource/item_rubber" /> in the <ItemLink id="mio_icif:producer/block_extractor_elc" />, and 1 in a furnace.
+- The <ItemLink id="mio_icif:block_rub_wood" /> and the <ItemLink id="mio_icif:block_rub_sapling" /> give 1 rubber each in the extractor.

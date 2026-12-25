@@ -6,6 +6,8 @@ navigation:
   position: 52
 item_ids:
   - mio_icif:producer/block_pattern_storage
+  - mio_icif:resource/item_crystal_memory
+  - mio_icif:resource/item_crystal_memory_raw
 ---
 
 # Pattern Storage
@@ -20,15 +22,9 @@ The Pattern Storage holds up to 64 item patterns for UU-Matter replication.
 The machine imports and exports patterns with a Pattern Storage Crystal. An export uses 100 EU. An import uses no EU.
 An adjacent Pattern Scanner saves new patterns here. This uses no EU. An adjacent Replicator uses the patterns.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 100,000 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_pattern_storage" />
 
 ## Procedure
 
@@ -44,7 +40,6 @@ The game measured these values from the block entity of this version.
 - A crystal shows the price and the EU of its scan. The Replicator always uses the current price.
 
 > **WARNING:** The machine explodes on overvoltage above LV.
-
 
 ## Recipe
 

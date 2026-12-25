@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import java.util.ArrayList;
@@ -75,7 +76,7 @@ public final class WingmanStatCard {
         out.add(Component.translatable(st.ranged() ? "gui.mio_icif.wingman.card.ranged" : "gui.mio_icif.wingman.card.melee", fmt(st.damage()))
             .withStyle(ChatFormatting.GRAY));
         out.add(Component.translatable("gui.mio_icif.wingman.card.endurance", st.endurance() < 0
-            ? Component.translatable("gui.mio_icif.wingman.card.free") : Component.literal(WingmanService.formatSeconds(st.endurance())))
+            ? Component.translatable("gui.mio_icif.wingman.card.free") : Component.literal(Quantity.duration(st.endurance())))
             .withStyle(ChatFormatting.GRAY));
         List<SuitModuleType> active = st.modules().active();
         if (!active.isEmpty()) {

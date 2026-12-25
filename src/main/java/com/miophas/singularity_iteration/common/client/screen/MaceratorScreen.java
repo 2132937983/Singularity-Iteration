@@ -105,7 +105,7 @@ public class MaceratorScreen extends ProcessInstrumentScreen<MaceratorMenu> {
         ItemStack input = menu.getSlot(MaceratorMenu.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
         else lines.add(Component.translatable(K + "material", input.getHoverName(), f1(menu.workIndexTenths.get() / 10.0)));
-        lines.add(Component.translatable(K + "energy_line", menu.energyPerOperation.get(), 2, menu.maxProgress.get()));
+        lines.add(energyLine(menu.energyPerOperation.get(), 2, menu.maxProgress.get()));
         return lines;
     }
 

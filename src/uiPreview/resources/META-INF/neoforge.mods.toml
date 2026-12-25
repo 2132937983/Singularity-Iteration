@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="si_ui_preview"
+version="1.0.0"
+displayName="SI offline screen preview"
+[[dependencies.si_ui_preview]]
+modId="mio_icif"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="CLIENT"

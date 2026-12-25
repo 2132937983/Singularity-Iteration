@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
@@ -117,6 +118,15 @@ public class AbstractKineticBlockEntity extends StatefulBlockEntity implements M
         long before = kineticStorage.getKineticStored();
         kineticStorage.setKinetic(kinetic);
         if (kineticStorage.getKineticStored() != before) TickMarks.saved(this);
+    }
+
+    /** Its shaft side. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        if (getMaxExtract() > 0) out.main("spec.mio_icif.kinetic_out", getMaxExtract(), SpecSheet.Unit.KU_PER_TICK, SpecSheet.Sense.UP_TO);
+        if (getMaxReceive() > 0) out.main("spec.mio_icif.kinetic_in", getMaxReceive(), SpecSheet.Unit.KU_PER_TICK, SpecSheet.Sense.UP_TO);
+        if (getMaxKineticStored() > 0) out.detail("spec.mio_icif.kinetic_buffer", getMaxKineticStored(), SpecSheet.Unit.KU);
     }
 
     @Override

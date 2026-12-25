@@ -8,15 +8,11 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities
 import com.miophas.singularity_iteration.core.api.machine.IEnergyContainerBlock;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -37,23 +33,13 @@ import org.jetbrains.annotations.Nullable;
 public class GesuPortBlock extends mio_icif_Block_GESU_Multiblock_Base {
     public static final DirectionProperty FACING = DirectionalBlock.FACING;
 
-    /** The three modules: their voltage and what their tooltip says. */
+    /** The three modules and their voltage. */
     public enum Port {
-        INPUT_IV(CableTier.IV, 131_072L, "input", ChatFormatting.AQUA),
-        OUTPUT_IV(CableTier.IV, 131_072L, "output", ChatFormatting.RED),
-        OUTPUT_LUV(CableTier.LuV, 524_288L, "output", ChatFormatting.RED);
+        INPUT_IV(CableTier.IV), OUTPUT_IV(CableTier.IV), OUTPUT_LUV(CableTier.LuV);
 
         public final CableTier voltage;
-        final long capacity;
-        private final String side;
-        private final ChatFormatting colour;
 
-        Port(CableTier voltage, long capacity, String side, ChatFormatting colour) {
-            this.voltage = voltage;
-            this.capacity = capacity;
-            this.side = side;
-            this.colour = colour;
-        }
+        Port(CableTier voltage) { this.voltage = voltage; }
     }
 
     private final Port port;
@@ -112,15 +98,6 @@ public class GesuPortBlock extends mio_icif_Block_GESU_Multiblock_Base {
             else if (own instanceof MenuProvider menu) player.openMenu(menu);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void addBlockTooltip(ItemStack stack, List<Component> tooltip) {
-        long stored = getStoredEnergyFromStack(stack);
-        if (stored >= 0) tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.stored", stored, port.capacity).withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.translatable("tooltip.mio_icif.energy_container.capacity", port.capacity).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.gesu." + port.side + "_rate", port.voltage.powerRating).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.mio_icif.gesu." + port.side + "_module").withStyle(port.colour));
     }
 
     @Override

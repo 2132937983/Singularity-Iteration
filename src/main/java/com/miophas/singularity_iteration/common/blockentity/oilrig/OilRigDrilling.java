@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.oilrig;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.MachineConversion;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import net.neoforged.neoforge.common.Tags;
@@ -58,7 +59,7 @@ public final class OilRigDrilling {
     /** For recipe viewers: a rig drilling one block every {@code interval} ticks. */
     static MachineConversion conversion(ItemLike rig, OilRigCoreBlockEntity.Numbers n) {
         return MachineConversion.of(rig).fluidOut(mio_icif_fluids.CRUDEOIL.get(), n.oilPerDrill()).time(n.interval())
-            .note("conversion.mio_icif.oil_rig.interval", MachineConversion.seconds(n.interval()))
+            .note("conversion.mio_icif.oil_rig.interval", Quantity.ticks(n.interval()))
             .note("conversion.mio_icif.oil_rig.energy", n.energyPerDrill(), n.energyPerIdle())
             .note("conversion.mio_icif.oil_rig.chance.dense", MachineConversion.percent(ORE_STRIKE_CHANCE), MachineConversion.percent(OBSIDIAN_STRIKE_CHANCE))
             .note("conversion.mio_icif.oil_rig.chance.loose", MachineConversion.percent(LOOSE_STRIKE_CHANCE), MachineConversion.percent(OTHER_STRIKE_CHANCE))

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Fields;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.reactor.audit.ReactorAccidentAnalyzer;
 import com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox;
@@ -122,6 +123,11 @@ public class ReactorAuditScreen extends Screen {
         left = (width - W) / 2;
         top = (height - H) / 2;
         addRenderableWidget(new SiButton(left + W - 58, top + H - 18, 50, 14, Component.translatable("gui.mio_icif.reactor_audit.close"), b -> onClose()));
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        return Fields.plainKey(this, key, scan, modifiers) || super.keyPressed(key, scan, modifiers);
     }
 
     @Override

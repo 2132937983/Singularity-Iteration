@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.exchange.MinPrice;
+import com.miophas.singularity_iteration.common.settings.ListSettings;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_trade_box;
 import com.miophas.singularity_iteration.common.exchange.ExchangeService;
@@ -165,7 +174,9 @@ public class TradeBoxBlockEntity extends StatefulBlockEntity implements MenuProv
     public TradeBoxRules.Settings settings() { return settings; }
 
     public void setSettings(TradeBoxRules.Settings s) {
-        settings = TradeBoxRules.of(tier, s);
+        TradeBoxRules.Settings next = TradeBoxRules.of(tier, s);
+        if (next.equals(settings)) return;
+        settings = next;
         setChanged();
     }
 
@@ -173,13 +184,84 @@ public class TradeBoxBlockEntity extends StatefulBlockEntity implements MenuProv
 
     public void setFilter(int index, String itemId) {
         if (!advanced() || index < 0 || index >= filter.length) return;
-        filter[index] = itemId == null ? "" : itemId;
+        String next = itemId == null ? "" : itemId;
+        if (next.equals(filter[index])) return;
+        filter[index] = next;
         setChanged();
     }
 
     public void clearFilter() {
         Arrays.fill(filter, "");
         setChanged();
+    }
+
+    /** It uses no energy; only the advanced box has a filter and a place for returns. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.sell_slots", TradeBoxRules.slots(tier), SpecSheet.Unit.COUNT);
+        if (!advanced()) return;
+        out.detail("spec.mio_icif.return_slots", TradeBoxRules.RETURN_SLOTS, SpecSheet.Unit.COUNT);
+        out.detail("spec.mio_icif.filter_slots", TradeBoxRules.FILTER_SLOTS, SpecSheet.Unit.COUNT);
+    }
+
+    /** The settings that the panel of this tier shows. Each write starts from the settings at that moment. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        TradeBoxRules.Settings now = settings, first = TradeBoxRules.Settings.DEFAULT;
+        out.number("setting.mio_icif.trade_min_percent", now.percent(), first.percent(), 0, MinPrice.MAX_PERCENT, v -> setSettings(new TradeBoxRules.Settings(settings.mode(), (int) v,
+            settings.coins(), settings.inCoins(), settings.autoDeliver(), settings.offlineAuction())), v -> Component.literal(v + "%"));
+        if (!advanced()) return;
+        out.choice("setting.mio_icif.trade_sell_mode", now.mode(), first.mode(), TradeBoxRules.MODES, i -> setSettings(new TradeBoxRules.Settings(i, settings.percent(),
+            settings.coins(), settings.inCoins(), settings.autoDeliver(), settings.offlineAuction())), i -> Component.translatable("gui.mio_icif.trade_box.mode." + i));
+        out.flag("setting.mio_icif.trade_min_in_coins", now.inCoins(), first.inCoins(), on -> setSettings(new TradeBoxRules.Settings(settings.mode(), settings.percent(),
+            settings.coins(), on, settings.autoDeliver(), settings.offlineAuction())));
+        out.number("setting.mio_icif.trade_min_coins", now.coins(), first.coins(), 1, TradeBoxRules.MAX_COINS, v -> setSettings(new TradeBoxRules.Settings(settings.mode(),
+            settings.percent(), v, settings.inCoins(), settings.autoDeliver(), settings.offlineAuction())), v -> Component.literal(Quantity.exact(v)));
+        out.flag("setting.mio_icif.trade_deliver", now.autoDeliver(), first.autoDeliver(), on -> setSettings(new TradeBoxRules.Settings(settings.mode(), settings.percent(),
+            settings.coins(), settings.inCoins(), on, settings.offlineAuction())));
+        out.flag("setting.mio_icif.trade_offline_auction", now.offlineAuction(), first.offlineAuction(), on -> setSettings(new TradeBoxRules.Settings(settings.mode(),
+            settings.percent(), settings.coins(), settings.inCoins(), settings.autoDeliver(), on)));
+        // the filter keeps ids
+        ListSettings.items(out, "setting.mio_icif.trade_filter", level.registryAccess(), filter.length, i -> {
+            ResourceLocation id = filter[i].isEmpty() ? null : ResourceLocation.tryParse(filter[i]);
+            return id == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(id));
+        }, (i, item) -> setFilter(i, item.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(item.getItem()).toString()));
+    }
+
+    /** Whoever may open the box. */
+    @Override
+    public boolean maySet(Player player) { return mayOpen(player); }
+
+    /** The outcome of the last run ({@link #lastStatus}), as the panel shows it. */
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        if (!owner.canAct()) {
+            out.add(MachineProblem.of(MachineProblem.Cause.PERMISSION).about(Explain.about("no_owner")));
+            return;
+        }
+        if (sell.isEmpty()) {
+            out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT));
+            return;
+        }
+        if (lastStatus == null) return;
+        List<String> goods = TradeBoxes.commodities(sell);
+        if (lastStatus == Status.BATCH) {
+            for (String id : goods) {
+                long count = TerminalOrders.count(sell, id);
+                if (count >= TerminalRules.BATCH) continue;
+                out.add(MachineProblem.of(MachineProblem.Cause.TOO_FEW).about(TradeTerminalBlockEntity.commodityName(id))
+                    .amount(count, TerminalRules.BATCH, MachineProblem.Unit.ITEMS));
+                return;
+            }
+            return;
+        }
+        // the status is one for all commodities: it names one only when there is no other
+        MachineProblem problem = goods.isEmpty() ? TradeTerminalBlockEntity.problem(Status.NO_MARKET, null)
+            : TradeTerminalBlockEntity.problem(lastStatus, goods.size() == 1 ? goods.getFirst() : null);
+        if (problem != null) out.add(problem);
     }
 
     @Nullable

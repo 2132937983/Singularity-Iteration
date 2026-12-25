@@ -56,7 +56,7 @@ public final class Round111314GameTests {
     }
 
     private static final String[] KEYS = {"tab.view", "tab.mod", "tab.set", "pieces", "lacks", "io", "io.locked", "io.deposit",
-        "io.open", "unbind.shift", "mod.none", "rename.tip"};
+        "io.open", "mod.none", "rename.tip"};
 
     @GameTest(template = "empty", batch = "round111314_lang", timeoutTicks = 20)
     public static void theScreenTextsAreTranslated(GameTestHelper h) {

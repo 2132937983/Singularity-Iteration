@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.item.reactor.ReactorConfigCardItem;
 import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactors;
@@ -139,6 +140,8 @@ final class ReactorCardPanel {
     }
 
     // ------------------------------------------------------------------ input and text
+
+    void spots(Pointer.Spots out) { for (int[] b : buttons) out.add(b[0], b[1], SIZE, SIZE); }
 
     private int buttonAt(int left, int top, double mouseX, double mouseY) {
         for (int b = 0; b < buttons.length; b++) {

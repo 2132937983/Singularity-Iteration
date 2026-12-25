@@ -19,7 +19,7 @@ item_ids:
 The block is a structural part of the Geomagnetic Generator.
 The block has no function alone.
 
-## Power data
+## Technical data
 
 This block uses no EU.
 

@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import java.util.Locale;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.menu.tool.mio_icif_meter_menu;
 import com.miophas.singularity_iteration.common.menu.tool.mio_icif_meter_menu.MeterMode;
 import net.minecraft.client.gui.GuiGraphics;
@@ -121,11 +124,11 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
         for (int i = tp.length - n; i < tp.length; i++) { avgTp += tp[i]; maxV = Math.max(maxV, volt[i]); }
         avgTp /= n;
         String tier = NetworkWalker.tierName(maxV);
-        readout(g, 7, Component.translatable("item.mio_icif.item_tool_meter.gui.voltage").getString(), tier, maxV > 0 ? DspUi.compact(maxV) + " V" : "-", DspUi.ORANGE);
-        float amps = maxV > 0 ? avgTp / maxV : 0;
-        readout(g, 62, Component.translatable("item.mio_icif.item_tool_meter.gui.current").getString(), String.format("%.2f A", amps),
+        readout(g, 7, Component.translatable("item.mio_icif.item_tool_meter.gui.voltage").getString(), tier, maxV > 0 ? Quantity.compact(maxV) + " EU/p" : "-", DspUi.ORANGE);
+        float packets = maxV > 0 ? avgTp / maxV : 0;
+        readout(g, 62, Component.translatable("item.mio_icif.item_tool_meter.gui.current").getString(), Quantity.compact(packets) + " p/t",
             Component.translatable("item.mio_icif.item_tool_meter.gui.packets").getString(), DspUi.GREEN);
-        readout(g, 117, Component.translatable("item.mio_icif.item_tool_meter.gui.throughput").getString(), DspUi.compact(avgTp),
+        readout(g, 117, Component.translatable("item.mio_icif.item_tool_meter.gui.throughput").getString(), Quantity.compact(avgTp),
             "EU/t", DspUi.CYAN);
         // IC2 instrument
         MeterMode mode = menu.getMode();
@@ -137,22 +140,22 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
             DspUi.small(g, font, label, bx + (MODE_W - DspUi.smallWidth(font, label)) / 2, MODE_Y + 3, modes[i] == mode ? DspUi.CYAN : SiGuiTheme.INK);
         }
         String unit = menu.isVoltageMode() ? "" : "EU/t";
-        String avg = (menu.isVoltageMode() ? "Tier " : "") + formatSI(menu.getResultAvg()) + unit;
-        DspUi.small(g, font, font.plainSubstrByWidth("\u2248" + avg, 54), 128, 104, SiGuiTheme.INK);
-        DspUi.small(g, font, font.plainSubstrByWidth("\u2191" + formatSI(menu.getResultMax()) + " \u2193" + formatSI(menu.getResultMin()), 54), 128, 110, SiGuiTheme.DIM);
+        String avg = (menu.isVoltageMode() ? Component.translatable("item.mio_icif.item_tool_meter.gui.mode_short.tier").getString() + " " : "") + formatSI(menu.getResultAvg()) + unit;
+        CutText.draw(g, font, "\u2248" + avg, 128, 104, 54 * 0.75F, 0.75F, SiGuiTheme.INK);
+        CutText.draw(g, font, "\u2191" + formatSI(menu.getResultMax()) + " \u2193" + formatSI(menu.getResultMin()), 128, 110, 54 * 0.75F, 0.75F, SiGuiTheme.DIM);
         String reset = Component.translatable("item.mio_icif.item_tool_meter.gui.reset").getString();
         DspUi.small(g, font, reset, RESET_X + (RESET_W - DspUi.smallWidth(font, reset)) / 2, RESET_Y + 3, SiGuiTheme.INK);
-        String cycle = Component.translatable("item.mio_icif.item_tool_meter.gui.cycle", menu.getResultCount() / 20).getString();
-        DspUi.small(g, font, font.plainSubstrByWidth(cycle, 70), SX + 32, SY + 2, DspUi.TEXT_DIM);
+        String cycle = Component.translatable("item.mio_icif.item_tool_meter.gui.cycle", Quantity.duration(menu.getResultCount() / 20.0)).getString();
+        CutText.draw(g, font, cycle, SX + 32, SY + 2, 70 * 0.75F, 0.75F, DspUi.TEXT_DIM);
         // network inventory
         if (net != null) {
             int fit = (int) ((118 - 6) / 0.75F);
-            DspUi.small(g, font, font.plainSubstrByWidth(Component.translatable("item.mio_icif.item_tool_meter.gui.network", net.conductors(), net.subnets()).getString(), fit), 10, 107, DspUi.TEXT);
-            DspUi.small(g, font, font.plainSubstrByWidth(Component.translatable("item.mio_icif.item_tool_meter.gui.nodes", net.generators(), net.consumers(), net.storages(), net.transformers()).getString(), fit), 10, 114, DspUi.TEXT_DIM);
+            CutText.draw(g, font, Component.translatable("item.mio_icif.item_tool_meter.gui.network", net.conductors(), net.subnets()).getString(), 10, 107, fit * 0.75F, 0.75F, DspUi.TEXT);
+            CutText.draw(g, font, Component.translatable("item.mio_icif.item_tool_meter.gui.nodes", net.generators(), net.consumers(), net.storages(), net.transformers()).getString(), 10, 114, fit * 0.75F, 0.75F, DspUi.TEXT_DIM);
             String rated = net.ratedPacket() > 0 ? Component.translatable("item.mio_icif.item_tool_meter.gui.rated",
-                NetworkWalker.tierName(net.ratedPacket()), DspUi.compact(net.ratedPacket())).getString() : "";
+                NetworkWalker.tierName(net.ratedPacket()), Quantity.compact(net.ratedPacket())).getString() : "";
             boolean over = net.ratedPacket() > 0 && maxV > net.ratedPacket();
-            DspUi.small(g, font, font.plainSubstrByWidth(rated, fit), 10, 121, over ? DspUi.RED : DspUi.CYAN_DIM);
+            CutText.draw(g, font, rated, 10, 121, fit * 0.75F, 0.75F, over ? DspUi.RED : DspUi.CYAN_DIM);
         } else {
             DspUi.small(g, font, Component.translatable("item.mio_icif.item_tool_meter.gui.scanning").getString(), 10, 110, DspUi.TEXT_DIM);
         }
@@ -160,9 +163,9 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
     }
 
     private void readout(GuiGraphics g, int x, String label, String value, String sub, int color) {
-        DspUi.small(g, font, label, x + 3, 64, DspUi.TEXT_DIM);
-        g.drawString(font, font.plainSubstrByWidth(value, 48), x + 3, 70, color, false);
-        DspUi.small(g, font, font.plainSubstrByWidth(sub, 60), x + 3, 80, DspUi.TEXT_DIM);
+        CutText.draw(g, font, label, x + 3, 64, 50, 0.75F, DspUi.TEXT_DIM);
+        CutText.draw(g, font, value, x + 3, 70, 48, 1, color);
+        CutText.draw(g, font, sub, x + 3, 80, 60 * 0.75F, 0.75F, DspUi.TEXT_DIM);
     }
 
     private String formatSI(double value) {
@@ -184,6 +187,13 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
             default -> "E" + exponent;
         };
         return scaled.stripTrailingZeros().toPlainString() + " " + prefix;
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        for (int i = 0; i < MeterMode.values().length; i++) out.add(7 + i * (MODE_W + 3), MODE_Y, MODE_W, MODE_H);
+        out.add(RESET_X, RESET_Y, RESET_W, RESET_H);
     }
 
     @Override

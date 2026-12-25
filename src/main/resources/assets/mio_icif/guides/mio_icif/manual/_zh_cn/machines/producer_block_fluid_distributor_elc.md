@@ -20,7 +20,9 @@ item_ids:
 分配模式从正面接收流体，并把流体分给其他5个面。
 集中模式从其他5个面接收流体，并从正面输出。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:producer/block_fluid_distributor_elc" />
 
 该方块不使用EU。
 

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
@@ -245,6 +248,30 @@ public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     public int getPercentageDone(){return getProgress()*100/DEFAULT_SCAN_TIME;}
     /** The scan is finished, whether its pattern is saved already or still waits for a place: for comparators and the look of the block. */
     public boolean isDone(){return isScanComplete()||isSaved();}
+    /** No upgrade slots, thus no share of overclockers to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    /** What {@link #state} says, with the item and the slot. */
+    @Override protected void explain(List<MachineProblem> out){
+        super.explain(out);
+        out.removeIf(p->p.cause()==MachineProblem.Cause.NO_POWER);   // it needs EU only while it scans: State.NO_ENERGY
+        switch(state){
+            case IDLE->{if(itemHandler.getStackInSlot(SCANNER_SLOT).isEmpty())out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).at(SCANNER_SLOT));}
+            case NO_ENERGY->out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(energyStorage.getAmount(),DEFAULT_ENERGY_PER_TICK,MachineProblem.Unit.EU));
+            case NO_STORAGE,COMPLETED->out.add(MachineProblem.of(MachineProblem.Cause.NO_PART).about(Explain.about("pattern_place")).at(MEMORY_SLOT));
+            case CRYSTAL_USED->out.add(Explain.item(MachineProblem.Cause.OUTPUT_FULL,itemHandler,MEMORY_SLOT));
+            case STORAGE_FULL->out.add(MachineProblem.of(MachineProblem.Cause.OUTPUT_FULL).about(Component.translatable("block.mio_icif.producer.block_pattern_storage"))
+                .amount(mio_icif_pattern_storage.MAX_PATTERNS,mio_icif_pattern_storage.MAX_PATTERNS,MachineProblem.Unit.ITEMS));
+            case FAILED->out.add(MachineProblem.of(MachineProblem.Cause.NO_RECIPE).about(viewedItem().getHoverName()).at(SCANNER_SLOT));
+            case ALREADY_RECORDED,SAVED_CRYSTAL,SAVED_STORAGE->out.add(MachineProblem.of(MachineProblem.Cause.DONE).about(viewedItem().getHoverName()));
+            case SCANNING->{}
+        }
+    }
+
     @Override protected void checkInputChanged(){/* Session owns the input until explicit cancellation or completion. */}
     @Override protected boolean shouldResetProgress(){return false;}
     @Override protected void doWork(){tickProduction();}

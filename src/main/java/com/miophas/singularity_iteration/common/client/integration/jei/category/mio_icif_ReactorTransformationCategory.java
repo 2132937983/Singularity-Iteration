@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration.jei.category;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorTransformation;
 import com.miophas.singularity_iteration.core.api.reactor.ReactorTransformationRegistry;
@@ -66,7 +67,7 @@ public class mio_icif_ReactorTransformationCategory implements IRecipeCategory<R
         String process = change.process().name().toLowerCase(Locale.ROOT);
         int y = LINES_Y;
         SiJei.line(builder, change.amount() > 0
-            ? Component.translatable(KEY + process, String.format(Locale.ROOT, "%,d", change.amount()))
+            ? Component.translatable(KEY + process, Quantity.exact(change.amount()))
             : Component.translatable(KEY + process + ".short"), WIDTH, y);
         for (Component note : change.notes()) {
             y += SiJei.LINE_HEIGHT;

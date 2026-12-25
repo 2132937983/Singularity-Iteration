@@ -6,6 +6,8 @@ navigation:
   position: 52
 item_ids:
   - mio_icif:producer/block_pattern_storage
+  - mio_icif:resource/item_crystal_memory
+  - mio_icif:resource/item_crystal_memory_raw
 ---
 
 # パターンストレージ
@@ -20,15 +22,9 @@ item_ids:
 機械はパターン保存クリスタルでパターンを読み込み、書き出す。書き出しは100 EUを使う。読み込みはEUを使わない。
 隣のパターンスキャナーは新しいパターンを自動でここに保存する。EUは使わない。隣の複製機はここのパターンを使う。
 
-## 電力データ
+## 技術データ
 
-| 項目 | 値 |
-|---|---|
-| 入力電圧Tier | LV (32 EU) |
-| 優先入力（1 tick） | 128 EU/t |
-| 蓄電容量 | 100,000 EU |
-
-この値は本バージョンのブロックエンティティから計測した。
+<SiSpecs id="mio_icif:producer/block_pattern_storage" />
 
 ## 使用手順
 
@@ -44,7 +40,6 @@ item_ids:
 - クリスタルにはスキャン時の価格と電力が表示される。複製機は常に現在の価格を使う。
 
 > **警告：** LVを超える過電圧で機械は爆発する。
-
 
 ## レシピ
 

@@ -1,7 +1,8 @@
 package com.miophas.singularity_iteration.common.client;
 
+import com.miophas.singularity_iteration.common.settings.SettingsPackets;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
-import com.miophas.singularity_iteration.common.menu.tool.PowerReasonPacket;
+import com.miophas.singularity_iteration.common.menu.tool.DiagnosisPacket;
 import com.miophas.singularity_iteration.common.menu.tool.MeterHudPacket;
 import com.miophas.singularity_iteration.common.energy.GridRulesPacket;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
@@ -113,7 +114,8 @@ public class Singularity_Iteration_Client {
         // what the server told classes both sides have
         ClientState.onSessionEnd(GridRulesPacket::forget);
         ClientState.onSessionEnd(SuitSensorData::clear);
-        ClientState.onLevelEnd(PowerReasonPacket::forget);
+        ClientState.onLevelEnd(DiagnosisPacket::forget);
+        ClientState.onLevelEnd(SettingsPackets::forget);
         ClientState.onLevelEnd(MeterHudPacket::forget);
         // 0.1.8.0: the manual is a code-built GuideME guide (reactor simulator tag); only with GuideME loaded
         if (ModList.get().isLoaded("guideme")) {

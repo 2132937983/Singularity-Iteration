@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -35,6 +36,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import com.miophas.singularity_iteration.common.registry.BlockEntityCapabilities;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * Independent condenser: R50 public input/output observations, no predecessor body used.
@@ -64,7 +70,7 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
         return List.of(MachineConversion.of(mio_icif_blocks.CONDENSER.get())
             .fluidIn(MAX_PROGRESS, mio_icif_fluids.STEAM.get(), mio_icif_fluids.SUPERHEATEDSTEAM.get())
             .fluidOut(mio_icif_fluids.DISTILLEDWATER.get(), PRODUCT_PER_BATCH).time(ticks)
-            .note("conversion.mio_icif.condenser.batch", MachineConversion.seconds(ticks), BASE_CONDENSE_RATE)
+            .note("conversion.mio_icif.condenser.batch", Quantity.ticks(ticks), BASE_CONDENSE_RATE)
             .note("conversion.mio_icif.condenser.vent", VENT_BONUS, VENT_EU_COST).build());
     }
     private static final SlotLayout LAYOUT = SlotLayout.builder().extra(4).input(1).output(1).battery().upgrade(1).build();
@@ -243,4 +249,34 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
     @Override public int getMaxProgress() { return MAX_PROGRESS; }
     @Override public Component getDisplayName() { return Component.translatable("container.mio_icif.condenser"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new CondenserMenu(id, inventory, this); }
+
+    /** 0.1.11.446: only heat vents use energy. */
+    @Override protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        int vents = ventCount();
+        if (vents == 0) out.removeIf(p -> p.cause() == Cause.NO_POWER);
+        if (hasUnmappedLegacy()) {
+            out.add(MachineProblem.of(Cause.TRIPPED).about(Explain.about("saved_state")));
+            return;
+        }
+        if (distilledTank.getSpace() < PRODUCT_PER_BATCH) out.add(Explain.tankFull(distilledTank));
+        else if (!isWorking && steamTank.isEmpty() && steamCredit < MAX_PROGRESS)
+            out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.name(steamFluid())));
+        else if (isWorking && vents < 4 && steamTank.getSpace() == 0)
+            out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("few_vents"))
+                .amount(BASE_CONDENSE_RATE + vents * VENT_BONUS, BASE_CONDENSE_RATE + 4 * VENT_BONUS, Unit.MILLIBUCKETS_PER_TICK));
+    }
+
+    /** The limits are those of four heat vents; without vents it uses no EU. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        int vents = VENT_SLOT_4 - VENT_SLOT_1 + 1;
+        out.main("spec.mio_icif.condense_rate", BASE_CONDENSE_RATE + vents * VENT_BONUS, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.use", vents * VENT_EU_COST, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", Quantity.exact(MAX_PROGRESS) + " mB", PRODUCT_PER_BATCH + " mB"), true);
+        out.detail("spec.mio_icif.condense_rate_bare", BASE_CONDENSE_RATE, SpecSheet.Unit.MILLIBUCKETS_PER_TICK);
+        out.detail("spec.mio_icif.steam_tank", STEAM_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+        out.detail("spec.mio_icif.distilled_tank", DISTILLED_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
 }

@@ -22,13 +22,9 @@ item_ids:
 界面是电厂模拟屏：热量输入、显示加热头和冷却端温度的发动机、飞轮、发电机与 EU 输出。
 额定热流：256 HU/t。
 
-## 电力数据
+## 技术数据
 
-| 项目 | 数值 |
-|---|---|
-| 输出电压等级 | MV (128 EU) |
-| 储能 | 200,000 EU |
-| 转换 | 2 HU → 1 EU |
+<SiSpecs id="mio_icif:generator/block_stirling_generator" />
 
 发电倍率（配置 GeneratorOutput）不为 1.0 时，EU 数值会改变。
 

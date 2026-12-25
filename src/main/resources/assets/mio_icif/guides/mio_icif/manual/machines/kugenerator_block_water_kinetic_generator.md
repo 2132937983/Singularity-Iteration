@@ -26,7 +26,9 @@ The rotor turns in a disc of its diameter centred on the block in front, square 
 - A water rotor in line in front of this one, facing the same way within 16 blocks, slows the water (a wake).
 The screen shows the disc seen from upstream (moving water, still water, air, solid blocks), the speed, the share of the disc that is water and a day of the current with the time now.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:kugenerator/block_water_kinetic_generator" />
 
 This block uses no EU.
 
@@ -40,6 +42,7 @@ This block uses no EU.
 
 - Still water outside rivers and oceans does not move: the rotor stands still there.
 - The rotor wears during operation. Replace the rotor before it breaks.
+- Which rotor to choose: see [Rotors](kinetic_rotors.md).
 
 ## Recipe
 

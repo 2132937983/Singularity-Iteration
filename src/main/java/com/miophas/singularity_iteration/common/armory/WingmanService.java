@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -280,7 +281,7 @@ public final class WingmanService {
         if (armor == 0) return Component.translatable("message.mio_icif.wingman.no_armor", armory.setName(set));
         // 0.1.11.304 (C1): a suit shot down is repaired for 2 minutes before it flies again (it can still be worn)
         int repair = armory.repairLeft(set);
-        if (repair > 0) return Component.translatable("message.mio_icif.wingman.repairing", armory.setName(set), formatSeconds((repair + 19) / 20));
+        if (repair > 0) return Component.translatable("message.mio_icif.wingman.repairing", armory.setName(set), Quantity.duration((repair + 19) / 20));
         // 0.1.11.42 (decision 2 C): a piece below the return threshold would send the Wingman home at its first wear
         List<ItemStack> suit = new ArrayList<>();
         for (ArmoryPiece p : ArmoryPiece.VALUES) suit.add(armory.piece(set, p));
@@ -365,7 +366,7 @@ public final class WingmanService {
         }
         long upkeep = WingmanConfig.upkeepEuPerSecond();
         MutableComponent msg = Component.translatable("message.mio_icif.wingman.deployed_reserve", armory.setName(set), Component.translatable(mode.key()), cost,
-            reserve, upkeep <= 0 ? "-" : formatSeconds(reserve / upkeep));
+            reserve, upkeep <= 0 ? "-" : Quantity.duration(reserve / upkeep));
         return wheelHint(player, msg);
     }
 
@@ -424,7 +425,7 @@ public final class WingmanService {
         if (!needsRepair.isEmpty()) return Component.translatable("message.mio_icif.wingman.needs_repair", needsRepair.getHoverName());
         // 0.1.11.307 (audit S5): the repair after a shoot-down goes with the gear, worn or not
         int repair = Math.min(mio_icif_armory.MAX_REPAIR_TICKS, WingmanRepair.left(suit, level0(player)));
-        if (repair > 0) return Component.translatable("message.mio_icif.wingman.repairing.worn", formatSeconds((repair + 19) / 20));
+        if (repair > 0) return Component.translatable("message.mio_icif.wingman.repairing.worn", Quantity.duration((repair + 19) / 20));
         if (NeoForge.EVENT_BUS.post(new ArmoryEvent.WingmanDeploy(
                 player, armory.getBlockPos(), set, WingmanMode.AUTO.apiName)).isCanceled()) return Component.translatable("message.mio_icif.armory.cancelled");
         ServerLevel level = player.serverLevel();
@@ -452,11 +453,6 @@ public final class WingmanService {
         armory.markStorageChanged();
         level.playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.ARMORY_UNLOCK.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         return Component.translatable("message.mio_icif.wingman.eject.done", armory.setName(set));
-    }
-
-    /** 0.1.11.41: m:ss. */
-    public static String formatSeconds(long seconds) {
-        return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
     /**

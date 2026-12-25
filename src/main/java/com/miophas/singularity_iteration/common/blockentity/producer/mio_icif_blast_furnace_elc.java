@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
@@ -216,6 +218,21 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
         int ingredientCount = recipeAPI.getRecipeIngredientCount(recipe.get());
         if (ingredientCount <= 0 || input.getCount() < ingredientCount) return false;
         return scexCanFitResult(itemHandler.getStackInSlot(outputSlot), primaryResult);
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        var recipe = findRecipe();
+        if (recipe.isEmpty()) {
+            out.add(mio_icif_blast_furnace.noRecipe(level, itemHandler, inputSlot));
+            return;
+        }
+        IRecipeAPI recipeAPI = MioIcifAPI.instance().getRecipeAPI();
+        int count = recipeAPI.getRecipeIngredientCount(recipe.get());
+        if (itemHandler.getStackInSlot(inputSlot).getCount() < count) out.add(Explain.tooFew(itemHandler, inputSlot, count));
+        else if (!scexCanFitResult(itemHandler.getStackInSlot(outputSlot), recipeAPI.getRecipeOutput(recipe.get())))
+            out.add(Explain.outputFull(itemHandler, outputSlot));
     }
 
     public ItemStack getInputItem() {

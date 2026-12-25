@@ -31,16 +31,9 @@ The machine has one input slot, one output slot, one battery slot and four upgra
 
 Items not in the material table count as 12.7. When a recipe sets an operation time, the machine uses the recipe's time. The GUI draws a hammer rotor and shows the energy of the current operation and the work index.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 1,800 EU |
-| Use while working | 2 EU/t |
-| Operation time | By material (Iron Ore 300 tick) |
-| Energy per operation | 47.2 EU × work index (Iron Ore 600 EU) |
+<SiSpecs id="mio_icif:producer/block_powder_elc" />
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
 
@@ -56,7 +49,6 @@ The operation time and energy in the table are the values without overclocking. 
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

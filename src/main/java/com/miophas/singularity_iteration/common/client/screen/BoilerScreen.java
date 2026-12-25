@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
+import com.miophas.singularity_iteration.common.client.screen.control.Steps;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.producer.SteamGeneratorMenu;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
@@ -41,9 +43,7 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
 
     /** The step of a click by the modifier keys: 1, 10 (Shift), 100 (Ctrl), 1,000 (both; the valve stops at 100). */
     private static int step(boolean valve) {
-        boolean shift = Screen.hasShiftDown(), ctrl = Screen.hasControlDown();
-        int step = shift && ctrl ? 1000 : ctrl ? 100 : shift ? 10 : 1;
-        return valve ? Math.min(100, step) : step;
+        return valve ? Math.min(100, Steps.factor()) : Steps.factor();
     }
 
     /** The button event of a step (the events of the old buttons: the valve 2000 ± step, the feed ± step). */
@@ -61,6 +61,12 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
 
     private void send(int event) {
         press(event);
+    }
+
+    @Override
+    public void spots(Pointer.Spots out) {
+        super.spots(out);
+        for (int x : new int[] {0, BUTTON + DISPLAY + 2}) out.add(VALVE_X + x, VALVE_Y, BUTTON, BUTTON).add(FEED_X + x, FEED_Y, BUTTON, BUTTON);
     }
 
     @Override
@@ -166,7 +172,7 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
         else if (superheated) { state = "state.supercritical"; colour = SiGuiTheme.GOOD; }
         else { state = "state.boiling"; colour = SiGuiTheme.GOOD; }
         // 0.1.11.145: the steam made is the main readout; the state beside it
-        ReadoutPanel.headline(Component.literal(f("%,d mB/t", menu.outputMB.get())), Component.translatable(K + state, Math.round(calc * 100) + "%"), colour);
+        headline(Component.literal(f("%,d mB/t", menu.outputMB.get())), Component.translatable(K + state, Quantity.percent(calc)), colour);
     }
 
     @Override

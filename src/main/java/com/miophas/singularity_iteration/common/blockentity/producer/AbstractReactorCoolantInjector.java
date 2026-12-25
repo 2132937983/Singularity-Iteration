@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.producer.mio_icif_block_reactor_coolant_injector;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
@@ -123,7 +127,7 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     /** IC2 {@code updateEntityServer}: refills the condensators of its reactor. */
     private void inject() {
         mio_icif_nuclear_reactor_generator reactor =
-            hasCoolant() && apiGetStoredEnergy() >= ENERGY_PER_OPERATION ? cachedReactor() : null;
+            !isRemotelyDisabled() && hasCoolant() && apiGetStoredEnergy() >= ENERGY_PER_OPERATION ? cachedReactor() : null;
         setActive(reactor != null);
         if (reactor == null || !(reactor.getReactorItemHandler() instanceof IItemHandlerModifiable parts)) return;
         refill(parts.getSlots(), parts::getStackInSlot, (i, stack) -> parts.setStackInSlot(i, stack));
@@ -135,7 +139,7 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
      * two IC2 cycles. Without this a condensator could fill up inside one operation.
      */
     public void refillBetweenFeeds(ItemStack[] parts) {
-        if (!hasCoolant() || apiGetStoredEnergy() < ENERGY_PER_OPERATION) return;
+        if (isRemotelyDisabled() || !hasCoolant() || apiGetStoredEnergy() < ENERGY_PER_OPERATION) return;
         refill(parts.length, i -> parts[i], (i, stack) -> parts[i] = stack);
     }
 
@@ -159,6 +163,41 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
             set.accept(i, refilled);
         }
         if (changed) setChanged();
+    }
+
+    /** It pays for each coolant condensator that it fills up, not per tick. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.redstone("ignored");
+        out.without("spec.mio_icif.use");
+        out.main("spec.mio_icif.per_operation", ENERGY_PER_OPERATION, SpecSheet.Unit.EU);
+        out.detail("spec.mio_icif.refill_above", REFILL_ABOVE, SpecSheet.Unit.PERCENT, SpecSheet.Sense.FROM);
+    }
+
+    /** It takes no overclockers, thus there is no share of them to set. */
+    @Override
+    protected void settings(SettingSheet out) {
+        super.settings(out);
+        out.without("setting.mio_icif.overclock");
+    }
+
+    @Override
+    protected void explain(List<MachineProblem> out) {
+        super.explain(out);
+        // inject() works with and without a redstone signal
+        out.removeIf(p -> p.cause() == MachineProblem.Cause.REDSTONE_STOP || p.cause() == MachineProblem.Cause.REDSTONE_WAIT);
+        if (!hasCoolant()) out.add(MachineProblem.of(MachineProblem.Cause.NO_INPUT).about(Explain.name(coolant)).at(0));
+        var reactor = reactor();
+        if (reactor == null) out.add(MachineProblem.of(MachineProblem.Cause.PLACE).about(Explain.about("reactor_beside")));
+        else if (!holdsCondensator(reactor)) out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.name(condensator)));
+    }
+
+    /** True when the reactor holds a condensator of this injector's kind. */
+    private boolean holdsCondensator(mio_icif_nuclear_reactor_generator reactor) {
+        var parts = reactor.getReactorItemHandler();
+        for (int i = 0; i < parts.getSlots(); i++) if (parts.getStackInSlot(i).is(condensator)) return true;
+        return false;
     }
 
     /** The face that faces whoever placed it. */

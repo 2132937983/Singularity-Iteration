@@ -23,4 +23,19 @@ public final class EmiBridge {
         else EmiApi.displayRecipes(emi);
         return true;
     }
+
+    public static boolean typing() { return EmiApi.isSearchFocused(); }
+
+    /** Whether {@code machine} is the workstation of a category; with {@code open} EMI shows the first one. */
+    public static boolean machine(ItemStack machine, boolean open) {
+        var manager = EmiApi.getRecipeManager();
+        if (manager == null) return false;
+        EmiStack emi = EmiStack.of(machine);
+        for (var category : manager.getCategories()) {
+            if (manager.getWorkstations(category).stream().noneMatch(w -> w.getEmiStacks().contains(emi)) || manager.getRecipes(category).isEmpty()) continue;
+            if (open) EmiApi.displayRecipeCategory(category);
+            return true;
+        }
+        return false;
+    }
 }

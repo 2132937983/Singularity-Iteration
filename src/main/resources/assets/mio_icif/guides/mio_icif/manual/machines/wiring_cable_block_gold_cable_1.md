@@ -20,13 +20,9 @@ The Insulated High-Voltage Cable is an HV cable with one insulation layer.
 One layer of insulation only stop packets of up to 128 EU; a larger packet still shocks.
 A packet above the cable limit burns the cable.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Rated voltage tier | HV (512 EU) |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/cable/block_gold_cable_1" />
 
 ## Procedure
 
@@ -37,11 +33,10 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
-
 > **WARNING:** The cable shocks players nearby while it carries packets above 128 EU. Add insulation layers with Rubber.
 
 - Cables with different colours do not connect. A black cable connects to all colours.
-- You can lay the cable through an iron scaffold and foam the scaffold. The cable conducts inside the reinforced stone.
+- You can lay the cable through an iron scaffold and foam the scaffold. The cable conducts inside the <ItemLink id="mio_icif:build/block_construction_wall" />.
 
 ## Recipe
 

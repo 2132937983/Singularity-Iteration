@@ -20,7 +20,9 @@ The EU Detector Cable is an IV cable that measures the EU flow through the cable
 The cable emits a full redstone signal while EU flows.
 A comparator cannot read the amount of flow (its output is 0); use a redstone lamp or redstone dust to see whether power flows.
 
-## Power data
+## Technical data
+
+<SiSpecs id="mio_icif:wiring/block_eu_detector_cable" />
 
 This block uses no EU.
 

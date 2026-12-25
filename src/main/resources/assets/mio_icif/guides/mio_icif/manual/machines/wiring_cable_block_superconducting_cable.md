@@ -20,13 +20,9 @@ The Superconducting Cable carries EU with no voltage or packet limit.
 The cable takes packets of any size, so it never burns.
 The insulation does not break down. The cable does not shock living entities.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Rated voltage tier | No limit |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:wiring/cable/block_superconducting_cable" />
 
 ## Procedure
 
@@ -38,10 +34,9 @@ The game measured these values from the block entity of this version.
 
 ## Notes
 
-
 > **WARNING:** The cable does not limit the packet. A machine with a lower voltage tier explodes on overvoltage.
 
-- The cable conducts inside the reinforced stone.
+- The cable conducts inside the <ItemLink id="mio_icif:build/block_construction_wall" />.
 
 ## Recipe
 

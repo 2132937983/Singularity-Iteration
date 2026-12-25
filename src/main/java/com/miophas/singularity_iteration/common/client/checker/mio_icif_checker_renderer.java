@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.checker;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.checker.mio_icif_checker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -44,7 +45,6 @@ public class mio_icif_checker_renderer {
 
         // 获取检测到的电压和等级
         long detectedVoltage = checker.getDetectedVoltage();
-        String tierName = getTierName(checker.getDetectedTier().tierIndex);
         long inputEnergy = checker.getInputEnergy();
         
         // 获取格式化的电压显示文本
@@ -53,7 +53,7 @@ public class mio_icif_checker_renderer {
             voltageText = Component.translatable("gui.mio_icif.checker.no_voltage").getString();
         } else {
             voltageText = Component.translatable("gui.mio_icif.checker.voltage_display", 
-                detectedVoltage + " EU/t", tierName).getString();
+                Quantity.compact(detectedVoltage), checker.getDetectedTier().getDisplayName()).getString();
         }
         
         // 获取格式化的输入电能文本
@@ -62,18 +62,11 @@ public class mio_icif_checker_renderer {
             inputEnergyText = Component.translatable("gui.mio_icif.checker.no_input").getString();
         } else {
             inputEnergyText = Component.translatable("gui.mio_icif.checker.input_energy_display", 
-                inputEnergy + " EU/t").getString();
+                Quantity.compact(inputEnergy)).getString();
         }
         
         // 渲染文本到准心右上方
         renderVoltageText(event.getGuiGraphics(), voltageText, inputEnergyText, mc.font);
-    }
-
-    /**
-     * 获取能量等级文本（LV = 能量等级1，MV = 能量等级2 ……）
-     */
-    private static String getTierName(int tierIndex) {
-        return tierIndex < 0 ? "未知" : "能量等级" + (tierIndex + 1);
     }
 
     /**

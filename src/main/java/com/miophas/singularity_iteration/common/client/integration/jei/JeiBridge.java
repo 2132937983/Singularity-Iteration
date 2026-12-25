@@ -34,6 +34,18 @@ public final class JeiBridge {
         return true;
     }
 
+    public static boolean typing() { return runtime != null && runtime.getIngredientListOverlay().hasKeyboardFocus(); }
+
+    /** Whether {@code machine} is the catalyst of a category; with {@code open} JEI shows its categories. */
+    public static boolean machine(ItemStack machine, boolean open) {
+        IJeiRuntime rt = runtime;
+        if (rt == null) return false;
+        var focus = rt.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.CATALYST, VanillaTypes.ITEM_STACK, machine);
+        boolean any = rt.getRecipeManager().createRecipeCategoryLookup().limitFocus(List.of(focus)).get().findAny().isPresent();
+        if (any && open) rt.getRecipesGui().show(focus);
+        return any;
+    }
+
     /** The JEI recipe categories (with recipes) of {@code namespace}; empty without a runtime. Dev capture tooling. */
     public static List<ResourceLocation> categories(String namespace) {
         IJeiRuntime rt = runtime;

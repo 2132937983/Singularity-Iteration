@@ -20,18 +20,9 @@ The Batch Crafter uses EU to craft a crafting table recipe automatically.
 The GUI holds the recipe pattern. The machine takes the ingredients from nine ingredient slots.
 Container remainders, for example empty buckets, go to separate output slots.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | MV (128 EU) |
-| Priority input per tick | 128 EU/t |
-| Energy storage | 20,000 EU |
-| Use while working | 2 EU/t |
-| Operation time | 40 tick (2 s) |
-| Energy per operation | 80 EU |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:producer/block_batch_crafter" />
 
 ## Procedure
 
@@ -46,7 +37,6 @@ The game measured these values from the block entity of this version.
 - A redstone signal stops the machine. A Redstone Signal Inverter Upgrade reverses this.
 
 > **WARNING:** The machine explodes on overvoltage above MV. Install a Transformer Upgrade for a higher voltage tier.
-
 
 ## Recipe
 

@@ -21,6 +21,11 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 
 /**
  * 0.1.10.36: the steam turbine, the EU end of the steam reactor (IC2 Classic's steam turbine: at most 128 mB of steam a tick,
@@ -154,4 +159,25 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
         return new SteamTurbineMenu(containerId, playerInventory, this);
     }
 
+    /** A condenser behind it lowers the use of steam. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.without("spec.mio_icif.fuel_tank");
+        out.main("spec.mio_icif.output", ratedOutput(), SpecSheet.Unit.EU_PER_TICK);
+        double units = MAX_OUTPUT * (double) MB_PER_UNIT;
+        out.main("spec.mio_icif.steam_use", units / fuelValue(mio_icif_fluids.STEAM.get()).energyPerMb(), SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.steam_use_hot", units / fuelValue(mio_icif_fluids.SUPERHEATEDSTEAM.get()).energyPerMb(), SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.steam_tank", STEAM_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** 0.1.11.446: less steam than one unit of {@link #MB_PER_UNIT}. */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        int steam = fuelTank.getFluidAmount();
+        if (isBurning() || steam >= MB_PER_UNIT) return;
+        MachineProblem problem = noFuel(this, Component.empty());
+        out.add(problem.cause() == Cause.OUTPUT_FULL ? problem
+            : Explain.noFluid(Explain.name(mio_icif_fluids.STEAM.get()), steam, MB_PER_UNIT).at(FUEL_BUCKET_SLOT));
+    }
 }

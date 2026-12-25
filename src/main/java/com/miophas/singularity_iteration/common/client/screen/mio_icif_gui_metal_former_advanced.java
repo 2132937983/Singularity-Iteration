@@ -63,7 +63,7 @@ public class mio_icif_gui_metal_former_advanced extends ProcessInstrumentScreen<
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(0).getItem();
         lines.add(input.isEmpty() ? Component.translatable(K + "no_material") : input.getHoverName());
-        lines.add(Component.translatable(K + "energy_line", (long) menu.power.get() * menu.maxProgress.get(), menu.power.get(), menu.maxProgress.get()));
+        lines.add(energyLine((long) menu.power.get() * menu.maxProgress.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
     }
 
@@ -73,7 +73,7 @@ public class mio_icif_gui_metal_former_advanced extends ProcessInstrumentScreen<
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner
-        iconButton(g, 0, ICON_CYCLE, false, 0, mouseX, mouseY,
+        iconChoice(g, 0, ICON_CYCLE, 0, mouseX, mouseY,
             List.of(Component.translatable(K + "switch_mode"), Component.translatable(K + "tip.switch_mode").withStyle(ChatFormatting.GRAY)));
     }
 

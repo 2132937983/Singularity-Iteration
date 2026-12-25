@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,6 +53,13 @@ public class MaterialInterfaceBlockEntity extends StatefulBlockEntity implements
 
     public MaterialInterfaceBlockEntity(BlockPos pos, BlockState state) {
         super(BuilderRegistry.MATERIAL_INTERFACE_ENTITY.get(), pos, state);
+    }
+
+    /** It uses no energy. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.main("spec.mio_icif.slots", SLOTS, SpecSheet.Unit.COUNT);
     }
 
     public IItemHandler handler() { return handler; }

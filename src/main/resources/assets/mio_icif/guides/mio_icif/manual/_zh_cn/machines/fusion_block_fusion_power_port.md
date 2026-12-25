@@ -16,13 +16,14 @@ item_ids:
 
 把[聚变堆](fusion_block_fusion_controller.md)的输出送入电网。放在聚变堆的端口位置；结构成型时为控制台服务。有多个能量输出端口时，输出在它们之间平分。
 
-## 电力数据
+## 技术数据
+
+<SiSpecs id="mio_icif:fusion/block_fusion_power_port" />
 
 | 项目 | 数值 |
 |---|---|
 | 输出电压等级 | 64 个包能送完分到的量的最低等级：IV (8,192 EU) 至 524,288 EU/t，再往上依次为 LuV、ZPMV、UV、UHV (2,097,152 EU)、UEV (8,388,608 EU)、UIV (33,554,432 EU) |
 | 每 tick 包数 | 最多 64 |
-| 储能 | 2,147,483,647 EU |
 
 ## 注意
 

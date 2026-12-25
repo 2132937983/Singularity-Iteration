@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,7 +24,14 @@ import com.miophas.singularity_iteration.common.energy.TickPhase;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import com.miophas.singularity_iteration.core.api.machine.IComparatorSource;
+import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.TickMarks;
+import java.util.List;
+import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 
 /**
  * 地热发电机方块实体类
@@ -483,5 +491,33 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
     @Override
     public int comparatorSignal() {
         return IComparatorSource.fill(lavaTank.getFluidAmount(), lavaTank.getCapacity());
+    }
+
+    /** The rated output comes from the tank; lava around the generator adds to it. */
+    @Override
+    protected void specs(SpecSheet out) {
+        super.specs(out);
+        out.words("spec.mio_icif.conversion", Component.translatable("spec.mio_icif.conversion.value", "1 mB", Quantity.exact(EU_PER_MB * outputScale(), 1) + " EU"), true);
+        out.main("spec.mio_icif.output_lava", GeoPhysics.CAP * LAVA_BLOCK_ENERGY_RATE * outputScale(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.detail("spec.mio_icif.fuel_use", LAVA_MB_PER_TICK, SpecSheet.Unit.MILLIBUCKETS_PER_TICK);
+        out.detail("spec.mio_icif.fuel_tank", LAVA_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** 0.1.11.446: no lava in the tank (the lava around it still gives a part), or no room for a whole step of energy. */
+    @Override
+    protected void explainSource(List<MachineProblem> out) {
+        long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
+        double around = getWorldHeat();
+        if (currentLavaBurning <= 0 && lavaTank.getFluidAmount() < LAVA_MB_PER_TICK) {
+            if (isLavaBucket(itemHandler.getStackInSlot(LAVA_BUCKET_SLOT)) && !itemHandler.getStackInSlot(EMPTY_BUCKET_SLOT).isEmpty())
+                out.add(Explain.outputFull(itemHandler, EMPTY_BUCKET_SLOT));
+            else if (around <= 0)
+                out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.name(Fluids.LAVA)).at(LAVA_BUCKET_SLOT));
+            else if (stored < cap)
+                out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("tank_no_lava")).at(LAVA_BUCKET_SLOT)
+                    .amount(around, around + ENERGY_GENERATION_RATE, Unit.EU_PER_TICK));
+        } else if (!isBurning() && stored < cap && cap - stored <= ENERGY_GENERATION_RATE) {
+            out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
+        }
     }
 }

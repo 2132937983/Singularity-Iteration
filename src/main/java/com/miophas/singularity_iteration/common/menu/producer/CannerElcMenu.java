@@ -48,6 +48,16 @@ public class CannerElcMenu extends ProcessingMenu<CannerBlockEntity> {
         return type.get() < 0 ? FluidStack.EMPTY : new FluidStack(BuiltInRegistries.FLUID.byId(type.get()), amount.get());
     }
 
+    /** The setting of {@link #stepped}: the mode. */
+    public static final int MODE = 0;
+
+    @Override
+    protected boolean stepped(CannerBlockEntity machine, Player player, int setting, int by) {
+        if (setting != MODE) return false;
+        machine.setMode(Math.floorMod(machine.getModeId() + by, CannerMode.values().length));
+        return true;
+    }
+
     @Override
     protected boolean pressed(CannerBlockEntity machine, Player player, int button) {
         switch (button) {

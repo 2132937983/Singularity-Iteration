@@ -6,6 +6,9 @@ navigation:
   position: 56
 item_ids:
   - mio_icif:producer/block_recycler_elc
+  - mio_icif:normal/item_scrap
+  - mio_icif:normal/item_scrapbox
+  - mio_icif:normal/item_thorium_scrapbox
 ---
 
 # Recycler
@@ -22,17 +25,9 @@ The Recycler uses EU to shred items and sort out Scrap. The machine consumes one
 
 **Output by proportional accumulation:** For each recycled item, the output rate (Scrap 1/8; a recycling recipe can set its own product and rate) is added to an accumulated value. When it reaches 1, one product comes out. So exactly one Scrap comes out every 8 items, with no randomness. When the product changes to another one, the accumulated value starts again from 0. The GUI shows the output rate, the current accumulated value and how many items are still needed.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | LV (32 EU) |
-| Priority input per tick | 32 EU/t |
-| Energy storage | 45 EU |
-| Use while working | 1 EU/t |
-| Operation time | 45 tick |
-| Energy per operation | 45 EU |
-| Output | 1 Scrap per 8 items (proportional accumulation) |
+<SiSpecs id="mio_icif:producer/block_recycler_elc" />
 
 The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
 
@@ -49,6 +44,11 @@ The operation time and energy in the table are the values without overclocking. 
 
 > **WARNING:** The machine explodes on overvoltage above LV. Install a Transformer Upgrade for a higher voltage tier.
 
+## Use of scrap
+
+- Nine <ItemLink id="mio_icif:normal/item_scrap" /> make a <ItemLink id="mio_icif:normal/item_scrapbox" />. Use the box to get a random item.
+- A <ItemLink id="mio_icif:normal/item_scrapbox" /> and 4 <ItemLink id="mio_icif:resource/item_thorium_dust" /> make a <ItemLink id="mio_icif:normal/item_thorium_scrapbox" /> with better prizes.
+- In the <ItemLink id="mio_icif:producer/block_matter_elc" /> all three save EU.
 
 ## Recipe
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.util.Quantity;
 import net.minecraft.nbt.CompoundTag;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.UUID;
@@ -234,7 +235,7 @@ public final class WingmanHomeward {
             world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 1, self.getZ(), 8, 0.3, 0.4, 0.3, 0.03);
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 16, 0.3, 0.4, 0.3, 0.25);
         }
-        String time = WingmanService.formatSeconds(WingmanConfig.repairTicks() / 20);
+        String time = Quantity.duration(WingmanConfig.repairTicks() / 20);
         WingmanCallouts.say(self, WingmanCallouts.Kind.DOWN, Component.literal(time));
         WingmanImpact.send(self, self, WingmanImpact.DOWN, 0, self.position().add(0, self.getBbHeight() * 0.6, 0));
     }
@@ -247,7 +248,7 @@ public final class WingmanHomeward {
         ServerPlayer player = self.owner == null ? null : world.getServer().getPlayerList().getPlayer(self.owner);
         if (player == null) return;
         Component name = Component.literal(home != null ? home.setName(self.set) : "W" + (Math.floorMod(self.set, 32) + 1));
-        String time = WingmanService.formatSeconds(WingmanConfig.repairTicks() / 20);
+        String time = Quantity.duration(WingmanConfig.repairTicks() / 20);
         Component msg = toGround > 0
             ? Component.translatable("message.mio_icif.wingman.shot_down.ground", name, time, self.getBlockX(), self.getBlockY(), self.getBlockZ())
             : toPlayer > 0 ? Component.translatable("message.mio_icif.wingman.shot_down.inventory", name, time)

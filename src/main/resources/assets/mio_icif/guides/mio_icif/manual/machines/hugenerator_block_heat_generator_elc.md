@@ -20,17 +20,9 @@ The machine converts EU into heat (HU).
 Each coil in the coil slots increases the heat output.
 The machine gives heat only through its front face.
 
-## Power data
+## Technical data
 
-| Item | Value |
-|---|---|
-| Input voltage tier | EV (2,048 EU) |
-| Priority input per tick | 2,048 EU/t |
-| Energy storage | 10,000 EU |
-| Conversion | 1 EU → 1 HU |
-| Heat output | 10 HU/t per Coil, up to 100 HU/t (10 coils) |
-
-The game measured these values from the block entity of this version.
+<SiSpecs id="mio_icif:hugenerator/block_heat_generator_elc" />
 
 ## Procedure
 

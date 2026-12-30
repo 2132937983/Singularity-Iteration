@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.machine.mining;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.core.runtime.processing.MiningLayer;
@@ -110,6 +111,18 @@ public abstract class AbstractMinerBlockEntity extends AbstractProcessingMachine
         if (scexPendingDrops.isBusy()) return;
         scexPendingDrops.items().forEach(drop);
         scexPendingDrops.cancel();
+    }
+
+    /** The block in front of the drill, null while there is none. */
+    @Nullable
+    protected abstract BlockPos drilled();
+
+    /** 0.1.11.448: which rock the drill is in, too. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        BlockPos at = drilled();
+        if (at != null && level != null && level.isLoaded(at)) out.variant(DrilledRock.of(level.getBlockState(at)).ordinal());
     }
 
     protected static boolean isOre(BlockState state) {

@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -20,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 0.1.11.371 (architecture audit P3): what one machine is, in one place: its block entity, server tick, title, menu,
- * states, comparator signal and sound. {@link StandardMachineBlock} reads it. The registry path and the hardness are only
+ * states and comparator signal. {@link StandardMachineBlock} reads it. The registry path and the hardness are only
  * in the block registration (0.1.11.415; they were here a second time).
  *
  * <p>Start with {@link #of} and add what the machine needs. The methods change this definition and return it: call them
@@ -54,7 +53,6 @@ public final class MachineDefinition<E extends BlockEntity> {
     private @Nullable Menu<E> menu;
     private boolean opens = true, sendsPos;
     private @Nullable Comparator<E> comparator;
-    private @Nullable Supplier<SoundEvent> loopSound;
     private List<BooleanProperty> states = List.of(StandardMachineBlock.LIT);
     private DirectionProperty facing = StandardMachineBlock.FACING;
     private @Nullable Spill<E> spills;
@@ -99,12 +97,6 @@ public final class MachineDefinition<E extends BlockEntity> {
         return this;
     }
 
-    /** The running sound; without it the machine sound table gives one, or the machine is silent. */
-    public MachineDefinition<E> sound(Supplier<SoundEvent> loop) {
-        loopSound = loop;
-        return this;
-    }
-
     /** No on/off state: the block has only its facing. */
     public MachineDefinition<E> noStates() {
         states = List.of();
@@ -135,7 +127,6 @@ public final class MachineDefinition<E extends BlockEntity> {
     public boolean opens() { return opens; }
     public boolean sendsPos() { return sendsPos; }
     public @Nullable Comparator<E> comparator() { return comparator; }
-    public @Nullable Supplier<SoundEvent> loopSound() { return loopSound; }
     public List<BooleanProperty> states() { return states; }
     public DirectionProperty facing() { return facing; }
 

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.machine.Explain;
@@ -570,4 +571,10 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         return (isWorking ? (pastOneTick() ? parallelEnergyPerOperation() : scaledCost(WORK_ENERGY_COST)) : 0) + heaterDraw;   // 0.1.11.294
     }
 
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.heat((temperature() - AMBIENT) / (MAX_TEMPERATURE - AMBIENT)).load(0.3 + 0.7 * heaterDraw() / HEATER_EU);
+    }
 }

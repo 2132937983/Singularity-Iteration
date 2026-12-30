@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.machine.Explain;
@@ -361,5 +362,12 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
     @Override
     public int[] getSlotsForFace(Direction side) {
         return getSlotsForDirection(side);
+    }
+
+    /** 0.1.11.448: rolling, cutting or extruding, too. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.variant(getMode().ordinal());
     }
 }

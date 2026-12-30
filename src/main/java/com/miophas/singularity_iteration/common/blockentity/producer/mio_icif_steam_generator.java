@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.util.Quantity;
@@ -685,4 +686,11 @@ outputtyp
 
     /** The temperature at which water boils at the set pressure. */
     private float targetTemperature() { return 100.0F + pressure / 220.0F * 100.0F * 2.74F; }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load((double) getLastHeatInput() / MAX_HU_PER_TICK).heat((getSystemHeat() - 20) / 480).flow((double) getLastHeatInput() / MAX_HU_PER_TICK);
+    }
 }

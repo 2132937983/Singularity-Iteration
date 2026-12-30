@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -778,6 +779,9 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
     @Override public int getFuelBurnTime(ItemStack stack){return 0;}
     public HeatStorage getHeatStorage(){return heat;}
     public GuardedReactorHeat getHeatStorageCapability(Direction side){return heatPort;}
+    /** EU/t of a good reactor, for its sound only. */
+    private static final double LOUD_OUTPUT = 420;
+
     @Override public long getCurrentHeat(){return heat.getHeatStored();}
     @Override public long getMaxHeat(){return heat.getMaxHeatStored();}
     @Override public double getCurrentTemperature(){return heat.getTemperature();}
@@ -1023,5 +1027,13 @@ public class mio_icif_nuclear_reactor_generator extends AbstractGeneratorBlockEn
         out.main("spec.mio_icif.output", MAX_EXTRACT, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
         out.words("spec.mio_icif.reactor_slots", Component.literal(ROWS * BASE_COLUMNS + "–" + ROWS * MAX_COLUMNS), true);
         out.main("spec.mio_icif.hull_heat", getMaxHeat(), SpecSheet.Unit.HU);
+    }
+
+    /** 0.1.11.448: a reactor has no rated output; a good design without enrichment makes about 420 EU/t. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load(getExactEnergyGeneration() / LOUD_OUTPUT).flow(fluidOutputRate() / 1200.0);
+        if (getMaxHeat() > 0) out.heat((double) getCurrentHeat() / getMaxHeat());
     }
 }

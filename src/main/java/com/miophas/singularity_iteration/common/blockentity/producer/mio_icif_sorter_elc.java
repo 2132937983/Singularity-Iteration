@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.settings.ListSettings;
@@ -272,9 +273,12 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
             ItemStack stack = itemHandler.getStackInSlot(i);
             if (stack.isEmpty()) continue;
 
-            tryOutputItem(stack, i, routes);
+            if (tryOutputItem(stack, i, routes)) movedAt = level.getGameTime();
         }
     }
+
+    /** Game time of the last item that moved (not saved). */
+    private long movedAt = Long.MIN_VALUE / 2;
 
     /** 一个设了过滤器、旁边有库存的方向（默认输出端除外）。 */
     private record Route(int dir, Direction face, int capacity) {}
@@ -427,4 +431,10 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
     }
 
+    /** 0.1.11.448: it works while items move. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(level != null && level.getGameTime() - movedAt <= 20);
+    }
 }

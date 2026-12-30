@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.platform.neoforge.energy;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.NetworkCell;
+import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.TransformerAccounting;
 import java.util.Optional;
@@ -249,5 +251,14 @@ public final class IndependentTransformerBlockEntity extends StatefulBlockEntity
 
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** 0.1.11.448: it works while current passes; the block state shows the mode. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        var passed = EnergyNetGlobal.getNodeStats(level, worldPosition);
+        double eu = passed == null ? 0 : Math.max(passed.energyIn(), passed.energyOut());
+        out.running(eu > 0).load(eu / (lowPacket * 4.0));
     }
 }

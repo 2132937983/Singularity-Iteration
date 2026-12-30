@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -476,4 +477,11 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         }
     }
 
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.speed(getRotorSpeed());
+        if (getMaxHeat() > 0) out.heat((double) getHeatStorage() / getMaxHeat());
+    }
 }

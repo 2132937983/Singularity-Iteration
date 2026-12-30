@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
@@ -267,5 +268,12 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
         if (side != null && side.factor() < 1 && lastEu > 0)
             out.add(MachineProblem.of(Cause.DERATED).about(Explain.about(side.lava() ? "lava_beside" : "hot_surroundings"))
                 .amount(currentGenerationRate * side.factor(), currentGenerationRate, Unit.EU_PER_TICK));
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (ratedOutput() > 0) out.load(getLastEu() / ratedOutput());
     }
 }

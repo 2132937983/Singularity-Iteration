@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
@@ -740,5 +741,12 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
         } else {
             out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.about("hot_fluid")).at(INPUT_FLUID_BUCKET_SLOT));
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load((double) getCurrentHeatOutput() / MAX_HEAT_OUTPUT);
     }
 }

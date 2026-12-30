@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -510,5 +511,13 @@ public class mio_icif_Water_Kinetic_Generator extends AbstractKineticGeneratorBl
         Direction back = turbine.getBlockState().getValue(BlockStateProperties.FACING).getOpposite();
         if (KineticOutput.neighbour(turbine, back) == null) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("back_no_kinetic_machine")));
         else if (untaken >= UNTAKEN_TICKS) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("back_kinetic_full")));
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(isGenerating());
+        if (meanOutput > 0) out.load((double) currentKineticOutput / meanOutput).speed(Math.cbrt((double) currentKineticOutput / meanOutput) / 1.3);
     }
 }

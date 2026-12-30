@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.energy.EngineMachine;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.common.menu.generator.EngineMenu;
@@ -506,5 +507,12 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity i
         IItemHandler items = machine.getItemHandler();
         return machine.getFuelBurnTime(items.getStackInSlot(FUEL_BUCKET_SLOT)) > 0 && !items.getStackInSlot(EMPTY_BUCKET_SLOT).isEmpty()
             ? Explain.outputFull(items, EMPTY_BUCKET_SLOT) : MachineProblem.of(Cause.NO_FUEL).about(fuel).at(FUEL_BUCKET_SLOT);
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        engine.vitals(out);
     }
 }

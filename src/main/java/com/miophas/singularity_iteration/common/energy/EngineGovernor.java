@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.energy;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.nbt.CompoundTag;
@@ -115,6 +116,9 @@ public final class EngineGovernor {
     private static byte ink(double v) {
         return (byte) (1 + (int) Math.round(Math.max(0, Math.min(1, v)) * 254));
     }
+
+    /** 0.1.11.448: what the engine does now, for its sound: 1,800 rpm is full speed, 85 °C is warm. */
+    public void vitals(MachineVitals out) { out.load(load).speed(rpm / 1800).heat((coolant - 20) / 65); }
 
     public double load() { return load; }
     public double rpm() { return rpm; }

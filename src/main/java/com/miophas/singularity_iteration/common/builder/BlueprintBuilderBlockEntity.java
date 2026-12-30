@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.builder;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBayBlock;
@@ -1279,5 +1280,12 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         ListTag uu = tag.getList("Replicating", Tag.TAG_STRING);
         for (int i = 0; i < uu.size(); i++) u.add(uu.getString(i));
         clientReplicating = List.copyOf(u);
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(running()).load((double) activeDrones() / DRONES);
     }
 }

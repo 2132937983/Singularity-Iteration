@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.common.util.Quantity;
@@ -311,4 +312,10 @@ public class mio_icif_matter_elc extends AbstractProcessingMachineBlockEntity im
         }
     }
 
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load(getLastInput() / 512.0);
+    }
 }

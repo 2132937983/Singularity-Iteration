@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
@@ -804,5 +805,20 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         } else {
             return "Idle";
         }
+    }
+
+    /** 0.1.11.448: one packet in and one out a tick is full load. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        StorageBank together = bank;
+        double eu = 0;
+        if (together != null) eu = (together.inLast() + together.outLast()) / (double) Math.max(1, together.size());
+        else {
+            var passed = EnergyNetGlobal.getNodeStats(level, worldPosition);
+            if (passed != null) eu = passed.energyIn() + passed.energyOut();
+        }
+        out.running(eu > 0);
+        if (getPacketSize() > 0) out.load(eu / (2.0 * getPacketSize()));
     }
 }

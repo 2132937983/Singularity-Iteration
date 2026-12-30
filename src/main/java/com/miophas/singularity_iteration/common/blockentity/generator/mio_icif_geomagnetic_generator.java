@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -344,5 +345,12 @@ public class mio_icif_geomagnetic_generator extends GenericGeneratorBlockEntity 
             if ((int) (ratio * 6) <= 0) out.add(MachineProblem.of(Cause.PLACE).about(Explain.about("weak_field")).amount(ratio, 1, Unit.PERCENT));
             else if (ratio < 0.95F && lastGenerated > 0) out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("field_site")).amount(ratio, 1, Unit.PERCENT));
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (ratedOutput() > 0) out.load((double) getPowerOutput() / ratedOutput());
     }
 }

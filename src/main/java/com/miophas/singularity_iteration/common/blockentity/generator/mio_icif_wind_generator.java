@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -431,5 +432,12 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
             out.add(MachineProblem.of(Cause.WEATHER).about(Component.translatable("gui.mio_icif.wind.state.weak"))
                 .amount(windStrength, Math.ceil(FIRST_EU / (weather() * free)), Unit.NONE));
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load((double) getWindStrength() / MAX_WIND_STRENGTH).speed(Math.sqrt(Math.max(0, (double) getWindStrength() / MAX_WIND_STRENGTH)));
     }
 }

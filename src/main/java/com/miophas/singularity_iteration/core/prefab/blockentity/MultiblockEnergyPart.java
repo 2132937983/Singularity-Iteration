@@ -2,6 +2,8 @@ package com.miophas.singularity_iteration.core.prefab.blockentity;
 
 import java.util.List;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
+import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.machine.IJadeDisplayDelegate;
 
@@ -130,4 +132,11 @@ public abstract class MultiblockEnergyPart extends GenericEnergyBlockEntity impl
         s.off(StateIO.PLACE, "structureComplete");
     }
 
+    /** 0.1.11.448: a port works while energy goes through it. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        var passed = EnergyNetGlobal.getNodeStats(level, worldPosition);
+        out.running(passed != null && passed.energyIn() + passed.energyOut() > 0);
+    }
 }

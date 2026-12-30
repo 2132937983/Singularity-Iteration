@@ -500,6 +500,9 @@ private int currentDepth = 0;           // 当前挖掘深度
     }
 
     @Override
+    protected BlockPos drilled() { return nextTarget < targets.size() ? targets.get(nextTarget) : (tipPos == null ? worldPosition : tipPos).below(); }
+
+    @Override
     public int topLayer() { return worldPosition.getY() - 1; }
 
     @Override

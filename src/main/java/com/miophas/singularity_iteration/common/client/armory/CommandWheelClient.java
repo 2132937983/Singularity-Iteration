@@ -133,7 +133,7 @@ public final class CommandWheelClient {
         @SubscribeEvent
         static void walk(MovementInputUpdateEvent event) {
             Minecraft mc = Minecraft.getInstance();
-            if (!(mc.screen instanceof CommandWheelScreen)) return;
+            if (!(mc.screen instanceof CommandWheelScreen wheel) || PilotClient.piloting()) return;      // the body of a pilot stands still
             var in = event.getInput();
             var o = mc.options;
             in.up = HeldKeys.down(o.keyUp);
@@ -141,6 +141,7 @@ public final class CommandWheelClient {
             in.left = HeldKeys.down(o.keyLeft);
             in.right = HeldKeys.down(o.keyRight);
             in.jumping = HeldKeys.down(o.keyJump);
+            in.shiftKeyDown |= wheel.sneaking && (o.toggleCrouch().get() || HeldKeys.down(o.keyShift));
             float slow = mc.player != null && mc.player.isMovingSlowly() ? (float) mc.player.getAttributeValue(Attributes.SNEAKING_SPEED) : 1;
             in.forwardImpulse = in.up == in.down ? 0 : in.up ? slow : -slow;
             in.leftImpulse = in.left == in.right ? 0 : in.left ? slow : -slow;
@@ -157,6 +158,18 @@ public final class CommandWheelClient {
     private static boolean waitRelease;
     /** Ticks the command key has been held down in-game (for tap = Smart Ping vs hold = Wheel). */
     private static int holdTicks;
+
+    /**
+     * 0.1.11.447: the wheel closes with the walk keys still held. Vanilla reads the keys again then, but not on macOS, where the wearer
+     * would stand still until the key is pressed anew.
+     */
+    static void keepWalking() {
+        if (!Minecraft.ON_OSX) return;
+        var o = Minecraft.getInstance().options;
+        for (KeyMapping key : new KeyMapping[] {o.keyUp, o.keyDown, o.keyLeft, o.keyRight, o.keyJump}) key.setDown(HeldKeys.down(key));
+        if (!o.toggleCrouch().get()) o.keyShift.setDown(HeldKeys.down(o.keyShift));
+        if (!o.toggleSprint().get()) o.keySprint.setDown(HeldKeys.down(o.keySprint));
+    }
 
     /** Called when the wheel or the holo table closes: a still held wheel key must not reopen the wheel. */
     static void waitForRelease() {

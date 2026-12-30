@@ -86,11 +86,18 @@ public final class SuitSchemes {
         return started;
     }
 
-    /** Gives a scheme of the piece back to the suit. */
-    public static void arrange(ItemStack piece, Scheme scheme) {
+    /** Gives a scheme of the piece back to the suit; returns the units that start with it. */
+    public static Set<String> arrange(ItemStack piece, Scheme scheme) {
         SchemeBook book = book(piece);
-        if (book.scheme() == scheme) SuitModules.writeSwitches(piece, plan(piece, scheme), List.of());
-        else if (book.units(scheme) != null) piece.set(mio_icif_data_components.SUIT_SCHEMES.get(), book.with(scheme, null));
+        if (book.scheme() == scheme) {
+            Set<String> started = new LinkedHashSet<>(plan(piece, scheme));
+            Set<String> before = SuitModules.runningKeys(piece);
+            SuitModules.writeSwitches(piece, started, List.of());
+            started.removeAll(before);
+            return started;
+        }
+        if (book.units(scheme) != null) piece.set(mio_icif_data_components.SUIT_SCHEMES.get(), book.with(scheme, null));
+        return Set.of();
     }
 
     /** After an installation: the suit arranges again when it had arranged before; the new unit starts when there is room for it. */
@@ -138,8 +145,7 @@ public final class SuitSchemes {
         for (EquipmentSlot slot : SuitEnergyPool.ARMOR_SLOTS) {
             ItemStack piece = player.getItemBySlot(slot);
             if (!SuitModules.isSuitPiece(piece)) continue;
-            int unfold = SuitModules.isNanoPiece(piece) ? DEPLOY_NANO : DEPLOY_QUANTUM;
-            for (String key : apply(piece, to)) p.deploy(key, now + unfold);
+            for (String key : apply(piece, to)) p.deploy(key, now + unfold(piece));
         }
         p.changed();
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_SCHEME, to.ordinal(), byHand ? 1 : 0, 0), 64);
@@ -147,11 +153,16 @@ public final class SuitSchemes {
         return true;
     }
 
+    /** Ticks in which a unit of the piece unfolds. */
+    private static int unfold(ItemStack piece) { return SuitModules.isNanoPiece(piece) ? DEPLOY_NANO : DEPLOY_QUANTUM; }
+
     /** The focus of a scheme. For the running scheme it takes the same pause as a change of the scheme. */
     static void focus(ServerPlayer player, Scheme scheme, String discipline, boolean second) {
         if (!discipline.isEmpty() && Discipline.byId(discipline) == null) return;
         SuitProfile p = SuitProfile.of(player);
         long now = player.level().getGameTime();
+        Discipline held = second ? p.second(scheme) : p.focus(scheme);
+        if (held != null && held.id.equals(discipline)) return;                          // nothing changes, so nothing has to wait
         if (scheme == p.scheme) {
             if (now < p.readyAt) { deny(player, DENY_BUSY); return; }
             p.readyAt = now + SWITCH_GAP;
@@ -195,34 +206,32 @@ public final class SuitSchemes {
         SuitModules.writeSwitches(piece, next, List.of());
         SuitProfile p = SuitProfile.of(player);
         long now = player.level().getGameTime();
-        if (on) p.deploy(key, now + (SuitModules.isNanoPiece(piece) ? DEPLOY_NANO : DEPLOY_QUANTUM));
+        if (on) p.deploy(key, now + unfold(piece));
         p.changed();
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), (on ? mio_icif_sounds.UNIT_OUT : mio_icif_sounds.UNIT_IN).get(), SoundSource.PLAYERS, 0.5F, 1.0F);
     }
 
     /** Every worn piece goes back to what the suit would run in {@code scheme}. */
     static void arrange(ServerPlayer player, Scheme scheme) {
+        SuitProfile p = SuitProfile.of(player);
         for (EquipmentSlot slot : SuitEnergyPool.ARMOR_SLOTS) {
             ItemStack piece = player.getItemBySlot(slot);
-            if (SuitModules.isSuitPiece(piece)) arrange(piece, scheme);
-        }
-        SuitProfile.of(player).changed();
-    }
-
-    /** The keys of a scheme; for the running one they go through the rules of the nano core. */
-    static void keys(ServerPlayer player, Scheme scheme, String text) {
-        int cut = text.indexOf('\n');
-        if (cut < 0) return;
-        String primary = text.substring(0, cut), secondary = text.substring(cut + 1);
-        SuitProfile p = SuitProfile.of(player);
-        if (scheme == p.scheme) {
-            NanoSuit.assign(player, 0, primary);
-            NanoSuit.assign(player, 1, secondary);
-        } else {
-            p.setup(scheme).primary = primary;
-            p.setup(scheme).secondary = secondary;
+            if (!SuitModules.isSuitPiece(piece)) continue;
+            for (String key : arrange(piece, scheme)) p.deploy(key, player.level().getGameTime() + unfold(piece));
         }
         p.changed();
+    }
+
+    /** The switch of a worn piece was used from outside the suit page (equipment page, command): a unit that starts so unfolds too. */
+    public static void switched(ServerPlayer player, ItemStack piece, String feature) {
+        if (!SuitModules.isSuitPiece(piece)) return;
+        for (UnitRef unit : SuitModules.installed(piece).units()) {
+            if (!unit.featureKey().equals(feature)) continue;
+            SuitProfile p = SuitProfile.of(player);
+            if (SuitModules.runs(piece, unit.key())) p.deploy(unit.key(), player.level().getGameTime() + unfold(piece));
+            p.changed();
+            return;
+        }
     }
 
     private static void deny(ServerPlayer player, int reason) {
@@ -290,11 +299,15 @@ public final class SuitSchemes {
             p = SuitProfile.of(player);
         }
         long now = player.level().getGameTime();
-        if (look && !wearsSuit(player)) { p.shed = false; return; }
+        if (look && !(p.worn = wearsSuit(player))) p.shed = false;
+        if (!p.worn) {
+            if (p.sentHash == 0) SuitControl.sync(player, p, now);                       // a setting changed without a suit on
+            return;
+        }
         if (look) {
             if (p.totality.start() > now) p.totality.restore(p.totality.start(), now);
             adopt(player, p);
-            int asked = Duty.HOSTILES.bit();
+            int asked = 0;
             for (SuitModuleType type : SuitModuleType.VALUES)
                 if (type.drainPerTick() > 0 && !SuitModules.wornPieceWith(player, type).isEmpty()) asked |= type.blueprint().duty.bit();
             p.scene = SuitSense.look(player, p, asked);
@@ -303,7 +316,7 @@ public final class SuitSchemes {
                 p.shed = shed;
                 if (shed) SuitReflex.said(player, Reflex.POWER);
             }
-            SuitReflex.feed(player, p, LOOK);
+            SuitReflex.feed(player, p, false);
             if (p.reflex(Reflex.SCHEME)) {
                 Scheme next = p.auto.tick(p.scheme, SuitSense.scene(player, p, now), now);
                 if (next != null && select(player, next, false)) SuitReflex.said(player, Reflex.SCHEME);
@@ -315,6 +328,7 @@ public final class SuitSchemes {
     /** A suit piece was put on or taken off. */
     static void worn(ServerPlayer player) {
         SuitProfile p = SuitProfile.of(player);
+        p.worn = true;
         adopt(player, p);
         p.changed();
     }

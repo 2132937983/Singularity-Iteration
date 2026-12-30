@@ -84,8 +84,6 @@ public class ICIFJadePlugin implements IWailaPlugin {
                 Block.class
         );
 
-        registration.registerBlockComponent(ProblemProvider.INSTANCE, Block.class);
-
         // 注册 HU 热能客户端组件提供器
         registration.registerBlockComponent(
                 HUHeatStorageProvider.INSTANCE,

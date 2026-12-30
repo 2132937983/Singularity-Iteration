@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.command;
 
 import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots;
+import com.miophas.singularity_iteration.common.suit.SuitSchemes;
 import com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
 import com.mojang.brigadier.CommandDispatcher;
@@ -112,6 +113,7 @@ public class ToggleCommand {
         }
 
         boolean newState = ArmorFeatures.toggle(stack, featureKey);
+        SuitSchemes.switched(player, stack, featureKey);
         ArmorFeatureSlots.write(player, slotId, stack);
         player.sendSystemMessage(Component.translatable("command.mio_icif.toggle.feature",
             Component.translatable(info.featureNameKey()),

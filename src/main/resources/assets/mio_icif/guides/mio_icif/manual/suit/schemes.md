@@ -59,8 +59,8 @@ When an action costs more than the suit has, the first press warns you. A second
 | Harden mesh | A heavy hit that takes you below half health hardens the mesh. Normal heat and EU. | on |
 | Phase out | A hit that would kill you goes through a phase shift instead. Needs a rested modulator and enough coherence. | on |
 | Cool in time | Ends the optical camouflage just before it overheats the suit. | on |
-| Raise field | Three or more hostile shots within 8 blocks raise the force field. It pushes hostile creatures away. | off |
-| Follow me | Switches the scheme by what you do, after 3 s of it. It leaves your own choice alone for 30 s. | off |
+| Raise field | Three or more hostile shots within 8 blocks raise the force field; it falls when no more come. It pushes hostile creatures away. | off |
+| Follow me | Switches the scheme by what you do, after 3 s of it; for a fight at once. It leaves your own choice alone for 30 s. | off |
 | Feed the hand | Charges the electric tool or weapon you hold from the suit, of any mod, as long as the suit has more than 30 %. Nano 2,000 EU/t, quantum 8,000 EU/t. An item with charging priority "off" gets nothing. | on |
 
 - A reflex pays the same price as the key and never overdraws. The HUD names each reflex that acts.

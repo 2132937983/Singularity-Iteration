@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.core.api.suit.SuitBurstSpec;
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -533,6 +534,64 @@ public final class Round111447GameTests {
         h.succeed();
     }
 
+    /** A nano piece rebuilt in a crafter: the units that go along are in the result, all others come out of the grid, each once. */
+    @GameTest(template = "empty", batch = "round111447_crafter", timeoutTicks = 20)
+    public static void aCrafterGivesBackWhatHasNoPlace(GameTestHelper h) {
+        ItemStack nanoChest = nano("chestplate", "THREAT_SENSOR", "EMP_EMITTER", "KINETIC_MESH");
+        var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) h.getLevel().getRecipeManager()
+            .byKey(ResourceLocation.fromNamespaceAndPath("mio_icif", "shaped_102_quantum_chestplate")).orElseThrow().value();
+        List<ItemStack> grid = new ArrayList<>();
+        for (var ingredient : recipe.getIngredients()) grid.add(ingredient.test(nanoChest) ? nanoChest : ingredient.getItems()[0].copyWithCount(1));
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
+        h.assertTrue(recipe.matches(input, h.getLevel()), "the recipe does not take the piece");
+        ItemStack result = recipe.assemble(input, h.getLevel().registryAccess());
+        h.assertTrue((int) call(MODULES, "tier", result, "threat_sensor") == 1, "the shared unit did not go along");
+        List<String> back = recipe.getRemainingItems(input).stream().filter(st -> !st.isEmpty()).map(st -> st.getItem().toString()).sorted().toList();
+        h.assertTrue(back.equals(List.of(module("emp_emitter").toString(), module("kinetic_mesh").toString())), "the crafter gave back " + back);
+        h.succeed();
+    }
+
+    /** Stowing a broken shield and starting it again in the fight does not fill it up. */
+    @GameTest(template = "empty", batch = "round111447_shield", timeoutTicks = 20)
+    public static void aStowedShieldIsNoRefill(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        ItemStack chest = Round1101GameTests.piece("chestplate", "DEFLECTOR");
+        p.setItemSlot(EquipmentSlot.CHEST, chest);
+        worn(p);
+        Class<?> shield = Round33GameTests.common("suit.SuitShield");
+        for (int i = 0; i < 16; i++) call(shield, "tick", p);
+        float full = (float) call(shield, "points", p);
+        h.assertTrue(full >= 20, "the shield did not charge: " + full);
+        call(shield, "absorb", p, full);
+        p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        call(profile(p), "changed");
+        call(shield, "tick", p);
+        h.assertTrue((float) call(shield, "absorb", p, 5F) == 0F && (int) call(shield, "max", p) == 0, "a stowed shield still takes a hit");
+        p.setItemSlot(EquipmentSlot.CHEST, chest);
+        call(profile(p), "changed");
+        for (int i = 0; i < 16; i++) call(shield, "tick", p);
+        h.assertTrue((float) call(shield, "points", p) < 1, "the restart filled the shield: " + call(shield, "points", p));
+        Round33GameTests.remove(p);
+        h.succeed();
+    }
+
+    /** A phase shift ends with its unit, like the field and the camouflage. */
+    @GameTest(template = "empty", batch = "round111447_phase_ends", timeoutTicks = 20)
+    public static void aPhaseShiftEndsWithItsUnit(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.setItemSlot(EquipmentSlot.CHEST, Round1101GameTests.piece("chestplate", "PHASE_MODULATOR"));
+        worn(p);
+        call(CORE, "tick", p);
+        phase(p);
+        h.assertTrue(phaseTicks(p) > 5, "no phase shift: " + phaseTicks(p));
+        p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        call(profile(p), "changed");
+        call(CORE, "tick", p);
+        h.assertTrue(phaseTicks(p) == 0, "the shift goes on without its unit: " + phaseTicks(p));
+        Round33GameTests.remove(p);
+        h.succeed();
+    }
+
     private static ResourceLocation module(String unit) { return ResourceLocation.fromNamespaceAndPath("mio_icif", "module/item_module_" + unit); }
 
     // ------------------------------------------------------------------ low energy
@@ -662,7 +721,9 @@ public final class Round111447GameTests {
         if (!select(p, "WORKS", true)) throw new AssertionError("the scheme did not change");
         rested(p);
         call(SCHEMES, "focus", p, scheme("WORKS"), "veil", false);
-        call(SCHEMES, "keys", p, scheme("STEALTH"), "optical_camo\nemp_emitter");
+        Object stealth = call(profile(p), "setup", scheme("STEALTH"));
+        ArmoryServiceGameTests.set(stealth, "primary", "optical_camo");
+        ArmoryServiceGameTests.set(stealth, "secondary", "emp_emitter");
         call(SCHEMES, "reflex", p, Round1102GameTests.constant("suit.rule.Reflex", "POWER"), false);
         call(ArmoryServiceGameTests.field(profile(p), "totality"), "begin", now(p));
     }

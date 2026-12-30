@@ -317,8 +317,10 @@ core.prefab.flight.JetpackFlightController.tick(
 
 - 装入与运行分开：附属单元也受舱容限制，在每套方案里权重为 1，排在内置单元之后；玩家可在“战甲”页固定它。
 - 行为只在单元运行且有电时调用，与以前相同。爆发与量子行动自动出现在能力环和轮盘的“能力”页。
-- 协同不再需要连线，两台单元都在工作即生效。
-- 纳米储备并入热量：`SuitNanoCore.reserve` 是离热量上限的余量，`trySpendReserve` 换算成升温。
+- 甲片的开关可能被拒绝：同时运行的单元受舱容限制。`ArmorFeatures.maySwitch(stack, key, enabled)` 先问一次；`setEnabled`、`toggle` 会自己检查。
+- 协同不再需要连线，两台单元都在工作即生效，装在纳米甲片上也算。两个 ID 现在并成同一台单元时不会生效。
+- 纳米储备并入热量：`SuitNanoCore.reserve` 是离热量上限的余量，`trySpendReserve` 换算成升温；可以花光全部余量，不会因此过热。
+- `SuitBurstSpec.reserveCost` 现在是能量价格，按下时以 EU 支付；单元在带内衬的量子甲片里时改付相干度。
 - 演算带宽取消：`SuitBandwidth` 的读数改为舱容，注册的消耗不起作用。
 
 可运行的示例见 `src/addonExample/java/example/sicore/ExampleSonarUnit.java`。

@@ -123,11 +123,12 @@ public final class SchemeClient {
                 Eclipse before = ECLIPSES.remove(fx.entityId());
                 if (e == null || ticks <= 0 && before == null) return;
                 double y = e.getY() + e.getBbHeight() * 0.6;
-                if (ticks > 0) {
-                    ECLIPSES.put(fx.entityId(), new Eclipse(now, now + ticks / 20.0));
+                boolean begins = ticks >= Totality.LENGTH;                      // less: it was running before this player saw it
+                if (ticks > 0) ECLIPSES.put(fx.entityId(), new Eclipse(now - (Totality.LENGTH - ticks) / 20.0, now + ticks / 20.0));
+                if (begins) {
                     ActionField.front(LIGHT, now, e.getX(), y, e.getZ(), 7, 0.2F, 1.1F, 0.9F);
                 }
-                if (self && ticks > 0) HudMessages.post("totality", HudMessages.P_REFLEX, HudMessages.WARN, Component.translatable("suit.mio_icif.totality"),
+                if (self && begins) HudMessages.post("totality", HudMessages.P_REFLEX, HudMessages.WARN, Component.translatable("suit.mio_icif.totality"),
                     Component.translatable("suit.mio_icif.totality.said", Totality.LENGTH / 20, Totality.DARK / 20));
             }
             case NanoPackets.FX_WELL -> {

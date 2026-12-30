@@ -31,11 +31,14 @@ import java.util.Objects;
  * 登録は 1 回目を置き換える。サーバー起動前に両側で登録する。翻訳キー：{@link Entry#nameKey()} と {@code nameKey + ".desc"}。
  * <p><b>EN:</b> Since 0.1.11.447 there are no links to draw and no link capacity: a synergy is there while both units work, the
  * same as a built-in coupling. The suit page and the modification station list it. An id of a built-in unit that went into another
- * one (for example {@code "ballistic"}) counts as that one.
+ * one (for example {@code "ballistic"}) counts as that one; a synergy of two
+ * ids that are one unit now never works. The units may be in nano pieces too.
  * <p><b>ZH:</b> 0.1.11.447 起不再需要连线，也没有连接容量：两个单元都在工作时协同即生效，与内置耦合相同。战甲页与改装台会列出它。
- * 已并入其他单元的内置 ID（例如 {@code "ballistic"}）按并入后的单元算。
+ * 已并入其他单元的内置 ID（例如 {@code "ballistic"}）按并入后的单元算；两个 ID 现在是同一个单元时，协同不会生效。
+ * 单元装在纳米甲片上也算。
  * <p><b>JA:</b> 0.1.11.447 以降、リンクを引く必要もリンク容量もない。2 ユニットが働いている間、組み込みのカップリングと同じく有効になる。
  * スーツページと改造台が一覧に出す。他のユニットに統合された組み込み ID（例 {@code "ballistic"}）は統合先として扱う。
+ * 2 つの ID が今は同じユニットなら、シナジーは働かない。ナノ防具に付けたユニットも数える。
  */
 public final class SuitSynergies {
     private SuitSynergies() {}

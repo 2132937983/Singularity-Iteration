@@ -16,6 +16,7 @@
     "ServerMoveSpeedMixin"
   ],
   "client": [
+    "client.BlockBreakResetMixin",
     "client.ItemInHandReequipMixin",
     "client.AdvancementTabMiophaMixin",
     "client.AdvancementWidgetHintMixin",

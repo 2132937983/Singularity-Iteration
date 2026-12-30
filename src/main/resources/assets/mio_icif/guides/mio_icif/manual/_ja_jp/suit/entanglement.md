@@ -26,7 +26,7 @@ navigation:
 | 位相反撃 | <ItemLink id="mio_icif:module/item_module_phase_modulator" /> → <ItemLink id="mio_icif:module/item_module_deflector" /> | 位相シフト中にすり抜けたダメージが、終わる時に衝撃波になる。 |
 | 残像欺瞞 | <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> → <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | 転移の始点に囮が残り、狙っていた生物が 2 秒間そこへ向かう。 |
 | 運動量蓄積 | <ItemLink id="mio_icif:module/item_module_kinetic_mesh" /> → <ItemLink id="mio_icif:module/item_module_myofiber" /> | メッシュが 8 ダメージを吸うと、次のダッシュは熱を出さず 2 ブロック伸びる。 |
-| 着地回生 | <ItemLink id="mio_icif:module/item_module_shock_gel" /> → <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> | 着地でスーツを充電する。落下 1 ブロックにつき 200 EU、40 ブロックまで。 |
+| 着地回生 | <ItemLink id="mio_icif:module/item_module_shock_gel" /> → <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> | 着地でブーツが使った電力の一部が戻る。落下 1 ブロックにつき 200 EU、使った分まで。 |
 | 冷放射 | <ItemLink id="mio_icif:module/item_module_thermoregulator" /> → <ItemLink id="mio_icif:module/item_module_optical_camo" /> | 光学迷彩の発熱が 30% 減る。 |
 | ノイズ指紋 | <ItemLink id="mio_icif:module/item_module_recon_cloud" /> → <ItemLink id="mio_icif:module/item_module_emp_emitter" /> | 偵察雲が映した生物には、EMP が半径の 1.5 倍まで届く。 |
 | 奇襲 | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> → <ItemLink id="mio_icif:module/item_module_optical_camo" /> | 迷彩からの最初の一撃は、あなたを狙っていない生物に +40% のダメージ。 |

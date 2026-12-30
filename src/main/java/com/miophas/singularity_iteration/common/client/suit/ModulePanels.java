@@ -179,8 +179,9 @@ public final class ModulePanels {
                 tick = owner.tickCount;
                 fraction = partial;
                 boolean animate = FcsClientConfig.suitGimmicks();
+                // the passes of a frame, and the preview in the console, read the clock a part of a tick apart, also backwards
                 float now = tick + partial, passed = Float.isNaN(seen) ? -1 : now - seen;
-                seen = now;
+                if (passed < 0 && passed > -2) passed = 0; else seen = now;
                 for (var signal : signals.values()) {
                     float k = 1;
                     if (signal.unit != null) {

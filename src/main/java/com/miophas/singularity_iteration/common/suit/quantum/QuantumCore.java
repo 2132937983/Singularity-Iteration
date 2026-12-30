@@ -220,15 +220,16 @@ public final class QuantumCore {
             s.sentHash = 0;
             SuitPackets.send(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_RECOHERE, 0, 0, 0));
         }
-        if (s.phaseTicks > 0 && --s.phaseTicks == 0) QuantumActions.endPhase(player, s);
+        // 0.1.11.447: both end with their unit, like the field, the mesh and the camouflage
+        if (s.phaseTicks > 0 && (--s.phaseTicks == 0 || SuitModules.level(player, SuitModuleType.PHASE_MODULATOR) == 0)) QuantumActions.endPhase(player, s);
         if (s.blinkSafeTicks > 0) {
             s.blinkSafeTicks--;
             player.resetFallDistance();
         }
         if (s.fieldOn) QuantumField.tick(player, s);
         else if (!s.frozen.isEmpty()) QuantumField.release(player, s);
-        if (s.dilationTicks > 0) QuantumDilation.tick(player, s);
-        else if (!s.slowed.isEmpty() || !s.projectileSpeed.isEmpty() || s.realSlow) QuantumDilation.end(player, s, false);
+        if (s.dilationTicks > 0 && SuitModules.level(player, QuantumActions.Kind.DILATION.unit) > 0) QuantumDilation.tick(player, s);
+        else if (s.dilationTicks > 0 || !s.slowed.isEmpty() || !s.projectileSpeed.isEmpty() || s.realSlow) QuantumDilation.end(player, s, false);
         if (!s.addonKey.isEmpty()) QuantumActions.tickAddon(player, s);
         int blinkMax = blinkCharges(player, s);   // 0.1.10.8: once per tick (also for the sync)
         QuantumSynergies.tickDecoy(player, s);             // 0.1.10.1 Afterimage Decoy
@@ -246,23 +247,24 @@ public final class QuantumCore {
         return Math.max(1, s.totality ? Totality.cooldown(QuantumConfig.blinkCooldown()) : QuantumConfig.blinkCooldown());
     }
 
+    /** Charges that a stowed drive may gather: as many as the best one holds. */
+    private static final int BLINK_STOWED = Math.round(Figure.BLINK_CHARGES.f(3));
+
     /** Recharges the blink charges; returns the maximum charges of the worn phase jump drive. */
     private static int blinkCharges(ServerPlayer player, QuantumCoreState s) {
         int max = QuantumActions.blinkMaxCharges(player);
-        if (max == 0) {
-            s.blinkCharges = -1;
-            s.blinkRecharge = 0;
-            return max;
-        }
-        if (s.blinkCharges < 0 || s.blinkCharges > max) s.blinkCharges = max;
-        if (s.blinkCharges >= max) {
+        // 0.1.11.447: a stowed drive recharges at its usual pace; before, stowing and starting it again filled it up
+        int room = max > 0 ? max : BLINK_STOWED;
+        if (s.blinkCharges < 0 && max == 0) return max;
+        if (s.blinkCharges < 0 || s.blinkCharges > room) s.blinkCharges = room;
+        if (s.blinkCharges >= room) {
             s.blinkRecharge = 0;
             return max;
         }
         if (s.blinkRecharge <= 0) s.blinkRecharge = recharge(s);
         if (--s.blinkRecharge <= 0) {
             s.blinkCharges++;
-            s.blinkRecharge = s.blinkCharges < max ? recharge(s) : 0;
+            s.blinkRecharge = s.blinkCharges < room ? recharge(s) : 0;
             s.sentHash = 0;
         }
         return max;

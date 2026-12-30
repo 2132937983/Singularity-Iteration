@@ -38,6 +38,7 @@ import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
 import java.util.Arrays;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** Server side of the upgrade units: power drain, threat sensor, deflector, chunk grid read-out. */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
@@ -136,6 +137,14 @@ public final class SuitServer {
             && !ItemStack.isSameItem(event.getFrom(), event.getTo())) SuitSchemes.worn(player);
     }
 
+    /** 0.1.11.447 reflex Feed the hand: between two blocks the tool of any mod may change without starting a block again. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        SuitProfile p = SuitProfile.existing(player);
+        if (p != null && p.worn) SuitReflex.feed(player, p, true);
+    }
+
     // ------------------------------------------------------------------ deflector
 
     /**
@@ -147,7 +156,7 @@ public final class SuitServer {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onDamage(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!SuitModules.isActive(player, SuitModuleType.DEFLECTOR)) return;
+        if (!SuitModules.isActive(player, SuitModuleType.DEFLECTOR)) { SuitShield.missed(player); return; }
         DamageSource source = event.getSource();
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if ("mio_icif_killed_by_uranium".equals(source.getMsgId())) return;

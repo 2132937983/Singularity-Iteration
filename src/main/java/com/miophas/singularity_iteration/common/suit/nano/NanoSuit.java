@@ -2,6 +2,8 @@
 package com.miophas.singularity_iteration.common.suit.nano;
 
 import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.suit.Coupling;
+import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.common.suit.SuitProfile;
 import com.miophas.singularity_iteration.common.suit.rule.CriticalHeat;
 import com.miophas.singularity_iteration.common.suit.rule.Discipline;
@@ -106,9 +108,9 @@ public final class NanoSuit {
             @Override public boolean trySpendReserve(ServerPlayer player, float amount) {
                 if (!Float.isFinite(amount) || amount < 0 || !wearsNano(player)) return false;
                 NanoCoreState s = state(player);
-                float cap = NanoSuit.heatCap(player), heat = CriticalHeat.heatOf(amount, cap);
-                if (s.overheated || !CriticalHeat.room(s.heat, cap, heat)) return false;
-                if (amount > 0) NanoSuit.addHeat(player, s, heat);
+                float heat = CriticalHeat.spend(s.heat, NanoSuit.heatCap(player), s.overheated, amount);
+                if (heat < 0) return false;
+                if (heat > 0) NanoSuit.addHeat(player, s, heat);
                 return true;
             }
             @Override public void addHeat(ServerPlayer player, float amount) {
@@ -168,6 +170,9 @@ public final class NanoSuit {
 
     /** 0 when the unit does not work, else the level it works at ({@link SuitModules#level}). */
     public static int level(Player player, SuitModuleType type) { return SuitModules.level(player, type); }
+
+    /** The level of one part of a unit, 0 while the server has that part off. */
+    public static int level(Player player, NanoPart part) { return part.enabled() ? level(player, part.unit) : 0; }
 
     /** 0.1.11.331: the filter event code of a blocked effect (poison when unknown). */
     public static int filterCode(Holder<MobEffect> effect) {
@@ -309,7 +314,7 @@ public final class NanoSuit {
     /** The tier of the heat regulation that runs in one piece, 0 without: for the cap, the fin model and the HUD segments. */
     public static int finTier(ItemStack piece) {
         String key = SuitModuleType.THERMOREGULATOR.id();
-        return NanoConfig.enabled(SuitModuleType.THERMOREGULATOR) && SuitModules.isSuitPiece(piece) && SuitModules.runs(piece, key)
+        return NanoPart.HEAT_SINK_FINS.enabled() && NanoConfig.enabled(SuitModuleType.THERMOREGULATOR) && SuitModules.isSuitPiece(piece) && SuitModules.runs(piece, key)
             ? SuitModules.tier(piece, key) : 0;
     }
 
@@ -320,7 +325,7 @@ public final class NanoSuit {
 
     /** 0.1.11.345: tell the players near a fin wearer how hot the fins are, when the step changes (at most every 5 ticks, overheat at once). */
     private static void finState(ServerPlayer player, NanoCoreState s, float cap) {
-        boolean fins = active(player, SuitModuleType.THERMOREGULATOR);
+        boolean fins = level(player, NanoPart.HEAT_SINK_FINS) > 0;
         int step = fins ? finStep(s.heat, cap, s.overheated) : -1;
         if (step == s.finStep) return;
         long now = player.level().getGameTime();
@@ -368,7 +373,7 @@ public final class NanoSuit {
 
     /** 0.1.8.6: the jammer of {@code target} keeps guided weapons of {@code shooter} from locking it. */
     public static boolean jammerBlocksLock(Player target) {
-        return level(target, SuitModuleType.EMP_EMITTER) > 0 && NanoConfig.jammerVsPlayers();
+        return level(target, NanoPart.JAMMER) > 0 && NanoConfig.jammerVsPlayers();
     }
 
     /** Hostile creatures beyond this lose track of a wearer whose electronic warfare array works at {@code level}. */
@@ -395,11 +400,14 @@ public final class NanoSuit {
         return player.getExistingData(SuitRegistry.NANO_CORE).map(s -> s.meshTicks > 0).orElse(false);
     }
 
-    /** 0.1.11.350: tells the wearer how much fall protection the shock gel saved (the HUD shows the saved part of the cost). */
-    public static void gelSaved(LivingEntity entity, long full, long paid) {
-        if (entity instanceof ServerPlayer player && paid < full) {
-            SuitPackets.send(player, NanoPackets.Fx.simple(player, NanoPackets.FX_GEL_SAVED, paid, full, 0));
-        }
+    /** The boots paid for a landing. 0.1.11.350: tells the wearer how much of it the shock gel saved (the HUD shows that part). */
+    public static void landed(LivingEntity entity, float blocks, long full, long paid) {
+        if (!(entity instanceof ServerPlayer player)) return;
+        if (paid < full) SuitPackets.send(player, NanoPackets.Fx.simple(player, NanoPackets.FX_GEL_SAVED, paid, full, 0));
+        // coupling Landing Recovery: some of what the landing cost comes back, never more, so that falling is no generator
+        if (!Couplings.active(player, Coupling.LANDING_RECOVERY)) return;
+        long eu = generated(player, state(player), Math.min(paid, (long) (Math.min(Coupling.LANDING_MAX, blocks) * Coupling.LANDING_EU)));
+        if (eu > 0) NanoBursts.coupled(player, Coupling.LANDING_RECOVERY, eu);
     }
 
     /** Fall protection cost factor of the nano boots: less with the adaptive soles. */
@@ -548,8 +556,10 @@ public final class NanoSuit {
         if (s.meshTicks > 0 && --s.meshTicks == 0) NanoBursts.endMesh(player, s);
         // 0.1.11.340: the mesh ends with its unit (piece off, unit switched off)
         if (s.meshTicks > 0 && !active(player, SuitModuleType.KINETIC_MESH)) NanoBursts.endMesh(player, s);
-        // 0.1.11.340: heat above a lower cap (fins taken off) drops to the cap
+        // 0.1.11.340: heat above a lower cap (fins taken off) drops to the cap; 0.1.11.447: it keeps its part of the cap
         float cap = heatCap(player);
+        s.heat = CriticalHeat.carry(s.heat, s.capWas, cap);
+        s.capWas = cap;
         if (s.heat > cap) s.heat = cap;
         // the heat regulation sheds faster; a running camouflage keeps its heat in
         int thermo = level(player, SuitModuleType.THERMOREGULATOR);
@@ -557,7 +567,7 @@ public final class NanoSuit {
         if (s.heat > 0 && (!s.camoActive() || s.camoLined)) s.heat = Math.max(0, s.heat - shed);
         if (s.overheated && s.heat <= resumeHeat(player)) s.overheated = false;
         finState(player, s, cap);                                   // 0.1.11.345
-        thermalScan(player, s, level(player, SuitModuleType.OPTICAL_CAMO));   // 0.1.11.347
+        thermalScan(player, s, level(player, NanoPart.THERMAL_CAMO));   // 0.1.11.347
         if (s.camoActive()) NanoBursts.tickCamo(player, s);
         passives(player, s, thermo, units, core != null && CriticalHeat.excited(s.heat, cap, s.overheated));
         generators(player, s);
@@ -572,16 +582,16 @@ public final class NanoSuit {
         int myofiber = level(player, SuitModuleType.MYOFIBER);
         int hf = hfLevel(player);
         int seal = level(player, SuitModuleType.TOXIN_FILTER);
-        int soles = level(player, SuitModuleType.SHOCK_GEL);
+        int soles = level(player, NanoPart.GECKO_SETAE), water = level(player, NanoPart.HYDROPHOBIC);
         // 0.1.11.3: the HF sync counts too; a suit whose only passive was an HF blade never got the attack speed bonus
         // 0.1.11.340: the overheat slow needs the suit on (it stayed after the suit came off)
-        boolean slow = s.overheated && thermo <= 0 && units;
+        boolean slow = s.overheated && level(player, NanoPart.HEAT_SINK_FINS) <= 0 && units;
         if (player.tickCount % 5 == 0) {
             int lattice = level(player, SuitModuleType.MICRO_CAPACITOR);
             ItemStack hand = player.getMainHandItem();
             s.toolDrive = lattice > 0 && SuitSense.tool(hand) && ArmoryItemEnergy.fraction(hand) > 0 ? Figure.TOOL_DRIVE.at(lattice) : 0;
         }
-        boolean anyMod = myofiber > 0 || seal > 0 || soles > 0 || slow || hf > 0 || excited || s.toolDrive > 0;
+        boolean anyMod = myofiber > 0 || water > 0 || soles > 0 || slow || hf > 0 || excited || s.toolDrive > 0;
         if (anyMod || s.modifiersOn) {
             modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), SPRINT_ID,
                 player.isSprinting() ? Figure.SPRINT.at(myofiber) : 0,
@@ -589,8 +599,8 @@ public final class NanoSuit {
             modifier(player.getAttribute(Attributes.STEP_HEIGHT), STEP_ID,
                 myofiber > 0 && !player.isShiftKeyDown() ? 0.4 : 0, AttributeModifier.Operation.ADD_VALUE);
             modifier(player.getAttribute(Attributes.ATTACK_SPEED), HF_SPEED_ID, hfAttackSpeed(hf), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            modifier(player.getAttribute(Attributes.WATER_MOVEMENT_EFFICIENCY), WATER_ID, seal > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
-            modifier(player.getAttribute(NeoForgeMod.SWIM_SPEED), SWIM_ID, Figure.SWIM.at(seal), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            modifier(player.getAttribute(Attributes.WATER_MOVEMENT_EFFICIENCY), WATER_ID, water > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
+            modifier(player.getAttribute(NeoForgeMod.SWIM_SPEED), SWIM_ID, Figure.SWIM.at(water), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             modifier(player.getAttribute(Attributes.MOVEMENT_EFFICIENCY), GRIP_ID, soles > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
             modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), OVERHEAT_ID, slow ? -0.2 : 0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -639,7 +649,7 @@ public final class NanoSuit {
         // every other step
         repairTick(player, s, now);
         // jammer: every 10 ticks hostile creatures beyond the range lose track of the wearer
-        int jammer = level(player, SuitModuleType.EMP_EMITTER);
+        int jammer = level(player, NanoPart.JAMMER);
         if (jammer > 0 && player.tickCount % 10 == 0) {
             double range = jammerRange(jammer);
             for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48),
@@ -667,7 +677,7 @@ public final class NanoSuit {
         double x = player.getX(), z = player.getZ();
         if (!Double.isNaN(s.lastX) && player.onGround() && !player.isPassenger() && !player.isSpectator()) {
             double d = Math.hypot(x - s.lastX, z - s.lastZ);
-            if (d < 1.5) s.walked += d * Figure.WALK_EU.at(level) * (player.isSprinting() ? 2 : 1);
+            if (d < 1.5) s.walked += d * Figure.WALK_EU.at(level(player, NanoPart.KINETIC_GENERATOR)) * (player.isSprinting() ? 2 : 1);
         }
         s.lastX = x;
         s.lastZ = z;
@@ -676,7 +686,7 @@ public final class NanoSuit {
             s.walked -= eu;
             generated(player, s, eu);
         }
-        if (player.tickCount % 20 == 0 && inSun(player.serverLevel(), player)) generated(player, s, Math.round(Figure.SUN_EU.at(level) * 20));
+        if (player.tickCount % 20 == 0 && inSun(player.serverLevel(), player)) generated(player, s, Math.round(Figure.SUN_EU.at(level(player, NanoPart.SOLAR_SKIN)) * 20));
     }
 
     /** EU that the suit made itself, into the lattice first. */

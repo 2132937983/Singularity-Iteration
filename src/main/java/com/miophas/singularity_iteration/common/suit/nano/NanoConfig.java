@@ -20,6 +20,7 @@ public final class NanoConfig {
 
     private static ModConfigSpec spec;
     private static final Map<SuitModuleType, ModConfigSpec.BooleanValue> ENABLED = new EnumMap<>(SuitModuleType.class);
+    private static final Map<NanoPart, ModConfigSpec.BooleanValue> PARTS = new EnumMap<>(NanoPart.class);
     private static final Map<SuitModuleType, ModConfigSpec.IntValue[]> BURST = new EnumMap<>(SuitModuleType.class);
 
     private static ModConfigSpec.BooleanValue empVsPlayers, camoVsPlayers, hfVsPlayers, jammerVsPlayers, reconVsPlayers;
@@ -34,6 +35,9 @@ public final class NanoConfig {
         for (SuitModuleType type : SuitModuleType.VALUES) {
             if (type.nanoUnit()) ENABLED.put(type, b.translation("mio_icif.configuration.nano.unit." + type.id()).define(type.id(), true));
         }
+        for (NanoPart part : NanoPart.VALUES)
+            PARTS.put(part, b.comment("The part of " + part.unit.id() + " that was the unit " + part.id + " before 0.1.11.447.")
+                .translation("mio_icif.configuration.nano.unit." + part.id).define(part.id, true));
         b.pop();
 
         b.comment("Effects of nano units on other players (PvP). All on by default.").translation("mio_icif.configuration.nano.section.pvp").push("pvp");
@@ -130,7 +134,16 @@ public final class NanoConfig {
         return v == null || get(v, true);
     }
 
-    /** 0.1.11.340: units the server switched off (bit = ordinal), from the nano core sync; 0 on a server. */
+    /** True when that part of its unit may work; see {@link NanoPart}. */
+    public static boolean enabled(NanoPart part) {
+        if ((serverDisabled & bit(part)) != 0) return false;
+        ModConfigSpec.BooleanValue v = PARTS.get(part);
+        return v == null || get(v, true);
+    }
+
+    private static long bit(NanoPart part) { return 1L << 48 + part.ordinal(); }
+
+    /** 0.1.11.340: units the server switched off (bit = ordinal, a part from 48 up), from the nano core sync; 0 on a server. */
     public static volatile long serverDisabled;
 
     /** 0.1.11.340: this side's switched-off units as a bit mask (sent to the wearer). */
@@ -138,7 +151,12 @@ public final class NanoConfig {
         long mask = 0;
         for (SuitModuleType type : SuitModuleType.VALUES) {
             ModConfigSpec.BooleanValue v = ENABLED.get(type);
-            if (v != null && !get(v, true) && type.ordinal() < 64) mask |= 1L << type.ordinal();
+            if (v != null && !get(v, true) && type.ordinal() < 48) mask |= 1L << type.ordinal();
+        }
+        // the value itself, as above: in single player "enabled" reads the mask that comes from here
+        for (NanoPart part : NanoPart.VALUES) {
+            ModConfigSpec.BooleanValue v = PARTS.get(part);
+            if (v != null && !get(v, true)) mask |= bit(part);
         }
         return mask;
     }

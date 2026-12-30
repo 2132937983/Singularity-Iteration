@@ -18,6 +18,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPart;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -148,7 +149,7 @@ public final class ThermalCamoFx {
         boolean fx = PassiveModuleFx.strength() > 0;
         for (Player p : level.players()) {
             if (mc.player != null && p.distanceToSqr(mc.player) > RANGE * RANGE) continue;
-            boolean on = NanoSuit.level(p, SuitModuleType.OPTICAL_CAMO) > 0 && !p.isSpectator();
+            boolean on = NanoSuit.level(p, NanoPart.THERMAL_CAMO) > 0 && !p.isSpectator();
             float k = COOL.get(p.getId());
             k = on ? Math.min(1F, k + 1F / 30F) : Math.max(0F, k - 0.1F);
             if (k <= 0) { COOL.remove(p.getId()); TIER.remove(p.getId()); continue; }

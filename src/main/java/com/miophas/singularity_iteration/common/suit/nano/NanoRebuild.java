@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.suit.nano;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.recipe.charge_carrying.ChargeCarryingRecipe;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
@@ -10,7 +11,11 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -29,6 +34,7 @@ public final class NanoRebuild {
         ItemStack result = event.getCrafting();
         if (event.getEntity().level().isClientSide || !SuitModules.isQuantumPiece(result)) return;
         Container grid = event.getInventory();
+        if (paidByRecipe(event.getEntity().level(), grid)) return;
         for (int i = 0; i < grid.getContainerSize(); i++) {
             ItemStack in = grid.getItem(i);
             if (!SuitModules.isNanoPiece(in)) continue;
@@ -42,6 +48,22 @@ public final class NanoRebuild {
     }
 
     /**
+     * 0.1.11.447: the recipe of the mod hands back what found no place itself ({@link #left}), for a hand and for a machine alike.
+     * Only a recipe of another kind (a data pack) is still served by the craft event. A grid this cannot read counts as paid.
+     */
+    private static boolean paidByRecipe(Level level, Container grid) {
+        CraftingInput input;
+        if (grid instanceof CraftingContainer c) input = c.asCraftInput();
+        else if (grid.getContainerSize() == 9) {
+            List<ItemStack> items = new ArrayList<>(9);
+            for (int i = 0; i < 9; i++) items.add(grid.getItem(i));
+            input = CraftingInput.of(3, 3, items);
+        } else return true;
+        return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+            .map(r -> r.value() instanceof ChargeCarryingRecipe).orElse(false);
+    }
+
+    /**
      * 0.1.11.340: the recipe result already carries the units that fit a quantum piece (shift-click and auto crafters hand
      * out a different stack than the craft event sees, so the units put on in the event were lost there).
      */
@@ -50,6 +72,13 @@ public final class NanoRebuild {
         for (UnitRef unit : SuitModules.installed(nano).units()) {
             SuitModules.install(quantum, unit, Math.max(1, SuitModules.tier(nano, unit.key())));
         }
+    }
+
+    /** What a rebuild of {@code nano} into {@code quantum} leaves over: units without a place there, and the densifiers. */
+    public static List<ItemStack> left(ItemStack nano, ItemStack quantum) {
+        List<ItemStack> back = new ArrayList<>();
+        transfer(nano, quantum.copy(), back::add);
+        return back;
     }
 
     /**

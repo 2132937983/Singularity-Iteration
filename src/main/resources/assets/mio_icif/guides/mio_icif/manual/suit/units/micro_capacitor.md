@@ -43,7 +43,7 @@ A charged electric tool in the hand digs faster.
 
 ## Couplings
 
-- **Landing Recovery**  (Adaptive Soles): A landing charges the suit: 200 EU for each block of the fall, 40 blocks at most.
+- **Landing Recovery**  (Adaptive Soles): Part of what the boots spend on a landing comes back: 200 EU for each block of the fall, never more than they spent.
 
 ## Notes
 

@@ -70,6 +70,9 @@ public final class SuitProfile {
     boolean synced;
     /** Game time until which the wearer counts as fighting. */
     long fightingUntil = Long.MIN_VALUE / 2;
+    /** Game time of the last charge of the hand; true while a suit piece is on (looked at once a second and on a change). */
+    long fedAt;
+    boolean worn;
     double lastX = Double.NaN, lastY, lastZ;
     /** Per tick, the level of each unit on the server (index = ordinal, -1 = not read yet). */
     private final int[] levels = new int[SuitModuleType.VALUES.length];
@@ -183,13 +186,16 @@ public final class SuitProfile {
     int cacheLevel(int ordinal, int level) { return levels[ordinal] = level; }
 
     /** The suit changed within the tick: what was read before does not count any more. */
-    void changed() {
+    public void changed() {
         levelsTick = Long.MIN_VALUE;
         resonanceTick = Long.MIN_VALUE;
         sentHash = 0;
     }
 
-    /** The wearer fights (a hit taken or dealt in the last seconds). */
+    /** A cooldown that starts at {@code now}: half as long in the totality. */
+    public int cooldown(int ticks, long now) { return totality.running(now) ? Totality.cooldown(ticks) : ticks; }
+
+    /** The wearer fights (a hit from or to somebody hostile in the last seconds). */
     public void fighting(long now) { fightingUntil = now + 100; }
     public boolean isFighting(long now) { return now < fightingUntil; }
 

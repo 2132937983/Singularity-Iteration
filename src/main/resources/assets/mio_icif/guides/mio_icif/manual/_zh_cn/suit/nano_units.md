@@ -47,7 +47,7 @@ item_ids:
 
 ## 服务器设置
 
-通用配置的 NanoSuit 一节有每个单元的开关、PvP 开关与各项数值。
+通用配置的 NanoSuit 一节有每个单元的开关、PvP 开关与各项数值。旧单元的开关只关闭新单元里属于它的那一部分。
 
 <RecipesFor id="mio_icif:module/item_nano_lattice_densifier" fallbackText="-" />
 

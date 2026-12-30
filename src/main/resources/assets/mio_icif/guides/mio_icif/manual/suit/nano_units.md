@@ -47,7 +47,7 @@ Below 10 % charge the sensors, links and work units stop. They start again at 15
 
 ## Server settings
 
-The section NanoSuit of the common config has a switch for each unit, the PvP switches and the figures.
+The section NanoSuit of the common config has a switch for each unit, the PvP switches and the figures. The switch of an old unit turns off its part of the new unit.
 
 <RecipesFor id="mio_icif:module/item_nano_lattice_densifier" fallbackText="-" />
 

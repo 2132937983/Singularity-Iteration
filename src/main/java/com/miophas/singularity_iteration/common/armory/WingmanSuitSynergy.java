@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPart;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -126,7 +127,7 @@ public final class WingmanSuitSynergy {
         if (core != null && core.isSolar()) {
             perTick += day ? core.solarDay() : core.solarNight();
         }
-        if (day) perTick += Math.round(Figure.SUN_EU.at(maxModuleTier(w, SuitModuleType.MICRO_CAPACITOR)));   // the player's numbers
+        if (day && NanoPart.SOLAR_SKIN.enabled()) perTick += Math.round(Figure.SUN_EU.at(maxModuleTier(w, SuitModuleType.MICRO_CAPACITOR)));   // the player's numbers
         if (perTick <= 0) return;
         long generated = perTick * 20L;
         for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) {

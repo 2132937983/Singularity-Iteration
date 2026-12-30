@@ -17,6 +17,7 @@ The quantum suit has one reading: **coherence**. Each action takes some of it. T
 - The suit holds 100 coherence. A Coherence Capacitor adds room.
 - It comes back 1.5 s after the last action, 8 points per second, for 2,500 EU per point.
 - **Decoherence**: at 0 all actions lock for 4 s and a running force field falls.
+- An action that would bring the coherence to 0 warns first. When more was missing, the lock takes longer.
 
 ## Actions
 

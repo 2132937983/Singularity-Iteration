@@ -47,7 +47,7 @@ item_ids:
 
 ## サーバー設定
 
-コモンコンフィグの NanoSuit 節に、ユニットごとのスイッチ、PvP スイッチ、数値がある。
+コモンコンフィグの NanoSuit 節に、ユニットごとのスイッチ、PvP スイッチ、数値がある。旧ユニットのスイッチは、新しいユニットのうちその部分だけを切る。
 
 <RecipesFor id="mio_icif:module/item_nano_lattice_densifier" fallbackText="-" />
 

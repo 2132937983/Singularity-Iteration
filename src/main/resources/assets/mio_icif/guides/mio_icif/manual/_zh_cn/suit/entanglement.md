@@ -26,7 +26,7 @@ navigation:
 | 相位反击 | <ItemLink id="mio_icif:module/item_module_phase_modulator" /> → <ItemLink id="mio_icif:module/item_module_deflector" /> | 相位偏移期间穿过你的伤害在结束时化为冲击波放出。 |
 | 残像诱饵 | <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> → <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | 跃迁在出发点留下诱饵，追猎你的生物会在 2 秒内走向它。 |
 | 动量蓄积 | <ItemLink id="mio_icif:module/item_module_kinetic_mesh" /> → <ItemLink id="mio_icif:module/item_module_myofiber" /> | 装甲网吸收 8 点伤害后，下一次冲刺不升温，并多出 2 格。 |
-| 落地回收 | <ItemLink id="mio_icif:module/item_module_shock_gel" /> → <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> | 落地为战甲充电：每下落一格 200 EU，最多按 40 格算。 |
+| 落地回收 | <ItemLink id="mio_icif:module/item_module_shock_gel" /> → <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> | 靴子缓冲落地花的电会回来一部分：每下落一格 200 EU，不超过花掉的量。 |
 | 冷辐射 | <ItemLink id="mio_icif:module/item_module_thermoregulator" /> → <ItemLink id="mio_icif:module/item_module_optical_camo" /> | 光学迷彩的升温减少 30%。 |
 | 噪声指纹 | <ItemLink id="mio_icif:module/item_module_recon_cloud" /> → <ItemLink id="mio_icif:module/item_module_emp_emitter" /> | 侦察云照出的生物，在 1.5 倍半径内也会被 EMP 命中。 |
 | 伏击 | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> → <ItemLink id="mio_icif:module/item_module_optical_camo" /> | 迷彩中对没有盯着你的生物，第一击伤害 +40%。 |

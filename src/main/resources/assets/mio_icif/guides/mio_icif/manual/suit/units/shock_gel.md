@@ -40,7 +40,7 @@ Sneak into a wall to climb it; from level 2 you cling without sliding.
 
 ## Couplings
 
-- **Landing Recovery**  (Micro-Energy Lattice): A landing charges the suit: 200 EU for each block of the fall, 40 blocks at most.
+- **Landing Recovery**  (Micro-Energy Lattice): Part of what the boots spend on a landing comes back: 200 EU for each block of the fall, never more than they spent.
 
 ## Notes
 

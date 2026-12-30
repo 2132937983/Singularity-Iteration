@@ -359,9 +359,12 @@ public final class SuitPage {
                 if (after(s) == null) return false;
                 SchemeClient.send(SuitControl.Request.unit(s.index, s.key, !SuitModules.runs(piece(s.index), s.key)));
             }
-            case FOCUS -> SchemeClient.send(SuitControl.Request.focus(p.scheme, Discipline.VALUES[s.index]));
-            case SECOND -> {
+            case FOCUS -> {
                 if (Discipline.VALUES[s.index] == p.focus(p.scheme)) return false;
+                SchemeClient.send(SuitControl.Request.focus(p.scheme, Discipline.VALUES[s.index]));
+            }
+            case SECOND -> {
+                if (Discipline.VALUES[s.index] == p.focus(p.scheme) || Discipline.VALUES[s.index] == p.second(p.scheme)) return false;
                 SchemeClient.send(SuitControl.Request.second(p.scheme, Discipline.VALUES[s.index]));
             }
             case KEY -> cycle(s.index, button == 1 ? -1 : 1);

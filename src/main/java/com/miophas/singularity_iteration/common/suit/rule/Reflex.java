@@ -60,6 +60,10 @@ public enum Reflex {
     public static final float MESH_MIN_HIT = 4F;
     public static final int FIELD_SHOTS = 3;
     public static final double FIELD_RANGE = 8;
+    /** A field that the reflex raised falls after so many ticks without a shot, or below this part of the coherence. */
+    public static final int FIELD_QUIET = 30;
+    public static final float FIELD_FLOOR = 0.25F;
+    public static boolean fieldHolds(int quiet, float coherence, float max) { return quiet < FIELD_QUIET && coherence >= max * FIELD_FLOOR; }
     /** Part of the heat cap at which the camouflage is ended. */
     public static final float COOL_AT = 0.95F;
 

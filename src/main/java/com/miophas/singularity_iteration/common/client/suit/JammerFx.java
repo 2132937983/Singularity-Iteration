@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPart;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -202,7 +203,7 @@ public final class JammerFx {
                            float partial, float ageInTicks, float headYaw, float headPitch) {
             float k = PassiveModuleFx.strength();
             if (!(entity instanceof Player p) || k <= 0 || p.isInvisible() || !getParentModel().head.visible) return;
-            if (NanoSuit.level(p, SuitModuleType.EMP_EMITTER) <= 0) return;
+            if (NanoSuit.level(p, NanoPart.JAMMER) <= 0) return;
             boolean mk2 = SuitModules.tier(p, SuitModuleType.EMP_EMITTER) >= 2;
             // a burst of static now and then: about 40 % of the ticks (Mk.II 60 %), new specks every tick
             RandomSource r = RandomSource.create(p.tickCount * 4099L + p.getId());
@@ -248,7 +249,7 @@ public final class JammerFx {
         long now = f.mc.level.getGameTime();
         for (Player p : f.mc.level.players()) {
             if (p == f.player || p.isSpectator() || p.isInvisible() || f.player.isAlliedTo(p) || p.distanceToSqr(f.player) > 64 * 64) continue;
-            if (NanoSuit.level(p, SuitModuleType.EMP_EMITTER) <= 0) continue;
+            if (NanoSuit.level(p, NanoPart.JAMMER) <= 0) continue;
             float[] at = FcsProjection.project(p.getPosition(f.partial).add(0, p.getBbHeight() * 0.55, 0));
             if (at == null) continue;
             float cx = f.unit(at[0]), cy = f.unit(at[1]);

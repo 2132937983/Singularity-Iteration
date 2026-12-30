@@ -52,7 +52,7 @@ public final class Couplings {
         var e = SuitSynergies.get(key);
         if (e == null) return false;
         UnitRef a = UnitRef.byKey(e.unitA()), b = UnitRef.byKey(e.unitB());
-        return a != null && b != null && SuitModules.isActive(player, a) && SuitModules.isActive(player, b);
+        return a != null && b != null && !a.key().equals(b.key()) && SuitModules.isActive(player, a) && SuitModules.isActive(player, b);
     }
 
     /** The two units of a coupling key, or null when a unit is unknown. */

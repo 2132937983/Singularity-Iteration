@@ -333,13 +333,13 @@ put('suit.mio_icif.', {
     'reflex.cool.desc': ('Ends the optical camouflage just before it overheats the suit.', '光学迷彩快让战甲过热时自动结束。', 'スーツが過熱する直前に光学迷彩を切る。', 'Выключает маскировку перед самым перегревом.'),
     'reflex.cool.said': ('Camouflage ended before an overheat', '为免过热，迷彩已结束', '過熱を避けて迷彩を解除した', 'Маскировка снята, чтобы не перегреться'),
     'reflex.field': ('Raise field', '力场拦截', '力場迎撃', 'Поле-перехват'),
-    'reflex.field.desc': ('Three or more hostile shots within 8 blocks raise the force field. It pushes hostile creatures away.', '8 格内有三发以上敌方投射物飞来时张开力场。力场会推开敌对生物。', '8 ブロック内に敵弾が 3 発以上来ると力場を張る。敵対生物を押しのける。', 'Три и более вражеских снаряда в 8 блоках поднимают поле. Оно отталкивает врагов.'),
+    'reflex.field.desc': ('Three or more hostile shots within 8 blocks raise the force field; it falls when no more come. It pushes hostile creatures away.', '8 格内有三发以上敌方投射物飞来时张开力场，不再有来袭时收起。力场会推开敌对生物。', '8 ブロック内に敵弾が 3 発以上来ると力場を張り、来なくなると収める。敵対生物を押しのける。', 'Три и более вражеских снаряда в 8 блоках поднимают поле; когда они кончаются, оно гаснет. Оно отталкивает врагов.'),
     'reflex.field.said': ('Force field raised against incoming shots', '力场已展开，拦截来袭弹体', '飛来する弾に力場を展開した', 'Поле поднято против снарядов'),
     'reflex.feed': ('Feed the hand', '握持供电', '手元に給電', 'Питать руку'),
     'reflex.feed.desc': ('Charges the electric tool or weapon you hold from the suit, of any mod, as long as the suit has more than 30 %. Nano 2,000 EU/t, quantum 8,000 EU/t. An item with charging priority "off" gets nothing.', '战甲电量高于 30% 时，给手持的电动工具或武器充电，其他模组的也可以。纳米每刻 2,000 EU，量子每刻 8,000 EU。充电优先级设为“关闭”的物品不充。', 'スーツの電力が 30% を超える間、手に持った電動の工具や武器を充電する。他 MOD の物も対象。ナノは毎 tick 2,000 EU、量子は 8,000 EU。充電優先度が「オフ」の物は対象外。', 'Заряжает от костюма электроинструмент или оружие в руке, из любого мода, пока в костюме больше 30 %. Нано: 2 000 EU/т, квант: 8 000 EU/т. Предмет с приоритетом «выкл.» не заряжается.'),
     'reflex.feed.said': ('Your hand is powered by the suit', '手持装备改由战甲供电', '手元をスーツが給電している', 'Предмет в руке питается от костюма'),
     'reflex.scheme': ('Follow me', '自动换方案', '自動切替', 'Следовать за мной'),
-    'reflex.scheme.desc': ('Switches the scheme by what you do, after 3 s of it. It leaves your own choice alone for 30 s.', '按你正在做的事切换方案，持续 3 秒才换。你手动选过之后，30 秒内不会自动更换。', 'していることに合わせて 3 秒後に編成を替える。自分で選んだ後は 30 秒間替えない。', 'Меняет схему по вашим действиям, если они длятся 3 с. Ваш выбор не трогает 30 с.'),
+    'reflex.scheme.desc': ('Switches the scheme by what you do, after 3 s of it; for a fight at once. It leaves your own choice alone for 30 s.', '按你正在做的事切换方案，持续 3 秒才换，交战时立刻换。你手动选过之后，30 秒内不会自动更换。', 'していることに合わせて 3 秒後に編成を替える。戦闘ならすぐ替える。自分で選んだ後は 30 秒間替えない。', 'Меняет схему по вашим действиям через 3 с, в бою сразу. Ваш выбор не трогает 30 с.'),
     'reflex.scheme.said': ('Scheme changed to fit', '已按当前活动切换方案', '編成を合わせて切り替えた', 'Схема сменена по обстановке'),
     'signal.target': ('Target', '目标', '目標', 'Цель'),
     'signal.threat': ('Threat', '威胁', '脅威', 'Угроза'),
@@ -368,7 +368,7 @@ put('suit.mio_icif.', {
     'coupling.momentum.ready': ('The next dash is free of heat', '下一次冲刺不升温', '次のダッシュは熱を出さない', 'Следующий рывок без нагрева'),
     'coupling.momentum.said': ('Dash %s blocks farther, no heat', '冲刺多 %s 格，不升温', 'ダッシュ +%s ブロック、熱なし', 'Рывок длиннее на %s бл., без нагрева'),
     'coupling.landing_recovery': ('Landing Recovery', '落地回收', '着地回生', 'Рекуперация'),
-    'coupling.landing_recovery.desc': ('A landing charges the suit: 200 EU for each block of the fall, 40 blocks at most.', '落地为战甲充电：每下落一格 200 EU，最多按 40 格算。', '着地でスーツを充電する。落下 1 ブロックにつき 200 EU、40 ブロックまで。', 'Приземление заряжает костюм: 200 EU за блок падения, не более 40 блоков.'),
+    'coupling.landing_recovery.desc': ('Part of what the boots spend on a landing comes back: 200 EU for each block of the fall, never more than they spent.', '靴子缓冲落地花的电会回来一部分：每下落一格 200 EU，不超过花掉的量。', '着地でブーツが使った電力の一部が戻る。落下 1 ブロックにつき 200 EU、使った分まで。', 'Часть энергии, потраченной ботинками на приземление, возвращается: 200 EU за блок, не больше потраченного.'),
     'coupling.landing_recovery.said': ('+%s EU from the landing', '落地回收 +%s EU', '着地で +%s EU', '+%s EU от приземления'),
     'coupling.cold_radiation': ('Cold Radiation', '冷辐射', '冷放射', 'Холодное излучение'),
     'coupling.cold_radiation.desc': ('The optical camouflage heats the suit 30 % less.', '光学迷彩的升温减少 30%。', '光学迷彩の発熱が 30% 減る。', 'Маскировка греет костюм на 30 % меньше.'),
@@ -570,7 +570,21 @@ put('gui.mio_icif.station.status.', {
 REMOVE = ['module.mio_icif.%s.desc.mk2' % u for u in list(UNITS) + list(OLD)]
 REMOVE += ['module.mio_icif.%s%s' % (u, s) for u in OLD for s in ('', '.desc')]
 REMOVE += ['gui.mio_icif.wingman.module.' + u for u in OLD]
-REMOVE += [P + 'nano.unit.%s%s' % (u, s) for u in OLD for s in ('', '.tooltip')]
+# the old switches stay: each still turns off its part of the unit it went into (NanoPart)
+PARTS = {
+    'jammer': (('Jammer', '干扰器', 'ジャマー', 'Глушитель'), 'emp_emitter'),
+    'thermal_camo': (('Thermal Camouflage', '热迷彩', 'サーマル迷彩', 'Термальная маскировка'), 'optical_camo'),
+    'gecko_setae': (('Gecko Setae', '壁虎刚毛', '吸着セタ（ゲッコー）', 'Щетинки геккона'), 'shock_gel'),
+    'heat_sink_fins': (('Heat-Sink Fins', '散热鳍片', '放熱フィン', 'Радиаторные пластины'), 'thermoregulator'),
+    'hydrophobic': (('Hydrophobic Coat', '疏水涂层', '撥水コート', 'Гидрофобное покрытие'), 'toxin_filter'),
+    'kinetic_generator': (('Kinetic Generator', '动能发电机', '運動発電', 'Кинетический генератор'), 'micro_capacitor'),
+    'solar_skin': (('Solar Skin', '太阳能皮肤', 'ソーラースキン', 'Солнечная кожа'), 'micro_capacitor'),
+}
+for u, (names, into) in PARTS.items():
+    whole = UNITS[into][0]
+    put(P + 'nano.unit.' + u, {'': names, '.tooltip': ('Turns off only this part of the unit: ' + whole[0], '只关闭“%s”里的这一部分' % whole[1],
+        '「%s」のうち、この部分だけを切る' % whole[2], 'Отключает только эту часть модуля: ' + whole[3])})
+REMOVE += [P + 'nano.unit.%s%s' % (u, s) for u in OLD if u not in PARTS for s in ('', '.tooltip')]
 REMOVE += [P + 'nano.reserve_regen' + s for s in ('', '.tooltip')] + [P + 'quantum.synergy.ballistic_sync' + s for s in ('', '.tooltip')]
 REMOVE += ['module.mio_icif.tooltip.' + k for k in ('slots', 'deflector_cost', 'bandwidth', 'compute_core', 'compute_core_boost', 'synergy', 'auto_synergy',
                                                    'always_on', 'action_mk2', 'hf_sync', 'mk2_available')]

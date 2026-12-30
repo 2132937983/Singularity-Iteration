@@ -288,7 +288,15 @@ class SuitRulesTest {
         assertFalse(CriticalHeat.excited(100, 100, true));
         assertEquals(25, CriticalHeat.reserve(75, 100, false), 1e-4);
         assertEquals(0, CriticalHeat.reserve(10, 100, true));
-        assertEquals(30, CriticalHeat.heatOf(20, 150), 1e-6);
+        assertEquals(30, CriticalHeat.spend(0, 150, false, 20), 1e-6);
+        assertEquals(-1, CriticalHeat.spend(120, 150, false, 21), 1e-6);
+        assertEquals(-1, CriticalHeat.spend(20, 100, true, 1), 1e-6);
+        assertEquals(0, CriticalHeat.spend(20, 100, true, 0), 1e-6);
+        assertEquals(100, CriticalHeat.carry(300, 300, 100), 1e-4);                // stowing the regulation cools nothing
+        assertEquals(300, CriticalHeat.carry(100, 100, 300), 1e-4);
+        assertEquals(40, CriticalHeat.carry(40, 0, 100), 1e-4);
+        float all = CriticalHeat.spend(0, 100, false, CriticalHeat.reserve(0, 100, false));
+        assertTrue(all > 99 && CriticalHeat.room(0, 100, all));                  // an addon may take all of it, without an overheat
         assertTrue(CriticalHeat.room(77, 100, 22));
         assertFalse(CriticalHeat.room(78, 100, 22), "touching the cap overheats");
     }
@@ -310,5 +318,24 @@ class SuitRulesTest {
         assertNull(LoadRules.makeRoom(chest, new Bay(2, 0), Set.of("micro_capacitor")::contains, "optical_camo", weight::get), "no room beside the structure");
         assertNull(LoadRules.makeRoom(chest, bay, on::contains, "deflector", weight::get), "not installed");
         assertEquals(Set.of("micro_capacitor", "threat_sensor"), LoadRules.makeRoom(chest, bay, Set.of("micro_capacitor")::contains, "threat_sensor", weight::get), "nothing has to go");
+    }
+
+    /** A field that a reflex raised never runs the suit into decoherence, and does not stand without a reason. */
+    @Test
+    void aReflexFieldLowersItself() {
+        assertTrue(Reflex.fieldHolds(0, 80, 100));
+        assertFalse(Reflex.fieldHolds(Reflex.FIELD_QUIET, 80, 100));
+        assertFalse(Reflex.fieldHolds(0, 24, 100));
+        float left = 100;
+        int ticks = 0;
+        for (; Reflex.fieldHolds(0, left, 100); ticks++) left -= 10 / 20F;         // the usual price, under fire all the time
+        assertTrue(left > 20 && ticks > 100);
+    }
+
+    /** Every old unit with a switch in the server config is a part of a unit of today. */
+    @Test
+    void theOldSwitchesHaveAPart() {
+        for (String old : new String[] {"jammer", "thermal_camo", "gecko_setae", "heat_sink_fins", "hydrophobic", "kinetic_generator", "solar_skin"})
+            assertNotEquals(old, UnitLineage.current(old));
     }
 }

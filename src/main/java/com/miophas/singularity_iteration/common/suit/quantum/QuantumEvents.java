@@ -2,6 +2,8 @@
 package com.miophas.singularity_iteration.common.suit.quantum;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.suit.SuitPackets;
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -22,6 +24,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
+import com.miophas.singularity_iteration.common.suit.rule.Totality;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -166,9 +169,25 @@ public final class QuantumEvents {
         if (event.getEntity() instanceof ServerPlayer player) settle(player);
     }
 
+    /** 0.1.11.447: who comes near sees a totality that is running already. */
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer viewer && event.getTarget() instanceof ServerPlayer wearer) showTotality(wearer, viewer);
+    }
+
+    private static void showTotality(ServerPlayer wearer, ServerPlayer viewer) {
+        SuitProfile p = SuitProfile.existing(wearer);
+        int left = p == null ? 0 : Math.min(Totality.LENGTH - 1, p.totality.left(wearer.level().getGameTime()));
+        if (left > 0) SuitPackets.send(viewer, NanoPackets.Fx.simple(wearer, NanoPackets.FX_TOTALITY, left, 0, 0));
+    }
+
     @SubscribeEvent
     public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) settle(player);   // a travel without the event above
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        settle(player);   // a travel without the event above
+        SuitProfile p = SuitProfile.existing(player);
+        showTotality(player, player);
+        if (p != null) p.changed();                                              // 0.1.11.447: the client has a new body that knows nothing yet
     }
 
     @SubscribeEvent

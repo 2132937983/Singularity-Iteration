@@ -178,7 +178,7 @@ public final class NanoBursts {
     }
 
     /** Coherence of a burst that runs in a Living Nano Lining. */
-    static float linedCost(SuitBurstSpec spec) { return Math.max(8F, Math.round(spec.reserveCost() * LINED_FACTOR)); }
+    public static float linedCost(SuitBurstSpec spec) { return Math.max(8F, Math.round(spec.reserveCost() * LINED_FACTOR)); }
 
     /** 0.1.11.447: the mesh took enough for a charged dash. */
     static boolean momentumReady(Player player, NanoCoreState s) {
@@ -440,7 +440,8 @@ public final class NanoBursts {
         if (!s.camoActive()) return;
         s.camoTicks = 0;
         SuitBurstSpec spec = NanoConfig.burst(SuitModuleType.OPTICAL_CAMO);
-        if (spec != null && spec.cooldownTicks() > 0) s.cooldown.put(SuitModuleType.OPTICAL_CAMO.id(), spec.cooldownTicks());
+        if (spec != null && spec.cooldownTicks() > 0)
+            s.cooldown.put(SuitModuleType.OPTICAL_CAMO.id(), SuitProfile.of(player).cooldown(spec.cooldownTicks(), player.level().getGameTime()));
         s.sentHash = 0;
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_CAMO_OFF, reason, 0, 0), 128);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.NANO_CAMO_OFF.get(), SoundSource.PLAYERS,

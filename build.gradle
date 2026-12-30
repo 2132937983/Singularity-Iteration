@@ -465,7 +465,7 @@ tasks.register('checkClientReferences') {
     inputs.files(sourceSets.main.allJava)
     def allowed = [
         'armory/ArmoryToastPacket', 'block/wiring/mio_icif_block_energy_terminal', 'block/wiring/mio_icif_block_wire_breaker',
-        'compat/slashblade/SiSlashBladeClient', 'flight/JetpackThrustPacket', 'integration/jade/EUEnergyStorageProvider',
+        'compat/slashblade/SiSlashBladeClient', 'flight/JetpackThrustPacket',
         'item/tools/GunHits', 'item/tools/GunImpact', 'item/tools/NanoArrowMark', 'item/tools/NanoBowPackets',
         'item/tools/WeaponChargeFx', 'network/AreaPreviewPacket', 'network/EnergyTerminalSyncPacket',
         'network/LaserBlastFxPacket', 'network/LaserTowerBeamPacket', 'network/LaserTowerSyncPacket',

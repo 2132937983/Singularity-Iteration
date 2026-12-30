@@ -169,7 +169,7 @@ public class mio_icif_events {
                 energyCost = (long) Math.ceil(energyCost * NanoSuit.fallCostFactor(entity));
                 if (itemApi.getElectricArmorStored(boots) >= energyCost) {
                     itemApi.dischargeElectricArmor(boots, energyCost, false);
-                    NanoSuit.gelSaved(entity, fullCost, energyCost);   // 0.1.11.350
+                    NanoSuit.landed(entity, fallDistance, fullCost, energyCost);   // 0.1.11.350
                     event.setCanceled(true);
                 }
             } else {
@@ -179,7 +179,7 @@ public class mio_icif_events {
                 energyCost = (long) Math.ceil(energyCost * NanoSuit.fallCostFactor(entity));
                 if (itemApi.getElectricArmorStored(boots) >= energyCost) {
                     itemApi.dischargeElectricArmor(boots, energyCost, false);
-                    NanoSuit.gelSaved(entity, fullCost, energyCost);   // 0.1.11.350
+                    NanoSuit.landed(entity, fallDistance, fullCost, energyCost);   // 0.1.11.350
                     event.setDistance(fallDistance - mio_icif_boots_nano.FULL_ABSORB_FALL_DISTANCE);
                 }
             }

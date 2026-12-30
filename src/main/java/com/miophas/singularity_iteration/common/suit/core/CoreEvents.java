@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergies;
 
 /**
@@ -69,7 +70,7 @@ public final class CoreEvents {
         var chest = FrameCores.wornWith(player, core);
         if (!SuitModules.canPay(player, chest, cost)) { deny(player, DENY_ENERGY); return false; }
         SuitModules.extract(player, chest, cost);
-        if (cooldown > 0) s.cooldown.put(DISCHARGE_KEY, cooldown);
+        if (cooldown > 0) s.cooldown.put(DISCHARGE_KEY, SuitProfile.of(player).cooldown(cooldown, player.level().getGameTime()));
         return true;
     }
 

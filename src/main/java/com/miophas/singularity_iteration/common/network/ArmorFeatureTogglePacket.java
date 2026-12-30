@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.network;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.item.armor.ArmorFeatureSlots;
+import com.miophas.singularity_iteration.common.suit.SuitSchemes;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -60,7 +61,9 @@ public record ArmorFeatureTogglePacket(String slotId, String featureKey, boolean
                 if (!ArmorFeatures.isToggleFeature(stack, null, packet.featureKey)) return;
             }
 
+            boolean was = ArmorFeatures.isEnabled(stack, packet.featureKey);
             ArmorFeatures.setEnabled(stack, packet.featureKey, packet.enabled);
+            if (packet.enabled != was) SuitSchemes.switched(player, stack, packet.featureKey);   // 0.1.11.447: it unfolds first
             ArmorFeatureSlots.write(player, slotId, stack);
         });
     }

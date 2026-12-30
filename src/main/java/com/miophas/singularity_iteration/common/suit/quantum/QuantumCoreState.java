@@ -38,6 +38,8 @@ public final class QuantumCoreState {
     // ---------------------------------------------------------------- force field
     public boolean fieldOn;
     public int fieldTicks;
+    /** 0.1.11.447: ticks without a hostile shot while the field stands by a reflex; -1: the wearer raised it, and lowers it. */
+    public int fieldQuiet = -1;
     /** 0.1.11.339: the coherence warning of the field (0 none, 1 under a second's use, 2 under 0.4 s); last push effect per creature. */
     public int fieldLow;
     final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap pushFxAt = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();

@@ -495,7 +495,7 @@ public final class QuantumActions {
             }
             if (entry.spec().cooldownTicks() > 0) {
                 NanoCoreState keys = NanoSuit.state(player);
-                keys.cooldown.put(key, entry.spec().cooldownTicks());
+                keys.cooldown.put(key, SuitProfile.of(player).cooldown(entry.spec().cooldownTicks(), player.level().getGameTime()));
                 keys.dirty();
             }
         }

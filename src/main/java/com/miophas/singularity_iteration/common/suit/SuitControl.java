@@ -36,10 +36,8 @@ public final class SuitControl {
     public static final byte REFLEX = 3;
     /** ARRANGE: the suit arranges scheme {@code index} again on every worn piece (a change by hand is given up). */
     public static final byte ARRANGE = 4;
-    /** KEYS: the keys of scheme {@code index}; text = primary + "\n" + secondary. */
-    public static final byte KEYS = 5;
     /** UNIT: a unit of the armor slot {@code index} (0 head .. 3 feet) starts or stops; text = "1" or "0" + key. */
-    public static final byte UNIT = 6;
+    public static final byte UNIT = 5;
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path); }
 
@@ -95,9 +93,6 @@ public final class SuitControl {
             case FOCUS, SECOND -> { if (inRange(p.index(), Scheme.COUNT)) SuitSchemes.focus(player, Scheme.byIndex(p.index()), p.text(), p.op() == SECOND); }
             case REFLEX -> { if (inRange(p.index(), Reflex.VALUES.length)) SuitSchemes.reflex(player, Reflex.VALUES[p.index()], "1".equals(p.text())); }
             case ARRANGE -> { if (inRange(p.index(), Scheme.COUNT)) SuitSchemes.arrange(player, Scheme.byIndex(p.index())); }
-            case KEYS -> {
-                if (inRange(p.index(), Scheme.COUNT)) SuitSchemes.keys(player, Scheme.byIndex(p.index()), p.text());
-            }
             case UNIT -> {
                 if (inRange(p.index(), SuitEnergyPool.ARMOR_SLOTS.length) && p.text().length() > 1)
                     SuitSchemes.unit(player, SuitEnergyPool.ARMOR_SLOTS[p.index()], p.text().substring(1), p.text().charAt(0) == '1');

@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.recipe.charge_carrying;
 
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
+import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
@@ -14,6 +15,7 @@ import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.nano.NanoRebuild;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
 
 /**
  * 电量传递的有序合成配方（合成时把材料上的电量汇总进产物）。
@@ -95,7 +97,38 @@ public class ChargeCarryingRecipe extends ShapedRecipe {
                 remaining.set(i, stack.getCraftingRemainingItem());
             }
         }
+        // 0.1.11.447: a nano piece rebuilt into a quantum piece gives back what has no place there, in a crafter too
+        int at = 0;
+        for (ItemStack back : rebuildLeft(input)) {
+            while (at < remaining.size() && !remaining.get(at).isEmpty()) at++;
+            if (at < remaining.size()) remaining.set(at, back);
+        }
         return remaining;
+    }
+
+    /** The units and densifiers of the nano piece in the grid that have no place in the quantum piece made from it. */
+    private List<ItemStack> rebuildLeft(CraftingInput input) {
+        if (!SuitModules.isQuantumPiece(this.result)) return List.of();
+        for (int i = 0; i < input.size(); i++) {
+            ItemStack nano = input.getItem(i);
+            if (!SuitModules.isNanoPiece(nano)) continue;
+            ItemStack quantum = this.result.copy();
+            NanoRebuild.carry(nano, quantum);
+            return NanoRebuild.left(nano, quantum);
+        }
+        return List.of();
+    }
+
+    /**
+     * A piece with more units to give back than the grid has places (only with many units of addons) does not craft at all: they would
+     * be lost. The wearer takes some out first.
+     */
+    @Override
+    public boolean matches(CraftingInput input, Level level) {
+        if (!super.matches(input, level)) return false;
+        int places = 0;
+        for (int i = 0; i < input.size(); i++) if (!input.getItem(i).hasCraftingRemainingItem()) places++;
+        return rebuildLeft(input).size() <= places;
     }
 
     /** 供序列化器读写 pattern（{@code ShapedRecipePattern.MAP_CODEC} 需要）。 */

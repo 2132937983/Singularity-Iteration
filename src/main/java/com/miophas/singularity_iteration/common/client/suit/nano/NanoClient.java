@@ -52,6 +52,7 @@ import com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx;
 import com.miophas.singularity_iteration.common.suit.SuitModuleItem;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.ModuleText;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
 import com.miophas.singularity_iteration.common.suit.core.CoreConfig;
 import com.miophas.singularity_iteration.common.suit.core.CoreEvents;
@@ -59,6 +60,7 @@ import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
 import com.miophas.singularity_iteration.common.suit.nano.NanoEvents;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPart;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
 import java.util.Locale;
@@ -382,7 +384,7 @@ public final class NanoClient {
                 airFall = 0;
             }
             wasOnGround = player.onGround();
-            int gecko = NanoSuit.level(player, SuitModuleType.SHOCK_GEL);
+            int gecko = NanoSuit.level(player, NanoPart.GECKO_SETAE);
             if (gecko == 0 || player.getAbilities().flying || player.isPassenger()) return;
             Vec3 v = player.getDeltaMovement();
             if (player.isShiftKeyDown() && touchesWall(player)) {
@@ -482,7 +484,8 @@ public final class NanoClient {
             return;
         }
         // 0.1.10.0: the keys also serve the quantum actions (no nano core needed for those)
-        if (s == null || !s.online() && !s.quantum() && slot != RING) {
+        // 0.1.11.447: nor for a nano unit in a lined quantum piece
+        if (s == null || !s.online() && !s.quantum() && key.isEmpty() && slot != RING) {
             player.displayClientMessage(Component.translatable("hud.mio_icif.nano.no_core"), true);
             deny(NanoBursts.DENY_NONE);
             return;
@@ -497,7 +500,9 @@ public final class NanoClient {
             // a running camouflage always accepts the key (it switches off)
             boolean camoOff = key.equals(SuitModuleType.OPTICAL_CAMO.id()) && s.camoTicks() > 0;
             if (!camoOff) {
-                if (s.overheated()) { deny(NanoBursts.DENY_OVERHEAT); return; }
+                if (lined(UnitRef.byKey(key))) {
+                    if (QuantumClient.sync != null && QuantumClient.sync.decoherent() > 0) { deny(QuantumActions.DENY_DECOHERENT); return; }
+                } else if (s.overheated()) { deny(NanoBursts.DENY_OVERHEAT); return; }
                 if (cd > 2) { deny(NanoBursts.DENY_COOLDOWN); return; }
             }
         }
@@ -552,18 +557,34 @@ public final class NanoClient {
             if (left > 2) return waiting(left, NanoSuit.cooldownMax(unit));
             int why = QuantumClient.gate(key);
             var spec = QuantumActions.spec(unit);
-            float have = QuantumClient.sync == null ? 0 : QuantumClient.sync.coherence(), price = spec == null ? 0 : (float) spec.coherenceCost();
-            float share = price <= 0 || totality() ? 1 : Math.min(1, have / price);
-            if (why != 0) return new Offer(false, false, share, CoreHud.refusal(why));
-            return new Offer(true, false, share, share < 1 ? Component.translatable("gui.mio_icif.command.force.coherence", Math.round(have), Math.round(price)) : what);
+            return coherent(why, spec == null ? 0 : (float) spec.coherenceCost(), what);
         }
         SuitModuleType type = unit.builtin();
         if (type == SuitModuleType.OPTICAL_CAMO && camoNow() > 0 || type == SuitModuleType.KINETIC_MESH && meshNow() > 0) return new Offer(type == SuitModuleType.OPTICAL_CAMO, true, 1, what);
         if (left > 2) return waiting(left, NanoSuit.cooldownMax(unit));
-        if (s.overheated()) return new Offer(false, false, 0, CoreHud.refusal(NanoBursts.DENY_OVERHEAT));
         var spec = NanoSuit.burstSpec(unit);
+        if (lined(unit)) {
+            float cost = spec == null ? 0 : NanoBursts.linedCost(spec);
+            return coherent(QuantumClient.refuses(cost, spec != null && spec.sustained()), cost, what);
+        }
+        if (s.overheated()) return new Offer(false, false, 0, CoreHud.refusal(NanoBursts.DENY_OVERHEAT));
         float room = s.heatCap() - s.heat(), price = spec == null ? 0 : spec.heat(), share = price <= 0 ? 1 : Math.min(1, room / price);
         return new Offer(true, false, share, share < 1 && !spec.sustained() ? Component.translatable("gui.mio_icif.command.force.heat", Math.round(s.heat() + price), Math.round(s.heatCap())) : what);
+    }
+
+    /** An action that is paid with coherence and does not wait any more. */
+    private static Offer coherent(int refused, float price, Component what) {
+        float have = QuantumClient.sync == null ? 0 : QuantumClient.sync.coherence();
+        float share = price <= 0 || totality() ? 1 : Math.min(1, have / price);
+        if (refused != 0) return new Offer(false, false, share, CoreHud.refusal(refused));
+        return new Offer(true, false, share, QuantumClient.covers(price) ? what
+            : Component.translatable("gui.mio_icif.command.force.coherence", Math.round(have), Math.round(price)));
+    }
+
+    /** A nano unit that works in a quantum piece with a Living Nano Lining: its action costs coherence and makes no heat, as on the server. */
+    static boolean lined(@Nullable UnitRef unit) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return unit != null && player != null && SuitModules.hasLivingLining(SuitModules.wornPieceWith(player, unit));
     }
 
     private static Offer waiting(int left, int of) {
@@ -621,7 +642,7 @@ public final class NanoClient {
 
     /** Ticks of the last core action (the config value; the server decides), and what is left of them. */
     static int coreCooldown() { return lastCoreAction == FrameCore.GRAVITON ? CoreConfig.wellCooldown() : CoreConfig.dischargeCooldown(); }
-    static int coreCooldownLeft() { return Math.max(0, coreCooldown() - (ticks - dischargeAt)); }
+    static int coreCooldownLeft() { return cooldown(CoreEvents.DISCHARGE_KEY); }
     private static FrameCore lastCoreAction = FrameCore.PROPULSION;
     /** The own core acted: its cooldown runs. */
     public static void coreActed(FrameCore core) {
@@ -656,6 +677,7 @@ public final class NanoClient {
         sync = null;
         ringHold = 0;
         ringWait = false;
+        dischargeAt = -10_000;
         SHOWN_HEAT.reset(); SHOWN_COHERENCE.reset();
         dashTick = -1;
         hfSync = false;

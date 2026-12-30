@@ -9,9 +9,11 @@ import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.MinecartTNT;
 import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +24,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * What is around the wearer, once a second (0.1.11.447): which units have work ({@link Duty}), and what the automatic scheme
- * goes by. Only what a running unit or a reflex asks for is looked up.
+ * goes by. Only what a worn unit or a reflex asks for is looked up.
  */
 public final class SuitSense {
     private SuitSense() {}
@@ -85,11 +87,24 @@ public final class SuitSense {
         return s != null && s.heat > 0 || player.isOnFire() || player.isInLava() || player.getTicksFrozen() > 0 || player.isInPowderSnow;
     }
 
+    /** From here a hostile creature counts for the automatic scheme, when the wearer can see it; one that hunts the wearer always. */
+    static final double SCENE_RANGE = 16;
+
+    /** Something the wearer fights: a monster, a creature that hunts the wearer, or a player. */
+    public static boolean hostile(LivingEntity e, Player wearer) {
+        return e instanceof Enemy || e instanceof Player || e instanceof Mob mob && mob.getTarget() == wearer;
+    }
+
+    private static boolean threatened(ServerPlayer player) {
+        return !player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(SCENE_RANGE),
+            m -> m.isAlive() && (m.getTarget() == player || m instanceof Enemy && player.hasLineOfSight(m))).isEmpty();
+    }
+
     /** What the automatic scheme goes by. */
     static AutoScheme.Scene scene(ServerPlayer player, SuitProfile p, long now) {
         ItemStack hand = player.getMainHandItem();
         return new AutoScheme.Scene(p.isFighting(now), player.getAbilities().flying || player.isFallFlying(), player.isShiftKeyDown(),
-            (p.scene & Duty.HOSTILES.bit()) != 0, tool(hand));
+            threatened(player), tool(hand));
     }
 
     /** A tool that breaks blocks, of any mod. */

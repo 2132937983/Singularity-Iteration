@@ -30,6 +30,7 @@ import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import com.miophas.singularity_iteration.common.event.mio_icif_DamageTypes;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.suit.SuitSense;
 import com.miophas.singularity_iteration.common.suit.SuitServer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -62,7 +63,7 @@ public final class NanoEvents {
             NanoCoreState as = attacker.getExistingDataOrNull(SuitRegistry.NANO_CORE);
             long now = attacker.level().getGameTime();
             SuitProfile ap = SuitProfile.existing(attacker);
-            if (ap != null) ap.fighting(now);
+            if (ap != null && SuitSense.hostile(victim, attacker)) ap.fighting(now);
             if (as != null && (as.camoActive() || now == as.ambushAt)) {
                 // 0.1.11.447 coupling Ambush: the first blow out of the camouflage, on a creature that did not hunt the wearer
                 if (!(victim instanceof Mob mob && mob.getTarget() == attacker) && Couplings.active(attacker, Coupling.AMBUSH)) {
@@ -139,7 +140,7 @@ public final class NanoEvents {
         long now = player.level().getGameTime();
         if (s == null || s.heat <= 0 || now >= s.ventAt && now - s.ventAt < VENT_GAP) return;
         int level = NanoSuit.level(player, SuitModuleType.THERMOREGULATOR);
-        if (level == 0 || ArmoryItemEnergy.fraction(player.getMainHandItem()) <= 0) return;
+        if (level == 0 || !SuitReflex.wields(player.getMainHandItem()) || ArmoryItemEnergy.fraction(player.getMainHandItem()) <= 0) return;
         s.ventAt = now;
         s.heat = Math.max(0, s.heat - Figure.HEAT_VENT.f(level));
         s.dirty();
@@ -151,7 +152,8 @@ public final class NanoEvents {
     public static void onDamageTaken(LivingDamageEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getNewDamage() <= 0) return;
         SuitProfile p = SuitProfile.existing(player);
-        if (p != null) p.fighting(player.level().getGameTime());
+        // a fall, fire or hunger is no fight
+        if (p != null && event.getSource().getEntity() instanceof LivingEntity foe && foe != player) p.fighting(player.level().getGameTime());
         NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
         if (s != null || !SuitModules.wornPieceWith(player, SuitModuleType.SELF_REPAIR).isEmpty()) {
             NanoSuit.state(player).lastHit = player.level().getGameTime();
@@ -177,7 +179,7 @@ public final class NanoEvents {
             event.modifyVisibility(0.05);
             return;
         }
-        int thermal = NanoSuit.level(player, SuitModuleType.OPTICAL_CAMO);
+        int thermal = NanoSuit.level(player, NanoPart.THERMAL_CAMO);
         if (thermal > 0) event.modifyVisibility(thermalVisibility(thermal, player.isShiftKeyDown()));
     }
 
@@ -196,7 +198,7 @@ public final class NanoEvents {
         }
         // 0.1.8.6 jammer: hostile creatures beyond the range cannot pick the wearer
         if (event.getEntity() instanceof Enemy) {
-            int jammer = NanoSuit.level(player, SuitModuleType.EMP_EMITTER);
+            int jammer = NanoSuit.level(player, NanoPart.JAMMER);
             double range = NanoSuit.jammerRange(jammer);
             if (jammer > 0 && d2 > range * range && !NanoSuit.jammerIgnores(event.getEntity(), player)) event.setCanceled(true);
         }
@@ -211,7 +213,7 @@ public final class NanoEvents {
         if (event.isCanceled() || !(event.getNewAboutToBeSetTarget() instanceof ServerPlayer player)) return;
         if (!(event.getEntity() instanceof Enemy)) return;
         if (event.getEntity() instanceof Mob mob && mob.getTarget() == player) return;
-        if (NanoSuit.level(player, SuitModuleType.OPTICAL_CAMO) <= 0) return;
+        if (NanoSuit.level(player, NanoPart.THERMAL_CAMO) <= 0) return;
         NanoSuit.spotted(player, event.getEntity());
     }
 
@@ -256,7 +258,7 @@ public final class NanoEvents {
     }
 
     /** Shock gel: a landing from 2 blocks or more opens the rebound window (0.1.11.340: also when the nano boots cancelled the fall first). */
-    @SubscribeEvent(receiveCanceled = true)
+    @SubscribeEvent(priority = EventPriority.HIGH, receiveCanceled = true)              // before the boots take their part of the distance
     public static void onFall(LivingFallEvent event) {
         // 0.1.11.341 (N-16): landing during a dash: only the fall from before the dash counts (a dash cancelled any fall before)
         if (event.getEntity() instanceof ServerPlayer p) {
@@ -271,11 +273,6 @@ public final class NanoEvents {
             // 0.1.11.350: the gel ripple on the ground (everyone near)
             NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_GEL_LAND, NanoSuit.level(player, SuitModuleType.SHOCK_GEL),
                 event.getDistance(), 0), 48);
-            // 0.1.11.447 coupling Landing recovery
-            if (Couplings.active(player, Coupling.LANDING_RECOVERY)) {
-                long eu = NanoSuit.generated(player, NanoSuit.state(player), (long) (Math.min(Coupling.LANDING_MAX, event.getDistance()) * Coupling.LANDING_EU));
-                if (eu > 0) NanoBursts.coupled(player, Coupling.LANDING_RECOVERY, eu);
-            }
         }
     }
 

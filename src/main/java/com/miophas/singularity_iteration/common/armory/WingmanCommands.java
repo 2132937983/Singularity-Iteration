@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitPackets;
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
 import com.miophas.singularity_iteration.common.suit.nano.NanoCoreState;
@@ -444,7 +445,7 @@ public final class WingmanCommands {
         for (WingmanEntity w : loaded) dematerialize(w);
         int requested = recallUnloaded(player.server, player.getUUID(), far);
         QuantumCore.spend(player, s, cost);
-        keys.cooldown.put(RECALL_KEY, QuantumConfig.recallCooldown());
+        keys.cooldown.put(RECALL_KEY, SuitProfile.of(player).cooldown(QuantumConfig.recallCooldown(), player.level().getGameTime()));
         keys.dirty();
         player.playNotifySound(mio_icif_sounds.QUANTUM_RECALL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("message.mio_icif.command.recall", loaded.size() + requested, requested), true);

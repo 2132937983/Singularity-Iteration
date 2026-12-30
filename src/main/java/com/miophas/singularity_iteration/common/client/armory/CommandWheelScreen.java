@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.client.suit.SuitWheel;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import com.miophas.singularity_iteration.common.client.screen.CutText;
 import com.miophas.singularity_iteration.common.client.screen.SmallText;
@@ -64,6 +65,10 @@ public final class CommandWheelScreen extends Screen {
     /** The key that opened the wheel, and whether it is the ring of the action key (0.1.11.447). */
     private final KeyMapping key;
     private final boolean ring;
+    /** The wearer sneaked as the wheel opened: the feet go on doing so while the key is down. */
+    final boolean sneaking = Minecraft.getInstance().player != null && Minecraft.getInstance().player.isShiftKeyDown();
+    /** Shift was up since the wheel opened: only a new press of it means "do it anyway", not the sneaking of before. */
+    private boolean shiftFree;
     /** The slots of the page, read when it is turned to: they do not move under the mouse. */
     private List<WheelSlot> slots = List.of();
 
@@ -90,6 +95,8 @@ public final class CommandWheelScreen extends Screen {
         hover = -1;
     }
 
+    private boolean shift() { return shiftFree && hasShiftDown(); }
+
     /** True while the wheel is the ring of the action key {@code key}. */
     public boolean isRing() { return ring; }
 
@@ -105,6 +112,7 @@ public final class CommandWheelScreen extends Screen {
     public void removed() {
         if (ring) NanoClient.waitForRelease();
         else CommandWheelClient.waitForRelease();   // 0.1.11.40: a held wheel key must not open the wheel again
+        CommandWheelClient.keepWalking();
     }
 
     @Override
@@ -170,6 +178,7 @@ public final class CommandWheelScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int screenX, int screenY, float partial) {
+        if (!hasShiftDown()) shiftFree = true;
         renderBackground(g, screenX, screenY, partial);
         layout();
         int mouseX = (int) Math.round(lx(screenX)), mouseY = (int) Math.round(ly(screenY));
@@ -216,7 +225,8 @@ public final class CommandWheelScreen extends Screen {
         if (cx + (x + 6 + font.width(scroll) - cx) * fit <= width) g.drawString(font, scroll, x + 6, y + 2, QUIET, false);
         if (page.squad() && !SquadClient.units().isEmpty()) {   // the number keys, left of the tabs
             String pick = tr("gui.mio_icif.command.select_hint");
-            g.drawString(font, pick, (int) (cx - total / 2F) - 6 - font.width(pick), y + 2, DIM, false);
+            float left = cx - total / 2F - 6 - font.width(pick);
+            if (cx + (left - cx) * fit >= 2) g.drawString(font, pick, (int) left, y + 2, DIM, false);
         }
     }
 
@@ -414,7 +424,7 @@ public final class CommandWheelScreen extends Screen {
         keys.release(keyCode);
         if (key != null && key.matches(keyCode, scanCode)) {
             // a quick tap leaves the wheel open for a click
-            if (SquadClient.ticks - openedAt > 4 || hover >= 0) run(hasShiftDown());
+            if (SquadClient.ticks - openedAt > 4 || hover >= 0) run(shift());
             return true;
         }
         return super.keyReleased(keyCode, scanCode, modifiers);
@@ -424,7 +434,7 @@ public final class CommandWheelScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (key != null && key.matches(keyCode, scanCode)) {
             if (keys.repeat(keyCode)) return true;   // 0.1.11.40 (U-1): a repeat of the held key, not a confirm
-            run(hasShiftDown());
+            run(shift());
             return true;
         }
         // 0.1.11.313: a number key picks that Wingman, 0 the whole squad; the mouse wheel turns the pages now.
@@ -433,7 +443,7 @@ public final class CommandWheelScreen extends Screen {
             int k = keyCode - GLFW.GLFW_KEY_0;
             Unit unit = k == 0 ? null : SquadClient.byNumber(k);
             if (k == 0) SquadClient.select(WingmanCommandPackets.ALL, false);
-            else if (unit != null) SquadClient.select(unit.id(), hasShiftDown() || hasControlDown());   // 0.1.11.445: more than one
+            else if (unit != null) SquadClient.select(unit.id(), shift() || hasControlDown());   // 0.1.11.445: more than one
             else return true;
             play(mio_icif_sounds.WHEEL_SELECT.get(), 1.0F, 0.4F);
             return true;
@@ -448,7 +458,7 @@ public final class CommandWheelScreen extends Screen {
             for (int i = 0; i < chips.size(); i++) {
                 float[] c = chips.get(i);
                 if (mouseX >= c[0] && mouseX < c[0] + c[2] && mouseY >= c[1] && mouseY < c[1] + c[3]) {
-                    SquadClient.select(chipIds.get(i), hasShiftDown() || hasControlDown());
+                    SquadClient.select(chipIds.get(i), shift() || hasControlDown());
                     play(mio_icif_sounds.WHEEL_SELECT.get(), 1.0F, 0.4F);
                     return true;
                 }
@@ -460,7 +470,7 @@ public final class CommandWheelScreen extends Screen {
                 }
             }
             updateHover(mouseX, mouseY);
-            run(hasShiftDown());
+            run(shift());
             return true;
         }
         if (button == 1) {
@@ -474,7 +484,7 @@ public final class CommandWheelScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (key != null && key.matchesMouse(button)) {
             updateHover(lx(mouseX), ly(mouseY));
-            run(hasShiftDown());
+            run(shift());
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);

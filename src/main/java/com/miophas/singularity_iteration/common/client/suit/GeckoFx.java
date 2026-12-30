@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.client.field.FieldGlow;
 import com.miophas.singularity_iteration.common.client.render.SiFxBuffers;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPart;
 import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -111,7 +112,7 @@ public final class GeckoFx {
         boolean fx = PassiveModuleFx.strength() > 0;
         for (Player p : level.players()) {
             if (mc.player != null && p.distanceToSqr(mc.player) > RANGE * RANGE || p.isSpectator()) continue;
-            int tier = NanoSuit.level(p, SuitModuleType.SHOCK_GEL);
+            int tier = NanoSuit.level(p, NanoPart.GECKO_SETAE);
             if (tier <= 0) { TRACKS.remove(p.getId()); continue; }
             Track tr = TRACKS.computeIfAbsent(p.getId(), k -> new Track());
             boolean mk2 = SuitModules.tier(p, SuitModuleType.SHOCK_GEL) >= 2;

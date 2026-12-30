@@ -20,6 +20,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.client.armory.CommandFx;
+import com.miophas.singularity_iteration.common.suit.rule.Overdraft;
 import java.util.List;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
@@ -257,12 +258,23 @@ public final class QuantumClient {
         UnitRef unit = UnitRef.byKey(key);
         // a running force field always takes the key (it switches off)
         if (QuantumActions.kind(unit) == QuantumActions.Kind.FIELD && s.field()) return 0;
-        if (s.decoherent() > 0) return QuantumActions.DENY_DECOHERENT;
         var spec = QuantumActions.spec(unit);
-        if (NanoClient.totality()) return 0;
         // a single action goes to the server also without the coherence for it: the second press is an overdraft
-        if (spec != null && spec.sustained() && !com.miophas.singularity_iteration.common.suit.rule.Overdraft.covers(s.coherence(), spec.coherenceCost())) return QuantumActions.DENY_COHERENCE;
-        return 0;
+        return spec == null ? 0 : refuses(spec.coherenceCost(), spec.sustained());
+    }
+
+    /** Why a price in coherence is refused at once, or 0. */
+    static int refuses(float price, boolean sustained) {
+        QuantumPackets.CoreSync s = sync;
+        if (s == null) return 0;
+        if (s.decoherent() > 0) return QuantumActions.DENY_DECOHERENT;
+        return sustained && !covers(price) ? QuantumActions.DENY_COHERENCE : 0;
+    }
+
+    /** True when the coherence covers a price, or nothing is asked for it now. */
+    static boolean covers(float price) {
+        QuantumPackets.CoreSync s = sync;
+        return s == null || NanoClient.totality() || Overdraft.covers(s.coherence(), price);
     }
 
     /** True when the key switches a running toggle action off (it then takes no cooldown check). */
@@ -285,9 +297,8 @@ public final class QuantumClient {
 
     /** True when the action on {@code key} could fire now (chip glow). */
     static boolean ready(String key, int cooldown) {
-        QuantumPackets.CoreSync s = sync;
         var spec = QuantumActions.spec(UnitRef.byKey(key));
-        return cooldown <= 0 && gate(key) == 0 && (s == null || spec == null || NanoClient.totality() || com.miophas.singularity_iteration.common.suit.rule.Overdraft.covers(s.coherence(), spec.coherenceCost()));
+        return cooldown <= 0 && gate(key) == 0 && (spec == null || covers(spec.coherenceCost()));
     }
 
     static {

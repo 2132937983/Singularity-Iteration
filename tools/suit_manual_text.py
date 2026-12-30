@@ -492,7 +492,7 @@ Below 10 % charge the sensors, links and work units stop. They start again at 15
 
 ## Server settings
 
-The section NanoSuit of the common config has a switch for each unit, the PvP switches and the figures.
+The section NanoSuit of the common config has a switch for each unit, the PvP switches and the figures. The switch of an old unit turns off its part of the new unit.
 
 <RecipesFor id="mio_icif:module/item_nano_lattice_densifier" fallbackText="-" />
 
@@ -525,7 +525,7 @@ The section NanoSuit of the common config has a switch for each unit, the PvP sw
 
 ## 服务器设置
 
-通用配置的 NanoSuit 一节有每个单元的开关、PvP 开关与各项数值。
+通用配置的 NanoSuit 一节有每个单元的开关、PvP 开关与各项数值。旧单元的开关只关闭新单元里属于它的那一部分。
 
 <RecipesFor id="mio_icif:module/item_nano_lattice_densifier" fallbackText="-" />
 
@@ -558,7 +558,7 @@ The section NanoSuit of the common config has a switch for each unit, the PvP sw
 
 ## サーバー設定
 
-コモンコンフィグの NanoSuit 節に、ユニットごとのスイッチ、PvP スイッチ、数値がある。
+コモンコンフィグの NanoSuit 節に、ユニットごとのスイッチ、PvP スイッチ、数値がある。旧ユニットのスイッチは、新しいユニットのうちその部分だけを切る。
 
 <RecipesFor id="mio_icif:module/item_nano_lattice_densifier" fallbackText="-" />
 
@@ -574,6 +574,7 @@ The quantum suit has one reading: **coherence**. Each action takes some of it. T
 - The suit holds 100 coherence. A Coherence Capacitor adds room.
 - It comes back {=regenDelayTicks@quantum/QuantumConfig/20} s after the last action, {=coherenceRegenPerSecond@quantum/QuantumConfig} points per second, for {=euPerCoherencePoint@quantum/QuantumConfig} EU per point.
 - **Decoherence**: at 0 all actions lock for {=decoherenceTicks@quantum/QuantumConfig/20} s and a running force field falls.
+- An action that would bring the coherence to 0 warns first. When more was missing, the lock takes longer.
 
 ## Actions
 
@@ -612,6 +613,7 @@ Four quantum pieces with an Advanced Propulsion core or a Graviton Bulwark form 
 - 战甲可容纳 100 点相干度。相干电容器提高上限。
 - 最后一次行动 {=regenDelayTicks@quantum/QuantumConfig/20} 秒后开始恢复，每秒 {=coherenceRegenPerSecond@quantum/QuantumConfig} 点，每点 {=euPerCoherencePoint@quantum/QuantumConfig} EU。
 - **退相干**：降到 0 时全部行动锁定 {=decoherenceTicks@quantum/QuantumConfig/20} 秒，运行中的力场消失。
+- 会把相干度花到 0 的行动先提醒一次。缺得越多，锁得越久。
 
 ## 行动
 
@@ -650,6 +652,7 @@ Four quantum pieces with an Advanced Propulsion core or a Graviton Bulwark form 
 - スーツは 100 のコヒーレンスを持てる。コヒーレンスキャパシタが上限を増やす。
 - 最後のアクションから {=regenDelayTicks@quantum/QuantumConfig/20} 秒後に回復が始まる。毎秒 {=coherenceRegenPerSecond@quantum/QuantumConfig}、1 ポイント {=euPerCoherencePoint@quantum/QuantumConfig} EU。
 - **デコヒーレンス**：0 になると全アクションが {=decoherenceTicks@quantum/QuantumConfig/20} 秒止まり、展開中の力場が消える。
+- コヒーレンスを 0 にするアクションは、先に警告する。不足が多いほど長く止まる。
 
 ## アクション
 

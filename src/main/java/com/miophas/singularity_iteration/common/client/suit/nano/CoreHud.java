@@ -56,7 +56,7 @@ public final class CoreHud {
     private static final boolean[] WAS_READY = new boolean[3];
     private static final float[] READY_AT = {-1000, -1000, -1000};
     private static final String[] LAST_KEY = {"", "", ""};
-    private static float drift, changedAt = -1000, lastEnergy = -1, energyAt = -1000;
+    private static float drift, changedAt = -1000, lastEnergy = -1, energyAt = -1000, energySeen = -1000;
 
     private static float ticks(Visor.Frame f) { return NanoClient.ticks + f.partial; }
     private static boolean nano(NanoPackets.CoreSync s) { return s != null && s.online() && FcsClientConfig.nanoHud(); }
@@ -75,9 +75,13 @@ public final class CoreHud {
         QuantumPackets.CoreSync q = QuantumClient.sync;
         if (quantum(q) && (q.coherence() < q.max() - 0.5F || q.decoherent() > 0 || q.phaseTicks() > 0 || q.field() || q.dilationTicks() > 0)) return true;
         float energy = energy(f.player);
-        if (Math.abs(energy - lastEnergy) > 0.004F) {
+        // a real draw or charge, 1 % within 5 s; what a suit takes all the time does not wake the display
+        if (Math.abs(energy - lastEnergy) > 0.01F) {
             lastEnergy = energy;
-            energyAt = t;
+            energyAt = energySeen = t;
+        } else if (t - energySeen > 100 || t < energySeen) {
+            lastEnergy = energy;
+            energySeen = t;
         }
         return energy >= 0 && energy < 0.2F || t - energyAt < 60;
     }
@@ -118,7 +122,7 @@ public final class CoreHud {
             }
             have.add(g);
         }
-        boolean keys = s != null && (nano || s.quantum() && FcsClientConfig.quantumHud()), core = false;
+        boolean keys = s != null && (nano || (s.quantum() || !s.primaryKey().isEmpty() || !s.secondaryKey().isEmpty()) && FcsClientConfig.quantumHud()), core = false;
         if (keys) for (int i = 0; i < 2; i++) {
             String choice = i == 0 ? s.primaryChoice() : s.secondaryChoice();
             core |= NanoSuit.CORE_BURST.equals(choice);
@@ -194,14 +198,14 @@ public final class CoreHud {
 
     /** What an action takes of the coherence, or the heat it makes. */
     private static float price(String key, boolean coherence) {
-        if (key.isEmpty() || coherence != QuantumActions.isActionKey(key)) return 0;
-        if (coherence) {
-            var spec = QuantumActions.spec(UnitRef.byKey(key));
+        if (key.isEmpty()) return 0;
+        UnitRef unit = UnitRef.byKey(key);
+        if (QuantumActions.isActionKey(key)) {
+            var spec = coherence ? QuantumActions.spec(unit) : null;
             return spec == null ? 0 : (float) spec.coherenceCost();
         }
-        SuitModuleType type = SuitModuleType.byId(key);
-        var spec = type == null ? null : NanoConfig.burst(type);
-        return spec == null ? 0 : spec.heat();
+        var spec = unit == null || coherence != NanoClient.lined(unit) ? null : NanoSuit.burstSpec(unit);
+        return spec == null ? 0 : coherence ? NanoBursts.linedCost(spec) : spec.heat();
     }
 
     // ------------------------------------------------------------------ actions
@@ -241,19 +245,19 @@ public final class CoreHud {
         String key = i == 0 ? s.primaryKey() : s.secondaryKey();
         int cd = i == 0 ? s.primaryCooldown() : s.secondaryCooldown(), cdMax = Math.max(1, i == 0 ? s.primaryCooldownMax() : s.secondaryCooldownMax());
         SuitModuleType type = SuitModuleType.byId(key);
-        boolean wave = QuantumActions.isActionKey(key);
+        boolean wave = QuantumActions.isActionKey(key), lined = !wave && NanoClient.lined(UnitRef.byKey(key));
         Horizon.Slot o = SLOTS[i];
         clean(o, wave || key.isEmpty() && !s.online() ? HudInk.WAVE : HudInk.CELL, icon(type), wave ? HudInk.BLUE : HudInk.REST, key.isEmpty() ? Component.translatable("hud.mio_icif.skill.standby") : SuitWheel.name(key));
         o.empty = key.isEmpty();
         if (!o.empty) {
-            float price = price(key, wave);
+            float price = price(key, wave || lined);
             if (wave) {
                 o.ready = QuantumClient.ready(key, cd);
                 if (cd <= 0 && !o.ready && q != null && price > 0) o.charged = Mth.clamp(q.coherence() / price, 0, 1);
                 if (q != null) quantum(o, key, q, t);
             } else {
-                float room = s.overheated() ? 0 : s.heatCap() - s.heat();
-                o.ready = cd <= 0 && !s.overheated() && room + 0.01F >= price;
+                float room = lined ? q == null || q.decoherent() > 0 ? 0 : q.coherence() : s.overheated() ? 0 : s.heatCap() - s.heat();
+                o.ready = cd <= 0 && (lined ? QuantumClient.refuses(price, false) == 0 && QuantumClient.covers(price) : !s.overheated() && room + 0.01F >= price);
                 if (cd <= 0 && !o.ready && price > 0) o.charged = Mth.clamp(room / price, 0, 1);
                 if (type == SuitModuleType.OPTICAL_CAMO && NanoClient.camoNow() > 0) run(o, 1 - NanoClient.camoNow() / (float) Math.max(1, s.camoMax()));
                 if (type == SuitModuleType.KINETIC_MESH && NanoClient.meshNow() > 0) run(o, NanoClient.meshNow() / (float) Math.max(1, s.meshMax()));

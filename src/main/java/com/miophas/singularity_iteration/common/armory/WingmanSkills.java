@@ -12,6 +12,7 @@ import java.util.List;
 import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
 import com.miophas.singularity_iteration.common.suit.SuitSchemes;
 import com.miophas.singularity_iteration.common.suit.core.GravityWell;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPart;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
 import com.miophas.singularity_iteration.common.suit.rule.Scheme;
 import com.miophas.singularity_iteration.common.suit.rule.Totality;
@@ -103,7 +104,7 @@ public final class WingmanSkills {
         // 0.1.11.312 (P6): the recon cloud lights its target for the owner; the jammer spoils the draw of bows near it
         if (w.modules().recon() && target != null && target.isAlive() && !w.duty.holdFire())
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, false, false, false));
-        if (w.modules().jammer() && now % 60 < 10)
+        if (w.modules().jammer() && NanoPart.JAMMER.enabled() && now % 60 < 10)
             for (Mob m : level.getEntitiesOfClass(Mob.class, w.getBoundingBox().inflate(JAM_RADIUS), m -> m instanceof Enemy && m.isUsingItem()))
                 m.stopUsingItem();
         if (w.duty.holdFire() || target == null || !target.isAlive()) return;

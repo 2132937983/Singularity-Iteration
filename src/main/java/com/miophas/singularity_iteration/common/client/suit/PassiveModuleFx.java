@@ -48,6 +48,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.joml.Matrix4f;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
+import com.miophas.singularity_iteration.common.suit.nano.NanoPart;
 import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -244,7 +245,7 @@ public final class PassiveModuleFx {
             if (mc.player != null && p.distanceToSqr(mc.player) > RANGE * RANGE || p.isSpectator()) continue;
             Track tr = TRACKS.computeIfAbsent(p.getId(), k -> new Track());
             // hydrophobic coat
-            if (on(p, SuitModuleType.TOXIN_FILTER)) {
+            if (on(p, SuitModuleType.TOXIN_FILTER) && NanoPart.HYDROPHOBIC.enabled()) {
                 if (p.isInWater()) {
                     tr.inWater++;
                     Vec3 v = p.getDeltaMovement();
@@ -481,7 +482,7 @@ public final class PassiveModuleFx {
 
     /** The lattice turns steps into energy where it sits in the legs or the boots. */
     private static boolean steps(Player p) {
-        if (NanoSuit.level(p, SuitModuleType.MICRO_CAPACITOR) <= 0) return false;
+        if (NanoSuit.level(p, NanoPart.KINETIC_GENERATOR) <= 0) return false;
         return SuitModules.runs(p.getItemBySlot(EquipmentSlot.LEGS), SuitModuleType.MICRO_CAPACITOR.id())
             || SuitModules.runs(p.getItemBySlot(EquipmentSlot.FEET), SuitModuleType.MICRO_CAPACITOR.id());
     }

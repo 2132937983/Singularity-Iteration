@@ -23,7 +23,9 @@ import net.minecraft.world.phys.Vec3;
 import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
 import com.miophas.singularity_iteration.common.armory.WingmanLinkage;
 import com.miophas.singularity_iteration.common.suit.ManeuverMode;
+import com.miophas.singularity_iteration.common.suit.SuitReflex;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.rule.Reflex;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.monster.Enemy;
 
@@ -47,6 +49,7 @@ public final class QuantumField {
     static boolean start(ServerPlayer player, QuantumCoreState s, int tier) {
         s.fieldOn = true;
         s.fieldTicks = 0;
+        s.fieldQuiet = -1;
         s.fieldLow = 0;
         s.pushFxAt.clear();
         s.sentHash = 0;
@@ -95,6 +98,10 @@ public final class QuantumField {
             return;
         }
         s.fieldTicks++;
+        if (s.fieldQuiet >= 0) {
+            s.fieldQuiet = s.fieldTicks % 2 == 0 && SuitReflex.coming(player, 1) > 0 ? 0 : s.fieldQuiet + 1;
+            if (!Reflex.fieldHolds(s.fieldQuiet, s.totality ? Float.MAX_VALUE : s.coherence, QuantumCore.max(player))) { stop(player, s, 1); return; }
+        }
         if (!QuantumCore.drain(player, s, QuantumConfig.fieldPerSecond() / 20F)) return;     // decoherence took it down
         ServerLevel level = player.serverLevel();
         double r = QuantumConfig.fieldRadius();

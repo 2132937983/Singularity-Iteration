@@ -2709,12 +2709,14 @@ public final class com.miophas.singularity_iteration.core.prefab.item.ArmorFeatu
   public static boolean isEnabled(net.minecraft.world.item.ItemStack, java.lang.String);
   public static boolean isModeFeature(net.minecraft.world.item.ItemStack, net.minecraft.world.entity.EquipmentSlot, java.lang.String);
   public static boolean isToggleFeature(net.minecraft.world.item.ItemStack, net.minecraft.world.entity.EquipmentSlot, java.lang.String);
+  public static boolean maySwitch(net.minecraft.world.item.ItemStack, java.lang.String, boolean);
   public static boolean toggle(net.minecraft.world.item.ItemStack, java.lang.String);
   public static boolean toggleOrCycle(net.minecraft.world.item.ItemStack, net.minecraft.world.entity.EquipmentSlot, java.lang.String);
   public static com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo find(net.minecraft.world.item.ItemStack, java.lang.String);
   public static java.lang.String nameKey(net.minecraft.world.item.ItemStack, java.lang.String);
   public static java.util.List<com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo> features(net.minecraft.world.item.ItemStack);
   public static void registerExtension(com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures$Extension);
+  public static void registerGuard(com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures$SwitchGuard);
   public static void setEnabled(net.minecraft.world.item.ItemStack, java.lang.String, boolean);
 public final class com.miophas.singularity_iteration.core.prefab.item.BatteryElectricAdapter
   public static com.miophas.singularity_iteration.core.api.item.IBatteryItem asBatteryItem(com.miophas.singularity_iteration.core.api.item.electric.IElectricItem, com.miophas.singularity_iteration.core.api.item.electric.IElectricItemManager);
@@ -4572,3 +4574,5 @@ public interface com.miophas.singularity_iteration.core.prefab.inventory.ItemHan
   public default void setItem(int, net.minecraft.world.item.ItemStack);
 public interface com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures$Extension
   public abstract java.util.List<com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo> extraFeatures(net.minecraft.world.item.ItemStack);
+public interface com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures$SwitchGuard
+  public abstract boolean allows(net.minecraft.world.item.ItemStack, java.lang.String, boolean);

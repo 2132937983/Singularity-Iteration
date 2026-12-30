@@ -162,10 +162,10 @@ public class HudLayoutScreen extends Screen {
         store.order = wave.order = order;
         store.full = store.next = 0.72F;
         store.number = "72%";
-        store.name = Component.translatable("hud.mio_icif.gauge.reserve");
+        store.name = Component.translatable("hud.mio_icif.gauge.energy");
         wave.full = wave.next = 0.4F;
         wave.number = "40";
-        wave.name = Component.translatable(order == HudInk.WAVE ? "hud.mio_icif.gauge.load" : "hud.mio_icif.gauge.heat");
+        wave.name = Component.translatable(order == HudInk.WAVE ? "hud.mio_icif.gauge.coherence" : "hud.mio_icif.gauge.heat");
         Horizon.Slot one = new Horizon.Slot(), two = new Horizon.Slot();
         one.icon = order == HudInk.WAVE ? HudIcon.BLINK : HudIcon.DASH;
         two.icon = order == HudInk.WAVE ? HudIcon.FIELD : HudIcon.EMP;

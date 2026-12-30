@@ -57,6 +57,80 @@ public final class ActionField {
         }
     }
 
+    /**
+     * The totality of the eclipse suit (0.1.11.447): a dark disc behind the wearer that light has to go round, so all of it stands
+     * in one ring, the corona. What is left of the time closes on the ground.
+     *
+     * @param bx direction from the wearer to the back (unit, level) @param left 1 at the start .. 0 at the end @param own seen from inside
+     */
+    public static void totality(FieldFrame f, double x, double y, double z, float height, float bx, float bz, float age, float left, boolean own) {
+        float open = smooth(0, 0.5F, age) * smooth(0, 0.06F, left), beat = 0.9F + 0.1F * (float) Math.sin(age * 3.1F);
+        f.light(0.7F * open);
+        f.ground(FieldFrame.DIAL, x, y, z, 2.6F, age, 1, 0.2F, 0, 0, 0, left);
+        if (own) {
+            f.post.edge(0.42F * open);
+            f.post.drain(0.22F * open);
+            return;
+        }
+        double cx = x + bx * 0.55, cy = y + height * 0.72, cz = z + bz * 0.55;
+        float r = height * 0.40F * open;
+        if (r < 0.02F) return;
+        f.light(open);
+        f.warp(FieldFrame.LENS, cx, cy, cz, r * 2.1F, bx, 0, bz, 0.6F, 1, 0.85F);
+        // the corona: thin rings close to the rim, and a longer light where the matter of the suit pulls it
+        float sx = -bz, sz = bx;
+        for (int ring = 0; ring < 3; ring++) {
+            float at = r * (1.04F + 0.13F * ring), thin = r * (0.075F - 0.018F * ring);
+            FieldFrame.Strand line = f.light(open * beat * (1.9F - 0.6F * ring)).strand(FieldFrame.FILAMENT, 0.35F, 1, age * (6 - 2 * ring) + ring, 0.6F);
+            int n = 40;
+            for (int i = 0; i <= n; i++) {
+                double a = Math.PI * 2 * i / n;
+                float ray = 1 + (0.05F + 0.05F * ring) * (float) (Math.sin(a * 5 + age * 0.7 + ring) + 0.6 * Math.sin(a * 11 - age * 0.9));
+                float c = (float) Math.cos(a) * at * ray, u = (float) Math.sin(a) * at * ray;
+                line.point(cx + sx * c, cy + u, cz + sz * c, thin, 0.75F + 0.25F * (float) Math.sin(a * 3 + age), 1.0F, 0.87F, 0.68F);
+            }
+            line.end();
+        }
+        // the last light at the edge, the diamond of the ring: it runs with the time that is left
+        double a = Math.PI * (0.5 + 2 * left);
+        double dx = cx + sx * Math.cos(a) * r * 1.05, dy = cy + Math.sin(a) * r * 1.05, dz = cz + sz * Math.cos(a) * r * 1.05;
+        f.light(2.4F * open * beat);
+        f.cone(dx, dy, dz, bx, 0, bz, r * 0.34F, DISC, 1, 0.1F, age * 20, 0);
+    }
+
+    /**
+     * A gravity well (0.1.11.447). What falls in gains energy: the rings start blue at the rim and end red round the point where
+     * nothing gets out.
+     *
+     * @param left seconds until it closes
+     */
+    public static void well(FieldFrame f, double x, double y, double z, float radius, float age, float left, double ground) {
+        float open = smooth(0, 0.25F, age) * smooth(0, 0.3F, left);
+        for (int i = 0; i < 4; i++) {
+            float t = (age * 0.9F + i * 0.25F) % 1, r = radius * (1 - t) * (1 - t) + 0.5F * t;
+            f.light(1.1F * open * smooth(0, 0.2F, t) * (1 - smooth(0.85F, 1, t)));
+            f.shell(x, y, z, r, FieldFrame.FRONT, 1, mix(0.8F, -0.8F, smooth(0.35F, 1, t)), i, age, 0, 0, 0);
+        }
+        f.light(0.9F * open);
+        f.ground(FieldFrame.INWARD, x, ground, z, radius, age * 9, 1, 0.35F, 0, 0, 0, 0);
+        f.light(open);
+        f.warp(FieldFrame.PINCH, x, y, z, radius * 0.75F, 0, 1, 0, 0.55F * open, 1, 0);
+        f.warp(FieldFrame.LENS, x, y, z, 1.5F * open, 0, 1, 0, 0.6F, 1, 0.9F);
+    }
+
+    /** The scheme of a suit changes: one ring of the standing wave runs over the body, from the soles up. */
+    public static void retune(FieldMoments all, double now, Place body, float height, float shift) {
+        all.add(now, 0.7F, (f, age, t) -> {
+            double[] p = body.at();
+            if (p == null) return;
+            float h = smooth(0, 0.85F, t);
+            f.light(1.3F * (1 - smooth(0.7F, 1, t)));
+            f.cone(p[0], p[1] + h * height, p[2], 0, 1, 0, 0.62F * height / 1.8F, DISC, 1, shift, age * 18, 0.15F);
+            f.light(0.8F * (1 - t));
+            f.ground(FieldFrame.WAVE, p[0], p[1], p[2], 2.2F, t, 1, shift, 0, 0, 0, 0);
+        });
+    }
+
     /** What its owner sees while out of phase: the world goes pale and cold, and the light bends at the edge. @param weight 0..1 */
     public static void phaseView(FieldFrame f, float weight) {
         f.post.drain(0.45F * weight);

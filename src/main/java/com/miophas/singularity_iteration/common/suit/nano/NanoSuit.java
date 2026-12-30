@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.nano;
 
+import net.minecraft.world.phys.Vec3;
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
+import com.miophas.singularity_iteration.common.suit.rule.CriticalHeat;
+import com.miophas.singularity_iteration.common.suit.rule.Discipline;
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.rule.LevelRules;
+import com.miophas.singularity_iteration.common.suit.rule.Scheme;
+import java.util.Comparator;
 import net.minecraft.util.Mth;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -15,7 +23,9 @@ import com.miophas.singularity_iteration.core.api.suit.SuitNanoCore;
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -48,18 +58,14 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.Tags;
 
 /**
- * Nano core rules (0.1.8.5, phase 2 in 0.1.8.6): the reserve and heat of each wearer, the passive
- * nano units, the burst keys and the state sync to the wearer.
+ * Nano core rules (0.1.8.5): the heat of each wearer, the passive nano units, the action keys and the state sync to the wearer.
  *
- * <p>Reserve: 0..100, regained at {@link NanoConfig#reserveRegen()} points per second while a
- * nano piece with units is worn, each point paid with {@link NanoConfig#euPerReserve()} EU from
- * the suit energy pool. Heat: each burst adds heat; the suit sheds {@link NanoConfig#heatDissipation()}
- * per second (more with the thermoregulating membrane and Mk.II fins). At the cap (100, more with
- * heat-sink fins) it overheats: bursts lock, and without fins the wearer slows down, until the heat
- * falls below the resume level.
+ * <p>Heat is the one resource (0.1.11.447). Each burst heats the suit and is paid in EU; the suit sheds
+ * {@link NanoConfig#heatDissipation()} per second, more with the heat regulation, which also raises the cap (100). From 60 % of
+ * the cap the lattice is excited and the wearer is faster ({@link CriticalHeat}); at the cap the suit overheats: bursts lock,
+ * and without heat regulation the wearer slows down, until the heat falls below the resume level.
  *
- * <p>Tiers (0.1.8.6): {@link #level} is 0 for an inactive unit, 1 for Mk.I and 2 for Mk.II. Each
- * Mk.II value is documented next to its Mk.I value.
+ * <p>{@link #level} is 0 for a unit that does not work, else 1 to 3. What a level is worth is in {@link Figure}.
  */
 public final class NanoSuit {
     private NanoSuit() {}
@@ -73,6 +79,7 @@ public final class NanoSuit {
     static final ResourceLocation WATER_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_hydrophobic_water");
     static final ResourceLocation SWIM_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_hydrophobic_swim");
     static final ResourceLocation GRIP_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_gecko_grip");
+    static final ResourceLocation EXCITED_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_critical_heat");
     static final ResourceLocation OVERHEAT_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_overheat_slow");
 
     private static final DustParticleOptions SETAE_DUST = new DustParticleOptions(new Vector3f(0.6F, 0.88F, 0.36F), 0.5F);
@@ -85,15 +92,20 @@ public final class NanoSuit {
         if (bootstrapped) return;
         bootstrapped = true;
         SuitNanoCore.setView(new SuitNanoCore.View() {
-            @Override public float reserve(Player player) { NanoCoreState s = existing(player); return s == null ? 0 : s.reserve; }
+            // 0.1.11.447: what is left before the overheat; the reserve beside the heat is gone
+            @Override public float reserve(Player player) {
+                NanoCoreState s = existing(player);
+                return s == null ? 0 : CriticalHeat.reserve(s.heat, NanoSuit.heatCap(player), s.overheated);
+            }
             @Override public float heat(Player player) { NanoCoreState s = existing(player); return s == null ? 0 : s.heat; }
             @Override public float heatCap(Player player) { return NanoSuit.heatCap(player); }
             @Override public boolean overheated(Player player) { NanoCoreState s = existing(player); return s != null && s.overheated; }
             @Override public boolean trySpendReserve(ServerPlayer player, float amount) {
                 if (!Float.isFinite(amount) || amount < 0 || !wearsNano(player)) return false;
                 NanoCoreState s = state(player);
-                if (s.reserve < amount) return false;
-                if (amount > 0) s.reserve = Math.max(0, s.reserve - amount);
+                float cap = NanoSuit.heatCap(player), heat = CriticalHeat.heatOf(amount, cap);
+                if (s.overheated || !CriticalHeat.room(s.heat, cap, heat)) return false;
+                if (amount > 0) NanoSuit.addHeat(player, s, heat);
                 return true;
             }
             @Override public void addHeat(ServerPlayer player, float amount) {
@@ -148,30 +160,11 @@ public final class NanoSuit {
         return false;
     }
 
-    /** A built-in nano unit works: switched on in the config, installed in a worn piece, switched on and powered. */
-    public static boolean active(Player player, SuitModuleType type) {
-        return NanoConfig.enabled(type) && SuitModules.isActive(player, type);
-    }
+    /** A built-in unit works ({@link SuitModules#state}). */
+    public static boolean active(Player player, SuitModuleType type) { return level(player, type) > 0; }
 
-    /** 0.1.8.6: 0 when the unit does not work, else its tier (1 = Mk.I, 2 = Mk.II). */
-    public static int level(Player player, SuitModuleType type) {
-        // 0.1.11.340: the server reads each unit once a tick (the checks walk the worn set and the energy pool)
-        if (!player.level().isClientSide) {
-            NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
-            if (s != null) {
-                long now = player.level().getGameTime();
-                if (s.levelsTick != now) { Arrays.fill(s.levels, -1); s.levelsTick = now; }
-                int v = s.levels[type.ordinal()];
-                if (v < 0) s.levels[type.ordinal()] = v = readLevel(player, type);
-                return v;
-            }
-        }
-        return readLevel(player, type);
-    }
-
-    private static int readLevel(Player player, SuitModuleType type) {
-        return active(player, type) ? Math.max(1, SuitModules.tier(player, type)) : 0;
-    }
+    /** 0 when the unit does not work, else the level it works at ({@link SuitModules#level}). */
+    public static int level(Player player, SuitModuleType type) { return SuitModules.level(player, type); }
 
     /** 0.1.11.331: the filter event code of a blocked effect (poison when unknown). */
     public static int filterCode(Holder<MobEffect> effect) {
@@ -254,17 +247,15 @@ public final class NanoSuit {
             ids.toIntArray(), new float[0]));
     }
 
-    /** 0.1.11.330: quiet ticks before the self-repair starts, ticks between its steps, health per step, by tier. */
-    public static int repairQuiet(int tier) { return tier >= 2 ? 80 : 100; }
-    public static int repairPeriod(int tier) { return 40; }                       // 0.1.11.341 (Q8): Mk.I every 2 s too (was 3 s)
-    public static float repairAmount(int tier) { return tier >= 2 ? 1.0F : 0.5F; }
+    /** 0.1.11.330: ticks between two steps of the self-repair. */
+    public static final int REPAIR_PERIOD = 40;
 
     /** The self-repair coat, once a tick (see {@link NanoPackets#FX_REPAIR}). */
     static void repairTick(ServerPlayer player, NanoCoreState s, long now) {
         int repair = level(player, SuitModuleType.SELF_REPAIR);
         ItemStack piece = repair > 0 ? SuitModules.wornPieceWith(player, SuitModuleType.SELF_REPAIR) : ItemStack.EMPTY;
         long cost = NanoConfig.repairEu();
-        boolean wants = repair > 0 && player.isAlive() && player.getHealth() < player.getMaxHealth() && now - s.lastHit >= repairQuiet(repair)
+        boolean wants = repair > 0 && player.isAlive() && player.getHealth() < player.getMaxHealth() && now - s.lastHit >= Figure.REPAIR_WAIT.ticks(repair)
             && (cost == 0 || SuitModules.canPay(player, piece, cost));
         if (!wants) {
             if (s.repairing) {
@@ -278,9 +269,9 @@ public final class NanoSuit {
             s.repairing = true;
             s.repairSince = now;
         }
-        if ((now - s.repairSince) % repairPeriod(repair) != 0) return;
+        if ((now - s.repairSince) % REPAIR_PERIOD != 0) return;
         if (cost > 0) SuitModules.extract(player, piece, cost);
-        player.heal(repairAmount(repair));
+        player.heal(Figure.REPAIR_HEAL.f(repair));
         boolean full = player.getHealth() >= player.getMaxHealth();
         if (full) s.repairing = false;
         repairFx(player, full ? NanoPackets.REPAIR_FULL : start ? NanoPackets.REPAIR_START : NanoPackets.REPAIR_STEP, repair);
@@ -290,27 +281,33 @@ public final class NanoSuit {
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_REPAIR, phase, tier, player.getHealth()), 48);
     }
 
-    /** Heat cap: 100, +50 per heat-sink fin unit (Mk.II +75); chest and legs fins add up. */
+    /** Heat cap: 100, and what the heat regulation of the chest and of the legs adds ({@link Figure#HEAT_ROOM}). */
     public static float heatCap(Player player) {
         float cap = HEAT_CAP;
-        if (!NanoConfig.enabled(SuitModuleType.HEAT_SINK_FINS)) return cap;
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.CHEST, EquipmentSlot.LEGS}) cap += finCap(finTier(player.getItemBySlot(slot)));
+        for (EquipmentSlot slot : FIN_SLOTS) {
+            int tier = finTier(player.getItemBySlot(slot));
+            if (tier > 0) cap += Figure.HEAT_ROOM.f(LevelRules.level(tier, resonates(player, SuitModuleType.THERMOREGULATOR)));
+        }
         return cap;
     }
 
-    /** 0.1.11.345: the heat cap one piece of fins adds at a tier. */
-    public static float finCap(int tier) { return tier >= 2 ? 75 : tier == 1 ? 50 : 0; }
+    private static final EquipmentSlot[] FIN_SLOTS = {EquipmentSlot.CHEST, EquipmentSlot.LEGS};
 
-    /** 0.1.11.345: the heat-sink fin tier of one worn piece (0 none or off), for the cap, the fin model and the HUD segments. */
+    private static boolean resonates(Player player, SuitModuleType type) {
+        SuitProfile p = SuitProfile.existing(player);
+        return p != null && p.resonates(player, type.discipline());
+    }
+
     /** 0.1.11.349: blocks the gecko setae visibly grip on (slippery ice, soul sand, honey). */
     public static boolean geckoGrips(BlockState s, float friction) {
         return friction > 0.7F || s.is(Blocks.SOUL_SAND) || s.is(Blocks.HONEY_BLOCK);
     }
 
+    /** The tier of the heat regulation that runs in one piece, 0 without: for the cap, the fin model and the HUD segments. */
     public static int finTier(ItemStack piece) {
-        if (!NanoConfig.enabled(SuitModuleType.HEAT_SINK_FINS) || !SuitModules.isSuitPiece(piece)) return 0;
-        int tier = SuitModules.tier(piece, SuitModuleType.HEAT_SINK_FINS.id());
-        return tier > 0 && ArmorFeatureState.isEnabled(piece, SuitModuleType.HEAT_SINK_FINS.featureKey()) ? tier : 0;
+        String key = SuitModuleType.THERMOREGULATOR.id();
+        return NanoConfig.enabled(SuitModuleType.THERMOREGULATOR) && SuitModules.isSuitPiece(piece) && SuitModules.runs(piece, key)
+            ? SuitModules.tier(piece, key) : 0;
     }
 
     /** 0.1.11.345: the fin state others see: heat in tenths of the cap (0..10), 11 = overheated. */
@@ -320,7 +317,7 @@ public final class NanoSuit {
 
     /** 0.1.11.345: tell the players near a fin wearer how hot the fins are, when the step changes (at most every 5 ticks, overheat at once). */
     private static void finState(ServerPlayer player, NanoCoreState s, float cap) {
-        boolean fins = active(player, SuitModuleType.HEAT_SINK_FINS);
+        boolean fins = active(player, SuitModuleType.THERMOREGULATOR);
         int step = fins ? finStep(s.heat, cap, s.overheated) : -1;
         if (step == s.finStep) return;
         long now = player.level().getGameTime();
@@ -328,7 +325,7 @@ public final class NanoSuit {
         if (!urgent && now - s.finAt < 5) return;
         s.finStep = step;
         s.finAt = now;
-        NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_FINS, step, SuitModules.tier(player, SuitModuleType.HEAT_SINK_FINS), 0), 64);
+        NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_FINS, step, SuitModules.tier(player, SuitModuleType.THERMOREGULATOR), 0), 64);
     }
 
     /** Bursts unlock again below this heat after an overheat (the config share of the cap). */
@@ -368,13 +365,11 @@ public final class NanoSuit {
 
     /** 0.1.8.6: the jammer of {@code target} keeps guided weapons of {@code shooter} from locking it. */
     public static boolean jammerBlocksLock(Player target) {
-        return level(target, SuitModuleType.JAMMER) > 0 && NanoConfig.jammerVsPlayers();
+        return level(target, SuitModuleType.EMP_EMITTER) > 0 && NanoConfig.jammerVsPlayers();
     }
 
-    /** Jammer range: hostile creatures beyond it lose track (Mk.II: two thirds). */
-    public static double jammerRange(int tier) {
-        return tier >= 2 ? NanoConfig.jammerRange() * 2.0 / 3.0 : NanoConfig.jammerRange();
-    }
+    /** Hostile creatures beyond this lose track of a wearer whose electronic warfare array works at {@code level}. */
+    public static double jammerRange(int level) { return Figure.JAM_RANGE.at(level); }
 
     /** 0.1.11.341 (nano audit Q5): ticks after a hit by the wearer in which a creature may still turn on it through the jammer. */
     public static final int JAM_REVENGE_TICKS = 100;
@@ -397,12 +392,6 @@ public final class NanoSuit {
         return player.getExistingData(SuitRegistry.NANO_CORE).map(s -> s.meshTicks > 0).orElse(false);
     }
 
-    /** Longest camouflage run of this wearer in ticks (Mk.II x1.5). */
-    public static int camoMaxTicks(Player player) {
-        int base = NanoConfig.camoMaxTicks();
-        return SuitModules.tier(player, SuitModuleType.OPTICAL_CAMO) >= 2 ? base * 3 / 2 : base;
-    }
-
     /** 0.1.11.350: tells the wearer how much fall protection the shock gel saved (the HUD shows the saved part of the cost). */
     public static void gelSaved(LivingEntity entity, long full, long paid) {
         if (entity instanceof ServerPlayer player && paid < full) {
@@ -410,11 +399,11 @@ public final class NanoSuit {
         }
     }
 
-    /** Fall protection cost factor of the nano boots: shock gel Mk.I 0.3, Mk.II 0.15, else 1. */
+    /** Fall protection cost factor of the nano boots: less with the adaptive soles. */
     public static float fallCostFactor(LivingEntity entity) {
         if (!(entity instanceof Player player)) return 1F;
         int gel = level(player, SuitModuleType.SHOCK_GEL);
-        return gel == 0 ? 1F : gel >= 2 ? 0.15F : 0.3F;
+        return gel == 0 ? 1F : Figure.FALL_COST.f(gel);
     }
 
     // ------------------------------------------------------------------ burst keys
@@ -427,41 +416,51 @@ public final class NanoSuit {
     }
 
     /**
-     * Units the burst keys can fire: burst units on worn nano pieces, in key priority order
-     * (built-in dash, camouflage, mesh, EMP, recon, then addon units), and since 0.1.10.0 the
-     * quantum action units on worn quantum pieces (one key system for both suit classes).
+     * The units with an action that the keys can fire now, the most wanted one of the running scheme first: burst units that run
+     * on nano pieces (or in a lining) and the action units that run on quantum pieces. One key system serves both suits.
      */
     public static List<UnitRef> availableBursts(Player player) {
         List<UnitRef> out = nanoBursts(player);
         out.addAll(QuantumActions.available(player));
+        SuitProfile p = SuitProfile.existing(player);
+        Scheme scheme = p == null ? Scheme.COMBAT : p.scheme;
+        out.sort(Comparator.comparingInt((UnitRef u) -> -u.weight(scheme)));     // stable: the table order on a tie
         return out;
     }
 
-    /** Burst units on worn nano pieces or Living-Nano-lined quantum pieces. */
+    /** Burst units that run on worn nano pieces or Living-Nano-lined quantum pieces. */
     private static List<UnitRef> nanoBursts(Player player) {
         List<UnitRef> out = new ArrayList<>(6);
-        for (SuitModuleType type : SuitModuleType.BURSTS) {
-            ItemStack piece = SuitModules.wornPieceWith(player, type);
-            if (!piece.isEmpty() && (SuitModules.isNanoPiece(piece) || SuitModules.hasLivingLining(piece))) out.add(UnitRef.of(type));
-        }
+        for (SuitModuleType type : SuitModuleType.BURSTS) if (NanoConfig.enabled(type) && offers(player, type.ref())) out.add(type.ref());
         if (!SuitModuleRegistry.isEmpty()) {
             for (var entry : SuitModuleRegistry.all()) {
                 if (entry.burst() == null || !entry.traits().allows(SuitClass.NANO)) continue;
                 UnitRef unit = UnitRef.of(entry.spec());
-                ItemStack piece = SuitModules.wornPieceWith(player, unit);
-                if (!piece.isEmpty() && (SuitModules.isNanoPiece(piece) || SuitModules.hasLivingLining(piece))) out.add(unit);
+                if (offers(player, unit)) out.add(unit);
             }
         }
         return out;
+    }
+
+    private static boolean offers(Player player, UnitRef unit) {
+        ItemStack piece = SuitModules.wornPieceWith(player, unit);
+        return !piece.isEmpty() && (SuitModules.isNanoPiece(piece) || SuitModules.hasLivingLining(piece)) && SuitModules.runs(piece, unit.key());
+    }
+
+    /** 0.1.11.447: the suit fires a burst by itself; true when it did. */
+    public static boolean fireByReflex(ServerPlayer player, SuitModuleType type) {
+        NanoCoreState s = state(player);
+        if (type == SuitModuleType.KINETIC_MESH && s.meshTicks > 0) return false;
+        return NanoBursts.fire(player, s, type.ref(), Vec3.ZERO, true);
     }
 
     /** The unit that burst key {@code slot} fires now, or null. The secondary never takes a unit that conflicts with the primary. */
     @Nullable
     public static UnitRef effectiveBurst(Player player, String primaryChoice, String secondaryChoice, int slot) {
         List<UnitRef> list = availableBursts(player);
-        UnitRef primary = resolve(list, primaryChoice, null);
+        UnitRef primary = resolve(list, primaryChoice, null, true);
         if (slot == 0) return primary;
-        return resolve(list, secondaryChoice, primary);
+        return resolve(list, secondaryChoice, primary, false);
     }
 
     /**
@@ -473,11 +472,13 @@ public final class NanoSuit {
     public static final String SQUAD_FINISHER = "squad_finisher";
 
     @Nullable
-    private static UnitRef resolve(List<UnitRef> list, String choice, @Nullable UnitRef taken) {
+    private static UnitRef resolve(List<UnitRef> list, String choice, @Nullable UnitRef taken, boolean first) {
         if ("-".equals(choice) || CORE_BURST.equals(choice) || SQUAD_FINISHER.equals(choice)) return null;
         if (choice != null && !choice.isEmpty()) {
             for (UnitRef u : list) if (u.key().equals(choice) && free(u, taken)) return u;
         }
+        // an automatic first key moves the wearer when anything can; the second one takes what the scheme wants most
+        if (first) for (UnitRef u : list) if (u.discipline() == Discipline.VECTOR) return u;
         for (UnitRef u : list) if (free(u, taken)) return u;
         return null;
     }
@@ -487,7 +488,7 @@ public final class NanoSuit {
     }
 
     /** Server: panel assignment of a burst key. A unit on the other key moves over; a conflicting unit there is cleared. */
-    static void assign(ServerPlayer player, int slot, String key) {
+    public static void assign(ServerPlayer player, int slot, String key) {
         if (key.length() > 128) return;
         NanoCoreState s = state(player);
         UnitRef unit = UnitRef.byKey(key);
@@ -508,7 +509,7 @@ public final class NanoSuit {
     }
 
     /** 0.1.10.0: full cooldown of the key unit (a nano burst or a quantum action), for the HUD sweep. */
-    private static int cooldownMax(@Nullable UnitRef unit) {
+    public static int cooldownMax(@Nullable UnitRef unit) {
         if (unit == null) return 0;
         if (QuantumActions.isAction(unit)) {
             var spec = QuantumActions.spec(unit);
@@ -547,27 +548,15 @@ public final class NanoSuit {
         // 0.1.11.340: heat above a lower cap (fins taken off) drops to the cap
         float cap = heatCap(player);
         if (s.heat > cap) s.heat = cap;
-        // heat: thermoregulator x2 (Mk.II x2.5), Mk.II fins +25 %
+        // the heat regulation sheds faster; a running camouflage keeps its heat in
         int thermo = level(player, SuitModuleType.THERMOREGULATOR);
-        float shed = (float) (NanoConfig.heatDissipation() / 20.0) * (thermo >= 2 ? 2.5F : thermo == 1 ? 2F : 1F);
-        if (SuitModules.tier(player, SuitModuleType.HEAT_SINK_FINS) >= 2 && active(player, SuitModuleType.HEAT_SINK_FINS)) shed *= 1.25F;
-        if (s.heat > 0) s.heat = Math.max(0, s.heat - shed);
+        float shed = (float) (NanoConfig.heatDissipation() / 20.0) * (thermo > 0 ? Figure.HEAT_SHED.f(thermo) : 1F);
+        if (s.heat > 0 && (!s.camoActive() || s.camoLined)) s.heat = Math.max(0, s.heat - shed);
         if (s.overheated && s.heat <= resumeHeat(player)) s.overheated = false;
         finState(player, s, cap);                                   // 0.1.11.345
-        thermalScan(player, s, level(player, SuitModuleType.THERMAL_CAMO));   // 0.1.11.347
-        // reserve: every 10 ticks, paid from the suit energy pool
-        if (core != null && s.reserve < 100 && player.tickCount % 10 == 0) {
-            // 0.1.11.342 (nano audit Q4): a solar skin in daylight refills the reserve 25 % faster
-            double regen = NanoConfig.reserveRegen() / 2.0 * (s.inSun ? SOLAR_RESERVE_BONUS : 1.0);
-            float points = (float) Math.min(100 - s.reserve, regen);
-            long cost = (long) Math.ceil(points * NanoConfig.euPerReserve());
-            if (points > 0 && (cost == 0 || SuitModules.canPay(player, core, cost))) {
-                if (cost > 0) SuitModules.extract(player, core, cost);
-                s.reserve = Math.min(100, s.reserve + points);
-            }
-        }
+        thermalScan(player, s, level(player, SuitModuleType.OPTICAL_CAMO));   // 0.1.11.347
         if (s.camoActive()) NanoBursts.tickCamo(player, s);
-        passives(player, s, thermo, units);
+        passives(player, s, thermo, units, core != null && CriticalHeat.excited(s.heat, cap, s.overheated));
         generators(player, s);
         if (player.tickCount % 20 == 0) {
             s.generatedLastSecond = s.generatedThisSecond;
@@ -576,30 +565,33 @@ public final class NanoSuit {
         sync(player, s, core != null);
     }
 
-    private static void passives(ServerPlayer player, NanoCoreState s, int thermo, boolean units) {
+    private static void passives(ServerPlayer player, NanoCoreState s, int thermo, boolean units, boolean excited) {
         int myofiber = level(player, SuitModuleType.MYOFIBER);
         int hf = hfLevel(player);
-        int hydro = level(player, SuitModuleType.HYDROPHOBIC);
-        int gecko = level(player, SuitModuleType.GECKO_SETAE);
-        boolean fins = active(player, SuitModuleType.HEAT_SINK_FINS);
+        int seal = level(player, SuitModuleType.TOXIN_FILTER);
+        int soles = level(player, SuitModuleType.SHOCK_GEL);
         // 0.1.11.3: the HF sync counts too; a suit whose only passive was an HF blade never got the attack speed bonus
         // 0.1.11.340: the overheat slow needs the suit on (it stayed after the suit came off)
-        boolean slow = s.overheated && !fins && units;
-        boolean anyMod = myofiber > 0 || hydro > 0 || gecko > 0 || slow || hf > 0;
+        boolean slow = s.overheated && thermo <= 0 && units;
+        boolean anyMod = myofiber > 0 || seal > 0 || soles > 0 || slow || hf > 0 || excited;
         if (anyMod || s.modifiersOn) {
             modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), SPRINT_ID,
-                myofiber > 0 && player.isSprinting() ? NanoConfig.sprintBonus() * (myofiber >= 2 ? 22.0 / 15.0 : 1.0) : 0,
+                player.isSprinting() ? Figure.SPRINT.at(myofiber) : 0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             modifier(player.getAttribute(Attributes.STEP_HEIGHT), STEP_ID,
                 myofiber > 0 && !player.isShiftKeyDown() ? 0.4 : 0, AttributeModifier.Operation.ADD_VALUE);
             modifier(player.getAttribute(Attributes.ATTACK_SPEED), HF_SPEED_ID, hfAttackSpeed(hf), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            modifier(player.getAttribute(Attributes.WATER_MOVEMENT_EFFICIENCY), WATER_ID, hydro > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
-            modifier(player.getAttribute(NeoForgeMod.SWIM_SPEED), SWIM_ID,
-                hydro > 0 ? NanoConfig.swimBonus() + (hydro >= 2 ? 0.2 : 0) : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-            modifier(player.getAttribute(Attributes.MOVEMENT_EFFICIENCY), GRIP_ID, gecko > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
+            modifier(player.getAttribute(Attributes.WATER_MOVEMENT_EFFICIENCY), WATER_ID, seal > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
+            modifier(player.getAttribute(NeoForgeMod.SWIM_SPEED), SWIM_ID, Figure.SWIM.at(seal), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            modifier(player.getAttribute(Attributes.MOVEMENT_EFFICIENCY), GRIP_ID, soles > 0 ? 1.0 : 0, AttributeModifier.Operation.ADD_VALUE);
             modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), OVERHEAT_ID, slow ? -0.2 : 0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-            s.modifiersOn = anyMod || hf > 0;
+            // 0.1.11.447: critical heat
+            double push = excited ? CriticalHeat.BONUS : 0;
+            modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), EXCITED_ID, player.isSprinting() ? push : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            modifier(player.getAttribute(Attributes.ATTACK_SPEED), EXCITED_ID, push, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            modifier(player.getAttribute(Attributes.BLOCK_BREAK_SPEED), EXCITED_ID, push, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            s.modifiersOn = anyMod;
         }
         if (hf > s.hfLevel) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.NANO_HF_SYNC.get(), SoundSource.PLAYERS,
@@ -611,12 +603,11 @@ public final class NanoSuit {
             if (player.getTicksFrozen() >= 2 || player.isInPowderSnow) thermo(player, NanoPackets.THERMO_FROST, thermo);
             player.setTicksFrozen(0);
         }
-        int toxin = level(player, SuitModuleType.TOXIN_FILTER);
-        if (toxin > 0) {
+        if (seal > 0) {
             // 0.1.11.331: each removal is a filter event too (FX_FILTER)
             if (player.hasEffect(MobEffects.POISON)) { player.removeEffect(MobEffects.POISON); filtered(player, NanoPackets.FILTER_POISON); }
             if (player.hasEffect(MobEffects.WITHER)) { player.removeEffect(MobEffects.WITHER); filtered(player, NanoPackets.FILTER_WITHER); }
-            if (toxin >= 2) {                                   // Mk.II also filters hunger and nausea
+            if (seal >= 2) {                                    // from level 2 it also filters hunger and nausea
                 if (player.hasEffect(MobEffects.HUNGER)) { player.removeEffect(MobEffects.HUNGER); filtered(player, NanoPackets.FILTER_HUNGER); }
                 if (player.hasEffect(MobEffects.CONFUSION)) { player.removeEffect(MobEffects.CONFUSION); filtered(player, NanoPackets.FILTER_NAUSEA); }
             }
@@ -624,7 +615,7 @@ public final class NanoSuit {
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         // gecko setae: a wall climb (the client drives the motion) never ends in a fall
-        if (gecko > 0 && player.isShiftKeyDown() && (player.horizontalCollision
+        if (soles > 0 && player.isShiftKeyDown() && (player.horizontalCollision
                 || !level.noCollision(player, player.getBoundingBox().inflate(0.08, -0.1, 0.08)))) {
             player.fallDistance = 0;
             // 0.1.11.340: the dust only while climbing or clinging, not when crouching on the ground by a wall
@@ -633,13 +624,13 @@ public final class NanoSuit {
                 level.sendParticles(SETAE_DUST, player.getX(), player.getY() + 0.3, player.getZ(), 1, 0.25, 0.2, 0.25, 0.0);
             }
         }
-        // self-repair coat: after 5 s without damage (Mk.II 4 s), 0.5 health every 3 s (Mk.II 1.0 every 2 s).
+        // self-repair coat (Figure.REPAIR_WAIT, REPAIR_HEAL).
         // 0.1.11.330 (module look): the steps count from the moment the repair starts (the first heals at once), and the
         // start, each step, the full health and a stop go to the players near (FX_REPAIR) instead of a dust puff and a sound
         // every other step
         repairTick(player, s, now);
         // jammer: every 10 ticks hostile creatures beyond the range lose track of the wearer
-        int jammer = level(player, SuitModuleType.JAMMER);
+        int jammer = level(player, SuitModuleType.EMP_EMITTER);
         if (jammer > 0 && player.tickCount % 10 == 0) {
             double range = jammerRange(jammer);
             for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48),
@@ -657,41 +648,34 @@ public final class NanoSuit {
         }
     }
 
-    /** Kinetic generator and solar skin: they charge their own piece, then the other worn electric armour. */
+    /** The micro-energy lattice: EU from walking and from daylight, first into its own piece, then into the other worn electric armour. */
     private static void generators(ServerPlayer player, NanoCoreState s) {
-        int kinetic = level(player, SuitModuleType.KINETIC_GENERATOR);
-        if (kinetic > 0) {
-            double x = player.getX(), z = player.getZ();
-            if (!Double.isNaN(s.lastX) && player.onGround() && !player.isPassenger() && !player.isSpectator()) {
-                double d = Math.hypot(x - s.lastX, z - s.lastZ);
-                if (d < 1.5) s.walked += d * KINETIC_EU_PER_BLOCK * (player.isSprinting() ? 2 : 1) * (kinetic >= 2 ? 2 : 1);
-            }
-            s.lastX = x;
-            s.lastZ = z;
-            if (s.walked >= 1) {
-                long eu = (long) Math.floor(s.walked);
-                s.walked -= eu;
-                s.generatedThisSecond += (int) charge(player, SuitModules.wornPieceWith(player, SuitModuleType.KINETIC_GENERATOR), eu);
-            }
-        } else {
+        int level = level(player, SuitModuleType.MICRO_CAPACITOR);
+        if (level <= 0) {
             s.lastX = Double.NaN;
+            return;
         }
-        int solar = level(player, SuitModuleType.SOLAR_SKIN);
-        if (solar <= 0) s.inSun = false;
-        if (solar > 0 && player.tickCount % 20 == 0) {
-            ServerLevel level = player.serverLevel();
-            s.inSun = inSun(level, player);
-            if (s.inSun) {
-                long eu = (long) NanoConfig.solarEuPerTick() * 20L * (solar >= 2 ? 2 : 1);
-                s.generatedThisSecond += (int) charge(player, SuitModules.wornPieceWith(player, SuitModuleType.SOLAR_SKIN), eu);
-            }
+        double x = player.getX(), z = player.getZ();
+        if (!Double.isNaN(s.lastX) && player.onGround() && !player.isPassenger() && !player.isSpectator()) {
+            double d = Math.hypot(x - s.lastX, z - s.lastZ);
+            if (d < 1.5) s.walked += d * Figure.WALK_EU.at(level) * (player.isSprinting() ? 2 : 1);
         }
+        s.lastX = x;
+        s.lastZ = z;
+        if (s.walked >= 1) {
+            long eu = (long) Math.floor(s.walked);
+            s.walked -= eu;
+            generated(player, s, eu);
+        }
+        if (player.tickCount % 20 == 0 && inSun(player.serverLevel(), player)) generated(player, s, Math.round(Figure.SUN_EU.at(level) * 20));
     }
 
-    /** 0.1.11.342 (Q4): EU a kinetic generator makes per block walked (sprinting twice, Mk.II twice again; was 1). */
-    public static final int KINETIC_EU_PER_BLOCK = 8;
-    /** 0.1.11.342 (Q4): reserve refill factor of a solar skin in daylight. */
-    public static final double SOLAR_RESERVE_BONUS = 1.25;
+    /** EU that the suit made itself, into the lattice first. */
+    static long generated(ServerPlayer player, NanoCoreState s, long eu) {
+        long taken = charge(player, SuitModules.wornPieceWith(player, SuitModuleType.MICRO_CAPACITOR), eu);
+        s.generatedThisSecond += (int) taken;
+        return taken;
+    }
 
     /** 0.1.11.342: open daylight at the eyes (the solar skin works). */
     public static boolean inSun(ServerLevel level, Player player) {
@@ -759,17 +743,23 @@ public final class NanoSuit {
         hash = SyncHash.add(hash, s.hfLevel);
         hash = SyncHash.add(hash, s.generatedLastSecond);
         hash = SyncHash.add(hash, quantum);
-        boolean changed = hash != s.sentHash || Math.abs(s.reserve - s.sentReserve) >= 0.5F || Math.abs(s.heat - s.sentHeat) >= 0.5F
+        // the waits of the actions on no key: the client counts them down, so only their number matters here
+        Map<String, Integer> others = Map.of();
+        if (s.cooldown.size() > (pc > 0 ? 1 : 0) + (qc > 0 ? 1 : 0)) {
+            others = new HashMap<>();
+            for (var e : s.cooldown.entrySet()) if (e.getValue() > 0 && !e.getKey().equals(pk) && !e.getKey().equals(qk) && others.size() < 16) others.put(e.getKey(), e.getValue());
+        }
+        hash = SyncHash.add(hash, others.size());
+        boolean changed = hash != s.sentHash || Math.abs(s.heat - s.sentHeat) >= 0.5F
             || (s.camoActive() || s.meshTicks > 0) && s.syncTimer >= 10;
         if (!changed && s.syncTimer < 20) return;
         s.syncTimer = 0;
         s.sentHash = hash;
         s.sentOffline = !online && !quantum;
-        s.sentReserve = s.reserve;
         s.sentHeat = s.heat;
-        SuitPackets.send(player, new NanoPackets.CoreSync(s.reserve, s.heat, heatCap(player), s.overheated, s.camoTicks, NanoBursts.camoEnd(player, s),
+        SuitPackets.send(player, new NanoPackets.CoreSync(s.heat, heatCap(player), s.overheated, s.camoTicks, NanoBursts.camoEnd(player, s),
             s.primary, s.secondary, pk, qk, pc, cooldownMax(p), qc, cooldownMax(q),
             online, s.meshTicks, s.meshMax, s.reconTicks, s.reconMax, s.hfLevel, s.generatedLastSecond, resumeHeat(player), quantum,
-            NanoConfig.disabledMask()));
+            NanoConfig.disabledMask(), others));
     }
 }

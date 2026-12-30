@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.menu.tool;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
@@ -113,10 +114,8 @@ public final class MeterHudPacket {
      * ({@code FX_TELEMETRY_SCAN}); so does the same block after a second away. The meter in hand shows nothing. Returns true when it was a new block.
      */
     static boolean scanned(ServerPlayer player, BlockPos pos) {
-        int tier = SuitModules.tier(player,
-            SuitModuleType.GRID_TELEMETRY);
-        if (tier <= 0 || !SuitModules.isActive(player,
-            SuitModuleType.GRID_TELEMETRY)) return false;
+        int tier = SuitModules.level(player, SuitModuleType.GRID_TELEMETRY);
+        if (tier <= 0) return false;
         long now = player.level().getGameTime();
         long[] last = SCANNED.put(player, new long[] {pos.asLong(), now});
         // the same block read again within a second (the requests come every half second while it is in view) is no new scan
@@ -131,9 +130,9 @@ public final class MeterHudPacket {
     public static double readingReach(ServerPlayer player) {
         if (player.getMainHandItem().getItem() instanceof IEUMeterItem
                 || player.getOffhandItem().getItem() instanceof IEUMeterItem) return 16;
-        int telemetry = SuitModules.tier(player,
-            SuitModuleType.GRID_TELEMETRY);
-        return telemetry >= 2 ? 38 : telemetry == 1 ? 26 : 0;
+        // two blocks more than the visor asks for: the wearer moves on until the request arrives
+        int telemetry = SuitModules.level(player, SuitModuleType.GRID_TELEMETRY);
+        return telemetry <= 0 ? 0 : Figure.GRID_REACH.at(telemetry) + 2;
     }
 
     public static void handleReply(Reply reply, IPayloadContext context) {

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.Couplings;
 import static com.miophas.singularity_iteration.common.client.field.FieldFrame.mix;
 import static com.miophas.singularity_iteration.common.client.field.FieldFrame.sat;
 import static com.miophas.singularity_iteration.common.client.field.FieldFrame.shiftColor;
@@ -22,8 +24,6 @@ import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -638,15 +638,13 @@ final class QuantumActionFx {
             for (Player p : mc.level.players()) {
                 if (p.distanceToSqr(mc.player) > 48 * 48 || p.isInvisible()) continue;
                 List<String> keys = p == mc.player ? QuantumClient.activeLinks
-                    : QuantumLinks.activeKeys(p);
+                    : Couplings.activeKeys(p);
                 if (keys.isEmpty()) continue;
                 List<LinkThread> list = new ArrayList<>();
                 int i = 0;
                 for (String key : keys) {
-                    String[] u = QuantumLinks.units(key);
-                    if (u == null) continue;
-                    var s = QuantumSynergy.byId(key);
-                    list.add(new LinkThread(height(p, u[0]), height(p, u[1]), s == null ? 0x9EF0FF : s.color, i++));
+                    UnitRef[] u = Couplings.units(key);
+                    if (u != null) list.add(new LinkThread(height(p, u[0]), height(p, u[1]), Couplings.color(key), i++));
                 }
                 THREADS.put(p.getId(), list);
                 if (++n >= 8) break;
@@ -655,9 +653,7 @@ final class QuantumActionFx {
     }
 
     /** Height share of the worn piece that carries a unit: helmet 0.9, chestplate 0.62, leggings 0.38, boots 0.1. */
-    private static float height(Player p, String key) {
-        var unit = UnitRef.byKey(key);
-        if (unit == null) return 0.62F;
+    private static float height(Player p, UnitRef unit) {
         var piece = SuitModules.wornPieceWith(p, unit);
         var slot = SuitModules.slotOf(piece);
         if (slot == null) return 0.62F;
@@ -932,9 +928,9 @@ final class QuantumActionFx {
         f.cone(c.x, c.y, c.z, (float) Math.sin(f.time * 1.6) * 0.35F, 1, (float) Math.cos(f.time * 1.6) * 0.35F, r, 1.5705F, 1, 0.4F, f.time * 10, r * 0.72F);
     }
 
-    /** Ballistic Sync: the way of the next shot to each locked creature, light that runs ahead on it. */
+    /** Fire control from level 2: the way of the next shot to each locked creature, light that runs ahead on it. */
     private static void guided(FieldFrame f, float partial, Minecraft mc) {
-        if (mc.player == null || !QuantumLinks.active(mc.player, QuantumSynergy.BALLISTIC_SYNC)) return;
+        if (mc.player == null || SuitModules.level(mc.player, SuitModuleType.SMART_GUIDANCE) < 2) return;
         List<Integer> locked = SmartGuidanceClient.locked();
         if (locked.isEmpty()) return;
         Vec3 look = mc.player.getViewVector(partial), start = mc.player.getEyePosition(partial).add(look.scale(1.2)).add(0, -0.25, 0);

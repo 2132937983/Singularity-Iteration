@@ -128,6 +128,9 @@ final class StandIns {
     /** An empty level that holds the blocks a scene puts in it. */
     static final class Place extends ClientLevel {
         private Chunks chunks;
+        private final net.minecraft.world.scores.Scoreboard scores = new net.minecraft.world.scores.Scoreboard();   // a figure asks for its team
+
+        @Override public net.minecraft.world.scores.Scoreboard getScoreboard() { return scores; }
 
         Place(ClientPacketListener wire, ResourceKey<Level> dimension, Holder<DimensionType> type, LevelRenderer renderer) {
             super(wire, new ClientLevel.ClientLevelData(net.minecraft.world.Difficulty.NORMAL, false, false), dimension, type, 2, 2,

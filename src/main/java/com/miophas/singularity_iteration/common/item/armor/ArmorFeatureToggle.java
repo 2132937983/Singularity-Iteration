@@ -52,8 +52,7 @@ public class ArmorFeatureToggle {
     }
 
     public static void setEnabled(ItemStack stack, String featureKey, boolean enabled) {
-        if (!isToggleFeature(stack, null, featureKey)) return;
-        ArmorFeatureState.setEnabled(stack, featureKey, enabled);
+        ArmorFeatures.setEnabled(stack, featureKey, enabled);
     }
 
     public static boolean toggle(ItemStack stack, String featureKey) {

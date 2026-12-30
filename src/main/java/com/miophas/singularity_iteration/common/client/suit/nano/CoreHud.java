@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.rule.CriticalHeat;
+import com.miophas.singularity_iteration.common.suit.rule.Totality;
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
+import com.miophas.singularity_iteration.common.client.suit.SchemeClient;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.armory.BladeHud;
 import com.miophas.singularity_iteration.common.client.armory.SquadClient;
@@ -12,10 +17,9 @@ import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.ShockGelFx;
 import com.miophas.singularity_iteration.common.client.suit.SolarSkinFx;
-import com.miophas.singularity_iteration.common.suit.core.CoreConfig;
+import com.miophas.singularity_iteration.common.client.suit.SuitWheel;
 import com.miophas.singularity_iteration.common.suit.core.CoreEvents;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
-import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.nano.NanoBursts;
@@ -31,9 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EquipmentSlot;
 
 /**
  * What the cores of the suit say on the visor (0.1.11.444): their stores and prices on the {@link Horizon}, the two actions beside the
@@ -49,7 +51,7 @@ public final class CoreHud {
         float step(float now, float seconds) { return at = now >= at ? now : now + (at - now) * (float) Math.exp(-2.6F * seconds); }
     }
 
-    private static final Trail RESERVE = new Trail(), COHERENCE = new Trail(), ENERGY = new Trail();
+    private static final Trail COHERENCE = new Trail(), ENERGY = new Trail();
     private static final Horizon.Slot[] SLOTS = {new Horizon.Slot(), new Horizon.Slot(), new Horizon.Slot()};
     private static final boolean[] WAS_READY = new boolean[3];
     private static final float[] READY_AT = {-1000, -1000, -1000};
@@ -66,13 +68,12 @@ public final class CoreHud {
         float t = ticks(f);
         for (int i = 0; i < 2; i++) if (t - NanoClient.usedAt[i] < 40 || t - NanoClient.deniedAt[i] < 40) return true;
         if (t - NanoClient.coreDeniedAt < 40 || t - changedAt < 100 || BladeHud.gauge(f.player) != null || ShockGelFx.showing(f.partial)) return true;
-        if (NanoClient.dischargeCooldownLeft() > 0 && FrameCores.core(f.player.getItemBySlot(EquipmentSlot.CHEST)) == FrameCore.PROPULSION) return true;
+        if (NanoClient.coreCooldownLeft() > 0 && NanoClient.actingCore(f.player) != null || NanoClient.totality()) return true;
         NanoPackets.CoreSync s = NanoClient.sync;
-        if (nano(s) && (s.reserve() < 99.5F || s.heat() > 0.5F || NanoClient.camoNow() > 0 || NanoClient.meshNow() > 0 || s.reconTicks() > 0 || NanoClient.hfSync)) return true;
+        if (nano(s) && (s.heat() > 0.5F || NanoClient.camoNow() > 0 || NanoClient.meshNow() > 0 || s.reconTicks() > 0 || NanoClient.hfSync)) return true;
         if (s != null && (s.primaryCooldown() > 0 || s.secondaryCooldown() > 0)) return true;
         QuantumPackets.CoreSync q = QuantumClient.sync;
-        if (quantum(q) && (q.coherence() < q.max() - 0.5F || q.decoherent() > 0 || q.phaseTicks() > 0 || q.field() || q.dilationTicks() > 0 || QuantumClient.saturated())) return true;
-        if (f.order != HudInk.RELAY) return false;
+        if (quantum(q) && (q.coherence() < q.max() - 0.5F || q.decoherent() > 0 || q.phaseTicks() > 0 || q.field() || q.dilationTicks() > 0)) return true;
         float energy = energy(f.player);
         if (Math.abs(energy - lastEnergy) > 0.004F) {
             lastEnergy = energy;
@@ -103,27 +104,27 @@ public final class CoreHud {
         List<Horizon.Gauge> have = new ArrayList<>(2), pay = new ArrayList<>(2);
         if (quantum) {
             have.add(coherence(f, q, s));
-            if (QuantumClient.bandwidthLoad > 0) pay.add(load());
         }
-        if (nano) {
-            have.add(reserve(f, s));
-            pay.add(heat(f, s));
-        } else if (!quantum && f.order == HudInk.RELAY) {
-            float energy = energy(f.player);
-            if (energy >= 0) {
-                Horizon.Gauge g = value(HudInk.RELAY, "energy", Quantity.percent(energy), energy, ENERGY.step(energy, f.seconds));
-                g.rgb = energy < 0.08F ? HudInk.RED : energy < 0.2F ? HudInk.AMBER : HudInk.REST;
-                g.alarm = energy < 0.08F;
-                have.add(g);
+        if (nano) pay.add(heat(f, s));
+        // the energy: what a nano suit pays with, and any suit once it runs low
+        float energy = energy(f.player);
+        if (energy >= 0 && (nano || f.order == HudInk.RELAY || energy < 0.2F || f.detail)) {
+            Horizon.Gauge g = value(HudInk.RELAY, "energy", Quantity.percent(energy), energy, ENERGY.step(energy, f.seconds));
+            g.rgb = energy < 0.08F ? HudInk.RED : energy < 0.2F ? HudInk.AMBER : HudInk.REST;
+            g.alarm = energy < 0.08F;
+            if (nano && s.generated() > 0) {
+                g.note = "+" + Quantity.exact(s.generated()) + " EU/s";
+                if (SolarSkinFx.working()) g.noteRgb = SolarSkinFx.GOLD_RGB;
             }
+            have.add(g);
         }
         boolean keys = s != null && (nano || s.quantum() && FcsClientConfig.quantumHud()), core = false;
         if (keys) for (int i = 0; i < 2; i++) {
             String choice = i == 0 ? s.primaryChoice() : s.secondaryChoice();
             core |= NanoSuit.CORE_BURST.equals(choice);
-            (i == 0 ? left : right).add(NanoSuit.CORE_BURST.equals(choice) ? arc(i, t) : NanoSuit.SQUAD_FINISHER.equals(choice) ? finisher(i, t) : action(i, s, q, t));
+            (i == 0 ? left : right).add(NanoSuit.CORE_BURST.equals(choice) ? core(i, t, f.player) : NanoSuit.SQUAD_FINISHER.equals(choice) ? finisher(i, t) : action(i, s, q, t));
         }
-        if (!core && FrameCores.core(f.player.getItemBySlot(EquipmentSlot.CHEST)) == FrameCore.PROPULSION && !"-".equals(NanoClient.coreKeyLabel())) left.add(arc(2, t));
+        if (!core && NanoClient.actingCore(f.player) != null && !"-".equals(NanoClient.coreKeyLabel())) left.add(core(2, t, f.player));
         Horizon.Gauge blade = BladeHud.gauge(f.player);
         if (blade != null) pay.add(blade);
         if (dim <= 0.004F) return;
@@ -147,6 +148,16 @@ public final class CoreHud {
     private static Horizon.Gauge coherence(Visor.Frame f, QuantumPackets.CoreSync q, NanoPackets.CoreSync s) {
         float shown = NanoClient.SHOWN_COHERENCE.get(f.partial, q.coherence()), max = Math.max(1, q.max()), full = shown / max;
         boolean lost = q.decoherent() > 0;
+        SuitProfile profile = SuitProfile.existing(f.player);
+        int eclipse = profile == null ? 0 : profile.totality.left(f.player.level().getGameTime());
+        if (eclipse > 0) {   // actions cost nothing now: what runs out is the time
+            float left = Math.max(0, eclipse - f.partial);
+            drift = (drift + f.seconds * 14) % 1000;
+            Horizon.Gauge g = value(HudInk.WAVE, "totality", String.format(java.util.Locale.ROOT, "%.1f", left / 20F), left / Totality.LENGTH, left / Totality.LENGTH);
+            g.rgb = TOTALITY;
+            g.drift = drift;
+            return g;
+        }
         drift = (drift + f.seconds * (q.field() || q.phaseTicks() > 0 || q.dilationTicks() > 0 ? 7 : q.regenerating() ? -3 : 0.8F)) % 1000;
         Horizon.Gauge g = value(HudInk.WAVE, lost ? "decoherent" : "coherence", lost ? String.format(java.util.Locale.ROOT, "%.1f", q.decoherent() / 20F) : Integer.toString(Math.round(shown)),
             lost ? 1 - q.decoherent() / (float) Math.max(1, q.decoherentMax()) : full, COHERENCE.step(full, f.seconds));
@@ -158,50 +169,21 @@ public final class CoreHud {
         return g;
     }
 
-    private static Horizon.Gauge load() {
-        int load = QuantumClient.bandwidthLoad, budget = Math.max(1, QuantumClient.bandwidthBudget);
-        boolean over = load > budget;
-        Horizon.Gauge g = value(HudInk.WAVE, over ? "saturated" : "load", load + "/" + budget, load / (float) budget, 0);
-        g.rgb = over ? HudInk.RED : load > budget * 0.85F ? HudInk.AMBER : HudInk.REST;
-        g.alarm = over;
-        g.coherence = over ? 0.4F : 1;
-        MutableComponent links = null;
-        for (String id : QuantumClient.activeLinks) {
-            Component name = Component.translatable("hud.mio_icif.synergy." + id);
-            links = links == null ? name.copy() : links.append(" \u00b7 ").append(name);
-        }
-        if (links != null) {
-            g.note = links.getString();
-            g.noteRgb = HudInk.BLUE;
-        }
-        return g;
-    }
-
-    private static Horizon.Gauge reserve(Visor.Frame f, NanoPackets.CoreSync s) {
-        float shown = NanoClient.SHOWN_RESERVE.get(f.partial, s.reserve()), full = shown / 100;
-        Horizon.Gauge g = value(HudInk.CELL, "reserve", Math.round(shown) + "%", full, RESERVE.step(full, f.seconds));
-        g.marks = marks(price(s.primaryKey(), false) / 100, price(s.secondaryKey(), false) / 100);
-        if (s.generated() > 0) {
-            g.note = "+" + Quantity.exact(s.generated()) + " EU/s";
-            if (SolarSkinFx.working()) g.noteRgb = SolarSkinFx.GOLD_RGB;
-        }
-        return g;
-    }
-
     private static Horizon.Gauge heat(Visor.Frame f, NanoPackets.CoreSync s) {
         float cap = Math.max(1, s.heatCap()), shown = NanoClient.SHOWN_HEAT.get(f.partial, s.heat()) / cap;
         SuitModuleType type = SuitModuleType.byId(s.primaryKey());
         var spec = type == null ? null : NanoConfig.burst(type);
         // the part ahead: where the next burst would bring it
         Horizon.Gauge g = value(HudInk.CELL, s.overheated() ? "vent" : "heat", Quantity.percent(shown), shown, s.overheated() || spec == null ? shown : shown + spec.heat() / cap);
-        g.rgb = s.overheated() || shown > 0.7F ? HudInk.RED : shown > 0.4F ? HudInk.AMBER : HudInk.REST;
+        // from the critical band on the lattice is excited: faster, and close to the limit
+        boolean excited = !s.overheated() && shown >= CriticalHeat.BAND;
+        if (excited) g.name = gauge("critical");
+        g.rgb = s.overheated() ? HudInk.RED : excited ? HudInk.AMBER : HudInk.REST;
         g.alarm = s.overheated();
         g.limits = true;
-        // the limit of the core; what the fins add lies past the second mark; while it vents, where it is back
-        float fins = cap > NanoSuit.HEAT_CAP + 0.5F ? NanoSuit.HEAT_CAP / cap : 0;
-        g.marks = marks(s.overheated() && s.resumeHeat() > 0 ? s.resumeHeat() / cap : 0.7F, fins);
+        g.marks = marks(s.overheated() && s.resumeHeat() > 0 ? s.resumeHeat() / cap : CriticalHeat.BAND, 0);
         int thermo = NanoSuit.level(f.player, SuitModuleType.THERMOREGULATOR);
-        if (thermo > 0) g.note = thermo >= 2 ? "\u00d72.5" : "\u00d72";
+        if (thermo > 0) g.note = "\u00d7" + Figure.plain(Figure.HEAT_SHED.at(thermo), Figure.HEAT_SHED.unit);
         return g;
     }
 
@@ -210,7 +192,7 @@ public final class CoreHud {
         return one && two ? new float[]{a, b} : one ? new float[]{a} : two ? new float[]{b} : new float[0];
     }
 
-    /** What an action takes from the coherence or from the reserve. */
+    /** What an action takes of the coherence, or the heat it makes. */
     private static float price(String key, boolean coherence) {
         if (key.isEmpty() || coherence != QuantumActions.isActionKey(key)) return 0;
         if (coherence) {
@@ -219,7 +201,7 @@ public final class CoreHud {
         }
         SuitModuleType type = SuitModuleType.byId(key);
         var spec = type == null ? null : NanoConfig.burst(type);
-        return spec == null ? 0 : spec.reserveCost();
+        return spec == null ? 0 : spec.heat();
     }
 
     // ------------------------------------------------------------------ actions
@@ -261,7 +243,7 @@ public final class CoreHud {
         SuitModuleType type = SuitModuleType.byId(key);
         boolean wave = QuantumActions.isActionKey(key);
         Horizon.Slot o = SLOTS[i];
-        clean(o, wave || key.isEmpty() && !s.online() ? HudInk.WAVE : HudInk.CELL, icon(type), wave ? HudInk.BLUE : HudInk.REST, name(key, type));
+        clean(o, wave || key.isEmpty() && !s.online() ? HudInk.WAVE : HudInk.CELL, icon(type), wave ? HudInk.BLUE : HudInk.REST, key.isEmpty() ? Component.translatable("hud.mio_icif.skill.standby") : SuitWheel.name(key));
         o.empty = key.isEmpty();
         if (!o.empty) {
             float price = price(key, wave);
@@ -270,8 +252,9 @@ public final class CoreHud {
                 if (cd <= 0 && !o.ready && q != null && price > 0) o.charged = Mth.clamp(q.coherence() / price, 0, 1);
                 if (q != null) quantum(o, key, q, t);
             } else {
-                o.ready = cd <= 0 && !s.overheated() && s.reserve() >= price;
-                if (cd <= 0 && !o.ready && price > 0) o.charged = Mth.clamp(s.reserve() / price, 0, 1);
+                float room = s.overheated() ? 0 : s.heatCap() - s.heat();
+                o.ready = cd <= 0 && !s.overheated() && room + 0.01F >= price;
+                if (cd <= 0 && !o.ready && price > 0) o.charged = Mth.clamp(room / price, 0, 1);
                 if (type == SuitModuleType.OPTICAL_CAMO && NanoClient.camoNow() > 0) run(o, 1 - NanoClient.camoNow() / (float) Math.max(1, s.camoMax()));
                 if (type == SuitModuleType.KINETIC_MESH && NanoClient.meshNow() > 0) run(o, NanoClient.meshNow() / (float) Math.max(1, s.meshMax()));
             }
@@ -307,17 +290,18 @@ public final class CoreHud {
         }
     }
 
-    /** The arc discharge of the advanced propulsion core. */
-    private static Horizon.Slot arc(int i, float t) {
+    /** The action of the frame core: the arc discharge of the propulsion core, or the gravity well of the bulwark. */
+    private static Horizon.Slot core(int i, float t, LocalPlayer player) {
         Horizon.Slot o = SLOTS[i];
-        clean(o, HudInk.WAVE, HudIcon.ARC, HudInk.AMBER, Component.translatable("hud.mio_icif.skill.arc"));
-        int cd = NanoClient.dischargeCooldownLeft();
+        boolean well = NanoClient.actingCore(player) == FrameCore.GRAVITON;
+        clean(o, HudInk.WAVE, well ? HudIcon.WELL : HudIcon.ARC, well ? HudInk.BLUE : HudInk.AMBER, Component.translatable("hud.mio_icif.skill." + (well ? "well" : "arc")));
+        int cd = NanoClient.coreCooldownLeft();
         o.ready = cd <= 0;
-        o.charged = 1 - Mth.clamp(cd / (float) Math.max(1, CoreConfig.dischargeCooldown()), 0, 1);
+        o.charged = 1 - Mth.clamp(cd / (float) Math.max(1, NanoClient.coreCooldown()), 0, 1);
         o.seconds = cd / 20F;
         o.refusal = Component.translatable("hud.mio_icif.deny." + switch (NanoClient.coreDeniedReason) {
             case CoreEvents.DENY_COOLDOWN -> "cooldown";
-            case CoreEvents.DENY_ENERGY -> "reserve";
+            case CoreEvents.DENY_ENERGY -> "power";
             default -> "no_unit";
         });
         return slot(i, NanoSuit.CORE_BURST, NanoClient.coreKeyLabel(), t, NanoClient.dischargeAt, NanoClient.coreDeniedAt);
@@ -339,13 +323,18 @@ public final class CoreHud {
         return slot(i, NanoSuit.SQUAD_FINISHER, label(i), t, NanoClient.usedAt[i], NanoClient.deniedAt[i]);
     }
 
+    /** The light round the black sun. */
+    static final int TOTALITY = 0xFFD9A0;
+
     private static String label(int i) { return i == 0 ? NanoClient.keyLabel(NanoClient.PRIMARY_KEY, "V") : NanoClient.keyLabel(NanoClient.SECONDARY_KEY, "B"); }
 
-    private static Component refusal(int reason) {
+    static Component refusal(int reason) {
         return Component.translatable("hud.mio_icif.deny." + switch (reason) {
             case NanoBursts.DENY_OVERHEAT -> "overheat";
             case NanoBursts.DENY_COOLDOWN -> "cooldown";
-            case NanoBursts.DENY_RESERVE -> "reserve";
+            case NanoBursts.DENY_POWER -> "power";
+            case NanoBursts.DENY_OVERDRAFT -> "overdraft";
+            case NanoBursts.DENY_HOT -> "hot";
             case NanoBursts.DENY_OFF -> "offline";
             case NanoBursts.DENY_CONFLICT -> "conflict";
             case NanoBursts.DENY_MOUNTED -> "mounted";
@@ -357,14 +346,6 @@ public final class CoreHud {
             case QuantumActions.DENY_NO_WINGMAN -> "no_wingman";
             default -> "no_unit";
         });
-    }
-
-    private static String word(SuitModuleType type) { return type == null ? "standby" : icon(type) == HudIcon.UNIT ? "ready" : icon(type).name().toLowerCase(java.util.Locale.ROOT); }
-
-    /** The word of a built-in action; the unit of an addon goes by its own name. */
-    private static Component name(String key, SuitModuleType type) {
-        UnitRef unit = type == null && !key.isEmpty() ? UnitRef.byKey(key) : null;
-        return Component.translatable(unit != null ? unit.nameKey() : "hud.mio_icif.skill." + word(type));
     }
 
     private static HudIcon icon(SuitModuleType type) {
@@ -455,13 +436,14 @@ public final class CoreHud {
                 float k = s.overheated() ? f.calm ? 0.55F : 0.55F + 0.3F * Mth.sin(ink.time * 5) : 1 - hot;
                 ink.rim(HudInk.RIM_WAVE, HudInk.CELL, HudInk.PI, 1.9F, 0.22F, 0.55F, ink.time * 0.4F, 2, HudInk.RED, 0.6F * k * n);
             } else {   // the last part of the way there: it creeps up from below
-                float near = Mth.clamp((s.heat() / Math.max(1, s.heatCap()) - 0.7F) / 0.3F, 0, 1);
+                float near = Mth.clamp((s.heat() / Math.max(1, s.heatCap()) - CriticalHeat.BAND) / (1 - CriticalHeat.BAND), 0, 1);
                 if (near > 0) ink.rim(HudInk.RIM_WAVE, HudInk.CELL, HudInk.PI, 0.7F + 0.8F * near, 0.10F + 0.08F * near, 0.8F, ink.time * 0.2F, 2, HudInk.AMBER, (0.15F + 0.35F * near) * n);
             }
         }
         float burst = (t - selfBurstAt) / 20;
         if (burst >= 0 && burst < 0.7F) ink.rim(HudInk.RIM_WAVE, HudInk.CELL, 0, HudInk.PI, 0.45F, 1, burst, 0.4F + 3 * burst, HudInk.BLUE, 0.9F * (1 - burst / 0.7F) * n);
 
+        SchemeClient.rim(ink, f, soft);
         QuantumPackets.CoreSync q = QuantumClient.sync;
         float u = FcsClientConfig.quantumFx() * soft;
         if (!quantum(q) || u <= 0) return;

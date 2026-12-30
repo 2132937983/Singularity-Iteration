@@ -1795,7 +1795,7 @@ public final class CaptureDirector {
                 var h = (IItemHandlerModifiable) st.getItemHandler();
                 h.setStackInSlot(1, suitPiece("armor/item_armor_quantum_helmet", "entity_esp", "holomap"));
                 h.setStackInSlot(2, new ItemStack(SuitRegistry.unitItem(
-                    SuitModuleType.BALLISTIC), 2));
+                    SuitModuleType.SMART_GUIDANCE), 2));
             }
             sp.teleportTo(level, 30.5, -60, 1.6, 0, 28);
         });
@@ -5796,7 +5796,6 @@ public final class CaptureDirector {
         shot(30, "sb_edge/camo_0");
         server(1, sp -> {
             var s = NanoSuit.state(sp);
-            s.reserve = 100;
             s.camoTicks = 19;
         });
         for (int f = 1; f < 5; f++) shot(10, "sb_edge/camo_" + f);
@@ -8791,7 +8790,7 @@ public final class CaptureDirector {
         EquipmentSlot[] slots = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
         SuitModuleType[][] units = {
             {}, {}, {SuitModuleType.DEFLECTOR, SuitModuleType.THREAT_SENSOR},
-            {SuitModuleType.ENTITY_ESP, SuitModuleType.BALLISTIC,
+            {SuitModuleType.ENTITY_ESP, SuitModuleType.SMART_GUIDANCE,
                 SuitModuleType.HOLOMAP, SuitModuleType.ORE_SCANNER}};
         server(40, sp -> {
             var level = sp.serverLevel();

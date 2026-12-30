@@ -9,8 +9,8 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Player attachment (0.1.10.0): the quantum core of one player. Saved: the coherence (copied on
- * death). Not saved: the decoherence lock, the running actions and the blink charges; a running
+ * Player attachment (0.1.10.0): the quantum core of one player. Saved: the coherence and the
+ * decoherence lock (copied on death). Not saved: the running actions and the blink charges; a running
  * action ends when the player leaves (QuantumEvents), so nothing stays changed in the world.
  *
  * <p>The action keys themselves (which unit V and B fire, and the cooldowns by unit key) live in
@@ -21,6 +21,8 @@ public final class QuantumCoreState {
     public float coherence = 100;
     /** Ticks left of the decoherence lock (0 = none) and its length. */
     public int decoherentTicks, decoherentMax;
+    /** 0.1.11.447: the eclipse form runs: actions cost nothing (the time is in the suit profile). */
+    public boolean totality;
     /** Game time of the last action (the coherence regains a little later). */
     public long lastAction = -1000;
 
@@ -87,10 +89,12 @@ public final class QuantumCoreState {
     boolean sentOffline;
 
     public static final Codec<QuantumCoreState> CODEC = RecordCodecBuilder.create(i -> i.group(
-        Codec.FLOAT.optionalFieldOf("coherence", 100F).forGetter(s -> s.coherence)
-    ).apply(i, coherence -> {
+        Codec.FLOAT.optionalFieldOf("coherence", 100F).forGetter(s -> s.coherence),
+        Codec.INT.optionalFieldOf("decoherent", 0).forGetter(s -> s.decoherentTicks)       // 0.1.11.447: a relog does not end it
+    ).apply(i, (coherence, decoherent) -> {
         QuantumCoreState s = new QuantumCoreState();
         s.coherence = Math.max(0, Math.min(1000, coherence));
+        s.decoherentTicks = s.decoherentMax = Math.max(0, Math.min(1200, decoherent));
         return s;
     }));
 

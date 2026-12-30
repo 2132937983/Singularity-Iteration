@@ -36,6 +36,8 @@ sourceSets {
     // 0.1.11.370: GameTests of the mod's own content, compiled against main + core (no reflection by name).
     // A mod of its own (si_content_test), loaded only by the addonGameTestServer run, never shipped.
     contentTest { }
+    // 0.1.11.446: draws the screens of the mod without starting the game (tools/nexus/README.md). A mod of its own, never shipped.
+    uiPreview { }
 }
 
 sourceSets.main.resources {
@@ -113,6 +115,8 @@ neoForge {
     addModdingDependenciesTo sourceSets.botaniaStub
     addModdingDependenciesTo sourceSets.ae2GameTest
     addModdingDependenciesTo sourceSets.contentTest
+    addModdingDependenciesTo sourceSets.uiPreview
+    addModdingDependenciesTo sourceSets.test   // the data classes of the game (NBT, text); no test starts it
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -165,7 +169,9 @@ neoForge {
         // applies to all the run configs above
         configureEach {
             // 添加 JVM 内存参数，避免内存不足崩溃
-            jvmArguments.addAll '-Xmx6G', '-Xms4G'
+            // (0.1.11.447: the screen preview only loads the registries and draws; it stays small)
+            if (name == 'uiPreview') jvmArguments.addAll '-Xmx2500M'
+            else jvmArguments.addAll '-Xmx6G', '-Xms4G'
             
             // Recommended logging data for a userdev environment
             // The markers can be added/remove as needed separated by commas.
@@ -198,6 +204,9 @@ neoForge {
         si_content_test {
             sourceSet(sourceSets.contentTest)
         }
+        si_ui_preview {
+            sourceSet(sourceSets.uiPreview)
+        }
     }
 }
 
@@ -212,6 +221,19 @@ neoForge.runs.register('addonGameTestServer') {
     // 0.1.8.0: the existing engine GameTests verify the IC2-style packet walk.
     // FairGridGameTests selects the fair distributor for its own batches.
     logLevel = org.slf4j.event.Level.INFO
+}
+
+// 0.1.11.446: the offline preview of the screens, a run of the data generator that draws and exits:
+// ./gradlew runUiPreview -Ppreview="only=macerator lang=all"
+neoForge.runs.register('uiPreview') {
+    data()
+    sourceSet = sourceSets.uiPreview   // without the optional mods of the main runtime (JEI would start with the first container)
+    loadedMods = [neoForge.mods[mod_id], neoForge.mods.si_ui_preview]
+    gameDirectory = file('build/ui-preview/run')
+    programArguments.addAll '--mod', 'si_ui_preview', '--all', '--output', file('build/ui-preview/none').absolutePath, '--existing', file('src/main/resources').absolutePath
+    systemProperty 'si.preview.args', (project.findProperty('preview') ?: '').toString()
+    systemProperty 'si.preview.root', projectDir.absolutePath
+    if (org.gradle.internal.os.OperatingSystem.current().isMacOsX()) jvmArgument '-XstartOnFirstThread'
 }
 
 // Sets up a dependency configuration called 'localRuntime'.
@@ -832,6 +854,8 @@ tasks.named('runAddonGameTestServer') { mustRunAfter 'check', 'checkResourceText
 dependencies {
     contentTestCompileOnly sourceSets.main.output
     contentTestCompileOnly sourceSets.core.output
+    uiPreviewCompileOnly sourceSets.main.output
+    uiPreviewCompileOnly sourceSets.core.output
     testImplementation sourceSets.core.output
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'

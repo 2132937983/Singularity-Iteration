@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.suit.SuitPackets;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import io.netty.buffer.ByteBuf;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,12 +28,12 @@ import com.miophas.singularity_iteration.common.util.PacketLimits;
  *   <tr><th>Payload</th><th>Direction</th><th>Purpose</th></tr>
  *   <tr><td>{@link BurstRequest}</td><td>client to server</td><td>a burst key press with the movement input</td></tr>
  *   <tr><td>{@link BurstAssign}</td><td>client to server</td><td>panel: which unit a burst key fires</td></tr>
- *   <tr><td>{@link CoreSync}</td><td>server to client</td><td>reserve, heat, cooldowns and keys of the wearer (the wearer only)</td></tr>
+ *   <tr><td>{@link CoreSync}</td><td>server to client</td><td>heat, cooldowns and keys of the wearer (the wearer only)</td></tr>
  *   <tr><td>{@link Fx}</td><td>server to client</td><td>a burst effect for the wearer and the players near it</td></tr>
  * </table>
  *
- * Trust boundary: the server checks every burst request against the worn units, the reserve, the
- * heat and the cooldown. The movement input only chooses the dash direction (clamped, NaN dropped).
+ * Trust boundary: the server checks every burst request against the worn units, the
+ * heat, the energy and the cooldown. The movement input only chooses the dash direction (clamped, NaN dropped).
  */
 public final class NanoPackets {
     private NanoPackets() {}
@@ -45,12 +46,16 @@ public final class NanoPackets {
     public static volatile Consumer<CoreSync> SYNC_HOOK;
     public static volatile Consumer<Fx> FX_HOOK;
 
-    /** Client to server: burst key {@code slot} (0 = primary V, 1 = secondary B) pressed; {@code forward}/{@code strafe} -1..1. */
-    public record BurstRequest(byte slot, float forward, float strafe) implements CustomPacketPayload {
+    /**
+     * Client to server: an action. Slot 0 and 1: what the primary (V) or the secondary key (B) holds; slot 2 (0.1.11.447): the
+     * unit {@code key}, chosen in the ring, {@code force}: also when the heat or the coherence does not cover it.
+     * {@code forward}/{@code strafe} -1..1.
+     */
+    public record BurstRequest(byte slot, float forward, float strafe, String key, boolean force) implements CustomPacketPayload {
         public static final Type<BurstRequest> TYPE = new Type<>(id("nano_burst"));
-        public static final StreamCodec<ByteBuf, BurstRequest> CODEC = StreamCodec.of((b, p) -> {
-            b.writeByte(p.slot); b.writeFloat(p.forward); b.writeFloat(p.strafe);
-        }, b -> new BurstRequest(b.readByte(), b.readFloat(), b.readFloat()));
+        public static final StreamCodec<FriendlyByteBuf, BurstRequest> CODEC = StreamCodec.of((b, p) -> {
+            b.writeByte(p.slot); b.writeFloat(p.forward); b.writeFloat(p.strafe); b.writeUtf(p.key, 128); b.writeBoolean(p.force);
+        }, b -> new BurstRequest(b.readByte(), b.readFloat(), b.readFloat(), b.readUtf(128), b.readBoolean()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -67,16 +72,16 @@ public final class NanoPackets {
      * Server to client (the wearer): state of the nano core. Sent on change, at most every 2 ticks,
      * and once a second without change while a nano piece is worn. 0.1.10.0: the keys also carry the
      * quantum actions; {@code quantum} is true when a key fires one (the HUD and the panel then show
-     * the keys without a nano core).
+     * the keys without a nano core). 0.1.11.447: {@code cooldowns} are the waits of the actions on no key, for the ring.
      */
-    public record CoreSync(float reserve, float heat, float heatCap, boolean overheated, int camoTicks, int camoMax,
+    public record CoreSync(float heat, float heatCap, boolean overheated, int camoTicks, int camoMax,
                            String primaryChoice, String secondaryChoice, String primaryKey, String secondaryKey,
                            int primaryCooldown, int primaryCooldownMax, int secondaryCooldown, int secondaryCooldownMax,
                            boolean online, int meshTicks, int meshMax, int reconTicks, int reconMax, int hfLevel, int generated,
-                           float resumeHeat, boolean quantum, long disabled) implements CustomPacketPayload {
+                           float resumeHeat, boolean quantum, long disabled, Map<String, Integer> cooldowns) implements CustomPacketPayload {
         public static final Type<CoreSync> TYPE = new Type<>(id("nano_core_sync"));
         public static final StreamCodec<FriendlyByteBuf, CoreSync> CODEC = StreamCodec.of((b, p) -> {
-            b.writeFloat(p.reserve); b.writeFloat(p.heat); b.writeFloat(p.heatCap); b.writeBoolean(p.overheated);
+            b.writeFloat(p.heat); b.writeFloat(p.heatCap); b.writeBoolean(p.overheated);
             b.writeVarInt(p.camoTicks); b.writeVarInt(p.camoMax);
             b.writeUtf(p.primaryChoice, 128); b.writeUtf(p.secondaryChoice, 128); b.writeUtf(p.primaryKey, 128); b.writeUtf(p.secondaryKey, 128);
             b.writeVarInt(p.primaryCooldown); b.writeVarInt(p.primaryCooldownMax); b.writeVarInt(p.secondaryCooldown); b.writeVarInt(p.secondaryCooldownMax);
@@ -85,10 +90,11 @@ public final class NanoPackets {
             b.writeVarInt(p.hfLevel); b.writeVarInt(Math.max(0, p.generated)); b.writeFloat(p.resumeHeat);
             b.writeBoolean(p.quantum);
             b.writeLong(p.disabled);
-        }, b -> new CoreSync(b.readFloat(), b.readFloat(), b.readFloat(), b.readBoolean(), b.readVarInt(), b.readVarInt(),
+            b.writeMap(p.cooldowns, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeVarInt);
+        }, b -> new CoreSync(b.readFloat(), b.readFloat(), b.readBoolean(), b.readVarInt(), b.readVarInt(),
             b.readUtf(128), b.readUtf(128), b.readUtf(128), b.readUtf(128), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
             b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(),
-            b.readBoolean(), b.readLong()));
+            b.readBoolean(), b.readLong(), b.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readVarInt)));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -156,7 +162,16 @@ public final class NanoPackets {
     public static final byte FX_GEL_LAND = 29, FX_GEL_SAVED = 30;
     public static final int FILTER_POISON = 0, FILTER_WITHER = 1, FILTER_HUNGER = 2, FILTER_NAUSEA = 3, FILTER_RADIATION = 4;
 
-    /** Client to server (0.1.9.0): the core burst key (arc discharge of the advanced propulsion core). No fields. */
+    /**
+     * 0.1.11.447, the suit as a whole (56 and up; the quantum codes end at 55). SCHEME: the wearer changed the scheme, everyone
+     * near, a = scheme, b = 1 by hand. FOCUS: a = the new discipline, everyone near. SCHEME_DENIED: the wearer, a = reason.
+     * REFLEX: the wearer, a = the reflex that worked. TOTALITY: the eclipse form began (a = its ticks) or ended (a = 0), everyone
+     * near. WELL: a gravity well opens at x,y,z, a = radius, b = ticks, everyone near. COUPLING: the wearer, a coupling paid out:
+     * a = its ordinal, b = the amount (EU, blocks or damage in percent).
+     */
+    public static final byte FX_SCHEME = 60, FX_FOCUS = 61, FX_SCHEME_DENIED = 62, FX_REFLEX = 63, FX_TOTALITY = 64, FX_WELL = 65, FX_COUPLING = 66;
+
+    /** Client to server (0.1.9.0): the core action (arc discharge or gravity well). No fields. */
     public record CoreBurst() implements CustomPacketPayload {
         public static final Type<CoreBurst> TYPE = new Type<>(id("core_burst"));
         public static final StreamCodec<ByteBuf, CoreBurst> CODEC = StreamCodec.unit(new CoreBurst());
@@ -202,12 +217,12 @@ public final class NanoPackets {
     public static void register(PayloadRegistrar registrar) {
         registrar.playToServer(BurstRequest.TYPE, BurstRequest.CODEC, (p, c) -> c.enqueueWork(() -> {
             if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player, PacketRateLimit.NANO_BURST)
-                    && Float.isFinite(p.forward()) && Float.isFinite(p.strafe()) && (p.slot() == 0 || p.slot() == 1))
-                NanoBursts.request(player, p.slot(), Math.max(-1, Math.min(1, p.forward())), Math.max(-1, Math.min(1, p.strafe())));
+                    && Float.isFinite(p.forward()) && Float.isFinite(p.strafe()) && p.slot() >= 0 && p.slot() <= 2)
+                NanoBursts.request(player, p.slot(), p.key(), p.force(), Math.max(-1, Math.min(1, p.forward())), Math.max(-1, Math.min(1, p.strafe())));
         }));
         registrar.playToServer(CoreBurst.TYPE, CoreBurst.CODEC, (p, c) -> c.enqueueWork(() -> {
             if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player, PacketRateLimit.NANO_BURST))
-                CoreEvents.discharge(player);
+                CoreEvents.act(player);
         }));
         registrar.playToServer(BurstAssign.TYPE, BurstAssign.CODEC, (p, c) -> c.enqueueWork(() -> {
             if (c.player() instanceof ServerPlayer player && PacketRateLimit.allow(player, PacketRateLimit.NANO_ASSIGN)

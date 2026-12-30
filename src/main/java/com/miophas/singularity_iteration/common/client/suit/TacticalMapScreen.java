@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.Coupling;
+import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.common.client.screen.control.Fields;
 import com.miophas.singularity_iteration.common.client.integration.RecipeLookup;
 import com.miophas.singularity_iteration.common.suit.TacticalScan;
@@ -32,8 +34,6 @@ import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
@@ -300,8 +300,7 @@ public class TacticalMapScreen extends Screen {
      */
     private void drawOres(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !QuantumLinks.active(mc.player,
-                QuantumSynergy.ORE_HOLO)) return;
+        if (mc.player == null || !Couplings.active(mc.player, Coupling.ORE_HOLO)) return;
         long now = System.currentTimeMillis();
         // corner i: x = bit 0, y = bit 1, z = bit 2; the top face is 2-3-7-6
         int[][] faces = {{2, 3, 7, 6}, {0, 1, 5, 4}, {0, 1, 3, 2}, {4, 5, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};

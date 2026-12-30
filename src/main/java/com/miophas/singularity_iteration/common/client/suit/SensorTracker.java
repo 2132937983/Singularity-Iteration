@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
 import com.miophas.singularity_iteration.common.suit.TargetRating;
@@ -56,31 +57,24 @@ import net.minecraft.tags.FluidTags;
  *
  * <p><b>Ranges.</b> The entity query uses an axis-aligned box around the player, not a sphere.
  * Thus a corner of the box is at up to range x 1.73 from the player. Path and intent need the
- * entity to be in a sphere of {@link #PREDICT_RANGE}.
+ * entity to be in a sphere of {@link #predictRange}.
  *
  * <p><b>Thread.</b> Call all methods on the client thread only.
  */
 public final class SensorTracker {
     private SensorTracker() {}
 
-    /** Half size of the ESP query box, in blocks. The tracker uses it while the ESP unit is on. */
-    public static final double ESP_RANGE = 32;
-    /** 0.1.10.1: the same for a Mk.II ESP unit (+50 %). */
-    public static final double ESP_RANGE_MK2 = 48;
+    /** Half size of the query box of the scanner of the local wearer, in blocks. */
+    public static double espRange() { return range(SuitModuleType.ENTITY_ESP, Figure.ESP_RANGE); }
+    /** The predictor range: half size of the query box while the scanner is off, and the sphere of path and intent. */
+    public static double predictRange() { return range(SuitModuleType.BEHAVIOR_PREDICTOR, Figure.PREDICT_RANGE); }
+    /** Half size of the query box for explosives. */
+    public static double blastRange() { return range(SuitModuleType.THREAT_SENSOR, Figure.BLAST_RANGE); }
 
-    /** 0.1.10.1: the ESP range of the local wearer (Mk.II: {@link #ESP_RANGE_MK2}). */
-    public static double espRange() {
+    private static double range(SuitModuleType unit, Figure figure) {
         var p = Minecraft.getInstance().player;
-        return p != null && SuitModules.tier(p,
-            SuitModuleType.ENTITY_ESP) >= 2 ? ESP_RANGE_MK2 : ESP_RANGE;
+        return figure.at(p == null ? 1 : Math.max(1, SuitModules.level(p, unit)));
     }
-    /**
-     * Predictor range in blocks. It is the half size of the query box when ESP is off. It is also
-     * the sphere radius in which the tracker calculates path and intent.
-     */
-    public static final double PREDICT_RANGE = 24;
-    /** Half size of the explosive query box, in blocks. */
-    public static final double BLAST_RANGE = 28;
     /** Dead reckoning horizon in ticks (20 ticks = 1 second). */
     public static final int PREDICT_TICKS = 20;
     /** Maximum number of tracks per tick: the nearest creatures win. */
@@ -109,7 +103,7 @@ public final class SensorTracker {
      * @param velocity  the estimated velocity in blocks per tick (see {@link #velocity}).
      * @param path      the predicted positions, every 2 ticks for {@link #PREDICT_TICKS} ticks.
      *                  The first point is the current position. The list is empty when the
-     *                  predictor unit is off, when the creature is out of {@link #PREDICT_RANGE},
+     *                  predictor unit is off, when the creature is out of {@link #predictRange},
      *                  or when the creature does not move.
      * @param intent    the short intent code from {@link #intent}, or null.
      * @param intentHot true when the intent is urgent: the server marks the creature as threat
@@ -257,7 +251,7 @@ public final class SensorTracker {
             memory.clear();
             priorities.clear();
         } else {
-            double range = esp ? espRange() : PREDICT_RANGE;
+            double near = predictRange(), range = esp ? Math.max(espRange(), near) : near;
             // the value is the feet position of the player
             Vec3 eye = player.position();
             List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range),
@@ -285,7 +279,7 @@ public final class SensorTracker {
                 if (e.hurtTime <= 0) { m.driveX = vel[0]; m.driveZ = vel[2]; m.driveKnown = true; }
                 m.swings.observe(ticks, e.swinging);
                 if (e instanceof Ghast ghast) m.charge.observe(ticks, ghast.isCharging());
-                nears[i] = e.distanceToSqr(player) <= PREDICT_RANGE * PREDICT_RANGE;
+                nears[i] = e.distanceToSqr(player) <= near * near;
                 intents[i] = predict && nears[i] ? intent(e, player) : null;
                 countdowns[i] = intents[i] == null ? -1 : countdown(e, m, intents[i]);
                 int threat = SuitSensorData.threatLevel(e.getId());

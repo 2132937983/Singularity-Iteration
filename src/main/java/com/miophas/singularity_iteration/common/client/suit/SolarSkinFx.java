@@ -88,7 +88,7 @@ public final class SolarSkinFx {
         TRACKS.int2ObjectEntrySet().removeIf(e -> !(level.getEntity(e.getIntKey()) instanceof Player));
         for (Player p : level.players()) {
             if (mc.player != null && p.distanceToSqr(mc.player) > RANGE * RANGE || p.isSpectator()) continue;
-            int tier = NanoSuit.level(p, SuitModuleType.SOLAR_SKIN);
+            int tier = NanoSuit.level(p, SuitModuleType.MICRO_CAPACITOR);
             if (tier <= 0) { TRACKS.remove(p.getId()); continue; }
             Track tr = TRACKS.computeIfAbsent(p.getId(), k -> new Track());
             boolean sun = inSun(level, p);
@@ -96,7 +96,7 @@ public final class SolarSkinFx {
             tr.sun = sun;
             if (sun) {
                 if (p == mc.player && now - tr.shadeSince >= CHIME_GAP) {
-                    boolean mk2 = SuitModules.tier(p, SuitModuleType.SOLAR_SKIN) >= 2;
+                    boolean mk2 = SuitModules.tier(p, SuitModuleType.MICRO_CAPACITOR) >= 2;
                     level.playLocalSound(p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.15F,
                         mk2 ? 2.0F : 1.8F, false);
                 }
@@ -152,8 +152,8 @@ public final class SolarSkinFx {
             float sunX = -Mth.sin(level.getSunAngle(partial));
             float rightX = -Mth.cos(yaw);
             boolean fromRight = sunX * rightX < 0;
-            int tierHead = SuitModules.tier(p.getItemBySlot(EquipmentSlot.HEAD), SuitModuleType.SOLAR_SKIN.id());
-            int tierChest = SuitModules.tier(p.getItemBySlot(EquipmentSlot.CHEST), SuitModuleType.SOLAR_SKIN.id());
+            int tierHead = SuitModules.tier(p.getItemBySlot(EquipmentSlot.HEAD), SuitModuleType.MICRO_CAPACITOR.id());
+            int tierChest = SuitModules.tier(p.getItemBySlot(EquipmentSlot.CHEST), SuitModuleType.MICRO_CAPACITOR.id());
             if (tierHead == 0 && tierChest == 0) return;
             // Draw the tinted cells before requesting the glow buffer. Both types can share one builder.
             if (tierHead >= 2 || tierChest >= 2) {

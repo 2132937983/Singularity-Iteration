@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.client.suit.SchemeClient;
+import com.miophas.singularity_iteration.common.client.suit.SuitWheel;
+import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.world.item.ItemStack;
 import com.miophas.singularity_iteration.common.client.screen.CutText;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
@@ -53,15 +59,38 @@ public final class CommandWheelScreen extends Screen {
     private final List<float[]> chips = new ArrayList<>(), tabs = new ArrayList<>();
     private final List<UUID> chipIds = new ArrayList<>();
     /** 0.1.11.40 (U-1): the wheel key that opened the wheel is down; its repeats are not new presses. */
-    private final HeldKeys.Repeats keys = new HeldKeys.Repeats().seed(CommandWheelClient.KEY);
+    private final HeldKeys.Repeats keys;
+    /** The key that opened the wheel, and whether it is the ring of the action key (0.1.11.447). */
+    private final KeyMapping key;
+    private final boolean ring;
+    /** The slots of the page, read when it is turned to: they do not move under the mouse. */
+    private List<WheelSlot> slots = List.of();
 
-    public CommandWheelScreen(CommandWheelClient.Target target) {
+    /** The ring of the suit's actions, held open by {@code key}. */
+    public static CommandWheelScreen ring(CommandWheelClient.Target target, KeyMapping key) { return new CommandWheelScreen(target, key, true); }
+
+    public CommandWheelScreen(CommandWheelClient.Target target) { this(target, CommandWheelClient.KEY, false); }
+
+    private CommandWheelScreen(CommandWheelClient.Target target, KeyMapping key, boolean ring) {
         super(Component.translatable("gui.mio_icif.command.title"));
         this.target = target;
+        this.key = key;
+        this.ring = ring;
+        keys = new HeldKeys.Repeats().seed(key);
         // 0.1.11.354 (bow modes): holding the Nano Bow, the wheel opens on its mode page
-        this.page = WheelAction.holdingBow() ? Page.BOW
-            : SquadClient.commander() && !SquadClient.orderable().isEmpty() ? Page.SQUAD : Page.SUIT;
+        show(ring ? Page.ACTIONS : WheelAction.holdingBow() ? Page.BOW
+            : SquadClient.commander() && !SquadClient.orderable().isEmpty() ? Page.SQUAD
+            : SuitWheel.wearsSuit() ? Page.SCHEME : Page.SUIT);
     }
+
+    private void show(Page to) {
+        page = to;
+        slots = to.slots();
+        hover = -1;
+    }
+
+    /** True while the wheel is the ring of the action key {@code key}. */
+    public boolean isRing() { return ring; }
 
     @Override
     protected void init() {
@@ -73,7 +102,8 @@ public final class CommandWheelScreen extends Screen {
 
     @Override
     public void removed() {
-        CommandWheelClient.waitForRelease();   // 0.1.11.40: a held wheel key must not open the wheel again
+        if (ring) NanoClient.waitForRelease();
+        else CommandWheelClient.waitForRelease();   // 0.1.11.40: a held wheel key must not open the wheel again
     }
 
     @Override
@@ -103,19 +133,17 @@ public final class CommandWheelScreen extends Screen {
     private double ly(double mouseY) { return cy() + (mouseY - cy()) / fit; }
 
     /** 0.1.11.427: the slots of a page share the whole ring (it had eight places, whatever the page held). */
-    private float step() { return (float) (Math.PI * 2 / slots().size()); }
+    private float step() { return (float) (Math.PI * 2 / Math.max(1, slots.size())); }
 
     private float centre(int i) { return i * step(); }
 
-    private List<WheelAction> slots() { return page.slots; }
-
     private boolean orderable() { return !WheelAction.selected().isEmpty(); }
 
-    private boolean enabled(WheelAction a) { return a.enabled(orderable(), target.entityId() >= 0); }
+    private boolean enabled(WheelSlot a) { return a.enabled(orderable(), target.entityId() >= 0); }
 
-    /** 0.1.11.313 (captures): shows {@code page} ("SQUAD", "SUIT" or "GEAR") with {@code slot} hovered (-1: none). */
+    /** 0.1.11.313 (captures): shows {@code page} (a name of {@link Page}) with {@code slot} hovered (-1: none). */
     public void previewPage(String page, int slot) {
-        this.page = Page.valueOf(page);
+        show(Page.valueOf(page));
         this.hover = slot;
         this.pinned = true;
     }
@@ -125,16 +153,15 @@ public final class CommandWheelScreen extends Screen {
         float dx = (float) (mouseX - cx()), dy = (float) (mouseY - cy());
         float r = Mth.sqrt(dx * dx + dy * dy);
         hover = -1;
-        if (r < r0) return;
+        if (r < r0 || slots.isEmpty()) return;
         float a = (float) Math.atan2(dx, -dy);
         if (a < 0) a += (float) (Math.PI * 2);
-        hover = Math.floorMod(Math.round(a / step()), slots().size());
+        hover = Math.floorMod(Math.round(a / step()), slots.size());
     }
 
     private void turn(Page to) {
         if (page == to) return;
-        page = to;
-        hover = -1;
+        show(to);
         play(mio_icif_sounds.WHEEL_SELECT.get(), 1.15F, 0.35F);
     }
 
@@ -157,8 +184,10 @@ public final class CommandWheelScreen extends Screen {
         g.pose().scale(fit, fit, 1);
         g.pose().translate(-cx, -cy, 0);
         header(g, cx, cy, mouseX, mouseY);
-        if (page != Page.GEAR && page != Page.BOW) unitChips(g, cx, cy - r1 - 26, mouseX, mouseY);
-        for (int i = 0; i < slots().size(); i++) slot(g, i, cx, cy, ease);
+        chips.clear();
+        chipIds.clear();
+        if (page.squad()) unitChips(g, cx, cy - r1 - 26, mouseX, mouseY);
+        for (int i = 0; i < slots.size(); i++) slot(g, i, cx, cy, ease);
         centrePanel(g, cx, cy);
         footer(g, cx, cy + r1 + 8);
         g.pose().popPose();
@@ -170,7 +199,7 @@ public final class CommandWheelScreen extends Screen {
         int y = (int) (cy - r1 - 44);
         String scroll = tr("gui.mio_icif.command.page.scroll");
         int total = 0;
-        Page[] turn = Page.turn();
+        Page[] turn = Page.turn(ring);
         int[] w = new int[turn.length];
         for (int i = 0; i < w.length; i++) { w[i] = font.width(tr(turn[i].key())) + 16; total += w[i]; }
         int x = (int) (cx - total / 2F);
@@ -184,14 +213,14 @@ public final class CommandWheelScreen extends Screen {
             x += w[i];
         }
         g.drawString(font, scroll, x + 6, y + 2, DIM, false);
-        if (page != Page.GEAR && page != Page.BOW && !SquadClient.units().isEmpty()) {   // the number keys, left of the tabs
+        if (page.squad() && !SquadClient.units().isEmpty()) {   // the number keys, left of the tabs
             String pick = tr("gui.mio_icif.command.select_hint");
             g.drawString(font, pick, (int) (cx - total / 2F) - 6 - font.width(pick), y + 2, DIM, false);
         }
     }
 
     private void slot(GuiGraphics g, int i, float cx, float cy, float ease) {
-        WheelAction a = slots().get(i);
+        WheelSlot a = slots.get(i);
         boolean on = enabled(a), hot = hover == i;
         boolean missing = !on && a.needsRelay() && !SquadClient.full();
         float a0 = centre(i) - step() / 2 + GAP, a1 = centre(i) + step() / 2 - GAP;
@@ -208,16 +237,22 @@ public final class CommandWheelScreen extends Screen {
         FcsDraw.arc(g, cx, cy, r0 + 3, a0, a1, w, edge);
         edge(g, cx, cy, a0, w, edge);
         edge(g, cx, cy, a1, w, edge);
-        if (a == WheelAction.FINISHER) {   // the charge as a gold rim
-            var f = SquadClient.finisher();
-            float k = Mth.clamp(f.charge() / 100F, 0, 1);
-            if (k > 0) FcsDraw.arc(g, cx, cy, r1 + 3, a0, a0 + (a1 - a0) * k, 2F, FcsDraw.argb(GOLD, WheelAction.finisherReady() ? 1F : 0.55F));
+        if (a == WheelAction.FINISHER || ring && page == Page.ACTIONS) {   // the charge as a rim
+            float k = Mth.clamp(a.charged(), 0, 1);
+            int rim = a == WheelAction.FINISHER ? GOLD : CYAN;
+            if (k > 0) FcsDraw.arc(g, cx, cy, r1 + 3, a0, a0 + (a1 - a0) * k, 2F, FcsDraw.argb(rim, k >= 1 ? 1F : 0.55F));
         }
         // the top slot is narrow where its label sits (under the icon, toward the centre): that group moves outward
         float rm = (r0 + r1) / 2 + (i == 0 ? 9 : 3);
         int x = Math.round(cx + (float) Math.sin(centre(i)) * rm), y = Math.round(cy - (float) Math.cos(centre(i)) * rm);
-        icon(g, a.icon, x, y - 9, 0xFF000000 | ink);
-        List<FormattedCharSequence> lines = font.split(Component.translatable(a.label(target)), (int) (rm * 0.72F + 4));
+        ItemStack unit = a.item();
+        if (unit.isEmpty()) icon(g, a.sign(), x, y - 9, 0xFF000000 | ink);
+        else {
+            if (!on) RenderSystem.setShaderColor(0.45F, 0.48F, 0.52F, 1);
+            g.renderItem(unit, x - 8, y - 17);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+        }
+        List<FormattedCharSequence> lines = font.split(a.text(target), (int) (rm * 0.72F + 4));
         int n = Math.min(2, lines.size());
         for (int k = 0; k < n; k++) {
             FormattedCharSequence s = lines.get(k);
@@ -252,9 +287,9 @@ public final class CommandWheelScreen extends Screen {
         FcsDraw.disc(g, cx, cy, r0, FcsDraw.argb(0x060B0E, 0.95F));
         FcsDraw.circle(g, cx, cy, r0, 0.8F, FcsDraw.argb(CYAN, 0.4F));
         String top, bottom;
-        if (hover >= 0) top = tr(slots().get(hover).label(target));
+        if (hover >= 0) top = slots.get(hover).text(target).getString();
         else top = tr(page.key());
-        if (page == Page.GEAR || page == Page.BOW) bottom = hover >= 0 ? "" : tr("gui.mio_icif.command.cancel");
+        if (!page.squad()) bottom = hover >= 0 ? "" : tr("gui.mio_icif.command.cancel");
         else {
             String picked = SquadClient.selectedLabel();
             bottom = picked == null ? Component.translatable("gui.mio_icif.command.all", WheelAction.selected().size()).getString() : picked;
@@ -271,8 +306,6 @@ public final class CommandWheelScreen extends Screen {
 
     /** Selection chips above the wheel: ALL, then each Wingman (health, order, repair, rank). */
     private void unitChips(GuiGraphics g, float cx, float y0, int mouseX, int mouseY) {
-        chips.clear();
-        chipIds.clear();
         List<Unit> units = SquadClient.units();
         int n = units.size() + 1, gap = 4;
         int rows = (n + CHIPS_PER_ROW - 1) / CHIPS_PER_ROW;
@@ -321,7 +354,7 @@ public final class CommandWheelScreen extends Screen {
         Component line;
         int ink = 0xCDD6DC;
         if (hover >= 0) {
-            WheelAction a = slots().get(hover);
+            WheelSlot a = slots.get(hover);
             if (enabled(a)) line = a.describe();
             else if (a.needsRelay() && !SquadClient.full()) { line = Component.translatable("gui.mio_icif.command.need_relay"); ink = AMBER; }
             else { line = a.refusal(); ink = 0x8A959C; }
@@ -329,8 +362,10 @@ public final class CommandWheelScreen extends Screen {
             String tgt = target.entityId() >= 0 && target.entityName() != null
                 ? String.format(Locale.ROOT, "%s  %.0f m", target.entityName().getString(), target.distance())
                 : target.sky() ? tr("gui.mio_icif.command.sky") : String.format(Locale.ROOT, "%.0f m", target.distance());
-            line = Component.translatable("gui.mio_icif.command.aim", tgt);
-            ink = target.entityId() >= 0 && !target.friend() ? 0xFF8A7A : 0x9FDFFF;
+            line = page == Page.ACTIONS ? Component.translatable("gui.mio_icif.command.ring_hint")
+                : page == Page.SCHEME && SchemeClient.profile() != null ? Component.translatable("gui.mio_icif.command.scheme_now", Component.translatable(SchemeClient.profile().scheme.nameKey()))
+                : Component.translatable("gui.mio_icif.command.aim", tgt);
+            ink = page != Page.ACTIONS && page != Page.SCHEME && target.entityId() >= 0 && !target.friend() ? 0xFF8A7A : 0x9FDFFF;
             int cd = SquadClient.recallCooldown();
             if (cd > 0 && page == Page.SUIT) line = Component.translatable("gui.mio_icif.command.recall_cd", (cd + 19) / 20);
         }
@@ -352,7 +387,7 @@ public final class CommandWheelScreen extends Screen {
             onClose();
             return;
         }
-        WheelAction a = slots().get(hover);
+        WheelSlot a = slots.get(hover);
         onClose();
         if (!enabled(a)) {
             if (minecraft != null && minecraft.player != null) minecraft.player.displayClientMessage(a.refusal(), true);
@@ -364,7 +399,7 @@ public final class CommandWheelScreen extends Screen {
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         keys.release(keyCode);
-        if (CommandWheelClient.KEY != null && CommandWheelClient.KEY.matches(keyCode, scanCode)) {
+        if (key != null && key.matches(keyCode, scanCode)) {
             // a quick tap leaves the wheel open for a click
             if (SquadClient.ticks - openedAt > 4 || hover >= 0) run(hasShiftDown());
             return true;
@@ -374,14 +409,14 @@ public final class CommandWheelScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (CommandWheelClient.KEY != null && CommandWheelClient.KEY.matches(keyCode, scanCode)) {
+        if (key != null && key.matches(keyCode, scanCode)) {
             if (keys.repeat(keyCode)) return true;   // 0.1.11.40 (U-1): a repeat of the held key, not a confirm
             run(hasShiftDown());
             return true;
         }
         // 0.1.11.313: a number key picks that Wingman, 0 the whole squad; the mouse wheel turns the pages now.
         // 0.1.11.321: the key is the W number on the card (as on the holo table), not the place in the row
-        if (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
+        if (page.squad() && keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
             int k = keyCode - GLFW.GLFW_KEY_0;
             Unit unit = k == 0 ? null : SquadClient.byNumber(k);
             if (k == 0) SquadClient.select(WingmanCommandPackets.ALL, false);
@@ -407,7 +442,7 @@ public final class CommandWheelScreen extends Screen {
             }
             for (float[] c : tabs) {
                 if (mouseX >= c[0] && mouseX < c[0] + c[2] && mouseY >= c[1] && mouseY < c[1] + c[3]) {
-                    turn(Page.turn()[(int) c[4]]);
+                    turn(Page.turn(ring)[(int) c[4]]);
                     return true;
                 }
             }
@@ -424,7 +459,7 @@ public final class CommandWheelScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (CommandWheelClient.KEY != null && CommandWheelClient.KEY.matchesMouse(button)) {
+        if (key != null && key.matchesMouse(button)) {
             updateHover(lx(mouseX), ly(mouseY));
             run(hasShiftDown());
             return true;
@@ -435,7 +470,7 @@ public final class CommandWheelScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int i = 0;
-        Page[] turn = Page.turn();
+        Page[] turn = Page.turn(ring);
         for (int k = 0; k < turn.length; k++) if (turn[k] == page) i = k;
         turn(turn[Math.floorMod(i + (scrollY > 0 ? -1 : 1), turn.length)]);
         return true;

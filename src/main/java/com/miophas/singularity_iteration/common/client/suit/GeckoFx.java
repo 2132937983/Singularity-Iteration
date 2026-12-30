@@ -111,10 +111,10 @@ public final class GeckoFx {
         boolean fx = PassiveModuleFx.strength() > 0;
         for (Player p : level.players()) {
             if (mc.player != null && p.distanceToSqr(mc.player) > RANGE * RANGE || p.isSpectator()) continue;
-            int tier = NanoSuit.level(p, SuitModuleType.GECKO_SETAE);
+            int tier = NanoSuit.level(p, SuitModuleType.SHOCK_GEL);
             if (tier <= 0) { TRACKS.remove(p.getId()); continue; }
             Track tr = TRACKS.computeIfAbsent(p.getId(), k -> new Track());
-            boolean mk2 = SuitModules.tier(p, SuitModuleType.GECKO_SETAE) >= 2;
+            boolean mk2 = SuitModules.tier(p, SuitModuleType.SHOCK_GEL) >= 2;
             double dy = Double.isNaN(tr.lastY) ? 0 : p.getY() - tr.lastY;
             Direction wall = p.isShiftKeyDown() && !p.onGround() && !p.isPassenger() ? wallSide(p) : null;
             if (wall != null) {
@@ -299,7 +299,7 @@ public final class GeckoFx {
             Track tr = TRACKS.get(entity.getId());
             float k = PassiveModuleFx.strength();
             if (tr == null || !tr.clinging || k <= 0 || entity.isInvisible()) return;
-            boolean mk2 = SuitModules.tier((Player) entity, SuitModuleType.GECKO_SETAE) >= 2;
+            boolean mk2 = SuitModules.tier((Player) entity, SuitModuleType.SHOCK_GEL) >= 2;
             float[] col = mk2 ? BRIGHT : GREEN;
             float a = (0.55F + 0.2F * Mth.sin((entity.tickCount + partial) * 0.3F)) * k;
             VertexConsumer vc = SiFxBuffers.glow(buffers);

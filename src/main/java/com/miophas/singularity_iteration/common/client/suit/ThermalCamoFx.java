@@ -148,12 +148,12 @@ public final class ThermalCamoFx {
         boolean fx = PassiveModuleFx.strength() > 0;
         for (Player p : level.players()) {
             if (mc.player != null && p.distanceToSqr(mc.player) > RANGE * RANGE) continue;
-            boolean on = NanoSuit.level(p, SuitModuleType.THERMAL_CAMO) > 0 && !p.isSpectator();
+            boolean on = NanoSuit.level(p, SuitModuleType.OPTICAL_CAMO) > 0 && !p.isSpectator();
             float k = COOL.get(p.getId());
             k = on ? Math.min(1F, k + 1F / 30F) : Math.max(0F, k - 0.1F);
             if (k <= 0) { COOL.remove(p.getId()); TIER.remove(p.getId()); continue; }
             COOL.put(p.getId(), k);
-            int tier = Math.max(1, SuitModules.tier(p, SuitModuleType.THERMAL_CAMO));
+            int tier = Math.max(1, SuitModules.tier(p, SuitModuleType.OPTICAL_CAMO));
             TIER.put(p.getId(), tier);
             // sneaking: a thin cold mist along the ground at the feet
             if (fx && on && p.isShiftKeyDown() && p.onGround() && !p.isInvisible() && p.tickCount % (tier >= 2 ? 5 : 3) == 0) {

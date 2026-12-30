@@ -43,7 +43,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.miophas.singularity_iteration.common.client.suit.EntanglementScreen;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
 import com.miophas.singularity_iteration.common.client.suit.OreScanner;
@@ -52,15 +51,8 @@ import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.network.SuitPalettePacket;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitPalette;
-import com.miophas.singularity_iteration.common.suit.UnitRef;
-import com.miophas.singularity_iteration.common.suit.core.FrameCore;
-import com.miophas.singularity_iteration.common.suit.core.FrameCores;
-import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
+import com.miophas.singularity_iteration.common.client.suit.SuitPage;
 import java.util.stream.IntStream;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.EquipmentSlot;
 
@@ -102,10 +94,13 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
     private String preselect;
 
     // ---- sections: equipment settings / energy statistics / armory (summon, return, showcases)
-    public static final int TAB_EQUIP = 0, TAB_ENERGY = 1, TAB_ARMORY = 2, TAB_APPEARANCE = 3;
-    private static final String[] TAB_KEYS = {"equip", "energy", "armory", "appearance"};
+    public static final int TAB_EQUIP = 0, TAB_ENERGY = 1, TAB_ARMORY = 2, TAB_APPEARANCE = 3, TAB_SUIT = 4;
+    private static final String[] TAB_KEYS = {"equip", "energy", "armory", "appearance", "suit"};
+    /** The order of the tabs in the strip (their numbers are older than the suit page). */
+    private static final int[] TAB_ORDER = {TAB_EQUIP, TAB_SUIT, TAB_ENERGY, TAB_ARMORY, TAB_APPEARANCE};
     private static final int TAB_COUNT = TAB_KEYS.length;
-    private static final int TAB_W = 50, TAB_H = 13;
+    private static final int TAB_W = 44, TAB_H = 13;
+    private final SuitPage suitPage = new SuitPage();
     private int tab = Recall.number("console.page", TAB_EQUIP);
     private int armoryScroll;
     private int refreshTimer;
@@ -145,6 +140,18 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             preselect = null;
             refreshEntries();
         }
+        showPriority();
+    }
+
+    /** The four charge priorities belong to the item chosen on the gear page. */
+    private void showPriority() {
+        ItemStack stack = current();
+        boolean shown = tab == TAB_EQUIP && isElectric(stack);
+        ChargePriority p = ChargePriority.of(stack);
+        for (int i = 0; i < 4; i++) {
+            priorityButtons[i].visible = shown;
+            priorityButtons[i].selected(p.ordinal() == i);
+        }
     }
 
     private void refreshEntries() {
@@ -162,13 +169,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
     public void tick() {
         super.tick();
         refreshEntries();
-        ItemStack stack = current();
-        boolean chargeable = isElectric(stack);
-        ChargePriority p = ChargePriority.of(stack);
-        for (int i = 0; i < 4; i++) {
-            priorityButtons[i].visible = chargeable && tab == TAB_EQUIP;
-            priorityButtons[i].selected(p.ordinal() == i);
-        }
+        showPriority();
         if (tab == TAB_ARMORY && refreshTimer-- <= 0) {
             refreshTimer = 20;
             PacketDistributor.sendToServer(new ArmoryConsolePacket(
@@ -231,11 +232,16 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         renderBackground(g, mouseX, mouseY, partialTick);
         SiGuiTheme.panel(g, left, top, W, H);
         // 0.1.8.0: the title stops before the tab strip (long translations of the panel name)
-        mio_icif_screen.drawFitted(g, font, title, left + 8, top + 6, tabX(0) - left - 12, SiGuiTheme.INK, false);
+        mio_icif_screen.drawFitted(g, font, title, left + 8, top + 6, tabX(TAB_EQUIP) - left - 12, SiGuiTheme.INK, false);
         renderTabs(g, mouseX, mouseY);
         switch (tab) {
             case TAB_ENERGY -> renderEnergy(g, mouseX, mouseY);
             case TAB_ARMORY -> renderArmory(g, mouseX, mouseY);
+            case TAB_SUIT -> {
+                suitPage.render(g, left + EX, top + EY, mouseX, mouseY);
+                renderPreview(g);
+                markPiece(g, suitPage.pointed(mouseX, mouseY));
+            }
             case TAB_APPEARANCE -> {
                 renderAppearance(g, mouseX, mouseY);
                 renderPreview(g);                                   // 0.1.10.32 (G-1)
@@ -339,10 +345,12 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
                 case INFO -> CutText.draw(g, font, ((Component) row.ref()).getString(), x + 2, ry + 3, PW - 12, 0.75F, SiGuiTheme.INK);
                 case LATTICE -> drawLattice(g, stack, x, ry);
                 case CORE -> drawCore(g, x, ry);
-                case BURST -> drawBurst(g, row.index(), x, ry, hot);
-                case QSLOTS -> drawQuantumSlots(g, stack, x, ry);
                 case QCORE -> drawQuantumCore(g, x, ry);
-                case QLINKS -> drawQuantumLinks(g, x, ry, hot);
+                case SUIT -> {
+                    if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
+                    CutText.draw(g, font, Component.translatable("gui.mio_icif.equipment_console.to_suit").getString(), x, ry + 1, PW - 28, 1, SiGuiTheme.ACCENT);
+                    g.drawString(font, "\u25B6", x + PW - 10 - font.width("\u25B6"), ry + 1, SiGuiTheme.ACCENT, false);
+                }
                 case ORE_FILTER -> {
                     if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
                     CutText.draw(g, font, Component.translatable("gui.mio_icif.equipment_console.ore_filter").getString(), x, ry + 1, 70, 1, SiGuiTheme.INK);
@@ -361,37 +369,28 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
     }
 
     // ------------------------------------------------------------------ row model (render + hit testing)
-    private enum Kind { FEATURE, HEADER, MODE, TUNE, INFO, LATTICE, CORE, BURST, QSLOTS, QCORE, QLINKS, ORE_FILTER }
+    private enum Kind { FEATURE, HEADER, MODE, TUNE, INFO, LATTICE, CORE, QCORE, SUIT, ORE_FILTER }
     private record Row(Kind kind, int index, Object ref) { }
 
     private List<Row> rows(ItemStack stack) {
         List<Row> rows = new ArrayList<>();
         if (stack.isEmpty()) return rows;
         List<ArmorFeatureInfo> features = ArmorFeatures.features(stack);
-        for (int i = 0; i < features.size(); i++) rows.add(new Row(Kind.FEATURE, i, features.get(i)));
+        // 0.1.11.447: the units of a suit have their switches on the suit page, where their room shows
+        boolean suit = SuitModules.isSuitPiece(stack);
+        for (int i = 0; i < features.size(); i++) if (!suit || !features.get(i).featureKey().startsWith("fcs_")) rows.add(new Row(Kind.FEATURE, i, features.get(i)));
         if (stack.getItem() instanceof IToolModeProvider tool) {
             List<Component> modes = tool.toolModes(stack);
             if (!modes.isEmpty()) rows.add(new Row(Kind.HEADER, 0, Component.translatable("gui.mio_icif.equipment_console.modes")));
             for (int i = 0; i < modes.size(); i++) rows.add(new Row(Kind.MODE, i, modes.get(i)));
         }
-        // 0.1.8.5 nano lattice: LP bar, nano core gauges and the two burst keys
-        if (SuitModules.isNanoPiece(stack)) {
-            rows.add(new Row(Kind.HEADER, 0, Component.translatable("gui.mio_icif.equipment_console.nano")));
+        // the bay with what runs in it, the state of the core, and the way to the suit page
+        if (suit) {
+            boolean nano = SuitModules.isNanoPiece(stack);
+            rows.add(new Row(Kind.HEADER, 0, Component.translatable("gui.mio_icif.equipment_console." + (nano ? "nano" : "quantum"))));
             rows.add(new Row(Kind.LATTICE, 0, null));
-            rows.add(new Row(Kind.CORE, 0, null));
-            rows.add(new Row(Kind.BURST, 0, null));
-            rows.add(new Row(Kind.BURST, 1, null));
-        }
-        // 0.1.10.0 quantum core: unit slots with the expansion bay, coherence and the two action keys
-        if (SuitModules.isQuantumPiece(stack)) {
-            rows.add(new Row(Kind.HEADER, 0, Component.translatable("gui.mio_icif.equipment_console.quantum")));
-            rows.add(new Row(Kind.QSLOTS, 0, null));
-            rows.add(new Row(Kind.QCORE, 0, null));
-            // 0.1.10.1: the chestplate is the link hub; the row opens the Entanglement Matrix
-            if (SuitModules.slotOf(stack) == EquipmentSlot.CHEST)
-                rows.add(new Row(Kind.QLINKS, 0, null));
-            rows.add(new Row(Kind.BURST, 0, null));
-            rows.add(new Row(Kind.BURST, 1, null));
+            rows.add(new Row(nano ? Kind.CORE : Kind.QCORE, 0, null));
+            rows.add(new Row(Kind.SUIT, 0, null));
         }
         // 0.1.10.1: the ore tag filter of a Mk.II ore scanner (client side: what the HUD shows)
         if (SuitModules.tier(stack, "ore_scanner") >= 2) rows.add(new Row(Kind.ORE_FILTER, 0, null));
@@ -456,19 +455,23 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
     // ------------------------------------------------------------------ nano lattice rows (0.1.8.5)
 
     private void drawLattice(GuiGraphics g, ItemStack stack, int x, int ry) {
-        var units = SuitModules.installed(stack).units();
-        int cap = SuitModules.latticeCapacity(stack);
-        int used = SuitModules.latticeUsed(stack);
-        small(g, Component.translatable("gui.mio_icif.equipment_console.lattice", used, cap).getString(), x, ry + 3, SiGuiTheme.INK);
+        var bay = SuitModules.bay(stack);
+        boolean nano = SuitModules.isNanoPiece(stack);
+        int cap = bay.outer() + bay.inner(), at = 0;
         int bx = x + 62, bw = PW - 82, by = ry + 3;
         g.fill(bx - 1, by - 1, bx + bw + 1, by + 6, SiGuiTheme.OUTLINE);
         float cell = bw / (float) Math.max(1, cap);
-        int at = 0;
-        for (var u : units) for (int k = 0; k < u.latticePoints() && at < cap; k++, at++)
-            g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 5, 0xFF000000 | u.color());
+        for (var u : SuitModules.installed(stack).units()) {
+            if (!SuitModules.runs(stack, u.key())) continue;
+            int color = 0xFF000000 | (u.discipline() == null ? u.color() : u.discipline().color);
+            for (int k = 0, n = u.load(nano).size(); k < n && at < cap; k++, at++)
+                g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 5, color);
+        }
+        small(g, Component.translatable("gui.mio_icif.equipment_console.lattice", at, cap).getString(), x, ry + 3, SiGuiTheme.INK);
         for (; at < cap; at++) g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 5, SiGuiTheme.PAPER_GRID);
-        int level = SuitModules.latticeLevel(stack);
-        for (int k = 0; k < SuitModules.LATTICE_MAX_LEVEL; k++) {
+        // the upgrades of the bay
+        int level = nano ? SuitModules.latticeLevel(stack) : SuitModules.bayLevel(stack), most = nano ? SuitModules.LATTICE_MAX_LEVEL : SuitModules.BAY_MAX_LEVEL;
+        for (int k = 0; k < most; k++) {
             int dx = x + PW - 15 + k * 5, dy = ry + 5;
             int c = k < level ? 0xFFE0A21B : 0x60E0A21B;
             g.fill(dx - 1, dy - 2, dx + 1, dy + 2, c);
@@ -482,58 +485,11 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             small(g, Component.translatable("gui.mio_icif.equipment_console.nano_offline").getString(), x, ry + 3, SiGuiTheme.DIM);
             return;
         }
-        small(g, Component.translatable("gui.mio_icif.equipment_console.reserve").getString(), x, ry + 3, SiGuiTheme.INK);
-        SiGuiTheme.bar(g, x + 34, ry + 4, 40, 4, sync.reserve() / 100.0, 0xFF2DB8D8, 0xFF7FE9FF);
-        small(g, Component.translatable("gui.mio_icif.equipment_console.heat").getString(), x + 80, ry + 3, sync.overheated() ? SiGuiTheme.BAD : SiGuiTheme.INK);
-        SiGuiTheme.bar(g, x + 104, ry + 4, PW - 116, 4, sync.heat() / Math.max(1F, sync.heatCap()), 0xFFE0A21B, sync.overheated() ? 0xFFE04030 : 0xFFF0C060);
-    }
-
-    private void drawBurst(GuiGraphics g, int slot, int x, int ry, boolean hot) {
-        if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
-        var sync = NanoClient.sync();
-        String key = slot == 0 ? "V" : "B";
-        KeyMapping mapping = slot == 0 ? NanoClient.PRIMARY_KEY
-            : NanoClient.SECONDARY_KEY;
-        if (mapping != null) key = mapping.getTranslatedKeyMessage().getString();
-        CutText.draw(g, font, Component.translatable("gui.mio_icif.equipment_console.burst_" + (slot == 0 ? "primary" : "secondary"), key).getString(), x, ry + 1, 70, 1, SiGuiTheme.INK);
-        String choice = sync == null ? "" : slot == 0 ? sync.primaryChoice() : sync.secondaryChoice();
-        String effective = sync == null ? "" : slot == 0 ? sync.primaryKey() : sync.secondaryKey();
-        String name = effective.isEmpty() ? Component.translatable("gui.mio_icif.equipment_console.burst_none").getString()
-            : Component.translatable(burstNameKey(effective)).getString();
-        // 0.1.11.230 (key consolidation): the frame core's arc discharge on this key
-        if (NanoSuit.CORE_BURST.equals(choice))
-            name = Component.translatable("gui.mio_icif.equipment_console.burst_core").getString();
-        if (NanoSuit.SQUAD_FINISHER.equals(choice))   // 0.1.11.311 (P8)
-            name = Component.translatable("gui.mio_icif.equipment_console.burst_finisher").getString();
-        if (choice.isEmpty() && !effective.isEmpty()) name = name + " " + Component.translatable("gui.mio_icif.equipment_console.burst_auto").getString();
-        String label = "\u25C0 " + CutText.fit(font, name, PW - 96) + " \u25B6";
-        g.drawString(font, label, x + PW - 10 - font.width(label), ry + 1, SiGuiTheme.ACCENT, false);
-    }
-
-    private static String burstNameKey(String key) {
-        var unit = UnitRef.byKey(key);
-        if (unit == null) return key;
-        // 0.1.10.0: a quantum action shows its action name (Force Field rather than Quantum Deflector)
-        return QuantumActions.isAction(unit)
-            ? QuantumActions.nameKey(unit) : unit.nameKey();
+        small(g, Component.translatable("gui.mio_icif.equipment_console.heat").getString(), x, ry + 3, sync.overheated() ? SiGuiTheme.BAD : SiGuiTheme.INK);
+        SiGuiTheme.bar(g, x + 62, ry + 4, PW - 74, 4, sync.heat() / Math.max(1F, sync.heatCap()), 0xFFE0A21B, sync.overheated() ? 0xFFE04030 : 0xFFF0C060);
     }
 
     // ------------------------------------------------------------------ quantum core rows (0.1.10.0)
-
-    private void drawQuantumSlots(GuiGraphics g, ItemStack stack, int x, int ry) {
-        int used = SuitModules.installed(stack).units().size();
-        int cap = SuitModules.capacity(stack);
-        int bays = SuitModules.bayLevel(stack);
-        small(g, Component.translatable("gui.mio_icif.equipment_console.quantum_slots", used, cap).getString(), x, ry + 3, SiGuiTheme.INK);
-        int base = cap - bays;
-        for (int i = 0; i < cap; i++) {
-            int px = x + PW - 14 - (cap - 1 - i) * 8;
-            boolean bay = i >= base;
-            int on = bay ? 0xFFB98CFF : 0xFF7CFFB2, off = bay ? 0x50B98CFF : 0x407CFFB2;
-            g.fill(px, ry + 3, px + 6, ry + 8, i < used ? on : off);
-        }
-        if (bays > 0) small(g, "+BAY", x + PW - 30 - cap * 8, ry + 3, 0xFFB98CFF);
-    }
 
     private void drawQuantumCore(GuiGraphics g, int x, int ry) {
         var q = QuantumClient.sync();
@@ -547,50 +503,6 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         SiGuiTheme.bar(g, x + 50, ry + 4, PW - 98, 4, q.coherence() / Math.max(1F, q.max()), dec ? 0xFFE04030 : 0xFF5CEBFF, dec ? 0xFFF07060 : 0xFFB98CFF);
         String v = Math.round(q.coherence()) + "/" + Math.round(q.max());
         small(g, v, x + PW - 10 - (int) (font.width(v) * 0.75F), ry + 3, q.max() > 100 ? 0xFFFFD27A : SiGuiTheme.ACCENT);
-    }
-
-    /** 0.1.10.1: links in use, the capacity and the compute bandwidth; a click opens the Entanglement Matrix. */
-    private void drawQuantumLinks(GuiGraphics g, int x, int ry, boolean hot) {
-        if (hot) g.fill(x - 2, ry - 1, x + PW - 8, ry + FEATURE_ROW - 2, 0x263A6EA5);
-        var player = minecraft == null ? null : minecraft.player;
-        if (player == null) return;
-        int cap = QuantumLinks.capacity(player);
-        int on = QuantumClient.activeLinks().size();
-        int load = QuantumBandwidth.load(player);
-        int budget = QuantumBandwidth.budget(player);
-        small(g, Component.translatable("gui.mio_icif.equipment_console.links", on, cap).getString(), x, ry + 3, SiGuiTheme.INK);
-        String qb = load + "/" + budget + " QB";
-        small(g, qb, x + 52, ry + 3, load > budget ? SiGuiTheme.BAD : SiGuiTheme.DIM);
-        // 0.1.10.4: compute core marker: CPU (working), CPU- (switched off), CPU! (no suit energy)
-        var core = QuantumLinks.computeCoreState(player);
-        if (core != QuantumLinks.CoreState.NONE) {
-            boolean coreOn = core == QuantumLinks.CoreState.ACTIVE;
-            int cores = QuantumLinks.activeComputeCores(player);
-            String tag = coreOn ? (cores > 1 ? "CPU×" + cores : "CPU") : core == QuantumLinks.CoreState.OFF ? "CPU-" : "CPU!";
-            small(g, tag, x + 52 + (int) (font.width(qb) * 0.75F) + 4, ry + 3, coreOn ? SiGuiTheme.ACCENT : SiGuiTheme.BAD);
-        }
-        String open = Component.translatable("gui.mio_icif.equipment_console.links_open").getString() + " \u25B6";
-        g.drawString(font, open, x + PW - 10 - font.width(open), ry + 1, SiGuiTheme.ACCENT, false);
-    }
-
-    /** Cycles burst key {@code slot} through: automatic, each worn burst unit, nothing. */
-    private void cycleBurst(int slot, int direction) {
-        if (minecraft == null || minecraft.player == null) return;
-        var sync = NanoClient.sync();
-        List<String> options = new ArrayList<>();
-        options.add("");
-        for (var unit : NanoSuit.availableBursts(minecraft.player)) options.add(unit.key());
-        // 0.1.11.230 (key consolidation): the core burst, with a propulsion core in the chestplate
-        var chest = minecraft.player.getItemBySlot(EquipmentSlot.CHEST);
-        if (FrameCores.core(chest) == FrameCore.PROPULSION)
-            options.add(NanoSuit.CORE_BURST);
-        options.add(NanoSuit.SQUAD_FINISHER);   // 0.1.11.311 (P8)
-        options.add("-");
-        String current = sync == null ? "" : slot == 0 ? sync.primaryChoice() : sync.secondaryChoice();
-        int i = Math.max(0, options.indexOf(current));
-        String next = options.get(Math.floorMod(i + direction, options.size()));
-        NanoClient.assign(slot, next);
-        sound(true);
     }
 
     private void drawSwitch(GuiGraphics g, int sx, int sy, boolean on) {
@@ -611,6 +523,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         }
         if (tab == TAB_ENERGY) { energyTooltips(g, mouseX, mouseY); return; }
         if (tab == TAB_ARMORY) { armoryTooltips(g, mouseX, mouseY); return; }
+        if (tab == TAB_SUIT) { suitPage.tooltip(g, mouseX, mouseY); return; }
         if (tab == TAB_APPEARANCE) return;
         ItemStack stack = current();
         if (stack.isEmpty()) return;
@@ -674,8 +587,8 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
                     Row row = rows.get(i);
                     int x = left + PX + 2, y = top + FEATURE_Y + (i - featureScroll) * FEATURE_ROW - 1;
                     switch (row.kind()) {
-                        case FEATURE, MODE, QLINKS -> out.add(x, y, PW - 6, FEATURE_ROW);
-                        case BURST, ORE_FILTER -> out.add(x + PW - 32, y, 20, FEATURE_ROW);   // the right half: the next choice
+                        case FEATURE, MODE, SUIT -> out.add(x, y, PW - 6, FEATURE_ROW);
+                        case ORE_FILTER -> out.add(x + PW - 32, y, 20, FEATURE_ROW);   // the right half: the next choice
                         case TUNE -> {   // on the slider's own place: a press there changes nothing, Page Up and Page Down step it
                             ITunableItem.Spec spec = (ITunableItem.Spec) row.ref();
                             float part = (ITunableItem.get(current(), spec) - spec.min()) / (float) Math.max(1, spec.max() - spec.min());
@@ -686,6 +599,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
                 }
             }
             case TAB_ARMORY -> armorySpots(out);
+            case TAB_SUIT -> suitPage.spots(out);
             case TAB_APPEARANCE -> appearanceSpots(out);
             default -> { }
         }
@@ -706,6 +620,11 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
         if (tab == TAB_ARMORY) return button == 0 && armoryClick(mouseX, mouseY);
         if (tab == TAB_APPEARANCE) return button == 0 && appearanceClick(mouseX, mouseY);
+        if (tab == TAB_SUIT) {
+            if (!suitPage.click(mouseX, mouseY, button)) return false;
+            sound(true);
+            return true;
+        }
         if (tab == TAB_ENERGY) return false;
         if (button != 0) return false;
         for (int i = rackStart; i < Math.min(entries.size(), rackStart + RACK_ROWS); i++) {
@@ -724,15 +643,14 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             case FEATURE -> { toggleFeature(entry, (ArmorFeatureInfo) row.ref()); return true; }
             case MODE -> { selectMode(entry, row.index()); return true; }
             case TUNE -> { draggingTune = row.index(); setTuneFromMouse(row, mouseX); return true; }
-            case BURST -> { cycleBurst(row.index(), mouseX < left + PX + 4 + PW / 2 + 10 ? -1 : 1); return true; }
             case ORE_FILTER -> {
                 OreScanner.cycleFilter(mouseX < left + PX + 4 + PW / 2 + 10 ? -1 : 1);
                 sound(true);
                 return true;
             }
-            case QLINKS -> {
+            case SUIT -> {
                 sound(false);
-                if (minecraft != null) minecraft.setScreen(new EntanglementScreen(this));
+                tab = TAB_SUIT;
                 return true;
             }
             default -> { return false; }
@@ -803,7 +721,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             return true;
         }
         if (keyCode == 258) {   // tab: next section
-            tab = (tab + 1) % TAB_COUNT;
+            tab = TAB_ORDER[(place(tab) + 1) % TAB_COUNT];
             refreshTimer = 0;
             sound(false);
             return true;
@@ -812,8 +730,13 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
     }
 
     // ================================================================== section tabs
+    private static int place(int tab) {
+        for (int i = 0; i < TAB_ORDER.length; i++) if (TAB_ORDER[i] == tab) return i;
+        return 0;
+    }
+
     private int tabX(int i) {
-        return left + W - 7 - (TAB_COUNT - i) * (TAB_W + 2);
+        return left + W - 7 - (TAB_COUNT - place(i)) * (TAB_W + 2);
     }
 
     private void renderTabs(GuiGraphics g, int mouseX, int mouseY) {
@@ -832,6 +755,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             switch (i) {
                 case 0 -> { g.fill(ix, iy, ix + 2, iy + 7, c); g.fill(ix + 3, iy, ix + 5, iy + 7, c); g.fill(ix + 6, iy, ix + 8, iy + 7, c); }
                 case 1 -> { g.fill(ix + 4, iy, ix + 6, iy + 3, c); g.fill(ix + 2, iy + 3, ix + 7, iy + 4, c); g.fill(ix + 2, iy + 4, ix + 4, iy + 7, c); }
+                case TAB_SUIT -> { g.fill(ix, iy, ix + 8, iy + 2, c); g.fill(ix, iy + 2, ix + 2, iy + 5, c); g.fill(ix + 6, iy + 2, ix + 8, iy + 5, c); g.fill(ix + 3, iy + 3, ix + 5, iy + 7, c); }
                 case 3 -> { g.fill(ix, iy, ix + 3, iy + 3, c); g.fill(ix + 5, iy, ix + 8, iy + 3, c); g.fill(ix, iy + 4, ix + 3, iy + 7, c); g.renderOutline(ix + 5, iy + 4, 3, 3, c); }
                 default -> { g.fill(ix + 2, iy, ix + 6, iy + 2, c); g.fill(ix, iy + 2, ix + 8, iy + 5, c); g.fill(ix + 1, iy + 5, ix + 3, iy + 7, c); g.fill(ix + 5, iy + 5, ix + 7, iy + 7, c); }
             }
@@ -1661,7 +1585,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
 
     /** The preview panel beside the window on the Look page, or null (other pages, no room). */
     private int[] previewBox() {
-        return tab == TAB_APPEARANCE ? SuitPreview.place(left, top, W, H, width) : null;
+        return tab == TAB_APPEARANCE || tab == TAB_SUIT ? SuitPreview.place(left, top, W, H, width) : null;
     }
 
     private void renderPreview(GuiGraphics g) {
@@ -1670,7 +1594,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         SuitPreview.background(g, font, box, Component.translatable("gui.mio_icif.preview.title").getString(),
             Component.translatable("gui.mio_icif.preview.hint").getString());
         var player = minecraft.player;
-        boolean palettePage = appearancePage == 1;
+        boolean palettePage = tab == TAB_APPEARANCE && appearancePage == 1;
         if (palettePage) {
             if (previewShown[0] >= 0 && (previewShown[0] != paletteWork[0] || previewShown[1] != paletteWork[1])) {
                 previewOld[0] = previewShown[0];
@@ -1700,6 +1624,31 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         } finally {
             SuitPalette.PREVIEW.clear();
         }
+    }
+
+    /** The part of the figure that the piece under the mouse covers, in brackets. */
+    private void markPiece(GuiGraphics g, EquipmentSlot slot) {
+        int[] box = previewBox();
+        if (box == null || slot == null) return;
+        float scale = (box[3] - 40) / 2.1F * preview.zoom, feet = box[1] + box[3] - 16;
+        float[] part = switch (slot) {   // from the soles to the crown, in blocks, and half the width
+            case HEAD -> new float[] {1.42F, 1.98F, 0.34F};
+            case CHEST -> new float[] {0.72F, 1.50F, 0.56F};
+            case LEGS -> new float[] {0.26F, 0.92F, 0.34F};
+            default -> new float[] {-0.04F, 0.34F, 0.34F};
+        };
+        int cx = box[0] + box[2] / 2, half = Math.round(part[2] * scale), x0 = Math.max(box[0] + 2, cx - half), x1 = Math.min(box[0] + box[2] - 2, cx + half);
+        int y0 = Math.max(box[1] + 14, Math.round(feet - part[1] * scale)), y1 = Math.min(box[1] + box[3] - 10, Math.round(feet - part[0] * scale));
+        if (y1 - y0 < 6) return;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        for (int s = 0; s < 2; s++) {
+            int x = s == 0 ? x0 : x1 - 1;
+            g.fill(x, y0, x + 1, y1, 0xC08FEFFF);
+            g.fill(s == 0 ? x0 : x1 - 5, y0, s == 0 ? x0 + 5 : x1, y0 + 1, 0xFF8FEFFF);
+            g.fill(s == 0 ? x0 : x1 - 5, y1 - 1, s == 0 ? x0 + 5 : x1, y1, 0xFF8FEFFF);
+        }
+        g.pose().popPose();
     }
 
     /** Shows the working colours on the selected piece (or every piece with "apply to all") in the preview render only. */

@@ -99,24 +99,6 @@ public final class QuantumPackets {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client to server (0.1.10.1): link or unlink the synergy {@code key} on the worn quantum chestplate. */
-    public record LinkToggle(String key) implements CustomPacketPayload {
-        public static final Type<LinkToggle> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "quantum_link_toggle"));
-        public static final StreamCodec<FriendlyByteBuf, LinkToggle> CODEC = StreamCodec.of((b, p) -> b.writeUtf(p.key, 128),
-            b -> new LinkToggle(b.readUtf(128)));
-        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
-    }
-
-    /** Server to client (0.1.10.1): the result of a link toggle (for the panel message), see {@link QuantumLinks}. */
-    public record LinkResult(String key, byte result) implements CustomPacketPayload {
-        public static final Type<LinkResult> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "quantum_link_result"));
-        public static final StreamCodec<FriendlyByteBuf, LinkResult> CODEC = StreamCodec.of((b, p) -> { b.writeUtf(p.key, 128); b.writeByte(p.result); },
-            b -> new LinkResult(b.readUtf(128), b.readByte()));
-        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
-    }
-
-    public static volatile Consumer<LinkResult> LINK_HOOK;
-
     /**
      * Server to client (the wearer): state of the quantum core. Sent on change, at most every 2
      * ticks, and once a second without change while the core is online.
@@ -148,18 +130,7 @@ public final class QuantumPackets {
             if (FMLEnvironment.dist != Dist.CLIENT) return;
             c.enqueueWork(() -> { Consumer<DataLink> hook = DATALINK_HOOK; if (hook != null) hook.accept(p); });
         });
-        registrar.playToClient(LinkResult.TYPE, LinkResult.CODEC, (p, c) -> {
-            if (FMLEnvironment.dist != Dist.CLIENT) return;
-            c.enqueueWork(() -> { Consumer<LinkResult> hook = LINK_HOOK; if (hook != null) hook.accept(p); });
-        });
         // 0.1.10.2 quantum command
         WingmanCommandPackets.register(registrar);
-        registrar.playToServer(LinkToggle.TYPE, LinkToggle.CODEC, (p, c) -> c.enqueueWork(() -> {
-            if (c.player() instanceof ServerPlayer player
-                    && PacketRateLimit.allow(player, PacketRateLimit.NANO_ASSIGN)) {
-                int result = QuantumLinks.toggle(player, p.key());
-                SuitPackets.send(player, new LinkResult(p.key(), (byte) result));
-            }
-        }));
     }
 }

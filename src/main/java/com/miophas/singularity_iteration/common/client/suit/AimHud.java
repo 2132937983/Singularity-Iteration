@@ -25,7 +25,7 @@ public final class AimHud {
     public static void world(HudInk ink, Visor.Frame f) {
         if (SensorHud.on(SuitModuleType.GRID_TELEMETRY) && FcsClient.telemetryPos() != null) wire(ink, new AABB(FcsClient.telemetryPos()));
         var shot = FcsState.ballistic;
-        if (shot == null || !SensorHud.on(SuitModuleType.BALLISTIC)) return;
+        if (shot == null || !SensorHud.on(SuitModuleType.SMART_GUIDANCE)) return;
         boolean hit = shot.target() != null, ready = shot.profile().ready();
         int rgb = hit ? HudInk.BLUE : ready ? HudInk.REST : HudInk.DIM;
         ink.push();
@@ -136,7 +136,7 @@ public final class AimHud {
     // ------------------------------------------------------------------ cards
 
     public static void cards(HudInk ink, Visor.Frame f) {
-        if (FcsState.ballistic != null && SensorHud.on(SuitModuleType.BALLISTIC)) shot(ink, f, FcsState.ballistic);
+        if (FcsState.ballistic != null && SensorHud.on(SuitModuleType.SMART_GUIDANCE)) shot(ink, f, FcsState.ballistic);
         if (!f.flying && !f.detail && SensorHud.on(SuitModuleType.GRID_TELEMETRY)) grid(ink, f);
         if (f.detail) range(ink, f);
     }

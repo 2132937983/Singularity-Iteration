@@ -25,8 +25,8 @@ public final class NanoConfig {
     private static ModConfigSpec.BooleanValue empVsPlayers, camoVsPlayers, hfVsPlayers, jammerVsPlayers, reconVsPlayers;
     private static ModConfigSpec.DoubleValue mk2DrainFactor, meshReduction, swimBonus;
     private static ModConfigSpec.IntValue jammerRange, reconRange, repairEu, solarEuPerTick;
-    private static ModConfigSpec.DoubleValue reserveRegen, heatDissipation, sprintBonus, hfAttackSpeed, hfArmorPen;
-    private static ModConfigSpec.IntValue euPerReserve, overheatResume, capacitorBonus, empRadius, empStunTicks, camoMaxSeconds, dashDistance;
+    private static ModConfigSpec.DoubleValue heatDissipation, sprintBonus, hfAttackSpeed, hfArmorPen;
+    private static ModConfigSpec.IntValue euPerReserve, overheatResume, capacitorBonus, empRadius, empStunTicks, dashDistance;
 
     /** Defines the section entries (called once while the common spec is built). */
     public static void define(ModConfigSpec.Builder b) {
@@ -50,12 +50,10 @@ public final class NanoConfig {
             .translation("mio_icif.configuration.nano.pvp.recon").define("reconRevealsPlayers", true);
         b.pop();
 
-        b.comment("Nano core: burst reserve (0..100) and heat (0..100).").translation("mio_icif.configuration.nano.section.core").push("core");
-        reserveRegen = b.comment("Reserve points regained per second while a nano piece is worn.")
-            .translation("mio_icif.configuration.nano.reserve_regen").defineInRange("reserveRegenPerSecond", 2.0, 0.0, 50.0);
-        euPerReserve = b.comment("EU paid for one reserve point (from the suit energy pool).")
+        b.comment("Nano core: heat (0..100, more with the heat regulation) and the EU of the bursts.").translation("mio_icif.configuration.nano.section.core").push("core");
+        euPerReserve = b.comment("EU for one point of the energy price of a burst (from the suit energy pool).")
             .translation("mio_icif.configuration.nano.eu_per_reserve").defineInRange("euPerReservePoint", 400, 0, 1_000_000);
-        heatDissipation = b.comment("Heat shed per second (doubled by the thermoregulating membrane).")
+        heatDissipation = b.comment("Heat shed per second (more with the heat regulation).")
             .translation("mio_icif.configuration.nano.heat_dissipation").defineInRange("heatDissipationPerSecond", 4.0, 0.1, 100.0);
         overheatResume = b.comment("After an overheat, bursts unlock again below this heat.")
             .translation("mio_icif.configuration.nano.overheat_resume").defineInRange("overheatResumeBelow", 40, 0, 99);
@@ -76,26 +74,24 @@ public final class NanoConfig {
             .translation("mio_icif.configuration.nano.emp_radius").defineInRange("empRadius", 6, 2, 16);
         empStunTicks = b.comment("EMP stun of mechanical creatures, in ticks.")
             .translation("mio_icif.configuration.nano.emp_stun").defineInRange("empStunTicks", 60, 0, 400);
-        camoMaxSeconds = b.comment("Longest optical camouflage run in seconds.")
-            .translation("mio_icif.configuration.nano.camo_max").defineInRange("camoMaxSeconds", 15, 1, 120);
-        jammerRange = b.comment("Jammer: hostile creatures farther than this lose track of the wearer (Mk.II: two thirds).")
+        jammerRange = b.comment("Electronic warfare array: hostile creatures farther than this lose track of the wearer (the higher levels: closer).")
             .translation("mio_icif.configuration.nano.jammer_range").defineInRange("jammerRange", 12, 2, 64);
-        reconRange = b.comment("Nano recon cloud range in blocks (Mk.II: +1/3).")
+        reconRange = b.comment("Nano recon cloud range in blocks (more at the higher levels).")
             .translation("mio_icif.configuration.nano.recon_range").defineInRange("reconRange", 24, 4, 96);
-        meshReduction = b.comment("Kinetic armor mesh: share of the remaining damage it cuts (Mk.II: +0.1). Total absorption stays at most 95 %.")
+        meshReduction = b.comment("Kinetic armor mesh: share of the remaining damage it cuts (more at the higher levels). Total absorption stays at most 95 %.")
             .translation("mio_icif.configuration.nano.mesh_reduction").defineInRange("meshReduction", 0.30, 0.0, 0.9);
         repairEu = b.comment("Self-repair coat: EU per repair step.")
             .translation("mio_icif.configuration.nano.repair_eu").defineInRange("selfRepairEU", 2000, 0, 1_000_000);
-        swimBonus = b.comment("Hydrophobic coat: swim speed bonus (0.3 = +30 %, Mk.II +0.2).")
+        swimBonus = b.comment("Environment seal: swim speed bonus (0.3 = +30 %; more at the higher levels).")
             .translation("mio_icif.configuration.nano.swim").defineInRange("hydrophobicSwimBonus", 0.3, 0.0, 2.0);
         // 0.1.11.342 (nano audit Q4): 6 EU/t (was 2; a new key, so that existing config files take it)
-        solarEuPerTick = b.comment("Solar skin: EU/t under open daylight (Mk.II: double). It also refills the burst reserve 25 % faster then.")
+        solarEuPerTick = b.comment("Micro-energy lattice: EU/t under open daylight (more at the higher levels).")
             .translation("mio_icif.configuration.nano.solar").defineInRange("solarSkinEUPerTickV2", 6, 0, 512);
         mk2DrainFactor = b.comment("Mk.II units draw this share of the Mk.I drain.")
             .translation("mio_icif.configuration.nano.mk2_drain").defineInRange("mk2DrainFactor", 0.8, 0.0, 1.0);
         b.pop();
 
-        b.comment("Burst costs: reserve points (per second for the camouflage), heat, cooldown ticks.").translation("mio_icif.configuration.nano.section.bursts").push("bursts");
+        b.comment("Burst costs: energy points (see euPerReservePoint), heat, cooldown ticks. The camouflage heats the suit by its points each second.").translation("mio_icif.configuration.nano.section.bursts").push("bursts");
         for (SuitModuleType type : SuitModuleType.VALUES) if (type.burst() != null) burst(b, type, type.burstName(), type.burst());
         b.pop();
     }
@@ -155,35 +151,9 @@ public final class NanoConfig {
         return new SuitBurstSpec(get(v[0], def.reserveCost()), get(v[1], def.heat()), get(v[2], def.cooldownTicks()), def.sustained());
     }
 
-    /**
-     * 0.1.11.446: the figures of the config that the description of a unit names, in the order of the text. The texts had them by
-     * hand, so a changed config showed the old ones. Mk.II (tier 2) calculates as the unit does.
-     */
-    public static Object[] figures(SuitModuleType type, int tier) {
-        boolean mk2 = tier >= 2;
-        return switch (type) {
-            case MICRO_CAPACITOR -> new Object[] {Quantity.exact(mk2 ? capacitorBonus() * 8 / 5 : capacitorBonus())};
-            case MYOFIBER -> new Object[] {share(sprintBonus() * (mk2 ? 22.0 / 15.0 : 1)), dashDistance() + (mk2 ? 2 : 0), share(hfAttackSpeed())};
-            case OPTICAL_CAMO -> new Object[] {camoMaxTicks() * (mk2 ? 3 : 2) / 2 / 20, plain(burst(type).reserveCost() * (mk2 ? 0.75 : 1))};
-            case JAMMER -> new Object[] {plain(mk2 ? jammerRange() * 2.0 / 3.0 : jammerRange())};
-            case KINETIC_MESH -> new Object[] {share(Math.min(0.9, meshReduction() + (mk2 ? 0.1 : 0)))};
-            case SELF_REPAIR -> new Object[] {Quantity.exact(repairEu())};
-            case HYDROPHOBIC -> new Object[] {share(swimBonus() + (mk2 ? 0.2 : 0))};
-            case SOLAR_SKIN -> new Object[] {solarEuPerTick() * (mk2 ? 2 : 1)};
-            case EMP_EMITTER -> new Object[] {empRadius() + (mk2 ? 2 : 0), plain(empStunTicks() * (mk2 ? 3 : 2) / 2 / 20.0)};
-            case RECON_CLOUD -> new Object[] {plain(reconRange() * (mk2 ? 4.0 / 3.0 : 1))};
-            default -> new Object[0];
-        };
-    }
-
-    private static String share(double part) { return Math.round(part * 100) + "%"; }
-
-    private static String plain(double value) { return value == Math.rint(value) ? Long.toString((long) value) : String.format(Locale.ROOT, "%.1f", value); }
-
     public static boolean empVsPlayers() { return get(empVsPlayers, true); }
     public static boolean camoVsPlayers() { return get(camoVsPlayers, true); }
     public static boolean hfVsPlayers() { return get(hfVsPlayers, true); }
-    public static double reserveRegen() { return get(reserveRegen, 2.0); }
     public static long euPerReserve() { return get(euPerReserve, 400); }
     public static double heatDissipation() { return get(heatDissipation, 4.0); }
     public static int overheatResume() { return get(overheatResume, 40); }
@@ -194,7 +164,10 @@ public final class NanoConfig {
     public static double hfArmorPen() { return get(hfArmorPen, 0.15); }
     public static int empRadius() { return get(empRadius, 6); }
     public static int empStunTicks() { return get(empStunTicks, 60); }
-    public static int camoMaxTicks() { return get(camoMaxSeconds, 15) * 20; }
+    /** 0.1.11.447: heat per second of a running camouflage at level 1 (the points of its burst price). */
+    public static double camoHeat() { return burst(SuitModuleType.OPTICAL_CAMO).reserveCost(); }
+    /** EU of a burst. */
+    public static long burstEu(SuitBurstSpec spec) { return spec.reserveCost() * euPerReserve(); }
     public static boolean jammerVsPlayers() { return get(jammerVsPlayers, true); }
     public static boolean reconVsPlayers() { return get(reconVsPlayers, true); }
     public static int jammerRange() { return get(jammerRange, 12); }

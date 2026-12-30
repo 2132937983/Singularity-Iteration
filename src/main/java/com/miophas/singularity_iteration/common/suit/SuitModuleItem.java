@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
 import com.miophas.singularity_iteration.core.api.suit.SuitClass;
-import java.util.Locale;
-import java.util.function.Supplier;
 
 /**
  * An upgrade unit item. The Universal Suit Modification Station installs it into a suit piece.
@@ -23,21 +18,20 @@ import java.util.function.Supplier;
 public class SuitModuleItem extends Item {
     private final SuitModuleType type;
     private final int tier;
-    /**
-     * 0.1.10.4: names of the two action keys for the tooltips ("V/B" until the client sets the
-     * bound keys; the key mappings exist on the client only).
-     */
-    public static Supplier<String> ACTION_KEYS = () -> "V/B";
+    /** The unit id this item had when it was made; another one than the unit's when that unit went into it (0.1.11.447). */
+    private final String id;
 
-    public SuitModuleItem(SuitModuleType type, Properties properties) {
-        this(type, 1, properties);
-    }
-
-    public SuitModuleItem(SuitModuleType type, int tier, Properties properties) {
+    public SuitModuleItem(SuitModuleType type, String id, int tier, Properties properties) {
         super(properties.stacksTo(16).rarity(Rarity.EPIC));
         this.type = type;
+        this.id = id;
         this.tier = tier;
     }
+
+    /** True for an item of a unit that went into {@link #type}. */
+    public boolean old() { return !id.equals(type.id()); }
+    /** The unit id the item stands for ({@code SuitRegistry.itemOf}). */
+    public String unitId() { return id; }
 
     public SuitModuleType type() { return type; }
     /** 1 or 2 (Mk.II). */
@@ -55,78 +49,26 @@ public class SuitModuleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        SuitModuleType.Category cat = type.category(tier);
-        ChatFormatting catFmt = switch (cat) {
-            case ACTIVE -> ChatFormatting.GOLD;
-            case SENSOR -> ChatFormatting.AQUA;
-            case PASSIVE -> ChatFormatting.GREEN;
-        };
-        tooltip.add(Component.literal("[").append(Component.translatable(cat.nameKey())).append("] ").withStyle(catFmt)
-            .append(type.description(1).withStyle(ChatFormatting.GRAY)));
-        if (!type.switchable()) {
-            tooltip.add(Component.translatable("module.mio_icif.tooltip.always_on").withStyle(ChatFormatting.DARK_GREEN));
+        if (old()) {
+            tooltip.add(Component.translatable("module.mio_icif.tooltip.old", Component.translatable(type.nameKey())
+                .withStyle(s -> s.withColor(type.color()))).withStyle(ChatFormatting.YELLOW));
         }
-        if (tier >= 2) {
-            tooltip.add(Component.translatable("module.mio_icif.tooltip.mk2").withStyle(ChatFormatting.LIGHT_PURPLE));
-            tooltip.add(type.description(2).withStyle(ChatFormatting.LIGHT_PURPLE));
-        } else if (type.hasMk2()) {
-            tooltip.add(Component.translatable("module.mio_icif.tooltip.mk2_available").withStyle(ChatFormatting.DARK_PURPLE));
+        tooltip.add(Component.literal("[").append(ModuleText.discipline(type.discipline())).append("] ").withStyle(ChatFormatting.DARK_GRAY)
+            .append(type.description().withStyle(ChatFormatting.GRAY)));
+        tooltip.addAll(ModuleText.figures(type, tier));
+        Component action = ModuleText.action(type);
+        if (action != null) tooltip.add(action.copy().withStyle(ChatFormatting.GOLD));
+        // where it goes and what it takes there
+        boolean quantum = type.allows(SuitClass.QUANTUM), nano = type.allows(SuitClass.NANO);
+        tooltip.add(Component.translatable("module.mio_icif.tooltip.class." + (quantum && nano ? "shared" : nano ? "nano" : "quantum"),
+            ModuleText.slots(type.ref()), type.latticePoints()).withStyle(ChatFormatting.DARK_AQUA));
+        if (!type.switchable()) tooltip.add(Component.translatable("module.mio_icif.tooltip.structural").withStyle(ChatFormatting.DARK_GREEN));
+        if (type.drainPerTick() > 0) {
+            double drain = SuitModules.drainPerSecond(type, tier) / (double) SuitModules.DRAIN_INTERVAL;
+            tooltip.add(Component.translatable("module.mio_icif.tooltip.drain", Figure.plain(drain, Figure.Unit.EU)).withStyle(ChatFormatting.DARK_AQUA));
         }
-        Component slots = null;
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            if (!type.fits(slot)) continue;
-            Component name = Component.translatable("module.mio_icif.slot." + slot.getName());
-            slots = slots == null ? name.copy() : slots.copy().append(" / ").append(name);
-        }
-        tooltip.add(Component.translatable("module.mio_icif.tooltip.slots", slots).withStyle(ChatFormatting.DARK_AQUA));
-        // 0.1.8.5: which suit classes take the unit, and its lattice points on a nano piece
-        boolean quantum = type.allows(SuitClass.QUANTUM);
-        boolean nano = type.allows(SuitClass.NANO);
-        String classKey = quantum && nano ? "shared" : nano ? "nano" : "quantum";
-        tooltip.add(Component.translatable("module.mio_icif.tooltip.class." + classKey, type.latticePoints())
-            .withStyle(nano && !quantum ? ChatFormatting.AQUA : quantum && !nano ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GREEN));
-        if (type == SuitModuleType.DEFLECTOR) {
-            tooltip.add(Component.translatable("module.mio_icif.tooltip.deflector_cost",
-                SuitShield.maxFor(Math.max(1, tier)), SuitShield.euPerPoint(tier))
-                .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (type.drainPerTick() > 0 || type.burst() == null && QuantumActions.kind(UnitRef.of(type)) == null
-                && type != SuitModuleType.COHERENCE_CAPACITOR) {
-            double drain = tier >= 2 ? SuitModules.drainPerSecond(type, 2) / (double) SuitModules.DRAIN_INTERVAL : type.drainPerTick();
-            tooltip.add(Component.translatable("module.mio_icif.tooltip.drain", drain == Math.rint(drain) ? String.valueOf((long) drain)
-                : String.format(Locale.ROOT, "%.1f", drain)).withStyle(ChatFormatting.DARK_AQUA));
-        }
-        var burst = NanoConfig.burst(type);
-        if (burst != null) {
-            tooltip.add(Component.translatable("module.mio_icif.tooltip.burst." + (burst.sustained() ? "sustained" : "single"),
-                burst.reserveCost(), burst.heat(), String.format(Locale.ROOT, "%.1f", burst.cooldownTicks() / 20F))
-                .withStyle(ChatFormatting.GOLD));
-        }
-        // 0.1.10.0: the quantum action of the unit (the deflector and the predictor: Mk.II only)
-        var kind = QuantumActions.kind(UnitRef.of(type));
-        if (kind != null) {
-            var spec = QuantumActions.spec(UnitRef.of(type));
-            Component name = Component.translatable(kind.nameKey());
-            if (tier < kind.minTier) {
-                tooltip.add(Component.translatable("module.mio_icif.tooltip.action_mk2", name).withStyle(ChatFormatting.DARK_PURPLE));
-            } else if (spec != null) {
-                String cd = String.format(Locale.ROOT, "%.1f", spec.cooldownTicks() / 20F);
-                String keys = ACTION_KEYS.get();                   // 0.1.10.4: the keys as bound now
-                tooltip.add((spec.sustained()
-                    ? Component.translatable("module.mio_icif.tooltip.action.sustained", name, spec.coherenceCost(), spec.sustainPerSecond(), cd, keys)
-                    : Component.translatable("module.mio_icif.tooltip.action.single", name, spec.coherenceCost(), cd, keys)).withStyle(ChatFormatting.LIGHT_PURPLE));
-            }
-        }
-        if (type == SuitModuleType.COMPUTE_CORE) {
-            tooltip.add(Component.translatable("module.mio_icif.tooltip.compute_core_boost").withStyle(ChatFormatting.AQUA));
-        }
-        for (var syn : QuantumSynergy.VALUES) {
-            SuitModuleType other = syn.a == type ? syn.b : syn.b == type ? syn.a : null;
-            if (other == null) continue;
-            tooltip.add(Component.translatable("module.mio_icif.tooltip.auto_synergy", Component.translatable(syn.nameKey()),
-                Component.translatable(other.nameKey())).withStyle(ChatFormatting.LIGHT_PURPLE));
-        }
-        if (type == SuitModuleType.MYOFIBER) tooltip.add(Component.translatable("module.mio_icif.tooltip.hf_sync").withStyle(ChatFormatting.BLUE));
+        Component couplings = ModuleText.couplings(type);
+        if (couplings != null) tooltip.add(couplings.copy().withStyle(ChatFormatting.DARK_AQUA));
         if (type.needsVisor()) tooltip.add(Component.translatable("module.mio_icif.tooltip.visor").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("module.mio_icif.tooltip.station").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

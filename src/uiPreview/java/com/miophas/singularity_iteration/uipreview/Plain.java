@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.uipreview;
 
+import com.miophas.singularity_iteration.common.client.armory.CommandWheelClient;
+import com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen;
 import com.miophas.singularity_iteration.common.client.armory.HoloTableScreen;
 import com.miophas.singularity_iteration.common.client.armory.PieceCallScreen;
 import com.miophas.singularity_iteration.common.client.screen.IdCardScreen;
@@ -7,7 +9,6 @@ import com.miophas.singularity_iteration.common.client.screen.ProtectionSettings
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features;
 import com.miophas.singularity_iteration.common.client.settings.SettingsCardScreen;
 import com.miophas.singularity_iteration.common.client.settings.SettingsHud;
-import com.miophas.singularity_iteration.common.client.suit.EntanglementScreen;
 import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
 import com.miophas.singularity_iteration.common.client.suit.TacticalMapScreen;
 import com.miophas.singularity_iteration.common.item.normal.mio_icif_normal;
@@ -57,11 +58,34 @@ final class Plain {
         screens.put("protection.fuse", () -> protection("wiring/block_eu_fuse_cable"));
         screens.put("id_card.empty", IdCardScreen::new);
         screens.put("armor_features.bare", mio_icif_gui_armor_features::new);
+        screens.put("armor_features.suit_nano", () -> suit(false, false, 1));
+        screens.put("armor_features.suit_quantum", () -> suit(true, false, 1));
+        screens.put("armor_features.suit_eclipse", () -> suit(true, true, 2));
+        screens.put("armor_features.gear_quantum", () -> { suit(true, true, 2); return new mio_icif_gui_armor_features().select("head").tab(mio_icif_gui_armor_features.TAB_EQUIP); });
+        screens.put("wheel.scheme", () -> wheel(true, false, 2, "SCHEME", 1));
+        screens.put("wheel.actions_nano", () -> wheel(false, false, 1, "ACTIONS", 2));
+        screens.put("wheel.actions_quantum", () -> wheel(true, false, 2, "ACTIONS", 1));
+        screens.put("wheel.actions_eclipse", () -> wheel(true, true, 2, "ACTIONS", -1));
         screens.put("hud_layout.first", () -> new HudLayoutScreen(null));
-        screens.put("entanglement.bare", () -> new EntanglementScreen(null));
         screens.put("tactical_map.empty", TacticalMapScreen::new);
         screens.put("holo_table.empty", HoloTableScreen::new);
         screens.put("piece_call.empty", PieceCallScreen::new);
+    }
+
+    /** The console over a suit with every unit that fits its pieces; {@code tier} 2 for the Mk.II units. */
+    private Screen suit(boolean quantum, boolean eclipse, int tier) {
+        for (ItemStack piece : Suits.wear(stage.player, quantum, eclipse, tier)) if (piece.isEmpty()) throw new IllegalStateException("a suit piece has no item");
+        return new mio_icif_gui_armor_features().tab(mio_icif_gui_armor_features.TAB_SUIT);
+    }
+
+    /** The wheel over a suit, on one of its two pages, with the mouse on a slot. The coherence covers the smaller prices only. */
+    private Screen wheel(boolean quantum, boolean eclipse, int tier, String page, int hover) {
+        Suits.wear(stage.player, quantum, eclipse, tier);
+        Suits.cores(stage.player, quantum);
+        var at = new CommandWheelClient.Target(Vec3.ZERO, false, -1, null, 12, false);
+        CommandWheelScreen screen = "ACTIONS".equals(page) ? CommandWheelScreen.ring(at, CommandWheelClient.KEY) : new CommandWheelScreen(at);
+        screen.previewPage(page, hover);
+        return screen;
     }
 
     private Block block(String id) { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id)); }

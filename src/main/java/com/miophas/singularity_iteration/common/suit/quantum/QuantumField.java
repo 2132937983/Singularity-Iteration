@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.common.suit.rule.Totality;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -27,7 +28,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.monster.Enemy;
 
 /**
- * Force field (0.1.10.0), the action of a Mk.II deflector: a dome of {@link QuantumConfig#fieldRadius()}
+ * Force field (0.1.10.0), the action of the deflector from level 2: a dome of {@link QuantumConfig#fieldRadius()}
  * blocks around the wearer while the key is on and the coherence lasts.
  *
  * <ul>
@@ -88,9 +89,8 @@ public final class QuantumField {
 
     /** Server, each tick while the field stands. */
     static void tick(ServerPlayer player, QuantumCoreState s) {
-        ItemStack piece = SuitModules.wornPieceWith(player, SuitModuleType.DEFLECTOR);
-        if (piece.isEmpty() || !SuitModules.isQuantumPiece(piece) || SuitModules.tier(piece, SuitModuleType.DEFLECTOR.id()) < 2
-                || !SuitModules.isActive(player, SuitModuleType.DEFLECTOR) || !QuantumConfig.enabled("force_field") || player.isSpectator()) {
+        int tier = SuitModules.level(player, SuitModuleType.DEFLECTOR);
+        if (tier < QuantumActions.Kind.FIELD.minLevel || !QuantumConfig.enabled("force_field") || player.isSpectator()) {
             stop(player, s, 1);
             return;
         }
@@ -167,15 +167,15 @@ public final class QuantumField {
             }
         }
         // 0.1.11.339: the coherence warning: under a second's use (1) and under 0.4 s (2); a keep packet tells everyone at once
-        int low = low(s.coherence, QuantumConfig.fieldPerSecond());
+        int low = s.totality ? 0 : low(s.coherence, QuantumConfig.fieldPerSecond());
         if (low != s.fieldLow) {
             s.fieldLow = low;
             NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_FIELD_KEEP, (float) r,
-                SuitModules.tier(piece, SuitModuleType.DEFLECTOR.id()), low), 128);
+                tier, low), 128);
         }
         if (s.fieldTicks % 20 == 0) {
             NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_FIELD_KEEP, (float) r,
-                SuitModules.tier(piece, SuitModuleType.DEFLECTOR.id()), s.fieldLow), 128);
+                tier, s.fieldLow), 128);
         }
     }
 
@@ -205,7 +205,7 @@ public final class QuantumField {
         if (reason == 0 && !s.frozen.isEmpty()) barrage(player, s);
         release(player, s);
         NanoCoreState keys = NanoSuit.state(player);
-        int cd = QuantumConfig.fieldCooldown();
+        int cd = s.totality ? Totality.cooldown(QuantumConfig.fieldCooldown()) : QuantumConfig.fieldCooldown();
         if (cd > 0) keys.cooldown.put(SuitModuleType.DEFLECTOR.id(), cd);
         keys.dirty();
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_FIELD_OFF, reason, 0, 0), 128);

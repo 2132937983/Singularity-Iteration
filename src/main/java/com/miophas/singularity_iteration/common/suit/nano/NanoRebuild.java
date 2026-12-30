@@ -58,7 +58,8 @@ public final class NanoRebuild {
      * @return the items handed back (also passed to {@code giveBack})
      */
     public static List<ItemStack> transfer(ItemStack nano, ItemStack quantum, Consumer<ItemStack> giveBack) {
-        List<ItemStack> back = new ArrayList<>();
+        nano = nano.copy();
+        List<ItemStack> back = new ArrayList<>(SuitModules.migrate(nano));            // 0.1.11.447: two old units that are one now
         for (UnitRef unit : SuitModules.installed(nano).units()) {
             int tier = Math.max(1, SuitModules.tier(nano, unit.key()));
             if (SuitModules.tier(quantum, unit.key()) >= tier) continue;          // 0.1.11.340: already carried by the recipe

@@ -32,15 +32,15 @@ final class PreviewRun {
     static void run(Path assets, String index) throws Exception {
         Map<String, String> wanted = new HashMap<>(Map.of("only", ".*", "lang", "zh_cn", "size", "854x480@2", "out", "now", "pictures", "yes", "hover", "-1000,-1000"));
         for (String part : System.getProperty("si.preview.args", "").trim().split("\\s+")) if (part.contains("=")) wanted.put(part.substring(0, part.indexOf('=')), part.substring(part.indexOf('=') + 1));
-        Path root = Path.of(System.getProperty("si.preview.root", ".")), out = root.resolve("build/ui-preview").resolve(wanted.get("out"));
-        Stage stage = new Stage(root.resolve("build/ui-preview/work"), assets, index);
-        Scenes scenes = new Scenes(root.resolve("tools/nexus/scenes.json"), stage);
+        Path project = Path.of(System.getProperty("si.preview.root", ".")), out = project.resolve("build/ui-preview").resolve(wanted.get("out"));
+        Stage stage = new Stage(project.resolve("build/ui-preview/work"), assets, index);
+        Scenes scenes = new Scenes(project.resolve("tools/nexus/scenes.json"), stage);
         scenes.find(stage);
         if (wanted.get("problem") != null) Scenes.everywhere = com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause.valueOf(wanted.get("problem"));
         if (!scenes.homeless().isEmpty()) System.out.println("stage: no block opens " + scenes.homeless());
         if (wanted.get("check") != null) {
             java.util.List<String> table = new java.util.ArrayList<>(), data = new java.util.ArrayList<>(), wrong;
-            Checks checks = new Checks(stage, root);
+            Checks checks = new Checks(stage, project);
             wrong = checks.run(table, data);
             Files.createDirectories(out);
             Files.write(out.resolve("tooltips.tsv"), checks.tooltips());
@@ -94,7 +94,10 @@ final class PreviewRun {
                         StackTraceElement where = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
                         entry.addProperty("failure", e + " at " + where);
                         System.out.println("shot " + scene.menu() + "." + scene.state() + " " + language + " failed: " + e);
-                        for (int i = 0; i < Math.min(4, e.getStackTrace().length); i++) System.out.println("shot      " + e.getStackTrace()[i]);
+                        Throwable root = e;
+                        while (root.getCause() != null) root = root.getCause();
+                        if (root != e) System.out.println("shot      because of " + root);
+                        for (int i = 0; i < Math.min(8, root.getStackTrace().length); i++) System.out.println("shot      " + root.getStackTrace()[i]);
                     }
                     report.add(entry);
                 }

@@ -70,6 +70,27 @@ public final class ArmorFeatures {
     }
 
     /**
+     * 0.1.11.447: decides whether a toggle feature may change to {@code enabled}. A suit piece runs only as many units as its
+     * bay takes, so a switch may refuse to go on. Registered once during mod construction.
+     */
+    @FunctionalInterface
+    public interface SwitchGuard {
+        boolean allows(ItemStack stack, String featureKey, boolean enabled);
+    }
+
+    private static final List<SwitchGuard> GUARDS = new CopyOnWriteArrayList<>();
+
+    public static void registerGuard(SwitchGuard guard) {
+        GUARDS.add(Objects.requireNonNull(guard));
+    }
+
+    /** True when every registered guard lets the switch change. */
+    public static boolean maySwitch(ItemStack stack, String featureKey, boolean enabled) {
+        for (SwitchGuard guard : GUARDS) if (!guard.allows(stack, featureKey, enabled)) return false;
+        return true;
+    }
+
+    /**
      * Finds the declaration of the given feature key.
      *
      * @return the declaration, or {@code null} if the feature is not declared
@@ -130,7 +151,7 @@ public final class ArmorFeatures {
      * For other features, this method does nothing.
      */
     public static void setEnabled(ItemStack stack, String featureKey, boolean enabled) {
-        if (isToggleFeature(stack, null, featureKey)) {
+        if (isToggleFeature(stack, null, featureKey) && maySwitch(stack, featureKey, enabled)) {
             ArmorFeatureState.setEnabled(stack, featureKey, enabled);
         }
     }
@@ -144,7 +165,8 @@ public final class ArmorFeatures {
         if (!isToggleFeature(stack, null, featureKey)) {
             return isEnabled(stack, featureKey);
         }
-        return ArmorFeatureState.toggle(stack, featureKey);
+        boolean now = ArmorFeatureState.isEnabled(stack, featureKey);
+        return maySwitch(stack, featureKey, !now) ? ArmorFeatureState.toggle(stack, featureKey) : now;
     }
 
     /**
@@ -176,6 +198,7 @@ public final class ArmorFeatures {
         if (info.isMode()) {
             return cycleMode(stack, featureKey);
         }
+        if (!maySwitch(stack, featureKey, !ArmorFeatureState.isEnabled(stack, featureKey))) return false;
         ArmorFeatureState.toggle(stack, featureKey);
         return true;
     }

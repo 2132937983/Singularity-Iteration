@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.common.suit.Couplings;
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.rule.Overdraft;
+import com.miophas.singularity_iteration.common.suit.rule.Totality;
 import com.miophas.singularity_iteration.common.suit.SyncHash;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -48,8 +53,7 @@ public final class QuantumCore {
     public static synchronized void bootstrap() {
         if (bootstrapped) return;
         bootstrapped = true;
-        QuantumLinks.bootstrap();                          // 0.1.10.1 synergy query of the public API
-        QuantumBandwidth.bootstrap();                      // 0.1.10.1 bandwidth view of the public API
+        Couplings.bootstrap();                             // the synergies and the load view of the public API
         SuitQuantumCore.setView(new SuitQuantumCore.View() {
             @Override public float coherence(Player player) { float[] v = view(player); return v == null ? 0 : v[0]; }
             @Override public float coherenceMax(Player player) { float[] v = view(player); return v == null ? BASE_MAX : v[1]; }
@@ -77,17 +81,13 @@ public final class QuantumCore {
         return s != null && s.phased();
     }
 
-    /** True when a capacitor works on a worn quantum piece. */
-    public static boolean capacitor(Player player) {
-        if (!QuantumConfig.enabled("coherence_capacitor")) return false;
-        ItemStack piece = SuitModules.wornPieceWith(player, SuitModuleType.COHERENCE_CAPACITOR);
-        return !piece.isEmpty() && SuitModules.isQuantumPiece(piece) && SuitModules.isActive(player, SuitModuleType.COHERENCE_CAPACITOR);
+    /** The level of the capacitor that works on a worn quantum piece, 0 without one. */
+    public static int capacitor(Player player) {
+        return QuantumConfig.enabled("coherence_capacitor") ? SuitModules.level(player, SuitModuleType.COHERENCE_CAPACITOR) : 0;
     }
 
     /** Coherence maximum: 100, plus the capacitor. */
-    public static float max(Player player) {
-        return BASE_MAX + (capacitor(player) ? QuantumConfig.capacitorBonus() : 0);
-    }
+    public static float max(Player player) { return BASE_MAX + Figure.COHERENCE_ROOM.f(capacitor(player)); }
 
     /**
      * The worn quantum piece that pays the coherence (the chestplate first), or null when the core
@@ -98,7 +98,7 @@ public final class QuantumCore {
         boolean propulsionFlight = ManeuverMode.isArmed(player)
             && FrameCores.active(player,
                 FrameCore.PROPULSION);
-        if (QuantumActions.available(player).isEmpty() && !capacitor(player) && SuitModules.livingLiningCount(player) == 0 && !propulsionFlight) return null;
+        if (QuantumActions.available(player).isEmpty() && capacitor(player) == 0 && SuitModules.livingLiningCount(player) == 0 && !propulsionFlight) return null;
         for (EquipmentSlot slot : ARMOR) {
             ItemStack s = player.getItemBySlot(slot);
             if (SuitModules.isQuantumPiece(s)) return s;
@@ -108,13 +108,45 @@ public final class QuantumCore {
 
     // ------------------------------------------------------------------ coherence (server)
 
-    /** Pays {@code amount} coherence for an action; 0 or less decoheres the core. */
     /** Pays {@code amount} coherence (0.1.10.2: public for the quantum recall of the command wheel). */
     public static void spend(ServerPlayer player, QuantumCoreState s, float amount) {
         s.lastAction = player.level().getGameTime();
+        s.sentHash = 0;
+        if (s.totality || amount <= 0) return;                    // 0.1.11.447: the eclipse form pays afterwards
         s.coherence = Math.max(0, s.coherence - amount);
         if (s.coherence <= 0.001F) decohere(player, s);
-        s.sentHash = 0;
+    }
+
+    /**
+     * 0.1.11.447: an action that the coherence did not cover, by {@code missing} points. The eclipse suit goes into its totality
+     * when it can; any other suit decoheres, longer the more was missing.
+     */
+    static void overdraw(ServerPlayer player, QuantumCoreState s, SuitProfile profile, float missing, long now) {
+        s.lastAction = now;
+        if (FrameCores.eclipse(player) && profile.totality.begin(now)) {
+            s.totality = true;
+            s.sentHash = 0;
+            NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_TOTALITY, Totality.LENGTH, 0, 0), 128);
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.DILATION_ON.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
+            return;
+        }
+        decohere(player, s, Overdraft.lock(QuantumConfig.decoherenceTicks(), missing));
+    }
+
+    /** The eclipse form runs its time, ends early when the suit comes apart, and leaves the core dark, also across a relog. */
+    private static void totality(ServerPlayer player, QuantumCoreState s) {
+        SuitProfile p = player.getExistingDataOrNull(SuitRegistry.SUIT_PROFILE);
+        if (p == null) return;
+        long now = player.level().getGameTime();
+        if (p.totality.running(now) && !FrameCores.eclipse(player)) p.totality.stop(now);
+        boolean runs = p.totality.running(now);
+        if (runs != s.totality) {
+            s.totality = runs;
+            s.sentHash = 0;
+            if (!runs) NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_TOTALITY, 0, 0, 0), 128);
+        }
+        long since = now - p.totality.start();
+        if (!runs && since >= 0 && since < Totality.LENGTH + Totality.DARK && s.decoherentTicks <= 0) decohere(player, s, (int) (Totality.LENGTH + Totality.DARK - since));
     }
 
     /**
@@ -133,6 +165,7 @@ public final class QuantumCore {
     /** Drains a toggle action for one tick. False when the coherence ran out (the core decohered). */
     static boolean drain(ServerPlayer player, QuantumCoreState s, float amount) {
         s.lastAction = player.level().getGameTime();
+        if (s.totality) return true;
         s.coherence = Math.max(0, s.coherence - amount);
         if (s.coherence > 0.001F) return true;
         decohere(player, s);
@@ -151,9 +184,10 @@ public final class QuantumCore {
     }
 
     /** The coherence collapses: actions lock, running ones fall. */
-    static void decohere(ServerPlayer player, QuantumCoreState s) {
+    static void decohere(ServerPlayer player, QuantumCoreState s) { decohere(player, s, QuantumConfig.decoherenceTicks()); }
+
+    static void decohere(ServerPlayer player, QuantumCoreState s, int ticks) {
         s.coherence = 0;
-        int ticks = QuantumConfig.decoherenceTicks();
         s.decoherentTicks = s.decoherentMax = ticks;
         if (s.fieldOn) QuantumField.stop(player, s, 2);
         if (s.slipstreamOn) {
@@ -176,6 +210,7 @@ public final class QuantumCore {
         QuantumCoreState s = existing != null ? existing : state(player);
         boolean online = core != null;
         if (!online && s.idle() && s.sentOffline) return;
+        totality(player, s);
         float max = max(player);
         if (s.coherence > max) s.coherence = max;               // a capacitor came off
         if (s.decoherentTicks > 0 && --s.decoherentTicks == 0) {
@@ -204,6 +239,10 @@ public final class QuantumCore {
         return false;
     }
 
+    private static int recharge(QuantumCoreState s) {
+        return Math.max(1, s.totality ? Totality.cooldown(QuantumConfig.blinkCooldown()) : QuantumConfig.blinkCooldown());
+    }
+
     /** Recharges the blink charges; returns the maximum charges of the worn phase jump drive. */
     private static int blinkCharges(ServerPlayer player, QuantumCoreState s) {
         int max = QuantumActions.blinkMaxCharges(player);
@@ -217,10 +256,10 @@ public final class QuantumCore {
             s.blinkRecharge = 0;
             return max;
         }
-        if (s.blinkRecharge <= 0) s.blinkRecharge = Math.max(1, QuantumConfig.blinkCooldown());
+        if (s.blinkRecharge <= 0) s.blinkRecharge = recharge(s);
         if (--s.blinkRecharge <= 0) {
             s.blinkCharges++;
-            s.blinkRecharge = s.blinkCharges < max ? Math.max(1, QuantumConfig.blinkCooldown()) : 0;
+            s.blinkRecharge = s.blinkCharges < max ? recharge(s) : 0;
             s.sentHash = 0;
         }
         return max;
@@ -238,10 +277,10 @@ public final class QuantumCore {
         }
         if (s.decoherentTicks > 0 || s.sustaining() || s.coherence >= max) return;
         if (player.level().getGameTime() - s.lastAction < QuantumConfig.regenDelay() || player.tickCount % 5 != 0) return;
-        // Pure positive compute-core bonus (+20 % coherence regen per active core); no hidden saturation penalty
+        // the compute cores: each piece that runs one adds its gain
         // Living Nano Lining bio-neural coupling: +10 % coherence regeneration per lined piece (up to +40 %)
-        double coreBoost = 1.0 + 0.20 * QuantumLinks.activeComputeCores(player);
-        double rate = QuantumConfig.coherenceRegen() * (capacitor(player) ? 1.25 : 1.0) * coreBoost
+        double coreBoost = 1.0 + Figure.COMPUTE_GAIN.at(SuitModules.level(player, SuitModuleType.COMPUTE_CORE)) * SuitModules.runningCount(player, SuitModuleType.COMPUTE_CORE);
+        double rate = QuantumConfig.coherenceRegen() * (1 + Figure.COHERENCE_GAIN.at(capacitor(player))) * coreBoost
             * (1.0 + 0.10 * linings);
         float points = (float) Math.min(max - s.coherence, rate / 4.0);
         long cost = (long) Math.ceil(points * QuantumConfig.euPerCoherence());
@@ -283,6 +322,6 @@ public final class QuantumCore {
         SuitPackets.send(player, new QuantumPackets.CoreSync(s.coherence, max, s.decoherentTicks, Math.max(1, s.decoherentMax), online, regen,
             s.phaseTicks, Math.max(1, s.phaseMax), s.fieldOn, s.fieldTicks, s.dilationTicks, Math.max(1, s.dilationMax),
             Math.max(0, s.blinkCharges), blinkMax, s.blinkRecharge, Math.max(1, QuantumConfig.blinkCooldown()),
-            blinkMax > 0 ? QuantumConfig.blinkRange(blinkMax) : 0, QuantumConfig.blinkCost()));
+            Figure.BLINK_RANGE.i(QuantumActions.potential(player, SuitModuleType.PHASE_JUMP_DRIVE)), QuantumConfig.blinkCost()));
     }
 }

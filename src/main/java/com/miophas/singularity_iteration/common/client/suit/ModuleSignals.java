@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.UnitLineage;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoModuleSignals;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
@@ -34,28 +35,55 @@ final class ModuleSignals {
     }
 
     private static float sample(LivingEntity e, ItemStack stack, String id, float partial, boolean motion) {
-        SuitModuleType type = SuitModuleType.byId(id);
+        SuitModuleType type = SuitModuleType.byId(UnitLineage.current(id));
         if (type == null || !(e instanceof Player p) || p.isSpectator() || !SuitModules.has(stack, type)) return 0;
         if (type.nanoUnit() && !NanoConfig.enabled(type)) return 0;
         boolean local = p == Minecraft.getInstance().player;
+        // a unit that the scheme stowed folds its mechanism and goes dark
+        if (!SuitModules.runs(stack, type.id())) return 0;
         // Each capacitor holds its own charge. Fins on the legs and chest also work together.
-        if (type != SuitModuleType.MICRO_CAPACITOR && type != SuitModuleType.HEAT_SINK_FINS) {
+        if (type != SuitModuleType.MICRO_CAPACITOR && !"heat_sink_fins".equals(id)) {
             if (SuitModules.wornPieceWith(p, type) != stack) return 0;
             if (!(local ? FcsState.active(type) : SuitModules.isActive(p, type))) return 0;
         }
         float pulse = NanoModuleSignals.stroke(p, type, partial);
-        float reading = switch (type) {
-            case MICRO_CAPACITOR -> stack.getItem() instanceof AbstractElectricArmor armor
-                ? SuitModules.energy(stack) / (float) Math.max(1L, armor.getMaxEnergy(stack)) : 0F;
-            case HEAT_SINK_FINS -> {
+        float reading = switch (id) {
+            case "heat_sink_fins" -> {
                 if (NanoSuit.finTier(stack) == 0) yield 0F;
                 yield motion ? HeatSinkFinsFx.spread(e, partial) : HeatSinkFinsFx.heat(e);
             }
+            case "jammer" -> pulse;
+            case "kinetic_generator" -> stride(p, partial, motion);
+            case "thermal_camo" -> p.isShiftKeyDown() ? (motion ? 1F : .12F) : (motion ? 0F : .48F);
+            case "gecko_setae" -> GeckoFx.gripping(p) ? 1F : 0F;
+            case "hydrophobic" -> p.isInWater() ? 1F : 0F;
+            case "solar_skin" -> {
+                BlockPos at = BlockPos.containing(p.getEyePosition());
+                yield p.level().isDay() && !p.level().isRainingAt(at) && p.level().canSeeSky(at) ? 1F : 0F;
+            }
+            case "ballistic" -> {
+                if (!local || !targetingEnabled(stack, type)) yield 0F;
+                var shot = FcsState.ballistic;
+                if (shot == null) yield 0F;
+                if (!motion) yield 1F;
+                if (shot.impact() == null || shot.path().isEmpty()) yield 0F;
+                yield TargetingDrive.elevation(shot.path().getFirst().distanceTo(shot.impact()), shot.drop());
+            }
+            case "blast_warning" -> local ? warning(p, partial, motion) : 0F;
+            default -> reading(type, e, stack, p, local, pulse, partial, motion);
+        };
+        return unit(reading);
+    }
+
+    private static float reading(SuitModuleType type, LivingEntity e, ItemStack stack, Player p, boolean local, float pulse, float partial, boolean motion) {
+        return switch (type) {
+            case MICRO_CAPACITOR -> stack.getItem() instanceof AbstractElectricArmor armor
+                ? SuitModules.energy(stack) / (float) Math.max(1L, armor.getMaxEnergy(stack)) : 0F;
             case TOXIN_FILTER -> motion ? 1F : Math.max(.18F, pulse);
-            case EMP_EMITTER, RECON_CLOUD, JAMMER, HOLOMAP,
+            case EMP_EMITTER, RECON_CLOUD, HOLOMAP,
                  PHASE_JUMP_DRIVE, ENTANGLEMENT_RELAY, OPTICAL_CAMO, KINETIC_MESH, PHASE_MODULATOR -> pulse;
             case SHOCK_GEL -> motion ? pulse : Math.max(pulse, ShockGelFx.sole(p, partial));
-            case MYOFIBER, KINETIC_GENERATOR -> Math.max(pulse, stride(p, partial, motion));
+            case MYOFIBER -> Math.max(pulse, stride(p, partial, motion));
             case THERMOREGULATOR -> {
                 var core = local ? NanoClient.sync() : null;
                 yield Math.max(pulse, core == null ? 0 : core.heat() / Math.max(1F, core.heatCap()));
@@ -64,13 +92,6 @@ final class ModuleSignals {
                 float age = SelfRepairClient.scanAge(p, partial);
                 float scan = age < 0 ? 0F : unit(1 - age / 8F);
                 yield Math.max(scan, SelfRepairClient.repairing(p) ? .45F : 0F);
-            }
-            case THERMAL_CAMO -> p.isShiftKeyDown() ? (motion ? 1F : .12F) : (motion ? 0F : .48F);
-            case GECKO_SETAE -> GeckoFx.gripping(p) ? 1F : 0F;
-            case HYDROPHOBIC -> p.isInWater() ? 1F : 0F;
-            case SOLAR_SKIN -> {
-                BlockPos at = BlockPos.containing(p.getEyePosition());
-                yield p.level().isDay() && !p.level().isRainingAt(at) && p.level().canSeeSky(at) ? 1F : 0F;
             }
             case SMART_GUIDANCE -> {
                 if (!targetingEnabled(stack, type)) yield 0F;
@@ -87,16 +108,7 @@ final class ModuleSignals {
             case RESONANCE_FIELD -> ResonanceFieldClient.strength(p, partial);
             case GRID_TELEMETRY -> Math.max(pulse, local && !motion && SuitSensorData.chunkGrid() != null ? .5F : 0F);
             case ENTITY_ESP -> local && !SensorTracker.tracks().isEmpty() ? 1F : 0F;
-            case BALLISTIC -> {
-                if (!local || !targetingEnabled(stack, type)) yield 0F;
-                var shot = FcsState.ballistic;
-                if (shot == null) yield 0F;
-                if (!motion) yield 1F;
-                if (shot.impact() == null || shot.path().isEmpty()) yield 0F;
-                yield TargetingDrive.elevation(shot.path().getFirst().distanceTo(shot.impact()), shot.drop());
-            }
             case THREAT_SENSOR -> local && (!ProjectileWatch.alerts().isEmpty() || !SuitSensorData.threats().isEmpty()) ? 1F : 0F;
-            case BLAST_WARNING -> local ? warning(p, partial, motion) : 0F;
             case BEHAVIOR_PREDICTOR -> Math.max(pulse, local ? prediction() : 0F);
             case DEFLECTOR -> Math.max(pulse, local && !motion && SuitSensorData.shieldMax() > 0
                 ? SuitSensorData.shieldPoints() / SuitSensorData.shieldMax() : 0F);
@@ -104,9 +116,8 @@ final class ModuleSignals {
                 var core = local ? QuantumClient.sync() : null;
                 yield core != null && core.online() && core.max() > 0 ? core.coherence() / core.max() : 0F;
             }
-            case COMPUTE_CORE -> local ? QuantumClient.bandwidthLoad() / (float) Math.max(1, QuantumClient.bandwidthBudget()) : 0F;
+            case COMPUTE_CORE -> local ? QuantumClient.load() : 0F;
         };
-        return unit(reading);
     }
 
     private static float unit(float x) { return Mth.clamp(x, 0F, 1F); }

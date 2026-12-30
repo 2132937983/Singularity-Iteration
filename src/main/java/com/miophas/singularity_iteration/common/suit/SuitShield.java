@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -10,11 +11,10 @@ import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 /**
  * 0.1.11.288: the shield points of the deflector.
  *
- * <p>The deflector holds a pool of shield points: {@link #POINTS} with a Mk.I unit, {@link #POINTS_MK2} with a Mk.II
- * unit. The pool takes a hit first, before the electric armour and the health (one point per point of damage,
- * no cap per hit). Taking a hit pays nothing. The pool refills {@link #DELAY_TICKS} ticks after the last hit at
- * {@link #REGEN_PER_SECOND} points a second; each point refilled costs {@link SuitModules#DEFLECTOR_EU_PER_DAMAGE}
- * EU (Mk.II {@link SuitModules#DEFLECTOR_EU_PER_DAMAGE_MK2}), Energy Saving applies. Without the EU it stops.
+ * <p>The deflector holds a pool of shield points ({@link Figure#SHIELD_POINTS} by its level). The pool takes a hit first, before
+ * the electric armour and the health (one point per point of damage, no cap per hit). Taking a hit pays nothing. The pool
+ * refills {@link #DELAY_TICKS} ticks after the last hit at {@link #REGEN_PER_SECOND} points a second; each point refilled costs
+ * {@link Figure#SHIELD_EU}, Energy Saving applies. Without the EU it stops.
  *
  * <p>When the deflector comes online (the chest piece goes on, a login, the unit switch) the pool starts empty and
  * charges to full in {@link #BOOT_TICKS} ticks at the same price per point: the first-person suit-up shows this fill.
@@ -26,10 +26,6 @@ import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 public final class SuitShield {
     private SuitShield() {}
 
-    /** Shield points of a Mk.I deflector (ten hexes of two points, like the hearts). */
-    public static final int POINTS = 20;
-    /** Shield points of a Mk.II deflector. */
-    public static final int POINTS_MK2 = 30;
     /** Ticks without a hit before the pool refills (3 s). */
     public static final int DELAY_TICKS = 60;
     /** Points refilled per second after the delay. */
@@ -56,15 +52,11 @@ public final class SuitShield {
 
     private static final EntityState<State> STATES = EntityState.perLife();
 
-    /** Shield points of a deflector of {@code tier} (0: none). */
-    public static int maxFor(int tier) {
-        return tier <= 0 ? 0 : tier >= 2 ? POINTS_MK2 : POINTS;
-    }
+    /** Shield points of a deflector that works at {@code level} (0: none). */
+    public static int maxFor(int level) { return Figure.SHIELD_POINTS.i(level); }
 
-    /** EU for one shield point of a deflector of {@code tier} (before Energy Saving). */
-    public static long euPerPoint(int tier) {
-        return tier >= 2 ? SuitModules.DEFLECTOR_EU_PER_DAMAGE_MK2 : SuitModules.DEFLECTOR_EU_PER_DAMAGE;
-    }
+    /** EU for one shield point at {@code level} (before Energy Saving). */
+    public static long euPerPoint(int level) { return Math.round(Figure.SHIELD_EU.at(Math.max(1, level))); }
 
     /**
      * Points the pool gains in one tick: {@code max / BOOT_TICKS} while booting, {@code REGEN_PER_SECOND / 20} once
@@ -99,7 +91,8 @@ public final class SuitShield {
 
     /** Once a tick for each server player ({@code SuitServer.onPlayerTick}). */
     static void tick(ServerPlayer player) {
-        boolean online = SuitModules.isActive(player, SuitModuleType.DEFLECTOR);
+        int tier = SuitModules.level(player, SuitModuleType.DEFLECTOR);
+        boolean online = tier > 0;
         State s = STATES.get(player);
         if (!online) {
             if (s != null) {
@@ -109,8 +102,7 @@ public final class SuitShield {
             return;
         }
         ItemStack piece = SuitModules.wornPieceWith(player, SuitModuleType.DEFLECTOR);
-        int tier = SuitModules.tier(piece, SuitModuleType.DEFLECTOR.id());
-        int max = maxFor(Math.max(1, tier));
+        int max = maxFor(tier);
         if (s == null) {
             s = new State();
             s.max = max;

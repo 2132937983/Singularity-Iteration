@@ -15,9 +15,13 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 public final class UiPreviewMod {
     public UiPreviewMod(IEventBus bus) { bus.addListener(UiPreviewMod::gather); }
 
-    /** An argument of the data generator's command line. */
-    private static String argument(String name) {
-        Matcher found = Pattern.compile(Pattern.quote(name) + " (\\S+)").matcher(System.getProperty("sun.java.command", ""));
+    /** An argument of the data generator's command line; the Gradle plugin may hand the arguments over in a file ({@code @file}). */
+    private static String argument(String name) throws java.io.IOException {
+        String line = System.getProperty("sun.java.command", "");
+        Matcher files = Pattern.compile("(?:^|\\s)@(\\S+)").matcher(line);
+        StringBuilder all = new StringBuilder(line);
+        while (files.find()) if (java.nio.file.Files.isRegularFile(Path.of(files.group(1)))) all.append(' ').append(java.nio.file.Files.readString(Path.of(files.group(1))));
+        Matcher found = Pattern.compile(Pattern.quote(name) + "\\s+(\\S+)").matcher(all);
         if (!found.find()) throw new IllegalStateException(name + " is not on the command line");
         return found.group(1);
     }

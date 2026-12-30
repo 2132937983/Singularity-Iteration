@@ -14,6 +14,7 @@ import com.miophas.singularity_iteration.common.armory.blade.BladeCore;
 import com.miophas.singularity_iteration.common.exchange.IdCardData;
 import com.miophas.singularity_iteration.common.item.component.ReactorLayout;
 import com.miophas.singularity_iteration.common.suit.InstalledModules;
+import com.miophas.singularity_iteration.common.suit.SchemeBook;
 import com.miophas.singularity_iteration.common.suit.SuitPalette;
 import com.miophas.singularity_iteration.core.platform.neoforge.CoreDataComponents;
 import com.mojang.serialization.Codec;
@@ -81,6 +82,12 @@ public class mio_icif_data_components {
         DATA_COMPONENTS.registerComponentType("suit_links",
             builder -> builder.persistent(Codec.STRING.listOf())
                 .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(16))));
+
+    /** 0.1.11.447: which units of a suit piece run in each scheme (absent = the first scheme, as the switches stand). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SchemeBook>> SUIT_SCHEMES =
+        DATA_COMPONENTS.registerComponentType("suit_schemes",
+            builder -> builder.persistent(SchemeBook.CODEC)
+                .networkSynchronized(SchemeBook.STREAM_CODEC));
 
     /** Frame core in the core socket of a suit helmet or chestplate (0.1.9.0): the core id. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> SUIT_CORE =

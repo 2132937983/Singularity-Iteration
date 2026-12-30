@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.suit.Couplings;
+import com.miophas.singularity_iteration.core.api.suit.SuitBandwidth;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -18,8 +20,6 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.client.armory.CommandFx;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumBandwidth;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
 import java.util.List;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
@@ -64,25 +64,20 @@ public final class QuantumClient {
     static int blinkAt = -100, decohereAt = -1000, recohereAt = -1000, dilationOnAt = -1000, dilationOffAt = -1000, phaseAt = -1000;
 
     // ---------------------------------------------------------------- 0.1.10.1
-    /** Bandwidth load and budget of the local wearer (refreshed each tick), and the synergies that work. */
-    static int bandwidthLoad, bandwidthBudget = QuantumBandwidth.BASE_BUDGET;
+    /** The couplings that work on the local wearer (refreshed each tick), and how much of the room of the suit runs, 0..1. */
     static List<String> activeLinks = List.of();
+    private static float load;
     /** Last combo (kind, client tick) for the banner. */
     static int comboKind = -1, comboAt = -1000;
     /** Fleet Datalink: the marked creature and the creatures the Wingmen see (client tick of the last packet). */
     static int datalinkMarked = -1, datalinkAt = -1000;
     static final it.unimi.dsi.fastutil.ints.IntOpenHashSet DATALINK = ClientState.perSession(new it.unimi.dsi.fastutil.ints.IntOpenHashSet());
-    /** Last link toggle answer for the editor screen (key, result code, client tick). */
-    static String linkResultKey = "";
-    static int linkResult = -1, linkResultAt = -1000;
-
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
     public static final class ModEvents {
         @SubscribeEvent
         static void setup(FMLClientSetupEvent event) {
             QuantumPackets.SYNC_HOOK = QuantumClient::acceptSync;
             QuantumPackets.DATALINK_HOOK = QuantumClient::acceptDataLink;
-            QuantumPackets.LINK_HOOK = QuantumClient::acceptLinkResult;
             QuantumCore.CLIENT_VIEW = player -> {
                 QuantumPackets.CoreSync s = sync;
                 if (s == null || player != Minecraft.getInstance().player) return null;
@@ -132,29 +127,16 @@ public final class QuantumClient {
         datalinkAt = NanoClient.ticks;
     }
 
-    static void acceptLinkResult(QuantumPackets.LinkResult r) {
-        linkResultKey = r.key();
-        linkResult = r.result();
-        linkResultAt = NanoClient.ticks;
-        var mc = Minecraft.getInstance();
-        if (mc.player != null && r.result() > QuantumLinks.UNLINKED) {
-            NanoClient.play(mio_icif_sounds.NANO_DENIED.get(), 1.0F, 0.5F);
-        }
-    }
-
-    /** 0.1.10.1: each client tick, the bandwidth and the working synergies of the local wearer. */
+    /** Each client tick: the couplings that work. */
     static void tick(Minecraft mc) {
         if (mc.player == null) return;
-        bandwidthLoad = QuantumBandwidth.load(mc.player);
-        bandwidthBudget = QuantumBandwidth.budget(mc.player);
-        activeLinks = QuantumLinks.activeKeys(mc.player);
+        activeLinks = Couplings.activeKeys(mc.player);
+        load = Mth.clamp(SuitBandwidth.load(mc.player) / (float) Math.max(1, SuitBandwidth.budget(mc.player)), 0, 1);
         if (NanoClient.ticks - datalinkAt > 40) { DATALINK.clear(); datalinkMarked = -1; }
     }
 
-    /** True while the suit computer of the local wearer is above its bandwidth budget. */
-    public static boolean saturated() {
-        return bandwidthLoad > bandwidthBudget;
-    }
+    /** How much of the room of the own suit runs, 0..1. */
+    public static float load() { return load; }
 
     /** Quantum kinds of the shared effect payload (32 and up). */
     static void acceptFx(NanoPackets.Fx fx, boolean self) {
@@ -277,9 +259,9 @@ public final class QuantumClient {
         if (QuantumActions.kind(unit) == QuantumActions.Kind.FIELD && s.field()) return 0;
         if (s.decoherent() > 0) return QuantumActions.DENY_DECOHERENT;
         var spec = QuantumActions.spec(unit);
-        if (spec != null && (spec.sustained() ? s.coherence() <= spec.coherenceCost() : s.coherence() + 0.01F < spec.coherenceCost())) {
-            return QuantumActions.DENY_COHERENCE;
-        }
+        if (NanoClient.totality()) return 0;
+        // a single action goes to the server also without the coherence for it: the second press is an overdraft
+        if (spec != null && spec.sustained() && s.coherence() <= spec.coherenceCost()) return QuantumActions.DENY_COHERENCE;
         return 0;
     }
 
@@ -289,9 +271,23 @@ public final class QuantumClient {
         return s != null && s.field() && QuantumActions.kind(UnitRef.byKey(key)) == QuantumActions.Kind.FIELD;
     }
 
+    /** The action runs now. */
+    static boolean runs(String key) {
+        QuantumPackets.CoreSync s = sync;
+        QuantumActions.Kind kind = QuantumActions.kind(UnitRef.byKey(key));
+        return s != null && kind != null && switch (kind) {
+            case FIELD -> s.field();
+            case PHASE -> s.phaseTicks() > 0;
+            case DILATION -> s.dilationTicks() > 0;
+            default -> false;
+        };
+    }
+
     /** True when the action on {@code key} could fire now (chip glow). */
     static boolean ready(String key, int cooldown) {
-        return cooldown <= 0 && gate(key) == 0;
+        QuantumPackets.CoreSync s = sync;
+        var spec = QuantumActions.spec(UnitRef.byKey(key));
+        return cooldown <= 0 && gate(key) == 0 && (s == null || spec == null || NanoClient.totality() || s.coherence() + 0.01F >= spec.coherenceCost());
     }
 
     static {
@@ -302,7 +298,7 @@ public final class QuantumClient {
         sync = null;
         datalinkMarked = -1;
         activeLinks = List.of();
-        bandwidthLoad = 0;
+        load = 0;
     }
 
     /** 0.1.10.2: the hostile creatures the Wingmen see (data link or Fleet Datalink), for the maps and the holo table. */
@@ -313,14 +309,5 @@ public final class QuantumClient {
     /** 0.1.10.1: the working synergies of the local wearer (HUD, panel). */
     public static List<String> activeLinks() {
         return activeLinks;
-    }
-
-    /** 0.1.10.1: bandwidth load and budget of the local wearer. */
-    public static int bandwidthLoad() { return bandwidthLoad; }
-    public static int bandwidthBudget() { return bandwidthBudget; }
-
-    /** 0.1.10.1: the last link toggle answer: result code, or -1 when it is older than 3 s or about another key. */
-    public static int linkResult(String key) {
-        return key.equals(linkResultKey) && NanoClient.ticks - linkResultAt < 60 ? linkResult : -1;
     }
 }

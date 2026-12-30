@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.common.suit.Coupling;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -38,16 +39,16 @@ public final class QuantumConfig {
     /** Defines the section entries (called once while the common spec is built). */
     public static void define(ModConfigSpec.Builder b) {
         b.comment("On/off switch of each quantum action and of the coherence capacitor. An action that is off does nothing (the unit stays installed;",
-                "a Mk.I deflector and behaviour predictor keep their passive effect).").translation("mio_icif.configuration.quantum.section.actions").push("actions");
+                "the deflector and the behaviour predictor keep their passive effect).").translation("mio_icif.configuration.quantum.section.actions").push("actions");
         for (QuantumActions.Kind k : QuantumActions.Kind.VALUES) actionSwitch(b, k.id);
         actionSwitch(b, "coherence_capacitor");
         b.pop();
 
-        // 0.1.10.1 entanglement synergies
-        b.comment("On/off switch of each entanglement synergy (0.1.10.1). A synergy that is off does nothing; the link stays stored.")
+        // 0.1.10.1; since 0.1.11.447 every coupling of the suit (the section keeps its old name)
+        b.comment("On/off switch of each coupling between two units. A coupling that is off does nothing.")
             .translation("mio_icif.configuration.quantum.section.synergies").push("synergies");
-        for (QuantumSynergy s : QuantumSynergy.VALUES) {
-            ENABLED.put("synergy." + s.id, b.translation("mio_icif.configuration.quantum.synergy." + s.id).define(s.id, true));
+        for (Coupling c : Coupling.VALUES) {
+            ENABLED.put("synergy." + c.id, b.translation("mio_icif.configuration.quantum.synergy." + c.id).define(c.id, true));
         }
         b.pop();
 
@@ -66,7 +67,7 @@ public final class QuantumConfig {
         b.pop();
 
         b.comment("Quantum coherence: the resource of the quantum actions.").translation("mio_icif.configuration.quantum.section.coherence").push("coherence");
-        coherenceRegen = b.comment("Coherence regained per second (coherence capacitor +25 %).")
+        coherenceRegen = b.comment("Coherence regained per second (more with a coherence capacitor).")
             .translation("mio_icif.configuration.quantum.regen").defineInRange("coherenceRegenPerSecond", 8.0, 0.0, 100.0);
         regenDelay = b.comment("Ticks after the last action before the coherence regains.")
             .translation("mio_icif.configuration.quantum.regen_delay").defineInRange("regenDelayTicks", 30, 0, 400);
@@ -74,19 +75,19 @@ public final class QuantumConfig {
             .translation("mio_icif.configuration.quantum.eu_per_point").defineInRange("euPerCoherencePoint", 2500, 0, 10_000_000);
         decoherenceTicks = b.comment("Lock after the coherence hits 0, in ticks (no actions, the HUD glitches, the sensors refresh at half rate).")
             .translation("mio_icif.configuration.quantum.decoherence").defineInRange("decoherenceTicks", 80, 0, 1200);
-        capacitorBonus = b.comment("Coherence maximum that one coherence capacitor adds.")
+        capacitorBonus = b.comment("Coherence maximum that the coherence capacitor adds (more while its discipline is in focus).")
             .translation("mio_icif.configuration.quantum.capacitor").defineInRange("capacitorBonus", 50, 0, 200);
         b.pop();
 
         b.comment("Action numbers: coherence costs, cooldowns in ticks, ranges in blocks.").translation("mio_icif.configuration.quantum.section.tuning").push("tuning");
         blinkRange = b.comment("Quantum blink: longest jump in blocks.")
             .translation("mio_icif.configuration.quantum.blink_range").defineInRange("blinkRange", 12, 2, 48);
-        blinkRangeMk2 = b.comment("Quantum blink of a Mk.II phase jump drive (two charges).")
+        blinkRangeMk2 = b.comment("Quantum blink of a phase jump drive at level 2 (level 3 in proportion).")
             .translation("mio_icif.configuration.quantum.blink_range_mk2").defineInRange("blinkRangeMk2", 20, 2, 64);
         blinkCost = b.comment("Quantum blink: coherence per jump.").translation("mio_icif.configuration.quantum.blink_cost").defineInRange("blinkCost", 25, 0, 100);
         blinkCooldown = b.comment("Quantum blink: ticks per charge.").translation("mio_icif.configuration.quantum.blink_cooldown").defineInRange("blinkCooldownTicks", 50, 0, 2400);
         phaseTicks = b.comment("Phase shift length in ticks.").translation("mio_icif.configuration.quantum.phase_ticks").defineInRange("phaseShiftTicks", 20, 2, 200);
-        phaseTicksMk2 = b.comment("Phase shift length of a Mk.II phase modulator.")
+        phaseTicksMk2 = b.comment("Phase shift length of a phase modulator at level 2 (level 3 in proportion).")
             .translation("mio_icif.configuration.quantum.phase_ticks_mk2").defineInRange("phaseShiftTicksMk2", 30, 2, 200);
         phaseCost = b.comment("Phase shift: coherence per use.").translation("mio_icif.configuration.quantum.phase_cost").defineInRange("phaseShiftCost", 35, 0, 100);
         phaseCooldown = b.comment("Phase shift: cooldown ticks.").translation("mio_icif.configuration.quantum.phase_cooldown").defineInRange("phaseShiftCooldownTicks", 160, 0, 2400);

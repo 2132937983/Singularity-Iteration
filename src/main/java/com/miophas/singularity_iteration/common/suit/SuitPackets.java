@@ -427,6 +427,7 @@ public final class SuitPackets {
         }));
         // 0.1.8.5 nano suit: burst keys, key assignment, core state and burst effects
         NanoPackets.register(registrar);
+        SuitControl.register(registrar);                     // 0.1.11.447: scheme, focus, reflexes
         // 0.1.10.0 quantum core state (the action keys and effects share the nano payloads)
         QuantumPackets.register(registrar);
     }

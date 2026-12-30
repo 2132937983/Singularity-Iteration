@@ -92,7 +92,7 @@ public final class QuantumEvents {
     }
 
     /** Out of phase: anything a creature or a projectile does, and blasts. Lava, fire, drowning, starving and falling still apply. */
-    static boolean passesThrough(DamageSource source) {
+    public static boolean passesThrough(DamageSource source) {
         return source.getEntity() != null || source.getDirectEntity() != null || source.is(DamageTypeTags.IS_PROJECTILE)
             || source.is(DamageTypeTags.IS_EXPLOSION);
     }

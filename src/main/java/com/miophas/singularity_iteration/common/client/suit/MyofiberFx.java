@@ -201,14 +201,14 @@ public final class MyofiberFx {
         return Math.min(1, b);
     }
 
-    /** Own suit: a faint breath while the reserve covers a dash, a bottom-up refill below that. */
+    /** Own suit: a faint breath while there is room for the heat of a dash; below that the light sinks with the room. */
     static float ready(float s, double time) {
         var sync = NanoClient.sync();
         var spec = NanoConfig.burst(SuitModuleType.MYOFIBER);
-        if (sync == null || spec == null || spec.reserveCost() <= 0) return 0;
-        float fill = sync.reserve() / spec.reserveCost();
-        if (fill >= 1) return 0.12F + 0.08F * Mth.sin((float) time * 0.12F);
-        return 1 - s <= fill ? 0.08F : 0;
+        if (sync == null || spec == null || spec.heat() <= 0) return 0;
+        float room = sync.overheated() ? 0 : (sync.heatCap() - sync.heat()) / spec.heat();
+        if (room >= 1) return 0.12F + 0.08F * Mth.sin((float) time * 0.12F);
+        return 1 - s <= room ? 0.08F : 0;
     }
 
     public static final class Layer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {

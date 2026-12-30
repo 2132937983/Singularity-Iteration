@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.util.ArrayList;
@@ -33,8 +34,8 @@ import net.minecraft.world.level.block.LiquidBlock;
  *   <li>Active when the unit is installed in the boots or leggings and switched on, the wearer
  *       walks (more than 0.02 blocks per tick horizontally), does not crouch, and may build
  *       (not adventure or spectator mode).</li>
- *   <li>Each tick the field breaks at most {@link #MAX_PER_TICK} blocks, nearest first, in a
- *       sphere of {@link #RADIUS} blocks around the waist. Blocks below the feet level stay (the
+ *   <li>Each tick the field breaks at most {@link Figure#FIELD_BREAK_RATE} blocks, nearest first, in a
+ *       sphere of {@link Figure#FIELD_BREAK_RADIUS} blocks around the waist. Blocks below the feet level stay (the
  *       wearer does not fall).</li>
  *   <li>Skipped blocks: air, fluids, unbreakable blocks, blocks harder than
  *       {@link #MAX_HARDNESS}, blocks with a block entity (containers, spawners, machines) and
@@ -53,18 +54,14 @@ import net.minecraft.world.level.block.LiquidBlock;
 public final class ResonanceField {
     private ResonanceField() {}
 
-    public static final double RADIUS = 2.5;
-    public static final int MAX_PER_TICK = 6;
     public static final float MAX_HARDNESS = 30.0F;
     public static final long BASE_EU = 60, EU_PER_HARDNESS = 40;
     public static final TagKey<Block> IMMUNE = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("mio_icif", "resonance_immune"));
 
-    /** 0.1.10.1 Mk.II: radius +50 % and half as many more blocks per tick. */
-    public static final double RADIUS_MK2 = RADIUS * 1.5;
-    public static final int MAX_PER_TICK_MK2 = 9;
-
     private static final EntityState<Vec3> LAST = EntityState.perLife();
-    private static final List<BlockPos> OFFSETS = offsets(RADIUS), OFFSETS_MK2 = offsets(RADIUS_MK2);
+    /** The places of the sphere by level, nearest first. */
+    private static final List<List<BlockPos>> OFFSETS = List.of(offsets(Figure.FIELD_BREAK_RADIUS.base(1)), offsets(Figure.FIELD_BREAK_RADIUS.base(2)),
+        offsets(Figure.FIELD_BREAK_RADIUS.base(3)));
 
     private static List<BlockPos> offsets(double radius) {
         List<BlockPos> out = new ArrayList<>();
@@ -86,15 +83,16 @@ public final class ResonanceField {
         if (last == null || player.isShiftKeyDown() || player.isSpectator() || !player.mayBuild()) return;
         double moved = Math.hypot(now.x - last.x, now.z - last.z);
         if (moved < 0.02 || moved > 4) return;                                // standing, or a teleport
-        if (!SuitModules.isActive(player, SuitModuleType.RESONANCE_FIELD)) return;
+        int tier = SuitModules.level(player, SuitModuleType.RESONANCE_FIELD);
+        if (tier <= 0) return;
         ItemStack piece = SuitModules.wornPieceWith(player, SuitModuleType.RESONANCE_FIELD);
         BlockPos feet = player.blockPosition();
-        boolean mk2 = SuitModules.tier(piece, SuitModuleType.RESONANCE_FIELD.id()) >= 2;
-        int limit = mk2 ? MAX_PER_TICK_MK2 : MAX_PER_TICK;
+        boolean mk2 = tier >= 2;
+        int limit = Figure.FIELD_BREAK_RATE.i(tier);
         int broken = 0;
         long[] positions = new long[limit];
         int[] states = new int[limit];
-        for (BlockPos off : mk2 ? OFFSETS_MK2 : OFFSETS) {
+        for (BlockPos off : OFFSETS.get(tier - 1)) {
             if (broken >= limit) break;
             BlockPos pos = feet.offset(off);
             BlockState state = level.getBlockState(pos);

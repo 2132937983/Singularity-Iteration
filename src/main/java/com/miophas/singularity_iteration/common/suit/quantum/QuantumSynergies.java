@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.common.suit.Coupling;
+import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanService;
@@ -29,9 +31,9 @@ import com.miophas.singularity_iteration.common.armory.WingmanCommands;
 import java.util.Arrays;
 
 /**
- * Server side of the entanglement synergies and the chain combos (0.1.10.1). The client-only
- * synergies (Threat Sight, Ore Hologram, Ballistic Sync, Blast Forecast) live in the HUD and
- * effect code; Predictive Guidance lives in {@code SmartGuidance}.
+ * Server side of the couplings between quantum units ({@link Coupling}) and of the chain combos (0.1.10.1). The ones that only
+ * show something (Threat Sight, Ore Hologram, Blast Forecast) live in the HUD and effect code; Predictive Guidance lives in
+ * {@code SmartGuidance}, the nano ones in {@code NanoBursts} and {@code NanoEvents}.
  *
  * <ul>
  *   <li><b>Resonant Deflection</b>: {@link QuantumConfig#resonanceShare()} of every deflected hit
@@ -63,7 +65,7 @@ public final class QuantumSynergies {
 
     /** Called from the deflector damage handler with the damage it stopped. */
     public static void deflected(ServerPlayer player, float stopped) {
-        if (stopped <= 0 || !QuantumLinks.active(player, QuantumSynergy.RESONANT_DEFLECTION)) return;
+        if (stopped <= 0 || !Couplings.active(player, Coupling.RESONANT_DEFLECTION)) return;
         QuantumCoreState s = QuantumCore.state(player);
         s.resonance = Math.min(100, s.resonance + stopped * (float) QuantumConfig.resonanceShare());
         if (s.resonance >= QuantumConfig.resonanceThreshold()) burst(player, s);
@@ -92,7 +94,7 @@ public final class QuantumSynergies {
 
     /** Called by the blink with its start point. */
     static void decoy(ServerPlayer player, QuantumCoreState s, Vec3 at) {
-        if (!QuantumLinks.active(player, QuantumSynergy.AFTERIMAGE_DECOY)) return;
+        if (!Couplings.active(player, Coupling.AFTERIMAGE_DECOY)) return;
         releaseDecoy(player, s);
         s.decoy = at;
         s.decoyTicks = QuantumConfig.decoyTicks();
@@ -144,7 +146,7 @@ public final class QuantumSynergies {
 
     /** Damage that passed through a phase shift. */
     static void absorbed(ServerPlayer player, QuantumCoreState s, float amount) {
-        if (amount > 0 && QuantumLinks.active(player, QuantumSynergy.PHASE_COUNTER)) {
+        if (amount > 0 && Couplings.active(player, Coupling.PHASE_COUNTER)) {
             s.phaseAbsorbed = Math.min(QuantumConfig.phaseCounterMax(), s.phaseAbsorbed + amount);
         }
     }
@@ -160,7 +162,7 @@ public final class QuantumSynergies {
 
     static void tickDatalink(ServerPlayer player, QuantumCoreState s) {
         if (player.tickCount % 5 != 0 && s.markedTarget == -1) return;
-        boolean fdl = QuantumLinks.active(player, QuantumSynergy.FLEET_DATALINK);
+        boolean fdl = Couplings.active(player, Coupling.FLEET_DATALINK);
         boolean on = fdl || WingmanCommands.datalink(player);
         if (!fdl && s.markedTarget != -1) s.markedTarget = -1;
         if (!on) {

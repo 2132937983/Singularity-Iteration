@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.Coupling;
+import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -33,8 +36,6 @@ import com.miophas.singularity_iteration.common.fcs.MobTrack;
 import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
 import java.util.Arrays;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
@@ -115,31 +116,20 @@ public final class SmartGuidance {
         else LOCKS.put(player, ids.length > maxLocks(player) ? Arrays.copyOf(ids, maxLocks(player)) : ids);
     }
 
-    /**
-     * 0.1.10.1: locks the wearer may hold: {@link #MAX_LOCKS}, 10 with a Mk.II unit, +2 with the
-     * Predictive Guidance synergy. Both sides use it (the client lock frame, the server check).
-     */
+    /** Locks the wearer may hold: by the level of the fire control, 2 more with the Predictive Guidance coupling. Both sides use it. */
     public static int maxLocks(Player player) {
-        int base = SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2 ? 10 : MAX_LOCKS;
-        return base + (QuantumLinks.active(player,
-            QuantumSynergy.PREDICTIVE_GUIDANCE) ? 2 : 0);
+        return Figure.LOCKS.i(level(player)) + (Couplings.active(player, Coupling.PREDICTIVE_GUIDANCE) ? 2 : 0);
     }
 
-    /** 0.1.10.1: degrees a guided shot may turn per tick: {@link #TURN_DEGREES}, 20 with Mk.II, +4 with Predictive Guidance. */
+    /** Degrees a guided shot may turn per tick: by the level, 4 more with Predictive Guidance. */
     public static double turnDegrees(Player player) {
-        double base = SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2 ? 20 : TURN_DEGREES;
-        return base + (QuantumLinks.active(player,
-            QuantumSynergy.PREDICTIVE_GUIDANCE) ? 4 : 0);
+        return Figure.LOCK_TURN.at(level(player)) + (Couplings.active(player, Coupling.PREDICTIVE_GUIDANCE) ? 4 : 0);
     }
 
-    /**
-     * 0.1.10.23 (P5): ticks a full lock stays in the lock frame while its creature is out of sight or out of the frame
-     * ({@code fcs.MobTrack}): 20, 40 with a Mk.II unit.
-     */
-    public static int lockMemory(Player player) {
-        return SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2 ? MobTrack.MEMORY_MK2
-            : MobTrack.MEMORY_MK1;
-    }
+    /** 0.1.10.23 (P5): ticks a full lock stays while its creature is out of sight or out of the frame ({@code fcs.MobTrack}). */
+    public static int lockMemory(Player player) { return Figure.LOCK_MEMORY.ticks(level(player)); }
+
+    private static int level(Player player) { return Math.max(1, SuitModules.level(player, SuitModuleType.SMART_GUIDANCE)); }
 
     /** 0.1.10.0: the entity ids the client of {@code player} has locked (a copy; may hold stale ids: check each with {@link #valid}). */
     public static int[] locks(ServerPlayer player) {
@@ -190,7 +180,7 @@ public final class SmartGuidance {
         Guidance.Law law = Guidance.choose(speed, gravity, predictive, TargetRating.flies(target));
         if (law != Guidance.Law.PURSUIT) track(target, player.server.getTickCount());
         double expected = TargetPriority.hitChance(target.distanceTo(player), target.getDeltaMovement().horizontalDistance()) * damage;
-        boolean mk2 = SuitModules.tier(player, SuitModuleType.SMART_GUIDANCE) >= 2;
+        boolean mk2 = level(player) >= 2;
         GUIDED.add(new Guided(p, target.getId(), p.tickCount, turnDegrees(player), predictive, law, gravity, expected, mk2));
         if (GUIDED.size() > 512) GUIDED.remove(0);
         // 0.1.11.332: the players near draw its trail (the projectile itself may reach them a tick later)
@@ -351,8 +341,7 @@ public final class SmartGuidance {
     }
 
     static boolean predictive(Player player) {
-        return QuantumLinks.active(player,
-            QuantumSynergy.PREDICTIVE_GUIDANCE);
+        return Couplings.active(player, Coupling.PREDICTIVE_GUIDANCE);
     }
 
     /**

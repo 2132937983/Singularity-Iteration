@@ -106,6 +106,8 @@ final class Scenes {
             if (t < 0.4) ActionField.field(f, 0, 67, 0, 3.4F, 1, 5 + (float) t, 0.9F, 2, me.ownEyes, 0, 0);
             ActionField.fieldEnd(all, 0.4, 0, 67, 0, 3.4F, 0.5F, 2, true, me.ownEyes);
         });
+        act("totality", (f, all, t, me) -> ActionField.totality(f, 0, 66, 0, 1.8F, 0, 1, (float) t, (float) (1 - t / 8), false));
+        act("well", (f, all, t, me) -> ActionField.well(f, 0, 67.2, 0, 7, (float) t, (float) (3 - t), 66));
         act("dilation", (f, all, t, me) -> ActionField.dilation(f, 0, 66.9, 0, 9, (float) t, (float) (1 - t / 8), 66));
         act("blink", (f, all, t, me) -> {
             ActionField.blink(all, 0.3, 0, 66, 0, -5, 66, 7, 1, me.ownEyes);

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit.nano;
 
+import com.miophas.singularity_iteration.common.client.suit.SchemeClient;
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -28,7 +31,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import com.miophas.singularity_iteration.common.armory.WingmanCommands;
+import com.miophas.singularity_iteration.common.client.armory.CommandWheelClient;
+import com.miophas.singularity_iteration.common.client.armory.CommandWheelScreen;
+import com.miophas.singularity_iteration.common.client.armory.HeldKeys;
 import com.miophas.singularity_iteration.common.client.armory.SquadClient;
+import com.miophas.singularity_iteration.common.client.armory.WheelAction;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.GridTelemetryFx;
 import com.miophas.singularity_iteration.common.client.suit.HeatSinkFinsFx;
@@ -39,10 +46,13 @@ import com.miophas.singularity_iteration.common.client.suit.SelfRepairClient;
 import com.miophas.singularity_iteration.common.client.suit.ShockGelFx;
 import com.miophas.singularity_iteration.common.client.suit.SmartGuidanceFx;
 import com.miophas.singularity_iteration.common.client.suit.SuitFieldLayer;
+import com.miophas.singularity_iteration.common.client.suit.SuitWheel;
 import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
 import com.miophas.singularity_iteration.common.client.suit.ThermalCamoFx;
 import com.miophas.singularity_iteration.common.suit.SuitModuleItem;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.ModuleText;
+import com.miophas.singularity_iteration.common.suit.UnitRef;
 import com.miophas.singularity_iteration.common.suit.core.CoreConfig;
 import com.miophas.singularity_iteration.common.suit.core.CoreEvents;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
@@ -82,7 +92,15 @@ public final class NanoClient {
     /** HUD feedback: per burst key, the tick of the last use and of the last refusal and its reason. */
     /** Beside the reasons of the server: the finisher of the squad is not charged. */
     static final int DENY_CHARGING = 100;
-    static final int[] usedAt = {-100, -100}, deniedAt = {-100, -100}, deniedReason = {0, 0};
+    static final int[] usedAt = {-100, -100, -100}, deniedAt = {-100, -100, -100}, deniedReason = {0, 0, 0};
+    /** The third way to an action beside the two keys (0.1.11.447): the ring, which opens while the second key is held. */
+    public static final int RING = 2;
+    /** Ticks after which a held second key opens the ring, as for the command wheel. */
+    private static final int RING_TICKS = 5;
+    private static int ringHold;
+    private static boolean ringWait;
+    /** The two keys were down in the last tick: a click is a repeat of the held key then, not a second press. */
+    private static final boolean[] held = new boolean[2];
     static int lastSlot;
     static int overheatAt = -100;
     static boolean hfSync;
@@ -166,7 +184,6 @@ public final class NanoClient {
                 NanoPackets.CoreSync s = sync;
                 if (s == null || player != mc.player) return null;
                 NanoCoreState view = new NanoCoreState();
-                view.reserve = s.reserve();
                 view.heat = s.heat();
                 view.overheated = s.overheated();
                 view.primary = s.primaryChoice();
@@ -174,13 +191,8 @@ public final class NanoClient {
                 view.camoTicks = s.camoTicks();
                 return view;
             };
-            // 0.1.10.4: unit tooltips name the keys as they are bound now
-            SuitModuleItem.ACTION_KEYS = () -> fullName(PRIMARY_KEY, "V") + "/" + fullName(SECONDARY_KEY, "B");
         }
 
-        private static String fullName(@Nullable KeyMapping key, String fallback) {
-            return key == null ? fallback : key.getTranslatedKeyMessage().getString();
-        }
     }
 
     // ------------------------------------------------------------------ packets
@@ -276,7 +288,7 @@ public final class NanoClient {
             case NanoPackets.FX_HOLO_VIEW -> HoloViewFx.accept(fx);   // 0.1.11.338
             case NanoPackets.FX_SHIELD_BREAK -> GridTelemetryFx.shieldBreak(fx, self);
             case NanoPackets.FX_DISCHARGE -> {
-                if (self) dischargeAt = ticks;
+                if (self) coreActed(FrameCore.PROPULSION);
                 NanoFx.startDischarge(fx, self);
             }
             case NanoPackets.FX_CORE_DENIED -> {
@@ -288,7 +300,8 @@ public final class NanoClient {
             }
             default -> {
                 // 0.1.10.0: quantum action effects share this payload (kinds 32 and up)
-                if (fx.kind() >= QuantumPackets.FX_BLINK) QuantumClient.acceptFx(fx, self);
+                if (fx.kind() >= NanoPackets.FX_SCHEME) SchemeClient.acceptFx(fx, self);
+                else if (fx.kind() >= QuantumPackets.FX_BLINK) QuantumClient.acceptFx(fx, self);
             }
         }
     }
@@ -296,10 +309,12 @@ public final class NanoClient {
     private static void deny(int reason) {
         deniedAt[lastSlot] = ticks;
         deniedReason[lastSlot] = reason;
+        var player = Minecraft.getInstance().player;
+        if (lastSlot == RING && player != null) player.displayClientMessage(CoreHud.refusal(reason), true);   // no slot of the HUD says it
         play(mio_icif_sounds.NANO_DENIED.get(), 1.0F, 0.6F);
     }
 
-    static void play(SoundEvent sound, float pitch, float volume) {
+    public static void play(SoundEvent sound, float pitch, float volume) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 
@@ -317,8 +332,14 @@ public final class NanoClient {
             }
             ticks++;
             tickShown();
-            while (PRIMARY_KEY != null && PRIMARY_KEY.consumeClick()) press(mc, player, 0);
-            while (SECONDARY_KEY != null && SECONDARY_KEY.consumeClick()) press(mc, player, 1);
+            boolean first = false, second = false;
+            while (PRIMARY_KEY != null && PRIMARY_KEY.consumeClick()) first = true;
+            while (SECONDARY_KEY != null && SECONDARY_KEY.consumeClick()) second = true;
+            if (first && !held[0]) press(mc, player, 0);
+            secondKey(mc, player, second && !held[1]);
+            held[0] = HeldKeys.down(PRIMARY_KEY);
+            held[1] = HeldKeys.down(SECONDARY_KEY);
+            SchemeClient.tick();
             while (CORE_KEY != null && CORE_KEY.consumeClick()) pressCore(mc, player);
             int level = NanoSuit.hfLevel(player);
             if (level > hfLevel) hfSyncSince = ticks;
@@ -348,7 +369,7 @@ public final class NanoClient {
         }
 
         /**
-         * 0.1.8.6 local movement units (the client owns its motion): gecko setae climb and cling,
+         * 0.1.8.6 local movement units (the client owns its motion): the adaptive soles climb and cling,
          * ice grip, and the shock gel landing window.
          */
         @SubscribeEvent
@@ -361,11 +382,11 @@ public final class NanoClient {
                 airFall = 0;
             }
             wasOnGround = player.onGround();
-            int gecko = NanoSuit.level(player, SuitModuleType.GECKO_SETAE);
+            int gecko = NanoSuit.level(player, SuitModuleType.SHOCK_GEL);
             if (gecko == 0 || player.getAbilities().flying || player.isPassenger()) return;
             Vec3 v = player.getDeltaMovement();
             if (player.isShiftKeyDown() && touchesWall(player)) {
-                double climb = gecko >= 2 ? 0.3 : 0.2;
+                double climb = Figure.CLIMB.at(gecko) / 20;
                 if (player.horizontalCollision) player.setDeltaMovement(v.x, climb, v.z);
                 else player.setDeltaMovement(v.x, gecko >= 2 ? 0.0 : Math.max(v.y, -0.08), v.z);   // Mk.II clings, Mk.I slides slowly
                 player.fallDistance = 0;
@@ -377,7 +398,7 @@ public final class NanoClient {
             }
         }
 
-        /** Shock gel rebound: a jump right after a landing goes higher (Mk.I x1.5, Mk.II x1.8). */
+        /** Shock gel rebound: a jump right after a landing goes higher ({@link Figure#REBOUND}). */
         @SubscribeEvent
         static void jump(LivingEvent.LivingJumpEvent event) {
             if (!(event.getEntity() instanceof LocalPlayer player) || ticks - landedAt > NanoEvents.REBOUND_WINDOW) return;
@@ -385,7 +406,7 @@ public final class NanoClient {
             if (gel == 0) return;
             landedAt = -100;
             Vec3 v = player.getDeltaMovement();
-            player.setDeltaMovement(v.x * 1.15, v.y * (gel >= 2 ? 1.8 : 1.5), v.z * 1.15);
+            player.setDeltaMovement(v.x * 1.15, v.y * (1 + Figure.REBOUND.at(gel)), v.z * 1.15);
         }
 
         /** The view widens during a dash (space stretch). */
@@ -397,17 +418,61 @@ public final class NanoClient {
         }
     }
 
+    /**
+     * The second key: a tap does its action, holding it opens the ring of all actions. While the two keys hold everything the
+     * suit can do there is no ring, and the key acts at once.
+     */
+    private static void secondKey(Minecraft mc, LocalPlayer player, boolean clicked) {
+        boolean down = HeldKeys.down(SECONDARY_KEY);
+        if (ringWait) {
+            if (down) return;
+            ringWait = false;
+        }
+        if (mc.screen != null || player.isSpectator()) { ringHold = 0; return; }
+        if (ringHold == 0) {
+            if (!clicked) return;
+            if (!down || SuitWheel.actions().size() <= 2) press(mc, player, 1);
+            else ringHold = 1;
+        } else if (!down) {
+            ringHold = 0;
+            press(mc, player, 1);
+        } else if (++ringHold > RING_TICKS) {
+            ringHold = 0;
+            mc.setScreen(CommandWheelScreen.ring(CommandWheelClient.capture(player), SECONDARY_KEY));
+        }
+    }
+
+    /** The ring closed: the key that is still held must not open it again. */
+    public static void waitForRelease() {
+        ringWait = HeldKeys.down(SECONDARY_KEY);
+        ringHold = 0;
+    }
+
     private static void press(Minecraft mc, LocalPlayer player, int slot) {
         if (mc.screen != null || player.isSpectator()) return;
+        NanoPackets.CoreSync s = sync;
+        String choice = s == null ? "" : slot == 0 ? s.primaryChoice() : s.secondaryChoice();
+        boolean fixed = NanoSuit.CORE_BURST.equals(choice) || NanoSuit.SQUAD_FINISHER.equals(choice);
+        act(slot, fixed ? choice : s == null ? "" : slot == 0 ? s.primaryKey() : s.secondaryKey(), false);
+    }
+
+    /**
+     * Does an action: a unit, the core ({@link NanoSuit#CORE_BURST}) or the finisher of the squad. {@code slot}: the key it is on,
+     * or {@link #RING}. {@code force}: also when the heat or the coherence does not cover it.
+     */
+    public static void act(int slot, String key, boolean force) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || player.isSpectator()) return;
         lastSlot = slot;
         NanoPackets.CoreSync s = sync;
-        // 0.1.11.230 (key consolidation): a key set to the core burst fires the arc discharge (no nano core needed)
-        if (s != null && NanoSuit.CORE_BURST.equals(slot == 0 ? s.primaryChoice() : s.secondaryChoice())) {
+        // 0.1.11.230 (key consolidation): the core action needs no nano core
+        if (NanoSuit.CORE_BURST.equals(key)) {
             pressCore(mc, player);
             return;
         }
-        // 0.1.11.311 (P8): a key set to the squad finisher releases it (the command link is checked on the server)
-        if (s != null && NanoSuit.SQUAD_FINISHER.equals(slot == 0 ? s.primaryChoice() : s.secondaryChoice())) {
+        // 0.1.11.311 (P8): the finisher of the squad (the command link is checked on the server)
+        if (NanoSuit.SQUAD_FINISHER.equals(key)) {
             var finisher = SquadClient.finisher();   // the server decides; the slot answers at once
             if (!SquadClient.commander()) deny(NanoBursts.DENY_NONE);
             else if (finisher.cooldown() > 0) deny(NanoBursts.DENY_COOLDOWN);
@@ -417,14 +482,13 @@ public final class NanoClient {
             return;
         }
         // 0.1.10.0: the keys also serve the quantum actions (no nano core needed for those)
-        if (s == null || !s.online() && !s.quantum()) {
+        if (s == null || !s.online() && !s.quantum() && slot != RING) {
             player.displayClientMessage(Component.translatable("hud.mio_icif.nano.no_core"), true);
             deny(NanoBursts.DENY_NONE);
             return;
         }
-        String key = slot == 0 ? s.primaryKey() : s.secondaryKey();
         if (key.isEmpty()) { deny(NanoBursts.DENY_NONE); return; }
-        int cd = slot == 0 ? s.primaryCooldown() : s.secondaryCooldown();
+        int cd = cooldown(key);
         if (QuantumActions.isActionKey(key)) {
             int why = QuantumClient.gate(key);
             if (why != 0) { deny(why); return; }
@@ -439,7 +503,71 @@ public final class NanoClient {
         }
         var connection = mc.getConnection();
         if (connection == null || !connection.hasChannel(NanoPackets.BurstRequest.TYPE)) return;
-        PacketDistributor.sendToServer(new NanoPackets.BurstRequest((byte) slot, player.zza, player.xxa));
+        PacketDistributor.sendToServer(new NanoPackets.BurstRequest((byte) slot, player.zza, player.xxa, slot == RING ? key : "", force));
+    }
+
+    /** "V Quantum Blink": a key with the name of what it does now. */
+    public static Component keyAction(int slot) {
+        NanoPackets.CoreSync s = sync;
+        String choice = s == null ? "" : slot == 0 ? s.primaryChoice() : s.secondaryChoice();
+        boolean fixed = NanoSuit.CORE_BURST.equals(choice) || NanoSuit.SQUAD_FINISHER.equals(choice);
+        String key = fixed ? choice : s == null ? "" : slot == 0 ? s.primaryKey() : s.secondaryKey();
+        return Component.literal(slot == 0 ? keyLabel(PRIMARY_KEY, "V") : keyLabel(SECONDARY_KEY, "B")).append(" ")
+            .append(key.isEmpty() ? Component.literal("-") : SuitWheel.name(key));
+    }
+
+    /** Ticks until {@code key} can act again; the server says it now and then, the client counts on. */
+    static int cooldown(String key) {
+        NanoPackets.CoreSync s = sync;
+        if (s == null || key.isEmpty()) return 0;
+        int left = key.equals(s.primaryKey()) ? s.primaryCooldown() : key.equals(s.secondaryKey()) ? s.secondaryCooldown() : s.cooldowns().getOrDefault(key, 0);
+        return Math.max(0, left - (ticks - syncAt));
+    }
+
+    /**
+     * An action as the ring shows it. {@code open}: a press does something now; {@code charged}: 0..1 of the wait that is over or
+     * of the price that is there; {@code line}: what it does and costs, or why it does not work.
+     */
+    public record Offer(boolean open, boolean running, float charged, Component line) {}
+
+    public static Offer offer(String key) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        NanoPackets.CoreSync s = sync;
+        if (player == null) return new Offer(false, false, 0, Component.empty());
+        if (NanoSuit.CORE_BURST.equals(key)) {
+            int left = coreCooldownLeft();
+            boolean well = actingCore(player) == FrameCore.GRAVITON;
+            return left > 0 ? waiting(left, coreCooldown()) : new Offer(true, false, 1, Component.translatable("gui.mio_icif.command.desc.core_" + (well ? "well" : "arc")));
+        }
+        if (NanoSuit.SQUAD_FINISHER.equals(key)) {
+            boolean ready = WheelAction.FINISHER.enabled(true, false);
+            return new Offer(ready, false, WheelAction.FINISHER.charged(), ready ? WheelAction.FINISHER.describe() : WheelAction.FINISHER.refusal());
+        }
+        UnitRef unit = UnitRef.byKey(key);
+        if (unit == null || s == null) return new Offer(false, false, 0, CoreHud.refusal(NanoBursts.DENY_NONE));
+        Component what = unit.builtin() == null ? unit.description() : ModuleText.action(unit.builtin());
+        int left = cooldown(key);
+        if (QuantumActions.isAction(unit)) {
+            if (QuantumClient.runs(key)) return new Offer(true, true, 1, what);
+            if (left > 2) return waiting(left, NanoSuit.cooldownMax(unit));
+            int why = QuantumClient.gate(key);
+            var spec = QuantumActions.spec(unit);
+            float have = QuantumClient.sync == null ? 0 : QuantumClient.sync.coherence(), price = spec == null ? 0 : (float) spec.coherenceCost();
+            float share = price <= 0 || totality() ? 1 : Math.min(1, have / price);
+            if (why != 0) return new Offer(false, false, share, CoreHud.refusal(why));
+            return new Offer(true, false, share, share < 1 ? Component.translatable("gui.mio_icif.command.force.coherence", Math.round(have), Math.round(price)) : what);
+        }
+        SuitModuleType type = unit.builtin();
+        if (type == SuitModuleType.OPTICAL_CAMO && camoNow() > 0 || type == SuitModuleType.KINETIC_MESH && meshNow() > 0) return new Offer(type == SuitModuleType.OPTICAL_CAMO, true, 1, what);
+        if (left > 2) return waiting(left, NanoSuit.cooldownMax(unit));
+        if (s.overheated()) return new Offer(false, false, 0, CoreHud.refusal(NanoBursts.DENY_OVERHEAT));
+        var spec = NanoSuit.burstSpec(unit);
+        float room = s.heatCap() - s.heat(), price = spec == null ? 0 : spec.heat(), share = price <= 0 ? 1 : Math.min(1, room / price);
+        return new Offer(true, false, share, share < 1 && !spec.sustained() ? Component.translatable("gui.mio_icif.command.force.heat", Math.round(s.heat() + price), Math.round(s.heatCap())) : what);
+    }
+
+    private static Offer waiting(int left, int of) {
+        return new Offer(false, false, 1 - Math.min(1, left / (float) Math.max(1, of)), Component.translatable("gui.mio_icif.command.waits", String.format(Locale.ROOT, "%.1f", left / 20F)));
     }
 
     /** True when a solid block touches the side of the player (a wall to climb or cling to). */
@@ -470,11 +598,17 @@ public final class NanoClient {
         return hfSync && player.getMainHandItem() == stack;
     }
 
-    /** 0.1.9.0: the core burst key. Only the advanced propulsion core has a burst. */
+    /** The core that acts on the core key: the advanced propulsion core or the graviton bulwark; null without one. */
+    @Nullable
+    public static FrameCore actingCore(LocalPlayer player) {
+        FrameCore core = FrameCores.core(player.getItemBySlot(EquipmentSlot.CHEST));
+        return core == FrameCore.PROPULSION || core == FrameCore.GRAVITON ? core : null;
+    }
+
+    /** The core action key: arc discharge or gravity well. */
     private static void pressCore(Minecraft mc, LocalPlayer player) {
         if (mc.screen != null || player.isSpectator()) return;
-        var chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (FrameCores.core(chest) != FrameCore.PROPULSION) {
+        if (actingCore(player) == null) {
             player.displayClientMessage(Component.translatable("hud.mio_icif.core.no_burst"), true);
             coreDeniedAt = ticks;
             coreDeniedReason = CoreEvents.DENY_NO_CORE;
@@ -485,18 +619,30 @@ public final class NanoClient {
         PacketDistributor.sendToServer(new NanoPackets.CoreBurst());
     }
 
-    /** Ticks left of the own arc discharge cooldown (from the config value; the server decides). */
-    static int dischargeCooldownLeft() {
-        return Math.max(0, CoreConfig.dischargeCooldown() - (ticks - dischargeAt));
+    /** Ticks of the last core action (the config value; the server decides), and what is left of them. */
+    static int coreCooldown() { return lastCoreAction == FrameCore.GRAVITON ? CoreConfig.wellCooldown() : CoreConfig.dischargeCooldown(); }
+    static int coreCooldownLeft() { return Math.max(0, coreCooldown() - (ticks - dischargeAt)); }
+    private static FrameCore lastCoreAction = FrameCore.PROPULSION;
+    /** The own core acted: its cooldown runs. */
+    public static void coreActed(FrameCore core) {
+        lastCoreAction = core;
+        dischargeAt = ticks;
     }
 
-    /** 0.1.10.8: the reserve, heat and coherence that the HUD draws (eased toward the synced values). */
-    static final HudLerp SHOWN_RESERVE = new HudLerp(), SHOWN_HEAT = new HudLerp(), SHOWN_COHERENCE = new HudLerp();
+    /** The own suit is in its totality. */
+    public static boolean totality() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        SuitProfile profile = p == null ? null : SuitProfile.existing(p);
+        return profile != null && profile.totality.running(p.level().getGameTime());
+    }
+
+    /** 0.1.10.8: the heat and coherence that the HUD draws (eased toward the synced values). */
+    static final HudLerp SHOWN_HEAT = new HudLerp(), SHOWN_COHERENCE = new HudLerp();
 
     private static void tickShown() {
         NanoPackets.CoreSync s = sync;
-        if (s == null) { SHOWN_RESERVE.reset(); SHOWN_HEAT.reset(); }
-        else { SHOWN_RESERVE.tick(s.reserve(), 100F); SHOWN_HEAT.tick(s.heat(), s.heatCap()); }
+        if (s == null) SHOWN_HEAT.reset();
+        else SHOWN_HEAT.tick(s.heat(), s.heatCap());
         var q = QuantumClient.sync;
         if (q == null) SHOWN_COHERENCE.reset();
         else SHOWN_COHERENCE.tick(q.coherence(), q.max());
@@ -508,7 +654,9 @@ public final class NanoClient {
 
     private static void clear() {
         sync = null;
-        SHOWN_RESERVE.reset(); SHOWN_HEAT.reset(); SHOWN_COHERENCE.reset();
+        ringHold = 0;
+        ringWait = false;
+        SHOWN_HEAT.reset(); SHOWN_COHERENCE.reset();
         dashTick = -1;
         hfSync = false;
         hfLevel = 0;

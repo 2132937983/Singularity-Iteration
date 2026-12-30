@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
@@ -8,7 +10,6 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
 import com.miophas.singularity_iteration.common.client.field.FieldGlow;
-import com.miophas.singularity_iteration.common.suit.ResonanceField;
 import com.miophas.singularity_iteration.common.suit.ResonancePulse;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -211,9 +212,9 @@ public final class ResonanceFieldClient {
             if (w.distanceToSqr(cam) > SHELL_RANGE * SHELL_RANGE || !FxBudget.allow(-1_000_000 - wearer.getId(), w)) continue;
             boolean firstPerson = wearer == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
             float a = on * fx * flash * (firstPerson ? 0.5F : 1F);
-            shell(vc, m, level, w.subtract(cam), w, f.mk2 ? ResonanceField.RADIUS_MK2 : ResonanceField.RADIUS, f.mk2, time, a, v, vl, gold);
+            shell(vc, m, level, w.subtract(cam), w, radius(wearer, f.mk2), f.mk2, time, a, v, vl, gold);
             // a faint ring in the open air at the waist
-            FxDraw.ring(vc, m, w.subtract(cam), new Vec3(0, 1, 0), (float) (f.mk2 ? ResonanceField.RADIUS_MK2 : ResonanceField.RADIUS) - 0.04F,
+            FxDraw.ring(vc, m, w.subtract(cam), new Vec3(0, 1, 0), (float) radius(wearer, f.mk2) - 0.04F,
                 0.08F, v[0], v[1], v[2], 0.12F * a, 48);
             any = true;
         }
@@ -356,5 +357,10 @@ public final class ResonanceFieldClient {
             pitch = f != null && f.mk2 ? 0.6F : 0.7F;
             if (!on && level < 0.01F) stop();
         }
+    }
+
+    /** The shell is as large as what the field breaks. */
+    private static double radius(Player wearer, boolean mk2) {
+        return Figure.FIELD_BREAK_RADIUS.base(Math.max(mk2 ? 2 : 1, SuitModules.level(wearer, SuitModuleType.RESONANCE_FIELD)));
     }
 }

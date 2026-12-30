@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -62,7 +63,7 @@ public final class GridTelemetryFx {
 
     static final int YELLOW = SuitModuleType.GRID_TELEMETRY.color(), RED = 0xFF5A4D, GOLD = 0xFFC94D;
     /** Blocks a pulse runs along the cable; blocks per tick; ticks of the visor scan. */
-    static final int REACH_MK1 = 24, REACH_MK2 = 36, SCAN_TICKS = 6, MAX_CELLS = 768;
+    static final int SCAN_TICKS = 6, MAX_CELLS = 768;
     static final float PULSE_SPEED = 1.5F;
 
     /** One block of the walk: its parent (the block it was reached from), its depth, whether it is a machine. */
@@ -138,7 +139,7 @@ public final class GridTelemetryFx {
             walkedFor = beepedFor = null;
             return;
         }
-        int reach = tier(mc) >= 2 ? REACH_MK2 : REACH_MK1;
+        int reach = reach(mc);
         if (!pos.equals(walkedFor) || now - walkedAt > 40 || now < walkedAt) {
             walk(level, pos, reach, CELLS);
             walkedFor = pos.immutable();
@@ -232,7 +233,7 @@ public final class GridTelemetryFx {
             int mk = tier(mc);
             float[] col = FxDraw.rgb(over ? RED : YELLOW);
             float flow = r.throughput() <= 0 ? 0.3F : 0.6F + 0.4F * Math.min(1, (float) Math.log10(r.throughput() + 1) / 4F);
-            int reach = mk >= 2 ? REACH_MK2 : REACH_MK1;
+            int reach = reach(mc);
             for (long t0 : PULSES) {
                 float front = (float) (time - t0) * PULSE_SPEED;
                 if (front < 0 || front > reach + 3) continue;
@@ -354,5 +355,9 @@ public final class GridTelemetryFx {
             {x0, y0, z0, x0, y1, z0}, {x1, y0, z0, x1, y1, z0}, {x0, y0, z1, x0, y1, z1}, {x1, y0, z1, x1, y1, z1},
             {x0, y0, z0, x0, y0, z1}, {x1, y0, z0, x1, y0, z1}, {x0, y1, z0, x0, y1, z1}, {x1, y1, z0, x1, y1, z1}};
         for (double[] l : e) FxDraw.line(vc, m, l[0], l[1], l[2], l[3], l[4], l[5], Vec3.ZERO, width, c[0], c[1], c[2], a);
+    }
+
+    private static int reach(Minecraft mc) {
+        return mc.player == null ? 0 : Figure.GRID_REACH.i(Math.max(1, SuitModules.level(mc.player, SuitModuleType.GRID_TELEMETRY)));
     }
 }

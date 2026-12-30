@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanService;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -44,7 +45,7 @@ import net.minecraft.world.entity.player.Player;
  *   <li>Timing: a short charge ({@link #CHARGE} ticks), then each Wingman fires so that its bolts
  *       arrive at the common impact tick (flight time from its distance). The bolts are resolved on
  *       the server at impact (no projectile entities); the clients draw them.</li>
- *   <li>Damage: {@link QuantumConfig#volleyDamage()} per Wingman, credited to the wearer, as
+ *   <li>Damage: {@link QuantumConfig#volleyDamage()} times {@link Figure#VOLLEY_FORCE} per Wingman, credited to the wearer, as
  *       projectile damage; armour applies.</li>
  * </ul>
  * The order survives nothing: a Wingman or a target that is gone at its time is skipped.
@@ -82,7 +83,7 @@ public final class QuantumVolley {
     private static final List<Strike> PENDING = new ArrayList<>();
 
     /** Server: the volley order. False (with a refusal sent) without Wingmen or without a target. */
-    static boolean order(ServerPlayer player) {
+    static boolean order(ServerPlayer player, int relay) {
         ServerLevel level = player.serverLevel();
         List<WingmanEntity> wingmen = new ArrayList<>();
         for (WingmanEntity w : WingmanService.of(player)) if (w.state() == WingmanEntity.ACTIVE && w.level() == level) wingmen.add(w);
@@ -115,7 +116,7 @@ public final class QuantumVolley {
         FloatArrayList timing = new FloatArrayList();
         IntArrayList outOfRange = new IntArrayList();
         for (int i = 0; i < wingmen.size(); i++) if (aim[i] == null) outOfRange.add(wingmen.get(i).getId());
-        float damage = (float) (QuantumConfig.volleyDamage() * (frozen ? QuantumConfig.frozenVolleyDamage() : 1.0));
+        float damage = (float) (QuantumConfig.volleyDamage() * (frozen ? QuantumConfig.frozenVolleyDamage() : 1.0) * Figure.VOLLEY_FORCE.at(relay));
         for (int i = 0; i < wingmen.size(); i++) {
             if (aim[i] == null) continue;
             WingmanEntity w = wingmen.get(i);

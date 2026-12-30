@@ -164,7 +164,9 @@ final class Scenes {
         DiagnosisPacket.remember(AT, new MachineDiagnosis.Answer(null, problems, values.has("_settings") ? values.get("_settings").getAsInt() : 0));
     }
 
+    /** "id", "id*count", or for a suit piece "id+tier": with every unit that fits it. */
     static ItemStack stack(String text) {
+        if (text.contains("+")) return Suits.fit(stack(text.substring(0, text.indexOf('+'))), Integer.parseInt(text.substring(text.indexOf('+') + 1)));
         String[] parts = text.split("\\*");
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(parts[0])), parts.length > 1 ? Integer.parseInt(parts[1]) : 1);
     }

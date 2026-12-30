@@ -20,6 +20,7 @@ final class Shot {
     /** Draws the screen with the mouse at x, y (units of the interface) and returns the text that was drawn. */
     static List<RecordingFont.Line> draw(Stage stage, Screen screen, int x, int y) {
         RenderTarget target = stage.target();
+        RenderSystem.disableScissor();   // a picture that failed may have left it on
         target.setClearColor(0.42F, 0.5F, 0.42F, 1);   // a plain ground behind the window
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
@@ -34,6 +35,9 @@ final class Shot {
         view.translation(0, 0, 10000F - far);
         RenderSystem.applyModelViewMatrix();
         Lighting.setupFor3DItems();
+        // a figure in a window asks how far the camera is
+        var figures = stage.client.getEntityRenderDispatcher();
+        if (figures.camera == null) figures.prepare(stage.level, new net.minecraft.client.Camera(), stage.player);
         stage.recorder.lines.clear();
         GuiGraphics graphics = new GuiGraphics(stage.client, stage.client.renderBuffers().bufferSource());
         try {

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.rule.LevelRules;
+import com.miophas.singularity_iteration.common.suit.rule.Overdraft;
+import com.miophas.singularity_iteration.common.suit.rule.Totality;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
@@ -48,16 +53,18 @@ import net.minecraft.world.level.Level;
 /**
  * Quantum actions (0.1.10.0): the five built-in actions, addon actions of the public API, and the
  * key request path. The action keys are the nano burst keys (V, B): {@code NanoBursts.request}
- * hands a quantum action unit over to {@link #request}. Each action needs its unit on a worn
- * quantum piece (the deflector and the behaviour predictor as Mk.II) and is paid with coherence.
+ * hands a quantum action unit over to {@link #request}. Each action needs its unit running on a worn quantum piece (the deflector
+ * and the behaviour predictor act from level 2) and is paid with coherence. 0.1.11.447: a press that the coherence does not cover
+ * warns; the same press again within a second is carried out and the suit decoheres for it ({@link Overdraft}). The eclipse suit
+ * goes into its totality instead ({@link Totality}).
  *
  * <table>
  *   <caption>Built-in actions (default numbers, server config section QuantumSuit)</caption>
  *   <tr><th>Action</th><th>Unit</th><th>Coherence</th><th>Cooldown</th></tr>
- *   <tr><td>Quantum Blink</td><td>phase jump drive</td><td>25</td><td>2.5 s per charge (Mk.II: two charges)</td></tr>
+ *   <tr><td>Quantum Blink</td><td>phase jump drive</td><td>25</td><td>2.5 s per charge (a charge per level)</td></tr>
  *   <tr><td>Phase Shift</td><td>phase modulator</td><td>35</td><td>8 s</td></tr>
- *   <tr><td>Force Field (toggle)</td><td>deflector Mk.II</td><td>15 + 10/s</td><td>6 s after it falls</td></tr>
- *   <tr><td>Time Dilation</td><td>behaviour predictor Mk.II</td><td>60</td><td>25 s</td></tr>
+ *   <tr><td>Force Field (toggle)</td><td>deflector, level 2</td><td>15 + 10/s</td><td>6 s after it falls</td></tr>
+ *   <tr><td>Time Dilation</td><td>behaviour predictor, level 2</td><td>60</td><td>25 s</td></tr>
  *   <tr><td>Entangled Volley</td><td>entanglement relay</td><td>20</td><td>10 s</td></tr>
  * </table>
  */
@@ -79,14 +86,14 @@ public final class QuantumActions {
 
         public final String id;
         public final SuitModuleType unit;
-        /** 1, or 2 for the actions that the Mk.II of an older unit unlocks. */
-        public final int minTier;
+        /** The level at which the unit can act. */
+        public final int minLevel;
         public static final Kind[] VALUES = values();
 
-        Kind(String id, SuitModuleType unit, int minTier) {
+        Kind(String id, SuitModuleType unit, int minLevel) {
             this.id = id;
             this.unit = unit;
-            this.minTier = minTier;
+            this.minLevel = minLevel;
         }
 
         public String nameKey() { return "quantum.mio_icif.action." + id; }
@@ -117,25 +124,25 @@ public final class QuantumActions {
         return key != null && !key.isEmpty() && !"-".equals(key) && isAction(UnitRef.byKey(key));
     }
 
-    /**
-     * Quantum action units on worn quantum pieces, in key priority order: blink, phase shift,
-     * force field (deflector Mk.II), time dilation (behaviour predictor Mk.II), volley, then the
-     * addon actions in registration order.
-     */
+    /** The level a unit has where it runs on a worn quantum piece, with energy or without; 0 when it does not run there. */
+    public static int potential(Player player, SuitModuleType type) {
+        ItemStack piece = SuitModules.wornPieceWith(player, type);
+        if (piece.isEmpty() || !SuitModules.isQuantumPiece(piece) || !SuitModules.runs(piece, type.id())) return 0;
+        SuitProfile p = SuitProfile.existing(player);
+        return LevelRules.level(SuitModules.tier(piece, type.id()), p != null && p.resonates(player, type.discipline()));
+    }
+
+    /** Action units that run on worn quantum pieces and can act: the built-in ones, then the addon ones in registration order. */
     public static List<UnitRef> available(Player player) {
         List<UnitRef> out = new ArrayList<>(5);
-        for (Kind k : Kind.VALUES) {
-            if (!QuantumConfig.enabled(k.id)) continue;
-            ItemStack piece = SuitModules.wornPieceWith(player, k.unit);
-            if (!piece.isEmpty() && SuitModules.isQuantumPiece(piece) && SuitModules.tier(piece, k.unit.id()) >= k.minTier) out.add(UnitRef.of(k.unit));
-        }
+        for (Kind k : Kind.VALUES) if (QuantumConfig.enabled(k.id) && potential(player, k.unit) >= k.minLevel) out.add(UnitRef.of(k.unit));
         if (!SuitQuantumActions.isEmpty()) {
             for (var action : SuitQuantumActions.all()) {
                 var entry = SuitModuleRegistry.get(action.unit());
                 if (entry == null || !entry.traits().allows(SuitClass.QUANTUM)) continue;
                 UnitRef unit = UnitRef.of(entry.spec());
                 ItemStack piece = SuitModules.wornPieceWith(player, unit);
-                if (!piece.isEmpty() && SuitModules.isQuantumPiece(piece)) out.add(unit);
+                if (!piece.isEmpty() && SuitModules.isQuantumPiece(piece) && SuitModules.runs(piece, unit.key())) out.add(unit);
             }
         }
         return out;
@@ -164,49 +171,66 @@ public final class QuantumActions {
         return k != null ? k.nameKey() : unit.nameKey();
     }
 
-    /** Blink charges of the worn phase jump drive: 0 without one, 1 for Mk.I, 2 for Mk.II. */
-    public static int blinkMaxCharges(Player player) {
-        ItemStack piece = SuitModules.wornPieceWith(player, SuitModuleType.PHASE_JUMP_DRIVE);
-        if (piece.isEmpty() || !SuitModules.isQuantumPiece(piece)) return 0;
-        return SuitModules.tier(piece, SuitModuleType.PHASE_JUMP_DRIVE.id()) >= 2 ? 2 : 1;
-    }
+    /** Blink charges of the phase jump drive that runs: one for each level. */
+    public static int blinkMaxCharges(Player player) { return Figure.BLINK_CHARGES.i(potential(player, SuitModuleType.PHASE_JUMP_DRIVE)); }
 
     // ------------------------------------------------------------------ request (server)
 
     /** Server: action key pressed for {@code unit} (a quantum action unit). */
-    public static void request(ServerPlayer player, NanoCoreState keys, UnitRef unit, Vec3 input) {
+    public static void request(ServerPlayer player, NanoCoreState keys, UnitRef unit, Vec3 input) { fire(player, keys, unit, input, false); }
+
+    /** 0.1.11.447: the suit acts by itself, at the usual price and cooldown and never on credit; true when it did. */
+    public static boolean fireByReflex(ServerPlayer player, SuitModuleType type) {
         QuantumCoreState s = QuantumCore.state(player);
+        if (type == SuitModuleType.DEFLECTOR && s.fieldOn || type == SuitModuleType.PHASE_MODULATOR && s.phased()) return false;
+        return fire(player, NanoSuit.state(player), type.ref(), Vec3.ZERO, true);
+    }
+
+    private static boolean fire(ServerPlayer player, NanoCoreState keys, UnitRef unit, Vec3 input, boolean reflex) {
+        QuantumCoreState s = QuantumCore.state(player);
+        SuitProfile profile = SuitProfile.of(player);
         Kind kind = kind(unit);
         // a second press ends a running toggle action
-        if (kind == Kind.FIELD && s.fieldOn) { QuantumField.stop(player, s, 0); return; }
-        if (kind == null && unit.key().equals(s.addonKey)) { endAddon(player, s, true); return; }
+        if (kind == Kind.FIELD && s.fieldOn) { QuantumField.stop(player, s, 0); return true; }
+        if (kind == null && unit.key().equals(s.addonKey)) { endAddon(player, s, true); return true; }
         ItemStack piece = SuitModules.wornPieceWith(player, unit);
-        int tier = piece.isEmpty() ? 0 : Math.max(1, SuitModules.tier(piece, unit.key()));
-        boolean on = !piece.isEmpty() && SuitModules.isQuantumPiece(piece) && SuitModules.isActive(player, unit)
-            && (kind == null || QuantumConfig.enabled(kind.id) && tier >= kind.minTier);
-        if (!on) { deny(player, NanoBursts.DENY_OFF); return; }
-        if (s.decoherentTicks > 0) { deny(player, DENY_DECOHERENT); return; }
-        if (keys.cooldown(unit.key()) > 0) { deny(player, NanoBursts.DENY_COOLDOWN); return; }
+        int level = piece.isEmpty() || !SuitModules.isQuantumPiece(piece) || !SuitModules.isActive(player, unit) ? 0
+            : kind == null ? Math.max(1, SuitModules.tier(piece, unit.key())) : SuitModules.level(player, kind.unit);
         SuitActionSpec spec = spec(unit);
-        if (spec == null) { deny(player, NanoBursts.DENY_NONE); return; }
+        int refused = level <= 0 || kind != null && (!QuantumConfig.enabled(kind.id) || level < kind.minLevel) ? NanoBursts.DENY_OFF
+            : s.decoherentTicks > 0 ? DENY_DECOHERENT
+            : keys.cooldown(unit.key()) > 0 ? NanoBursts.DENY_COOLDOWN
+            : spec == null ? NanoBursts.DENY_NONE : -1;
+        if (refused >= 0) return no(player, refused, reflex);
+        long now = player.level().getGameTime();
+        boolean totality = profile.totality.running(now);
         // 0.1.10.1 Quantum Tunnel combo: a phase shift right after a blink costs half
         boolean tunnel = kind == Kind.PHASE && QuantumSynergies.tunnel(player, s);
-        float cost = tunnel ? spec.coherenceCost() / 2F : spec.coherenceCost();
-        // a toggle action needs more than its start cost, or it would fall at once
-        if (spec.sustained() ? s.coherence <= cost : s.coherence < cost) { deny(player, DENY_COHERENCE); return; }
+        float cost = totality ? 0 : tunnel ? spec.coherenceCost() / 2F : spec.coherenceCost();
+        boolean overdraw = false;
+        if (spec.sustained()) {
+            // a toggle action needs more than its start cost, or it would fall at once
+            if (!totality && s.coherence <= cost) return no(player, DENY_COHERENCE, reflex);
+        } else if (reflex) {
+            if (s.coherence < cost) return false;
+        } else {
+            var verdict = profile.overdraft.press(unit.key(), s.coherence >= cost, true, now);
+            if (verdict == Overdraft.Verdict.WARN) return no(player, NanoBursts.DENY_OVERDRAFT, false);
+            overdraw = verdict == Overdraft.Verdict.OVERDRAW;
+        }
         boolean fired;
         if (kind == null) {
             fired = fireAddon(player, s, unit, piece, input, spec);
         } else {
             fired = switch (kind) {
-                case BLINK -> blink(player, s, tier);
-                case PHASE -> phase(player, s, tier);
-                case FIELD -> QuantumField.start(player, s, tier);
-                case DILATION -> QuantumDilation.start(player, s);
-                case VOLLEY -> QuantumVolley.order(player);
+                case BLINK -> blink(player, s, level);
+                case PHASE -> phase(player, s, level);
+                case FIELD -> QuantumField.start(player, s, level);
+                case DILATION -> QuantumDilation.start(player, s, level);
+                case VOLLEY -> QuantumVolley.order(player, level);
             };
         }
-        if (!fired) return;
+        if (!fired) return false;
         // 0.1.11.79: "Kamui!" and "Domain Expansion!" (the jump with a decoy is granted where the decoy is placed)
         if (kind == Kind.PHASE) SiAdvancements.grant(player, "phase_shift", "phase");
         else if (kind == Kind.DILATION) SiAdvancements.grant(player, "time_warp", "warp");
@@ -214,17 +238,25 @@ public final class QuantumActions {
             QuantumSynergies.combo(player, QuantumSynergies.COMBO_TUNNEL);
             s.lastBlink = -1000;                                  // one discount per blink
         }
-        QuantumCore.spend(player, s, cost);
+        if (overdraw) QuantumCore.overdraw(player, s, profile, cost - s.coherence, now);
+        else QuantumCore.spend(player, s, cost);
+        int cooldown = profile.totality.running(now) ? Totality.cooldown(spec.cooldownTicks()) : spec.cooldownTicks();
         if (kind == Kind.BLINK) {
             int max = Math.max(1, blinkMaxCharges(player));
             if (s.blinkCharges < 0 || s.blinkCharges > max) s.blinkCharges = max;
             s.blinkCharges = Math.max(0, s.blinkCharges - 1);
-            if (s.blinkRecharge <= 0) s.blinkRecharge = Math.max(1, spec.cooldownTicks());
+            if (s.blinkRecharge <= 0) s.blinkRecharge = Math.max(1, cooldown);
             keys.cooldown.put(unit.key(), s.blinkCharges > 0 ? BLINK_GAP : s.blinkRecharge);
-        } else if (!spec.sustained() && spec.cooldownTicks() > 0) {
-            keys.cooldown.put(unit.key(), spec.cooldownTicks());
+        } else if (!spec.sustained() && cooldown > 0) {
+            keys.cooldown.put(unit.key(), cooldown);
         }
         keys.dirty();
+        return true;
+    }
+
+    private static boolean no(ServerPlayer player, int reason, boolean quiet) {
+        if (!quiet) deny(player, reason);
+        return false;
     }
 
     static void deny(ServerPlayer player, int reason) {
@@ -270,7 +302,7 @@ public final class QuantumActions {
     static boolean blink(ServerPlayer player, QuantumCoreState s, int tier) {
         if (player.isPassenger() || player.isSleeping() || player.isFallFlying()) { deny(player, DENY_BLOCKED); return false; }
         boolean momentum = momentumTunnelingReady(player);
-        double range = QuantumConfig.blinkRange(tier) * (momentum ? 1.35 : 1.0);
+        double range = Figure.BLINK_RANGE.at(tier) * (momentum ? 1.35 : 1.0);
         Vec3 spot = blinkSpot(player.serverLevel(), player, range);
         if (spot == null) {
             deny(player, DENY_BLOCKED);
@@ -371,7 +403,7 @@ public final class QuantumActions {
     /** Out of phase: creature and projectile damage passes through, no attacks and no mining (QuantumEvents). */
     static boolean phase(ServerPlayer player, QuantumCoreState s, int tier) {
         s.phaseTier = tier;
-        s.phaseTicks = s.phaseMax = QuantumConfig.phaseTicks(tier);
+        s.phaseTicks = s.phaseMax = Figure.PHASE_TIME.ticks(tier);
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, QuantumPackets.FX_PHASE_ON, s.phaseMax, tier, 0), 128);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.PHASE_ON.get(), SoundSource.PLAYERS, 0.9F, 1.0F);
         return true;

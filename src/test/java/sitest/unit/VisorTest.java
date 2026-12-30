@@ -336,11 +336,8 @@ class VisorTest {
     void everyWordOfTheVisorHasATranslation() throws IOException {
         Path root = Path.of("src/main/java/com/miophas/singularity_iteration/common/client"), lang = Path.of("src/main/resources/assets/mio_icif/lang");
         Set<String> asked = new HashSet<>();
-        for (String part : "decoherent coherence blocked no_target no_wingman no_unit overheat cooldown reserve offline conflict mounted charging".split(" ")) asked.add("hud.mio_icif.deny." + part);
-        for (String part : "standby ready arc".split(" ")) asked.add("hud.mio_icif.skill." + part);
-        String core = Files.readString(root.resolve("suit/nano/CoreHud.java"));
-        var icon = Pattern.compile("case [A-Z_]+ -> HudIcon\\.([A-Z]+);").matcher(core);
-        while (icon.find()) asked.add("hud.mio_icif.skill." + icon.group(1).toLowerCase(java.util.Locale.ROOT));
+        for (String part : "decoherent coherence blocked no_target no_wingman no_unit overheat cooldown power overdraft hot offline conflict mounted charging".split(" ")) asked.add("hud.mio_icif.deny." + part);
+        for (String part : "standby arc well".split(" ")) asked.add("hud.mio_icif.skill." + part);
         var whole = Pattern.compile("translatable\\(\"((?:hud|gui|screen)\\.mio_icif\\.[a-z0-9_.]*[a-z0-9_])\"\\s*[,)]");
         try (var files = Files.walk(root)) {
             for (Path p : files.filter(x -> x.toString().endsWith(".java")).toList()) {

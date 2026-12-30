@@ -3,12 +3,22 @@ package sitest.content;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.miophas.singularity_iteration.common.armory.WingmanModules;
+import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
+import com.miophas.singularity_iteration.common.suit.Coupling;
+import com.miophas.singularity_iteration.common.suit.FitPreview;
+import com.miophas.singularity_iteration.common.suit.InstalledModules;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
+import com.miophas.singularity_iteration.common.suit.SuitSchemes;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
+import com.miophas.singularity_iteration.common.suit.UnitState;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
-import com.miophas.singularity_iteration.core.api.suit.SuitClass;
+import com.miophas.singularity_iteration.common.suit.rule.Discipline;
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.rule.Reflex;
+import com.miophas.singularity_iteration.common.suit.rule.Scheme;
+import com.miophas.singularity_iteration.common.suit.rule.UnitLineage;
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricArmor;
 import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 import java.io.IOException;
@@ -18,14 +28,17 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -55,6 +68,10 @@ public final class SuitModuleGameTests {
         return stack;
     }
 
+    private static boolean made(GameTestHelper h, Item item) {
+        return h.getLevel().getRecipeManager().getRecipes().stream().anyMatch(r -> r.value().getResultItem(h.getLevel().registryAccess()).is(item));
+    }
+
     private static void finish(GameTestHelper h, List<String> wrong) {
         h.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         h.succeed();
@@ -69,20 +86,35 @@ public final class SuitModuleGameTests {
             keys.add(t.nameKey());
             keys.add(t.descriptionKey());
             keys.add(WingmanModules.effectKey(t));
-            if (t.hasMk2()) keys.add(t.descriptionKey() + ".mk2");
+            for (Figure f : Figure.of(t.blueprint())) { keys.add(f.key()); keys.add(f.unit.key()); }
             if (t.nanoUnit()) keys.add("mio_icif.configuration.nano.unit." + t.id());
-            if (t.burst() != null) for (String n : new String[]{"reserve", "heat", "cooldown"}) keys.add("mio_icif.configuration.nano.burst." + t.burstName() + "." + n);
+            if (t.burst() != null) {
+                keys.add(t.nameKey() + ".action");
+                for (String n : new String[]{"reserve", "heat", "cooldown"}) keys.add("mio_icif.configuration.nano.burst." + t.burstName() + "." + n);
+            }
             var action = QuantumActions.kind(t);
             if (action != null) keys.add(action.nameKey());
         }
+        for (Coupling c : Coupling.VALUES) { keys.add(c.nameKey()); keys.add(c.descKey()); keys.add("mio_icif.configuration.quantum.synergy." + c.id); }
+        for (Reflex r : Reflex.VALUES) { keys.add(r.nameKey()); keys.add(r.descKey()); keys.add(r.saidKey()); }
+        for (UnitState state : UnitState.values()) { keys.add(state.key()); if (state.fault() || state == UnitState.STANDBY) keys.add(state.helpKey()); }
+        for (Discipline d : Discipline.VALUES) { keys.add(d.nameKey()); keys.add(d.descKey()); }
+        for (Scheme scheme : Scheme.VALUES) { keys.add(scheme.nameKey()); keys.add(scheme.nameKey() + ".desc"); }
         for (var item : SuitRegistry.units()) {
             keys.add(item.get().getDescriptionId());
             String path = item.getId().getPath();
             if (json("/assets/mio_icif/models/item/" + path + ".json") == null) wrong.add(path + " has no model");
-            if (h.getLevel().getRecipeManager().getRecipes().stream().noneMatch(r -> r.value().getResultItem(h.getLevel().registryAccess()).is(item.get())))
-                wrong.add(path + " has no recipe");
+            if (!made(h, item.get())) wrong.add(path + " has no recipe");
             if (!new ItemStack(item.get()).is(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("mio_icif", "suit_modules"))))
                 wrong.add(path + " is not in the tag");
+        }
+        // an item of a unit that went into another one stays in the world, but nobody makes it any more
+        for (var item : SuitRegistry.oldUnits()) {
+            keys.add(item.get().getDescriptionId());
+            String path = item.getId().getPath();
+            if (json("/assets/mio_icif/models/item/" + path + ".json") == null) wrong.add(path + " has no model");
+            if (made(h, item.get())) wrong.add(path + " is still made");
+            if (UnitRef.ofItem(new ItemStack(item.get())) != item.get().type().ref()) wrong.add(path + " installs nothing");
         }
         for (String lang : new String[]{"en_us", "zh_cn", "ja_jp", "ru_ru"}) {
             JsonObject texts = json("/assets/mio_icif/lang/" + lang + ".json");
@@ -91,31 +123,61 @@ public final class SuitModuleGameTests {
         finish(h, wrong);
     }
 
-    /** The costs that were lists of their own: bandwidth, Mk.II, switches, categories and the key order of the bursts. */
+    /** The facts of the 24 units that other code counts on: Mk.II, switches, actions and the key order of the nano ones. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void factsOfTheUnits(GameTestHelper h) {
         List<String> wrong = new ArrayList<>();
-        int bandwidth = 0, mk2 = 0, always = 0, switches = 0;
         for (SuitModuleType t : SuitModuleType.VALUES) {
-            bandwidth += t.bandwidth(1);
-            if (t.hasMk2()) mk2++;
-            if (!t.switchable()) always++;
-            if (t.nanoUnit()) switches++;
-            if (!t.allows(SuitClass.QUANTUM) && t.bandwidth(2) != 0) wrong.add(t + " costs bandwidth on a nano piece");
-            if (t.bandwidth(2) != t.bandwidth(1) + (t.quantumMk2() ? 1 : 0)) wrong.add(t + " bandwidth of the Mk.II");
             if ((t.burst() == null) != (t.burstAction() == null) || (t.burst() == null) != (t.burstName() == null)) wrong.add(t + " has half a burst");
-            var action = QuantumActions.kind(t);
-            for (int tier = 1; tier <= 2; tier++) {
-                var expected = t.burst() != null || action != null && tier >= action.minTier ? SuitModuleType.Category.ACTIVE
-                    : t.needsVisor() ? SuitModuleType.Category.SENSOR : SuitModuleType.Category.PASSIVE;
-                if (t.category(tier) != expected) wrong.add(t + " category " + t.category(tier));
-            }
             if (UnitRef.byKey(t.id()) != t.ref()) wrong.add(t + " is not found by its key");
+            if (!t.id().equals(t.blueprint().id)) wrong.add(t + " has another blueprint");
+            if (t.switchable() == t.blueprint().in(true).structural()) wrong.add(t + " switch and structure");
         }
-        if (SuitModuleType.VALUES.length != 33 || bandwidth != 29 || mk2 != 28 || always != 7 || switches != 17)
-            wrong.add("units " + SuitModuleType.VALUES.length + " bandwidth " + bandwidth + " mk2 " + mk2 + " always on " + always + " switches " + switches);
+        for (var old : UnitLineage.table().entrySet()) {
+            UnitRef now = UnitRef.byKey(old.getKey());
+            if (now == null || !now.key().equals(old.getValue())) wrong.add(old.getKey() + " is not read as " + old.getValue());
+        }
+        if (SuitModuleType.VALUES.length != 24) wrong.add("units " + SuitModuleType.VALUES.length);
         if (!SuitModuleType.BURSTS.equals(List.of(SuitModuleType.MYOFIBER, SuitModuleType.OPTICAL_CAMO, SuitModuleType.KINETIC_MESH,
             SuitModuleType.EMP_EMITTER, SuitModuleType.RECON_CLOUD))) wrong.add("burst order " + SuitModuleType.BURSTS);
+        finish(h, wrong);
+    }
+
+    /** A piece of 0.1.11.446 with units that went into others: it reads as the new ones at once, and one migration changes it for good. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void oldPieceMigratesOnce(GameTestHelper h) {
+        List<String> wrong = new ArrayList<>();
+        ItemStack helmet = piece("quantum_helmet");
+        helmet.set(DataComponents.CUSTOM_NAME, Component.literal("mine"));
+        long energy = SuitModules.energy(helmet);
+        // written the way 0.1.11.446 wrote it: ids, and the Mk.II units by name
+        helmet.set(mio_icif_data_components.SUIT_MODULES.get(), new InstalledModules(List.of("ballistic", "smart_guidance", "blast_warning")));
+        helmet.set(mio_icif_data_components.SUIT_MK2.get(), new InstalledModules(List.of("ballistic")));
+        if (!SuitModules.has(helmet, SuitModuleType.SMART_GUIDANCE) || !SuitModules.has(helmet, SuitModuleType.THREAT_SENSOR)) wrong.add("the old ids are not read");
+        List<ItemStack> back = SuitModules.migrate(helmet);
+        if (SuitModules.tier(helmet, "smart_guidance") != 2) wrong.add("the better tier was lost");
+        if (back.size() != 1) wrong.add("refunds " + back);
+        if (SuitModules.installed(helmet).outdated() || !SuitModules.migrate(helmet).isEmpty()) wrong.add("a second migration changes it again");
+        if (!helmet.getHoverName().getString().equals("mine") || SuitModules.energy(helmet) != energy) wrong.add("the name or the energy changed");
+        finish(h, wrong);
+    }
+
+    /** A piece takes every unit that fits it; the bay limits what runs, in each scheme, and a scheme makes no items. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void theBayLimitsWhatRuns(GameTestHelper h) {
+        List<String> wrong = new ArrayList<>();
+        for (String path : new String[]{"nano_chestplate", "quantum_chestplate", "nano_helmet", "quantum_leggings"}) {
+            ItemStack piece = piece(path);
+            for (SuitModuleType t : SuitModuleType.VALUES) if (SuitModules.check(piece, t) == SuitModules.InstallCheck.OK) SuitModules.install(piece, t);
+            int all = SuitModules.installed(piece).units().size();
+            for (Scheme scheme : Scheme.VALUES) {
+                SuitSchemes.apply(piece, scheme);
+                int[] load = FitPreview.load(piece);
+                if (load[0] > load[1]) wrong.add(path + " runs " + load[0] + " of " + load[1] + " in " + scheme.id);
+                if (SuitModules.runningKeys(piece).isEmpty()) wrong.add(path + " runs nothing in " + scheme.id);
+                if (SuitModules.installed(piece).units().size() != all) wrong.add(path + " has other units in " + scheme.id);
+            }
+        }
         finish(h, wrong);
     }
 
@@ -144,8 +206,8 @@ public final class SuitModuleGameTests {
         p.setItemSlot(EquipmentSlot.HEAD, piece("quantum_helmet"));
         ((AbstractElectricArmor) legs.getItem()).setEnergy(legs, 0);
         if (SuitModules.isActive(p, scanner)) wrong.add("the scanner works on an empty piece");
-        SuitModules.install(legs, SuitModuleType.KINETIC_GENERATOR.ref(), 1);
-        if (!SuitModules.isActive(p, SuitModuleType.KINETIC_GENERATOR)) wrong.add("the generator needs energy");
+        SuitModules.install(legs, SuitModuleType.MICRO_CAPACITOR.ref(), 1);
+        if (!SuitModules.isActive(p, SuitModuleType.MICRO_CAPACITOR)) wrong.add("the lattice needs energy to charge the suit");
         p.discard();
         finish(h, wrong);
     }

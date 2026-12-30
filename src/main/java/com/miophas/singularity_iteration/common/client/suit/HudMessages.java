@@ -39,7 +39,7 @@ public final class HudMessages {
 
     /** Levels: note, warning, critical. */
     public static final int NOTE = Brow.NOTE, WARN = Brow.WARN, CRIT = Brow.DANGER;
-    public static final int P_THREAT = 100, P_INCOMING = 95, P_BLAST = 90, P_GROUND = 80, P_ENERGY = 60, P_SONAR = 20;
+    public static final int P_THREAT = 100, P_INCOMING = 95, P_BLAST = 90, P_GROUND = 80, P_ENERGY = 60, P_REFLEX = 70, P_SONAR = 20;
     /** How long a message stays after its last post, in milliseconds. */
     public static final long HOLD_MS = 1500;
     /** Messages on screen at once. */
@@ -96,8 +96,10 @@ public final class HudMessages {
     public static void tick(Minecraft mc, LocalPlayer player, boolean hud) {
         if (!hud) return;
         threats(mc, player);
-        if (FcsState.active(SuitModuleType.THREAT_SENSOR)) incoming(player);
-        if (FcsState.active(SuitModuleType.BLAST_WARNING)) blasts(player);
+        if (FcsState.active(SuitModuleType.THREAT_SENSOR)) {
+            incoming(player);
+            blasts(player);
+        }
         energy(player);
         if (FcsState.active(SuitModuleType.ORE_SCANNER)) sonar();
         if (LocalFlight.isFlying()) flight(mc, player);

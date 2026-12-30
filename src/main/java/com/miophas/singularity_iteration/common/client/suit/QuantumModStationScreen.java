@@ -5,30 +5,30 @@ import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import com.miophas.singularity_iteration.common.suit.QuantumModStationBlockEntity;
 import com.miophas.singularity_iteration.common.suit.QuantumModStationMenu;
-import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import com.miophas.singularity_iteration.common.suit.SuitRegistry;
-import com.miophas.singularity_iteration.common.suit.SuitShield;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
+import com.miophas.singularity_iteration.common.suit.FitPreview;
+import com.miophas.singularity_iteration.common.suit.ModuleText;
+import com.miophas.singularity_iteration.common.client.screen.SuitPreview;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
-import com.miophas.singularity_iteration.core.api.suit.SuitClass;
-import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
 import java.util.Locale;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Universal Suit Modification Station screen: installed-unit list with eject buttons, progress,
- * power. 0.1.8.5: a nano piece shows its lattice (LP bar, densifier level) instead of unit pips.
+ * Universal Suit Modification Station screen: the bay of the piece, the installed units with eject buttons, progress, power.
+ * 0.1.11.447: a piece takes any number of units, so the list scrolls and shows which of them run; beside the window stands the
+ * piece itself with the unit that is about to go in ({@link FitPanel}).
  */
 public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMenu> {
     private static final ResourceLocation TEXTURE =
@@ -60,6 +60,9 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             int band = (int) (t % PROGRESS_H);
             if (band < p) g.fill(x + PROGRESS_X, y + PROGRESS_Y + PROGRESS_H - band - 1, x + PROGRESS_X + PROGRESS_W, y + PROGRESS_Y + PROGRESS_H - band, 0xFFE8FFFA);
         }
+        fit.read(menu.suit(), incoming());
+        int[] box = fitBox();
+        if (box != null) fit.render(g, font, box);
         renderList(g, x, y, mouseX, mouseY);
         renderCore(g, x, y, mouseX, mouseY);
     }
@@ -96,119 +99,100 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
         g.drawString(font, "\u00D7", ex + 2, ey + 1, 0xFFFFFFFF, false);
     }
 
-    /** Row height: compact rows when a nano piece carries many small units. */
-    private int rowH() {
-        return menu.installed().size() > 4 ? 11 : QuantumModStationMenu.ROW_H;
+    // ------------------------------------------------------------------ the units
+
+    private static final int ROW = 11, ROWS = 5, ROWS_Y = 21, EJECT = 9;
+    private final FitPanel fit = new FitPanel();
+    private int scroll;
+
+    private int[] fitBox() { return SuitPreview.place(leftPos, topPos, imageWidth, imageHeight, width); }
+
+    /** The unit in the slot, or one in the inventory under the mouse: both are compared before anything happens. */
+    private ItemStack incoming() {
+        if (!menu.unit().isEmpty()) return menu.unit();
+        return hoveredSlot != null && UnitRef.ofItem(hoveredSlot.getItem()) != null ? hoveredSlot.getItem() : ItemStack.EMPTY;
     }
 
-    private int rowY(int ly, int i) {
-        return ly + QuantumModStationMenu.LIST_TOP + (SuitModules.isNanoPiece(menu.suit()) ? 6 : 0) + i * rowH();
+    private int first() {
+        scroll = Math.max(0, Math.min(scroll, menu.installed().size() - ROWS));
+        return scroll;
+    }
+
+    /** The index of the unit in the row under the mouse, or -1. */
+    private int rowAt(double mx, double my) {
+        int x = leftPos + QuantumModStationMenu.LIST_X, y = topPos + QuantumModStationMenu.LIST_Y + ROWS_Y;
+        if (mx < x + 2 || mx >= x + QuantumModStationMenu.LIST_W - 4 || my < y || my >= y + ROWS * ROW) return -1;
+        int i = first() + (int) ((my - y) / ROW);
+        return i < menu.installed().size() ? i : -1;
+    }
+
+    private boolean onEject(double mx) {
+        int x = leftPos + QuantumModStationMenu.LIST_X + QuantumModStationMenu.LIST_W - 5 - EJECT;
+        return mx >= x && mx < x + EJECT;
     }
 
     private void renderList(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
-        int lx = x + QuantumModStationMenu.LIST_X, ly = y + QuantumModStationMenu.LIST_Y;
-        int lw = QuantumModStationMenu.LIST_W, lh = QuantumModStationMenu.LIST_H;
+        int lx = x + QuantumModStationMenu.LIST_X, ly = y + QuantumModStationMenu.LIST_Y, lw = QuantumModStationMenu.LIST_W, lh = QuantumModStationMenu.LIST_H;
         ItemStack suit = menu.suit();
         EquipmentSlot slot = SuitModules.slotOf(suit);
-        boolean nano = SuitModules.isNanoPiece(suit);
-        int cap = slot == null || !SuitModules.isSuitPiece(suit) ? 0 : nano ? SuitModules.latticeCapacity(suit) : SuitModules.capacity(suit);
+        boolean nano = SuitModules.isNanoPiece(suit), piece = slot != null && SuitModules.isSuitPiece(suit);
         List<UnitRef> units = menu.installed();
-        int head = nano ? 0xFF6FE6FF : 0xFF7CFFB2;
-        if (nano) {
-            // 0.1.8.5 nano lattice: LP bar, one cell per point, coloured by the unit that uses it
-            int used = SuitModules.latticeUsed(suit);
-            g.drawString(font, Component.translatable("gui.mio_icif.station.lattice", used, cap), lx + 4, ly + 3, head, false);
-            for (int k = 0; k < SuitModules.LATTICE_MAX_LEVEL; k++) {      // densifier level diamonds
+        float blink = 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 160.0);
+        if (piece) {
+            int[] load = FitPreview.load(suit);
+            int cap = load[1];
+            g.drawString(font, Component.translatable("gui.mio_icif.fit.bay", load[0], cap), lx + 4, ly + 3, nano ? 0xFF6FE6FF : 0xFF7CFFB2, false);
+            // the upgrades of the bay, and the one in the slot
+            int level = nano ? SuitModules.latticeLevel(suit) : SuitModules.bayLevel(suit), most = nano ? SuitModules.LATTICE_MAX_LEVEL : SuitModules.BAY_MAX_LEVEL;
+            boolean next = nano ? QuantumModStationBlockEntity.isDensifier(menu.unit()) && SuitModules.canDensify(suit)
+                : QuantumModStationBlockEntity.isBayExpander(menu.unit()) && SuitModules.canExpand(suit);
+            for (int k = 0; k < most; k++) {
                 int dx = lx + lw - 6 - k * 6, dy = ly + 6;
-                boolean on = k < SuitModules.latticeLevel(suit);
-                int c = on ? 0xFFFFD45A : 0x50FFD45A;
+                int c = k < level ? 0xFFFFD45A : next && k == level ? (int) (0x50 + 0x80 * blink) << 24 | 0xFFD45A : 0x50FFD45A;
                 g.fill(dx - 1, dy - 2, dx + 1, dy + 2, c);
                 g.fill(dx - 2, dy - 1, dx + 2, dy + 1, c);
             }
-            int bx = lx + 4, by = ly + 13, bw = lw - 8;
+            // one cell for each point of the bay, in the colour of the discipline that uses it
+            int bx = lx + 4, by = ly + 15, bw = lw - 8, at = 0;
             float cell = bw / (float) Math.max(1, cap);
-            int at = 0;
-            g.fill(bx - 1, by - 1, bx + bw + 1, by + 5, 0xFF0B1A20);
-            for (var u : units) {
-                for (int k = 0; k < u.latticePoints() && at < cap; k++, at++) {
-                    g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 4, 0xFF000000 | u.color());
-                }
+            for (UnitRef u : units) {
+                if (!SuitModules.runs(suit, u.key())) continue;
+                for (int k = 0, n = u.load(nano).size(); k < n && at < cap; k++, at++)
+                    g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 3, 0xFF000000 | tint(u));
             }
-            for (; at < cap; at++) g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 4, 0x306FE6FF);
-            // the unit in the slot: preview of the points it would take
-            var incoming = UnitRef.ofItem(menu.unit());
-            if (incoming != null && incoming.allows(SuitClass.NANO)) {
-                int from = used, to = Math.min(cap, used + incoming.latticePoints());
-                boolean fits = used + incoming.latticePoints() <= cap;
-                float blink = 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 160.0);
-                int a = (int) (0x50 + 0x80 * blink) << 24;
-                for (int k = from; k < to; k++) g.fill(bx + Math.round(k * cell), by, bx + Math.round((k + 1) * cell) - 1, by + 4, a | (fits ? 0xFFFFFF : 0xFF5A4C));
-                if (!fits) g.fill(bx + bw - 2, by - 1, bx + bw + 1, by + 5, 0xFFFF5A4C);
-            }
-        } else {
-            int qUsed = SuitModules.quantumUnitsUsed(suit);
-            boolean lined = SuitModules.hasLivingLining(suit);
-            Component hdr = lined
-                ? Component.translatable("gui.mio_icif.station.units_lined", qUsed, cap, SuitModules.liningLatticeUsed(suit), SuitModules.LIVING_LINING_LP)
-                : Component.translatable("gui.mio_icif.station.units", qUsed, cap);
-            g.drawString(font, hdr, lx + 4, ly + 3, lined ? 0xFF44EE98 : head, false);
-            // capacity pips; 0.1.10.0: the expansion bay slot is violet, and a bay expander in the unit slot previews it
-            int base = cap - SuitModules.bayLevel(suit);
-            boolean preview = QuantumModStationBlockEntity.isBayExpander(menu.unit()) && SuitModules.canExpand(suit);
-            float blink = 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 160.0);
-            int shown = cap + (preview ? 1 : 0);
-            for (int i = 0; i < shown; i++) {
-                int px = lx + lw - 6 - (shown - 1 - i) * 7;
-                boolean bay = i >= base;
-                int c = i >= cap ? ((int) (0x50 + 0x80 * blink) << 24) | 0xB98CFF
-                    : bay ? (i < qUsed ? 0xFFB98CFF : 0x50B98CFF) : (i < qUsed ? 0xFF7CFFB2 : 0x407CFFB2);
-                g.fill(px, ly + 4, px + 5, ly + 9, c);
-            }
+            int then = fit.fit() == null ? 0 : FitPreview.load(fit.fit().after())[0];
+            for (; at < cap; at++) g.fill(bx + Math.round(at * cell), by, bx + Math.round((at + 1) * cell) - 1, by + 3, at < then ? (int) (0x50 + 0x80 * blink) << 24 | 0xFFFFFF : 0x306FE6FF);
         }
-        int rh = rowH();
-        boolean compact = rh < QuantumModStationMenu.ROW_H;
-        for (int i = 0; i < units.size(); i++) {
-            var type = units.get(i);
-            int ry = rowY(ly, i);
-            boolean hover = mouseX >= lx + 2 && mouseX < lx + lw - 2 && mouseY >= ry && mouseY < ry + rh - 1;
-            g.fill(lx + 2, ry, lx + lw - 2, ry + rh - 1, hover ? 0x40FFFFFF : 0x20FFFFFF);
-            g.fill(lx + 2, ry, lx + 4, ry + rh - 1, 0xFF000000 | type.color());
-            int tx = lx + 22;
-            if (compact) {
-                tx = lx + 7;
-            } else {
-                g.renderItem(type.unitStack(), lx + 5, ry - 2);
+        int over = rowAt(mouseX, mouseY);
+        for (int i = first(), n = 0; i < units.size() && n < ROWS; i++, n++) {
+            UnitRef u = units.get(i);
+            int ry = ly + ROWS_Y + n * ROW, tx = lx + 13;
+            boolean run = SuitModules.runs(suit, u.key());
+            g.fill(lx + 2, ry, lx + lw - 4, ry + ROW - 1, i == over ? 0x40FFFFFF : 0x18FFFFFF);
+            g.fill(lx + 2, ry, lx + 3, ry + ROW - 1, 0xFF000000 | tint(u));
+            if (u.discipline() != null) DisciplineIcon.draw(g, u.discipline(), lx + 4, ry + 1, run ? 0xFF000000 | tint(u) : 0xFF4A5A66);
+            if (SuitModules.tier(suit, u.key()) >= 2) {
+                g.drawString(font, "II", tx, ry + 1, 0xFFD9B8FF, false);
+                tx += 9;
             }
-            String lp = nano ? type.latticePoints() + "LP" : null;
-            int nameW = lw - (tx - lx) - 18 - (lp != null ? 16 : 0) - (type.switchable() ? 6 : 0);
-            boolean mk2 = SuitModules.tier(suit, type.key()) >= 2;
-            if (mk2) {                                   // 0.1.8.6: Mk.II badge
-                g.fill(tx, ry + (compact ? 1 : 3), tx + 9, ry + (compact ? 9 : 11), 0xFF7A3CC8);
-                g.drawString(font, "II", tx + 1, ry + (compact ? 1 : 3), 0xFFF3E8FF, false);
-                tx += 11;
-                nameW -= 11;
-            }
-            drawFitted(g, font, Component.translatable(type.nameKey()), tx, ry + (compact ? 1 : 3), nameW, 0xFFE8F4F8, false);
-            if (lp != null) g.drawString(font, lp, lx + lw - 30 - font.width(lp) + (type.switchable() ? 0 : 6), ry + (compact ? 1 : 3), 0xFF6FE6FF, false);
-            if (type.switchable()) {
-                boolean on = ArmorFeatures.isEnabled(suit, type.featureKey());
-                g.fill(lx + lw - 25, ry + (compact ? 3 : 4), lx + lw - 21, ry + (compact ? 7 : 8), on ? 0xFF7CFFB2 : 0xFF5A5F66);
-            }
-            // eject button
-            int bs = compact ? 9 : 11;
-            int bx = lx + lw - 14, by = ry + (compact ? 0 : 1);
-            boolean overEject = mouseX >= bx && mouseX < bx + bs && mouseY >= by && mouseY < by + bs;
-            g.fill(bx, by, bx + bs, by + bs, overEject ? 0xFFFF5A4C : 0xFF8A3A34);
-            g.drawString(font, "×", bx + (compact ? 2 : 3), by + (compact ? 1 : 2), 0xFFFFFFFF, false);
+            int size = u.load(nano).size(), right = lx + lw - 7 - EJECT;
+            drawFitted(g, font, Component.translatable(u.nameKey()), tx, ry + 1, right - 8 - tx, run ? 0xFFE8F4F8 : 0xFF7E919C, false);
+            g.drawString(font, Integer.toString(size), right - 6, ry + 1, run ? 0xFF6FE6FF : 0xFF4A5A66, false);
+            int ex = lx + lw - 5 - EJECT;
+            g.fill(ex, ry, ex + EJECT, ry + ROW - 1, i == over && onEject(mouseX) ? 0xFFFF5A4C : 0xFF6A2E2A);
+            g.drawString(font, "\u00D7", ex + 2, ry + 1, 0xFFFFFFFF, false);
+        }
+        if (units.size() > ROWS) {   // the bar of the list
+            int h = ROWS * ROW - 1, knob = Math.max(6, h * ROWS / units.size()), ky = ly + ROWS_Y + (h - knob) * first() / (units.size() - ROWS);
+            g.fill(lx + lw - 3, ly + ROWS_Y, lx + lw - 1, ly + ROWS_Y + h, 0x306FE6FF);
+            g.fill(lx + lw - 3, ky, lx + lw - 1, ky + knob, 0xFF6FE6FF);
         }
         if (units.isEmpty()) {
-            Component hint = suit.isEmpty() ? Component.translatable("gui.mio_icif.station.insert_piece")
-                : cap == 0 ? Component.translatable("gui.mio_icif.station.not_quantum")
-                : Component.translatable(nano ? "gui.mio_icif.station.no_units_nano" : "gui.mio_icif.station.no_units");
+            Component hint = Component.translatable(suit.isEmpty() ? "gui.mio_icif.station.insert_piece" : !piece ? "gui.mio_icif.station.not_quantum"
+                : nano ? "gui.mio_icif.station.no_units_nano" : "gui.mio_icif.station.no_units");
             List<FormattedCharSequence> lines = font.split(hint, lw - 8);
-            for (int i = 0; i < lines.size() && i < 4; i++) g.drawString(font, lines.get(i), lx + 4, ly + (nano ? 26 : 22) + i * 10, 0xFF8FA4AE, false);
+            for (int i = 0; i < lines.size() && i < 5; i++) g.drawString(font, lines.get(i), lx + 4, ly + 24 + i * 10, 0xFF8FA4AE, false);
         }
-        // status line (with smart slot/capacity & auto-synergy preview when IDLE)
         QuantumModStationBlockEntity.Status status = menu.status();
         int color = switch (status) {
             case WORKING, UPGRADING, CORE_INSTALL, CORE_SWAP -> 0xFF4DE1C1;
@@ -217,56 +201,14 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             default -> 0xFFFF7A5C;
         };
         Component text = Component.translatable("gui.mio_icif.station.status." + status.name().toLowerCase(Locale.ROOT));
-        if (status == QuantumModStationBlockEntity.Status.IDLE && !suit.isEmpty() && slot != null && cap > 0) {
-            Component synPreview = synergyPreviewOnce(suit, menu.unit());
-            if (synPreview != null) {
-                text = synPreview;
-                color = 0xFFC398FF;
-            } else {
-                int free = nano ? Math.max(0, cap - SuitModules.latticeUsed(suit)) : Math.max(0, cap - units.size());
-                Component slotName = Component.translatable("module.mio_icif.slot." + slot.getName());
-                text = Component.translatable(nano ? "gui.mio_icif.station.hint_nano" : "gui.mio_icif.station.hint_quantum", slotName, free);
-                color = 0xFF7CD8FF;
-            }
+        if (status == QuantumModStationBlockEntity.Status.IDLE && piece) {
+            text = Component.translatable("gui.mio_icif.fit.running", SuitModules.runningKeys(suit).size(), units.size());
+            color = 0xFF7CD8FF;
         }
         drawFitted(g, font, text, lx + 4, ly + lh - 10, lw - 8, color, false);
     }
 
-    private ItemStack previewSuit, previewUnit;
-    private long previewAt = Long.MIN_VALUE;
-    private Component preview;
-
-    /** 0.1.11.299: {@link #synergyPreview} once a tick for the same suit and unit (it read the installed units each frame). */
-    @org.jetbrains.annotations.Nullable
-    private Component synergyPreviewOnce(ItemStack suit, ItemStack unit) {
-        long now = minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0;
-        if (suit != previewSuit || unit != previewUnit || now != previewAt) {
-            previewSuit = suit;
-            previewUnit = unit;
-            previewAt = now;
-            preview = synergyPreview(suit, unit);
-        }
-        return preview;
-    }
-
-    /** If the incoming module completes a Quantum Auto-Synergy with an installed module, preview it right in the station. */
-    @org.jetbrains.annotations.Nullable
-    private Component synergyPreview(ItemStack suit, ItemStack unitStack) {
-        if (!SuitModules.isQuantumPiece(suit)) return null;
-        var incoming = UnitRef.ofItem(unitStack);
-        if (incoming == null || incoming.builtin() == null) return null;
-        SuitModuleType type = incoming.builtin();
-        var installed = SuitModules.installed(suit);
-        for (var syn : QuantumSynergy.VALUES) {
-            SuitModuleType other = syn.a == type ? syn.b : syn.b == type ? syn.a : null;
-            if (other == null) continue;
-            if (installed.has(other) || (minecraft != null && minecraft.player != null
-                    && !SuitModules.wornPieceWith(minecraft.player, other).isEmpty())) {
-                return Component.translatable("gui.mio_icif.station.synergy_preview", Component.translatable(syn.nameKey()));
-            }
-        }
-        return null;
-    }
+    private static int tint(UnitRef u) { return u.discipline() == null ? u.color() : u.discipline().color; }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -281,27 +223,45 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
                 return true;
             }
         }
-        int lx = leftPos + QuantumModStationMenu.LIST_X, ly = topPos + QuantumModStationMenu.LIST_Y, lw = QuantumModStationMenu.LIST_W;
-        List<UnitRef> units = menu.installed();
-        boolean compact = rowH() < QuantumModStationMenu.ROW_H;
-        int bs = compact ? 9 : 11;
-        for (int i = 0; i < units.size(); i++) {
-            int ry = rowY(ly, i);
-            int bx = lx + lw - 14, by = ry + (compact ? 0 : 1);
-            if (mouseX >= bx && mouseX < bx + bs && mouseY >= by && mouseY < by + bs) {
-                if (minecraft != null && minecraft.gameMode != null) {
-                    minecraft.gameMode.handleInventoryButtonClick(menu.containerId, i);
-                    playClick();
-                }
-                return true;
+        if (fit.view.click(mouseX, mouseY, fitBox())) return true;
+        int row = rowAt(mouseX, mouseY);
+        if (row >= 0 && onEject(mouseX)) {
+            if (minecraft != null && minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, row);
+                playClick();
             }
+            return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        super.renderLabels(g, mouseX, mouseY);
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return fit.view.drag(dragX) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        fit.view.release();
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (fit.view.scroll(mouseX, mouseY, scrollY, fitBox())) return true;
+        int x = leftPos + QuantumModStationMenu.LIST_X, y = topPos + QuantumModStationMenu.LIST_Y;
+        if (mouseX >= x && mouseX < x + QuantumModStationMenu.LIST_W && mouseY >= y && mouseY < y + QuantumModStationMenu.LIST_H) {
+            scroll -= (int) Math.signum(scrollY);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    /** The panel beside the window belongs to it: a click there drops nothing. */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int button) {
+        int[] box = fitBox();
+        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, button) && (box == null || mouseX < box[0] || mouseX >= box[0] + box[2] || mouseY < box[1] || mouseY >= box[1] + box[3]);
     }
 
     @Override
@@ -327,24 +287,27 @@ public class QuantumModStationScreen extends mio_icif_screen<QuantumModStationMe
             }
             g.renderComponentTooltip(font, tip, mouseX, mouseY);
         }
-        int lx = x + QuantumModStationMenu.LIST_X, ly = y + QuantumModStationMenu.LIST_Y, lw = QuantumModStationMenu.LIST_W;
-        List<UnitRef> units = menu.installed();
-        for (int i = 0; i < units.size(); i++) {
-            int ry = rowY(ly, i);
-            if (mouseX >= lx + 2 && mouseX < lx + lw - 2 && mouseY >= ry && mouseY < ry + rowH() - 1) {
-                var type = units.get(i);
-                List<Component> tip = new ArrayList<>();
-                tip.add(Component.translatable(type.nameKey()).withStyle(s -> s.withColor(type.color())));
-                if (SuitModules.tier(menu.suit(), type.key()) >= 2) tip.add(Component.translatable("module.mio_icif.tooltip.mk2").withStyle(ChatFormatting.LIGHT_PURPLE));
-                tip.add(type.description().withStyle(ChatFormatting.GRAY));
-                tip.add(type.builtin() == SuitModuleType.DEFLECTOR
-                    ? Component.translatable("module.mio_icif.tooltip.deflector_cost", SuitShield.POINTS, SuitModules.DEFLECTOR_EU_PER_DAMAGE)
-                    : Component.translatable("module.mio_icif.tooltip.drain", type.drainPerTick()));
-                if (SuitModules.isNanoPiece(menu.suit()))
-                    tip.add(Component.translatable("gui.mio_icif.station.lp_cost", type.latticePoints()).withStyle(ChatFormatting.AQUA));
-                tip.add(Component.translatable("gui.mio_icif.station.eject_hint").withStyle(ChatFormatting.DARK_GRAY));
-                g.renderComponentTooltip(font, tip, mouseX, mouseY);
+        int row = rowAt(mouseX, mouseY);
+        if (row < 0) return;
+        UnitRef u = menu.installed().get(row);
+        ItemStack suit = menu.suit();
+        int tier = Math.max(1, SuitModules.tier(suit, u.key()));
+        List<Component> tip = new ArrayList<>();
+        if (onEject(mouseX)) tip.add(Component.translatable("gui.mio_icif.station.eject_hint"));
+        else {
+            tip.add(Component.translatable(u.nameKey()).withStyle(c -> c.withColor(tint(u))));
+            if (tier >= 2) tip.add(Component.translatable("module.mio_icif.tooltip.mk2").withStyle(ChatFormatting.LIGHT_PURPLE));
+            boolean run = SuitModules.runs(suit, u.key());
+            tip.add(Component.translatable("gui.mio_icif.fit." + (run ? "runs" : "stowed")).withStyle(run ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+            for (var line : font.getSplitter().splitLines(u.description(), 200, Style.EMPTY)) tip.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY));
+            if (u.builtin() != null) {
+                tip.addAll(ModuleText.figures(u.builtin(), tier));
+                Component action = ModuleText.action(u.builtin()), couplings = ModuleText.couplings(u.builtin());
+                if (action != null) tip.add(action.copy().withStyle(ChatFormatting.AQUA));
+                if (couplings != null) tip.add(couplings.copy().withStyle(ChatFormatting.DARK_AQUA));
             }
+            if (u.drainPerTick() > 0) tip.add(Component.translatable("module.mio_icif.tooltip.drain", u.drainPerTick()).withStyle(ChatFormatting.DARK_GRAY));
         }
+        g.renderComponentTooltip(font, tip, mouseX, mouseY);
     }
 }

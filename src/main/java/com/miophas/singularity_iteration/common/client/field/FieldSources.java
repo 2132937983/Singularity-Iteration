@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.field;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
+import com.miophas.singularity_iteration.common.client.suit.SchemeClient;
 import com.miophas.singularity_iteration.common.client.suit.SuitMotionFx;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import com.miophas.singularity_iteration.common.client.suit.flight.ThrustLight;
@@ -24,6 +25,7 @@ final class FieldSources {
         ask("thrust", ThrustLight::show, frame, partial);
         ask("motion", SuitMotionFx::show, frame, partial);
         ask("units", NanoFx::show, frame, partial);
+        ask("scheme", SchemeClient::show, frame, partial);
     }
 
     /** One that fails takes nothing away from the others. */

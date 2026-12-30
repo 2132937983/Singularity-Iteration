@@ -11,7 +11,6 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.world.item.ItemStack;
 import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
-import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatureState;
 
 /**
  * 0.1.11.312 (Wingman audit P6): what a suit gives the Wingman that wears it. The suit class sets its health and shield (a
@@ -54,8 +53,7 @@ public final class WingmanModules {
             for (SuitModuleType t : SuitModuleType.VALUES) {
                 int tier = SuitModules.tier(piece, t.id());
                 // 0.1.11.341 (nano audit N-11): a unit switched off on the piece or in the server config gives nothing
-                if (tier <= 0 || !NanoConfig.enabled(t)
-                    || t.switchable() && !ArmorFeatureState.isEnabled(piece, t.featureKey())) continue;
+                if (tier <= 0 || !NanoConfig.enabled(t) || !SuitModules.runs(piece, t.id())) continue;   // 0.1.11.447: only what runs
                 tiers.merge(t, tier, Math::max);
             }
         }

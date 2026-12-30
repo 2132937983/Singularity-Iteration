@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.Coupling;
+import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
 import java.util.ArrayList;
@@ -18,8 +20,6 @@ import net.minecraft.world.level.material.MapColor;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
@@ -742,8 +742,7 @@ public final class HoloMap {
         // ores of the last scan: with the ore scanner unit (0.1.11.5), or the Ore Hologram synergy as before
         var wearer = Minecraft.getInstance().player;
         if (FcsState.active(SuitModuleType.ORE_SCANNER)
-                || wearer != null && QuantumLinks.active(wearer,
-                QuantumSynergy.ORE_HOLO)) {
+                || wearer != null && Couplings.active(wearer, Coupling.ORE_HOLO)) {
             oreVoxels(g, now, a, b);
         }
         // self: a chevron at the centre of the centre block, pointing forward (into the box), and a

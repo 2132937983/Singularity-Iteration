@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.fcs.TargetPriority;
 import java.util.ArrayList;
@@ -12,12 +13,12 @@ import net.minecraft.world.level.pathfinder.Path;
 import java.util.Arrays;
 
 /**
- * 0.1.10.23 (FCS P2, data link): the server tells a Behavior Predictor Mk.II wearer where the nearby creatures are
+ * 0.1.10.23 (FCS P2, data link): the server tells the wearer of a behaviour predictor at level 2 where the nearby creatures are
  * walking: the next nodes of their navigation path, which the client cannot know. The predictor then follows those
  * nodes round corners ({@code fcs.PathFollower}) instead of a straight line (in the offline test the mean error of the
  * 1 s path of a creature that walks a path with corners fell from 4.04 to 1.36 blocks).
  *
- * <p>Every {@link #INTERVAL} ticks: the mobs within {@link #RANGE} blocks that walk a path, the {@link #MAX_MOBS} with
+ * <p>Every {@link #INTERVAL} ticks: the mobs within {@link Figure#PREDICT_RANGE} blocks that walk a path, the {@link #MAX_MOBS} with
  * the highest {@code TargetPriority} score, at most {@link #MAX_NODES} nodes each, sent only when the list changed
  * (and again every {@link #REFRESH} ticks, the client forgets it after 1.5 s). One empty list goes out when the unit
  * stops. Packet: {@link SuitPackets.PathNodes}, at most about 240 bytes.
@@ -27,23 +28,22 @@ public final class PathLink {
 
     /** Ticks between two looks (offset from the threat list). */
     public static final int INTERVAL = 5;
-    /** The predictor range of the client (blocks). */
-    public static final double RANGE = 24;
     public static final int MAX_MOBS = 8, MAX_NODES = 6, REFRESH = 20;
 
     /** Per wearer: the hash of the last list and the game time it was sent. */
     private static final EntityState<long[]> SENT = EntityState.kept();
 
     static void tick(ServerPlayer player) {
-        boolean on = SuitModules.isActive(player, SuitModuleType.BEHAVIOR_PREDICTOR) && SuitModules.tier(player, SuitModuleType.BEHAVIOR_PREDICTOR) >= 2;
-        if (!on) {
+        int tier = SuitModules.level(player, SuitModuleType.BEHAVIOR_PREDICTOR);
+        if (tier < 2) {
             if (SENT.remove(player) != null) SuitPackets.send(player, new SuitPackets.PathNodes(new int[0], new int[0][]));
             return;
         }
         record Entry(Mob mob, double score, int[] nodes) { }
         List<Entry> entries = new ArrayList<>();
-        for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(RANGE),
-                m -> m.isAlive() && !m.isSpectator() && m.distanceToSqr(player) <= RANGE * RANGE)) {
+        double range = Figure.PREDICT_RANGE.at(tier);
+        for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(range),
+                m -> m.isAlive() && !m.isSpectator() && m.distanceToSqr(player) <= range * range)) {
             Path path = mob.getNavigation().getPath();
             if (path == null || path.isDone()) continue;
             int from = path.getNextNodeIndex(), to = Math.min(path.getNodeCount(), from + MAX_NODES);

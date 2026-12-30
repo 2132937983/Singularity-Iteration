@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.core.api.energy.storage.EUApi;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
@@ -36,7 +37,9 @@ import com.miophas.singularity_iteration.common.suit.nano.NanoCoreState;
 import com.miophas.singularity_iteration.common.suit.quantum.LivingNanoLiningItem;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumBayItem;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumCoreState;
+import com.miophas.singularity_iteration.common.suit.rule.UnitLineage;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.world.effect.MobEffect;
@@ -69,33 +72,50 @@ public final class SuitRegistry {
     public static final DeferredHolder<MenuType<?>, MenuType<QuantumModStationMenu>> STATION_MENU = MENUS.register("quantum_modification_station_menu",
         () -> new MenuType<>((IContainerFactory<QuantumModStationMenu>) QuantumModStationMenu::new, FeatureFlags.VANILLA_SET));
 
-    private static final Map<SuitModuleType, DeferredItem<SuitModuleItem>> UNITS = new EnumMap<>(SuitModuleType.class);
-    /** 0.1.8.6: Mk.II items of the nano units ("module/item_module_<id>_mk2"). */
-    private static final Map<SuitModuleType, DeferredItem<SuitModuleItem>> UNITS_MK2 = new EnumMap<>(SuitModuleType.class);
+    /** The unit items by the id of their unit ("module/item_module_<id>", Mk.II with "_mk2"), in the order of the table. */
+    private static final Map<String, DeferredItem<SuitModuleItem>> UNITS = new LinkedHashMap<>(), UNITS_MK2 = new LinkedHashMap<>();
+    /** 0.1.11.447: the items of units that went into others. They keep their ids, install as the new unit and can be crafted into its item. */
+    private static final Map<String, DeferredItem<SuitModuleItem>> OLD_UNITS = new LinkedHashMap<>(), OLD_UNITS_MK2 = new LinkedHashMap<>();
+    /** The old units without a Mk.II item. */
+    private static final Set<String> OLD_WITHOUT_MK2 = Set.of("blast_warning");
     static {
-        for (SuitModuleType type : SuitModuleType.values()) {
-            UNITS.put(type, ITEMS.register("module/item_module_" + type.id(), () -> new SuitModuleItem(type, new Item.Properties())));
+        for (SuitModuleType type : SuitModuleType.VALUES) {
+            UNITS.put(type.id(), unitItem(type, type.id(), 1));
+            if (type.hasMk2()) UNITS_MK2.put(type.id(), unitItem(type, type.id(), 2));
         }
-        for (SuitModuleType type : SuitModuleType.values()) {
-            if (type.hasMk2()) UNITS_MK2.put(type, ITEMS.register("module/item_module_" + type.id() + "_mk2",
-                () -> new SuitModuleItem(type, 2, new Item.Properties())));
-        }
+        UnitLineage.table().forEach((old, now) -> {
+            SuitModuleType type = SuitModuleType.byId(now);
+            OLD_UNITS.put(old, unitItem(type, old, 1));
+            if (!OLD_WITHOUT_MK2.contains(old)) OLD_UNITS_MK2.put(old, unitItem(type, old, 2));
+        });
     }
 
-    public static SuitModuleItem unitItem(SuitModuleType type) {
-        return UNITS.get(type).get();
+    private static DeferredItem<SuitModuleItem> unitItem(SuitModuleType type, String id, int tier) {
+        return ITEMS.register("module/item_module_" + id + (tier >= 2 ? "_mk2" : ""), () -> new SuitModuleItem(type, id, tier, new Item.Properties()));
     }
+
+    public static SuitModuleItem unitItem(SuitModuleType type) { return unitItem(type, 1); }
 
     /** The item of {@code type} at {@code tier} (Mk.I when the unit has no Mk.II). */
-    public static SuitModuleItem unitItem(SuitModuleType type, int tier) {
-        DeferredItem<SuitModuleItem> mk2 = tier >= 2 ? UNITS_MK2.get(type) : null;
-        return mk2 != null ? mk2.get() : unitItem(type);
+    public static SuitModuleItem unitItem(SuitModuleType type, int tier) { return itemOf(type.id(), tier); }
+
+    /** The item of a stored unit id, old ones included. */
+    public static SuitModuleItem itemOf(String id, int tier) {
+        DeferredItem<SuitModuleItem> item = tier >= 2 ? UNITS_MK2.getOrDefault(id, OLD_UNITS_MK2.get(id)) : null;
+        return (item != null ? item : UNITS.getOrDefault(id, OLD_UNITS.get(id))).get();
     }
 
-    /** Every unit item: Mk.I in enum order, then Mk.II. */
+    /** Every unit item: Mk.I in table order, then Mk.II. */
     public static Iterable<DeferredItem<SuitModuleItem>> units() {
         List<DeferredItem<SuitModuleItem>> all = new ArrayList<>(UNITS.values());
         all.addAll(UNITS_MK2.values());
+        return all;
+    }
+
+    /** The items of units that went into others (not in the creative tab). */
+    public static Iterable<DeferredItem<SuitModuleItem>> oldUnits() {
+        List<DeferredItem<SuitModuleItem>> all = new ArrayList<>(OLD_UNITS.values());
+        all.addAll(OLD_UNITS_MK2.values());
         return all;
     }
 
@@ -120,6 +140,12 @@ public final class SuitRegistry {
         ATTACHMENTS.register("quantum_core", () -> AttachmentType
             .builder(QuantumCoreState::new)
             .serialize(QuantumCoreState.CODEC).copyOnDeath().build());
+
+    /** 0.1.11.447 player attachment: scheme, focus, keys of each scheme and reflexes; saved and copied on death. */
+    public static final Supplier<AttachmentType<SuitProfile>> SUIT_PROFILE =
+        ATTACHMENTS.register("suit_profile", () -> AttachmentType
+            .builder(SuitProfile::new)
+            .serialize(SuitProfile.CODEC).copyOnDeath().build());
 
     /** 0.1.10.2 player attachment: quantum command settings (data link, automatic finisher); saved and copied on death. */
     public static final Supplier<AttachmentType<WingmanCommandState>> WINGMAN_COMMAND =

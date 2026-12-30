@@ -76,6 +76,15 @@ public enum HudIcon {
         i.line(-1.6F, 0.4F, 1.6F, -0.4F, 1.1F, c, a);
         i.line(1.6F, -0.4F, -1, 4.4F, 1.1F, c, a);
     } },
+    /** Everything falls to one point. */
+    WELL { void draw(HudInk i, int c, float a) {
+        i.dot(0, 0, 1.2F, c, a);
+        for (int k = 0; k < 3; k++) {
+            float s = (float) Math.sin(k * TAU / 3), o = (float) -Math.cos(k * TAU / 3);
+            i.line(s * 4.6F, o * 4.6F, s * 2.4F, o * 2.4F, 1, c, a);
+            i.arc(0, 0, 3.4F, k * TAU / 3 + 0.5F, (k + 1) * TAU / 3 - 0.5F, 0.9F, c, a * 0.7F);
+        }
+    } },
     /** A blade that sings. */
     RESONANCE { void draw(HudInk i, int c, float a) {
         i.line(0, -4.4F, 0, 4.4F, 1, c, a);

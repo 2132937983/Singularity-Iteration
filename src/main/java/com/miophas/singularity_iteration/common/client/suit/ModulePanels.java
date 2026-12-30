@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.UnitLineage;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
@@ -27,7 +28,8 @@ public final class ModulePanels {
     private static final Map<float[], Signal> LIGHTS = ClientState.perReload(new WeakHashMap<>());
 
     private record Piece(int mk, String pair, boolean lamp, float[] move, float[] turn, float[][] faces) {}
-    private record Panel(String id, String part, float[] original, List<Piece> groups) {}
+    /** {@code unit}: the unit that brings the panel out; since 0.1.11.447 nine panels belong to a unit of another id. */
+    private record Panel(String id, String unit, String part, float[] original, List<Piece> groups) {}
     private record Drive(Piece part, float[][] posed, Signal signal) {}
 
     private static final class Signal {
@@ -87,7 +89,8 @@ public final class ModulePanels {
             }
             if (groups.isEmpty() || groups.getFirst().faces.length == 0)
                 throw new IllegalArgumentException("Missing panel skin " + id);
-            rig.panels.add(new Panel(p.get("id").getAsString(), part, original, groups));
+            String panel = p.get("id").getAsString();
+            rig.panels.add(new Panel(panel, UnitLineage.current(panel), part, original, groups));
         }
         RIGS.put(shell, rig);
     }
@@ -147,7 +150,7 @@ public final class ModulePanels {
             long next = 0, paired = 0;
             for (int i = 0; i < panels.size(); i++) {
                 Panel p = panels.get(i);
-                int tier = BAY.equals(p.id) ? SuitModules.bayLevel(stack) : SuitModules.tier(stack, p.id);
+                int tier = BAY.equals(p.id) ? SuitModules.bayLevel(stack) : SuitModules.tier(stack, p.unit);
                 if (tier == 0) continue;
                 next |= (long) tier << (2*i);
                 for (Piece piece : p.groups) {

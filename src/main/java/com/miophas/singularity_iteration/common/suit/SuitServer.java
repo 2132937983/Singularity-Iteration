@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.core.runtime.state.Cooldown;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -41,8 +44,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 public final class SuitServer {
     private SuitServer() {}
 
-    /** Threat sensor range and update period. */
-    public static final double THREAT_RANGE = 32.0;
+    /** Update period of the threat sensor. */
     public static final int THREAT_INTERVAL = 5;
     /** cos(15 deg): a creature whose view axis is this close to the wearer "looks at" the wearer. */
     public static final double LOOK_COS = 0.966;
@@ -53,6 +55,7 @@ public final class SuitServer {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         int age = player.tickCount;
+        SuitSchemes.tick(player);                             // 0.1.11.447: the scheme, what is around the wearer, the profile sync
         if (age % SuitModules.DRAIN_INTERVAL == 0) SuitModules.drain(player);
         SuitModules.tickAddons(player);                       // 0.1.8.0: addon unit behaviors (public API)
         if (age % THREAT_INTERVAL == 0) tickThreats(player);
@@ -61,22 +64,24 @@ public final class SuitServer {
         NanoSuit.tick(player);   // 0.1.8.5: nano core and passive nano units
         FrameCores.tick(player); // 0.1.9.0: frame cores
         QuantumCore.tick(player);  // 0.1.10.0: coherence and quantum actions
+        SuitReflex.tick(player);
     }
 
     // ------------------------------------------------------------------ threat sensor
 
     private static void tickThreats(ServerPlayer player) {
-        boolean active = SuitModules.isActive(player, SuitModuleType.THREAT_SENSOR);
-        if (!active) {
+        int level = SuitModules.level(player, SuitModuleType.THREAT_SENSOR);
+        if (level <= 0) {
             if (threatLast.remove(player) != null) SuitPackets.send(player, new SuitPackets.Threats(new int[0], new byte[0]));
             return;
         }
+        double range = Figure.THREAT_RANGE.at(level);
         IntArrayList ids = new IntArrayList();
         it.unimi.dsi.fastutil.bytes.ByteArrayList levels = new it.unimi.dsi.fastutil.bytes.ByteArrayList();
         for (LivingEntity other : player.serverLevel().getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(THREAT_RANGE), e -> e != player && e.isAlive() && !e.isSpectator())) {
-            int level = threatLevel(other, player);
-            if (level > 0 && ids.size() < 256) { ids.add(other.getId()); levels.add((byte) level); }
+                player.getBoundingBox().inflate(range), e -> e != player && e.isAlive() && !e.isSpectator())) {
+            int threat = threatLevel(other, player, range);
+            if (threat > 0 && ids.size() < 256) { ids.add(other.getId()); levels.add((byte) threat); }
         }
         // 0.1.10.7: send only when the list changed, and refresh an unchanged list every
         // THREAT_REFRESH ticks (the client forgets a list after 1.5 s). Before, the list went out
@@ -102,9 +107,11 @@ public final class SuitServer {
      * 2 (red): a mob targets the wearer, or a hostile mob looks at the wearer.
      * 1 (yellow): a player or a neutral mob looks at the wearer.
      */
-    public static int threatLevel(LivingEntity other, Player wearer) {
+    public static int threatLevel(LivingEntity other, Player wearer) { return threatLevel(other, wearer, Figure.THREAT_RANGE.at(1)); }
+
+    static int threatLevel(LivingEntity other, Player wearer, double range) {
         if (other instanceof Mob mob && mob.getTarget() == wearer) return 2;
-        if (other.distanceToSqr(wearer) > THREAT_RANGE * THREAT_RANGE) return 0;
+        if (other.distanceToSqr(wearer) > range * range) return 0;
         boolean hostile = other instanceof Enemy;
         boolean watcherKind = hostile || other instanceof Player || other instanceof NeutralMob;
         if (!watcherKind || !looksAt(other, wearer)) return 0;
@@ -120,6 +127,13 @@ public final class SuitServer {
         // close up the cone is wider: the target fills more of the view
         double cos = len < 4 ? 0.85 : LOOK_COS;
         return dot >= cos && watcher.hasLineOfSight(target);
+    }
+
+    /** 0.1.11.447: a suit piece that goes on takes the scheme of its wearer at once. */
+    @SubscribeEvent
+    public static void onEquipment(LivingEquipmentChangeEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getSlot().isArmor() && SuitModules.isSuitPiece(event.getTo())
+            && !ItemStack.isSameItem(event.getFrom(), event.getTo())) SuitSchemes.worn(player);
     }
 
     // ------------------------------------------------------------------ deflector

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -59,10 +60,8 @@ import net.minecraft.tags.TagKey;
 public final class OreScanner {
     private OreScanner() {}
 
-    /** Scan sphere radius in blocks. */
+    /** Scan sphere radius in blocks at level 1 ({@link Figure#ORE_RADIUS} has the others). */
     public static final int RADIUS = 16;
-    /** 0.1.10.1: scan radius of a Mk.II scanner (+50 %). */
-    public static final int RADIUS_MK2 = 24;
     /** Radius of the sweep that runs now (fixed for the whole sweep; the first switch-on scan uses {@link #RADIUS}). */
     private static int sweepRadius = RADIUS;
     /** 0.1.10.1: radius of the sweep that made {@link #shown} (the echo and the cell fade use it). */
@@ -73,16 +72,14 @@ public final class OreScanner {
     /** 0.1.10.1: radius of the sweep that runs now. */
     public static int radius() { return sweepRadius; }
 
-    /** Radius for the next sweep: Mk.II on the local wearer, else the base. */
-    private static int targetRadius() {
+    private static int level() {
         var p = Minecraft.getInstance().player;
-        return p != null && SuitModules.tier(p,
-            SuitModuleType.ORE_SCANNER) >= 2 ? RADIUS_MK2 : RADIUS;
+        return p == null ? 1 : Math.max(1, SuitModules.level(p, SuitModuleType.ORE_SCANNER));
     }
-    /** True when the local wearer has a Mk.II scanner. */
-    private static boolean mk2() {
-        return targetRadius() == RADIUS_MK2;
-    }
+    /** Radius for the next sweep. */
+    private static int targetRadius() { return Math.max(4, Figure.ORE_RADIUS.i(level())); }
+    /** The scanner of the local wearer filters its ores (from level 2 on). */
+    private static boolean mk2() { return level() >= 2; }
 
     /** 0.1.10.1 Mk.II: the ore tag filter, or null for all ores (a Mk.I scanner ignores it). */
     @org.jetbrains.annotations.Nullable

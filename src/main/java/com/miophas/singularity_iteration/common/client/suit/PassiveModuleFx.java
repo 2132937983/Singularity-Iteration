@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import net.minecraft.world.entity.EquipmentSlot;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -60,13 +61,13 @@ import net.minecraft.world.level.block.Blocks;
  *   <li><b>Toxin filter</b> (server {@code FX_FILTER}): a pale green puff from each side of the helmet and a flash at the
  *   visor; for the wearer a line at the top of the visor ("Filtered: Poison") and, in first person, cells at the rim.
  *   A hiss.</li>
- *   <li><b>Compute core</b>: a few cyan points run up the spine, faster with the bandwidth load (own HUD load; others
+ *   <li><b>Compute core</b>: a few cyan points run up the spine, faster the fuller the suit runs (own suit; others
  *   middling). Stops when it is off or out of power.</li>
- *   <li><b>Hydrophobic coat</b>: in water a trail of silver air-film glints behind the body; out of the water the drops fly
+ *   <li><b>Sealing</b> (toxin filter): in water a trail of silver air-film glints behind the body; out of the water the drops fly
  *   off at once with a shake (and in front of the eyes in first person).</li>
  *   <li><b>Coherence capacitor</b> (own suit; the coherence of other players is not sent): three coils on the legs light up
  *   one by one with the coherence above 100; full, a ring at the knees and a hum; spending it, arcs leave the coils.</li>
- *   <li><b>Kinetic generator</b>: a small yellow spark at each footfall, brighter when sprinting, with a flickering
+ *   <li><b>Micro-energy lattice in the legs or boots</b>: a small yellow spark at each footfall, brighter when sprinting, with a flickering
  *   charge strip down the side of the legs.</li>
  * </ul>
  */
@@ -75,7 +76,7 @@ public final class PassiveModuleFx {
     private PassiveModuleFx() {}
 
     static final int TOXIN = SuitModuleType.TOXIN_FILTER.color(), VAPOUR = 0xC8E6B0, COMPUTE = SuitModuleType.COMPUTE_CORE.color(),
-        FILM = 0xDDF4FF, COHERENCE = SuitModuleType.COHERENCE_CAPACITOR.color(), KINETIC = SuitModuleType.KINETIC_GENERATOR.color();
+        FILM = 0xDDF4FF, COHERENCE = SuitModuleType.COHERENCE_CAPACITOR.color(), KINETIC = 0xFFE14D;
     /** Effects are drawn for players this close (blocks). */
     static final double RANGE = 48;
 
@@ -243,7 +244,7 @@ public final class PassiveModuleFx {
             if (mc.player != null && p.distanceToSqr(mc.player) > RANGE * RANGE || p.isSpectator()) continue;
             Track tr = TRACKS.computeIfAbsent(p.getId(), k -> new Track());
             // hydrophobic coat
-            if (on(p, SuitModuleType.HYDROPHOBIC)) {
+            if (on(p, SuitModuleType.TOXIN_FILTER)) {
                 if (p.isInWater()) {
                     tr.inWater++;
                     Vec3 v = p.getDeltaMovement();
@@ -257,7 +258,7 @@ public final class PassiveModuleFx {
                 }
             } else tr.inWater = 0;
             // kinetic generator: a spark at each footfall
-            if (on(p, SuitModuleType.KINETIC_GENERATOR) && p.onGround() && !p.isPassenger()) {
+            if (steps(p) && p.onGround() && !p.isPassenger()) {
                 if (!Double.isNaN(tr.lastX)) {
                     double d = Math.hypot(p.getX() - tr.lastX, p.getZ() - tr.lastZ);
                     if (d < 1.5) tr.walked += d;
@@ -360,7 +361,7 @@ public final class PassiveModuleFx {
         for (Player p : level.players()) {
             if (p.isInvisible() || firstPersonSelf(p) || p.distanceToSqr(cam) > 24 * 24 || !on(p, SuitModuleType.COMPUTE_CORE)) continue;
             float load = 0.5F;
-            if (p == mc.player) load = Mth.clamp(QuantumClient.bandwidthLoad() / (float) Math.max(1, QuantumClient.bandwidthBudget()), 0, 1);
+            if (p == mc.player) load = QuantumClient.load();
             float rate = 0.04F + 0.12F * load;                          // cycles per tick
             float yaw = (float) Math.toRadians(Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot));
             Vec3 back = new Vec3(Math.sin(yaw), 0, -Math.cos(yaw)).scale(0.17);
@@ -413,7 +414,7 @@ public final class PassiveModuleFx {
             if (!(entity instanceof Player p) || strength() <= 0 || p.isInvisible()) return;
             float k = strength();
             boolean coils = p == Minecraft.getInstance().player && lastCoherence >= 0;
-            boolean strip = p.isSprinting() && on(p, SuitModuleType.KINETIC_GENERATOR);
+            boolean strip = p.isSprinting() && steps(p);
             if (!coils && !strip) return;
             VertexConsumer vc = SiFxBuffers.glow(buffers);
             double time = entity.level().getGameTime() + partial;
@@ -476,5 +477,12 @@ public final class PassiveModuleFx {
         float age = f.mc.level.getGameTime() - filteredAt + f.partial;
         if (age < 0 || age > EDGE_TICKS || strength() <= 0) return;
         ink.rim(HudInk.RIM_WAVE, HudInk.CELL, 0, HudInk.PI, 0.15F, 1, age / 20 * 0.5F, 3, TOXIN, 0.55F * (1 - age / EDGE_TICKS) * FcsClientConfig.flashScale());
+    }
+
+    /** The lattice turns steps into energy where it sits in the legs or the boots. */
+    private static boolean steps(Player p) {
+        if (NanoSuit.level(p, SuitModuleType.MICRO_CAPACITOR) <= 0) return false;
+        return SuitModules.runs(p.getItemBySlot(EquipmentSlot.LEGS), SuitModuleType.MICRO_CAPACITOR.id())
+            || SuitModules.runs(p.getItemBySlot(EquipmentSlot.FEET), SuitModuleType.MICRO_CAPACITOR.id());
     }
 }

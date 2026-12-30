@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.Coupling;
+import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -41,8 +44,6 @@ import com.miophas.singularity_iteration.common.fcs.TargetTracker;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.HoloView;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.Registries;
@@ -153,11 +154,11 @@ public final class FcsClient {
             play(mc, mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F);
         }
         visorOn = visor;
-        // A decoherent quantum core refreshes the sensors at half rate (no hidden QB bandwidth throttle)
+        // A decoherent quantum core refreshes the sensors at half rate 
         if (QuantumClient.decoherent() && (tick & 1) == 1) return;
         boolean esp = hud && FcsState.active(SuitModuleType.ENTITY_ESP);
         boolean predict = hud && FcsState.active(SuitModuleType.BEHAVIOR_PREDICTOR);
-        boolean blast = hud && FcsState.active(SuitModuleType.BLAST_WARNING);
+        boolean blast = hud && FcsState.active(SuitModuleType.THREAT_SENSOR);
         SensorTracker.tick(mc.level, player, esp, predict, blast);
         // 0.1.10.23 (P7): incoming projectile warning of the Threat Sensor
         ProjectileWatch.tick(mc, mc.level, player, hud && FcsState.active(SuitModuleType.THREAT_SENSOR));
@@ -173,15 +174,15 @@ public final class FcsClient {
         FcsState.spread = List.of();
         FcsState.leadTarget = null;
         FcsState.leadPoint = null;
-        if (hud && FcsState.active(SuitModuleType.BALLISTIC)) solveBallistics(mc, player);
+        if (hud && FcsState.active(SuitModuleType.SMART_GUIDANCE)) solveBallistics(mc, player);
         cues(mc, player, blast);
 
         if (hud && FcsState.active(SuitModuleType.GRID_TELEMETRY)) {
             telemetryPos = null;
-            // 0.1.10.1 Mk.II: the sensor reads along the line of sight up to 36 blocks (Mk.I: the block in reach)
-            boolean mk2 = SuitModules.tier(player, SuitModuleType.GRID_TELEMETRY) >= 2;
-            HitResult look = mk2 ? player.pick(36, 1.0F, false) : mc.hitResult;
-            double reach = mk2 ? 36 : 24;
+            // from level 2 on the sensor reads along the line of sight, below that the block in reach
+            int level = SuitModules.level(player, SuitModuleType.GRID_TELEMETRY);
+            double reach = Figure.GRID_REACH.at(level);
+            HitResult look = level >= 2 ? player.pick(reach, 1.0F, false) : mc.hitResult;
             if (look instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK
                     && mc.level.getBlockEntity(bhr.getBlockPos()) != null
                     && bhr.getBlockPos().distToCenterSqr(player.position()) < reach * reach) {
@@ -251,8 +252,7 @@ public final class FcsClient {
         }
         // 0.1.10.1 Threat Sight synergy: every creature that hunts the wearer glows red through walls, out of ESP range too
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && QuantumLinks.active(player,
-                QuantumSynergy.THREAT_SIGHT)) {
+        if (player != null && Couplings.active(player, Coupling.THREAT_SIGHT)) {
             for (var e : SuitSensorData.threats().int2ByteEntrySet()) {
                 if (e.getByteValue() < 2) continue;
                 FcsState.GLOW.add(e.getIntKey());
@@ -283,7 +283,7 @@ public final class FcsClient {
         FcsState.ballistic = BallisticSolver.solve(player, profile);
         // 0.1.10.1 Mk.II: the two side shots of a multishot weapon (vanilla spread: 10 degrees)
         FcsState.spread = List.of();
-        if (SuitModules.tier(player, SuitModuleType.BALLISTIC) >= 2 && multishot(player, stack)) {
+        if (SuitModules.level(player, SuitModuleType.SMART_GUIDANCE) >= 2 && multishot(player, stack)) {
             FcsState.spread = List.of(BallisticSolver.solve(player, profile, -10F), BallisticSolver.solve(player, profile, 10F));
         }
         // lead: the creature nearest the aim line within 8 degrees and 96 m

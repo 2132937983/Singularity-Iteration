@@ -11,6 +11,7 @@ import com.miophas.singularity_iteration.common.item.tools.NanoBowPackets;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -18,6 +19,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features;
 import com.miophas.singularity_iteration.common.client.suit.FcsClient;
 import com.miophas.singularity_iteration.common.client.suit.HudLayoutScreen;
+import com.miophas.singularity_iteration.common.client.suit.SuitWheel;
 import com.miophas.singularity_iteration.common.client.suit.TacticalMapScreen;
 import com.miophas.singularity_iteration.common.network.mio_icif_Network;
 import java.util.Locale;
@@ -32,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * orders fan and "hold here" (now the hold point aimed at the sky) are gone.
  */
 @OnlyIn(Dist.CLIENT)
-public enum WheelAction {
+public enum WheelAction implements WheelSlot {
     /** 0.1.11.427: "that one" or "there": a mob in the crosshair is attacked, a friend protected (0.1.11.445), else the place is held; Shift: the area is swept. */
     HERE("order.here", "gui.mio_icif.command.sub.hold_point", ".#####..####...#####..#.......#.......#......###...."),
     /** 0.1.11.427: "back to me" (form up, retreat and escort in one), and again to let them act freely. */
@@ -70,19 +72,41 @@ public enum WheelAction {
         SUIT(SUIT_UP, EJECT, PILOT, QUANTUM_RECALL, PIECE_CALL, CLEAN_SLATE),
         GEAR(MAP, HOLO, JETPACK, DATALINK, HUD, HUD_LAYOUT, PANEL),
         /** 0.1.11.354: the Nano Bow's modes, first of the turned pages while the bow is held. */
-        BOW(BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE);
+        BOW(BOW_NORMAL, BOW_RAPID, BOW_CHAIN, BOW_SNIPER, BOW_FRAME, BOW_EXPLOSIVE),
+        /** 0.1.11.447: the running schemes of the suit. */
+        SCHEME(SuitWheel::schemes),
+        /** 0.1.11.447: every action the suit can do now; the ring of the second action key. */
+        ACTIONS(SuitWheel::actions);
 
-        public final List<WheelAction> slots;
-        Page(WheelAction... slots) { this.slots = List.of(slots); }
+        private final Supplier<List<WheelSlot>> slots;
+        Page(WheelAction... slots) {
+            List<WheelSlot> fixed = List.of(slots);
+            this.slots = () -> fixed;
+        }
+        Page(Supplier<List<WheelSlot>> slots) { this.slots = slots; }
+
+        public List<WheelSlot> slots() { return slots.get(); }
+        /** The pages with orders for Wingmen show who gets them. */
+        public boolean squad() { return this == SQUAD || this == SUIT; }
 
         public String key() { return "gui.mio_icif.command.page." + name().toLowerCase(Locale.ROOT); }
 
-        /** The pages the mouse wheel turns through. */
-        public static final Page[] TURN = {SQUAD, SUIT, GEAR};
-        private static final Page[] TURN_BOW = {BOW, SQUAD, SUIT, GEAR};
+        private static final Page[] RING = {ACTIONS, SCHEME};
 
-        /** 0.1.11.354: the pages turned now (the bow page first while the Nano Bow is held). */
-        public static Page[] turn() { return holdingBow() ? TURN_BOW : TURN; }
+        /**
+         * The pages the mouse wheel turns through now: the bow first while the Nano Bow is held (0.1.11.354), the schemes while
+         * a suit is worn. {@code ring}: the wheel of the action key, which is about the suit alone.
+         */
+        public static Page[] turn(boolean ring) {
+            if (ring) return RING;
+            List<Page> out = new ArrayList<>(5);
+            if (holdingBow()) out.add(BOW);
+            out.add(SQUAD);
+            out.add(SUIT);
+            if (SuitWheel.wearsSuit()) out.add(SCHEME);
+            out.add(GEAR);
+            return out.toArray(Page[]::new);
+        }
     }
 
     public final String id, key;
@@ -94,6 +118,11 @@ public enum WheelAction {
         this.key = key;
         this.icon = icon.length() >= 49 ? icon.substring(0, 49) : (icon + ".".repeat(49)).substring(0, 49);
     }
+
+    @Override public String sign() { return icon; }
+    @Override public Component text(@Nullable CommandWheelClient.Target at) { return Component.translatable(label(at)); }
+    /** 0.1.11.311: the charge of the finisher as a gold rim. */
+    @Override public float charged() { return this == FINISHER ? SquadClient.finisher().charge() / 100F : 1; }
 
     /** Items only the entanglement relay gives (a paired remote gives the rest; 0.1.11.310, audit P1, D4). */
     public boolean needsRelay() {

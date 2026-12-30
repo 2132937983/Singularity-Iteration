@@ -55,7 +55,7 @@ public final class NanoModuleSignals {
             case NanoPackets.FX_REBOUND, NanoPackets.FX_GEL_LAND -> pulse(e, SuitModuleType.SHOCK_GEL, 7);
             case NanoPackets.FX_FILTER -> pulse(e, SuitModuleType.TOXIN_FILTER, 8);
             case NanoPackets.FX_THERMO -> pulse(e, SuitModuleType.THERMOREGULATOR, 12);
-            case NanoPackets.FX_JAM_LOST -> pulse(e, SuitModuleType.JAMMER, 9);
+            case NanoPackets.FX_JAM_LOST -> pulse(e, SuitModuleType.EMP_EMITTER, 9);
             case NanoPackets.FX_TELEMETRY_SCAN -> pulse(e, SuitModuleType.GRID_TELEMETRY, 10);
             case NanoPackets.FX_GUIDED -> pulse(e, SuitModuleType.SMART_GUIDANCE, 6);
             case NanoPackets.FX_HOLO_VIEW -> pulse(e, SuitModuleType.HOLOMAP, fx.a() > .5F ? 60 : 0);

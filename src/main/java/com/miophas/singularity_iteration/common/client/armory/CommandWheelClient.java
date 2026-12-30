@@ -16,6 +16,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -27,6 +28,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.jetbrains.annotations.Nullable;
@@ -127,6 +129,23 @@ public final class CommandWheelClient {
             }
         }
 
+        /** 0.1.11.447: the wearer walks on while the wheel is open; a choice in a fight must not stop the feet. */
+        @SubscribeEvent
+        static void walk(MovementInputUpdateEvent event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (!(mc.screen instanceof CommandWheelScreen)) return;
+            var in = event.getInput();
+            var o = mc.options;
+            in.up = HeldKeys.down(o.keyUp);
+            in.down = HeldKeys.down(o.keyDown);
+            in.left = HeldKeys.down(o.keyLeft);
+            in.right = HeldKeys.down(o.keyRight);
+            in.jumping = HeldKeys.down(o.keyJump);
+            float slow = mc.player != null && mc.player.isMovingSlowly() ? (float) mc.player.getAttributeValue(Attributes.SNEAKING_SPEED) : 1;
+            in.forwardImpulse = in.up == in.down ? 0 : in.up ? slow : -slow;
+            in.leftImpulse = in.left == in.right ? 0 : in.left ? slow : -slow;
+        }
+
         /** 0.1.11.313: the HUD (vanilla bars, the hotbar, the suit's own) stays hidden while the wheel is open. */
         @SubscribeEvent
         static void hideHud(RenderGuiEvent.Pre event) {
@@ -194,7 +213,7 @@ public final class CommandWheelClient {
     }
 
     /** The point and creature in the crosshair (see the class comment). */
-    static Target capture(LocalPlayer player) {
+    public static Target capture(LocalPlayer player) {
         Vec3 eye = player.getEyePosition(1.0F), look = player.getViewVector(1.0F);
         Vec3 far = eye.add(look.scale(CAPTURE_RANGE));
         HitResult block = player.level().clip(new ClipContext(eye, far, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));

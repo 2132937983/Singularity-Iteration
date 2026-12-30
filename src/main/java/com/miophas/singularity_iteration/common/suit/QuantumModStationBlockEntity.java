@@ -186,7 +186,6 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
             case ALREADY_INSTALLED -> Status.ALREADY_INSTALLED;
             case FULL -> Status.FULL;
             case WRONG_CLASS -> Status.WRONG_CLASS;
-            case NO_LATTICE -> Status.NO_LATTICE;
         };
     }
 
@@ -194,6 +193,13 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     protected void tickProduction() {
         // 0.1.9.0: a legacy shell turns into its suit piece with the frame core at once
         if (LegacyArmor.isLegacy(suit())) convertLegacy();
+        // 0.1.11.447: units that went into others; what lost its place comes out as it was
+        if (SuitModules.installed(suit()).outdated() && SuitModules.isSuitPiece(suit())) {
+            ItemStack now = suit().copy();
+            List<ItemStack> back = SuitModules.migrate(now);
+            ((MachineItemHandler) itemHandler).setStackInSlot(SUIT_SLOT, now);
+            for (ItemStack unit : back) pop(unit);
+        }
         Status next = evaluate();
         boolean working = false;
         if (next == Status.WORKING || next == Status.UPGRADING || next == Status.CORE_INSTALL || next == Status.CORE_SWAP) {

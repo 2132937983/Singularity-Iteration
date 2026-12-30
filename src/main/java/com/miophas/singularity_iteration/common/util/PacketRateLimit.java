@@ -47,6 +47,8 @@ public final class PacketRateLimit {
     public static final Bucket NANO_BURST = new Bucket("nano_burst", 6, 4);
     /** Nano burst key assignment from the panel (0.1.8.5). */
     public static final Bucket NANO_ASSIGN = new Bucket("nano_assign", 10, 4);
+    /** 0.1.11.447: schemes, focus and reflexes of the suit, from the keys, the wheel and the console. */
+    public static final Bucket SUIT_CONTROL = new Bucket("suit_control", 12, 3);
     /** Exchange panel (0.1.10.21): a view refresh per second plus clicks; actions also cost machine energy. */
     public static final Bucket EXCHANGE = new Bucket("exchange", 12, 4);
     /**

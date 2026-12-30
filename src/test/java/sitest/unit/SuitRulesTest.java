@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: Apache-2.0
+package sitest.unit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.miophas.singularity_iteration.common.suit.rule.*;
+import com.miophas.singularity_iteration.common.suit.rule.LoadRules.Bay;
+import com.miophas.singularity_iteration.common.suit.rule.LoadRules.Unit;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+/** The rules of the suit (0.1.11.447) without the game: loads, migration, levels, overdraft, reflexes, schemes. */
+class SuitRulesTest {
+    /** The units of 0.1.11.446 as they were: id, slots, class, lattice points. */
+    private static final String[][] OLD = {
+        {"ore_scanner", "LF", "Q", "1"}, {"grid_telemetry", "HL", "Q", "1"}, {"entity_esp", "H", "Q", "1"}, {"ballistic", "H", "Q", "1"},
+        {"blast_warning", "HC", "NQ", "1"}, {"behavior_predictor", "H", "Q", "1"}, {"holomap", "H", "Q", "1"}, {"threat_sensor", "C", "NQ", "1"},
+        {"deflector", "C", "Q", "1"}, {"smart_guidance", "H", "Q", "1"}, {"resonance_field", "LF", "Q", "1"}, {"myofiber", "L", "N", "2"},
+        {"thermoregulator", "C", "N", "2"}, {"emp_emitter", "C", "N", "3"}, {"optical_camo", "C", "N", "3"}, {"toxin_filter", "H", "NQ", "1"},
+        {"micro_capacitor", "HCLF", "N", "1"}, {"gecko_setae", "F", "N", "2"}, {"shock_gel", "F", "N", "1"}, {"heat_sink_fins", "CL", "N", "1"},
+        {"thermal_camo", "C", "N", "2"}, {"jammer", "H", "N", "2"}, {"recon_cloud", "H", "N", "2"}, {"kinetic_mesh", "C", "N", "2"},
+        {"self_repair", "HCLF", "NQ", "1"}, {"hydrophobic", "CL", "NQ", "1"}, {"kinetic_generator", "L", "NQ", "1"}, {"solar_skin", "HC", "N", "1"},
+        {"phase_jump_drive", "LF", "Q", "1"}, {"phase_modulator", "C", "Q", "1"}, {"coherence_capacitor", "LF", "Q", "1"},
+        {"entanglement_relay", "CL", "Q", "1"}, {"compute_core", "CL", "Q", "1"}};
+    private static final int LINING = 4;
+
+    private static Unit unit(String id, boolean nanoPiece) { return Blueprint.byId(id).in(nanoPiece); }
+
+    /** Every load that 0.1.11.446 allowed, on every piece, still fits, still runs as a whole and still has a legal place. */
+    @Test
+    void everyOldLoadStillRuns() {
+        int[] nanoCap = {8, 10, 8, 8}, quantumCap = {5, 4, 3, 3};
+        long loads = 0;
+        for (int slot = 0; slot < 4; slot++) {
+            char at = "HCLF".charAt(slot);
+            for (boolean nano : new boolean[] {true, false}) {
+                List<String[]> here = Arrays.stream(OLD).filter(u -> u[1].indexOf(at) >= 0 && (!nano || u[2].contains("N"))).toList();
+                for (int mask = 0; mask < 1 << here.size(); mask++) {
+                    int outer = 0, inner = 0;
+                    List<String> ids = new ArrayList<>();
+                    for (int i = 0; i < here.size(); i++) if ((mask >> i & 1) != 0) {
+                        String[] u = here.get(i);
+                        ids.add(u[0]);
+                        if (nano) outer += Integer.parseInt(u[3]);
+                        else if (u[2].equals("N")) inner += Integer.parseInt(u[3]);
+                        else outer++;
+                    }
+                    // the smallest bay that took this load before
+                    int cap = nano ? nanoCap[slot] : quantumCap[slot];
+                    if (outer > cap || inner > LINING) continue;
+                    loads++;
+                    var now = UnitLineage.migrate(ids, Set.of());
+                    List<Unit> units = now.ids().stream().map(id -> unit(id, nano)).toList();
+                    assertTrue(LoadRules.fits(units, k -> true, new Bay(outer, inner)), at + (nano ? " nano " : " quantum ") + ids + " -> " + now.ids());
+                    for (String id : now.ids()) assertTrue(Blueprint.byId(id).fits.indexOf(at) >= 0, id + " has no place at " + at);
+                    assertEquals(ids.size(), now.ids().size() + now.refunds().size(), "items kept or refunded: " + ids);
+                }
+            }
+        }
+        assertTrue(loads > 1000, "the test looked at " + loads + " loads");
+    }
+
+    @Test
+    void migrationKeepsTheBetterAndRunsOnce() {
+        var r = UnitLineage.migrate(List.of("solar_skin", "micro_capacitor", "deflector", "kinetic_generator"), Set.of("solar_skin", "deflector"));
+        assertEquals(List.of("micro_capacitor", "deflector"), r.ids());
+        assertEquals(Set.of("micro_capacitor", "deflector"), r.mk2());
+        assertEquals(List.of(new UnitLineage.Refund("micro_capacitor", 1), new UnitLineage.Refund("kinetic_generator", 1)), r.refunds());
+        var again = UnitLineage.migrate(r.ids(), r.mk2());
+        assertEquals(r.ids(), again.ids());
+        assertEquals(r.mk2(), again.mk2());
+        assertTrue(again.refunds().isEmpty());
+        assertFalse(UnitLineage.needed(r.ids()));
+        // on a tie the unit that has the new id already stays, whatever the order
+        assertEquals("jammer", UnitLineage.migrate(List.of("jammer", "emp_emitter"), Set.of()).refunds().getFirst().id());
+        assertEquals("jammer", UnitLineage.migrate(List.of("emp_emitter", "jammer"), Set.of()).refunds().getFirst().id());
+        // unknown and addon ids are left alone
+        assertEquals(List.of("addon:unit", "gone"), UnitLineage.migrate(List.of("addon:unit", "gone"), Set.of()).ids());
+    }
+
+    @Test
+    void lineageEndsInUnitsThatExist() {
+        UnitLineage.table().forEach((from, into) -> {
+            assertNull(Blueprint.byId(from), from + " is both old and current");
+            assertNotNull(Blueprint.byId(into), into);
+            assertFalse(UnitLineage.merged(into), "a chain: " + into);
+        });
+        assertEquals(24, Blueprint.VALUES.length);
+        assertEquals(9, UnitLineage.table().size());
+        assertEquals(List.of("kinetic_generator", "solar_skin"), UnitLineage.sources("micro_capacitor"));
+    }
+
+    @Test
+    void noArrangementOverloadsAPiece() {
+        for (Scheme scheme : Scheme.VALUES) for (char at : "HCLF".toCharArray()) for (boolean nano : new boolean[] {true, false}) {
+            List<Unit> all = Arrays.stream(Blueprint.VALUES).filter(b -> b.fits.indexOf(at) >= 0 && (!nano || b.nano)).map(b -> unit(b.id, nano)).toList();
+            for (int outer = 0; outer <= 10; outer++) for (int inner : new int[] {0, LINING}) {
+                Bay bay = new Bay(outer, nano ? 0 : inner);
+                Set<String> run = LoadRules.arrange(all, bay, k -> Blueprint.byId(k).weight(scheme));
+                int structural = all.stream().filter(Unit::structural).mapToInt(Unit::size).sum();
+                if (structural <= bay.outer() + bay.inner()) assertTrue(LoadRules.fits(all, run::contains, bay), scheme + " " + at + " " + bay);
+                for (Unit u : all) if (u.structural()) assertTrue(run.contains(u.key()));
+                Set<String> same = LoadRules.trim(all, bay, run::contains, k -> Blueprint.byId(k).weight(scheme));
+                assertEquals(run, same, "a load that fits is not touched");
+            }
+        }
+    }
+
+    @Test
+    void startingAUnitNeedsRoom() {
+        List<Unit> units = List.of(unit("optical_camo", true), unit("kinetic_mesh", true), unit("emp_emitter", true), unit("thermoregulator", true));
+        Set<String> run = new HashSet<>(List.of("optical_camo", "kinetic_mesh"));
+        Bay bay = new Bay(6, 0);
+        assertTrue(LoadRules.canStart(units, run::contains, bay, "emp_emitter"));
+        run.add("emp_emitter");
+        assertFalse(LoadRules.canStart(units, run::contains, bay, "thermoregulator"));
+        assertTrue(LoadRules.canStart(units, run::contains, bay, "emp_emitter"), "one that runs may stay");
+        assertFalse(LoadRules.canStart(units, run::contains, bay, "not_installed"));
+        // an over-full piece (set from outside) loses the least wanted one
+        run.add("thermoregulator");
+        Set<String> kept = LoadRules.trim(units, bay, run::contains, k -> Blueprint.byId(k).weight(Scheme.COMBAT));
+        assertFalse(kept.contains("optical_camo"));
+        assertTrue(kept.containsAll(List.of("kinetic_mesh", "thermoregulator", "emp_emitter")));
+    }
+
+    @Test
+    void levels() {
+        assertEquals(0, LevelRules.level(0, true));
+        assertEquals(1, LevelRules.level(1, false));
+        assertEquals(2, LevelRules.level(1, true));
+        assertEquals(3, LevelRules.level(2, true));
+        assertTrue(LevelRules.resonant(Discipline.VEIL, Discipline.VEIL, null, null, false));
+        assertFalse(LevelRules.resonant(Discipline.VEIL, Discipline.LINK, null, Discipline.VECTOR, false));
+        assertTrue(LevelRules.resonant(Discipline.VEIL, Discipline.LINK, null, null, true));
+        assertFalse(LevelRules.resonant(null, null, null, null, true), "an addon unit without a discipline never resonates");
+    }
+
+    /** Every figure gets better with the level (or stays), and is written without an artefact. */
+    @Test
+    void figuresImprove() {
+        for (Figure f : Figure.VALUES) {
+            assertEquals(0, f.at(0), f.name());
+            for (int l = 1; l < LevelRules.MAX; l++) {
+                double a = f.at(l), b = f.at(l + 1);
+                assertTrue(f.lowerIsBetter ? b <= a : b >= a, f + " gets worse at level " + (l + 1));
+            }
+            assertEquals(f.at(3), f.at(9), 0, "above the top level");
+        }
+        for (Blueprint b : Blueprint.VALUES) assertFalse(Figure.of(b).isEmpty() && b != Blueprint.HOLOMAP, b + " says nothing about what it does");
+        assertEquals("15", Figure.plain(0.15, Figure.Unit.PERCENT_UP));
+        assertEquals("3.75", Figure.plain(3.75, Figure.Unit.BLOCKS));
+        assertEquals("4.5", Figure.plain(4.5, Figure.Unit.SECONDS));
+        assertEquals("250,000", Figure.plain(250_000, Figure.Unit.EU));
+    }
+
+    @Test
+    void configKeepsTheProportionOfTheLevels() {
+        var before = Figure.source;
+        try {
+            Figure.source = (f, l) -> f == Figure.DASH && l == 1 ? 4 : f == Figure.BLINK_RANGE && l == 2 ? 40 : f == Figure.MESH_CUT && l == 1 ? 0.9 : Double.NaN;
+            assertEquals(5, Figure.DASH.at(2), 1e-9);
+            assertEquals(6, Figure.DASH.at(3), 1e-9);
+            assertEquals(12, Figure.BLINK_RANGE.at(1), 1e-9);
+            assertEquals(52, Figure.BLINK_RANGE.at(3), 1e-9);
+            assertEquals(0.95, Figure.MESH_CUT.at(3), 1e-9, "never the whole damage");
+        } finally {
+            Figure.source = before;
+        }
+    }
+
+    @Test
+    void overdraftNeedsASecondPress() {
+        Overdraft o = new Overdraft();
+        assertEquals(Overdraft.Verdict.PAY, o.press("a", true, true, 0));
+        assertEquals(Overdraft.Verdict.WARN, o.press("a", false, true, 10));
+        assertEquals(Overdraft.Verdict.OVERDRAW, o.press("a", false, true, 30));
+        assertEquals(Overdraft.Verdict.WARN, o.press("a", false, true, 31), "one confirmation, one action");
+        assertEquals(Overdraft.Verdict.WARN, o.press("a", false, true, 52), "too late");
+        assertEquals(Overdraft.Verdict.WARN, o.press("b", false, true, 53), "another action");
+        assertEquals(Overdraft.Verdict.WARN, o.press("c", false, false, 54));
+        assertEquals(Overdraft.Verdict.WARN, o.press("c", false, false, 55), "a toggle never runs on credit");
+        o.press("a", false, true, 60);
+        assertEquals(Overdraft.Verdict.PAY, o.press("a", true, true, 61), "paid in the meantime");
+        assertEquals(Overdraft.Verdict.WARN, o.press("a", false, true, 62));
+        assertEquals(200, Overdraft.lock(80, 60));
+        assertEquals(80, Overdraft.lock(80, -5));
+    }
+
+    /** Overdrawing again and again never gives more actions than waiting for the coherence. */
+    @Test
+    void creditIsNeverCheaperThanWaiting() {
+        float regen = 8F;                       // points per second, the slowest suit
+        for (int cost = 5; cost <= 100; cost += 5) {
+            double wait = cost / regen, lock = Overdraft.lock(80, cost) / 20.0;
+            assertTrue(lock >= wait, "cost " + cost);
+        }
+    }
+
+    @Test
+    void lowPowerDoesNotFlicker() {
+        boolean shed = false;
+        int changes = 0;
+        for (float share : new float[] {0.2F, 0.11F, 0.09F, 0.11F, 0.09F, 0.12F, 0.149F, 0.15F, 0.14F, 0.11F}) {
+            boolean next = PowerRules.shed(shed, share);
+            if (next != shed) changes++;
+            shed = next;
+        }
+        assertEquals(2, changes);
+        assertFalse(PowerRules.sheds(Discipline.VECTOR) || PowerRules.sheds(Discipline.BASTION), "moving and protecting go on");
+    }
+
+    @Test
+    void reflexes() {
+        assertTrue(Reflex.mesh(20, 40, 5));
+        assertFalse(Reflex.mesh(40, 40, 5), "still healthy");
+        assertFalse(Reflex.mesh(6, 40, 3), "a scratch");
+        assertTrue(Reflex.lethal(5, 5));
+        assertFalse(Reflex.lethal(5.1F, 5));
+        assertFalse(Reflex.lethal(0, 0));
+        int on = Reflex.defaults();
+        for (Reflex r : List.of(Reflex.FIELD, Reflex.SCHEME)) assertEquals(0, on & r.bit(), r + " must be chosen by the wearer");
+    }
+
+    @Test
+    void schemesFollowTheWearer() {
+        AutoScheme a = new AutoScheme();
+        var fly = new AutoScheme.Scene(false, true, false, false, false);
+        var fight = new AutoScheme.Scene(true, true, false, true, false);
+        var calm = new AutoScheme.Scene(false, false, false, false, false);
+        assertNull(a.tick(Scheme.COMBAT, fly, 0));
+        assertNull(a.tick(Scheme.COMBAT, fly, 40));
+        assertEquals(Scheme.MOBILITY, a.tick(Scheme.COMBAT, fly, 60));
+        assertEquals(Scheme.COMBAT, a.tick(Scheme.MOBILITY, fight, 80), "a fight does not wait");
+        assertNull(a.tick(Scheme.COMBAT, calm, 100), "calm changes nothing");
+        a.byHand(100);
+        for (int t = 100; t < 700; t += 20) assertNull(a.tick(Scheme.WORKS, fight, t), "the wearer chose");
+        assertEquals(Scheme.COMBAT, a.tick(Scheme.WORKS, fight, 700));
+    }
+
+    @Test
+    void totalityOncePerMinute() {
+        Totality t = new Totality();
+        assertTrue(t.begin(5000));
+        assertTrue(t.running(5000) && t.running(5159) && !t.running(5160));
+        assertFalse(t.begin(5200));
+        assertEquals(1000, t.untilReady(5200));
+        assertTrue(t.begin(6200));
+        t.stop(6210);
+        assertFalse(t.running(6211));
+        assertFalse(t.begin(6400), "taking the suit apart does not shorten the wait by much");
+    }
+
+    @Test
+    void criticalHeat() {
+        assertFalse(CriticalHeat.excited(59, 100, false));
+        assertTrue(CriticalHeat.excited(61, 100, false));
+        assertFalse(CriticalHeat.excited(100, 100, true));
+        assertEquals(25, CriticalHeat.reserve(75, 100, false), 1e-4);
+        assertEquals(0, CriticalHeat.reserve(10, 100, true));
+        assertEquals(30, CriticalHeat.heatOf(20, 150), 1e-6);
+        assertTrue(CriticalHeat.room(77, 100, 22));
+        assertFalse(CriticalHeat.room(78, 100, 22), "touching the cap overheats");
+    }
+
+    /** Started by hand: the lightest units go, no more than have to, the structural ones never, and what cannot fit is refused. */
+    @Test
+    void startingByHandMakesRoom() {
+        List<Unit> chest = java.util.stream.Stream.of("threat_sensor", "thermoregulator", "kinetic_mesh", "micro_capacitor", "optical_camo", "self_repair").map(id -> unit(id, true)).toList();
+        Map<String, Integer> weight = Map.of("threat_sensor", 5, "thermoregulator", 1, "kinetic_mesh", 9, "micro_capacitor", 0, "self_repair", 3);
+        Bay bay = new Bay(6, 0);
+        Set<String> on = Set.of("threat_sensor", "thermoregulator", "kinetic_mesh", "micro_capacitor", "self_repair");
+        int size = on.stream().mapToInt(id -> unit(id, true).size()).sum();
+        assertEquals(6, size, "the test starts with a full bay");
+        Set<String> next = LoadRules.makeRoom(chest, bay, on::contains, "optical_camo", weight::get);
+        assertNotNull(next);
+        assertTrue(next.contains("optical_camo") && next.contains("micro_capacitor") && next.contains("kinetic_mesh"), next.toString());
+        assertFalse(next.contains("thermoregulator"), "the lightest goes first: " + next);
+        assertTrue(LoadRules.fits(chest, next::contains, bay));
+        assertNull(LoadRules.makeRoom(chest, new Bay(2, 0), Set.of("micro_capacitor")::contains, "optical_camo", weight::get), "no room beside the structure");
+        assertNull(LoadRules.makeRoom(chest, bay, on::contains, "deflector", weight::get), "not installed");
+        assertEquals(Set.of("micro_capacitor", "threat_sensor"), LoadRules.makeRoom(chest, bay, Set.of("micro_capacitor")::contains, "threat_sensor", weight::get), "nothing has to go");
+    }
+}

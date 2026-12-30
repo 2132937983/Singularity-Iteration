@@ -52,20 +52,34 @@ public final class CoreEvents {
     }
 
     /**
+     * Server: the core action of the chestplate (0.1.11.447). The propulsion core discharges, the graviton core opens a gravity
+     * well; both share one cooldown, so changing the core does not skip it.
+     */
+    public static void act(ServerPlayer player) {
+        if (FrameCores.active(player, FrameCore.GRAVITON)) GravityWell.open(player);
+        else discharge(player);
+    }
+
+    /** Pays for a core action: true when the cooldown is over and the suit has the energy; else the wearer hears why not. */
+    static boolean pay(ServerPlayer player, FrameCore core, long cost, int cooldown) {
+        if (player.isSpectator() || !player.isAlive()) return false;
+        if (!FrameCores.active(player, core)) { deny(player, DENY_NO_CORE); return false; }
+        NanoCoreState s = NanoSuit.state(player);
+        if (s.cooldown(DISCHARGE_KEY) > 0) { deny(player, DENY_COOLDOWN); return false; }
+        var chest = FrameCores.wornWith(player, core);
+        if (!SuitModules.canPay(player, chest, cost)) { deny(player, DENY_ENERGY); return false; }
+        SuitModules.extract(player, chest, cost);
+        if (cooldown > 0) s.cooldown.put(DISCHARGE_KEY, cooldown);
+        return true;
+    }
+
+    /**
      * Server: the core burst key. The Advanced Propulsion core releases a high-voltage arc discharge:
      * each creature in range takes an arc and is thrown outwards by the shock wave; projectiles in
      * range are turned away. Paid from the suit energy pool; cooldown from the config.
      */
     public static void discharge(ServerPlayer player) {
-        if (player.isSpectator() || !player.isAlive()) return;
-        if (!FrameCores.active(player, FrameCore.PROPULSION)) { deny(player, DENY_NO_CORE); return; }
-        NanoCoreState s = NanoSuit.state(player);
-        if (s.cooldown(DISCHARGE_KEY) > 0) { deny(player, DENY_COOLDOWN); return; }
-        var chest = FrameCores.wornWith(player, FrameCore.PROPULSION);
-        long cost = CoreConfig.dischargeEu();
-        if (!SuitModules.canPay(player, chest, cost)) { deny(player, DENY_ENERGY); return; }
-        SuitModules.extract(player, chest, cost);
-        s.cooldown.put(DISCHARGE_KEY, CoreConfig.dischargeCooldown());
+        if (!pay(player, FrameCore.PROPULSION, CoreConfig.dischargeEu(), CoreConfig.dischargeCooldown())) return;
         ServerLevel level = player.serverLevel();
         float kinetic = ManeuverMode.consumeKineticDischarge(player);
         Vec3 look = player.getViewVector(1.0F);

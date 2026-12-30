@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.core;
 
+import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.core.api.item.ArmorFeatureInfo;
@@ -110,6 +111,12 @@ public final class FrameCores {
         return core.isSolar() || SuitModules.energy(piece) > 0;
     }
 
+    /** 0.1.11.447: the eclipse suit: four quantum pieces with a working propulsion or graviton core. */
+    public static boolean eclipse(LivingEntity entity) {
+        for (EquipmentSlot slot : SuitEnergyPool.ARMOR_SLOTS) if (!SuitModules.isQuantumPiece(entity.getItemBySlot(slot))) return false;
+        return active(entity, FrameCore.PROPULSION) || active(entity, FrameCore.GRAVITON);
+    }
+
     public static boolean feature(ItemStack piece, String key) {
         return ArmorFeatureState.isEnabled(piece, key);
     }
@@ -172,6 +179,7 @@ public final class FrameCores {
         FrameCore headCore = core(head), chestCore = core(chest);
         boolean graviton = chestCore == FrameCore.GRAVITON && active(player, FrameCore.GRAVITON);
         boolean propulsion = chestCore == FrameCore.PROPULSION && active(player, FrameCore.PROPULSION);
+        GravityWell.tick(player);
         // attributes (always settled, so taking the piece off removes them)
         double armor = graviton || propulsion ? 1.0 : 0;
         boolean anchor = graviton && feature(chest, FrameCore.KEY_ANCHOR);

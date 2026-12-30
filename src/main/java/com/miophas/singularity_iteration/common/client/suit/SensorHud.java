@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.Coupling;
+import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.common.client.hud.Bearings;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
@@ -38,7 +38,7 @@ public final class SensorHud {
 
     public static void world(HudInk ink, Visor.Frame f, Bearings ring) {
         if (on(SuitModuleType.ORE_SCANNER)) OreScanner.draw(ink, f);
-        if (on(SuitModuleType.BLAST_WARNING)) blasts(ink, f, ring);
+        if (on(SuitModuleType.THREAT_SENSOR)) blasts(ink, f, ring);
         boolean esp = on(SuitModuleType.ENTITY_ESP), predict = on(SuitModuleType.BEHAVIOR_PREDICTOR);
         if (esp || predict) {
             ink.push();
@@ -55,8 +55,8 @@ public final class SensorHud {
     private static final int MOST = 24;
 
     private static void creatures(HudInk ink, Visor.Frame f, boolean esp, boolean predict) {
-        boolean stats = esp && SuitModules.tier(f.player, SuitModuleType.ENTITY_ESP) >= 2;
-        boolean sight = QuantumLinks.active(f.player, QuantumSynergy.THREAT_SIGHT);
+        boolean stats = esp && SuitModules.level(f.player, SuitModuleType.ENTITY_ESP) >= 2;
+        boolean sight = Couplings.active(f.player, Coupling.THREAT_SIGHT);
         List<SensorTracker.Track> tracks = SensorTracker.tracks();
         // the one nearest to the aim point is looked at
         float gx = f.guiW() / 2, gy = f.guiH() / 2, best = 46 * f.guiH() / 360;
@@ -239,7 +239,7 @@ public final class SensorHud {
     // ------------------------------------------------------------------ charges
 
     private static void blasts(HudInk ink, Visor.Frame f, Bearings ring) {
-        boolean inside = false, forecast = QuantumLinks.active(f.player, QuantumSynergy.BLAST_FORECAST);
+        boolean inside = false, forecast = Couplings.active(f.player, Coupling.BLAST_FORECAST);
         for (SensorTracker.Blast b : SensorTracker.blasts()) {
             double d = b.entity().distanceTo(f.player);
             boolean in = d < b.radius();

@@ -3,5 +3,12 @@
   "macerator_menu": {"states": {
     "output_full": {"_settings": 2, "_problems": [{"cause": "OUTPUT_FULL", "slot": 1}, {"cause": "NO_POWER", "have": 120, "need": 4000, "unit": "EU"}]},
     "settings_copied": {"_settings": 2, "_note": "message.mio_icif.settings.copied"}
+  }},
+  "quantum_modification_station_menu": {"states": {
+    "quantum_chest": {"slots": {"1": "mio_icif:armor/item_armor_quantum_chestplate+1"}},
+    "nano_chest": {"slots": {"1": "mio_icif:armor/item_armor_nano_chestplate+1"}},
+    "upgrade": {"slots": {"1": "mio_icif:armor/item_armor_quantum_chestplate+1", "2": "mio_icif:module/item_module_deflector_mk2"}},
+    "new_unit": {"slots": {"1": "mio_icif:armor/item_armor_nano_leggings", "2": "mio_icif:module/item_module_myofiber"}},
+    "wrong_slot": {"slots": {"1": "mio_icif:armor/item_armor_nano_helmet+1", "2": "mio_icif:module/item_module_myofiber"}}
   }}
 }

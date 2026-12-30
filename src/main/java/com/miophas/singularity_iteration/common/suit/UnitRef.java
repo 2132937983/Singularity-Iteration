@@ -12,6 +12,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.suit.SuitBurstSpec;
+import com.miophas.singularity_iteration.common.suit.rule.Discipline;
+import com.miophas.singularity_iteration.common.suit.rule.Duty;
+import com.miophas.singularity_iteration.common.suit.rule.LoadRules;
+import com.miophas.singularity_iteration.common.suit.rule.Scheme;
 import com.miophas.singularity_iteration.core.api.suit.SuitClass;
 import com.miophas.singularity_iteration.core.api.suit.SuitModuleTraits;
 
@@ -53,8 +57,23 @@ public record UnitRef(@Nullable SuitModuleType builtin, @Nullable SuitModuleSpec
     public String nameKey() { return builtin != null ? builtin.nameKey() : addon.nameKey(); }
     public String descriptionKey() { return builtin != null ? builtin.descriptionKey() : addon.nameKey() + ".desc"; }
 
-    /** {@link SuitModuleType#description}. */
-    public MutableComponent description() { return builtin != null ? builtin.description(1) : Component.translatable(descriptionKey()); }
+    /** What the unit does, in one sentence. */
+    public MutableComponent description() { return Component.translatable(descriptionKey()); }
+
+    /** The discipline of the unit; null for an addon unit (it has no levels). */
+    @Nullable public Discipline discipline() { return builtin == null ? null : builtin.discipline(); }
+    /** What it needs around it to have work. */
+    public Duty duty() { return builtin == null ? Duty.ALWAYS : builtin.blueprint().duty; }
+    /** How much a scheme wants the unit; an addon unit is wanted in every scheme, behind the built-in ones. */
+    public int weight(Scheme scheme) { return builtin == null ? 1 : builtin.blueprint().weight(scheme); }
+
+    /** This unit in the load of a nano piece or of a quantum piece. */
+    public LoadRules.Unit load(boolean nanoPiece) {
+        if (builtin != null) return builtin.blueprint().in(nanoPiece);
+        boolean nano = allows(SuitClass.NANO), quantum = allows(SuitClass.QUANTUM);
+        return new LoadRules.Unit(key(), nanoPiece || !quantum ? latticePoints() : 1,
+            nanoPiece || !nano ? LoadRules.Place.OUTER : quantum ? LoadRules.Place.EITHER : LoadRules.Place.INNER, false);
+    }
 
     /** 0.1.8.5: suit classes, lattice points and burst (an addon unit registered without traits is quantum only). */
     public SuitModuleTraits traits() {

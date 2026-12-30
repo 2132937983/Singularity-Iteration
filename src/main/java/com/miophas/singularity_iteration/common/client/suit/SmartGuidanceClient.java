@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.client.hud.FlightRing;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
@@ -34,8 +35,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.TargetRating;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumLinks;
-import com.miophas.singularity_iteration.common.suit.quantum.QuantumSynergy;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -192,19 +191,14 @@ public final class SmartGuidanceClient {
         }
     }
 
-    /**
-     * 0.1.10.1: ticks to a full lock: {@link #LOCK_TICKS}, 30 % less with the Ballistic Sync synergy,
-     * and 2 inside one's own time dilation (the Frozen Volley combo locks at once).
-     */
+    /** Ticks to a full lock: 30 % less from level 2 on, and 2 inside one's own time dilation (the Frozen Volley combo locks at once). */
     static int lockTicks(LocalPlayer player) {
         var q = QuantumClient.sync();
         if (q != null && q.dilationTicks() > 0) return 2;
-        boolean sync = QuantumLinks.active(player,
-            QuantumSynergy.BALLISTIC_SYNC);
-        return sync ? Math.round(LOCK_TICKS * 0.7F) : LOCK_TICKS;
+        return SuitModules.level(player, SuitModuleType.SMART_GUIDANCE) >= 2 ? Math.round(LOCK_TICKS * 0.7F) : LOCK_TICKS;
     }
 
-    /** 0.1.10.1: the locked entity ids, nearest first (Ballistic Sync draws their guided paths). */
+    /** 0.1.10.1: the locked entity ids, nearest first (their guided paths are drawn). */
     public static List<Integer> locked() {
         return List.copyOf(LOCKED);
     }

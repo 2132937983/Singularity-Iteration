@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.armory;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import com.miophas.singularity_iteration.common.suit.nano.NanoConfig;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Holder;
@@ -114,7 +114,7 @@ public final class WingmanSuitSynergy {
         }
     }
 
-    /** Recharges the Wingman's electric armor and sortie reserve from Solar Array Core / Solar Skin. */
+    /** Recharges the Wingman's electric armor and sortie reserve from Solar Array Core / Micro Capacitor (0.1.11.447: the solar skin is part of it). */
     private static void tickSolarRecharge(WingmanEntity w, ServerLevel world) {
         BlockPos pos = w.blockPosition().above();
         if (!world.canSeeSky(pos)) return;
@@ -125,10 +125,7 @@ public final class WingmanSuitSynergy {
         if (core != null && core.isSolar()) {
             perTick += day ? core.solarDay() : core.solarNight();
         }
-        if (day && hasModule(w, SuitModuleType.SOLAR_SKIN)) {
-            // 0.1.11.342 (nano audit Q4, N-22): the player's numbers, Mk.II double (a flat 4 before)
-            perTick += (long) NanoConfig.solarEuPerTick() * (maxModuleTier(w, SuitModuleType.SOLAR_SKIN) >= 2 ? 2 : 1);
-        }
+        if (day) perTick += Math.round(Figure.SUN_EU.at(maxModuleTier(w, SuitModuleType.MICRO_CAPACITOR)));   // the player's numbers
         if (perTick <= 0) return;
         long generated = perTick * 20L;
         for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) {
@@ -239,7 +236,7 @@ public final class WingmanSuitSynergy {
         int best = 0;
         for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) {
             ItemStack piece = w.getItemBySlot(s);
-            if (!piece.isEmpty()) best = Math.max(best, SuitModules.tier(piece, type.id()));
+            if (!piece.isEmpty() && SuitModules.runs(piece, type.id())) best = Math.max(best, SuitModules.tier(piece, type.id()));   // 0.1.11.447: what runs
         }
         return best;
     }

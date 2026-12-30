@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
@@ -23,8 +24,8 @@ import org.jetbrains.annotations.Nullable;
 import net.neoforged.neoforge.common.Tags;
 
 /**
- * Time dilation (0.1.10.0), the action of a Mk.II behaviour predictor: for
- * {@link QuantumConfig#dilationTicks()} ticks a field of {@link QuantumConfig#dilationRadius()}
+ * Time dilation (0.1.10.0), the action of the behaviour predictor from level 2: for
+ * {@link Figure#DILATION_TIME} a field of {@link QuantumConfig#dilationRadius()}
  * blocks moves with the wearer. Inside, hostile creatures move {@link QuantumConfig#dilationSlow()}
  * slower (bosses half as much) and hostile projectiles fly at {@link QuantumConfig#dilationProjectile()}
  * of their speed (with the same share of their gravity, so they drift instead of dropping); a
@@ -46,8 +47,8 @@ public final class QuantumDilation {
     @Nullable private static MinecraftServer slowedServer;
     private static float slowedFrom = 20;
 
-    static boolean start(ServerPlayer player, QuantumCoreState s) {
-        s.dilationTicks = s.dilationMax = QuantumConfig.dilationTicks();
+    static boolean start(ServerPlayer player, QuantumCoreState s, int level) {
+        s.dilationTicks = s.dilationMax = Figure.DILATION_TIME.ticks(level);
         s.sentHash = 0;
         modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), HASTE_ID, 0.2);
         realSlowStart(player, s);

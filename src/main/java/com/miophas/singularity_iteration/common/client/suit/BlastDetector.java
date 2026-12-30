@@ -123,17 +123,17 @@ public final class BlastDetector {
         List<SensorTracker.Blast> out = new ArrayList<>();
         IntOpenHashSet seen = new IntOpenHashSet();
         Vec3 at = player.position();
-        List<Entity> found = level.getEntities(player, player.getBoundingBox().inflate(SensorTracker.BLAST_RANGE), e -> probe(e).kind() != Kind.NONE);
+        List<Entity> found = level.getEntities(player, player.getBoundingBox().inflate(SensorTracker.blastRange()), e -> probe(e).kind() != Kind.NONE);
         // big charges warn from farther away: a wide query every 10 ticks, the found ones read every tick
         if (--farAge <= 0) {
             farAge = 10;
             far = level.getEntities(player, player.getBoundingBox().inflate(FAR_RANGE),
-                e -> probe(e).kind() != Kind.NONE && probe(e).radius() * 2.5 > SensorTracker.BLAST_RANGE);
+                e -> probe(e).kind() != Kind.NONE && probe(e).radius() * 2.5 > SensorTracker.blastRange());
         }
         for (Entity e : far) if (!e.isRemoved() && !found.contains(e)) found.add(e);
         for (Entity e : found) {
             Probe p = probe(e);
-            double reach = Math.max(SensorTracker.BLAST_RANGE, p.radius() * 2.5);
+            double reach = Math.max(SensorTracker.blastRange(), p.radius() * 2.5);
             if (Math.abs(e.getX() - at.x) > reach || Math.abs(e.getY() - at.y) > reach || Math.abs(e.getZ() - at.z) > reach) continue;
             SensorTracker.Blast b;
             try {

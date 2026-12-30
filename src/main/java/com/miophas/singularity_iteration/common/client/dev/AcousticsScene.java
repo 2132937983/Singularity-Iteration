@@ -3,7 +3,9 @@ package com.miophas.singularity_iteration.common.client.dev;
 import com.miophas.singularity_iteration.common.client.acoustics.game.Acoustics;
 import com.miophas.singularity_iteration.common.client.machine.MachineSoundManager;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
+import com.miophas.singularity_iteration.common.machine.MachineVitalsTracker;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -57,11 +59,11 @@ final class AcousticsScene {
         report(16, "the fifth one starts");
         report(60, "the fifth one runs");
         CaptureDirector.server(1, sp -> sp.teleportTo(sp.serverLevel(), AT.getX() + 18.5, AT.getY() + 1, AT.getZ() + 8.5, 90, 0));
-        report(60, "in the office, door open");
+        report(240, "in the office, door open");
         CaptureDirector.server(1, sp -> door(sp.serverLevel(), true));
-        report(60, "in the office, door shut");
+        report(240, "in the office, door shut");
         CaptureDirector.client(1, () -> Minecraft.getInstance().reloadResourcePacks());
-        report(200, "after a reload of the resources");
+        report(260, "after a reload of the resources");
         CaptureDirector.server(1, sp -> sp.setItemSlot(EquipmentSlot.HEAD, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "armor/item_soundproof_earmuffs")))));
         report(60, "with earmuffs");
         CaptureDirector.server(1, sp -> sp.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY));
@@ -79,9 +81,18 @@ final class AcousticsScene {
         });
         report(200, "among two hundred");
         CaptureDirector.server(1, sp -> {
+            var level = sp.serverLevel();
+            int looks = 0;
+            long from = System.nanoTime();
+            for (int round = 0; round < 50; round++)
+                for (int x = 0; x < 20; x++) for (int z = 0; z < 10; z++)
+                    if (level.getBlockEntity(AT.offset(-24 + x * 2, 1, 16 + z * 2)) instanceof StatefulBlockEntity machine && MachineVitalsTracker.read(machine) != null) looks++;
+            LOG.info("[acoustics] the server asks a machine in {} ns ({} looks)", looks == 0 ? -1 : (System.nanoTime() - from) / looks, looks);
+        });
+        CaptureDirector.server(1, sp -> {
             for (int x = 0; x < 20; x++) for (int z = 0; z < 10; z++) sp.serverLevel().removeBlock(AT.offset(-24 + x * 2, 1, 16 + z * 2), false);
         });
-        report(100, "the two hundred are gone");
+        report(30, "the two hundred are gone");
         CaptureDirector.client(5, () -> Minecraft.getInstance().stop());
     }
 

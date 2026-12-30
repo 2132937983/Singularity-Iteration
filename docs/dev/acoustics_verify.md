@@ -16,8 +16,8 @@
 | the fifth one starts / runs | 第五台（静置后才加煤）的 `run` 先小于 1，再升到 1 |
 | in the office, door open | `sight` 变小，`bends` 不为 0 |
 | in the office, door shut | 中高频比上一步低，低频几乎不变 |
-| after a reload of the resources | 机器还在，没有 `failed` |
-| with earmuffs、volume 0 | 混音停下 |
+| after a reload of the resources | 机器还在，没有 `failed`，响度约 10 秒后回到关门时的水平 |
+| with earmuffs、volume 0 | 显示 `at rest`，混音停下 |
 | volume back | 机器立刻回来 |
 | simple loops | 显示 `simple loops`，不超过 6 个 |
 | among two hundred | 200 台左右，多数标 `(crowd)`；`tick` 小于 1 ms，`search` 小于 20 ms |

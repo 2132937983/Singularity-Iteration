@@ -198,7 +198,11 @@ public final class Acoustics {
 
     /** One block is another one now (mixin). */
     public static void changed(BlockPos pos, BlockState before, BlockState now) {
-        if (session != null && before != now) session.world.changed(pos, now);
+        Session s = session;
+        if (s == null || before == now) return;
+        s.world.changed(pos, now);
+        // A machine that is taken away does not run down first.
+        if (before.getBlock() != now.getBlock()) s.plant.remove(pos.asLong());
     }
 
     @SubscribeEvent
@@ -392,7 +396,7 @@ public final class Acoustics {
         Output o = output;
         out.add(s.plant.describe() + ", " + s.mixer.playing() + " voices, " + s.recordings.describe());
         out.add(String.format(Locale.ROOT, "loudness %.1f LUFS, comfort -%.1f dB, tick %.2f ms, search %.1f ms, mixing %.1f ms/s, %d underruns, server %s",
-            s.mixer.loudness(), s.mixer.reduction(), s.tickMillis, s.listening.millis, o == null ? 0 : o.work, o == null ? 0 : o.underruns, s.told ? "tells" : "silent"));
+            s.mixer.loudness(), s.mixer.reduction(), s.tickMillis, s.listening.millis, o == null ? 0 : o.work, o == null ? 0 : o.underruns, s.told ? "tells" : "silent") + (o == null ? ", no output" : s.quiet > 1 ? ", at rest" : ""));
         var room = s.plant.rooms().here();
         out.add(String.format(Locale.ROOT, "room: decay %.2f %.2f %.2f s, path %.1f m, %.0f%% open, %d sections", room.decay[0], room.decay[1], room.decay[2], room.path, room.open * 100, s.world.size()));
         s.plant.machines().stream().sorted((a, b) -> Double.compare(b.weight(), a.weight())).limit(machines).forEach(m -> out.add(String.format(Locale.ROOT,

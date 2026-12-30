@@ -17,6 +17,12 @@ import java.util.Objects;
  * {@link #addHeat}.
  * <p><b>ZH:</b> 0.1.11.2 起附属也可以在服务端花费储备、增加热量：{@link #trySpendReserve}、{@link #addHeat}。
  * <p><b>JA:</b> 0.1.11.2 以降、アドオンはサーバーで予備量を消費し、熱を加えることもできる：{@link #trySpendReserve}、{@link #addHeat}。
+ * <p><b>EN:</b> Since 0.1.11.447 the nano core has one reading, the heat. {@link #reserve} gives the room that is left up to the
+ * heat cap as a percentage (0 while overheated), and {@link #trySpendReserve} heats the core by that share of the cap.
+ * <p><b>ZH:</b> 0.1.11.447 起纳米核心只有热量一个读数。{@link #reserve} 返回离热量上限还剩的百分比（过热时为 0），
+ * {@link #trySpendReserve} 按该百分比使核心升温。
+ * <p><b>JA:</b> 0.1.11.447 以降、ナノコアの指標は熱だけになった。{@link #reserve} は熱上限までの残りを百分率で返し（過熱中は 0）、
+ * {@link #trySpendReserve} はその割合だけコアを熱する。
  */
 public final class SuitNanoCore {
     private SuitNanoCore() {}

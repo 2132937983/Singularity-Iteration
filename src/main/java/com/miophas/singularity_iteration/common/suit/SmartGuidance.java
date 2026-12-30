@@ -90,8 +90,8 @@ public final class SmartGuidance {
     public static final double RANGE = 96, TURN_DEGREES = 14;
     /** 0.1.11.332: players this close get the mark of a guided shot. */
     public static final double MARK_RANGE = 64;
-    /** 0.1.10.1: most locks any wearer can hold (Mk.II 10 + Predictive Guidance 2): the packet limit. */
-    public static final int LOCK_LIMIT = 12;
+    /** 0.1.10.1: most locks any wearer can hold (resonance 14 + Predictive Guidance 2): the packet limit. */
+    public static final int LOCK_LIMIT = 16;
 
     private static final EntityState<int[]> LOCKS = EntityState.kept();
 

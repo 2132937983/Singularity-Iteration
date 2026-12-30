@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.common.suit.SuitModuleItem;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.UnitRef;
 import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -152,21 +153,34 @@ public final class FitPanel {
         int tint = 0xFF000000 | (unit.discipline() == null ? unit.color() : unit.discipline().color);
         CutText.draw(g, font, Component.translatable(unit.nameKey()).getString() + (tier >= 2 ? " II" : ""), x, y, w, 0.75F, tint);
         y += LINE + 1;
+        List<Line> lines = changes(piece, unit, tier, fit);
+        // when all of it does not fit, figures give way to what the piece does
+        int rest = (int) lines.stream().filter(l -> !l.figure()).count(), figures = Math.max(1, (bottom - y) / LINE - rest - 1);
+        for (Line l : lines) if (!l.figure() || figures-- > 0) y = line(g, font, l.text(), x, y, w, bottom, l.color(), l.most());
+    }
+
+    /** One line of what a unit changes; {@code most}: how many rows it may take. */
+    public record Line(Component text, int color, int most, boolean figure) {}
+
+    /** What {@code unit} changes in {@code piece}: the bay, its figures, new couplings, what gives way. The armory shows the same. */
+    public static List<Line> changes(ItemStack piece, UnitRef unit, int tier, FitPreview fit) {
+        List<Line> out = new ArrayList<>();
         if (fit.check() != SuitModules.InstallCheck.OK) {
-            line(g, font, Component.translatable("gui.mio_icif.fit.no." + fit.check().name().toLowerCase(java.util.Locale.ROOT), ModuleText.slots(unit)), x, y, w, bottom, DspUi.ORANGE, 5);
-            return;
+            out.add(new Line(Component.translatable("gui.mio_icif.fit.no." + fit.check().name().toLowerCase(java.util.Locale.ROOT), ModuleText.slots(unit)), DspUi.ORANGE, 5, false));
+            return out;
         }
-        int[] after = FitPreview.load(fit.after());
-        y = line(g, font, Component.translatable("gui.mio_icif.fit.bay_change", before[0], after[0], after[1]), x, y, w, bottom, DspUi.TEXT, 1);
+        int[] before = FitPreview.load(piece), after = FitPreview.load(fit.after());
+        out.add(new Line(Component.translatable("gui.mio_icif.fit.bay_change", before[0], after[0], after[1]), DspUi.TEXT, 1, false));
         Integer old = FitPreview.replaces(piece, unit, tier);
         if (unit.builtin() != null) for (Figure f : Figure.of(unit.builtin().blueprint())) {
             double now = f.at(tier), was = old == null ? 0 : f.at(old);
-            if (now == 0 || now == was || y + LINE * 2 > bottom) continue;
+            if (now == 0 || now == was) continue;
             MutableComponent value = old == null ? ModuleText.value(f, tier) : ModuleText.change(f, old, tier);
-            y = line(g, font, Component.translatable("figure.mio_icif.line", Component.translatable(f.key()), value), x, y, w, bottom, DspUi.TEXT_DIM, 1);
+            out.add(new Line(Component.translatable("figure.mio_icif.line", Component.translatable(f.key()), value), DspUi.TEXT_DIM, 1, true));
         }
-        if (!fit.couplings().isEmpty()) y = line(g, font, Component.translatable("gui.mio_icif.fit.couplings_new", names(fit.couplings(), true)), x, y, w, bottom, DspUi.CYAN, 2);
-        if (!fit.stowed().isEmpty()) y = line(g, font, Component.translatable("gui.mio_icif.fit.stows", names(fit.stowed(), false)), x, y, w, bottom, DspUi.ORANGE, 2);
-        if (!fit.runs()) line(g, font, Component.translatable("gui.mio_icif.fit.stays_stowed"), x, y, w, bottom, DspUi.ORANGE, 2);
+        if (!fit.couplings().isEmpty()) out.add(new Line(Component.translatable("gui.mio_icif.fit.couplings_new", names(fit.couplings(), true)), DspUi.CYAN, 2, false));
+        if (!fit.stowed().isEmpty()) out.add(new Line(Component.translatable("gui.mio_icif.fit.stows", names(fit.stowed(), false)), DspUi.ORANGE, 2, false));
+        if (!fit.runs()) out.add(new Line(Component.translatable("gui.mio_icif.fit.stays_stowed"), DspUi.ORANGE, 2, false));
+        return out;
     }
 }

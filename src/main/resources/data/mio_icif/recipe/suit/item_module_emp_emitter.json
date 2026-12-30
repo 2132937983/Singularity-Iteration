@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "PRP",
+    "ARA",
     "CMC",
     "PEP"
   ],
   "key": {
-    "P": {
-      "tag": "c:plates/carbon"
+    "A": {
+      "item": "minecraft:amethyst_shard"
     },
     "R": {
       "item": "minecraft:lightning_rod"
@@ -18,6 +18,9 @@
     },
     "M": {
       "tag": "c:plates/iridium"
+    },
+    "P": {
+      "tag": "c:plates/carbon"
     },
     "E": {
       "type": "mio_icif:electric",

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "mio_icif:module/item_module_gecko_setae"
+    }
+  ],
+  "result": {
+    "id": "mio_icif:module/item_module_shock_gel",
+    "count": 1
+  }
+}

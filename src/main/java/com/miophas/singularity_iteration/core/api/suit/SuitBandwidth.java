@@ -21,6 +21,14 @@ import java.util.Objects;
  * スーツの計算機に負荷をかける。予算は 20 QB で、演算コアで増える。予算を超えるとスーツは飽和し、センサーの更新が半分、
  * コヒーレンスの回復が半分の速さになる。何も停止しない。アドオンユニットはここに登録しない限り 0 QB なので、0.1.10.1 より前に
  * 登録したユニットの動作は変わらない。
+ * <p><b>EN:</b> Since 0.1.11.447 the suit has no bandwidth: the bay of each piece limits what runs. {@link #load} and
+ * {@link #budget} give the used and the whole bay of the worn quantum pieces, so a load over the budget does not occur and
+ * nothing saturates. A cost registered here is kept and returned by {@link #cost}, but has no effect.
+ * <p><b>ZH:</b> 0.1.11.447 起套装没有演算带宽：每件部件的舱容限制运行多少。{@link #load} 与 {@link #budget} 返回穿戴中量子部件
+ * 已用与全部的舱容，因此负载不会超出预算，也不再饱和。在此注册的消耗仍会保存并由 {@link #cost} 返回，但不起作用。
+ * <p><b>JA:</b> 0.1.11.447 以降、スーツに演算帯域はない。稼働する量は各部位のベイが決める。{@link #load} と {@link #budget} は
+ * 着用中の量子部位のベイの使用量と全体を返すので、負荷が予算を超えることも飽和することもない。ここに登録したコストは保存され
+ * {@link #cost} が返すが、効果はない。
  */
 public final class SuitBandwidth {
     private SuitBandwidth() {}

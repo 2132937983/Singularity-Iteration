@@ -30,8 +30,9 @@ public final class Round111337GameTests {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
         Class<?> dilation = Round33GameTests.common("suit.quantum.QuantumDilation");
         Object s = Round33GameTests.call(Round33GameTests.common("suit.quantum.QuantumCore"), "state", p);
-        Round33GameTests.call(dilation, "start", p, s);
+        Round33GameTests.call(dilation, "start", p, s, 2);         // 0.1.11.447: the action starts at level 2 of the predictor
         int max = ticks(s);
+        h.assertTrue(max == Math.round(Round33GameTests.figure("DILATION_TIME", 2) * 20), "the field lasts " + max + " ticks");
         h.assertTrue(max > 60, "a field shorter than the 3 s warning: " + max);
         for (int i = 1; i < max; i++) {
             Round33GameTests.call(dilation, "tick", p, s);

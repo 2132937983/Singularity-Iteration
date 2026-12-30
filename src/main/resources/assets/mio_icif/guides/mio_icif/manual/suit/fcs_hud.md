@@ -11,7 +11,7 @@ navigation:
 ## Function
 
 The FCS HUD shows the state of the suit and the data of the active units on the visor.
-One bent line runs at the foot of the view, beside the hotbar. The left side shows what you have: energy, coherence and reserve. The right side shows the cost: heat and load.
+One bent line runs at the foot of the view, beside the hotbar. The left side shows what you have: energy and coherence. The right side shows the heat of the nano suit.
 The two action keys stand next to the hotbar. The ring round a key closes as the action gets ready.
 One ring round the aim point shows directions: a hunter, a shot, a blast, a Wingman.
 The top of the view shows a maximum of two messages, and a clock for each action that runs.

@@ -121,13 +121,13 @@ public final class QuantumCore {
      * 0.1.11.447: an action that the coherence did not cover, by {@code missing} points. The eclipse suit goes into its totality
      * when it can; any other suit decoheres, longer the more was missing.
      */
-    static void overdraw(ServerPlayer player, QuantumCoreState s, SuitProfile profile, float missing, long now) {
+    public static void overdraw(ServerPlayer player, QuantumCoreState s, SuitProfile profile, float missing, long now) {
         s.lastAction = now;
         if (FrameCores.eclipse(player) && profile.totality.begin(now)) {
             s.totality = true;
             s.sentHash = 0;
             NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_TOTALITY, Totality.LENGTH, 0, 0), 128);
-            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.DILATION_ON.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.TOTALITY_ON.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             return;
         }
         decohere(player, s, Overdraft.lock(QuantumConfig.decoherenceTicks(), missing));
@@ -143,7 +143,10 @@ public final class QuantumCore {
         if (runs != s.totality) {
             s.totality = runs;
             s.sentHash = 0;
-            if (!runs) NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_TOTALITY, 0, 0, 0), 128);
+            if (!runs) {
+                NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_TOTALITY, 0, 0, 0), 128);
+                player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.TOTALITY_OFF.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
         }
         long since = now - p.totality.start();
         if (!runs && since >= 0 && since < Totality.LENGTH + Totality.DARK && s.decoherentTicks <= 0) decohere(player, s, (int) (Totality.LENGTH + Totality.DARK - since));
@@ -151,13 +154,13 @@ public final class QuantumCore {
 
     /**
      * 0.1.11.2 public API ({@code SuitQuantumCore.trySpendCoherence}): spends {@code amount} (finite, 0 or more) when the
-     * player wears a quantum piece, the core is not decoherent and holds at least that much. Uses {@link #spend}, so
+     * player wears a quantum piece, the core is not decoherent and holds at least that much (in the totality nothing is taken). Uses {@link #spend}, so
      * the regeneration waits and a coherence of 0 decoheres. A player without a quantum piece gets no core state.
      */
     public static boolean trySpend(ServerPlayer player, float amount) {
         if (!Float.isFinite(amount) || amount < 0 || !wearsQuantum(player)) return false;
         QuantumCoreState s = state(player);
-        if (s.decoherentTicks > 0 || s.coherence < amount) return false;
+        if (s.decoherentTicks > 0 || !s.totality && s.coherence < amount) return false;
         if (amount > 0) spend(player, s, amount);
         return true;
     }
@@ -277,9 +280,9 @@ public final class QuantumCore {
         }
         if (s.decoherentTicks > 0 || s.sustaining() || s.coherence >= max) return;
         if (player.level().getGameTime() - s.lastAction < QuantumConfig.regenDelay() || player.tickCount % 5 != 0) return;
-        // the compute cores: each piece that runs one adds its gain
+        // 0.1.11.447: a second compute core on another piece is a spare, as with every other unit
         // Living Nano Lining bio-neural coupling: +10 % coherence regeneration per lined piece (up to +40 %)
-        double coreBoost = 1.0 + Figure.COMPUTE_GAIN.at(SuitModules.level(player, SuitModuleType.COMPUTE_CORE)) * SuitModules.runningCount(player, SuitModuleType.COMPUTE_CORE);
+        double coreBoost = 1.0 + Figure.COMPUTE_GAIN.at(SuitModules.level(player, SuitModuleType.COMPUTE_CORE));
         double rate = QuantumConfig.coherenceRegen() * (1 + Figure.COHERENCE_GAIN.at(capacitor(player))) * coreBoost
             * (1.0 + 0.10 * linings);
         float points = (float) Math.min(max - s.coherence, rate / 4.0);

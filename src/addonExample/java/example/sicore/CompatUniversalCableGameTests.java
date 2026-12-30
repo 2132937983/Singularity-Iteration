@@ -359,8 +359,9 @@ public final class CompatUniversalCableGameTests {
         var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         player.getInventory().setItem(9, terminal);
         long before = siEu(h, pad);
-        boolean charged = (Boolean) call(com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper.class, "chargePlayerEquipment",
-            h.getBlockEntity(pad), player, 32L);
+        // 0.1.11.206: the step of one player takes its EU from any source; the pad's own storage is one
+        Class<?> helper = com.miophas.singularity_iteration.core.runtime.machine.ChargepadHelper.class;
+        boolean charged = (Long) call(helper, "chargePlayer", player, call(helper, "of", h.getBlockEntity(pad)), 32L) > 0;
         long spent = before - siEu(h, pad);
         int got = terminalFe(terminal);
         LOG.info("charge pad -> AE2 terminal: {} EU spent, {} FE received", spent, got);

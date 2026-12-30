@@ -34,20 +34,33 @@ public final class Round185GameTests {
         return Round33GameTests.call(Round33GameTests.common("suit.SuitModules"), "check", piece, Round33GameTests.unitType(unit));
     }
 
-    /** A nano piece counts lattice points: 6 LP in a chestplate, +2 per densifier; class rules hold. */
+    /**
+     * A nano piece counts lattice points: 6 LP in a chestplate, +2 per densifier; class rules hold. 0.1.11.447: the points
+     * limit what runs; a unit without room goes in and stays stowed.
+     */
     @GameTest(template = "empty", batch = "round185_rules")
     public static void nanoPiecesCountLatticePoints(GameTestHelper h) {
         ItemStack chest = Round33GameTests.charged("armor/item_armor_nano_chestplate");
         Class<?> modules = Round33GameTests.common("suit.SuitModules");
         h.assertTrue((int) Round33GameTests.call(modules, "latticeCapacity", chest) == 6, "nano chestplate lattice is not 6 LP");
-        h.assertTrue(Round33GameTests.install(chest, "emp_emitter"), "EMP emitter (3 LP) did not fit");
-        h.assertTrue(Round33GameTests.install(chest, "optical_camo"), "optical camouflage (3 LP) did not fit");
-        h.assertTrue(String.valueOf(check(chest, "thermoregulator")).equals("NO_LATTICE"), "a full lattice took more: " + check(chest, "thermoregulator"));
+        for (String u : new String[]{"emp_emitter", "optical_camo", "kinetic_mesh"})
+            h.assertTrue(Round33GameTests.install(chest, u), u + " (2 LP) did not go in");
+        h.assertTrue((int) Round33GameTests.call(modules, "latticeUsed", chest) == 6, "three units of 2 LP take " + Round33GameTests.call(modules, "latticeUsed", chest));
+        // a full lattice takes the unit; it does not run and cannot start
+        ItemStack full = chest.copy();
+        h.assertTrue(String.valueOf(check(full, "toxin_filter")).equals("OK") && Round33GameTests.install(full, "toxin_filter"),
+            "a full lattice refused a unit: " + check(full, "toxin_filter"));
+        h.assertTrue(Round33GameTests.installed(full).size() == 4 && (int) Round33GameTests.call(modules, "latticeUsed", full) <= 6,
+            "more runs than the lattice takes: " + Round33GameTests.running(full));
+        String stowed = Round33GameTests.installed(full).stream().filter(u -> !Round33GameTests.running(full).contains(u)).findFirst().orElse("");
+        h.assertTrue(!stowed.isEmpty() && !Round1100GameTests.canStart(full, stowed), "no unit was stowed: " + Round33GameTests.running(full));
         h.assertTrue((boolean) Round33GameTests.call(modules, "densify", chest), "densifier refused");
         h.assertTrue((int) Round33GameTests.call(modules, "latticeCapacity", chest) == 8, "densifier did not add 2 LP");
-        h.assertTrue(String.valueOf(check(chest, "thermoregulator")).equals("OK"), "thermoregulator (2 LP) does not fit after a densifier");
+        h.assertTrue(Round33GameTests.install(chest, "thermoregulator") && Round33GameTests.running(chest).size() == 4,
+            "the thermoregulator (1 LP) does not run after a densifier: " + Round33GameTests.running(chest));
         Round33GameTests.call(modules, "densify", chest);
         h.assertTrue(!(boolean) Round33GameTests.call(modules, "densify", chest), "a third densifier was accepted");
+        h.assertTrue(String.valueOf(check(chest, "thermoregulator")).equals("ALREADY_INSTALLED"), "twice the same unit: " + check(chest, "thermoregulator"));
         // classes: quantum-only units do not fit nano pieces, nano-only units do not fit quantum pieces, shared ones fit both
         h.assertTrue(String.valueOf(check(chest, "deflector")).equals("WRONG_CLASS"), "deflector on a nano piece: " + check(chest, "deflector"));
         ItemStack quantum = Round33GameTests.charged("armor/item_armor_quantum_chestplate");
@@ -92,7 +105,10 @@ public final class Round185GameTests {
         h.succeed();
     }
 
-    /** Burst keys pick worn burst units in order (dash, camouflage, EMP); an assignment moves a unit between keys. */
+    /**
+     * Burst keys without a choice: the first moves the wearer (dash), the second takes what the scheme wants most (0.1.11.447,
+     * the EMP before the camouflage in the combat scheme); an assignment moves a unit between keys.
+     */
     @GameTest(template = "empty", batch = "round185_keys")
     public static void burstKeysResolve(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
@@ -107,7 +123,7 @@ public final class Round185GameTests {
         List<?> bursts = (List<?>) Round33GameTests.call(nano, "availableBursts", player);
         h.assertTrue(bursts.size() == 3, "expected 3 burst units, got " + bursts);
         h.assertTrue(key(Round33GameTests.call(nano, "effectiveBurst", player, "", "", 0)).equals("myofiber"), "auto primary is not the dash");
-        h.assertTrue(key(Round33GameTests.call(nano, "effectiveBurst", player, "", "", 1)).equals("optical_camo"), "auto secondary is not the camouflage");
+        h.assertTrue(key(Round33GameTests.call(nano, "effectiveBurst", player, "", "", 1)).equals("emp_emitter"), "auto secondary is not the EMP");
         h.assertTrue(key(Round33GameTests.call(nano, "effectiveBurst", player, "emp_emitter", "", 0)).equals("emp_emitter"), "primary choice ignored");
         h.assertTrue(key(Round33GameTests.call(nano, "effectiveBurst", player, "emp_emitter", "", 1)).equals("myofiber"), "auto secondary did not skip the primary");
         h.assertTrue(Round33GameTests.call(nano, "effectiveBurst", player, "-", "-", 0) == null, "\"-\" still fires a unit");
@@ -122,7 +138,7 @@ public final class Round185GameTests {
         return unitRef == null ? "" : String.valueOf(Round33GameTests.call(unitRef, "key"));
     }
 
-    /** EMP: a hostile arrow in range is erased and the reserve and heat are paid; an overheated suit refuses. */
+    /** EMP: a hostile arrow in range is erased; the burst is paid in EU and heat (0.1.11.447: there is no reserve) and cools down. */
     @GameTest(template = "empty", batch = "round185_emp", timeoutTicks = 20)
     public static void empErasesProjectilesAndPaysCosts(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
@@ -140,17 +156,21 @@ public final class Round185GameTests {
         Object state = Round33GameTests.call(nano, "state", player);
         Class<?> bursts = Round33GameTests.common("suit.nano.NanoBursts");
         Round33GameTests.call(nano, "assign", player, 0, "emp_emitter");
-        Round33GameTests.call(bursts, "request", player, 0, 0F, 0F);
+        ItemStack worn = player.getItemBySlot(EquipmentSlot.CHEST);
+        long before = ((AbstractElectricArmor) worn.getItem()).getEnergy(worn);
+        Round33GameTests.call(bursts, "request", player, 0, "", false, 0F, 0F);
         h.assertTrue(arrow.isRemoved(), "the EMP left the hostile arrow");
-        float reserve = (float) ArmoryServiceGameTests.field(state, "reserve");
+        Object spec = Round33GameTests.call(Round33GameTests.common("suit.nano.NanoConfig"), "burst", Round33GameTests.unitType("emp_emitter"));
+        long price = (long) Round33GameTests.call(Round33GameTests.common("suit.nano.NanoConfig"), "burstEu", spec);
+        long paid = before - ((AbstractElectricArmor) worn.getItem()).getEnergy(worn);
         float heat = (float) ArmoryServiceGameTests.field(state, "heat");
-        h.assertTrue(Math.abs(reserve - 65) < 0.01F, "reserve after EMP " + reserve + ", expected 65");
+        h.assertTrue(price > 0 && paid == price, "the EMP took " + paid + " EU, expected " + price);
         h.assertTrue(Math.abs(heat - 55) < 0.01F, "heat after EMP " + heat + ", expected 55 (0.1.11.341)");
         h.assertTrue((int) Round33GameTests.call(state, "cooldown", "emp_emitter") > 0, "no cooldown after the EMP");
         h.succeed();
     }
 
-    /** Optical camouflage: starts, a hit ends it with a cooldown; the reserve drains while it runs. */
+    /** Optical camouflage: starts, a hit ends it with a cooldown; it heats the suit while it runs (0.1.11.447: no reserve). */
     @GameTest(template = "empty", batch = "round185_camo", timeoutTicks = 40)
     public static void camouflageEndsOnHit(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
@@ -162,12 +182,14 @@ public final class Round185GameTests {
         Class<?> bursts = Round33GameTests.common("suit.nano.NanoBursts");
         Object state = Round33GameTests.call(nano, "state", player);
         Round33GameTests.call(nano, "assign", player, 0, "optical_camo");
-        Round33GameTests.call(bursts, "request", player, 0, 0F, 0F);
+        Round33GameTests.call(bursts, "request", player, 0, "", false, 0F, 0F);
         h.assertTrue((boolean) Round33GameTests.call(state, "camoActive"), "camouflage did not start");
+        float started = (float) ArmoryServiceGameTests.field(state, "heat");
         // a mock player is not ticked by a connection: run the nano core tick by hand
         for (int i = 0; i < 10; i++) Round33GameTests.call(nano, "tick", player);
-        float reserve = (float) ArmoryServiceGameTests.field(state, "reserve");
-        h.assertTrue(reserve < 100, "camouflage did not drain the reserve");
+        float rise = (float) ArmoryServiceGameTests.field(state, "heat") - started;
+        double perTick = Round33GameTests.figure("CAMO_HEAT", 1) / 20;
+        h.assertTrue(Math.abs(rise - 10 * perTick) < 0.01, "10 ticks of camouflage gave " + rise + " heat, expected " + 10 * perTick);
         h.assertTrue((boolean) Round33GameTests.call(state, "camoActive"), "camouflage ended by itself");
         // generic_kill bypasses the spawn protection of the fresh player; 1 point is a hit. 0.1.11.340: only a hit by
         // something ends the camouflage (a fall or fire no longer), so the kill damage comes from a zombie

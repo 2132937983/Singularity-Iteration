@@ -2,25 +2,28 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "PTP",
+    "PSP",
     "CXC",
-    "PBP"
+    "BTB"
   ],
   "key": {
     "P": {
       "tag": "c:plates/carbon"
     },
-    "T": {
-      "item": "minecraft:target"
+    "S": {
+      "item": "minecraft:spyglass"
     },
     "C": {
       "tag": "c:circuits/elite"
     },
     "X": {
-      "item": "mio_icif:module/item_module_ballistic"
+      "item": "minecraft:crossbow"
     },
     "B": {
       "tag": "c:plates/iridium"
+    },
+    "T": {
+      "item": "minecraft:target"
     }
   },
   "result": {

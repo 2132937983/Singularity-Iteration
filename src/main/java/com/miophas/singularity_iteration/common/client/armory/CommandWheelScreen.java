@@ -8,6 +8,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.world.item.ItemStack;
 import com.miophas.singularity_iteration.common.client.screen.CutText;
+import com.miophas.singularity_iteration.common.client.screen.SmallText;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanOrder;
@@ -43,7 +44,7 @@ public final class CommandWheelScreen extends Screen {
     /** 0.1.11.309 (audit U2): chips in one row above the wheel. */
     static final int CHIPS_PER_ROW = 7;
     private static final float GAP = 0.03F;
-    private static final int CYAN = 0x5CEBFF, TEXT = 0xDFE8EE, DIM = 0x75818A, AMBER = 0xFFB84D, RED = 0xFF6A5A, GOLD = 0xFFD24D;
+    private static final int CYAN = 0x5CEBFF, TEXT = 0xDFE8EE, DIM = 0x75818A, QUIET = 0x9BA7AF, AMBER = 0xFFB84D, RED = 0xFF6A5A, GOLD = 0xFFD24D;
     private static final int CHIP_W = 46, CHIP_H = 18;
     /** The mode colours (squad panel, holo table, chips). */
     private static final int[] MODE_COLORS = {0xFF5238, 0x4DE6FF};
@@ -207,12 +208,12 @@ public final class CommandWheelScreen extends Screen {
             Page p = turn[i];
             boolean on = p == page, hot = mouseX >= x && mouseX < x + w[i] && mouseY >= y && mouseY < y + 13;
             String s = tr(p.key());
-            g.drawString(font, s, x + (w[i] - font.width(s)) / 2, y + 2, on ? 0xFFFFFF : hot ? TEXT : DIM, true);
+            g.drawString(font, s, x + (w[i] - font.width(s)) / 2, y + 2, on ? 0xFFFFFF : hot ? TEXT : QUIET, true);
             if (on) g.fill(x + 5, y + 12, x + w[i] - 5, y + 13, 0xFF000000 | CYAN);
             tabs.add(new float[]{x, y, w[i], 13, i});
             x += w[i];
         }
-        g.drawString(font, scroll, x + 6, y + 2, DIM, false);
+        if (cx + (x + 6 + font.width(scroll) - cx) * fit <= width) g.drawString(font, scroll, x + 6, y + 2, QUIET, false);
         if (page.squad() && !SquadClient.units().isEmpty()) {   // the number keys, left of the tabs
             String pick = tr("gui.mio_icif.command.select_hint");
             g.drawString(font, pick, (int) (cx - total / 2F) - 6 - font.width(pick), y + 2, DIM, false);
@@ -252,13 +253,24 @@ public final class CommandWheelScreen extends Screen {
             g.renderItem(unit, x - 8, y - 17);
             RenderSystem.setShaderColor(1, 1, 1, 1);
         }
-        List<FormattedCharSequence> lines = font.split(a.text(target), (int) (rm * 0.72F + 4));
-        int n = Math.min(2, lines.size());
+        // a name that would be cut or broken inside a word is written smaller
+        Component name = a.text(target);
+        int room = (int) (rm * 0.72F + 4);
+        List<FormattedCharSequence> lines = font.split(name, room);
+        float scale = lines.size() <= 2 && wholeWords(name.getString(), room) ? 1 : 0.75F;
+        if (scale < 1) lines = font.split(name, (int) (room / scale));
+        int n = Math.min(scale < 1 ? 3 : 2, lines.size()), step = scale < 1 ? 8 : 10;
         for (int k = 0; k < n; k++) {
             FormattedCharSequence s = lines.get(k);
-            g.drawString(font, s, x - font.width(s) / 2, y + 1 + k * 10, 0xFF000000 | ink, true);
+            if (scale < 1) SmallText.draw(g, font, s, x - font.width(s) * scale / 2, y + 1 + k * step, scale, 0xFF000000 | ink, true);
+            else g.drawString(font, s, x - font.width(s) / 2, y + 1 + k * step, 0xFF000000 | ink, true);
         }
-        if (a.current()) g.fill(x - 6, y + 2 + n * 10, x + 6, y + 3 + n * 10, 0xFF000000 | CYAN);
+        if (a.current()) g.fill(x - 6, y + 2 + n * step, x + 6, y + 3 + n * step, 0xFF000000 | CYAN);
+    }
+
+    private boolean wholeWords(String text, int room) {
+        for (String word : text.split(" ")) if (font.width(word) > room && word.codePointAt(0) < 0x2E80) return false;
+        return true;
     }
 
     /** A side of a slot, from its inner to its outer ring. */
@@ -349,7 +361,7 @@ public final class CommandWheelScreen extends Screen {
         }
     }
 
-    /** One line under the wheel: what the hovered slot does, why it cannot run, or what is in the crosshair. */
+    /** One line under the wheel, two when it is long: what the hovered slot does, why it cannot run, or what is in the crosshair. */
     private void footer(GuiGraphics g, float cx, float y) {
         Component line;
         int ink = 0xCDD6DC;
@@ -369,11 +381,12 @@ public final class CommandWheelScreen extends Screen {
             int cd = SquadClient.recallCooldown();
             if (cd > 0 && page == Page.SUIT) line = Component.translatable("gui.mio_icif.command.recall_cd", (cd + 19) / 20);
         }
-        String text = CutText.fit(font, line.getString(), (int) (width / fit) - 24);
-        int w = font.width(text) + 14;
-        int x = Math.round(cx - w / 2F), yy = Math.round(y);
-        g.fill(x, yy, x + w, yy + 14, 0xE6060B0E);
-        g.drawString(font, text, x + 7, yy + 3, 0xFF000000 | ink, false);
+        List<FormattedCharSequence> lines = font.split(line, (int) (width / fit) - 24);
+        int n = Math.min(2, lines.size()), w = 14;
+        for (int k = 0; k < n; k++) w = Math.max(w, font.width(lines.get(k)) + 14);
+        int x = Math.round(cx - w / 2F), yy = Math.round(Math.min(y, cy() + (height - cy()) / fit - 5 - n * 10));
+        g.fill(x, yy, x + w, yy + 4 + n * 10, 0xE6060B0E);
+        for (int k = 0; k < n; k++) g.drawString(font, lines.get(k), Math.round(cx - font.width(lines.get(k)) / 2F), yy + 3 + k * 10, 0xFF000000 | ink, false);
     }
 
     private String tr(String key) { return Component.translatable(key).getString(); }

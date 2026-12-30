@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.suit.SuitReflex;
 import com.miophas.singularity_iteration.common.suit.rule.CriticalHeat;
 import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.suit.rule.Overdraft;
+import com.miophas.singularity_iteration.common.suit.rule.Totality;
 import com.miophas.singularity_iteration.common.suit.rule.Reflex;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -111,14 +112,21 @@ public final class NanoBursts {
         if (refused >= 0) return no(player, refused, reflex);
         // 0.1.11.447 coupling Momentum: the damage in the mesh pays for the heat of the dash
         boolean charged = builtin == SuitModuleType.MYOFIBER && momentumReady(player, s);
-        float cap = NanoSuit.heatCap(player), heat = charged ? 0 : spec.heat(), coherence = linedCost(spec);
+        float cap = NanoSuit.heatCap(player), heat = charged ? 0 : spec.heat(), coherence = charged ? 0 : linedCost(spec);
         long eu = NanoConfig.burstEu(spec);
         boolean overdraw = false;
         if (lined) {
-            // Living Nano Lining on quantum armour: paid in coherence, without heat
+            // Living Nano Lining on quantum armour: paid in coherence, without heat, by the rules of the quantum actions
             var qs = QuantumCore.state(player);
             if (qs.decoherentTicks > 0) return no(player, QuantumActions.DENY_DECOHERENT, reflex);
-            if (qs.coherence < coherence) return no(player, QuantumActions.DENY_COHERENCE, reflex);
+            boolean covered = qs.totality || qs.coherence >= coherence;
+            if (spec.sustained() || reflex) {
+                if (!covered) return no(player, QuantumActions.DENY_COHERENCE, reflex);
+            } else {
+                var verdict = profile.overdraft.press(unit.key(), covered, true, now);
+                if (verdict == Overdraft.Verdict.WARN) return no(player, DENY_OVERDRAFT, false);
+                overdraw = verdict == Overdraft.Verdict.OVERDRAW;
+            }
         } else {
             if (s.overheated) return no(player, DENY_OVERHEAT, reflex);
             if (eu > 0 && !SuitModules.canPay(player, piece, eu)) return no(player, DENY_POWER, reflex);
@@ -150,12 +158,16 @@ public final class NanoBursts {
         }
         if (charged) s.momentum = 0;
         if (lined) {
-            if (!charged) QuantumCore.spend(player, QuantumCore.state(player), coherence);
+            var qs = QuantumCore.state(player);
+            if (overdraw) QuantumCore.overdraw(player, qs, profile, coherence - qs.coherence, now);
+            else if (coherence > 0) QuantumCore.spend(player, qs, coherence);
         } else {
             if (eu > 0) SuitModules.extract(player, piece, eu);
             if (heat > 0) NanoSuit.addHeat(player, s, overdraw ? cap : heat);
         }
-        if (!spec.sustained() && spec.cooldownTicks() > 0) s.cooldown.put(unit.key(), spec.cooldownTicks());
+        if (!spec.sustained() && spec.cooldownTicks() > 0) {
+            s.cooldown.put(unit.key(), profile.totality.running(now) ? Totality.cooldown(spec.cooldownTicks()) : spec.cooldownTicks());
+        }
         s.sentHash = 0;
         return true;
     }
@@ -326,7 +338,7 @@ public final class NanoBursts {
             // 0.1.11.340: a camouflage on a Living-Nano-lined quantum piece is paid in coherence
             var qs = QuantumCore.state(player);
             float cost = perSecond * LINED_FACTOR / 20F;
-            if (qs.decoherentTicks > 0 || qs.coherence <= cost) { endCamo(player, s, 2); return; }
+            if (qs.decoherentTicks > 0 || !qs.totality && qs.coherence <= cost) { endCamo(player, s, 2); return; }
             QuantumCore.spend(player, qs, cost);
         } else {
             NanoSuit.addHeat(player, s, perSecond / 20F);

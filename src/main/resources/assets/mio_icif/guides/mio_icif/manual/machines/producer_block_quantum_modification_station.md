@@ -16,11 +16,10 @@ item_ids:
 
 ## Function
 
-The station installs upgrade units into quantum and nano suit pieces. Each installation uses EU.
-A quantum piece counts units: helmet 4, chestplate 3, leggings 2, boots 2.
-A nano piece has a nano lattice and counts lattice points (LP): helmet 4, chestplate 6, leggings 4, boots 4.
-Each nano unit takes 1 to 3 LP. A Nano Lattice Densifier adds 2 LP to a nano piece, at most twice per piece.
-Some units fit only one suit class. The tooltip of each unit shows its class and its LP.
+The station installs units and cores into nano and quantum suit pieces. Each installation uses EU.
+A piece takes every unit that fits its slot. The bay limits how many units run at the same time.
+The tooltip of a unit shows its slot, its suit and its size in the bay. See [Nano and quantum suits](../suit/index.md).
+The station changes a piece from an older version when you put it in. A unit that is left over goes to you.
 
 ## Technical data
 
@@ -30,17 +29,17 @@ Some units fit only one suit class. The tooltip of each unit shows its class and
 
 1. Connect an HV cable to the station.
 2. Put a quantum or nano suit piece in the top slot.
-3. Put a unit or a lattice densifier in the lower slot.
+3. Put a unit, a core or a densifier in the lower slot. Read the comparison beside the suit.
 4. Wait until the station finishes the installation.
 5. Click the x next to an installed unit to remove the unit.
-6. Switch the unit on in the Singularity Management Panel.
+6. Choose what runs on the Suit page of the management panel.
 
 ## Notes
 
-- For a nano piece, the screen shows the lattice bar. Each cell is one LP in the colour of the unit that uses it. The unit in the lower slot blinks where it would go.
+- The screen shows the piece in 3D and lights the place of the unit. The bay line shows how much runs, and which units stow.
 - Sensor units show data only through a suit visor.
 - The removal of a unit costs no EU and gives the unit back. A densifier stays in the piece.
 
-## Recipe
+## Availability
 
-<RecipesFor id="mio_icif:producer/block_quantum_modification_station" fallbackText="-" />
+This station has no recipe now. The [Armory](producer_block_armory.md) does its work on the page Mods. A station in an old world still works.

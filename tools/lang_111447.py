@@ -252,6 +252,7 @@ put('figure.mio_icif.', {
     'fire_cut': ('Fire damage', '火焰伤害', '炎ダメージ', 'Урон от огня'),
     'lava_cut': ('Lava damage', '熔岩伤害', '溶岩ダメージ', 'Урон от лавы'),
     'heat_shed': ('Cooling', '散热', '放熱', 'Охлаждение'),
+    'heat_vent': ('Vented by a hit', '命中排热', '命中時の排熱', 'Сброс при ударе'),
     'heat_room': ('Heat cap', '热量上限', '熱の上限', 'Предел нагрева'),
     'emp_radius': ('Pulse radius', '脉冲半径', 'パルス半径', 'Радиус импульса'),
     'emp_stun': ('Stun', '眩晕', '気絶', 'Оглушение'),
@@ -290,7 +291,7 @@ put('suit.mio_icif.', {
     'scheme.mobility.desc': ('Movement first: for travel, climbing and flight.', '位移优先：赶路、攀爬和飞行时用。', '移動を優先する。旅・登はん・飛行向け。', 'Сначала движение: дорога, лазание и полёт.'),
     'scheme.works': ('Works', '工程', '工事', 'Работа'),
     'scheme.works.desc': ('Mining, building and the grid: what finds, breaks and measures runs first.', '挖矿、建造和电网：找矿、破坏和测量的单元优先运行。', '採掘・建築・電網。探す・砕く・測るユニットを優先する。', 'Добыча, стройка и сеть: сначала то, что ищет, ломает и измеряет.'),
-    'scheme.stealth': ('Stealth', '潜行', '隠密', 'Скрытность'),
+    'scheme.stealth': ('Stealth', '潜行', '隠密', 'Скрытно'),
     'scheme.stealth.desc': ('Not to be found: camouflage, jamming and scouting run first.', '不被发现：迷彩、干扰和侦察优先运行。', '見つからないこと。迷彩・妨害・偵察を優先する。', 'Не попадаться: сначала маскировка, помехи и разведка.'),
     'discipline.vector': ('Vector', '动势', '動勢', 'Вектор'),
     'discipline.vector.desc': ('Movement: myofiber, soles, phase jump.', '位移：肌纤维、足底、量子跃迁。', '移動：筋繊維・ソール・位相跳躍。', 'Движение: миофибра, подошвы, фазовый скачок.'),
@@ -333,6 +334,9 @@ put('suit.mio_icif.', {
     'reflex.field': ('Raise field', '力场拦截', '力場迎撃', 'Поле-перехват'),
     'reflex.field.desc': ('Three or more hostile shots within 8 blocks raise the force field. It pushes hostile creatures away.', '8 格内有三发以上敌方投射物飞来时张开力场。力场会推开敌对生物。', '8 ブロック内に敵弾が 3 発以上来ると力場を張る。敵対生物を押しのける。', 'Три и более вражеских снаряда в 8 блоках поднимают поле. Оно отталкивает врагов.'),
     'reflex.field.said': ('Force field raised against incoming shots', '力场已展开，拦截来袭弹体', '飛来する弾に力場を展開した', 'Поле поднято против снарядов'),
+    'reflex.feed': ('Feed the hand', '握持供电', '手元に給電', 'Питать руку'),
+    'reflex.feed.desc': ('Charges the electric tool or weapon you hold from the suit, of any mod, as long as the suit has more than 30 %. Nano 2,000 EU/t, quantum 8,000 EU/t. An item with charging priority "off" gets nothing.', '战甲电量高于 30% 时，给手持的电动工具或武器充电，其他模组的也可以。纳米每刻 2,000 EU，量子每刻 8,000 EU。充电优先级设为“关闭”的物品不充。', 'スーツの電力が 30% を超える間、手に持った電動の工具や武器を充電する。他 MOD の物も対象。ナノは毎 tick 2,000 EU、量子は 8,000 EU。充電優先度が「オフ」の物は対象外。', 'Заряжает от костюма электроинструмент или оружие в руке, из любого мода, пока в костюме больше 30 %. Нано: 2 000 EU/т, квант: 8 000 EU/т. Предмет с приоритетом «выкл.» не заряжается.'),
+    'reflex.feed.said': ('Your hand is powered by the suit', '手持装备改由战甲供电', '手元をスーツが給電している', 'Предмет в руке питается от костюма'),
     'reflex.scheme': ('Follow me', '自动换方案', '自動切替', 'Следовать за мной'),
     'reflex.scheme.desc': ('Switches the scheme by what you do, after 3 s of it. Your own choice holds until you do something else.', '按你正在做的事切换方案，持续 3 秒才换。你手动选的方案会保留到你改做别的事。', 'していることに合わせて 3 秒後に編成を替える。自分で選んだ編成は、別のことを始めるまで続く。', 'Меняет схему по вашим действиям, если они длятся 3 с. Ваш выбор держится, пока вы не займётесь другим.'),
     'reflex.scheme.said': ('Scheme changed to fit', '已按当前活动切换方案', '編成を合わせて切り替えた', 'Схема сменена по обстановке'),
@@ -392,19 +396,21 @@ put('hud.mio_icif.', {
 
 # ---------------------------------------------------------------- the console and the station
 put('gui.mio_icif.', {
-    'equipment_console.tab.suit': ('Suit', '战甲', 'スーツ', 'Костюм'),
+    'equipment_console.tab.suit': ('Suit', '战甲', 'スーツ', 'Броня'),
+    'equipment_console.tab.armory': ('Armory', '武装库', '武装庫', 'Ангар'),
+    'equipment_console.title': ('Console', '奇点管理面板', '奇点管理パネル', 'Пульт'),
     'equipment_console.tab.suit.tip': ('Schemes, running units, focus, action keys and reflexes', '方案、运行的单元、主频、行动键与反射', '編成・稼働ユニット・主周波・アクションキー・反射', 'Схемы, модули, фокус, клавиши действий и рефлексы'),
-    'equipment_console.to_suit': ('Units and schemes: Suit page', '单元与方案：战甲页', 'ユニットと編成：スーツページ', 'Модули и схемы: вкладка «Костюм»'),
+    'equipment_console.to_suit': ('Units: see the Suit page', '单元与方案：战甲页', 'ユニットと編成：スーツページ', 'Модули: вкладка «Броня»'),
     'suit_page.empty': ('Wear a nano or quantum piece to set up its units and schemes.', '穿上纳米或量子甲片后，在这里安排单元与方案。', 'ナノか量子の部位を着ると、ここでユニットと編成を決められる。', 'Наденьте нано- или квантовую деталь, чтобы настроить модули и схемы.'),
     'suit_page.arrange': ('Arrange', '整理', '整理', 'Уложить'),
     'suit_page.arrange.tip': ('Lets the suit choose again what runs in this scheme.', '让战甲重新选择这套方案运行哪些单元。', 'この編成で動かすユニットをスーツに選び直させる。', 'Костюм заново выберет, что работает в этой схеме.'),
     'suit_page.no_piece': ('No suit piece', '没有甲片', '部位なし', 'Нет детали'),
     'suit_page.focus': ('Focus', '主频', '主周波', 'Фокус'),
     'suit_page.second': ('Second', '第二主频', '第 2', 'Второй'),
-    'suit_page.second.locked': ('needs a compute core', '需要演算核心', '演算コアが必要', 'нужно ядро'),
+    'suit_page.second.locked': ('no Compute Core', '需要演算核心', '演算コアが必要', 'нужно ядро'),
     'suit_page.focus.tip': ('In focus, every unit of a discipline works one level higher.', '主频学科的单元全部高一级工作。', '主周波の分野はすべて 1 段上で働く。', 'В фокусе все модули дисциплины работают на уровень выше.'),
     'suit_page.key.tip': ('Click: next action. (auto) follows the scheme.', '点击换下一个行动。（自动）按方案选。', 'クリックで次のアクション。（自動）は編成に従う。', 'Щелчок: следующее действие. (авто) — по схеме.'),
-    'suit_page.reflexes': ('What the suit does by itself', '战甲自己处理', 'スーツの自動動作', 'Что костюм делает сам'),
+    'suit_page.reflexes': ('What it does by itself', '战甲自己处理', 'スーツの自動動作', 'Что костюм делает сам'),
     'suit_page.runs': ('Runs: %s', '运行：%s', '稼働：%s', 'Работают: %s'),
     'suit_page.custom': ('Arranged by you', '由你安排', '自分で編成', 'Настроено вами'),
     'suit_page.too_big': ('Too big for this bay', '舱容不够', 'ベイに入らない', 'Не помещается в отсек'),
@@ -427,12 +433,10 @@ put('gui.mio_icif.', {
     'fit.no.not_a_suit_piece': ('That is no suit piece.', '这不是战甲甲片。', 'スーツの部位ではない。', 'Это не деталь костюма.'),
     'fit.no.wrong_slot': ('Goes into: %s', '只能装入：%s', '装着部位：%s', 'Ставится в: %s'),
     'fit.no.already_installed': ('Already in this piece.', '这件甲片已经装了。', 'この部位に装着済み。', 'Уже установлен в этой детали.'),
-    'fit.no.full': ('The bay of this piece is too small for it.', '这件甲片的舱容放不下它。', 'この部位のベイには大きすぎる。', 'Слишком велик для отсека этой детали.'),
     'fit.no.wrong_class': ('Not for this kind of suit.', '不适用这种战甲。', 'この種類のスーツには合わない。', 'Не подходит этому виду костюма.'),
     'equipment_console.burst_core': ('Core action', '核心行动', 'コアアクション', 'Действие ядра'),
     'station.no_units': ('No unit installed. Put a unit into the lower slot.', '还没有单元。把单元放进下方槽位。', 'ユニットなし。下のスロットに入れる。', 'Модулей нет. Вставьте модуль в нижний слот.'),
     'station.no_units_nano': ('No unit installed. Put a unit or a lattice densifier into the lower slot.', '还没有单元。把单元或晶格致密剂放进下方槽位。', 'ユニットなし。ユニットか格子高密度化剤を下のスロットに入れる。', 'Модулей нет. Вставьте модуль или уплотнитель решётки в нижний слот.'),
-    'station.status.full': ('BAY TOO SMALL', '舱容放不下', 'ベイに入らない', 'ОТСЕК МАЛ'),
 })
 put('gui.mio_icif.wingman.module.', {
     'smart_guidance': ('aim time −30%, ranged damage +15%', '瞄准时间 −30%，远程伤害 +15%', '照準時間 −30%、遠距離ダメージ +15%', 'время прицеливания −30%, урон дальним боем +15%'),
@@ -523,6 +527,25 @@ put('gui.mio_icif.command.', {
     'force.heat': ('Heat would reach %s of %s. Release with Shift to force it: the suit overheats', '热量将达到 %s / %s。按住 Shift 松开可强行执行，代价是过热',
                    '熱量が %s / %s に達する。Shift を押しながら離すと強行、代償は過熱', 'Нагрев дойдёт до %s из %s. Отпустите с Shift — силой: костюм перегреется'),
 })
+put('gui.mio_icif.armory.', {
+    'mod.load': ('Bay %1$s / %2$s · %3$s', '舱容 %1$s / %2$s · %3$s方案', 'ベイ %1$s / %2$s・%3$s編成', 'Отсек %1$s / %2$s · %3$s'),
+})
+put('callout.mio_icif.wingman.', {'totality': ('%s: Totality, everything is open', '%s：进入食甚，全力释放', '%s：皆既、全力解放', '%s: Полная фаза, всё открыто')})
+put('mio_icif.subtitle.', {
+    'suit.scheme': ('Suit changes its scheme', '战甲切换方案', 'スーツが運用方案を切替', 'Костюм меняет схему'),
+    'suit.unit_out': ('Suit unit unfolds', '战甲单元展开', 'スーツユニットが展開', 'Модуль костюма раскрывается'),
+    'suit.unit_in': ('Suit unit folds in', '战甲单元收起', 'スーツユニットが格納', 'Модуль костюма складывается'),
+    'suit.totality_on': ('Totality begins', '食甚开始', '皆既が始まる', 'Начинается полная фаза'),
+    'suit.totality_off': ('Totality ends', '食甚结束', '皆既が終わる', 'Полная фаза кончается'),
+    'core.gravity_well': ('Gravity well opens', '引力井展开', '重力井戸が開く', 'Открывается гравитационный колодец'),
+})
+put('gui.mio_icif.equipment_console.', {'lattice': ('Bay %s / %s', '舱容 %s / %s', 'ベイ %s / %s', 'Отсек %s / %s')})
+put('message.mio_icif.command.', {'holo_needs_mk2': ('The holo table needs a running Tactical 3D Holomap at level 2 (Mk.II, or Mk.I with the Works focus).', '全息台需要运行中的战术3D全息地图达到二级（Mk.II，或主频为工程的 Mk.I）。',
+    'ホロテーブルには、レベル 2 で稼働中の戦術3Dホロマップが必要（Mk.II、または主周波が工事の Mk.I）。', 'Для голостола нужна работающая тактическая 3D-голокарта уровня 2 (Mk.II или Mk.I с фокусом «Работы»).')})
+put('gui.mio_icif.command.desc.', {'gear_holo': ('Project the 3D holo table (needs a holomap at level 2)', '投射 3D 全息台（需要二级的全息地图）', '3D ホロテーブルを投影（レベル 2 のホロマップが必要）', 'Спроецировать 3D-голостол (нужна голокарта уровня 2)')})
+put('mio_icif.configuration.nano_hud.', {'tooltip': ('Heat, action keys and running actions of the nano core.', '纳米核心的热量、行动键和正在运行的行动。', 'ナノコアの熱、アクションキー、実行中のアクション。', 'Нагрев, клавиши действий и текущие действия наноядра.')})
+put('advancements.mio_icif.modification_station.', {'description': ('Install a unit in a nano or quantum piece', '给纳米或量子甲片装上单元', 'ナノか量子の部位にユニットを取り付ける', 'Установите модуль в нано- или квантовую деталь')})
+put('gui.mio_icif.command.page.', {'scroll': ('Scroll: pages', '滚轮翻页', 'ホイールでページ', 'Колёсико')})
 put('suit.mio_icif.scheme.', {
     'now': ('Scheme: %s', '方案：%s', '編成：%s', 'Схема: %s'),
     'keys': ('focus %s · %s · %s', '主频 %s · %s · %s', '主周波数 %s · %s · %s', 'частота %s · %s · %s'),
@@ -544,8 +567,9 @@ REMOVE += ['module.mio_icif.tooltip.' + k for k in ('slots', 'deflector_cost', '
 REMOVE += ['module.mio_icif.category.' + k for k in ('active', 'sensor', 'passive')]
 REMOVE += ['quantum.mio_icif.synergy.%s%s' % (c, s) for c in ('predictive_guidance', 'threat_sight', 'ore_holo', 'ballistic_sync', 'blast_forecast', 'resonant_deflection',
                                                               'afterimage_decoy', 'phase_counter', 'fleet_datalink') for s in ('', '.desc')]
-REMOVE += ['gui.mio_icif.station.' + k for k in ('lp_cost', 'hint_quantum', 'hint_nano', 'synergy_preview', 'status.no_lattice')]
+REMOVE += ['gui.mio_icif.station.' + k for k in ('lp_cost', 'hint_quantum', 'hint_nano', 'synergy_preview', 'status.no_lattice', 'status.full', 'lattice', 'units', 'units_lined')]
 REMOVE += ['gui.mio_icif.equipment_console.' + k for k in ('links', 'links_open', 'quantum_slots', 'reserve', 'burst_primary', 'burst_secondary')]
+REMOVE += ['gui.mio_icif.fit.no.full']
 REMOVE += ['hud.mio_icif.skill.' + k for k in REMOVE_SKILLS]
 REMOVE += ['hud.mio_icif.' + k for k in ('gauge.reserve', 'gauge.load', 'gauge.saturated', 'deny.reserve')]
 REMOVE_PREFIX = ('gui.mio_icif.entangle.',)

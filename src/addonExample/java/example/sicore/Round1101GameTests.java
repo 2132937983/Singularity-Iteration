@@ -3,6 +3,7 @@ package example.sicore;
 import com.miophas.singularity_iteration.core.api.suit.SuitBandwidth;
 import com.miophas.singularity_iteration.core.api.suit.SuitQuantumCore;
 import com.miophas.singularity_iteration.core.api.suit.SuitSynergies;
+import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -17,18 +18,16 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * GameTests of 0.1.10.1 (quantum phase Q2): the entanglement links (hub, units, capacity, compute
- * core), the compute bandwidth (the heaviest 0.1.9.2 suit fits the budget; Mk.II saturates; the
- * core lifts the budget), Predictive Guidance, the Quantum Tunnel discount, the Resonant
- * Deflection burst, the Afterimage Decoy and the public synergy and bandwidth API.
+ * GameTests of 0.1.10.1 (quantum phase Q2): Predictive Guidance, the Quantum Tunnel discount, the Resonant
+ * Deflection burst, the Afterimage Decoy and the public synergy and bandwidth API. 0.1.11.447: links by hand and the compute
+ * bandwidth are gone; a coupling works when both of its units run, and the public bandwidth view shows the load of the bays.
  * The SI common classes are reached by reflection (the addon module may only use the core API).
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
 public final class Round1101GameTests {
-    private static final String LINKS = "suit.quantum.QuantumLinks", BANDWIDTH = "suit.quantum.QuantumBandwidth",
-        SYNERGIES = "suit.quantum.QuantumSynergies", CORE = "suit.quantum.QuantumCore", ACTIONS = "suit.quantum.QuantumActions";
-    private static final int LINKED = 0, UNLINKED = 1, NO_HUB = 2, FULL = 3, MISSING_UNITS = 4, UNKNOWN = 5;
+    private static final String COUPLINGS = "suit.Couplings", MODULES = "suit.SuitModules", SYNERGIES = "suit.quantum.QuantumSynergies",
+        CORE = "suit.quantum.QuantumCore", ACTIONS = "suit.quantum.QuantumActions";
 
     static ItemStack piece(String path, String... units) {
         ItemStack stack = Round1100GameTests.charged("armor/item_armor_quantum_" + path);
@@ -38,16 +37,9 @@ public final class Round1101GameTests {
         return stack;
     }
 
-    static int toggle(ServerPlayer p, String key) {
-        return (Integer) Round33GameTests.call(Round33GameTests.common(LINKS), "toggle", p, key);
-    }
-
+    /** True while the coupling {@code key} works. */
     static boolean active(ServerPlayer p, String key) {
-        return (Boolean) Round33GameTests.call(Round33GameTests.common(LINKS), "active", p, key);
-    }
-
-    static int capacity(ServerPlayer p) {
-        return (Integer) Round33GameTests.call(Round33GameTests.common(LINKS), "capacity", p);
+        return (Boolean) Round33GameTests.call(Round33GameTests.common(COUPLINGS), "active", p, key);
     }
 
     static float floatField(Object target, String name) {
@@ -66,56 +58,65 @@ public final class Round1101GameTests {
         }
     }
 
-    /** No hub, missing units, full hub, unlink, unknown key; the compute core opens a third link. */
+    /**
+     * 0.1.11.447: no hub, no limit and no link by hand: a coupling works while both of its units run, and stops when one of
+     * them is stowed or missing; an unknown key is never active.
+     */
     @GameTest(template = "empty", batch = "round1101_links", timeoutTicks = 20)
-    public static void linksNeedHubUnitsAndCapacity(GameTestHelper h) {
+    public static void couplingsFollowTheRunningUnits(GameTestHelper h) {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
-        p.setItemSlot(EquipmentSlot.HEAD, piece("helmet", "SMART_GUIDANCE", "BEHAVIOR_PREDICTOR", "ENTITY_ESP", "BALLISTIC"));
-        h.assertTrue(toggle(p, "predictive_guidance") == NO_HUB, "a link without a quantum chestplate");
-        ItemStack chest = piece("chestplate", "THREAT_SENSOR");
-        p.setItemSlot(EquipmentSlot.CHEST, chest);
-        h.assertTrue(capacity(p) == 2, "base capacity " + capacity(p));
-        h.assertTrue(toggle(p, "fleet_datalink") == MISSING_UNITS, "fleet datalink linked without the relay");
-        h.assertTrue(toggle(p, "predictive_guidance") == LINKED, "predictive guidance did not link");
-        h.assertTrue(toggle(p, "ballistic_sync") == LINKED, "ballistic sync did not link");
-        h.assertTrue(toggle(p, "threat_sight") == FULL, "a third link fit a base hub");
-        h.assertTrue(active(p, "predictive_guidance") && active(p, "ballistic_sync"), "linked synergies are not active");
-        h.assertTrue(toggle(p, "no_such_synergy") == UNKNOWN, "an unknown key was not refused");
-        // the compute core: one more link
-        Round1100GameTests.install(chest, "COMPUTE_CORE", 1);
-        p.setItemSlot(EquipmentSlot.CHEST, chest);
-        h.assertTrue(capacity(p) == 3, "capacity with a compute core " + capacity(p));
-        h.assertTrue(toggle(p, "threat_sight") == LINKED, "the third link did not fit with a compute core");
-        h.assertTrue(toggle(p, "predictive_guidance") == UNLINKED, "unlink failed");
-        h.assertTrue(active(p, "predictive_guidance"), "auto-synergy stays active while both modules are worn and enabled");
+        p.setItemSlot(EquipmentSlot.HEAD, piece("helmet", "SMART_GUIDANCE", "BEHAVIOR_PREDICTOR", "ENTITY_ESP", "HOLOMAP"));
+        h.assertTrue(active(p, "predictive_guidance"), "both units run on one piece, but the coupling is off");
+        h.assertTrue(!active(p, "threat_sight"), "a coupling without its first unit works");
+        p.setItemSlot(EquipmentSlot.CHEST, piece("chestplate", "THREAT_SENSOR"));
+        @SuppressWarnings("unchecked")
+        List<String> on = (List<String>) Round33GameTests.call(Round33GameTests.common(COUPLINGS), "activeKeys", p);
+        h.assertTrue(on.containsAll(List.of("predictive_guidance", "threat_sight", "blast_forecast")), "working at once: " + on);
+        h.assertTrue(!on.contains("fleet_datalink") && !active(p, "fleet_datalink"), "the fleet datalink works without the relay");
+        h.assertTrue(!active(p, "no_such_synergy"), "an unknown key is active");
+        // stow one unit: its couplings stop, the others go on; the unit stays installed
+        ItemStack helmet = p.getItemBySlot(EquipmentSlot.HEAD);
+        ArmorFeatures.setEnabled(helmet, "fcs_behavior_predictor", false);
+        h.assertTrue(!active(p, "predictive_guidance") && !active(p, "blast_forecast") && active(p, "threat_sight"),
+            "after the predictor was stowed: " + Round33GameTests.call(Round33GameTests.common(COUPLINGS), "activeKeys", p));
+        h.assertTrue(Round33GameTests.installed(helmet).contains("behavior_predictor"), "a stowed unit left the piece");
+        ArmorFeatures.setEnabled(helmet, "fcs_behavior_predictor", true);
+        h.assertTrue(active(p, "predictive_guidance"), "the coupling did not come back with its unit");
+        Round33GameTests.remove(p);
         h.succeed();
     }
 
-    /** The heaviest 0.1.9.2 suit loads exactly 20 QB (not saturated); a Mk.II saturates it; a compute core lifts the budget to 28. */
+    /**
+     * 0.1.11.447: there is no compute bandwidth. The public view shows what the running units of the quantum pieces take and
+     * the room of their bays, so the load never goes over the budget, whatever is installed.
+     */
     @GameTest(template = "empty", batch = "round1101_bandwidth", timeoutTicks = 20)
-    public static void legacyMaxFitsTheBudget(GameTestHelper h) {
+    public static void bandwidthViewShowsTheBays(GameTestHelper h) {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
-        ItemStack helmet = piece("helmet", "ENTITY_ESP", "BEHAVIOR_PREDICTOR", "HOLOMAP", "SMART_GUIDANCE");
-        ItemStack chest = piece("chestplate", "THREAT_SENSOR", "BLAST_WARNING", "DEFLECTOR");
-        p.setItemSlot(EquipmentSlot.HEAD, helmet);
-        p.setItemSlot(EquipmentSlot.CHEST, chest);
-        p.setItemSlot(EquipmentSlot.LEGS, piece("leggings", "GRID_TELEMETRY", "RESONANCE_FIELD"));
-        p.setItemSlot(EquipmentSlot.FEET, piece("boots", "ORE_SCANNER", "RESONANCE_FIELD"));   // the field twice: counted once
-        h.assertTrue(SuitBandwidth.load(p) == 20 && SuitBandwidth.budget(p) == 20, "legacy load " + SuitBandwidth.load(p) + "/" + SuitBandwidth.budget(p));
-        h.assertTrue(!(Boolean) Round33GameTests.call(Round33GameTests.common(BANDWIDTH), "saturated", p), "the legacy maximum saturates");
-        Round1100GameTests.install(helmet, "ENTITY_ESP", 2);                // Mk.II: +1 QB
-        p.setItemSlot(EquipmentSlot.HEAD, helmet);
-        h.assertTrue(SuitBandwidth.load(p) == 21 && (Boolean) Round33GameTests.call(Round33GameTests.common(BANDWIDTH), "saturated", p),
-            "a Mk.II ESP did not saturate: " + SuitBandwidth.load(p));
-        h.assertTrue((Boolean) Round33GameTests.call(Round33GameTests.common("suit.SuitModules"), "expand", chest), "the chest bay was refused");
-        Round1100GameTests.install(chest, "COMPUTE_CORE", 1);
-        p.setItemSlot(EquipmentSlot.CHEST, chest);
-        h.assertTrue(SuitBandwidth.budget(p) == 28 && !(Boolean) Round33GameTests.call(Round33GameTests.common(BANDWIDTH), "saturated", p),
-            "compute core budget " + SuitBandwidth.budget(p));
+        h.assertTrue(SuitBandwidth.load(p) == 0 && SuitBandwidth.budget(p) == 0, "a player without a suit has a load");
+        ItemStack[] suit = {piece("helmet", "ENTITY_ESP", "BEHAVIOR_PREDICTOR", "HOLOMAP", "SMART_GUIDANCE"),
+            piece("chestplate", "THREAT_SENSOR", "PHASE_MODULATOR", "DEFLECTOR"),
+            piece("leggings", "GRID_TELEMETRY", "RESONANCE_FIELD"), piece("boots", "ORE_SCANNER", "RESONANCE_FIELD")};
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        int room = 0;
+        for (int i = 0; i < 4; i++) {
+            p.setItemSlot(slots[i], suit[i]);
+            room += Round1100GameTests.capacity(suit[i]);
+        }
+        h.assertTrue(SuitBandwidth.budget(p) == room && SuitBandwidth.load(p) == room, "full bays: " + SuitBandwidth.load(p) + "/" + SuitBandwidth.budget(p) + ", room " + room);
+        // one unit more than the helmet takes: installed, not running
+        h.assertTrue(Round1100GameTests.install(suit[0], "GRID_TELEMETRY", 1), "a full helmet refused a unit");
+        h.assertTrue(SuitBandwidth.load(p) == room, "the load went over the bays: " + SuitBandwidth.load(p));
+        // a bay expander and a compute core on the chest: one more of each
+        h.assertTrue((Boolean) Round33GameTests.call(Round33GameTests.common(MODULES), "expand", suit[1]), "the chest bay was refused");
+        h.assertTrue(SuitBandwidth.budget(p) == room + 1 && SuitBandwidth.load(p) == room, "after the expander " + SuitBandwidth.load(p) + "/" + SuitBandwidth.budget(p));
+        Round1100GameTests.install(suit[1], "COMPUTE_CORE", 1);
+        h.assertTrue(SuitBandwidth.budget(p) == room + 1 && SuitBandwidth.load(p) == room + 1, "with the core " + SuitBandwidth.load(p) + "/" + SuitBandwidth.budget(p));
+        Round33GameTests.remove(p);
         h.succeed();
     }
 
-    /** Predictive Guidance auto-activates when both units are worn: +2 locks and +4 degrees of turn; Mk.II guidance on top. */
+    /** Predictive Guidance works when both units run: +2 locks and +4 degrees of turn on what the fire control has at its level. */
     @GameTest(template = "empty", batch = "round1101_synergies", timeoutTicks = 20)
     public static void predictiveGuidanceAddsLocks(GameTestHelper h) {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
@@ -123,16 +124,19 @@ public final class Round1101GameTests {
         p.setItemSlot(EquipmentSlot.HEAD, helmet);
         p.setItemSlot(EquipmentSlot.CHEST, piece("chestplate"));
         Class<?> guidance = Round33GameTests.common("suit.SmartGuidance");
-        h.assertTrue((Integer) Round33GameTests.call(guidance, "maxLocks", p) == 6, "Mk.I locks without predictor");
+        int locks1 = (int) Round33GameTests.figure("LOCKS", 1), locks2 = (int) Round33GameTests.figure("LOCKS", 2);
+        double turn1 = Round33GameTests.figure("LOCK_TURN", 1), turn2 = Round33GameTests.figure("LOCK_TURN", 2);
+        h.assertTrue(locks2 > locks1 && turn2 > turn1, "level 2 is not better than level 1");
+        h.assertTrue((Integer) Round33GameTests.call(guidance, "maxLocks", p) == locks1, "Mk.I locks without predictor");
         Round1100GameTests.install(helmet, "BEHAVIOR_PREDICTOR", 1);
         p.setItemSlot(EquipmentSlot.HEAD, helmet);
-        h.assertTrue(active(p, "predictive_guidance"), "auto-synergy did not activate with both units");
-        h.assertTrue((Integer) Round33GameTests.call(guidance, "maxLocks", p) == 8, "locks with the synergy");
-        h.assertTrue((Double) Round33GameTests.call(guidance, "turnDegrees", p) == 18.0, "turn with the synergy");
+        h.assertTrue(active(p, "predictive_guidance"), "the coupling did not start with both units");
+        h.assertTrue((Integer) Round33GameTests.call(guidance, "maxLocks", p) == locks1 + 2, "locks with the coupling");
+        h.assertTrue((Double) Round33GameTests.call(guidance, "turnDegrees", p) == turn1 + 4, "turn with the coupling");
         Round1100GameTests.install(helmet, "SMART_GUIDANCE", 2);
         p.setItemSlot(EquipmentSlot.HEAD, helmet);
-        h.assertTrue((Integer) Round33GameTests.call(guidance, "maxLocks", p) == 12, "Mk.II locks with the synergy");
-        h.assertTrue((Double) Round33GameTests.call(guidance, "turnDegrees", p) == 24.0, "Mk.II turn with the synergy");
+        h.assertTrue((Integer) Round33GameTests.call(guidance, "maxLocks", p) == locks2 + 2, "Mk.II locks with the coupling");
+        h.assertTrue((Double) Round33GameTests.call(guidance, "turnDegrees", p) == turn2 + 4, "Mk.II turn with the coupling");
         h.succeed();
     }
 
@@ -157,7 +161,7 @@ public final class Round1101GameTests {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
         p.setItemSlot(EquipmentSlot.CHEST, piece("chestplate", "DEFLECTOR"));
         p.setItemSlot(EquipmentSlot.LEGS, piece("leggings", "RESONANCE_FIELD"));
-        h.assertTrue(toggle(p, "resonant_deflection") == LINKED && active(p, "resonant_deflection"), "resonant deflection is not active");
+        h.assertTrue(active(p, "resonant_deflection"), "resonant deflection is not active");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(3.0, 2, 1.5));
         float before = zombie.getHealth();
         Object state = Round33GameTests.call(Round33GameTests.common(CORE), "state", p);
@@ -175,7 +179,7 @@ public final class Round1101GameTests {
         p.setItemSlot(EquipmentSlot.HEAD, piece("helmet", "BEHAVIOR_PREDICTOR"));
         p.setItemSlot(EquipmentSlot.CHEST, piece("chestplate"));
         p.setItemSlot(EquipmentSlot.LEGS, piece("leggings", "PHASE_JUMP_DRIVE"));
-        h.assertTrue(toggle(p, "afterimage_decoy") == LINKED, "decoy link failed");
+        h.assertTrue(active(p, "afterimage_decoy"), "the decoy coupling is not active");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(4.5, 2, 1.5));
         zombie.setTarget(p);
         Object state = Round33GameTests.call(Round33GameTests.common(CORE), "state", p);
@@ -192,8 +196,8 @@ public final class Round1101GameTests {
         SuitSynergies.register(id, CoreExampleMod.ID + ":test_unit", "entity_esp");
         h.assertTrue(SuitSynergies.get(id.toString()) != null, "the registered synergy is missing");
         @SuppressWarnings("unchecked")
-        List<String> keys = (List<String>) Round33GameTests.call(Round33GameTests.common(LINKS), "allKeys");
-        h.assertTrue(keys.contains(id.toString()) && keys.indexOf("predictive_guidance") == 0, "the link list " + keys);
+        List<String> keys = (List<String>) Round33GameTests.call(Round33GameTests.common(COUPLINGS), "allKeys");
+        h.assertTrue(keys.contains(id.toString()) && keys.indexOf("predictive_guidance") == 0, "the coupling list " + keys);
         h.assertTrue(refused(() -> SuitSynergies.register(ResourceLocation.withDefaultNamespace("bad"), "a:b", "entity_esp")), "a minecraft: synergy");
         h.assertTrue(refused(() -> SuitSynergies.register(ResourceLocation.fromNamespaceAndPath(CoreExampleMod.ID, "same"), "entity_esp", "entity_esp")),
             "a synergy of one unit with itself");
@@ -216,9 +220,9 @@ public final class Round1101GameTests {
         // Awaken Living Nano Lining (once only)
         h.assertTrue((Boolean) Round33GameTests.call(modules, "installLivingLining", legs), "failed to awaken living nano lining");
         h.assertTrue(!(Boolean) Round33GameTests.call(modules, "installLivingLining", legs), "living nano lining installed twice");
-        // Install nano-only modules into internal 4 LP lining (Myofiber 2 LP + Heat-Sink Fins 1 LP = 3/4 LP)
+        // Install nano-only modules into internal 4 LP lining (Myofiber 2 LP + Thermoregulator 1 LP = 3/4 LP)
         h.assertTrue(Round1100GameTests.install(legs, "MYOFIBER", 1), "lined quantum leggings refused myofiber");
-        h.assertTrue(Round1100GameTests.install(legs, "HEAT_SINK_FINS", 1), "lined quantum leggings refused heat-sink fins");
+        h.assertTrue(Round1100GameTests.install(legs, "THERMOREGULATOR", 1), "lined quantum leggings refused the thermoregulator");
         h.assertTrue((Integer) Round33GameTests.call(modules, "liningLatticeUsed", legs) == 3, "unexpected lining LP used");
         h.assertTrue((Integer) Round33GameTests.call(modules, "quantumUnitsUsed", legs) == 0, "nano lining modules consumed outer quantum slots");
         // Both outer quantum slots (2/2) remain completely free for quantum modules!

@@ -134,7 +134,7 @@ public final class LegacyArmor {
     // ---------------------------------------------------------------- targets (used by the registrations)
 
     public static Target solarSkin() {
-        return new Target(() -> SuitRegistry.itemOf("solar_skin", 1), null);
+        return new Target(() -> SuitRegistry.itemOf("micro_capacitor", 1), null);
     }
 
     public static Target nanoHelmet(FrameCore core) {

@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.SuitSchemes;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -37,8 +38,11 @@ public final class ModulePanels {
         final TargetingDrive drive;
         boolean moves, lamp;
         float position, intensity;
-        Signal(String id) {
+        /** The unit the panel belongs to; null for the bay, which is always out. */
+        final String unit;
+        Signal(String id, String unit) {
             this.id = id;
+            this.unit = BAY.equals(id) ? null : unit;
             drive = TargetingDrive.forModule(id);
         }
     }
@@ -144,6 +148,9 @@ public final class ModulePanels {
         final List<Drive> drives = new ArrayList<>();
         int tick = -1;
         float fraction;
+        /** 0.1.11.447: how far each unit is out of its bay. Every viewer reads it from the switches of the piece. */
+        final Map<String, Float> out = new HashMap<>();
+        float seen = Float.NaN;
 
         Map<String,float[][]> resolve(Map<String,float[][]> base, @Nullable LivingEntity owner,
                                      ItemStack stack, boolean live, float partial) {
@@ -172,10 +179,17 @@ public final class ModulePanels {
                 tick = owner.tickCount;
                 fraction = partial;
                 boolean animate = FcsClientConfig.suitGimmicks();
+                float now = tick + partial, passed = Float.isNaN(seen) ? -1 : now - seen;
+                seen = now;
                 for (var signal : signals.values()) {
-                    if (signal.lamp) signal.intensity = ModuleSignals.level(owner, stack, signal.id, partial);
+                    float k = 1;
+                    if (signal.unit != null) {
+                        k = PanelMotion.unfold(out.getOrDefault(signal.id, -1F), SuitModules.runs(stack, signal.unit), passed, nano ? SuitSchemes.DEPLOY_NANO : SuitSchemes.DEPLOY_QUANTUM);
+                        out.put(signal.id, k);
+                    }
+                    if (signal.lamp) signal.intensity = PanelMotion.light(ModuleSignals.level(owner, stack, signal.id, partial), k);
                     if (signal.moves) {
-                        float target = animate ? ModuleSignals.travel(owner, stack, signal.id, partial) : 0;
+                        float target = animate ? PanelMotion.stroke(ModuleSignals.travel(owner, stack, signal.id, partial), k) : 0;
                         signal.position = signal.drive == null ? target : signal.drive.advance(tick, partial, target);
                     }
                 }
@@ -204,7 +218,7 @@ public final class ModulePanels {
                         Collections.addAll(out, piece.faces);
                         continue;
                     }
-                    Signal signal = signals.computeIfAbsent(p.id, Signal::new);
+                    Signal signal = signals.computeIfAbsent(p.id, id -> new Signal(id, p.unit));
                     signal.moves |= moves;
                     signal.lamp |= piece.lamp;
                     float[][] rows = new float[piece.faces.length][];

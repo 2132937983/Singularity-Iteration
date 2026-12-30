@@ -117,7 +117,7 @@ public final class Round111312GameTests {
         h.getLevel().addFreshEntity(zombie);
         h.runAfterDelay(1, () -> {
             ArmoryServiceGameTests.set(w, "target", zombie);
-            call(w, "leaveAfterFight", Component.literal("home"));
+            call(w, "leaveAfterFight", Round1102GameTests.constant("armory.WingmanReason", "WORN"), Component.literal("home"));
             h.assertTrue((Boolean) call(w, "departing"), "it left at once");
             h.assertTrue((Byte) call(w, "state") == 0, "it is not active while it finishes");
             zombie.discard();

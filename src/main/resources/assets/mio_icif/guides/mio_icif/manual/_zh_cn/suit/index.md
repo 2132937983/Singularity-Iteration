@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "量子套装升级"
+  title: "纳米与量子战甲"
   icon: mio_icif:armor/item_armor_quantum_helmet
   parent: index.md
   position: 5
@@ -11,39 +11,92 @@ item_ids:
   - mio_icif:armor/item_armor_quantum_boots
 ---
 
-# 量子套装升级
+# 纳米与量子战甲
 
-量子套装可以安装升级单元。每个单元增加一项传感或防御功能。
-通用套装改装台负责安装和拆卸单元。自 0.1.8.5 起纳米套装也可以安装单元（见“纳米套装单元”）。
-每个部件的单元位数量固定：头盔4，胸甲3，护腿2，靴子2。
-量子扩展槽可以为每个部件增加一个单元槽（见“量子行动”）。
-两个量子单元可以纠缠以获得协同；套装计算机有演算带宽（见“纠缠与协同”）。
-装有量子纠缠中继器时，套装可以指挥僚机：指挥轮盘、命令、全息台（见[小队指挥](wingman_command.md)）。
-HUD单元只在穿戴量子头盔时显示数据。头盔就是面罩。
-每个已安装单元在装备控制台中增加一个开关。开关打开时单元才耗电。
-纳米套装和量子套装会发光：灯光和电路线以发光色闪耀，电量低于一半变为琥珀色，低于四分之一变为红色；有缓慢的呼吸、在装甲片上流动的图案，电量低时还有心跳般的闪动。没电的部件是暗的。充有电的部件启用时（穿上、由武装库穿戴、从空电充电）光从胸口核心扩散开。光影包会把这种光当作自发光处理。客户端选项 suit_glow 和 suit_glow_strength，或装备控制台的外观页。
-自 0.1.10.30 起量子套装也能像纳米套装一样设置配色（装备控制台→外观页→配色）：每个部件的装甲色和发光色。发光色也会为框架核心外装的发光部分上色。
-普通模式下，套装也会表现出推力和重量，其他玩家同样看得到。喷气背包飞行时，背部单元的每个喷口下面有一段窄窄的驻波，穿着量子靴时脚底也有。推力越大，驻波越长。装着引力核心时没有东西喷出来，而是一圈圈光往上收。电力喷气背包是方形线圈逐个亮起。强化跳跃和重落地（3.5 格以上）会在地面推开一道波。疾跑时，量子护腿从小腿拖出光丝。客户端选项 motion_fx。
-面罩玻璃（客户端选项 visor_glass 或外观页，默认关闭）：第一人称佩戴纳米或量子头盔时，有淡淡的边缘和彩色边纹、随转头滑动的反光、雨中的水滴，头盔几乎没电时出现裂纹。特殊机动悬停时第一人称可以看到自己掌心的推进器；用能量武器射击时，该手的护手会闪亮。
-自 0.1.10.32 起：量子装甲吸收攻击时（有无偏导护盾都会），光从受击点沿套装扩散，图案取决于技术：量子装甲是波，纳米装甲是元胞，电力装甲是方格。武装库扣上一次换装的最后一个部件时，套装启动：光从胸口核心扩散，一道光环从核心放出，面罩从中央向两侧亮起（头盔启用时和你的 HUD 启动时面罩也会这样亮起）。飞行时背部排气口滑开并发光；疾跑时肩甲稍稍向后滑动。装备控制台的外观页在窗口旁以 3D 显示你的套装（拖动旋转、滚轮缩放）；在配色页它穿着你正在设置的颜色，颜色改变时扫描线从上到下扫过。远处的特效会简化（客户端选项 hit_ripple、suit_gimmicks、fx_lod、fx_budget）。
+纳米战甲与量子战甲可以装入单元。单元是装在甲片里的机器。
 
-自 0.1.11.289 起，第一人称能感到套装上身：每穿上一件纳米或量子部件，屏幕那一侧边缘涌进一道带战甲图案的波、镜头往下一沉（靴子在下边，腿甲在下边和两侧下半，胸甲四周并让视野收一下，头盔在上边）。穿齐一整套或戴上套装头盔时套装开机：新戴上的头盔先上下合拢变黑（“密封”），再随面罩开机打开；左侧自检画出一个人形，四件部件各是一条光栅，接着是能量和护盾，然后每个已装单元逐个上线，它在 HUD 上的显示也在那一刻才亮起；最后显示“量子套装 上线”。3 秒内挨过打时只跑短版：不黑屏、不出清单，单元一起亮。客户端选项 visor_boot 可以关掉开机（每件的冲击保留）。
+## 装入与运行
 
-| 单元 | 适用部位 | 功耗 |
+- **装入**：一件甲片可以装入它这个部位能装的全部单元，每种一台。
+- **运行**：甲片的舱容限制同时运行多少。其余单元收起。
+- **方案**：四套运行编排之一。见[方案与主频](schemes.md)。
+- 单元没有工作对象时待命，不耗电。
+- 同一单元装在两件甲片上只生效一次，按较高的等级算。
+
+| 甲片 | 舱容（纳米） | 舱容（量子） |
 |---|---|---|
-| <ItemLink id="mio_icif:module/item_module_ore_scanner" /> | 靴子 / 护腿 | 24 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_grid_telemetry" /> | 护腿 / 头盔 | 4 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_entity_esp" /> | 头盔 | 12 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_ballistic" /> | 头盔 | 4 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_blast_warning" /> | 胸甲 / 头盔 | 2 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | 头盔 | 8 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_holomap" /> | 头盔 | 10 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | 胸甲 | 6 EU/t（开启时） |
-| <ItemLink id="mio_icif:module/item_module_deflector" /> | 胸甲 | 护盾 20 点，每回充 1 点 4000 EU |
-| <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | 护腿 / 靴子 | 行动：量子跃迁（相干度） |
-| <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | 胸甲 | 行动：相位偏移（相干度） |
-| <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | 胸甲 / 护腿 | 行动：纠缠齐射（相干度） |
-| <ItemLink id="mio_icif:module/item_module_coherence_capacitor" /> | 护腿 / 靴子 | 被动：相干度上限 +50 |
-| <ItemLink id="mio_icif:module/item_module_compute_core" /> | 胸甲 / 护腿 | 开启时 6 EU/t；带宽 +8 QB，链接 +1 |
+| 头盔 | 4 | 4 |
+| 胸甲 | 6 | 3 |
+| 护腿 | 4 | 2 |
+| 靴子 | 4 | 2 |
+
+- <ItemLink id="mio_icif:module/item_nano_lattice_densifier" /> 使纳米甲片的舱容 +2，最多两次。
+- <ItemLink id="mio_icif:module/item_quantum_bay_expander" /> 使量子甲片的舱容 +1，一次。
+- <ItemLink id="mio_icif:module/item_living_nano_lining" /> 给量子甲片一个 4 点的内舱，用来运行纳米单元。
+
+## 使用步骤
+
+1. 把甲片放入 <ItemLink id="mio_icif:producer/block_armory" />，打开“改装”页。
+2. 点击甲片，把单元放入下方槽位。
+3. 读对比：数值、耦合，以及会收起的单元。
+4. 点“安装”，取回甲片。
+5. 打开管理面板的“战甲”页，查看哪些单元在运行，以及停下的原因。
+
+旧存档里的 <ItemLink id="mio_icif:producer/block_quantum_modification_station" /> 作用相同，但现在没有配方。
+
+## 单元
+
+| 单元 | 部位 | 舱容（纳米） | 舱容（量子） | 学科 | 耗电 |
+|---|---|---|---|---|---|
+| <ItemLink id="mio_icif:module/item_module_ore_scanner" /> | 护腿 / 靴子 | - | 1 | 工程 | 24 EU/t |
+| <ItemLink id="mio_icif:module/item_module_grid_telemetry" /> | 头盔 / 护腿 | - | 1 | 工程 | 4 EU/t |
+| <ItemLink id="mio_icif:module/item_module_entity_esp" /> | 头盔 | - | 1 | 洞察 | 12 EU/t |
+| <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | 头盔 | - | 1 | 洞察 | 8 EU/t |
+| <ItemLink id="mio_icif:module/item_module_holomap" /> | 头盔 | - | 1 | 工程 | 10 EU/t |
+| <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | 头盔 / 胸甲 | 1 | 1 | 洞察 | 6 EU/t |
+| <ItemLink id="mio_icif:module/item_module_deflector" /> | 胸甲 | - | 1 | 壁垒 | - |
+| <ItemLink id="mio_icif:module/item_module_smart_guidance" /> | 头盔 | - | 1 | 洞察 | 6 EU/t |
+| <ItemLink id="mio_icif:module/item_module_resonance_field" /> | 护腿 / 靴子 | - | 1 | 工程 | 2 EU/t |
+| <ItemLink id="mio_icif:module/item_module_myofiber" /> | 护腿 | 2 | 2* | 动势 | 3 EU/t |
+| <ItemLink id="mio_icif:module/item_module_thermoregulator" /> | 胸甲 / 护腿 | 1 | 1* | 壁垒 | 2 EU/t |
+| <ItemLink id="mio_icif:module/item_module_emp_emitter" /> | 头盔 / 胸甲 | 2 | 2* | 潜影 | 4 EU/t |
+| <ItemLink id="mio_icif:module/item_module_optical_camo" /> | 胸甲 | 2 | 2* | 潜影 | 2 EU/t |
+| <ItemLink id="mio_icif:module/item_module_toxin_filter" /> | 头盔 / 胸甲 / 护腿 | 1 | 1 | 壁垒 | 1 EU/t |
+| <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> | 头盔 / 胸甲 / 护腿 / 靴子 | 1 | 1 | 工程 | - |
+| <ItemLink id="mio_icif:module/item_module_shock_gel" /> | 靴子 | 1 | 1* | 动势 | 1 EU/t |
+| <ItemLink id="mio_icif:module/item_module_recon_cloud" /> | 头盔 | 2 | 2* | 潜影 | - |
+| <ItemLink id="mio_icif:module/item_module_kinetic_mesh" /> | 胸甲 | 2 | 2* | 壁垒 | - |
+| <ItemLink id="mio_icif:module/item_module_self_repair" /> | 头盔 / 胸甲 / 护腿 / 靴子 | 1 | 1 | 壁垒 | - |
+| <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | 护腿 / 靴子 | - | 1 | 动势 | - |
+| <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | 胸甲 | - | 1 | 壁垒 | - |
+| <ItemLink id="mio_icif:module/item_module_coherence_capacitor" /> | 护腿 / 靴子 | - | 1 | 协同 | - |
+| <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | 胸甲 / 护腿 | - | 1 | 协同 | - |
+| <ItemLink id="mio_icif:module/item_module_compute_core" /> | 胸甲 / 护腿 | - | 1 | 协同 | 6 EU/t |
+
+\* 这种单元占用量子甲片的内舱。两种战甲通用的单元在任一舱内占 1 点。
+
+Mk.II 高一级工作，耗电减少 20%。谐振级是 Mk.II 之上的一级。
+
+## 旧单元
+
+九个旧单元现在是其他单元的一部分。没有任何功能消失。
+
+| 旧单元 | 现在 |
+|---|---|
+| <ItemLink id="mio_icif:module/item_module_ballistic" /> | <ItemLink id="mio_icif:module/item_module_smart_guidance" /> |
+| <ItemLink id="mio_icif:module/item_module_blast_warning" /> | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> |
+| <ItemLink id="mio_icif:module/item_module_thermal_camo" /> | <ItemLink id="mio_icif:module/item_module_optical_camo" /> |
+| <ItemLink id="mio_icif:module/item_module_jammer" /> | <ItemLink id="mio_icif:module/item_module_emp_emitter" /> |
+| <ItemLink id="mio_icif:module/item_module_gecko_setae" /> | <ItemLink id="mio_icif:module/item_module_shock_gel" /> |
+| <ItemLink id="mio_icif:module/item_module_heat_sink_fins" /> | <ItemLink id="mio_icif:module/item_module_thermoregulator" /> |
+| <ItemLink id="mio_icif:module/item_module_hydrophobic" /> | <ItemLink id="mio_icif:module/item_module_toxin_filter" /> |
+| <ItemLink id="mio_icif:module/item_module_kinetic_generator" /> | <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> |
+| <ItemLink id="mio_icif:module/item_module_solar_skin" /> | <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> |
+
+旧版本的战甲在你穿上或在武装库改装时自动转换。开关、附魔、颜色与核心都保留。两个旧单元并成一个时，留下较好的，另一个作为物品退还。
+
+## 纳米升级为量子
+
+用纳米甲片合成量子甲片时，两种战甲通用的单元会转移过去。其余单元与晶格致密剂作为物品退还。
 
 <SubPages id="suit/index.md" icons={true} />

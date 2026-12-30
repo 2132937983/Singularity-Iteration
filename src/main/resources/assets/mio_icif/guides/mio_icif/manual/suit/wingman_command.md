@@ -18,7 +18,7 @@ You need few orders: the Wingmen decide by themselves whom to fight, when to pro
 
 Hold **X** to open the wheel, move the mouse to a slot and let go; a click works too, and the centre cancels. A tap on **X** (without opening the wheel) is the Smart Ping: a focus attack on the enemy in your crosshair, PROTECT on a friend, or a HOLD POINT order on the ground there. A tap while you sneak, on a Wingman of yours, adds it to the selection or takes it out. A tap while you pilot a Wingman brings you back to your body. The wheel opens without Wingmen or an Entanglement Relay as well: the slots that need Wingmen are grey, the Gear page works. **G** only switches the mode of an electric tool.
 
-The wheel has three pages, each slot one click: **Squad**, **Suit** and **Gear**. Scroll the mouse wheel or click the tabs on top to turn pages. It opens on Squad when you have Wingmen to order, else on Suit. While it is open the vanilla HUD is hidden; the line at the bottom says what the slot under the mouse does, or why it can't be used. Grey means not now, amber means it needs the relay, red is a dangerous action, and the gold rim is the squad finisher's charge.
+The wheel has five pages, each slot one click: **Squad**, **Scheme**, **Actions**, **Suit** and **Gear**. Scroll the mouse wheel or click the tabs on top to turn pages. It opens on Squad when you have Wingmen to order, else on Scheme when you wear a nano or quantum piece, else on Suit. While it is open the vanilla HUD is hidden; the line at the bottom says what the slot under the mouse does, or why it can't be used. Grey means not now, amber means it needs the relay, red is a dangerous action, and the gold rim is the squad finisher's charge.
 
 When the wheel opens, it takes the point and the creature in your crosshair (up to 256 blocks; a look at the sky gives a point 48 blocks ahead in the air). The Wingman cards on top choose all Wingmen or one: click a card, or press a number key (0 for all, 1–6 for the Wingman with that W number). Hold Shift or Ctrl with a click or a number to choose several: orders go to the chosen ones only.
 
@@ -32,6 +32,8 @@ When the wheel opens, it takes the point and the creature in your crosshair (up 
 
 **Manual settings:** if you do not want to leave something to the Wingmen, use the second row of the squad strip in the Armory console. The first button chooses all Wingmen or one. The next ones set the stance (Auto stance, In the air, On foot), the role and cease fire; the last one sets the temper of the whole squad. **Role:** with one Wingman selected, steps its role: automatic, vanguard, flanker, guard (melee) or automatic, suppressor, guard (ranged). With all selected, every Wingman goes back to automatic roles. A role that no longer fits the weapon in hand is not used. **Cease fire:** a Wingman picks no target of its own, answers no squadmate's call and draws no mobs; an attack order still runs, and it still shoots down projectiles at you. Cease fire stays through saves and recalls. **Temper:** careful, it hunts less far, breaks off at 40 % health and keeps one more Wingman by you; bold, it hunts farther, presses on in an even fight and breaks off at 12 %; balanced is between them (25 %). Bosses, the target you call and the cover when you are badly hurt stay the same.
 
+**Scheme page:** the four schemes and the Suit page of the management panel. **Actions page:** all actions of the units and cores that run, with their cooldowns. See [Schemes and focus](schemes.md).
+
 **Suit page:** Suit up, Send suit, Pilot, Quantum recall, Call a piece, Clean Slate (red) (see Suit actions below).
 
 **Gear page:** tactical map, holo table, jetpack mode, data link on/off, HUD on/off, HUD layout, Singularity panel.
@@ -43,7 +45,7 @@ Since 0.1.11.230 the keys are consolidated; by default only these are taken:
 | Key | Does |
 |---|---|
 | **X** | Hold: the command wheel (scroll for pages, number keys pick Wingmen). Tap: the Smart Ping. |
-| **V** / **B** | Action keys (primary / secondary): a nano burst, a quantum action or the core burst, assigned in the Singularity panel. |
+| **V** / **B** | Main action / second action. The suit chooses them by the scheme, or you set them on the Suit page. Hold **B**: the ring of all actions. |
 | **G** | With an electric tool in hand: switch its mode. |
 | **Left Alt** | Tap: open the Singularity panel. Hold: the suit detail view. |
 | Sprint | Throttle of the Special Maneuver Mode and the jetpack boost. |
@@ -54,7 +56,7 @@ A Wingman on an order no longer follows you: it guards its point instead of stay
 
 ## Data link
 
-With the data link on, the hostile creatures your Wingmen see (24 blocks around each) are marked on the holomap, the tactical map and the holo table. With the Fleet Datalink synergy you also get the world markers and your crosshair target becomes the Wingmen's first target.
+With the data link on, the hostile creatures your Wingmen see (24 blocks around each) are marked on the holomap, the tactical map and the holo table. With the Fleet Datalink coupling you also get the world markers and your crosshair target becomes the Wingmen's first target.
 
 ## Quantum recall
 
@@ -81,7 +83,7 @@ Since 0.1.11.312 the suit itself sets what a Wingman can take: each nano piece +
 | Living Nano Lining | +2.5 max health per piece; out-of-combat repair heals 2 a pulse (1 without). |
 | Resonance Field | +4 max health (Mk.II +8), damage taken x0.85 (Mk.II x0.75). It breaks no blocks. |
 | Deflector | Intercept range 5 → 7.5 blocks (Mk II 8.5) with a shorter interval; intercepts 4 → 6 (Mk II 8). |
-| Solar Array Frame Core, Solar Skin | Charge the suit and the upkeep reserve under open sky. |
+| Solar Array Frame Core, Micro-Energy Lattice | Charge the suit and the upkeep reserve under open sky. |
 | Any nano or quantum piece | After 5 s out of combat it heals every second, 160 EU each, to full health (other gear repairs only a badly hurt Wingman, to 60 %). An energy weapon in hand that runs dry is charged straight from the suit and the reserve, leaving 2 minutes of upkeep. |
 | Propulsion core (chest frame core) | With 3 or more hostiles within 5 blocks: arc discharge, 8 damage each and a knockback. Cooldown 15 s, 400k EU. |
 | Graviton core (chest frame core) | With 3 or more hostiles within 6 blocks of its target: a gravity well pulls them in and slows them for 2 s. Cooldown 20 s, 400k EU. |
@@ -90,28 +92,20 @@ Since 0.1.11.312 the suit itself sets what a Wingman can take: each nano piece +
 | Seismic Ore Scanner | search range +25% underground (no sky) |
 | Grid Telemetry Sensor | upkeep −10% |
 | Biometric Scanner (ESP) | search range +25% |
-| Ballistic Computer | ranged damage +15% |
-| Blast Warning Timer | blast damage ×0.6 |
 | Behavior Predictor | melee damage +10% |
 | Tactical 3D Holomap | search range +15% |
-| Threat Sensor | spots mobs hunting you from ×1.5 as far |
-| Smart Trajectory Guidance | aim time −30% |
+| Threat Sensor | spots mobs hunting you from ×1.5 as far, blast damage ×0.6 |
+| Fire-Control Computer | aim time −30%, ranged damage +15% |
 | Nano Myofiber | melee damage +15% |
-| Thermoregulating Membrane | fire damage ×0.4 |
-| EMP Emitter | staggers last ×1.25 |
-| Optical Camouflage | draws no aggro; mobs it hits do not turn on it |
-| Toxin & Radiation Filter | immune to poison and wither |
-| Micro-Capacitor Lattice | takes +25% reserve along |
-| Gecko Setae | walks 25% faster |
-| Shock Gel | knockback resistance +50% |
-| Heat-Sink Fins | time between shots −15% |
-| Thermal Camouflage | 15% of attacks miss it |
-| Jammer | spoils the bow draws of mobs near it every 3 s |
+| Thermal Control System | fire damage ×0.4, time between shots −15% |
+| Electronic Warfare Array | staggers last ×1.25, spoils bow draws near it every 3 s |
+| Optical Camouflage | draws no aggro; mobs it hits do not turn on it; 15% of attacks miss it |
+| Environment Seal | immune to poison and wither, never drowns |
+| Micro-Energy Lattice | takes +25% reserve along; charges it 200 EU/s in combat and under open sky |
+| Adaptive Soles | knockback resistance +50%, walks 25% faster |
 | Nano Recon Cloud | its target glows |
 | Kinetic Armor Mesh | projectile damage ×0.7 |
 | Self-Repair Coat | repairs after 2 s out of combat, +1 per pulse |
-| Hydrophobic Coat | never drowns |
-| Kinetic Generator | charges the reserve 200 EU/s in combat |
 | Phase Jump Drive | boost cooldown halved |
 | Phase Modulator | damage to bosses +20% |
 | Coherence Capacitor | upkeep −20% |

@@ -76,4 +76,27 @@ class PanelMotionTest {
             assertArrayEquals(panel(), src[0], 0F);
         }
     }
+
+    @Test
+    void aStowedUnitFoldsInAndARunningOneUnfoldsOnce() {
+        assertEquals(1, PanelMotion.unfold(-1, true, 0.5F, 12), EPS);     // the first look shows no motion
+        assertEquals(0, PanelMotion.unfold(-1, false, 0.5F, 12), EPS);
+        assertEquals(1, PanelMotion.unfold(0, true, 40, 12), EPS);        // nor one that was not looked at for long
+        float out = 0;
+        for (int i = 0; i < 24; i++) out = PanelMotion.unfold(out, true, 0.5F, 12);
+        assertEquals(1, out, 1e-4F);
+        assertEquals(0.75F, PanelMotion.unfold(1, false, 3, 12), EPS);
+        for (float work : new float[]{0, 0.4F, 1}) {
+            assertEquals(0, PanelMotion.stroke(work, 0), EPS);
+            assertEquals(work, PanelMotion.stroke(work, 1), EPS);
+            assertEquals(1, PanelMotion.stroke(work, 0.5F), EPS);         // the whole stroke, whatever it does afterwards
+            float last = 0;
+            for (int i = 0; i <= 200; i++) {
+                float at = PanelMotion.stroke(work, i / 200F), light = PanelMotion.light(work, i / 200F);
+                assertTrue(at >= 0 && at <= 1 && light >= 0 && light <= 1);
+                assertTrue(Math.abs(at - last) < 0.03F, "the mechanism jumps at " + i);
+                last = at;
+            }
+        }
+    }
 }

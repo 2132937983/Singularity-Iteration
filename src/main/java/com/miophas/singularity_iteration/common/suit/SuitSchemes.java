@@ -143,7 +143,7 @@ public final class SuitSchemes {
         }
         p.changed();
         NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_SCHEME, to.ordinal(), byHand ? 1 : 0, 0), 64);
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.LINK_ON.get(), SoundSource.PLAYERS, 0.7F, 0.9F + 0.08F * to.ordinal());
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.SCHEME.get(), SoundSource.PLAYERS, 0.8F, 0.9F + 0.08F * to.ordinal());
         return true;
     }
 
@@ -197,7 +197,7 @@ public final class SuitSchemes {
         long now = player.level().getGameTime();
         if (on) p.deploy(key, now + (SuitModules.isNanoPiece(piece) ? DEPLOY_NANO : DEPLOY_QUANTUM));
         p.changed();
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.LINK_ON.get(), SoundSource.PLAYERS, 0.35F, on ? 1.5F : 1.1F);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), (on ? mio_icif_sounds.UNIT_OUT : mio_icif_sounds.UNIT_IN).get(), SoundSource.PLAYERS, 0.5F, 1.0F);
     }
 
     /** Every worn piece goes back to what the suit would run in {@code scheme}. */
@@ -303,6 +303,7 @@ public final class SuitSchemes {
                 p.shed = shed;
                 if (shed) SuitReflex.said(player, Reflex.POWER);
             }
+            SuitReflex.feed(player, p, LOOK);
             if (p.reflex(Reflex.SCHEME)) {
                 Scheme next = p.auto.tick(p.scheme, SuitSense.scene(player, p, now), now);
                 if (next != null && select(player, next, false)) SuitReflex.said(player, Reflex.SCHEME);

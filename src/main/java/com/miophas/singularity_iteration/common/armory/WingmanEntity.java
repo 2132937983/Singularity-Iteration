@@ -444,6 +444,7 @@ public class WingmanEntity extends Mob {
             upkeep.upkeep(world, player);
             WingmanSuitSynergy.tickSecond(this, world, outOfCombatTicks);
         }
+        com.miophas.singularity_iteration.common.suit.core.GravityWell.tick(this);   // 0.1.11.447: the well it opened
         if (tickCount % 10 == 5 && state() == ACTIVE && ownerHere && special.pilot == null) WingmanSkills.tick(this, target);   // 0.1.11.311 (P10)
         if (tickCount % 5 == 2) syncVitals(tickCount % 20 == 2);   // 0.1.11.318 (T3)
         if (ownerHere) formation.trackOwner(player);

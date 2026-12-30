@@ -1,5 +1,11 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.suit.SuitSchemes;
+import com.miophas.singularity_iteration.common.suit.SuitModuleItem;
+import com.miophas.singularity_iteration.common.suit.FitPreview;
+import com.miophas.singularity_iteration.common.client.suit.FitPanel;
+import java.util.Set;
+import java.util.HashSet;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.armory.ArmoryActionPacket;
 import com.miophas.singularity_iteration.common.armory.ArmoryHangarBlockEntity;
@@ -433,18 +439,17 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         panel.why = modRefusal == null ? "" : modRefusal.getString();
         if (piece < 0) return;
         ItemStack suit = stack(chosen, piece);
-        boolean nano = SuitModules.isNanoPiece(suit);
-        panel.room = nano ? SuitModules.latticeCapacity(suit) : SuitModules.capacity(suit);
-        panel.used = nano ? SuitModules.latticeUsed(suit) : SuitModules.quantumUnitsUsed(suit);
-        panel.capacityText = nano ? I18n.get("gui.mio_icif.station.lattice", panel.used, panel.room)
-            : SuitModules.hasLivingLining(suit) ? I18n.get("gui.mio_icif.station.units_lined", panel.used, panel.room, SuitModules.liningLatticeUsed(suit), SuitModules.LIVING_LINING_LP)
-            : I18n.get("gui.mio_icif.station.units", panel.used, panel.room);
+        // 0.1.11.447: every unit that fits goes in; the bay limits what runs. The numbers are those of the station and the console
+        int[] load = FitPreview.load(suit);
+        panel.used = load[0];
+        panel.room = load[1];
+        panel.capacityText = I18n.get(GUI + "mod.load", load[0], load[1], I18n.get(SuitSchemes.book(suit).scheme().nameKey()));
         List<FrameCore> cores = cores(suit);
         FrameCore core = FrameCores.core(suit);
         if (!cores.isEmpty()) panel.rows.add(core == null ? new ArmoryPanel.Row(I18n.get(GUI + "core.none"), 0x3B4A55, true, false)
             : new ArmoryPanel.Row(I18n.get(core.nameKey()), core.color(), true, true));
         for (UnitRef u : SuitModules.installed(suit).units())
-            panel.rows.add(new ArmoryPanel.Row((SuitModules.tier(suit, u.key()) >= 2 ? "II " : "") + I18n.get(u.nameKey()), u.color(), false, true));
+            panel.rows.add(new ArmoryPanel.Row((SuitModules.tier(suit, u.key()) >= 2 ? "II " : "") + I18n.get(u.nameKey()), u.color(), false, true, SuitModules.runs(suit, u.key())));
         panel.scroll = Math.max(0, Math.min(panel.scroll, panel.rows.size() - ArmoryLayout.ROWS));
         if (comparing && !cores.isEmpty()) table(cores, core);
     }
@@ -671,6 +676,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         if (ArmoryLayout.INSTALL.has(x, y)) {
             tip(lines, GUI + "mod.install.tip", count(mio_icif_armory.MOD_INSTALL_EU));
             if (modRefusal != null) split(lines, modRefusal.getString(), ChatFormatting.GOLD);
+            else changes(lines);
             return ItemStack.EMPTY;
         }
         ItemStack suit = stack(chosen, piece);
@@ -698,6 +704,17 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         }
         UnitRef u = unitOf(suit, row);
         return u == null ? ItemStack.EMPTY : u.unitStack(Math.max(1, SuitModules.tier(suit, u.key())));
+    }
+
+    /** What the unit in the slot changes on the chosen piece: the lines of the station ({@link FitPanel#changes}). */
+    private void changes(List<Component> lines) {
+        ItemStack mod = menu.getSlot(mio_icif_armory.MOD_SLOT).getItem(), suit = stack(chosen, piece);
+        UnitRef unit = UnitRef.ofItem(mod);
+        if (unit == null) return;
+        Set<String> others = new HashSet<>();
+        for (int c = 0; c < mio_icif_armory.PIECES; c++) if (c != piece && SuitModules.isSuitPiece(stack(chosen, c))) others.addAll(SuitModules.runningKeys(stack(chosen, c)));
+        int tier = SuitModuleItem.tierOf(mod);
+        for (FitPanel.Line l : FitPanel.changes(suit, unit, tier, FitPreview.of(suit, unit, tier, others))) lines.add(l.text().copy().withColor(l.color() & 0xFFFFFF));
     }
 
     /** The unit in line {@code row} of the list (the core has the first line when there is a socket). */

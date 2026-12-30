@@ -29,7 +29,7 @@ public final class Round111342GameTests {
     @GameTest(template = "empty", batch = "round111342_recipes", timeoutTicks = 20)
     public static void mk1UnitsNeedNoSuperfluidMetal(GameTestHelper h) {
         for (String u : new String[]{"myofiber", "emp_emitter", "optical_camo", "recon_cloud", "kinetic_mesh", "thermoregulator",
-                "micro_capacitor", "gecko_setae", "thermal_camo", "jammer"}) {
+                "micro_capacitor", "shock_gel", "toxin_filter"}) {
             h.assertTrue(!uses(h, "suit/item_module_" + u, "resource/item_nano_living_metal"), u + " still needs superfluid metal");
         }
         h.assertTrue(uses(h, "suit/item_nano_lattice_densifier", "resource/item_nano_living_metal"), "the densifier lost its superfluid metal");
@@ -38,20 +38,16 @@ public final class Round111342GameTests {
 
     @GameTest(template = "empty", batch = "round111342_recipes", timeoutTicks = 20)
     public static void cheapMk2NeedsNoLivingCircuit(GameTestHelper h) {
-        h.assertTrue(!uses(h, "suit/item_module_solar_skin_mk2", "normal/item_living_circuit"), "solar skin Mk.II costs a living circuit");
+        // 0.1.11.447: the solar skin is part of the micro-energy lattice, its Mk.II recipe too
+        h.assertTrue(!uses(h, "suit/item_module_micro_capacitor_mk2", "normal/item_living_circuit"), "the lattice Mk.II costs a living circuit");
         h.assertTrue(uses(h, "suit/item_module_myofiber_mk2", "normal/item_living_circuit"), "myofiber Mk.II lost its living circuit");
         h.succeed();
     }
 
     @GameTest(template = "empty", batch = "round111342_gen", timeoutTicks = 20)
     public static void generatorsMakeAUsefulAmount(GameTestHelper h) {
-        int perBlock;
-        try {
-            perBlock = Round33GameTests.common("suit.nano.NanoSuit").getField("KINETIC_EU_PER_BLOCK").getInt(null);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
-        int solar = (Integer) Round33GameTests.call(Round33GameTests.common("suit.nano.NanoConfig"), "solarEuPerTick");
+        // 0.1.11.447: both are figures of the micro-energy lattice
+        double perBlock = Round33GameTests.figure("WALK_EU", 1), solar = Round33GameTests.figure("SUN_EU", 1);
         h.assertTrue(perBlock >= 8 && solar >= 6, "generators: " + perBlock + " EU/block, " + solar + " EU/t");
         h.succeed();
     }

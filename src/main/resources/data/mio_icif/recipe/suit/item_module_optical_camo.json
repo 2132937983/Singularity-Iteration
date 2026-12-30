@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "QGQ",
+    "FGF",
     "CMC",
     "PIP"
   ],
   "key": {
-    "Q": {
-      "item": "minecraft:prismarine_crystals"
+    "F": {
+      "item": "minecraft:phantom_membrane"
     },
     "G": {
       "item": "minecraft:tinted_glass"
@@ -23,7 +23,7 @@
       "tag": "c:plates/carbon"
     },
     "I": {
-      "item": "minecraft:fermented_spider_eye"
+      "item": "minecraft:blue_ice"
     }
   },
   "result": {

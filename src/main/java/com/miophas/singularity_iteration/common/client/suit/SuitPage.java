@@ -48,7 +48,7 @@ public final class SuitPage {
     public static final int W = 286, H = 171;
 
     private static final int TAB_W = 54, TAB_H = 15, PIECE_Y = 23, PIECE_H = 36, PIECE_W = 168, SIDE_X = 176, SIDE_W = 106;
-    private static final int FOCUS_Y = 31, SECOND_Y = 53, KEYS_Y = 69, KEY_H = 11, REFLEX_Y = 102, REFLEX_H = 11, SIGN_W = 16, SIGN_H = 12;
+    private static final int FOCUS_Y = 31, SECOND_Y = 53, KEYS_Y = 67, KEY_H = 11, REFLEX_Y = 98, REFLEX_H = 10, SIGN_W = 16, SIGN_H = 12;
 
     /** Something under the mouse. */
     private enum Kind { SCHEME, ARRANGE, UNIT, FOCUS, SECOND, KEY, REFLEX }
@@ -258,7 +258,7 @@ public final class SuitPage {
         heading(g, Component.translatable("gui.mio_icif.suit_page.focus"), Component.translatable(first.nameKey()), first.color, FOCUS_Y - 7);
         boolean computes = computes();
         heading(g, Component.translatable("gui.mio_icif.suit_page.second"),
-            Component.translatable(computes && second != null ? second.nameKey() : "gui.mio_icif.suit_page.second.locked"), computes && second != null ? second.color : 0x4F6472, SECOND_Y - 7);
+            Component.translatable(computes && second != null ? second.nameKey() : "gui.mio_icif.suit_page.second.locked"), computes && second != null ? second.color : 0x8296A3, SECOND_Y - 7);
         if (!computes) for (Discipline d : Discipline.VALUES) DisciplineIcon.draw(g, d, x + 2 + d.ordinal() * (SIGN_W + 1) + 4, top + SECOND_Y + 2, 0xFF2B4152);
         for (Spot s : spots) {
             boolean on = s == hot;
@@ -276,7 +276,8 @@ public final class SuitPage {
                     KeyMapping key = s.index == 0 ? NanoClient.PRIMARY_KEY : NanoClient.SECONDARY_KEY;
                     String label = key == null ? s.index == 0 ? "V" : "B" : key.getTranslatedKeyMessage().getString();
                     CutText.draw(g, font, label, s.x + 2, s.y + 2, 20, 0.75F, DspUi.CYAN);
-                    fitted(g, action(s.index), s.x + 24, s.y + 2, s.w - 38, DspUi.TEXT);
+                    int from = Math.min(24, DspUi.smallWidth(font, label) + 7);
+                    fitted(g, action(s.index), s.x + from, s.y + 2, s.w - 14 - from, automatic(s.index) ? 0xFFA9C4D0 : DspUi.TEXT);   // the tooltip says "automatic"
                     small(g, "\u25C0\u25B6", s.x + s.w - 12, s.y + 2, on ? DspUi.CYAN : DspUi.CYAN_DIM);
                 }
                 case REFLEX -> {
@@ -296,10 +297,10 @@ public final class SuitPage {
 
     private void heading(GuiGraphics g, Component name, Component value, int color, int y) {
         int x = left + SIDE_X + 4;
-        String v = value.getString();
-        int vw = Math.min(56, DspUi.smallWidth(font, v));
-        fitted(g, name, x, top + y, SIDE_W - 12 - vw, DspUi.CYAN_DIM);
-        CutText.draw(g, font, v, x + SIDE_W - 8 - vw, top + y, 57, 0.75F, 0xFF000000 | color);
+        String v = value.getString(), n = name.getString();
+        int vw = Math.min(SIDE_W - 12 - Math.min(40, DspUi.smallWidth(font, n)), DspUi.smallWidth(font, v));
+        fitted(g, name, x, top + y, SIDE_W - 12 - vw, 0xFF5FA6C0);
+        CutText.draw(g, font, v, x + SIDE_W - 8 - vw, top + y, vw + 1, 0.75F, 0xFF000000 | color);
     }
 
     // ------------------------------------------------------------------ the action keys
@@ -312,8 +313,12 @@ public final class SuitPage {
         if (NanoSuit.CORE_BURST.equals(choice)) return Component.translatable("gui.mio_icif.equipment_console.burst_core");
         if (NanoSuit.SQUAD_FINISHER.equals(choice)) return Component.translatable("gui.mio_icif.equipment_console.burst_finisher");
         if (effective.isEmpty()) return Component.translatable("gui.mio_icif.equipment_console.burst_none");
-        MutableComponent name = Component.translatable(actionName(effective));
-        return choice.isEmpty() ? name.append(" ").append(Component.translatable("gui.mio_icif.equipment_console.burst_auto")) : name;
+        return Component.translatable(actionName(effective));
+    }
+
+    private static boolean automatic(int slot) {
+        var sync = NanoClient.sync();
+        return sync == null || (slot == 0 ? sync.primaryChoice() : sync.secondaryChoice()).isEmpty();
     }
 
     /** The name of the action of a unit. */
@@ -398,7 +403,7 @@ public final class SuitPage {
                 lines(tip, Component.translatable("gui.mio_icif.suit_page.focus.tip"), ChatFormatting.DARK_GRAY);
             }
             case KEY -> {
-                tip.add(action(s.index));
+                tip.add(automatic(s.index) ? action(s.index).copy().append(" ").append(Component.translatable("gui.mio_icif.equipment_console.burst_auto")) : action(s.index));
                 lines(tip, Component.translatable("gui.mio_icif.suit_page.key.tip"), ChatFormatting.DARK_GRAY);
             }
             case REFLEX -> {

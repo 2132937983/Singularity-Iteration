@@ -302,7 +302,28 @@ core.prefab.flight.JetpackFlightController.tick(
 
 即可复用推升 / 悬停 / 前向推进 / 限高与按键输入（`core.prefab.flight.JetpackKeyHandler` 由宿主为所有玩家同步）。模式切换无需自行实现：`IJetpackItem` 默认提供 `cycleMode`（悬停 ↔ 飞行），K 键、特性管理界面与 Tooltip 共用同一路径。
 
-### 7.3 已废弃与迁移
+### 7.3 战甲单元（`core.api.suit`）
+
+| 类 | 用途 |
+| --- | --- |
+| `SuitModuleSpec`、`SuitModuleRegistry` | 注册一台单元：部位、耗电、颜色、是否要面罩，以及每刻行为 |
+| `ISuitModuleItem` | 单元的物品 |
+| `SuitModuleTraits`、`SuitClass` | 适用的战甲、占用的舱容、爆发技能（`SuitBurstSpec`） |
+| `SuitQuantumActions` | 注册一项量子行动 |
+| `SuitSynergies` | 注册两台单元的耦合，在效果生效处查询 `active` |
+| `SuitQuantumCore`、`SuitNanoCore` | 读取或花费相干度、热量 |
+
+0.1.11.447 起的变化（类与方法都没有删改，旧附属不用重新编译）：
+
+- 装入与运行分开：附属单元也受舱容限制，在每套方案里权重为 1，排在内置单元之后；玩家可在“战甲”页固定它。
+- 行为只在单元运行且有电时调用，与以前相同。爆发与量子行动自动出现在能力环和轮盘的“能力”页。
+- 协同不再需要连线，两台单元都在工作即生效。
+- 纳米储备并入热量：`SuitNanoCore.reserve` 是离热量上限的余量，`trySpendReserve` 换算成升温。
+- 演算带宽取消：`SuitBandwidth` 的读数改为舱容，注册的消耗不起作用。
+
+可运行的示例见 `src/addonExample/java/example/sicore/ExampleSonarUnit.java`。
+
+### 7.4 已废弃与迁移
 
 - 0.1.11.423：发电机、热能、动能构建器里 29 个从来没有作用的设置（例如 `setRequiresSky`、`setHeatCapacity`、`setRotorType`）标为废弃，没有替代入口，请在自己的方块实体里实现；`IEnergyContainerBuilder.buildAndRegister` 改用 `build()`。行为上的修正见 [API 指南第 29 节](api/API_GUIDE.zh_cn.md)。
 - `common.item.armor.ArmorFeatureToggle`（含 `FeatureInfo`）已废弃，改用 `IItemAPI` 或 `core.prefab` 的 `ArmorFeatures` / `ArmorFeatureState` / `ArmorFeatureTooltip`。

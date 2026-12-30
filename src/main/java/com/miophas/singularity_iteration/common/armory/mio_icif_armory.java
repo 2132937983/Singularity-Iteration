@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.armory;
 
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -1133,12 +1134,15 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (upgrade && mod.getCount() > 1) {
             return Component.translatable("gui.mio_icif.station.status.upgrade_one_at_a_time");
         }
+        List<ItemStack> back = SuitModules.migrate(suit);
         if (!SuitModules.install(suit, unit, tier)) {
             return Component.translatable("gui.mio_icif.station.status.idle");
         }
         spendEnergy(MOD_INSTALL_EU);
         mod.shrink(1);
         handler.setStackInSlot(suitSlot, suit);
+        hand(player, back);
+        SiAdvancements.grant(player, "modification_station", "station");
         handler.setStackInSlot(MOD_SLOT, upgrade ? unit.unitStack(1) : mod);
         setChanged();
         sync();
@@ -1154,9 +1158,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         var units = SuitModules.installed(suit).units();
         if (unitIndex < 0 || unitIndex >= units.size()) return false;
         var unit = units.get(unitIndex);
+        List<ItemStack> back = SuitModules.migrate(suit);
         int tier = Math.max(1, SuitModules.tier(suit, unit.key()));
         if (!SuitModules.remove(suit, unit)) return false;
         handler.setStackInSlot(suitSlot, suit);
+        hand(player, back);
         giveOrModSlot(player, unit.unitStack(tier));
         setChanged();
         sync();
@@ -1177,6 +1183,11 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         sync();
         if (level != null) level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 1.1F);
         return true;
+    }
+
+    /** 0.1.11.447: what lost its place when a piece from before the units were merged was written anew. Only after the piece is back in its slot. */
+    private static void hand(Player player, List<ItemStack> back) {
+        for (ItemStack unit : back) ArmoryDispatch.hand(unit, player, player);
     }
 
     private void giveOrModSlot(Player player, ItemStack out) {

@@ -82,28 +82,29 @@ public final class Round186GameTests {
         h.succeed();
     }
 
-    /** A Mk.II unit draws 20 % less; the jammer (4 EU/t) draws 64 instead of 80 EU per second. */
+    /** A Mk.II unit draws 20 % less; the EMP emitter (4 EU/t) draws 64 instead of 80 EU per second. */
     @GameTest(template = "empty", batch = "round186_tiers")
     public static void mk2DrawsLess(GameTestHelper h) {
-        Object jammer = Round33GameTests.unitType("jammer");
-        long mk1 = (long) Round33GameTests.call(modules(), "drainPerSecond", jammer, 1);
-        long mk2 = (long) Round33GameTests.call(modules(), "drainPerSecond", jammer, 2);
+        Object emitter = Round33GameTests.unitType("emp_emitter");
+        long mk1 = (long) Round33GameTests.call(modules(), "drainPerSecond", emitter, 1);
+        long mk2 = (long) Round33GameTests.call(modules(), "drainPerSecond", emitter, 2);
         h.assertTrue(mk1 == 80 && mk2 == 64, "drain per second Mk.I " + mk1 + ", Mk.II " + mk2);
         h.succeed();
     }
 
-    /** Heat-sink fins add to the heat cap: chest Mk.I +50 and legs Mk.II +75. */
+    /** The heat regulation of the chest and of the legs add to the heat cap (the fins are part of it since 0.1.11.447). */
     @GameTest(template = "empty", batch = "round186_core")
     public static void finsRaiseTheHeatCap(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         ItemStack chest = Round33GameTests.charged("armor/item_armor_nano_chestplate");
-        install(chest, "heat_sink_fins", 1);
+        install(chest, "thermoregulator", 1);
         ItemStack legs = Round33GameTests.charged("armor/item_armor_nano_leggings");
-        install(legs, "heat_sink_fins", 2);
+        install(legs, "thermoregulator", 2);
+        float one = 100F + (float) Round33GameTests.figure("HEAT_ROOM", 1), both = one + (float) Round33GameTests.figure("HEAT_ROOM", 2);
         player.setItemSlot(EquipmentSlot.CHEST, chest);
-        h.assertTrue((float) Round33GameTests.call(nano(), "heatCap", player) == 150F, "cap with chest fins " + Round33GameTests.call(nano(), "heatCap", player));
+        h.assertTrue((float) Round33GameTests.call(nano(), "heatCap", player) == one, "cap with the chest regulation " + Round33GameTests.call(nano(), "heatCap", player));
         player.setItemSlot(EquipmentSlot.LEGS, legs);
-        h.assertTrue((float) Round33GameTests.call(nano(), "heatCap", player) == 225F, "cap with both fins " + Round33GameTests.call(nano(), "heatCap", player));
+        h.assertTrue((float) Round33GameTests.call(nano(), "heatCap", player) == both, "cap with both " + Round33GameTests.call(nano(), "heatCap", player));
         h.succeed();
     }
 
@@ -140,7 +141,7 @@ public final class Round186GameTests {
             p.setHealth(20);
         }
         Round33GameTests.call(nano(), "assign", meshed, 0, "kinetic_mesh");
-        Round33GameTests.call(bursts(), "request", meshed, 0, 0F, 0F);
+        Round33GameTests.call(bursts(), "request", meshed, 0, "", false, 0F, 0F);
         h.assertTrue((boolean) Round33GameTests.call(nano(), "meshActive", meshed), "the mesh did not start");
         plain.hurt(plain.damageSources().generic(), 10F);
         meshed.hurt(meshed.damageSources().generic(), 10F);
@@ -157,9 +158,10 @@ public final class Round186GameTests {
         install(helmet, "recon_cloud", 2);
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
         Round33GameTests.call(nano(), "assign", player, 0, "recon_cloud");
-        Round33GameTests.call(bursts(), "request", player, 0, 0F, 0F);
+        Round33GameTests.call(bursts(), "request", player, 0, "", false, 0F, 0F);
         Object state = Round33GameTests.call(nano(), "state", player);
-        h.assertTrue((int) ArmoryServiceGameTests.field(state, "reconTicks") == 300, "Mk.II recon glow is not 15 s");
+        int glow = (int) Math.round(Round33GameTests.figure("RECON_TIME", 2) * 20);
+        h.assertTrue((int) ArmoryServiceGameTests.field(state, "reconTicks") == glow, "Mk.II recon glow is not " + glow + " ticks");
         h.assertTrue((int) Round33GameTests.call(state, "cooldown", "recon_cloud") > 0, "no cooldown after the recon");
         h.succeed();
     }

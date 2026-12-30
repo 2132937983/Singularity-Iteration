@@ -3,10 +3,10 @@ navigation:
   title: "Seismic Ore Scanner"
   icon: mio_icif:module/item_module_ore_scanner
   parent: suit/index.md
-  position: 10
+  position: 20
 item_ids:
-  - mio_icif:module/item_module_ore_scanner_mk2
   - mio_icif:module/item_module_ore_scanner
+  - mio_icif:module/item_module_ore_scanner_mk2
 ---
 
 # Seismic Ore Scanner
@@ -15,35 +15,41 @@ item_ids:
 
 ## Function
 
-When you switch on the unit, it sends a sonar pulse through the ground in a 16-block radius.
-The pulse spreads out from the wearer as a ring of light. A wave runs over the edge of the visor.
-Each ore lights up when the echo reaches it. A vein shows as one outline in the color of the ore, also through rock.
-After the pulse, a small tag shows the nearest ore of each type and its distance.
+Sends a sonar pulse into the ground while you move.
+Ores light up when the echo reaches them.
+From level 2 the console can filter by ore tag.
 
-## Power data
+## Data
 
 | Item | Value |
 |---|---|
-| Fits | Boots / Leggings |
-| Power | 24 EU/t while on |
-| Display | Needs a quantum helmet visor |
+| Fits | Leggings / Boots |
+| Suit | Quantum |
+| Bay | 1 |
+| Discipline | Works |
+| Power | 24 EU/t |
+| Works | while you move |
+| Display | Needs a nano or quantum helmet |
+
+| Figure | Mk.I | Mk.II | Resonance |
+|---|---|---|---|
+| Scan radius | 16 blocks | 24 blocks | 32 blocks |
+
+## Couplings
+
+- **Ore Hologram**  (Tactical 3D Holomap): Scanned ores appear in the holomap and the tactical map.
 
 ## Procedure
 
-1. Install the unit into the quantum boots or leggings.
-2. Wear a quantum helmet.
-3. Walk to the mining area.
-4. Switch on the unit and wait for the echo.
-5. Dig towards the lit cells.
+1. Install the unit into quantum leggings or boots.
+2. Wear a suit helmet.
+3. Walk through the mining area and wait for the echo.
+4. Dig toward the ores that light up.
 
 ## Notes
 
-- After the first pulse, the unit scans again every 50 ticks without a pulse effect.
-- Switch the unit off and on again to send a new pulse.
-
-## Mk.II
-
-The Mk.II scanner reaches 24 blocks. The suit piece that carries it gets an **Ore filter** row in the Singularity Management Panel: click it to step through all ores and each common ore tag (c:ores/...). The scan starts again with a pulse, and the echo read-out shows the filter.
+- A vein shows as one outline in the color of the ore, through rock. A tag shows the nearest place of each ore.
+- From level 2 the management panel has the row Ore filter for this piece. A click changes the ore tag.
 
 ## Recipe
 

@@ -79,7 +79,7 @@ public final class OreScanner {
     /** Radius for the next sweep. */
     private static int targetRadius() { return Math.max(4, Figure.ORE_RADIUS.i(level())); }
     /** The scanner of the local wearer filters its ores (from level 2 on). */
-    private static boolean mk2() { return level() >= 2; }
+    public static boolean filters() { return level() >= 2; }
 
     /** 0.1.10.1 Mk.II: the ore tag filter, or null for all ores (a Mk.I scanner ignores it). */
     @org.jetbrains.annotations.Nullable
@@ -238,7 +238,7 @@ public final class OreScanner {
     private static void sweep(ClientLevel level, BlockPos playerPos, boolean all) {
         if (cursor == 0) {                                              // 0.1.10.1: fixed for the whole sweep
             sweepRadius = all ? RADIUS : targetRadius();
-            sweepFilter = mk2() ? filter : null;
+            sweepFilter = filters() ? filter : null;
         }
         int rad = sweepRadius;
         int side = rad * 2 + 1;

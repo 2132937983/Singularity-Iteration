@@ -209,6 +209,21 @@ class SuitRulesTest {
         assertFalse(PowerRules.sheds(Discipline.VECTOR) || PowerRules.sheds(Discipline.BASTION), "moving and protecting go on");
     }
 
+    /** The suit charges what the hand holds: not below its own floor, not above the item, not faster than both allow. */
+    @Test
+    void theSuitFeedsTheHand() {
+        long cap = 1_000_000;
+        assertEquals(40_000, Reflex.feed(cap, cap, 0.5F, 100_000, 10_000, false, 20));
+        assertEquals(160_000, Reflex.feed(cap, cap, 0.5F, 900_000, 10_000, true, 20));
+        assertEquals(20_000, Reflex.feed(cap, cap, 0.5F, 100_000, 1_000, true, 20));
+        assertEquals(700, Reflex.feed(cap, cap, 0.5F, 700, 1_000, true, 20));
+        assertEquals(5_000, Reflex.feed(305_000, cap, 0, 100_000, 10_000, false, 20));
+        assertEquals(0, Reflex.feed(300_000, cap, 0, 100_000, 10_000, false, 20));
+        assertEquals(0, Reflex.feed(cap, cap, Reflex.FEED_FULL, 100_000, 10_000, false, 20));
+        assertEquals(0, Reflex.feed(cap, cap, -1, 100_000, 10_000, false, 20));
+        assertEquals(0, Reflex.feed(cap, cap, 0.5F, 100_000, -1, false, 20));
+    }
+
     @Test
     void reflexes() {
         assertTrue(Reflex.mesh(20, 40, 5));

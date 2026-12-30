@@ -87,7 +87,7 @@ Hover a button and the line below shows its price in EU. A grey button tells you
 The right side has three pages:
 
 - **View:** a large picture of the suit; drag to turn, scroll to zoom. Missing pieces are named at the top left. While the suit is out you see the health, energy, distance and flight time of the Wingman. Fill is at the bottom right.
-- **Mods:** click a Nano or Quantum piece to see its installed units (× takes one out) and the room left. Put a unit in the slot below and press Install. "Vs." on the line of the core compares the cores that fit into this piece side by side. When something does not fit, the reason is written there.
+- **Mods:** click a Nano or Quantum piece to see its installed units (× takes one out) and how full the bay is. Point at a unit below to compare: figures, couplings, and what would stow. Then press Install. "Vs." on the line of the core compares the cores that fit into this piece side by side. When something does not fit, the reason is written there.
 - **Opts:** access (Locked, Deposit, Open), the 3 upgrade slots, the linked hangar and display pods, the owner, and Unbind (Shift-click).
 
 **Fill** (off by default, only the owner can change it): 3 s after a Wingman of this Armory is shot down, the first suit with Fill on that is home and not under repair flies in, at the usual cost. If none can, you are told why.

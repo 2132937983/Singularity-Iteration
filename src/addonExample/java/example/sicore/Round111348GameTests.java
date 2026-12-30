@@ -29,12 +29,13 @@ public final class Round111348GameTests {
     public static void jamRangeGoesToTheWearer(GameTestHelper h) {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
         ItemStack helmet = Round33GameTests.charged("armor/item_armor_nano_helmet");
-        h.assertTrue(Round1100GameTests.install(helmet, "JAMMER", 2), "no Mk.II jammer on the helmet");
+        h.assertTrue(Round1100GameTests.install(helmet, "EMP_EMITTER", 2), "no Mk.II EMP emitter on the helmet");
         p.setItemSlot(EquipmentSlot.HEAD, helmet);
         Class<?> nano = Round33GameTests.common("suit.nano.NanoSuit");
         Object s = Round33GameTests.call(nano, "state", p);
         Round33GameTests.call(nano, "tick", p);
-        h.assertTrue(sent(s) == 80, "the Mk.II jam range sent is not 8 blocks: " + sent(s) / 10F);
+        double range = Round33GameTests.figure("JAM_RANGE", 2);
+        h.assertTrue(sent(s) == Math.round(range * 10), "the Mk.II jam range sent is not " + range + " blocks: " + sent(s) / 10F);
         Round33GameTests.remove(p);
         h.succeed();
     }

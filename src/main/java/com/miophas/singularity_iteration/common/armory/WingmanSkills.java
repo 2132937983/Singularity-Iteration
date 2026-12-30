@@ -9,10 +9,15 @@ import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.List;
-import net.minecraft.core.particles.ParticleTypes;
+import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
+import com.miophas.singularity_iteration.common.suit.SuitSchemes;
+import com.miophas.singularity_iteration.common.suit.core.GravityWell;
+import com.miophas.singularity_iteration.common.suit.quantum.QuantumPackets;
+import com.miophas.singularity_iteration.common.suit.rule.Scheme;
+import com.miophas.singularity_iteration.common.suit.rule.Totality;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -41,11 +46,21 @@ public final class WingmanSkills {
     public static final float ARC_DAMAGE = 8, BURST_FACTOR = 1.3F, FIELD_LETS = 0.25F, FIELD_BELOW = 0.4F, BURST_FROM = 40;
     public static final int ARC_COOLDOWN = 300, WELL_COOLDOWN = 400, BURST_COOLDOWN = 600, FIELD_COOLDOWN = 600;
     public static final int WELL_TICKS = 40, BURST_TICKS = 80, FIELD_TICKS = 120;
+    public static final float FIELD_RADIUS = 1.7F, TOTALITY_FROM = 100;
+    /** The core's skill must be at least this many ticks away: a totality that starts next to a ready skill wins nothing. */
+    private static final int TOTALITY_WAIT = 60;
     public static final long ARC_EU = 400_000, WELL_EU = 400_000, BURST_EU = 200_000, FIELD_EU = 500_000;
 
     /** Per Wingman: the tick each skill may go again (arc, well, burst, field) and the tick the burst and the field end. */
     private static final class Clock {
         long arc, well, burst, field, burstUntil, fieldUntil;
+        final Totality totality = new Totality();
+
+        /** The wait after a skill; in the totality every skill comes back in half the time. */
+        long after(long now, int ticks) { return now + (totality.running(now) ? Totality.cooldown(ticks) : ticks); }
+
+        /** The suit is dark after its totality. */
+        boolean dark(long now) { return now >= totality.start() + Totality.LENGTH && now < totality.start() + Totality.LENGTH + Totality.DARK; }
     }
 
     private static final EntityState<Clock> CLOCKS = EntityState.perLife();
@@ -69,19 +84,22 @@ public final class WingmanSkills {
         if (!(w.level() instanceof ServerLevel level)) return;
         long now = level.getGameTime();
         Clock c = clock(w);
+        if (c.totality.running(now) && !FrameCores.eclipse(w)) c.totality.stop(now);
+        if (c.dark(now)) return;
         // the force field: a deflector Mk II or better, low health
         if (now >= c.field && w.getHealth() < w.getMaxHealth() * FIELD_BELOW && WingmanSuitSynergy.deflectorTier(w) >= 2
             && WingmanSuitSynergy.paySuitOrReserve(w, FIELD_EU)) {
-            c.field = now + FIELD_COOLDOWN;
+            c.field = c.after(now, FIELD_COOLDOWN);
             c.fieldUntil = now + FIELD_TICKS;
-            NanoPackets.broadcast(w, new NanoPackets.Fx(w.getId(), NanoPackets.FX_MESH_ON, (float) w.getX(), (float) w.getY(), (float) w.getZ(),
-                FIELD_TICKS, 2, 0, new int[0], new float[0]), 64);
-            level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + w.getBbHeight() * 0.5, w.getZ(), 30, 0.6, 0.8, 0.6, 0.03);
-            level.playSound(null, w.getX(), w.getY(), w.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 0.8F, 1.6F);
+            // 0.1.11.447: the field a player raises, drawn by the same code
+            NanoPackets.broadcast(w, NanoPackets.Fx.simple(w, QuantumPackets.FX_FIELD_ON, FIELD_RADIUS, 2, 0), 128);
+            level.playSound(null, w.getX(), w.getY(), w.getZ(), mio_icif_sounds.FIELD_ON.get(), SoundSource.NEUTRAL, 0.8F, 1.1F);
             WingmanCallouts.say(w, WingmanCallouts.Kind.FIELD);
+        } else if (shielded(w)) NanoPackets.broadcast(w, NanoPackets.Fx.simple(w, QuantumPackets.FX_FIELD_KEEP, FIELD_RADIUS, 2, 0), 128);
+        else if (c.fieldUntil > 0) {
+            c.fieldUntil = 0;
+            NanoPackets.broadcast(w, NanoPackets.Fx.simple(w, QuantumPackets.FX_FIELD_OFF, 0, 0, 0), 128);
         }
-        if (shielded(w))   // 0.1.11.320 (review 4): called every 10 ticks already (a game-time check skipped most Wingmen)
-            level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + w.getBbHeight() * 0.5, w.getZ(), 6, 0.5, 0.7, 0.5, 0.01);
         // 0.1.11.312 (P6): the recon cloud lights its target for the owner; the jammer spoils the draw of bows near it
         if (w.modules().recon() && target != null && target.isAlive() && !w.duty.holdFire())
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, false, false, false));
@@ -90,11 +108,12 @@ public final class WingmanSkills {
                 m.stopUsingItem();
         if (w.duty.holdFire() || target == null || !target.isAlive()) return;
         FrameCore core = FrameCores.core(w.getItemBySlot(EquipmentSlot.CHEST));
+        totality(w, level, target, c, core, now);
         if (core == FrameCore.PROPULSION && now >= c.arc) {
             List<LivingEntity> near = foes(w, w.position(), ARC_RADIUS);
             if (near.size() >= ARC_CROWD && free(w, "arc", w.position(), ARC_RADIUS) && WingmanSuitSynergy.paySuitOrReserve(w, ARC_EU)) {
                 turn(w, "arc", w.position(), ARC_RADIUS, ARC_TURN);
-                c.arc = now + ARC_COOLDOWN;
+                c.arc = c.after(now, ARC_COOLDOWN);
                 arc(w, level, near);
             }
         }
@@ -102,7 +121,7 @@ public final class WingmanSkills {
             List<LivingEntity> near = foes(w, target.position(), WELL_RADIUS);
             if (near.size() >= WELL_CROWD && free(w, "well", target.position(), WELL_RADIUS) && WingmanSuitSynergy.paySuitOrReserve(w, WELL_EU)) {
                 turn(w, "well", target.position(), WELL_RADIUS, WELL_TICKS + 20);
-                c.well = now + WELL_COOLDOWN;
+                c.well = c.after(now, WELL_COOLDOWN);
                 well(w, level, target.position(), near);
             }
         }
@@ -110,9 +129,39 @@ public final class WingmanSkills {
             c.burst = now + BURST_COOLDOWN;
             c.burstUntil = now + BURST_TICKS;
             w.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BURST_TICKS, 1, false, false, false));
-            level.sendParticles(ParticleTypes.WAX_OFF, w.getX(), w.getY() + 1, w.getZ(), 20, 0.4, 0.6, 0.4, 0.2);
-            level.playSound(null, w.getX(), w.getY(), w.getZ(), mio_icif_sounds.NANO_DENIED.get(), SoundSource.NEUTRAL, 0.6F, 1.8F);
+            // 0.1.11.447: the lattice wakes cell by cell (it played the sound of a refused action)
+            NanoPackets.broadcast(w, NanoPackets.Fx.simple(w, NanoPackets.FX_FOCUS, 0, 0, 0), 64);
+            level.playSound(null, w.getX(), w.getY(), w.getZ(), mio_icif_sounds.NANO_HF_SYNC.get(), SoundSource.NEUTRAL, 0.6F, 1.2F);
         }
+    }
+
+    /**
+     * 0.1.11.447: a Wingman in the eclipse suit goes into the totality of its wearer's kind when the fight is hard and the skill
+     * of its core is not back yet: the skills return at once and come twice as fast, then the suit is dark ({@link Totality}).
+     */
+    private static void totality(WingmanEntity w, ServerLevel level, LivingEntity target, Clock c, @Nullable FrameCore core, long now) {
+        if (!c.totality.ready(now) || !FrameCores.eclipse(w)) return;
+        boolean hard = w.getHealth() < w.getMaxHealth() * 0.5F || target.getMaxHealth() >= TOTALITY_FROM;
+        if (!hard || (core == FrameCore.GRAVITON ? c.well : c.arc) - now < TOTALITY_WAIT || !c.totality.begin(now)) return;
+        c.arc = c.well = c.field = now;
+        NanoPackets.broadcast(w, NanoPackets.Fx.simple(w, NanoPackets.FX_TOTALITY, Totality.LENGTH, 0, 0), 128);
+        level.playSound(null, w.getX(), w.getY(), w.getZ(), mio_icif_sounds.TOTALITY_ON.get(), SoundSource.NEUTRAL, 0.8F, 1.1F);
+        WingmanCallouts.say(w, WingmanCallouts.Kind.TOTALITY);
+    }
+
+    /**
+     * 0.1.11.447: the pieces run what the job needs, by the schemes a player has: stealth while it holds its fire, else combat.
+     * The choices of the player stay on the pieces; their own scheme is back when they put the suit on ({@link SuitSchemes}).
+     */
+    static void scheme(WingmanEntity w) {
+        Scheme wanted = w.duty.holdFire() ? Scheme.STEALTH : Scheme.COMBAT;
+        boolean changed = false;
+        for (EquipmentSlot slot : SuitEnergyPool.ARMOR_SLOTS) {
+            ItemStack piece = w.getItemBySlot(slot);
+            if (!SuitModules.isSuitPiece(piece) || SuitSchemes.book(piece).scheme() == wanted) continue;
+            changed |= !SuitSchemes.apply(piece, wanted).isEmpty();
+        }
+        if (changed) NanoPackets.broadcast(w, NanoPackets.Fx.simple(w, NanoPackets.FX_SCHEME, wanted.ordinal(), 0, 0), 64);
     }
 
     /** 0.1.11.445: ticks between two arcs of the same squad at the same place: what the first throws aside is not there for the next. */
@@ -167,17 +216,9 @@ public final class WingmanSkills {
     }
 
     private static void well(WingmanEntity w, ServerLevel level, Vec3 at, List<LivingEntity> near) {
-        for (LivingEntity e : near) {
-            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, WELL_TICKS, 2, false, true, false));
-            if (FrameCores.anchored(e)) continue;
-            Vec3 to = at.subtract(e.position()).multiply(1, 0, 1);
-            if (to.lengthSqr() < 1) continue;
-            e.setDeltaMovement(e.getDeltaMovement().scale(0.3).add(to.normalize().scale(0.7)).add(0, 0.1, 0));
-            e.hurtMarked = true;
-        }
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 80, WELL_RADIUS * 0.4, 0.6, WELL_RADIUS * 0.4, 0.4);
-        level.sendParticles(ParticleTypes.PORTAL, at.x, at.y + 1, at.z, 40, 0.3, 0.3, 0.3, 1.2);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.NEUTRAL, 0.9F, 0.7F);
+        // 0.1.11.447: the well of the graviton core itself; it draws those the Wingman may hit, nobody else and no item
+        for (LivingEntity e : near) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, WELL_TICKS, 2, false, true, false));
+        GravityWell.open(w, at.add(0, 1, 0), (float) WELL_RADIUS, WELL_TICKS, e -> e instanceof LivingEntity m && near.contains(m) && !FrameCores.anchored(m));
         WingmanCallouts.say(w, WingmanCallouts.Kind.WELL);
     }
 }

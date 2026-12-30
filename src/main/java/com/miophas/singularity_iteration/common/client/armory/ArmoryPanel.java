@@ -56,8 +56,10 @@ public final class ArmoryPanel {
         public boolean can = true, down;
     }
 
-    /** One line of what is installed. */
-    public record Row(String name, int colour, boolean core, boolean out) {}
+    /** One line of what is installed; {@code runs}: it works in the scheme the piece is in, else it is stowed. */
+    public record Row(String name, int colour, boolean core, boolean out, boolean runs) {
+        public Row(String name, int colour, boolean core, boolean out) { this(name, colour, core, out, true); }
+    }
 
     public final Suit[] suits = new Suit[ArmoryLayout.BAYS];
     public final Key[] actions = new Key[ArmoryLayout.ACTIONS];
@@ -330,14 +332,14 @@ public final class ArmoryPanel {
                 inset(g, b, 0xFF1D2327);
                 if (scroll + i >= rows.size()) continue;
                 Row r = rows.get(scroll + i);
-                g.fill(b.x() + 1, b.y() + 1, 2, b.h() - 2, 0xFF000000 | r.colour);
+                g.fill(b.x() + 1, b.y() + 1, 2, b.h() - 2, 0xFF000000 | (r.runs ? r.colour : 0x3B4A55));
                 int right = r.out ? 13 : 2;
                 if (r.core) {
                     Box k = compare(i);
                     key(g, k, g.say("gui.mio_icif.armory.core.compare"), true, false, over(k));
                     right = 43;
                 }
-                g.text(cut(g, r.name, b.w() - 6 - right, SMALL), b.x() + 5, b.y() + 3, SMALL, r.out ? PALE : QUIET);
+                g.text(cut(g, r.name, b.w() - 6 - right, SMALL), b.x() + 5, b.y() + 3, SMALL, r.out && r.runs ? PALE : QUIET);
                 if (r.out) key(g, ArmoryLayout.eject(i), "×", true, false, over(ArmoryLayout.eject(i)));
             }
             if (rows.size() > ArmoryLayout.ROWS) {

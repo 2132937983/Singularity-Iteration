@@ -18,6 +18,8 @@ import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 public final class NanoCoreState {
     /** Heat, 0..heat cap. */
     public float heat;
+    /** 0.1.11.447: game time of the last blow that carried heat away. */
+    long ventAt = Long.MIN_VALUE / 2;
     public boolean overheated;
     /** Burst keys: unit key on the primary (V) and the secondary (B) key; "" = automatic. */
     public String primary = "", secondary = "";

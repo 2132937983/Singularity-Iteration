@@ -77,12 +77,19 @@ public final class Round111330GameTests {
     }
 
     @GameTest(template = "empty", batch = "round111330_pure", timeoutTicks = 20)
-    public static void theMk2Numbers(GameTestHelper h) {
-        Class<?> s = suit();
-        h.assertTrue((Integer) Round33GameTests.call(s, "repairQuiet", 1) == 100 && (Integer) Round33GameTests.call(s, "repairQuiet", 2) == 80
-            && (Integer) Round33GameTests.call(s, "repairPeriod", 1) == 40 && (Integer) Round33GameTests.call(s, "repairPeriod", 2) == 40
-            && (Float) Round33GameTests.call(s, "repairAmount", 1) == 0.5F && (Float) Round33GameTests.call(s, "repairAmount", 2) == 1.0F,
-            "the repair numbers changed");
+    public static void theRepairNumbers(GameTestHelper h) {
+        double[] wait = new double[4], heal = new double[4];
+        for (int level = 1; level <= 3; level++) {
+            wait[level] = Round33GameTests.figure("REPAIR_WAIT", level);
+            heal[level] = Round33GameTests.figure("REPAIR_HEAL", level);
+        }
+        h.assertTrue(wait[1] == 5 && heal[1] == 0.5, "level 1 waits " + wait[1] + " s and heals " + heal[1] + "; the test above counts on 5 s and 0.5");
+        h.assertTrue(wait[2] < wait[1] && wait[3] < wait[2] && heal[2] > heal[1] && heal[3] > heal[2], "a higher level repairs no better");
+        try {
+            h.assertTrue(suit().getField("REPAIR_PERIOD").getInt(null) == 40, "the steps are not 2 s apart");
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
         h.succeed();
     }
 }

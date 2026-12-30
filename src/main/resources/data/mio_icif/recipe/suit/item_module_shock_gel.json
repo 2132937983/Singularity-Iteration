@@ -3,7 +3,8 @@
   "category": "equipment",
   "pattern": [
     "PBP",
-    "GCG"
+    "GCG",
+    "SES"
   ],
   "key": {
     "P": {
@@ -17,6 +18,12 @@
     },
     "C": {
       "tag": "c:circuits/advanced"
+    },
+    "S": {
+      "item": "minecraft:string"
+    },
+    "E": {
+      "item": "minecraft:spider_eye"
     }
   },
   "result": {

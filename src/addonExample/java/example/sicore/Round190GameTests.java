@@ -81,7 +81,7 @@ public final class Round190GameTests {
 
     private static final String[][] LEGACY = {
         // legacy item, new item, core (null: plain item)
-        {"normal/item_solar_helmet", "module/item_module_solar_skin", null},
+        {"normal/item_solar_helmet", "module/item_module_micro_capacitor", null},
         {"armor/item_armor_advanced_solar_helmet", "armor/item_armor_nano_helmet", "solar_array_1"},
         {"armor/item_armor_hybrid_solar_helmet", "armor/item_armor_quantum_helmet", "solar_array_2"},
         {"armor/item_armor_ultimate_solar_helmet", "armor/item_armor_quantum_helmet", "solar_array_3"},

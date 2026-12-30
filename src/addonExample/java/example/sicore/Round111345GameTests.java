@@ -33,20 +33,20 @@ public final class Round111345GameTests {
     }
 
     @GameTest(template = "empty", batch = "round111345_fins", timeoutTicks = 20)
-    public static void finSharesAddUpToTheCap(GameTestHelper h) {
+    public static void sharesOfBothPiecesAddUpToTheCap(GameTestHelper h) {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
         ItemStack chest = Round33GameTests.charged("armor/item_armor_nano_chestplate");
         ItemStack legs = Round33GameTests.charged("armor/item_armor_nano_leggings");
-        h.assertTrue(Round1100GameTests.install(chest, "HEAT_SINK_FINS", 1), "no fins on the chest");
-        h.assertTrue(Round1100GameTests.install(legs, "HEAT_SINK_FINS", 2), "no Mk.II fins on the legs");
+        h.assertTrue(Round1100GameTests.install(chest, "THERMOREGULATOR", 1), "no heat regulation on the chest");
+        h.assertTrue(Round1100GameTests.install(legs, "THERMOREGULATOR", 2), "no Mk.II heat regulation on the legs");
         p.setItemSlot(EquipmentSlot.CHEST, chest);
         p.setItemSlot(EquipmentSlot.LEGS, legs);
         int ct = (Integer) Round33GameTests.call(nano(), "finTier", chest);
         int lt = (Integer) Round33GameTests.call(nano(), "finTier", legs);
-        float share = (Float) Round33GameTests.call(nano(), "finCap", ct) + (Float) Round33GameTests.call(nano(), "finCap", lt);
+        double share = Round33GameTests.figure("HEAT_ROOM", ct) + Round33GameTests.figure("HEAT_ROOM", lt);
         float cap = (Float) Round33GameTests.call(nano(), "heatCap", p);
         h.assertTrue(ct == 1 && lt == 2, "fin tiers " + ct + " / " + lt);
-        h.assertTrue(Math.abs(cap - (100F + share)) < 0.01F && Math.abs(cap - 225F) < 0.01F, "cap " + cap + ", shares " + share);
+        h.assertTrue(share > 0 && Math.abs(cap - (100 + share)) < 0.01, "cap " + cap + ", shares " + share);
         Round33GameTests.remove(p);
         h.succeed();
     }

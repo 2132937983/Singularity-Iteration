@@ -17,7 +17,9 @@ public enum Reflex {
     /** Several shots on their way raise the force field. */
     FIELD("field", false),
     /** The scheme follows what the wearer does. */
-    SCHEME("scheme", false);
+    SCHEME("scheme", false),
+    /** The suit charges the electric tool or weapon in the hand. */
+    FEED("feed", true);
 
     public static final Reflex[] VALUES = values();
     public final String id;
@@ -39,6 +41,21 @@ public enum Reflex {
     }
 
     // ------------------------------------------------------------------ when they act
+
+    /** The suit feeds the hand down to this part of its own charge, an item up to {@link #FEED_FULL} of its. */
+    public static final float FEED_FLOOR = 0.30F, FEED_FULL = 0.90F;
+    /** EU a tick for the hand: a nano suit, a quantum suit. */
+    public static final long FEED_NANO = 2_000, FEED_QUANTUM = 8_000;
+    /** Below this part of its charge the wearer reads that the suit helps out. */
+    public static final float FEED_SAY = 0.10F;
+
+    /** The EU that the suit gives an item in {@code ticks}: what it lacks, by the rates of both, and never below the floor of the suit. */
+    public static long feed(long suitHeld, long suitCapacity, float itemCharge, long itemRoom, long itemRate, boolean quantum, int ticks) {
+        if (itemCharge < 0 || itemCharge >= FEED_FULL || itemRoom <= 0) return 0;
+        long spare = suitHeld - (long) (suitCapacity * (double) FEED_FLOOR);
+        long rate = Math.min(quantum ? FEED_QUANTUM : FEED_NANO, Math.max(0, itemRate));
+        return Math.max(0, Math.min(Math.min(spare, itemRoom), rate * ticks));
+    }
 
     public static final float MESH_MIN_HIT = 4F;
     public static final int FIELD_SHOTS = 3;

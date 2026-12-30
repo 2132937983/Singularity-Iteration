@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "mio_icif:module/item_module_ballistic"
+            "items": "#c:plates/carbon"
           }
         ]
       },

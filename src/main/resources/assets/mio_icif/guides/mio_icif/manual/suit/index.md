@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Quantum suit upgrades"
+  title: "Nano and quantum suits"
   icon: mio_icif:armor/item_armor_quantum_helmet
   parent: index.md
   position: 5
@@ -11,39 +11,92 @@ item_ids:
   - mio_icif:armor/item_armor_quantum_boots
 ---
 
-# Quantum suit upgrades
+# Nano and quantum suits
 
-The quantum suit accepts upgrade units. Each unit adds one sensor or one defense function.
-The Universal Suit Modification Station installs and removes the units. Since 0.1.8.5 the nano suit takes units too (see Nano suit units).
-Each piece has a fixed number of unit slots: helmet 4, chestplate 3, leggings 2, boots 2.
-A Quantum Bay Expander adds one more slot to a piece (see Quantum actions).
-Two quantum units can be entangled for a synergy; the suit computer has a compute bandwidth (see Entanglement and synergies).
-With an Entanglement Relay the suit commands its Wingmen: command wheel, orders, holo table (see [Squad command](wingman_command.md)).
-A HUD unit shows its data only when you wear a quantum helmet. The helmet is the visor.
-Each installed unit adds a switch to the equipment console. A unit uses power only while its switch is on.
-The nano and quantum suits glow: their lights and circuit lines shine in the light colour, amber below half charge and red below a quarter, with a slow breath, a pattern that moves over the plates and a heartbeat when the charge is low. An empty piece is dark. When a charged piece comes on (put on, the Armory suit-up, charged from empty) the light spreads from the chest core. Shader packs treat the light as emissive. Client options suit_glow and suit_glow_strength, or the Look page of the equipment console.
-Since 0.1.10.30 the quantum suit takes a palette like the nano suit (equipment console, Look page, Palette): the plate colour and the light colour of each piece. The light colour also colours the glowing parts of a frame core exterior.
-In normal mode the suits show their thrust and their weight, and other players see it too. In jetpack flight a narrow standing wave stands under each port of the back unit. With the quantum boots it also stands under the soles. The harder the thrust, the longer the wave. With the graviton core nothing comes out: rings of light run up. An electric jetpack lights square coils one after the other. A boost jump and a hard landing (3.5 blocks and more) send one wave over the ground. While you sprint, the quantum leggings draw threads of light from the calves. Client option motion_fx.
-Visor glass (client option visor_glass or the Look page, off by default): in first person with a nano or quantum helmet, a faint rim and colour fringes, a reflection that slides as you turn, raindrops in the rain and cracks when the helmet is almost empty. In Special Maneuver hover your own palm thrusters show in first person; a gauntlet flashes when its hand fires an energy weapon.
-Since 0.1.10.32: when the quantum armour absorbs a hit (with or without the deflector), light runs over the suit from the hit, in the pattern of its technology: a wave on quantum plates, cells on nano plates, squares on electric armour. When the Armory locks the last piece of a suit-up, the suit boots: the light spreads from the chest core, a ring runs from the core and the visor lights from its centre outwards (the visor also does so when the helmet comes on and when your HUD boots). In flight the back vents slide open and glow; while sprinting the shoulder plates slide back a little. The Look page of the equipment console shows your suit in 3D beside the window (drag to turn, wheel to zoom); on the Palette page it wears the colours you are setting, and a scan line runs down it when they change. Far away the effects get simpler (client options hit_ripple, suit_gimmicks, fx_lod, fx_budget).
+The nano suit and the quantum suit take units. A unit is a machine inside a piece of armor.
 
-Since 0.1.11.289 you feel the suit go on in first person: each nano or quantum piece that goes on sends a wave in the pattern of the suit from its screen edge and dips the view (boots the bottom, leggings the bottom and the lower sides, the chestplate all round with a short narrowing of the view, the helmet the top). When the set is complete or a suit helmet goes on, the suit boots: a new helmet closes to black from above and below ("SEALED") and opens with the visor boot; the self-check at the left draws the four pieces as a figure of gauges, then energy and shield, then each installed unit comes on one by one, and its HUD lights only at that moment; last "QUANTUM SUIT ONLINE". Within 3 s of a hit only the short version runs: no black, no list, all units at once. The client option visor_boot turns the boot off (the piece impacts stay).
+## Install and run
 
-| Unit | Fits | Power |
+- **Install**: a piece takes every unit that fits its slot, one of each kind.
+- **Run**: the bay of the piece limits how many units run at the same time. The other units are stowed.
+- **Scheme**: one of four arrangements of running units. See [Schemes and focus](schemes.md).
+- A unit rests without power use while it has no work.
+- The same unit on two pieces works once, at the higher tier.
+
+| Piece | Bay, nano | Bay, quantum |
 |---|---|---|
-| <ItemLink id="mio_icif:module/item_module_ore_scanner" /> | Boots / Leggings | 24 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_grid_telemetry" /> | Leggings / Helmet | 4 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_entity_esp" /> | Helmet | 12 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_ballistic" /> | Helmet | 4 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_blast_warning" /> | Chestplate / Helmet | 2 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | Helmet | 8 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_holomap" /> | Helmet | 10 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | Chestplate | 6 EU/t while on |
-| <ItemLink id="mio_icif:module/item_module_deflector" /> | Chestplate | 20 shield points, 4000 EU per point refilled |
-| <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | Leggings / Boots | Action: Quantum Blink (coherence) |
-| <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | Chestplate | Action: Phase Shift (coherence) |
-| <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | Chestplate / Leggings | Action: Entangled Volley (coherence) |
-| <ItemLink id="mio_icif:module/item_module_coherence_capacitor" /> | Leggings / Boots | Passive: coherence maximum +50 |
-| <ItemLink id="mio_icif:module/item_module_compute_core" /> | Chestplate / Leggings | 6 EU/t while on; bandwidth +8 QB, links +1 |
+| Helmet | 4 | 4 |
+| Chestplate | 6 | 3 |
+| Leggings | 4 | 2 |
+| Boots | 4 | 2 |
+
+- <ItemLink id="mio_icif:module/item_nano_lattice_densifier" /> adds 2 to the bay of a nano piece, at most twice.
+- <ItemLink id="mio_icif:module/item_quantum_bay_expander" /> adds 1 to the bay of a quantum piece, once.
+- <ItemLink id="mio_icif:module/item_living_nano_lining" /> gives a quantum piece an inner bay of 4 for nano units.
+
+## Procedure
+
+1. Put the piece into the <ItemLink id="mio_icif:producer/block_armory" /> and open its page Mods.
+2. Click the piece and put the unit into the slot below.
+3. Read the comparison: figures, couplings, and the units that stow.
+4. Press Install and take the piece back.
+5. Open the Suit page of the management panel to see what runs, and why a unit rests.
+
+A <ItemLink id="mio_icif:producer/block_quantum_modification_station" /> from an old world does the same. It has no recipe now.
+
+## Units
+
+| Unit | Fits | Bay, nano | Bay, quantum | Discipline | Power |
+|---|---|---|---|---|---|
+| <ItemLink id="mio_icif:module/item_module_ore_scanner" /> | Leggings / Boots | - | 1 | Works | 24 EU/t |
+| <ItemLink id="mio_icif:module/item_module_grid_telemetry" /> | Helmet / Leggings | - | 1 | Works | 4 EU/t |
+| <ItemLink id="mio_icif:module/item_module_entity_esp" /> | Helmet | - | 1 | Insight | 12 EU/t |
+| <ItemLink id="mio_icif:module/item_module_behavior_predictor" /> | Helmet | - | 1 | Insight | 8 EU/t |
+| <ItemLink id="mio_icif:module/item_module_holomap" /> | Helmet | - | 1 | Works | 10 EU/t |
+| <ItemLink id="mio_icif:module/item_module_threat_sensor" /> | Helmet / Chestplate | 1 | 1 | Insight | 6 EU/t |
+| <ItemLink id="mio_icif:module/item_module_deflector" /> | Chestplate | - | 1 | Bastion | - |
+| <ItemLink id="mio_icif:module/item_module_smart_guidance" /> | Helmet | - | 1 | Insight | 6 EU/t |
+| <ItemLink id="mio_icif:module/item_module_resonance_field" /> | Leggings / Boots | - | 1 | Works | 2 EU/t |
+| <ItemLink id="mio_icif:module/item_module_myofiber" /> | Leggings | 2 | 2* | Vector | 3 EU/t |
+| <ItemLink id="mio_icif:module/item_module_thermoregulator" /> | Chestplate / Leggings | 1 | 1* | Bastion | 2 EU/t |
+| <ItemLink id="mio_icif:module/item_module_emp_emitter" /> | Helmet / Chestplate | 2 | 2* | Veil | 4 EU/t |
+| <ItemLink id="mio_icif:module/item_module_optical_camo" /> | Chestplate | 2 | 2* | Veil | 2 EU/t |
+| <ItemLink id="mio_icif:module/item_module_toxin_filter" /> | Helmet / Chestplate / Leggings | 1 | 1 | Bastion | 1 EU/t |
+| <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> | Helmet / Chestplate / Leggings / Boots | 1 | 1 | Works | - |
+| <ItemLink id="mio_icif:module/item_module_shock_gel" /> | Boots | 1 | 1* | Vector | 1 EU/t |
+| <ItemLink id="mio_icif:module/item_module_recon_cloud" /> | Helmet | 2 | 2* | Veil | - |
+| <ItemLink id="mio_icif:module/item_module_kinetic_mesh" /> | Chestplate | 2 | 2* | Bastion | - |
+| <ItemLink id="mio_icif:module/item_module_self_repair" /> | Helmet / Chestplate / Leggings / Boots | 1 | 1 | Bastion | - |
+| <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | Leggings / Boots | - | 1 | Vector | - |
+| <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | Chestplate | - | 1 | Bastion | - |
+| <ItemLink id="mio_icif:module/item_module_coherence_capacitor" /> | Leggings / Boots | - | 1 | Link | - |
+| <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | Chestplate / Leggings | - | 1 | Link | - |
+| <ItemLink id="mio_icif:module/item_module_compute_core" /> | Chestplate / Leggings | - | 1 | Link | 6 EU/t |
+
+\* This unit uses the inner bay of a quantum piece. A unit that fits both suits takes 1 in either bay.
+
+Mk.II works one level higher and uses 20 % less power. Resonance is the level above Mk.II.
+
+## Older units
+
+Nine older units are part of others now. No function is gone.
+
+| Old unit | Now |
+|---|---|
+| <ItemLink id="mio_icif:module/item_module_ballistic" /> | <ItemLink id="mio_icif:module/item_module_smart_guidance" /> |
+| <ItemLink id="mio_icif:module/item_module_blast_warning" /> | <ItemLink id="mio_icif:module/item_module_threat_sensor" /> |
+| <ItemLink id="mio_icif:module/item_module_thermal_camo" /> | <ItemLink id="mio_icif:module/item_module_optical_camo" /> |
+| <ItemLink id="mio_icif:module/item_module_jammer" /> | <ItemLink id="mio_icif:module/item_module_emp_emitter" /> |
+| <ItemLink id="mio_icif:module/item_module_gecko_setae" /> | <ItemLink id="mio_icif:module/item_module_shock_gel" /> |
+| <ItemLink id="mio_icif:module/item_module_heat_sink_fins" /> | <ItemLink id="mio_icif:module/item_module_thermoregulator" /> |
+| <ItemLink id="mio_icif:module/item_module_hydrophobic" /> | <ItemLink id="mio_icif:module/item_module_toxin_filter" /> |
+| <ItemLink id="mio_icif:module/item_module_kinetic_generator" /> | <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> |
+| <ItemLink id="mio_icif:module/item_module_solar_skin" /> | <ItemLink id="mio_icif:module/item_module_micro_capacitor" /> |
+
+A suit from an older version changes by itself when you wear it or change it in the Armory. Schemes, enchantments, colors and cores stay. When two older units become one, the better one stays and the other comes back as an item.
+
+## Nano to quantum
+
+When you craft a quantum piece from a nano piece, the units for both suits move to it. The other units and the densifiers come back as items.
 
 <SubPages id="suit/index.md" icons={true} />

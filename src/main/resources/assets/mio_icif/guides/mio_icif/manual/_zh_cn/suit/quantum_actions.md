@@ -1,27 +1,22 @@
 ---
 navigation:
-  title: "量子行动"
+  title: "量子战甲：相干度"
   icon: mio_icif:module/item_module_phase_jump_drive
   parent: suit/index.md
   position: 3
 item_ids:
-  - mio_icif:module/item_module_phase_jump_drive
-  - mio_icif:module/item_module_phase_jump_drive_mk2
-  - mio_icif:module/item_module_phase_modulator
-  - mio_icif:module/item_module_phase_modulator_mk2
-  - mio_icif:module/item_module_coherence_capacitor
-  - mio_icif:module/item_module_entanglement_relay
   - mio_icif:module/item_quantum_bay_expander
 ---
 
-# 量子行动
+# 量子战甲：相干度
 
-自 0.1.10.0 起，量子套装拥有主动行动。使用行动键 **V** 与 **B**（与纳米爆发相同的按键）。在奇点管理面板中选择各键的行动：选中一件量子部件，使用“量子核心”下方的两行按键设置。默认情况下按键使用你穿戴的前两个行动。
+量子战甲只有一个读数：**相干度**。每次行动消耗一部分，战甲再用 EU 恢复。
 
 ## 相干度
 
-行动消耗 **相干度**，显示为快捷栏左侧的光栅（0 至 100）。相干度越高，图案越清晰。最后一次行动 1.5 秒后自动回复，每秒 8 点，消耗套装的 EU。
-降到 0 时核心 **退相干**：4 秒内无法使用任何行动，正在运行的力场消失，面罩出现故障效果，传感器刷新减半。
+- 战甲可容纳 100 点相干度。相干电容器提高上限。
+- 最后一次行动 1.5 秒后开始恢复，每秒 8 点，每点 2,500 EU。
+- **退相干**：降到 0 时全部行动锁定 4 秒，运行中的力场消失。
 
 ## 行动
 
@@ -29,51 +24,31 @@ item_ids:
 |---|---|---|---|
 | 量子跃迁 | <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | 25 | 每次充能 2.5 秒 |
 | 相位偏移 | <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | 35 | 8 秒 |
-| 力场展开 | <ItemLink id="mio_icif:module/item_module_deflector_mk2" /> | 15，之后每秒 10 | 消失后 6 秒 |
+| 力场展开 | <ItemLink id="mio_icif:module/item_module_deflector_mk2" /> | 15，之后每秒 10 | 6 秒 |
 | 时间扭曲 | <ItemLink id="mio_icif:module/item_module_behavior_predictor_mk2" /> | 60 | 25 秒 |
 | 纠缠齐射 | <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | 20 | 10 秒 |
 
-- **量子跃迁：** 瞬移到视线所指的位置，最远 12 格（Mk.II：20 格，两次充能）。不会穿墙：眼睛、腰部与脚部到落点之间必须畅通，并且落点要容得下身体。跃迁后短时间内不受摔落伤害。
-  有充能时，地面上一个淡淡的标记显示落点（只有自己看得到）。身体收成一道窄缝，然后消失。光沿路径衰减，如同波进入墙壁。另一端的圆环向内汇合，重新构成身体。跃迁受阻时，一道涟漪冲向挡路的东西。
-- **相位偏移：** 1 秒内（Mk.II：1.5 秒）生物攻击、投射物与爆炸从你身上穿过。期间不能攻击或挖掘。岩浆、火焰、溺水与虚空仍会造成伤害。Mk.II 结束时释放冲击波。
-  一面光盘穿过身体，只剩下一个让背后光线弯曲的轮廓。穿过你的东西在身体两侧留下圆环。你看到的世界变得苍白而冷。最后 0.3 秒身体闪回实体，你听到一声短促的上升音。
-- **力场展开：** 按一次展开半径 4 格的力场罩，再按一次收起。敌方投射物停在空中，力场消失时落下；火球会在力场上爆开。敌对生物被推出去。
-  力场罩是一个驻波：图案细密，每次展开都不相同。每次受击都在挡住的位置留下一个小光盘。相干度不够撑 1 秒时，图案变模糊并变红，你听到滴滴声。力场挡下东西时，视野边缘的标记指向它。
-- **时间扭曲：** 4 秒内 10 格范围的敌对生物移动减慢 70%（首领减半），其投射物速度降为四分之一，你的移动加快 20%。游戏对所有人只有一个时钟，因此这是局部减速。服务器选项（仅限单人，默认关闭）可以让整个游戏变慢。
-  范围内的一切都停在一个几乎静止的波里。波被拉长，所以图案宽而偏红。地面上的波显示范围的边界。最后 3 秒你每秒听到一声滴答。结束时气泡向中心收拢，投射物继续飞行。
-- **纠缠齐射：** 本维度内的所有僚机向你的智能制导锁定目标（或你注视的生物）开火。发射时刻经过调整，所有弹体同时命中。自 0.1.11.303 起，每架僚机的伤害随手里的武器变化：铁剑或弓为配置值（默认 8），按武器伤害换算，最低 0.5 倍、最高 2.5 倍。
-  你与每架僚机之间有一根光丝，同样的脉冲从两端同时出发。射程外的僚机，光丝在半途断开。所有弹体在同一刻命中：每个目标上立起同一道波。准星下方显示“同步命中 ×N”。
+- **量子跃迁**：瞬移到视线所指的位置，不会穿墙。等级越高，距离与充能次数越多。
+- **相位偏移**：攻击、投射物与爆炸从你身上穿过。期间不能攻击或挖掘。
+- **力场展开**：半径 4 格的力场罩。敌方投射物停在其中，敌对生物挡在外面。再按一次收起。
+- **时间扭曲**：10 格内的敌对生物减速 70%，其投射物降到四分之一速度。首领只减一半。
+- **纠缠齐射**：本维度内全部僚机在同一刻命中你的目标。
 
-Mk.I 量子偏转器与行为预测器保持原有效果；Mk.II 物品增加行动。只有开启 PvP 时行动才会影响其他玩家（服务器配置 QuantumSuit 中每个行动都有开关）。
+力场展开与时间扭曲需要二级。主频可以让 Mk.I 单元达到二级。
 
-## 连击与协同
+## 连击
 
-自 0.1.10.1 起，行动可以组成连锁连击（量子隧穿、冻结齐射、静止弹幕），量子单元可以两两纠缠获得协同。套装计算机还有演算带宽。见“纠缠与协同”。
+- **量子隧穿**：跃迁后 1 秒内的相位偏移只花一半。
+- **冻结齐射**：在自己的时间扭曲中齐射，同时命中最多 8 个减速的生物，伤害 1.5 倍。
+- **静止弹幕**：用按键收起力场时，停在其中的投射物飞回各自的射手。
 
-## 扩展槽
+## 食甚
 
-把 <ItemLink id="mio_icif:module/item_quantum_bay_expander" /> 与量子部件一起放入通用套装改装台的单元槽。该部件增加一个单元槽：头盔 5、胸甲 4、护腿 3、靴子 3。扩展是永久的；未扩展的部件保持原来的单元数。
+量子四件齐全，且胸甲装有高级推进核心或重力子壁垒时，即为日蚀战甲。
 
-## 相干电容器
-
-<ItemLink id="mio_icif:module/item_module_coherence_capacitor" />（护腿或靴子）使相干度上限增加 50，回复加快 25%。
+- 透支时不会立即退相干。8 秒内行动不花相干度，冷却减半，六门学科全部谐振。
+- 之后退相干 12 秒。距上次开始 60 秒后才能再次进入食甚。
 
 ## 配方
-
-<RecipesFor id="mio_icif:module/item_module_phase_jump_drive" fallbackText="-" />
-
-<RecipesFor id="mio_icif:module/item_module_phase_jump_drive_mk2" fallbackText="-" />
-
-<RecipesFor id="mio_icif:module/item_module_phase_modulator" fallbackText="-" />
-
-<RecipesFor id="mio_icif:module/item_module_phase_modulator_mk2" fallbackText="-" />
-
-<RecipesFor id="mio_icif:module/item_module_coherence_capacitor" fallbackText="-" />
-
-<RecipesFor id="mio_icif:module/item_module_entanglement_relay" fallbackText="-" />
-
-<RecipesFor id="mio_icif:module/item_module_deflector_mk2" fallbackText="-" />
-
-<RecipesFor id="mio_icif:module/item_module_behavior_predictor_mk2" fallbackText="-" />
 
 <RecipesFor id="mio_icif:module/item_quantum_bay_expander" fallbackText="-" />

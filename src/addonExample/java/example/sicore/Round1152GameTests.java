@@ -258,7 +258,10 @@ public final class Round1152GameTests {
         h.succeed();
     }
 
-    /** Test 2: the nano reserve is spent when there is enough, else nothing changes. */
+    /**
+     * Test 2: reserve points are spent when there is enough, else nothing changes. 0.1.11.447: the suit has no reserve of its
+     * own; the API shows the free part of the heat cap as 0..100 points, and spending them heats the suit.
+     */
     @GameTest(template = "empty", batch = "round1152_suit", timeoutTicks = 20)
     public static void reserveIsSpentOnlyWhenEnough(GameTestHelper h) {
         ServerPlayer p = nanoPlayer(h);
@@ -266,6 +269,7 @@ public final class Round1152GameTests {
         h.assertTrue(start >= 50F, "reserve at the start " + start);
         h.assertTrue(SuitNanoCore.trySpendReserve(p, 25F), "25 refused");
         h.assertTrue(Math.abs(SuitNanoCore.reserve(p) - (start - 25F)) < 0.01F, "after 25: " + SuitNanoCore.reserve(p));
+        h.assertTrue(Math.abs(SuitNanoCore.heat(p) - 0.25F * SuitNanoCore.heatCap(p)) < 0.01F, "25 points gave " + SuitNanoCore.heat(p) + " heat");
         h.assertTrue(!SuitNanoCore.trySpendReserve(p, start), "more than the reserve accepted");
         h.assertTrue(!SuitNanoCore.trySpendReserve(p, Float.POSITIVE_INFINITY), "infinity accepted");
         h.assertTrue(Math.abs(SuitNanoCore.reserve(p) - (start - 25F)) < 0.01F, "a refused spend changed the reserve");

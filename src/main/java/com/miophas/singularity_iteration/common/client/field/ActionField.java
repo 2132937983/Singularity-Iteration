@@ -72,22 +72,35 @@ public final class ActionField {
             f.post.drain(0.22F * open);
             return;
         }
-        double cx = x + bx * 0.55, cy = y + height * 0.72, cz = z + bz * 0.55;
-        float r = height * 0.40F * open;
+        double cx = x + bx * 0.7, cy = y + height * 0.74, cz = z + bz * 0.7;
+        float r = height * 0.56F * open;
         if (r < 0.02F) return;
         f.light(open);
         f.warp(FieldFrame.LENS, cx, cy, cz, r * 2.1F, bx, 0, bz, 0.6F, 1, 0.85F);
         // the corona: thin rings close to the rim, and a longer light where the matter of the suit pulls it
         float sx = -bz, sz = bx;
-        for (int ring = 0; ring < 3; ring++) {
-            float at = r * (1.04F + 0.13F * ring), thin = r * (0.075F - 0.018F * ring);
-            FieldFrame.Strand line = f.light(open * beat * (1.9F - 0.6F * ring)).strand(FieldFrame.FILAMENT, 0.35F, 1, age * (6 - 2 * ring) + ring, 0.6F);
-            int n = 40;
+        for (int ring = 0; ring < 2; ring++) {
+            float at = r * (1.03F + 0.08F * ring), thin = r * (0.05F - 0.02F * ring);
+            FieldFrame.Strand line = f.light(open * beat * (1.9F - 0.9F * ring)).strand(FieldFrame.FILAMENT, 0.35F, 1, age * (6 - 2 * ring) + ring, 0.6F);
+            int n = 72;
             for (int i = 0; i <= n; i++) {
                 double a = Math.PI * 2 * i / n;
-                float ray = 1 + (0.05F + 0.05F * ring) * (float) (Math.sin(a * 5 + age * 0.7 + ring) + 0.6 * Math.sin(a * 11 - age * 0.9));
+                float ray = 1 + 0.02F * (1 + ring) * (float) (Math.sin(a * 5 + age * 0.7 + ring) + 0.5 * Math.sin(a * 8 - age * 0.9));
                 float c = (float) Math.cos(a) * at * ray, u = (float) Math.sin(a) * at * ray;
-                line.point(cx + sx * c, cy + u, cz + sz * c, thin, 0.75F + 0.25F * (float) Math.sin(a * 3 + age), 1.0F, 0.87F, 0.68F);
+                line.point(cx + sx * c, cy + u, cz + sz * c, thin, 0.8F + 0.2F * (float) Math.sin(a * 3 + age), 1.0F, 0.87F, 0.68F);
+            }
+            line.end();
+        }
+        // streamers: long over the shoulders, short at the poles, as the real corona has them
+        for (int i = 0; i < 14; i++) {
+            double a = Math.PI * 2 * (i + 0.3 * Math.sin(i * 7.3)) / 14 + 0.05 * Math.sin(age * 0.5 + i);
+            float wide = (float) Math.abs(Math.cos(a)), reach = r * (0.30F + 0.95F * wide * wide * (0.6F + 0.4F * (float) Math.sin(i * 3.7 + age * 0.8)));
+            FieldFrame.Strand line = f.light(open * beat * (0.16F + 0.20F * wide)).strand(FieldFrame.FILAMENT, 1, 1, age * 3 + i, 0);
+            for (int k = 0; k <= 5; k++) {
+                float t = k / 5F, out = r * 1.02F + reach * t;
+                double bend = a + 0.10 * t * t * Math.signum(Math.sin(a) * Math.cos(a));
+                double c = Math.cos(bend) * out, u = Math.sin(bend) * out;
+                line.point(cx + sx * c, cy + u, cz + sz * c, r * 0.30F * (1 - 0.75F * t), (1 - t) * (1 - t), 1.0F, 0.90F, 0.76F);
             }
             line.end();
         }
@@ -109,7 +122,7 @@ public final class ActionField {
         for (int i = 0; i < 4; i++) {
             float t = (age * 0.9F + i * 0.25F) % 1, r = radius * (1 - t) * (1 - t) + 0.5F * t;
             f.light(1.1F * open * smooth(0, 0.2F, t) * (1 - smooth(0.85F, 1, t)));
-            f.shell(x, y, z, r, FieldFrame.FRONT, 1, mix(0.8F, -0.8F, smooth(0.35F, 1, t)), i, age, 0, 0, 0);
+            f.shell(x, y, z, r, FieldFrame.FRONT, 1, mix(0.8F, -0.8F, smooth(0.35F, 1, t)), 0, age, 0, 0, 0);
         }
         f.light(0.9F * open);
         f.ground(FieldFrame.INWARD, x, ground, z, radius, age * 9, 1, 0.35F, 0, 0, 0, 0);

@@ -1349,5 +1349,71 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "suit.scheme": {
+    "subtitle": "mio_icif.subtitle.suit.scheme",
+    "sounds": [
+      {
+        "name": "mio_icif:sfx_suit_combo",
+        "volume": 0.8,
+        "pitch": 0.8,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "suit.unit_out": {
+    "subtitle": "mio_icif.subtitle.suit.unit_out",
+    "sounds": [
+      {
+        "name": "mio_icif:sfx_armory_unlock",
+        "volume": 0.5,
+        "pitch": 1.5,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "suit.unit_in": {
+    "subtitle": "mio_icif.subtitle.suit.unit_in",
+    "sounds": [
+      {
+        "name": "mio_icif:sfx_armory_latch",
+        "volume": 0.5,
+        "pitch": 1.4,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "suit.totality_on": {
+    "subtitle": "mio_icif.subtitle.suit.totality_on",
+    "sounds": [
+      {
+        "name": "mio_icif:sfx_suit_resonance_burst",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "suit.totality_off": {
+    "subtitle": "mio_icif.subtitle.suit.totality_off",
+    "sounds": [
+      {
+        "name": "mio_icif:sfx_suit_dilation_off",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "core.gravity_well": {
+    "subtitle": "mio_icif.subtitle.core.gravity_well",
+    "sounds": [
+      {
+        "name": "mio_icif:sfx_suit_dilation_on",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

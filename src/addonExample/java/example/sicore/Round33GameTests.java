@@ -86,6 +86,19 @@ public final class Round33GameTests {
         return (boolean) call(common("suit.SuitModules"), "isActive", player, unitType(id));
     }
 
+    /** 0.1.11.447: the number of {@code suit.rule.Figure} in force at a level (what the unit does at level 1, 2 or 3). */
+    static double figure(String name, int level) {
+        for (Object f : common("suit.rule.Figure").getEnumConstants())
+            if (((Enum<?>) f).name().equals(name)) return (double) call(f, "at", level);
+        throw new AssertionError("no figure " + name);
+    }
+
+    /** 0.1.11.447: the ids of the units that run in a piece (installing one and running it are two things). */
+    static java.util.Set<String> running(ItemStack piece) {
+        @SuppressWarnings("unchecked") java.util.Set<String> keys = (java.util.Set<String>) call(common("suit.SuitModules"), "runningKeys", piece);
+        return keys;
+    }
+
     static List<String> installed(ItemStack piece) {
         Object modules = call(common("suit.SuitModules"), "installed", piece);
         @SuppressWarnings("unchecked") List<String> ids = (List<String>) call(modules, "ids");
@@ -167,20 +180,23 @@ public final class Round33GameTests {
         });
     }
 
-    /** Wrong piece, full piece and missing power stop the station. */
+    /** A wrong piece and a wrong class stop the station; 0.1.11.447: a full bay does not, the bay only limits what runs. */
     @GameTest(batch = "round33_station_rules", template = "reactor_loop", timeoutTicks = 40)
-    public static void stationRefusesWrongPieceAndFullPiece(GameTestHelper h) {
+    public static void stationRefusesWrongPieceNotAFullBay(GameTestHelper h) {
         var be = station(h);
         slots(be).setStackInSlot(1, charged("armor/item_armor_quantum_boots"));
         slots(be).setStackInSlot(2, unit("entity_esp"));
         h.assertTrue(String.valueOf(call(be, "evaluate")).equals("WRONG_SLOT"), "ESP in boots: " + call(be, "evaluate"));
         ItemStack helmet = charged("armor/item_armor_quantum_helmet");
-        for (String id : new String[]{"entity_esp", "ballistic", "behavior_predictor", "holomap"})
-            h.assertTrue(install(helmet, id), id + " did not fit an empty helmet slot");
-        h.assertTrue(!install(helmet, "grid_telemetry"), "a fifth unit went into the helmet (capacity 4)");
+        String[] four = {"entity_esp", "smart_guidance", "behavior_predictor", "holomap"};
+        for (String id : four) h.assertTrue(install(helmet, id), id + " did not go into the helmet");
+        int room = (int) call(common("suit.SuitModules"), "capacity", helmet);
+        h.assertTrue(room == four.length && running(helmet).size() == room, "the helmet runs " + running(helmet) + " of " + room);
         slots(be).setStackInSlot(1, helmet);
         slots(be).setStackInSlot(2, unit("grid_telemetry"));
-        h.assertTrue(String.valueOf(call(be, "evaluate")).equals("FULL"), "full helmet: " + call(be, "evaluate"));
+        h.assertTrue(String.valueOf(call(be, "evaluate")).equals("WORKING"), "a fifth unit on a full bay: " + call(be, "evaluate"));
+        h.assertTrue(install(helmet, "grid_telemetry") && installed(helmet).size() == 5, "a fifth unit was refused: " + installed(helmet));
+        h.assertTrue(running(helmet).size() == room && !running(helmet).contains("grid_telemetry"), "more runs than the bay takes: " + running(helmet));
         // 0.1.8.5: the Universal Suit Modification Station takes nano pieces; a quantum-only unit does not fit them
         h.assertTrue(slots(be).isItemValid(1, item("armor/item_armor_nano_helmet")), "the station refused a nano helmet");
         slots(be).setStackInSlot(1, item("armor/item_armor_nano_helmet"));
@@ -352,7 +368,7 @@ public final class Round33GameTests {
         var recipes = h.getLevel().getRecipeManager();
         List<String> missing = new ArrayList<>();
         String[] ids = {"item_module_ore_scanner", "item_module_grid_telemetry", "item_module_entity_esp",
-            "item_module_ballistic", "item_module_blast_warning", "item_module_behavior_predictor", "item_module_holomap",
+            "item_module_smart_guidance", "item_module_behavior_predictor", "item_module_holomap",
             "item_module_threat_sensor", "item_module_deflector"};
         for (String id : ids) {
             if (recipes.byKey(ResourceLocation.fromNamespaceAndPath("mio_icif", "suit/" + id)).isEmpty()) missing.add(id);
@@ -418,7 +434,7 @@ public final class Round33GameTests {
         for (String lang : new String[]{"en_us", "zh_cn", "ja_jp"}) {
             String json = resource("/assets/mio_icif/lang/" + lang + ".json");
             h.assertTrue(json != null, lang + " missing");
-            for (String id : new String[]{"ore_scanner", "grid_telemetry", "entity_esp", "ballistic", "blast_warning", "behavior_predictor",
+            for (String id : new String[]{"ore_scanner", "grid_telemetry", "entity_esp", "smart_guidance", "behavior_predictor",
                     "holomap", "threat_sensor", "deflector"}) {
                 for (String key : new String[]{"module.mio_icif." + id, "module.mio_icif." + id + ".desc", "item.mio_icif.module.item_module_" + id})
                     if (!json.contains("\"" + key + "\"")) missing.add(lang + ":" + key);

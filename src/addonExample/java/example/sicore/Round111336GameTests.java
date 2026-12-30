@@ -55,7 +55,7 @@ public final class Round111336GameTests {
         p.setXRot(0F);
         reset();
         float before = zombie.getHealth();
-        h.assertTrue((Boolean) Round33GameTests.call(volley(), "order", p), "the volley was refused");
+        h.assertTrue((Boolean) Round33GameTests.call(volley(), "order", p, 1), "the volley was refused");
         h.succeedWhen(() -> {
             h.assertTrue(field("lastHits") == 1, "hits reported: " + field("lastHits"));
             h.assertTrue(field("lastKills") == 0, "kills reported: " + field("lastKills"));

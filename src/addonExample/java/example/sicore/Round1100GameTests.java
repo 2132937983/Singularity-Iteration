@@ -47,6 +47,11 @@ public final class Round1100GameTests {
         return (Integer) Round33GameTests.call(Round33GameTests.common(MODULES), "capacity", piece);
     }
 
+    /** 0.1.11.447: true when the unit could run next to what already runs in the piece. */
+    static boolean canStart(ItemStack piece, String id) {
+        return (Boolean) Round33GameTests.call(Round33GameTests.common(MODULES), "canStart", piece, id);
+    }
+
     static ItemStack charged(String path) {
         ItemStack stack = Round33GameTests.item(path);
         if (stack.getItem() instanceof AbstractElectricArmor armor) armor.setEnergy(stack, armor.getMaxEnergy(stack));
@@ -69,17 +74,26 @@ public final class Round1100GameTests {
         }
     }
 
-    /** An old helmet keeps four slots; one expander makes five; a second one and a nano piece are refused. */
+    /**
+     * A helmet runs four units; one expander makes five; a second one and a nano piece are refused. 0.1.11.447: a fifth unit
+     * goes in at any time, the bay decides how many run.
+     */
     @GameTest(template = "empty", batch = "round1100_bays")
     public static void bayExpanderAddsOneSlot(GameTestHelper h) {
         ItemStack helmet = Round33GameTests.item("armor/item_armor_quantum_helmet");
         h.assertTrue(capacity(helmet) == 4, "a helmet without bay has " + capacity(helmet) + " slots");
-        String[] units = {"ENTITY_ESP", "BALLISTIC", "BEHAVIOR_PREDICTOR", "HOLOMAP"};
+        String[] units = {"ENTITY_ESP", "SMART_GUIDANCE", "BEHAVIOR_PREDICTOR", "HOLOMAP"};
         for (String u : units) h.assertTrue(install(helmet, u, 1), "install " + u);
-        h.assertTrue(!install(helmet, "SMART_GUIDANCE", 1), "a fifth unit fits without a bay");
+        h.assertTrue(install(helmet, "GRID_TELEMETRY", 1), "a fifth unit was refused");
+        h.assertTrue(Round33GameTests.running(helmet).size() == 4 && !Round33GameTests.running(helmet).contains("grid_telemetry"),
+            "without a bay there run " + Round33GameTests.running(helmet));
+        h.assertTrue(!canStart(helmet, "grid_telemetry"), "a fifth unit can start without a bay");
         h.assertTrue((Boolean) Round33GameTests.call(Round33GameTests.common(MODULES), "expand", helmet), "the expander was refused");
         h.assertTrue(capacity(helmet) == 5, "a helmet with a bay has " + capacity(helmet) + " slots");
-        h.assertTrue(install(helmet, "SMART_GUIDANCE", 1), "the fifth unit does not fit the bay");
+        h.assertTrue(canStart(helmet, "grid_telemetry"), "the fifth unit does not fit the bay");
+        Round33GameTests.call(Round33GameTests.common("suit.SuitSchemes"), "arrange", helmet, Round33GameTests.call(
+            Round33GameTests.call(Round33GameTests.common("suit.SuitSchemes"), "book", helmet), "scheme"));
+        h.assertTrue(Round33GameTests.running(helmet).size() == 5, "with a bay there run " + Round33GameTests.running(helmet));
         h.assertTrue(!(Boolean) Round33GameTests.call(Round33GameTests.common(MODULES), "expand", helmet), "a second bay was accepted");
         ItemStack nano = Round33GameTests.item("armor/item_armor_nano_helmet");
         h.assertTrue(!(Boolean) Round33GameTests.call(Round33GameTests.common(MODULES), "expand", nano), "a nano piece took a quantum bay");

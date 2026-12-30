@@ -186,6 +186,14 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLO_CLOSE = sound("command.holo_close");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRUSTER_LAND = sound("suit.thruster_land");
 
+    /** 0.1.11.447 schemes, single units, the gravity well and the totality: events of their own on recordings the mod has (sounds.json). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCHEME = sound("suit.scheme");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UNIT_OUT = sound("suit.unit_out");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UNIT_IN = sound("suit.unit_in");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOTALITY_ON = sound("suit.totality_on");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOTALITY_OFF = sound("suit.totality_off");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRAVITY_WELL = sound("core.gravity_well");
+
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(
             ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, name)));

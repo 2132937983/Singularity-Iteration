@@ -27,14 +27,14 @@ A frame core sits in the **core socket** of a suit helmet or chestplate. The soc
 | <ItemLink id="mio_icif:module/item_core_solar_array_1" /> | Nano / quantum helmet | 8 EU/t day, 1 EU/t night (open sky) |
 | <ItemLink id="mio_icif:module/item_core_solar_array_2" /> | Nano / quantum helmet | 64 EU/t day, 8 EU/t night |
 | <ItemLink id="mio_icif:module/item_core_solar_array_3" /> | Quantum helmet | 512 EU/t day, 64 EU/t night |
-| <ItemLink id="mio_icif:module/item_core_graviton" /> | Quantum chestplate | Gravity anchor (no fall damage, no knockback, no blast push), armour +1, emergency repair below 20 % health |
-| <ItemLink id="mio_icif:module/item_core_propulsion" /> | Quantum chestplate | +90,000,000 EU, no flight ceiling, thrust +15 %, sharper maneuver vectoring, armour +1, knockback resistance +0.5, repair 2.0 health/s, arc discharge |
+| <ItemLink id="mio_icif:module/item_core_graviton" /> | Quantum chestplate | Gravity anchor (no fall damage, no knockback, no blast push), armour +1, emergency repair below 20 % health, core action Gravity Well, discipline Bastion |
+| <ItemLink id="mio_icif:module/item_core_propulsion" /> | Quantum chestplate | +90,000,000 EU, no flight ceiling, thrust +15 %, sharper maneuver vectoring, armour +1, knockback resistance +0.5, repair 2.0 health/s, core action Arc Burst, discipline Vector |
 
 ## Install, swap, remove
 
-Put the piece and the core into the <ItemLink id="mio_icif:producer/block_quantum_modification_station" /> (the core goes into the unit slot). Installing takes the usual install time and power.
-A core in a piece that already has one swaps them: the old core comes back into the unit slot and waits there until you take it.
-The core socket box of the station screen shows the core; click the small eject button next to it to take the core out (it goes to you).
+Put the piece into the <ItemLink id="mio_icif:producer/block_armory" />, open its page Mods, and put the core into the slot below. The installation uses EU.
+A core in a piece that already has one swaps them: the old core comes back into the slot.
+The line of the core shows which core is in the piece. Click its × to take the core out.
 A piece with a core shows a small diamond in the core colour in the corner of its icon.
 
 ## Exterior
@@ -43,9 +43,15 @@ Each core adds its exterior to the worn piece: a sun panel on a mast, a winged p
 The solar wings open in daylight under open sky and fold in the dark; the graviton ring and gyro turn while the suit has energy; the propulsion nozzles glow with the thrust.
 Turn it off for one piece with its "Core exterior (3D)" switch in the Singularity Management Panel, or for everything in the **Look** tab (or the client option core_attachments).
 
-## Core burst
+## Core actions
 
-With the Advanced Propulsion core, put "Core burst (arc discharge)" on **V** or **B** in the Singularity panel and press that key (since 0.1.11.230 it no longer has the R key of its own): a high-voltage arc discharge hits every creature around you and a shock wave throws them back. It costs 1,500,000 EU and has an 8 s cooldown (server config section FrameCores).
+A core action works like every other action: on **V** or **B**, in the ring under a held **B**, and on the command wheel. The Suit page puts it on a key.
+
+- **Arc Burst** (Advanced Propulsion): an arc hits every creature within 7 blocks and a shock wave throws them back. It costs 1,500,000 EU, cooldown 8 s.
+- **Gravity Well** (Graviton Bulwark): a well opens at the aim point, up to 12 blocks away, for 3 s. It draws hostile creatures, items and experience within 7 blocks together. Bosses feel half the pull. It costs 1,000,000 EU, cooldown 12 s.
+
+A core resonates with its discipline: each unit of it works one level higher. A solar array does this for Works in daylight.
+The server config section FrameCores has all figures.
 
 ## Retired items
 
@@ -53,7 +59,7 @@ With the Advanced Propulsion core, put "Core burst (arc discharge)" on **V** or 
 
 | Old item | Becomes |
 |---|---|
-| Solar Helmet | a Solar Skin unit |
+| Solar Helmet | a Micro-Energy Lattice unit |
 | Advanced Solar Helmet | nano helmet + Solar Array I |
 | Hybrid Solar Helmet | quantum helmet + Solar Array II |
 | Ultimate Hybrid Solar Helmet | quantum helmet + Solar Array III |

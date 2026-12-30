@@ -36,7 +36,7 @@ public final class Round111341GameTests {
 
     @GameTest(template = "empty", batch = "round111341_heat", timeoutTicks = 20)
     public static void burstsInARowCanOverheat(GameTestHelper h) {
-        // an EMP and three dashes (95 reserve, 2 s apart) against 4 heat shed a second for about 4 s
+        // an EMP and three dashes (2 s apart) against 4 heat shed a second for about 4 s
         float peak = heat("EMP_EMITTER") + 3 * heat("MYOFIBER") - 4 * 4;
         h.assertTrue(peak >= 100, "bursts in a row still cannot overheat: " + peak);
         h.succeed();

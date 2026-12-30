@@ -303,6 +303,9 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             SiGuiTheme.bar(g, x, y + 20, PW - 10, 4, en[1] > 0 ? (double) en[0] / en[1] : 0, SiGuiTheme.ACCENT_LIGHT, SiGuiTheme.ACCENT);
             small(g, String.format(Locale.ROOT, "%,d / %,d EU", en[0], en[1]), x, y + 26, SiGuiTheme.INK);
             String alloc = Component.translatable("gui.mio_icif.equipment_console.allocation").getString();
+            // a long name of the kind and a long title share the line: the title gives way
+            int kindEnd = 24 + (int) (font.width(Component.translatable("gui.mio_icif.equipment_console.kind." + kind)) * 0.75F), room = PW - 10 - kindEnd;
+            alloc = CutText.fit(font, alloc, (int) (room / 0.75F));
             small(g, alloc, x + PW - 10 - (int) (font.width(alloc) * 0.75F), y + 10, SiGuiTheme.ACCENT);
         }
 
@@ -392,8 +395,8 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             rows.add(new Row(nano ? Kind.CORE : Kind.QCORE, 0, null));
             rows.add(new Row(Kind.SUIT, 0, null));
         }
-        // 0.1.10.1: the ore tag filter of a Mk.II ore scanner (client side: what the HUD shows)
-        if (SuitModules.tier(stack, "ore_scanner") >= 2) rows.add(new Row(Kind.ORE_FILTER, 0, null));
+        // 0.1.10.1: the ore tag filter of an ore scanner at level 2 (client side: what the HUD shows)
+        if (OreScanner.filters() && SuitModules.runs(stack, "ore_scanner")) rows.add(new Row(Kind.ORE_FILTER, 0, null));
         if (stack.getItem() instanceof ITunableItem tunable) {
             List<ITunableItem.Spec> specs = tunable.tuningSpecs(stack);
             if (!specs.isEmpty()) rows.add(new Row(Kind.HEADER, 0, Component.translatable("gui.mio_icif.equipment_console.tuning")));

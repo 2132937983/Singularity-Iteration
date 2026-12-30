@@ -2,7 +2,7 @@
   "parent": "mio_icif:armory",
   "display": {
     "icon": {
-      "id": "mio_icif:producer/block_quantum_modification_station"
+      "id": "mio_icif:module/item_module_myofiber"
     },
     "title": {
       "translate": "advancements.mio_icif.modification_station.title"
@@ -13,20 +13,11 @@
     "frame": "task",
     "show_toast": true,
     "announce_to_chat": true,
-    "hidden": true
+    "hidden": false
   },
   "criteria": {
     "station": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": [
-              "mio_icif:producer/block_quantum_modification_station"
-            ]
-          }
-        ]
-      }
+      "trigger": "minecraft:impossible"
     }
   }
 }

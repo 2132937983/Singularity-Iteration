@@ -14,6 +14,30 @@ final class PanelMotion {
         return present.test(inverse ? pair.substring(1) : pair) != inverse;
     }
 
+    /**
+     * How far a unit is out of its bay, 0 stowed to 1 running, {@code ticks} later (0.1.11.447). Below 0: it was not seen before
+     * and is where it belongs at once.
+     */
+    static float unfold(float out, boolean running, float ticks, float length) {
+        if (out < 0 || ticks < 0 || ticks > 2 * length) return running ? 1 : 0;
+        float step = ticks / Math.max(1, length);
+        return running ? Math.min(1, out + step) : Math.max(0, out - step);
+    }
+
+    /** The mechanism on the way: it goes through its whole stroke once and settles where the work of the unit has it. */
+    static float stroke(float work, float out) {
+        if (out <= 0) return 0;
+        if (out >= 1) return work;
+        float s = (float) Math.sin(Math.PI * out);
+        return Math.max(work * out * out * (3 - 2 * out), s * s);
+    }
+
+    /** Its light on the way: up with the stroke, then what the unit says. */
+    static float light(float work, float out) {
+        if (out <= 0) return 0;
+        return out >= 1 ? work : Math.max(work * out, 0.7F * (float) Math.sin(Math.PI * out));
+    }
+
     // Always read the unposed originals. Adjacent passes can ask for different interpolation times.
     static void apply(float[][] source, float[][] dest, float[] move, float[] turn, float t) {
         float x = 1, y = 0, z = 0, px = 0, py = 0, pz = 0, s = 0, c = 1;

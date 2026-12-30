@@ -75,6 +75,7 @@ final class Plain {
     /** The console over a suit with every unit that fits its pieces; {@code tier} 2 for the Mk.II units. */
     private Screen suit(boolean quantum, boolean eclipse, int tier) {
         for (ItemStack piece : Suits.wear(stage.player, quantum, eclipse, tier)) if (piece.isEmpty()) throw new IllegalStateException("a suit piece has no item");
+        Suits.cores(stage.player, quantum);
         return new mio_icif_gui_armor_features().tab(mio_icif_gui_armor_features.TAB_SUIT);
     }
 

@@ -3,9 +3,10 @@ navigation:
   title: "Threat Sensor"
   icon: mio_icif:module/item_module_threat_sensor
   parent: suit/index.md
-  position: 17
+  position: 25
 item_ids:
   - mio_icif:module/item_module_threat_sensor
+  - mio_icif:module/item_module_blast_warning
 ---
 
 # Threat Sensor
@@ -14,37 +15,56 @@ item_ids:
 
 ## Function
 
-The server checks all creatures within 32 blocks four times per second.
-A yellow warning means that a player or a neutral creature looks at the wearer.
-A red warning means that a creature targets the wearer or that a hostile creature looks at the wearer.
-Marks on the ring round the aim point show the direction of each threat. An arrowhead is a hunter, a short arc is a creature that only looks. The holomap shows the same colors.
+Yellow when a creature looks at you, red when it hunts you.
+Counts down to incoming arrows, fireballs, lit TNT and swelling creepers, and shows which way to step aside.
 
-## Power data
+## Data
 
 | Item | Value |
 |---|---|
-| Fits | Chestplate |
-| Power | 6 EU/t while on |
-| Display | Needs a quantum helmet visor |
+| Fits | Helmet / Chestplate |
+| Suit | Nano and quantum |
+| Bay | 1 |
+| Discipline | Insight |
+| Power | 6 EU/t |
+| Works | with hostile creatures or explosives near you |
+| Display | Needs a nano or quantum helmet |
 
-## Procedure
+| Figure | Mk.I | Resonance |
+|---|---|---|
+| Creatures | 32 blocks | 40 blocks |
+| Blasts | 28 blocks | 36 blocks |
 
-1. Install the unit into the quantum chestplate.
-2. Wear a quantum helmet.
-3. Turn towards a red marker.
-4. Engage the target or leave the area.
+## Couplings
 
-## Notes
+- **Threat Sight**  (Biometric Scanner (ESP)): Creatures that hunt you glow red through walls, with a ring that counts down to their attack.
+- **Blast Forecast**  (Behavior Predictor): A coming blast shows its radius as a sphere, and an arrow points the way out.
+- **Ambush**  (Optical Camouflage): The first blow out of the camouflage does 40 % more damage to a creature that is not after you.
 
-- The banner at the top counts LOCK (red) and WATCH (yellow) contacts.
+## Detected explosives
 
-## Incoming projectiles
+| Explosive | Radius | Timer |
+|---|---|---|
+| Primed TNT, also of other mods | 4 | fuse |
+| TNT minecart, swelling creeper | 4 / 3 (charged 6) | fuse / swell |
+| Industrial TNT (ITNT) | 8 | fuse |
+| Nuke | 40 | fuse (30 s) |
+| Dynamite, sticky dynamite | 3 / 2 | fuse, "--" for a remote charge |
+| Rocket, ghast fireball, wither skull, dragon fireball | 5 / 2 / 2 / 3 | time to impact |
 
-- The sensor also watches the arrows, tridents, thrown items, llama spit and fireballs within 48 blocks that you did not fire. It follows each one for the next 2 seconds with its own gravity and drag.
-- Each one that will pass within 1.5 blocks of you gets an orange marker on the ring with the seconds to its closest pass.
-- One that will hit you turns red and beeps once. An arrow beside the aim point shows which way to step: across its path, away from the side it comes at.
-- The banner shows INCOMING and the number of hits.
-- Homing shulker bullets and rockets are not shown.
+A dashed circle on the ground shows the radius. A front runs out from the explosive and reaches the circle at the blast.
+A data pack can add an explosive with the data map or the entity type tag mio_icif:blast_warning.
+
+## Incoming shots
+
+- The sensor follows the arrows, tridents, thrown items and fireballs of others for the next 2 s of their flight.
+- A shot that passes near you is orange, with the seconds to its nearest point. A shot that hits you is red.
+- An arrow beside the aim point shows the way to step aside.
+
+## Older units
+
+This unit has all functions of <ItemLink id="mio_icif:module/item_module_blast_warning" />.
+An old item still installs, as this unit. You can also craft it alone into the new item.
 
 ## Recipe
 

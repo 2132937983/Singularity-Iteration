@@ -24,6 +24,15 @@ public final class Round111340GameTests {
 
     private static Class<?> nano() { return Round33GameTests.common("suit.nano.NanoSuit"); }
 
+    /** The part of the heat cap at which a running camouflage stops. */
+    private static float coolAt() {
+        try {
+            return Round33GameTests.common("suit.rule.Reflex").getField("COOL_AT").getFloat(null);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     @GameTest(template = "empty", batch = "round111340_save", timeoutTicks = 20)
     @SuppressWarnings("unchecked")
     public static void cooldownsSurviveARelog(GameTestHelper h) {
@@ -59,14 +68,19 @@ public final class Round111340GameTests {
     }
 
     @GameTest(template = "empty", batch = "round111340_camo", timeoutTicks = 20)
-    public static void camoCountdownCountsTheReserve(GameTestHelper h) {
+    public static void camoCountdownCountsTheHeat(GameTestHelper h) {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
         Object s = Round33GameTests.call(nano(), "state", p);
         Round186GameTests.set(s, "camoTicks", 1);
-        Round186GameTests.set(s, "reserve", 30F);
+        // 0.1.11.447: the camouflage heats the suit and ends before the overheat (it used the reserve before)
+        float limit = (Float) Round33GameTests.call(nano(), "heatCap", p) * coolAt();
+        Round186GameTests.set(s, "heat", limit - 30F);
         int end = (Integer) Round33GameTests.call(Round33GameTests.common("suit.nano.NanoBursts"), "camoEnd", p, s);
-        // 6 reserve per second = 0.3 a tick: 30 reserve last 100 ticks, well before the 15 s cap
-        h.assertTrue(end >= 99 && end <= 102, "the camouflage end ignores the reserve: " + end);
+        double ticks = 30 / (Round33GameTests.figure("CAMO_HEAT", 1) / 20);
+        h.assertTrue(Math.abs(end - (1 + ticks)) <= 1.5, "30 heat left last " + (end - 1) + " ticks, expected " + ticks);
+        Round186GameTests.set(s, "heat", limit);
+        int none = (Integer) Round33GameTests.call(Round33GameTests.common("suit.nano.NanoBursts"), "camoEnd", p, s);
+        h.assertTrue(none <= 2, "a suit at the limit still counts " + none + " ticks");
         Round186GameTests.set(s, "camoTicks", 0);
         Round33GameTests.remove(p);
         h.succeed();

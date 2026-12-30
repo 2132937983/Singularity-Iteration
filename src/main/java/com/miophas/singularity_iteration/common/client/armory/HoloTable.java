@@ -83,10 +83,10 @@ public final class HoloTable {
     /** Hover state from the screen: a column index or -1, a creature id or -1. */
     static int hoverCell = -1, hoverEntity = -1;
 
-    /** True when the wearer can open the table: an active holomap Mk.II. */
+    /** True when the wearer can open the table: an active holomap at level 2 (Mk.II, or Mk.I in focus). */
     public static boolean available() {
         LocalPlayer p = Minecraft.getInstance().player;
-        return p != null && FcsState.active(SuitModuleType.HOLOMAP) && SuitModules.tier(p, SuitModuleType.HOLOMAP) >= 2;
+        return p != null && FcsState.active(SuitModuleType.HOLOMAP) && SuitModules.level(p, SuitModuleType.HOLOMAP) >= 2;
     }
 
     /** Opens the table screen (or says why not). */

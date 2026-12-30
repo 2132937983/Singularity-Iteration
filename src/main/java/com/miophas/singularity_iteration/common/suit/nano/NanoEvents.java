@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.nano;
 
+import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
 import com.miophas.singularity_iteration.common.suit.Coupling;
 import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.common.suit.SuitProfile;
@@ -125,6 +126,24 @@ public final class NanoEvents {
             }
             if (s != null) s.lastHit = player.level().getGameTime();             // 0.1.11.341 (N-18): fighting is not quiet either
         }
+    }
+
+    /** 0.1.11.447: ticks between two blows that vent: a sweep is one blow. */
+    private static final int VENT_GAP = 10;
+
+    /** 0.1.11.447: a blow with a powered weapon of any mod carries heat of the nano suit into the target (thermoregulator). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBlow(LivingDamageEvent.Post event) {
+        if (!(event.getSource().getDirectEntity() instanceof ServerPlayer player) || event.getNewDamage() <= 0 || event.getEntity() == player) return;
+        NanoCoreState s = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
+        long now = player.level().getGameTime();
+        if (s == null || s.heat <= 0 || now >= s.ventAt && now - s.ventAt < VENT_GAP) return;
+        int level = NanoSuit.level(player, SuitModuleType.THERMOREGULATOR);
+        if (level == 0 || ArmoryItemEnergy.fraction(player.getMainHandItem()) <= 0) return;
+        s.ventAt = now;
+        s.heat = Math.max(0, s.heat - Figure.HEAT_VENT.f(level));
+        s.dirty();
+        NanoSuit.thermo(player, NanoPackets.THERMO_FIRE, level);
     }
 
     /** 0.1.11.341 (N-18): damage that got through (after shields and the deflector) resets the self-repair quiet. */

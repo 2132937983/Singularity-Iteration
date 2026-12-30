@@ -33,6 +33,8 @@ public enum Figure {
     LAVA_CUT(Blueprint.THERMOREGULATOR, Unit.PERCENT_DOWN, 0.30, 0.50, 0.65),
     HEAT_SHED(Blueprint.THERMOREGULATOR, Unit.TIMES, 2, 2.75, 3.25),
     HEAT_ROOM(Blueprint.THERMOREGULATOR, Unit.HEAT, 50, 75, 100),
+    /** A hit in close combat with a powered weapon: the blade carries heat away. */
+    HEAT_VENT(Blueprint.THERMOREGULATOR, Unit.HEAT, 3, 4, 5),
     EMP_RADIUS(Blueprint.EMP_EMITTER, Unit.BLOCKS, 6, 8, 10),
     EMP_STUN(Blueprint.EMP_EMITTER, Unit.SECONDS, 3, 4.5, 6),
     JAM_RANGE(Blueprint.EMP_EMITTER, Unit.BLOCKS, 12, 8, 6, true),

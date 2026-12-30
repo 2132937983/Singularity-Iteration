@@ -29,6 +29,13 @@ import java.util.Objects;
  * {@code "entity_esp"} やアドオン ID の {@code "addon:unit"}）でシナジーを登録し、効果を出す場所で {@link #active} を問い合わせる。
  * 奇点迭代はリンクを描き名前を表示する。効果はアドオンが実装する。規則：ID にはアドオンの名前空間が必要。同じ ID の 2 回目の
  * 登録は 1 回目を置き換える。サーバー起動前に両側で登録する。翻訳キー：{@link Entry#nameKey()} と {@code nameKey + ".desc"}。
+ * <p><b>EN:</b> Since 0.1.11.447 there are no links to draw and no link capacity: a synergy is there while both units work, the
+ * same as a built-in coupling. The suit page and the modification station list it. An id of a built-in unit that went into another
+ * one (for example {@code "ballistic"}) counts as that one.
+ * <p><b>ZH:</b> 0.1.11.447 起不再需要连线，也没有连接容量：两个单元都在工作时协同即生效，与内置耦合相同。战甲页与改装台会列出它。
+ * 已并入其他单元的内置 ID（例如 {@code "ballistic"}）按并入后的单元算。
+ * <p><b>JA:</b> 0.1.11.447 以降、リンクを引く必要もリンク容量もない。2 ユニットが働いている間、組み込みのカップリングと同じく有効になる。
+ * スーツページと改造台が一覧に出す。他のユニットに統合された組み込み ID（例 {@code "ballistic"}）は統合先として扱う。
  */
 public final class SuitSynergies {
     private SuitSynergies() {}
@@ -78,9 +85,9 @@ public final class SuitSynergies {
     }
 
     /**
-     * <p><b>EN:</b> True when the wearer has linked the synergy and both units are active (installed, on, powered) on worn pieces.
-     * <p><b>ZH:</b> 穿戴者已连接该协同，且两个单元都在穿戴部件上生效（已安装、开启、有能量）时为真。
-     * <p><b>JA:</b> 着用者がシナジーを結んでいて、2 ユニットとも着用中の部位で有効（取り付け済み、オン、電力あり）なら真。
+     * <p><b>EN:</b> True when both units work (installed, running, powered) on worn pieces.
+     * <p><b>ZH:</b> 两个单元都在穿戴部件上工作（已安装、运行、有能量）时为真。
+     * <p><b>JA:</b> 2 ユニットとも着用中の部位で働いている（取り付け済み、稼働中、電力あり）なら真。
      */
     public static boolean active(Player player, ResourceLocation id) {
         return query.active(player, id.toString());

@@ -98,6 +98,7 @@ public final class WingmanSuitSynergy {
 
     /** Once-per-second server tick: solar charging, weapon power feed, and out-of-combat self-repair. */
     public static void tickSecond(WingmanEntity w, ServerLevel world, int outOfCombatTicks) {
+        WingmanSkills.scheme(w);
         syncSuitAttributes(w);
         tickSolarRecharge(w, world);
         rechargeWeapon(w, 4_000L);
@@ -136,7 +137,7 @@ public final class WingmanSuitSynergy {
             generated -= took;
         }
         if (generated > 0) {
-            long cap = WingmanConfig.reserveEu();
+            long cap = Math.round(WingmanConfig.reserveEu() * w.modules().reserve());   // 0.1.11.447: with the capacitor, as everywhere
             if (cap > 0 && w.upkeep.reserve() < cap) {
                 w.upkeep.setReserve(Math.min(cap, w.upkeep.reserve() + generated));
             }

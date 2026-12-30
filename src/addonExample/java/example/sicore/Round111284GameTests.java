@@ -27,7 +27,7 @@ public final class Round111284GameTests {
 
     @GameTest(template = "empty", batch = "round111284", timeoutTicks = 20)
     public static void aProbeCountsTheTicksTheNetworkDidNotReach(GameTestHelper h) throws ReflectiveOperationException {
-        Method close = SupplyProbe.class.getDeclaredMethod("close", long.class, double.class, boolean.class);
+        Method close = SupplyProbe.class.getDeclaredMethod("close", long.class, double.class, double.class, boolean.class);
         Method window = SupplyProbe.class.getDeclaredMethod("window", long.class, double.class, boolean.class);
         close.setAccessible(true);
         window.setAccessible(true);
@@ -36,7 +36,7 @@ public final class Round111284GameTests {
         for (long tick = 1; tick <= 20; tick++) {
             boolean windowed = tick > 12 && tick <= 16, cut = tick <= 16;
             if (windowed) window.invoke(probe, tick, 32.0, false);
-            close.invoke(probe, tick, windowed ? 32.0 : 0.0, cut);
+            close.invoke(probe, tick, windowed ? 32.0 : 0.0, 0.0, cut);     // 0.1.11.446: received, given
         }
         var reading = probe.reading();
         h.assertTrue(reading.ticks() == 20, "20 ticks recorded, was " + reading.ticks());

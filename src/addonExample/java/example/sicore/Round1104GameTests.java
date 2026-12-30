@@ -112,25 +112,37 @@ public final class Round1104GameTests {
 
     // ------------------------------------------------------------------ compute core
 
+    private static String coreState(ServerPlayer p) {
+        return String.valueOf(Round33GameTests.call(Round33GameTests.common("suit.SuitModules"), "state", p, Round33GameTests.unitType("compute_core")));
+    }
+
+    /** 0.1.11.447: a running compute core lets the second focus of the scheme resonate as well (it was a third link before). */
+    private static boolean secondFocus(ServerPlayer p) {
+        Object profile = Round33GameTests.call(Round33GameTests.common("suit.SuitProfile"), "of", p);
+        Round33GameTests.call(profile, "changed");       // several changes in one tick: read the resonance again
+        Object scheme = ArmoryServiceGameTests.field(profile, "scheme");
+        return (Boolean) Round33GameTests.call(profile, "resonates", p, Round33GameTests.call(profile, "second", scheme));
+    }
+
     @GameTest(batch = "round1104_core", template = "empty", timeoutTicks = 20)
     public static void computeCoreStateTellsWhy(GameTestHelper h) {
         ServerPlayer p = Round33GameTests.survivalPlayer(h);
         ItemStack chest = Round1101GameTests.piece("chestplate", "THREAT_SENSOR", "COMPUTE_CORE");
         p.setItemSlot(EquipmentSlot.CHEST, chest);
-        Class<?> links = Round33GameTests.common("suit.quantum.QuantumLinks");
-        h.assertTrue("ACTIVE".equals(String.valueOf(Round33GameTests.call(links, "computeCoreState", p))), "a powered, switched-on core is not active");
-        h.assertTrue((Integer) Round33GameTests.call(links, "capacity", p) == 3, "no third link with an active core");
+        h.assertTrue("RUNNING".equals(coreState(p)), "a powered, switched-on core is not running: " + coreState(p));
+        h.assertTrue(secondFocus(p), "no second focus with a running core");
         ArmorFeatureState.setEnabled(chest, "fcs_compute_core", false);
-        h.assertTrue("OFF".equals(String.valueOf(Round33GameTests.call(links, "computeCoreState", p))), "a switched-off core does not read OFF");
-        h.assertTrue((Integer) Round33GameTests.call(links, "capacity", p) == 2, "a switched-off core still adds a link");
+        h.assertTrue("STOWED".equals(coreState(p)), "a switched-off core does not read STOWED: " + coreState(p));
+        h.assertTrue(!secondFocus(p), "a stowed core still gives the second focus");
         ArmorFeatureState.setEnabled(chest, "fcs_compute_core", true);
         ((IBatteryItem) chest.getItem()).setEnergy(chest, 0);
-        h.assertTrue("NO_POWER".equals(String.valueOf(Round33GameTests.call(links, "computeCoreState", p))), "an empty suit does not read NO_POWER");
+        h.assertTrue("NO_POWER".equals(coreState(p)), "an empty suit does not read NO_POWER: " + coreState(p));
         // the leggings core counts when the chest core is off
         ((IBatteryItem) chest.getItem()).setEnergy(chest, ((IBatteryItem) chest.getItem()).getMaxEnergy(chest));
         ArmorFeatureState.setEnabled(chest, "fcs_compute_core", false);
         p.setItemSlot(EquipmentSlot.LEGS, Round1101GameTests.piece("leggings", "COMPUTE_CORE"));
-        h.assertTrue("ACTIVE".equals(String.valueOf(Round33GameTests.call(links, "computeCoreState", p))), "an active leggings core is hidden by a switched-off chest core");
+        h.assertTrue("RUNNING".equals(coreState(p)), "a running leggings core is hidden by a stowed chest core: " + coreState(p));
+        h.assertTrue(secondFocus(p), "no second focus with the leggings core");
         p.discard();
         h.succeed();
     }

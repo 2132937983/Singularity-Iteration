@@ -209,7 +209,7 @@ public final class Round1102GameTests {
     @GameTest(template = "empty", batch = "round1102_api")
     public static void holomapMk2Exists(GameTestHelper h) {
         h.assertTrue(!Round33GameTests.item("module/item_module_holomap_mk2").isEmpty(), "no holomap Mk.II item");
-        h.assertTrue((Boolean) Round33GameTests.call(constant("suit.SuitModuleType", "HOLOMAP"), "quantumMk2"), "the holomap is not a quantum Mk.II");
+        h.assertTrue((Boolean) Round33GameTests.call(constant("suit.SuitModuleType", "HOLOMAP"), "hasMk2"), "the holomap has no Mk.II");
         h.succeed();
     }
 }

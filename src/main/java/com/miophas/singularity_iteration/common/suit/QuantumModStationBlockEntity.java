@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.core.api.advancement.MioAchievements;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
@@ -42,9 +43,9 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
     public static final long MAX_RECEIVE = 512L;
 
     /** What the station is doing; shown in the GUI. */
-    public enum Status { IDLE, WORKING, NO_POWER, NOT_A_SUIT_PIECE, WRONG_SLOT, ALREADY_INSTALLED, FULL, NO_UNIT,
-        /** 0.1.8.5: the unit does not fit this suit class / not enough lattice points / densifier limit reached. */
-        WRONG_CLASS, NO_LATTICE, LATTICE_MAX,
+    public enum Status { IDLE, WORKING, NO_POWER, NOT_A_SUIT_PIECE, WRONG_SLOT, ALREADY_INSTALLED, NO_UNIT,
+        /** 0.1.8.5: the unit does not fit this suit class / densifier limit reached. */
+        WRONG_CLASS, LATTICE_MAX,
         /** 0.1.8.6: Mk.I to Mk.II upgrade in place; one Mk.II item at a time (the Mk.I item comes back into the slot). */
         UPGRADING, UPGRADE_ONE_AT_A_TIME,
         /** 0.1.9.0: a frame core goes into the empty core socket / replaces the installed core (which comes back). */
@@ -184,7 +185,6 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
             case NOT_A_SUIT_PIECE -> Status.NOT_A_SUIT_PIECE;
             case WRONG_SLOT -> Status.WRONG_SLOT;
             case ALREADY_INSTALLED -> Status.ALREADY_INSTALLED;
-            case FULL -> Status.FULL;
             case WRONG_CLASS -> Status.WRONG_CLASS;
         };
     }
@@ -254,6 +254,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
             if (type == null) return;
             boolean upgrade = SuitModules.isUpgrade(suit, type, tier);
             if (!SuitModules.install(suit, type, tier)) return;
+            MioAchievements.at(level, worldPosition, "modification_station", "station");
             if (upgrade) {
                 // 0.1.8.6: the replaced Mk.I unit comes back into the (now empty) unit slot
                 ((MachineItemHandler) itemHandler).setStackInSlot(MODULE_SLOT, type.unitStack(1));

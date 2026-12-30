@@ -255,13 +255,6 @@ public final class SuitModules {
         return modules.remember(new InstalledModules.Running(data, bay, nano, List.copyOf(units), Collections.unmodifiableSet(on), LoadRules.load(units, on::contains)));
     }
 
-    /** On how many worn pieces the unit runs. */
-    public static int runningCount(Player player, SuitModuleType type) {
-        int count = 0;
-        for (EquipmentSlot slot : type.slotArray()) if (runs(player.getItemBySlot(slot), type.id())) count++;
-        return count;
-    }
-
     /** The keys of the units that run in a piece (whether they have work and energy is {@link #state}). */
     public static Set<String> runningKeys(ItemStack piece) { return running(piece).keys(); }
 
@@ -329,9 +322,9 @@ public final class SuitModules {
 
     /**
      * Result of an install check. WRONG_CLASS: a nano unit on a quantum piece without a lining, or a quantum unit on a nano
-     * piece. FULL: a structural unit, which always runs, would not leave room for the ones that are there already.
+     * piece.
      */
-    public enum InstallCheck { OK, NOT_A_SUIT_PIECE, WRONG_SLOT, ALREADY_INSTALLED, FULL, WRONG_CLASS }
+    public enum InstallCheck { OK, NOT_A_SUIT_PIECE, WRONG_SLOT, ALREADY_INSTALLED, WRONG_CLASS }
 
     public static InstallCheck check(ItemStack piece, SuitModuleType type) { return check(piece, UnitRef.of(type)); }
     public static boolean install(ItemStack piece, SuitModuleType type) { return install(piece, UnitRef.of(type)); }

@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from suit_manual_text import NOTES, PAGES, WORDS, DUTY
 
-ROOT = Path(next((a for a in sys.argv[1:] if not a.startswith("--")), "."))
+ROOT = Path(next((a for a in sys.argv[1:] if not a.startswith("--")), ".")) if __name__ == "__main__" else Path(".")
 CHECK = "--check" in sys.argv
 JAVA = ROOT / "src/main/java/com/miophas/singularity_iteration/common/suit"
 RES = ROOT / "src/main/resources/assets/mio_icif"
@@ -213,15 +213,20 @@ def write(path, text):
         path.write_text(text, encoding="utf-8")
 
 
-for index, (lang, folder) in enumerate(LANGS):
-    page = Page(lang, index)
-    base = MANUAL / folder / "suit"
-    for u in UNITS: write(base / "units" / (u["id"] + ".md"), page.fill(page.unit(u)))
-    for old in LINEAGE:
-        gone = base / "units" / (old + ".md")
-        if gone.exists():
-            stale.append(gone)
-            if not CHECK: gone.unlink()
-    for name, texts in PAGES.items(): write(base / (name + ".md"), page.fill(texts[index]).strip() + "\n")
-print(f"suit_manual: {len(stale)} pages {'out of date' if CHECK else 'written'}")
-sys.exit(1 if CHECK and stale else 0)
+def main():
+    for index, (lang, folder) in enumerate(LANGS):
+        page = Page(lang, index)
+        base = MANUAL / folder / "suit"
+        for u in UNITS: write(base / "units" / (u["id"] + ".md"), page.fill(page.unit(u)))
+        for old in LINEAGE:
+            gone = base / "units" / (old + ".md")
+            if gone.exists():
+                stale.append(gone)
+                if not CHECK: gone.unlink()
+        for name, texts in PAGES.items(): write(base / (name + ".md"), page.fill(texts[index]).strip() + "\n")
+    print(f"suit_manual: {len(stale)} pages {'out of date' if CHECK else 'written'}")
+    sys.exit(1 if CHECK and stale else 0)
+
+
+if __name__ == "__main__":
+    main()

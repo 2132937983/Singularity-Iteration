@@ -33,6 +33,9 @@ public final class Overdraft {
         at = now;
     }
 
+    /** True when the coherence pays {@code cost} and something stays: a core at 0 decoheres, so the last point is a debt already. */
+    public static boolean covers(float held, float cost) { return cost <= 0 || held - cost > 0.001F; }
+
     /** Ticks of the lock after an overdraft: the base, and two for each point that was missing. Waiting is always cheaper. */
     public static int lock(int base, float missing) { return base + Math.max(0, Math.round(missing * 2)); }
 }

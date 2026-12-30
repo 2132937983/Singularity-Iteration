@@ -32,7 +32,7 @@ public enum Blueprint {
     KINETIC_MESH("kinetic_mesh", 0xFFB300, "C", "N", 2, BASTION, 0, Duty.ALWAYS, Trait.MK2, 10, 4, 3, 1),
     SELF_REPAIR("self_repair", 0x69F0AE, "HCLF", "NQ", 1, BASTION, 0, Duty.ALWAYS, Trait.MK2, 7, 5, 4, 6),
     PHASE_JUMP_DRIVE("phase_jump_drive", 0x8F7CFF, "LF", "Q", 1, VECTOR, 0, Duty.ALWAYS, Trait.MK2, 9, 10, 4, 9),
-    PHASE_MODULATOR("phase_modulator", 0xD06BFF, "C", "Q", 1, BASTION, 0, Duty.ALWAYS, Trait.MK2, 9, 6, 1, 8),
+    PHASE_MODULATOR("phase_modulator", 0xD06BFF, "C", "Q", 1, VEIL, 0, Duty.ALWAYS, Trait.MK2, 9, 6, 1, 8),
     COHERENCE_CAPACITOR("coherence_capacitor", 0x5CE1E6, "LF", "Q", 1, LINK, 0, Duty.ALWAYS, 0, 7, 8, 1, 7),
     ENTANGLEMENT_RELAY("entanglement_relay", 0x6FF3D6, "CL", "Q", 1, LINK, 0, Duty.ALWAYS, 0, 7, 3, 3, 3),
     COMPUTE_CORE("compute_core", 0x7FD8FF, "CL", "Q", 1, LINK, 6, Duty.ALWAYS, 0, 6, 4, 5, 4);

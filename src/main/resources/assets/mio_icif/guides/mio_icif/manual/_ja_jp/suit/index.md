@@ -68,7 +68,7 @@ item_ids:
 | <ItemLink id="mio_icif:module/item_module_kinetic_mesh" /> | チェストプレート | 2 | 2* | 防壁 | - |
 | <ItemLink id="mio_icif:module/item_module_self_repair" /> | ヘルメット / チェストプレート / レギンス / ブーツ | 1 | 1 | 防壁 | - |
 | <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | レギンス / ブーツ | - | 1 | 動勢 | - |
-| <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | チェストプレート | - | 1 | 防壁 | - |
+| <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | チェストプレート | - | 1 | 潜影 | - |
 | <ItemLink id="mio_icif:module/item_module_coherence_capacitor" /> | レギンス / ブーツ | - | 1 | 連携 | - |
 | <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | チェストプレート / レギンス | - | 1 | 連携 | - |
 | <ItemLink id="mio_icif:module/item_module_compute_core" /> | チェストプレート / レギンス | - | 1 | 連携 | 6 EU/t |

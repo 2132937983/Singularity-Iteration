@@ -31,9 +31,9 @@ A focus is one of six disciplines. Each unit of that discipline works one level 
 | Discipline | Units |
 |---|---|
 | Vector | Nano Myofiber, Adaptive Soles, Phase Jump Drive |
-| Bastion | Quantum Deflector, Thermal Control System, Environment Seal, Kinetic Armor Mesh, Self-Repair Coat, Phase Modulator |
+| Bastion | Quantum Deflector, Thermal Control System, Environment Seal, Kinetic Armor Mesh, Self-Repair Coat |
 | Insight | Biometric Scanner (ESP), Behavior Predictor, Threat Sensor, Fire-Control Computer |
-| Veil | Electronic Warfare Array, Optical Camouflage, Nano Recon Cloud |
+| Veil | Electronic Warfare Array, Optical Camouflage, Nano Recon Cloud, Phase Modulator |
 | Link | Coherence Capacitor, Entanglement Relay, Quantum Compute Core |
 | Works | Seismic Ore Scanner, Grid Telemetry Sensor, Tactical 3D Holomap, Resonance Deconstruction Field, Micro-Energy Lattice |
 
@@ -60,7 +60,7 @@ When an action costs more than the suit has, the first press warns you. A second
 | Phase out | A hit that would kill you goes through a phase shift instead. Needs a rested modulator and enough coherence. | on |
 | Cool in time | Ends the optical camouflage just before it overheats the suit. | on |
 | Raise field | Three or more hostile shots within 8 blocks raise the force field. It pushes hostile creatures away. | off |
-| Follow me | Switches the scheme by what you do, after 3 s of it. Your own choice holds until you do something else. | off |
+| Follow me | Switches the scheme by what you do, after 3 s of it. It leaves your own choice alone for 30 s. | off |
 | Feed the hand | Charges the electric tool or weapon you hold from the suit, of any mod, as long as the suit has more than 30 %. Nano 2,000 EU/t, quantum 8,000 EU/t. An item with charging priority "off" gets nothing. | on |
 
 - A reflex pays the same price as the key and never overdraws. The HUD names each reflex that acts.

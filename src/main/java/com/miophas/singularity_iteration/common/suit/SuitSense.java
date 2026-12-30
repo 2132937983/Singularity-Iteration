@@ -24,7 +24,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * What is around the wearer, once a second (0.1.11.447): which units have work ({@link Duty}), and what the automatic scheme
  * goes by. Only what a running unit or a reflex asks for is looked up.
  */
-final class SuitSense {
+public final class SuitSense {
     private SuitSense() {}
 
     /** Creatures farther than this give no unit work. */
@@ -88,8 +88,10 @@ final class SuitSense {
     /** What the automatic scheme goes by. */
     static AutoScheme.Scene scene(ServerPlayer player, SuitProfile p, long now) {
         ItemStack hand = player.getMainHandItem();
-        boolean tool = hand.getItem() instanceof DiggerItem || hand.is(ItemTags.MINING_ENCHANTABLE);
         return new AutoScheme.Scene(p.isFighting(now), player.getAbilities().flying || player.isFallFlying(), player.isShiftKeyDown(),
-            (p.scene & Duty.HOSTILES.bit()) != 0, tool);
+            (p.scene & Duty.HOSTILES.bit()) != 0, tool(hand));
     }
+
+    /** A tool that breaks blocks, of any mod. */
+    public static boolean tool(ItemStack stack) { return stack.getItem() instanceof DiggerItem || stack.is(ItemTags.MINING_ENCHANTABLE); }
 }

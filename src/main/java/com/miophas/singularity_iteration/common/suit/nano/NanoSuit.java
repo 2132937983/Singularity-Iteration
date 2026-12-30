@@ -11,6 +11,8 @@ import com.miophas.singularity_iteration.common.suit.rule.Scheme;
 import java.util.Comparator;
 import net.minecraft.util.Mth;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.armory.ArmoryItemEnergy;
+import com.miophas.singularity_iteration.common.suit.SuitSense;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitPackets;
@@ -79,6 +81,7 @@ public final class NanoSuit {
     static final ResourceLocation WATER_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_hydrophobic_water");
     static final ResourceLocation SWIM_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_hydrophobic_swim");
     static final ResourceLocation GRIP_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_gecko_grip");
+    static final ResourceLocation TOOL_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_tool_drive");
     static final ResourceLocation EXCITED_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_critical_heat");
     static final ResourceLocation OVERHEAT_ID = ResourceLocation.fromNamespaceAndPath("mio_icif", "nano_overheat_slow");
 
@@ -573,7 +576,12 @@ public final class NanoSuit {
         // 0.1.11.3: the HF sync counts too; a suit whose only passive was an HF blade never got the attack speed bonus
         // 0.1.11.340: the overheat slow needs the suit on (it stayed after the suit came off)
         boolean slow = s.overheated && thermo <= 0 && units;
-        boolean anyMod = myofiber > 0 || seal > 0 || soles > 0 || slow || hf > 0 || excited;
+        if (player.tickCount % 5 == 0) {
+            int lattice = level(player, SuitModuleType.MICRO_CAPACITOR);
+            ItemStack hand = player.getMainHandItem();
+            s.toolDrive = lattice > 0 && SuitSense.tool(hand) && ArmoryItemEnergy.fraction(hand) > 0 ? Figure.TOOL_DRIVE.at(lattice) : 0;
+        }
+        boolean anyMod = myofiber > 0 || seal > 0 || soles > 0 || slow || hf > 0 || excited || s.toolDrive > 0;
         if (anyMod || s.modifiersOn) {
             modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), SPRINT_ID,
                 player.isSprinting() ? Figure.SPRINT.at(myofiber) : 0,
@@ -591,6 +599,7 @@ public final class NanoSuit {
             modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), EXCITED_ID, player.isSprinting() ? push : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             modifier(player.getAttribute(Attributes.ATTACK_SPEED), EXCITED_ID, push, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             modifier(player.getAttribute(Attributes.BLOCK_BREAK_SPEED), EXCITED_ID, push, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            modifier(player.getAttribute(Attributes.BLOCK_BREAK_SPEED), TOOL_ID, s.toolDrive, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
             s.modifiersOn = anyMod;
         }
         if (hf > s.hfLevel) {

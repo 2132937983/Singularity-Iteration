@@ -187,6 +187,22 @@ class SuitRulesTest {
     }
 
     /** Overdrawing again and again never gives more actions than waiting for the coherence. */
+    /** The last point is a debt: a press that would leave the core at 0 (it decoheres) must warn first, like the heat at its limit. */
+    @Test
+    void theLastPointIsNotSpentUnasked() {
+        assertTrue(Overdraft.covers(35.1F, 35F));
+        assertFalse(Overdraft.covers(35F, 35F));
+        assertTrue(Overdraft.covers(0F, 0F), "what is free is covered");
+    }
+
+    /** Every focus must give a suit something: each class has a unit of each discipline that a scheme starts with. */
+    @Test
+    void everySchemeFocusHasAUnitInBothSuits() {
+        for (Scheme scheme : Scheme.VALUES) for (boolean nano : new boolean[] {true, false})
+            assertTrue(Arrays.stream(Blueprint.VALUES).anyMatch(b -> (nano ? b.nano : b.quantum) && b.discipline == scheme.focus),
+                scheme + " has no unit of its focus in a " + (nano ? "nano" : "quantum") + " suit");
+    }
+
     @Test
     void creditIsNeverCheaperThanWaiting() {
         float regen = 8F;                       // points per second, the slowest suit

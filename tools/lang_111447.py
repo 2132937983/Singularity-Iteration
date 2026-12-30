@@ -112,11 +112,11 @@ UNITS = {
          '空気をろ過し、水をはじく。毒と衰弱を受けず、放射線が減り、水中で遅くならない。レベル 2 から空腹と吐き気も防ぐ。ナノスーツ一式なら放射線を完全に防ぐ。',
          'Фильтрует воздух и отталкивает воду. Нет яда и иссушения, меньше радиации, вода не тормозит. С уровня 2 нет голода и тошноты. Полный нанокостюм с ней непроницаем для радиации.')),
     'micro_capacitor': (
-        ('Micro-Energy Lattice', '微能晶格', 'マイクロエネルギー格子', 'Микроэнергетическая решётка'),
-        ('Capacitor cells and a photovoltaic coat grown into the piece. More storage; charges the suit from your steps and from open daylight, even when it is empty.',
-         '生长在甲片里的电容单元与光伏涂层。储能更多，走路和露天日光都会给战甲充电，没电时也能工作。',
-         '部位に育てたキャパシタと光発電コート。蓄電量が増え、歩行と日光でスーツを充電する。空のスーツでも働く。',
-         'Конденсаторы и фотопокрытие, выращенные в детали. Больше запас; заряжает костюм от шагов и дневного света, даже если он пуст.')),
+        ('Micro-Energy Lattice', '微能晶格', 'マイクロエネルギー格子', 'Энергорешётка'),
+        ('Capacitor cells and a photovoltaic coat grown into the piece. More storage; charges the suit from your steps and from open daylight, even when it is empty. A charged electric tool in the hand digs faster.',
+         '生长在甲片里的电容单元与光伏涂层。储能更多，走路和露天日光都会给战甲充电，没电时也能工作。手中有电的电动工具挖得更快。',
+         '部位に育てたキャパシタと光発電コート。蓄電量が増え、歩行と日光でスーツを充電する。空のスーツでも働く。手に持つ充電済みの電動工具が速く掘る。',
+         'Конденсаторы и фотопокрытие, выращенные в детали. Больше запас; заряжает костюм от шагов и дневного света, даже если он пуст. Заряженный электроинструмент в руке копает быстрее.')),
     'shock_gel': (
         ('Adaptive Soles', '自适应足底', 'アダプティブソール', 'Адаптивные подошвы'),
         ('Shock gel and gecko setae in the boots. Cheaper fall protection, a rebound jump after a landing, grip on ice, soul sand and honey. Sneak into a wall to climb it; from level 2 you cling without sliding.',
@@ -264,6 +264,7 @@ put('figure.mio_icif.', {
     'swim': ('Swimming', '游泳', '水泳', 'Плавание'),
     'storage': ('Storage', '储能', '蓄電量', 'Запас'),
     'walk_eu': ('Walking', '步行发电', '歩行発電', 'Ходьба'),
+    'tool_drive': ('Mining speed, electric tool', '带电工具挖掘速度', '電動工具の採掘速度', 'Скорость добычи электроинструментом'),
     'sun_eu': ('Daylight', '日光发电', '日光発電', 'Дневной свет'),
     'climb': ('Climbing', '攀爬', '登はん', 'Лазание'),
     'fall_cost': ('Fall protection cost', '摔落防护耗电', '落下防護の消費', 'Расход защиты от падения'),
@@ -296,11 +297,11 @@ put('suit.mio_icif.', {
     'discipline.vector': ('Vector', '动势', '動勢', 'Вектор'),
     'discipline.vector.desc': ('Movement: myofiber, soles, phase jump.', '位移：肌纤维、足底、量子跃迁。', '移動：筋繊維・ソール・位相跳躍。', 'Движение: миофибра, подошвы, фазовый скачок.'),
     'discipline.bastion': ('Bastion', '壁垒', '防壁', 'Бастион'),
-    'discipline.bastion.desc': ('Not to be hurt: deflector, mesh, phase shift, heat, seal, repair.', '不受伤：偏转器、装甲网、相位偏移、热调节、密封、修复。', '傷つかない：偏向器・メッシュ・位相シフト・熱制御・シール・修復。', 'Защита: дефлектор, сетка, фазовый сдвиг, тепло, герметизация, ремонт.'),
+    'discipline.bastion.desc': ('Not to be hurt: deflector, mesh, heat, seal, repair.', '不受伤：偏转器、装甲网、热调节、密封、修复。', '傷つかない：偏向器・メッシュ・熱制御・シール・修復。', 'Защита: дефлектор, сетка, тепло, герметизация, ремонт.'),
     'discipline.insight': ('Insight', '洞察', '洞察', 'Обзор'),
     'discipline.insight.desc': ('To see and to hit: scanner, predictor, fire control, threat sensor.', '看见并命中：扫描仪、预测器、火控、威胁传感器。', '見て当てる：スキャナー・予測器・火器管制・脅威センサー。', 'Видеть и попадать: сканер, предиктор, управление огнём, датчик угроз.'),
     'discipline.veil': ('Veil', '潜影', '潜影', 'Покров'),
-    'discipline.veil.desc': ('Not to be seen: camouflage, electronic warfare, recon cloud.', '不被看见：光学迷彩、电子战、侦察云。', '見られない：光学迷彩・電子戦・偵察雲。', 'Не быть увиденным: маскировка, РЭБ, облако разведки.'),
+    'discipline.veil.desc': ('Not to be seen or touched: camouflage, phase shift, electronic warfare, recon cloud.', '不被看见，也碰不到：光学迷彩、相位偏移、电子战、侦察云。', '見られず、触れられない：光学迷彩・位相シフト・電子戦・偵察雲。', 'Не быть увиденным и тронутым: маскировка, фазовый сдвиг, РЭБ, облако разведки.'),
     'discipline.link': ('Link', '协同', '連携', 'Связь'),
     'discipline.link.desc': ('Command and compute: relay, compute core, coherence capacitor.', '指挥与算力：中继器、演算核心、相干电容器。', '指揮と演算：中継器・演算コア・キャパシタ。', 'Управление и расчёт: ретранслятор, ядро, конденсатор.'),
     'discipline.works': ('Works', '工程', '工事', 'Работы'),
@@ -338,7 +339,7 @@ put('suit.mio_icif.', {
     'reflex.feed.desc': ('Charges the electric tool or weapon you hold from the suit, of any mod, as long as the suit has more than 30 %. Nano 2,000 EU/t, quantum 8,000 EU/t. An item with charging priority "off" gets nothing.', '战甲电量高于 30% 时，给手持的电动工具或武器充电，其他模组的也可以。纳米每刻 2,000 EU，量子每刻 8,000 EU。充电优先级设为“关闭”的物品不充。', 'スーツの電力が 30% を超える間、手に持った電動の工具や武器を充電する。他 MOD の物も対象。ナノは毎 tick 2,000 EU、量子は 8,000 EU。充電優先度が「オフ」の物は対象外。', 'Заряжает от костюма электроинструмент или оружие в руке, из любого мода, пока в костюме больше 30 %. Нано: 2 000 EU/т, квант: 8 000 EU/т. Предмет с приоритетом «выкл.» не заряжается.'),
     'reflex.feed.said': ('Your hand is powered by the suit', '手持装备改由战甲供电', '手元をスーツが給電している', 'Предмет в руке питается от костюма'),
     'reflex.scheme': ('Follow me', '自动换方案', '自動切替', 'Следовать за мной'),
-    'reflex.scheme.desc': ('Switches the scheme by what you do, after 3 s of it. Your own choice holds until you do something else.', '按你正在做的事切换方案，持续 3 秒才换。你手动选的方案会保留到你改做别的事。', 'していることに合わせて 3 秒後に編成を替える。自分で選んだ編成は、別のことを始めるまで続く。', 'Меняет схему по вашим действиям, если они длятся 3 с. Ваш выбор держится, пока вы не займётесь другим.'),
+    'reflex.scheme.desc': ('Switches the scheme by what you do, after 3 s of it. It leaves your own choice alone for 30 s.', '按你正在做的事切换方案，持续 3 秒才换。你手动选过之后，30 秒内不会自动更换。', 'していることに合わせて 3 秒後に編成を替える。自分で選んだ後は 30 秒間替えない。', 'Меняет схему по вашим действиям, если они длятся 3 с. Ваш выбор не трогает 30 с.'),
     'reflex.scheme.said': ('Scheme changed to fit', '已按当前活动切换方案', '編成を合わせて切り替えた', 'Схема сменена по обстановке'),
     'signal.target': ('Target', '目标', '目標', 'Цель'),
     'signal.threat': ('Threat', '威胁', '脅威', 'Угроза'),
@@ -488,7 +489,7 @@ put(P + 'nano.', {
     'eu_per_reserve': ('EU per energy point', '每点能量价的 EU', 'エネルギー 1 点の EU', 'EU за пункт цены'),
     'eu_per_reserve.tooltip': ('An action costs its energy points times this, from the suit energy pool.', '行动的 EU 花费 = 能量点 × 此值，从战甲能量池支付。', 'アクションの EU = エネルギー点 × この値。スーツのプールから支払う。', 'Цена действия = пункты × это число, из запаса костюма.'),
     'heat_dissipation.tooltip': ('More with the thermal control system.', '装有热调节系统时更快。', '熱制御システムで速くなる。', 'Больше с системой терморегуляции.'),
-    'capacitor': ('Micro-energy lattice storage (EU)', '微能晶格储能（EU）', 'マイクロエネルギー格子の蓄電（EU）', 'Запас микроэнергетической решётки (EU)'),
+    'capacitor': ('Micro-energy lattice storage (EU)', '微能晶格储能（EU）', 'マイクロエネルギー格子の蓄電（EU）', 'Запас энергорешётки (EU)'),
     'capacitor.tooltip': ('EU storage that the lattice adds to its piece.', '微能晶格为所在甲片增加的储能。', '格子がその部位に足す蓄電量。', 'Сколько EU решётка добавляет своей детали.'),
     'jammer_range': ('Jamming range', '干扰距离', '妨害距離', 'Дальность помех'),
     'jammer_range.tooltip': ('Hostile creatures beyond it lose track of the wearer (closer at the higher levels).', '超出该距离的敌对生物失去踪迹（等级越高越近）。', 'これより遠い敵対生物は見失う（レベルが上がると近くなる）。', 'Враги дальше этого теряют носителя (на высоких уровнях ближе).'),
@@ -555,6 +556,15 @@ put('key.mio_icif.', {
     'nano_burst_secondary': ('Suit action, second (hold: all actions)', '战甲副能力（按住：全部能力）', '戦甲の副能力（長押し：全能力）', 'Действие костюма, второе (удерж.: все)'),
     'core_burst': ('Core action', '核心能力', 'コア能力', 'Действие ядра'),
     'command_wheel': ('Command wheel (hold)', '指挥轮盘（按住）', '指揮ホイール（長押し）', 'Командное колесо (удерж.)'),
+})
+
+# reasons that did not fit their line, in the armory and in the station
+put('gui.mio_icif.station.status.', {
+    'wrong_class': ('NOT FOR THIS SUIT', '这种战甲装不了', 'このスーツには付かない', 'Не для этого костюма'),
+    'wrong_slot': ('NOT FOR THIS PIECE', '这个部位装不了', 'この部位には付かない', 'Не для этой детали'),
+    'lattice_max': ('LATTICE FULLY DENSE', '晶格已完全致密化', '格子は最大まで高密度化済み', 'Решётка уже уплотнена'),
+    'bay_max': ('BAY ALREADY EXPANDED', '已装有扩展槽', '拡張ベイは装着済み', 'Отсек уже расширен'),
+    'upgrade_one_at_a_time': ('ONE MK.II UNIT AT A TIME', '每次只放一个 Mk.II 单元', 'Mk.II は 1 個ずつ', 'По одному модулю Mk.II'),
 })
 
 REMOVE = ['module.mio_icif.%s.desc.mk2' % u for u in list(UNITS) + list(OLD)]

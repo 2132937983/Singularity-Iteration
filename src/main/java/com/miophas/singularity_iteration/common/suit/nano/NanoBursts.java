@@ -119,7 +119,7 @@ public final class NanoBursts {
             // Living Nano Lining on quantum armour: paid in coherence, without heat, by the rules of the quantum actions
             var qs = QuantumCore.state(player);
             if (qs.decoherentTicks > 0) return no(player, QuantumActions.DENY_DECOHERENT, reflex);
-            boolean covered = qs.totality || qs.coherence >= coherence;
+            boolean covered = qs.totality || Overdraft.covers(qs.coherence, coherence);
             if (spec.sustained() || reflex) {
                 if (!covered) return no(player, QuantumActions.DENY_COHERENCE, reflex);
             } else {
@@ -338,7 +338,7 @@ public final class NanoBursts {
             // 0.1.11.340: a camouflage on a Living-Nano-lined quantum piece is paid in coherence
             var qs = QuantumCore.state(player);
             float cost = perSecond * LINED_FACTOR / 20F;
-            if (qs.decoherentTicks > 0 || !qs.totality && qs.coherence <= cost) { endCamo(player, s, 2); return; }
+            if (qs.decoherentTicks > 0 || !qs.totality && !Overdraft.covers(qs.coherence, cost)) { endCamo(player, s, 2); return; }
             QuantumCore.spend(player, qs, cost);
         } else {
             NanoSuit.addHeat(player, s, perSecond / 20F);

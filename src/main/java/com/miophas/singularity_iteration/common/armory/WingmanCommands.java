@@ -429,7 +429,7 @@ public final class WingmanCommands {
         }
         QuantumCoreState s = QuantumCore.state(player);
         int cost = QuantumConfig.recallCost();
-        if (s.decoherentTicks > 0 || s.coherence < cost) {
+        if (s.decoherentTicks > 0 || !s.totality && !com.miophas.singularity_iteration.common.suit.rule.Overdraft.covers(s.coherence, cost)) {
             refuse(player, "message.mio_icif.command.recall_coherence");
             return 0;
         }

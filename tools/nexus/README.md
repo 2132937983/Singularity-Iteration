@@ -25,4 +25,4 @@ python tools/nexus/sheet.py sheet.png 4 build/ui-preview/after/zh_cn/854x480@2
 
 `report.json` 里是每张图的检查结果，`audit.py` 按类别列出：文字出界、截断、互相重叠、压住槽位、对比度不足、漏翻译的键、没有分组的长数字、方向键到不了的控件。
 
-`scenes.json` 给菜单写状态：键是读数的名字，`_problems` 是停机原因，`_settings` 是可复制的设置数，`_note` 是状态条上的临时消息。没有写的菜单只画 `auto`，每个读数取中间值。
+`scenes.json` 给菜单写状态：键是读数的名字，`_problems` 是停机原因，`_settings` 是可复制的设置数，`_note` 是状态条上的临时消息。没有写的菜单只画 `auto`，每个读数取中间值。槽位里写 `mio_icif:armor/…+1` 会得到一件装满 Mk.I 单元的甲片（`+2` 为 Mk.II，见 `Suits.java`）；武装库的 `_page` 打开“改装”页。没有菜单的界面（战甲控制台、轮盘、能力环）写在 `Plain.java`。

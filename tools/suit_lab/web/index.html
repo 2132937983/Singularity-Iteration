@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>战甲实验室</title>
+<style>
+:root { color-scheme: light dark; --page:#f9f9f9; --card:#ffffff; --ink:#191919; --soft:#666666; --line:#e7e7e7; --axis:#c2c2c2; --one:#257de0; --two:#f47230; --free:#efefef; }
+@media (prefers-color-scheme: dark) { :root { --page:#0b0b0b; --card:#191919; --ink:#efefef; --soft:#9c9c9c; --line:#303030; --axis:#474747; --one:#338ced; --two:#e76624; --free:#2a2a2a; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px 24px 48px; background: var(--page); color: var(--ink); font: 14px/1.5 -apple-system, "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+h1 { font-size: 20px; margin: 0; } h2 { font-size: 15px; margin: 0 0 10px; }
+p { margin: 4px 0; color: var(--soft); max-width: 80ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 16px 0; align-items: end; }
+label { display: grid; gap: 3px; font-size: 12px; color: var(--soft); }
+select { font: inherit; font-size: 14px; color: var(--ink); background: var(--card); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 8px; min-width: 96px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; margin-top: 12px; }
+.bay { display: flex; gap: 2px; margin: 0 0 10px; } .bay i { height: 8px; flex: 1; background: var(--free); border-radius: 2px; } .bay i.on { background: var(--one); }
+.unit { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 5px 0; cursor: pointer; }
+.unit:focus-visible { outline: 2px solid var(--one); outline-offset: 1px; } .unit:hover { background: var(--free); }
+.unit small { color: var(--soft); } .rest { color: var(--soft); } .gone span:nth-child(2) { text-decoration: line-through; }
+.tiles { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 14px; } .tiles b { display: block; color: var(--ink); font-size: 22px; font-weight: 600; } .tiles span { color: var(--soft); font-size: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; } th { text-align: left; font-weight: 500; color: var(--soft); } th, td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scroll { max-height: 420px; overflow: auto; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--soft); } .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; }
+svg { width: 100%; height: auto; display: block; } svg text { fill: var(--soft); font-size: 11px; }
+#tip { position: fixed; pointer-events: none; background: var(--card); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 9px; font-size: 12px; display: none; }
+#bar button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+</style>
+<h1>战甲实验室</h1>
+<p>这里跑的是游戏里的规则源码：装载、编排、等级、耦合。点单元可以装上或拆下。右边的曲线是照付费规则重写的一分钟连按模拟，不是实机结果。</p>
+<div class="bar" id="bar"></div>
+<div class="pieces" id="pieces"></div>
+<div class="two">
+  <section class="card"><h2 id="runhead"></h2><div class="tiles" id="tiles"></div><div class="legend" id="legend"></div><div id="plot"></div><div id="fired"></div></section>
+  <section class="card"><h2>耦合</h2><div class="scroll"><table id="couplings"></table></div></section>
+</div>
+<div class="card" style="margin-top:12px"><h2>正在生效的数值</h2><div class="scroll"><table id="figures"></table></div></div>
+<div id="tip"></div>
+<script type="module" src="lab.js"></script>
+</html>

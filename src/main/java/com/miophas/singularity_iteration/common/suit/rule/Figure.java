@@ -46,6 +46,8 @@ public enum Figure {
     STORAGE(Blueprint.MICRO_CAPACITOR, Unit.EU, 250_000, 400_000, 400_000),
     WALK_EU(Blueprint.MICRO_CAPACITOR, Unit.EU_BLOCK, 8, 16, 24),
     SUN_EU(Blueprint.MICRO_CAPACITOR, Unit.EU_TICK, 6, 12, 18),
+    /** Mining speed with a charged electric tool in the hand: the lattice drives it above its rating. */
+    TOOL_DRIVE(Blueprint.MICRO_CAPACITOR, Unit.PERCENT_UP, 0.05, 0.10, 0.20),
     CLIMB(Blueprint.SHOCK_GEL, Unit.BLOCKS_SECOND, 4, 6, 7),
     FALL_COST(Blueprint.SHOCK_GEL, Unit.PERCENT, 0.30, 0.15, 0.08, true),
     REBOUND(Blueprint.SHOCK_GEL, Unit.PERCENT_UP, 0.50, 0.80, 1.10),

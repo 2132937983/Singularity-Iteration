@@ -68,7 +68,7 @@ item_ids:
 | <ItemLink id="mio_icif:module/item_module_kinetic_mesh" /> | 胸甲 | 2 | 2* | 壁垒 | - |
 | <ItemLink id="mio_icif:module/item_module_self_repair" /> | 头盔 / 胸甲 / 护腿 / 靴子 | 1 | 1 | 壁垒 | - |
 | <ItemLink id="mio_icif:module/item_module_phase_jump_drive" /> | 护腿 / 靴子 | - | 1 | 动势 | - |
-| <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | 胸甲 | - | 1 | 壁垒 | - |
+| <ItemLink id="mio_icif:module/item_module_phase_modulator" /> | 胸甲 | - | 1 | 潜影 | - |
 | <ItemLink id="mio_icif:module/item_module_coherence_capacitor" /> | 护腿 / 靴子 | - | 1 | 协同 | - |
 | <ItemLink id="mio_icif:module/item_module_entanglement_relay" /> | 胸甲 / 护腿 | - | 1 | 协同 | - |
 | <ItemLink id="mio_icif:module/item_module_compute_core" /> | 胸甲 / 护腿 | - | 1 | 协同 | 6 EU/t |

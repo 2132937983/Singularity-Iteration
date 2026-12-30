@@ -131,7 +131,7 @@ wrench 拆机不规范，眼角两行泪：扳手
 └─ armory 全副武装｜托尼的妙妙衣柜 [目标]：武装库
    ├─ armory_remote 你也要 hen-shin 吗：武装库遥控器
    │  └─ wingman 接下来你将面对正义的群殴 ★：召唤僚机
-   └─ modification_station 千变万化：通用套装改装台
+   └─ modification_station 千变万化：给甲片装上单元（武装库或旧改装台；0.1.11.447 起，改装台早已没有配方）
       └─ suit_module 变相怪杰：任意套装单元
          ├─ quantum_jump 奇点迭代的银色闪光 ★：残像诱饵生效时使用一次量子跃迁
          ├─ phase_shift 神威！★：使用一次相位偏移

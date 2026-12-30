@@ -26,7 +26,7 @@ From level 2 a shock wave ends it.
 | Fits | Chestplate |
 | Suit | Quantum |
 | Bay | 1 |
-| Discipline | Bastion |
+| Discipline | Veil |
 | Power | none |
 | Works | always |
 

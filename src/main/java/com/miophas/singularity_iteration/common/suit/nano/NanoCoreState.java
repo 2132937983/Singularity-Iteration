@@ -49,6 +49,8 @@ public final class NanoCoreState {
     public float dashFall;
     /** HF sync level last tick (0 = none). */
     int hfLevel;
+    /** 0.1.11.447: part of the mining speed that the lattice adds to the electric tool in the hand; read every 5 ticks. */
+    double toolDrive;
     boolean modifiersOn;
 
     // ---------------------------------------------------------------- 0.1.8.6

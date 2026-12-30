@@ -210,11 +210,11 @@ public final class QuantumActions {
         boolean overdraw = false;
         if (spec.sustained()) {
             // a toggle action needs more than its start cost, or it would fall at once
-            if (!totality && s.coherence <= cost) return no(player, DENY_COHERENCE, reflex);
+            if (!Overdraft.covers(s.coherence, cost)) return no(player, DENY_COHERENCE, reflex);
         } else if (reflex) {
-            if (s.coherence < cost) return false;
+            if (!Overdraft.covers(s.coherence, cost)) return false;
         } else {
-            var verdict = profile.overdraft.press(unit.key(), s.coherence >= cost, true, now);
+            var verdict = profile.overdraft.press(unit.key(), Overdraft.covers(s.coherence, cost), true, now);
             if (verdict == Overdraft.Verdict.WARN) return no(player, NanoBursts.DENY_OVERDRAFT, false);
             overdraw = verdict == Overdraft.Verdict.OVERDRAW;
         }

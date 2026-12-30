@@ -348,6 +348,28 @@ public final class Round111447GameTests {
         h.succeed();
     }
 
+    /** The lattice drives a charged electric tool above its rating; an empty one, a tool without energy and bare hands get nothing. */
+    @GameTest(template = "empty", batch = "round111447_tool", timeoutTicks = 20)
+    public static void theLatticeDrivesTheTool(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.setItemSlot(EquipmentSlot.CHEST, Round1101GameTests.piece("chestplate", "MICRO_CAPACITOR"));
+        net.minecraft.world.entity.ai.attributes.AttributeInstance speed = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_BREAK_SPEED);
+        double plain = speed.getValue();
+        ItemStack drill = Round33GameTests.item("item_tool_iron_driller"), empty = drill.copy();
+        call(Round33GameTests.common("armory.ArmoryItemEnergy"), "charge", drill, 10_000L, false);
+        double[] seen = new double[4];
+        ItemStack[] hands = {drill, empty, new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE), ItemStack.EMPTY};
+        for (int i = 0; i < hands.length; i++) {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, hands[i]);
+            p.tickCount = 5;
+            call(NANO, "tick", p);
+            seen[i] = speed.getValue();
+        }
+        h.assertTrue(seen[0] > plain && seen[1] == plain && seen[2] == plain && seen[3] == plain, "mining speed " + plain + " -> " + java.util.Arrays.toString(seen));
+        Round33GameTests.remove(p);
+        h.succeed();
+    }
+
     // ------------------------------------------------------------------ the totality of the eclipse suit
 
     /** Four quantum pieces with a propulsion core and a phase modulator. */

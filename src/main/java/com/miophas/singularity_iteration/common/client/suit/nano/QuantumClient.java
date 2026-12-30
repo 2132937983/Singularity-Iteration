@@ -261,7 +261,7 @@ public final class QuantumClient {
         var spec = QuantumActions.spec(unit);
         if (NanoClient.totality()) return 0;
         // a single action goes to the server also without the coherence for it: the second press is an overdraft
-        if (spec != null && spec.sustained() && s.coherence() <= spec.coherenceCost()) return QuantumActions.DENY_COHERENCE;
+        if (spec != null && spec.sustained() && !com.miophas.singularity_iteration.common.suit.rule.Overdraft.covers(s.coherence(), spec.coherenceCost())) return QuantumActions.DENY_COHERENCE;
         return 0;
     }
 
@@ -287,7 +287,7 @@ public final class QuantumClient {
     static boolean ready(String key, int cooldown) {
         QuantumPackets.CoreSync s = sync;
         var spec = QuantumActions.spec(UnitRef.byKey(key));
-        return cooldown <= 0 && gate(key) == 0 && (s == null || spec == null || NanoClient.totality() || s.coherence() + 0.01F >= spec.coherenceCost());
+        return cooldown <= 0 && gate(key) == 0 && (s == null || spec == null || NanoClient.totality() || com.miophas.singularity_iteration.common.suit.rule.Overdraft.covers(s.coherence(), spec.coherenceCost()));
     }
 
     static {

@@ -4,6 +4,12 @@
     "output_full": {"_settings": 2, "_problems": [{"cause": "OUTPUT_FULL", "slot": 1}, {"cause": "NO_POWER", "have": 120, "need": 4000, "unit": "EU"}]},
     "settings_copied": {"_settings": 2, "_note": "message.mio_icif.settings.copied"}
   }},
+  "armory_menu": {"states": {
+    "refit_upgrade": {"_page": "modify", "energy": 900000, "maxEnergy": 1000000, "slots": {"1": "mio_icif:armor/item_armor_quantum_helmet+1", "2": "mio_icif:armor/item_armor_quantum_chestplate+1", "3": "mio_icif:armor/item_armor_quantum_leggings+1", "4": "mio_icif:armor/item_armor_quantum_boots+1", "37": "mio_icif:module/item_module_deflector_mk2"}},
+    "refit_nano": {"_page": "modify", "energy": 900000, "maxEnergy": 1000000, "slots": {"1": "mio_icif:armor/item_armor_nano_helmet+1", "2": "mio_icif:armor/item_armor_nano_chestplate+1", "3": "mio_icif:armor/item_armor_nano_leggings+1", "4": "mio_icif:armor/item_armor_nano_boots+1", "37": "mio_icif:module/item_module_kinetic_mesh_mk2"}},
+    "refit_core": {"_page": "modify", "energy": 900000, "maxEnergy": 1000000, "slots": {"1": "mio_icif:armor/item_armor_quantum_helmet+1", "2": "mio_icif:armor/item_armor_quantum_chestplate+1", "3": "mio_icif:armor/item_armor_quantum_leggings+1", "4": "mio_icif:armor/item_armor_quantum_boots+1", "37": "mio_icif:module/item_core_graviton"}},
+    "refit_wrong": {"_page": "modify", "energy": 900000, "maxEnergy": 1000000, "slots": {"1": "mio_icif:armor/item_armor_nano_helmet+1", "2": "mio_icif:armor/item_armor_nano_chestplate+1", "3": "mio_icif:armor/item_armor_nano_leggings+1", "4": "mio_icif:armor/item_armor_nano_boots+1", "37": "mio_icif:module/item_module_deflector"}}
+  }},
   "quantum_modification_station_menu": {"states": {
     "quantum_chest": {"slots": {"1": "mio_icif:armor/item_armor_quantum_chestplate+1"}},
     "nano_chest": {"slots": {"1": "mio_icif:armor/item_armor_nano_chestplate+1"}},

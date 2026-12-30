@@ -136,6 +136,8 @@ final class Scenes {
         stage.player.containerMenu = menu;
         stage.client.screen = screen;
         screen.init(stage.client, stage.window.getGuiScaledWidth(), stage.window.getGuiScaledHeight());
+        if (scene.values.has("_page") && screen instanceof com.miophas.singularity_iteration.common.client.armory.ArmoryScreen armory)
+            armory.showSide(com.miophas.singularity_iteration.common.armory.ArmoryLayout.MODIFY);
         return screen;
     }
 

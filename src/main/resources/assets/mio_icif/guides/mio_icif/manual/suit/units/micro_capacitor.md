@@ -21,6 +21,7 @@ item_ids:
 
 Capacitor cells and a photovoltaic coat grown into the piece.
 More storage; charges the suit from your steps and from open daylight, even when it is empty.
+A charged electric tool in the hand digs faster.
 
 ## Data
 
@@ -38,6 +39,7 @@ More storage; charges the suit from your steps and from open daylight, even when
 | Storage | 250,000 EU | 400,000 EU | 400,000 EU |
 | Walking | 8 EU a block | 16 EU a block | 24 EU a block |
 | Daylight | 6 EU/t | 12 EU/t | 18 EU/t |
+| Mining speed, electric tool | +5% | +10% | +20% |
 
 ## Couplings
 

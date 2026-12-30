@@ -881,3 +881,15 @@ tasks.register('checkIgnoredSources') {
     }
 }
 tasks.named('check') { dependsOn 'checkIgnoredSources' }
+
+// 0.1.11.448: scenes of the machine acoustics as audio files, without the game: ./gradlew auditionAcoustics (-Pscene=door).
+// They use the recordings in src/main/resources, so a new recording can be judged before anybody starts a client.
+tasks.register('auditionAcoustics', JavaExec) {
+    group = 'verification'
+    description = 'Writes scenes of the machine acoustics to build/acoustics/*.wav (headphones).'
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.miophas.singularity_iteration.acoustics.Audition'
+    maxHeapSize = '700m'
+    args layout.buildDirectory.dir('acoustics').get().asFile.absolutePath, findProperty('scene') ?: ''
+}

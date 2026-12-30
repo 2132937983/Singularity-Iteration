@@ -325,7 +325,40 @@ core.prefab.flight.JetpackFlightController.tick(
 
 可运行的示例见 `src/addonExample/java/example/sicore/ExampleSonarUnit.java`。
 
-### 7.4 已废弃与迁移
+### 7.4 机器的声音（0.1.11.448）
+
+分两步，都不引用 `common`：
+
+1. 方块实体覆写 `vitals`，只填机器真正知道的量。没填的算未知，声音不使用它。`AbstractProcessingMachineBlockEntity`、`AbstractEnergyStorageBlockEntity`、`AbstractTankBlockEntity`、`MultiblockEnergyPart` 已经填好状态和负载或流量。
+
+   ```java
+   @Override
+   protected void vitals(MachineVitals out) {
+       super.vitals(out);
+       out.speed(rpm / RATED_RPM).heat((celsius - 20) / 480);
+   }
+   ```
+
+2. 放一个 `assets/<你的模组>/acoustics/<任意名>.json`，写声源并指定方块：
+
+   ```json
+   {
+     "kinds": {
+       "crusher": {
+         "body": "mill", "level": 0,
+         "layers": [{"sound": "crusher.motor", "by": "speed"}, {"sound": "crusher.crush", "by": "load"}],
+         "events": {"no_power": {"sound": "mio_icif:machine.workshop.release"}}
+       }
+     },
+     "blocks": {"crusher": ["crusher"]}
+   }
+   ```
+
+字段说明见 [工业声学系统](design/acoustics.md) 第 4 节。录音要求单声道、干声、稳定运行的循环，响度会自动统一。
+方块的隔声用方块标签 `mio_icif:acoustics/<材料>` 指定；不写时按原版标签和脚步声判断。
+没有声源定义的方块不发声，与以前相同。
+
+### 7.5 已废弃与迁移
 
 - 0.1.11.423：发电机、热能、动能构建器里 29 个从来没有作用的设置（例如 `setRequiresSky`、`setHeatCapacity`、`setRotorType`）标为废弃，没有替代入口，请在自己的方块实体里实现；`IEnergyContainerBuilder.buildAndRegister` 改用 `build()`。行为上的修正见 [API 指南第 29 节](api/API_GUIDE.zh_cn.md)。
 - `common.item.armor.ArmorFeatureToggle`（含 `FeatureInfo`）已废弃，改用 `IItemAPI` 或 `core.prefab` 的 `ArmorFeatures` / `ArmorFeatureState` / `ArmorFeatureTooltip`。

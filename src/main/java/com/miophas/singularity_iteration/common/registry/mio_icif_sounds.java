@@ -39,7 +39,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     public static final DeferredHolder<SoundEvent, SoundEvent> ROCKET_LAUNCH = sound("weapon.rocket.launch");
     public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_AMBIENT = sound("terminal.ambient");
 
-    // Running-machine loops (played client-side by MachineSoundManager while lit/active)
+    // Running-machine loops (which machine has which: assets/mio_icif/acoustics/machines.json)
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_CENTRIFUGE = sound("machine.loop.centrifuge");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_SAW = sound("machine.loop.saw");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_FLUID = sound("machine.loop.fluid");
@@ -193,6 +193,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     public static final DeferredHolder<SoundEvent, SoundEvent> TOTALITY_ON = sound("suit.totality_on");
     public static final DeferredHolder<SoundEvent, SoundEvent> TOTALITY_OFF = sound("suit.totality_off");
     public static final DeferredHolder<SoundEvent, SoundEvent> GRAVITY_WELL = sound("core.gravity_well");
+
+    /** 0.1.11.448: one turn of the crank of the manual kinetic generator. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRANK = sound("machine.workshop.crank");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(

@@ -2,10 +2,12 @@ package com.miophas.singularity_iteration.common.block.kugenerator;
 
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Manual_KineticU_Generator;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -111,6 +113,7 @@ public class mio_icif_Block_Manual_Kinetic_Generator extends mio_icif_entity_blo
             if (success) {
                 // 更新方块状态为活跃
                 level.setBlock(pos, state.setValue(ACTIVE, true), 3);
+                level.playSound(null, pos, mio_icif_sounds.CRANK.get(), SoundSource.BLOCKS, 0.5F, 1);
             }
 
             return InteractionResult.CONSUME;

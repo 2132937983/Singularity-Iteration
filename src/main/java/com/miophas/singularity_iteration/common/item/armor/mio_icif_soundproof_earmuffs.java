@@ -18,7 +18,7 @@ import com.miophas.singularity_iteration.common.integration.curios.EarmuffsCurio
 
 /**
  * 0.1.10.14: Soundproof Earmuffs. Worn in the helmet slot, or in the Curios head slot when Curios is
- * installed, they mute the machines for the wearer (MachineSoundManager): the working loops and the
+ * installed, they mute the machines for the wearer (Acoustics, MachineSoundManager): the working loops and the
  * job-finished chime. Alarms, explosions and tool sounds still play. No armor, no durability.
  */
 @SuppressWarnings("null")

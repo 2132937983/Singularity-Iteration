@@ -25,6 +25,8 @@
     "client.PlayerManeuverPoseMixin",
     "client.CameraChaseMixin",
     "client.HumanoidArmorLayerGlintMixin",
-    "client.EntitySplitHideMixin"
+    "client.EntitySplitHideMixin",
+    "client.SoundLibraryMixin",
+    "client.ClientLevelBlocksMixin"
   ]
 }

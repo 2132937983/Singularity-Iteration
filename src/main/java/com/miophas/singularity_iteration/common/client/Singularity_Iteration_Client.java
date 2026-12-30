@@ -49,6 +49,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import com.miophas.singularity_iteration.common.client.acoustics.game.Acoustics;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.minecraft.client.model.HumanoidModel;
@@ -287,6 +288,7 @@ public class Singularity_Iteration_Client {
     @SubscribeEvent
     static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> ClientState.reloaded());
+        event.registerReloadListener((ResourceManagerReloadListener) Acoustics::reload);
     }
 
     /**

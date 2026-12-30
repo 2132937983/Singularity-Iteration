@@ -189,5 +189,6 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
         out.running(lastOutput() > 0).load(lastOutput() / MAX_OUTPUT).speed(Math.min(1, 0.5 + lastOutput() / MAX_OUTPUT / 2));
         int steam = getLastCondensed() + getLastVented();
         out.flow(steam > 0 ? (double) getLastVented() / steam : 0);
+        out.heat(Double.NaN);   // the coolant of the engine it is built on says nothing here
     }
 }

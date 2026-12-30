@@ -57,6 +57,8 @@ public final class Plant implements Machine.Events {
         double gain, age;
         float rate;
         boolean playing;
+        /** Whose caption is still to be shown. */
+        String sound;
     }
 
     /** A part of a machine in this picture. */
@@ -124,7 +126,7 @@ public final class Plant implements Machine.Events {
     public void clear() {
         machines.clear();
         slots.clear();
-        shots.clear();
+        hush();
     }
 
     /** A sound of the game itself (a finished job) that belongs into this acoustics. False when it cannot be played here. */
@@ -138,34 +140,49 @@ public final class Plant implements Machine.Events {
             from = new Emitter();
             from.x = x; from.y = y; from.z = z;
         }
-        if (shoot(sample, from, Dsp.db(volume), (float) pitch)) captions.begins(sound, from);
+        shoot(sound, sample, from, Dsp.db(volume), (float) pitch);
         return true;
     }
 
-    private boolean shoot(Sample sample, Emitter from, double db, float rate) {
+    private void shoot(String sound, Sample sample, Emitter from, double db, float rate) {
         int same = 0;
         double age = 99;
         for (Shot shot : shots) if (shot.sample.name.equals(sample.name)) { same++; age = Math.min(age, shot.age); }
         // Ten machines that finish together are one event, not ten.
-        if (same >= 3 || shots.size() >= SHOTS || age < 0.09) return false;
+        if (same >= 3 || shots.size() >= SHOTS || age < 0.09) return;
         Shot shot = new Shot();
+        shot.sound = sound;
         shot.id = Dsp.mix(++serial ^ 0x7ee1) | 1;
         shot.sample = sample;
         shot.from = from;
         shot.gain = db - 4 * same;
         shot.rate = rate;
         shots.add(shot);
-        return true;
     }
+
+    /** Changes whose recording or whose way through the building is not there yet. */
+    private final List<Late> late = new ArrayList<>();
+    private record Late(Machine machine, String event, double until) {}
 
     @Override
     public void on(Machine machine, String event) {
+        if (!cue(machine, event)) late.add(new Late(machine, event, now + 0.6));
+    }
+
+    /** False when it has to be tried again in a moment. */
+    private boolean cue(Machine machine, String event) {
         Kind.Layer layer = machine.kind.events().get(event);
-        if (layer == null || !machine.routed) return;
+        if (layer == null) return true;
         Sample sample = library.sample(layer.sound(machine.variant), ++serial);
-        if (sample == null) return;
-        boolean plays = shoot(sample, machine, machine.kind.level() + layer.gain(), (float) (layer.pitch() * (0.97 + 0.06 * chance(machine))));
-        if (plays && machine.weight > AUDIBLE) captions.begins(layer.sound(machine.variant), machine);
+        if (sample == null || !machine.routed) return false;
+        shoot(layer.sound(machine.variant), sample, machine, machine.kind.level() + layer.gain(), (float) (layer.pitch() * (0.97 + 0.06 * chance(machine))));
+        return true;
+    }
+
+    /** Nobody listens: what sounded once is over when somebody listens again. */
+    public void hush() {
+        shots.clear();
+        late.clear();
     }
 
     @Override
@@ -185,6 +202,7 @@ public final class Plant implements Machine.Events {
         parts.clear();
         crowd.clear();
         java.util.Arrays.fill(door, 0);
+        late.removeIf(one -> one.until < now || cue(one.machine, one.event));
         for (Iterator<Machine> all = machines.values().iterator(); all.hasNext(); ) {
             Machine machine = all.next();
             machine.unseen += dt;
@@ -322,7 +340,9 @@ public final class Plant implements Machine.Events {
             voice.rate = shot.rate;
             voice.in = 0.001f;
             float power = (float) Math.pow(10, (LEVEL + shot.gain) / 10);
-            shot.from.route.add(voice.power, shot.from.x, shot.from.y, shot.from.z, ex, ey, ez, new float[] {power, power, power}, 0.8, 0, rooms);
+            double arrived = shot.from.route.add(voice.power, shot.from.x, shot.from.y, shot.from.z, ex, ey, ez, new float[] {power, power, power}, 0.8, 0, rooms);
+            if (shot.sound != null && arrived > AUDIBLE * 0.3 * Math.pow(10, LEVEL / 10)) captions.begins(shot.sound, shot.from);
+            shot.sound = null;
         }
     }
 

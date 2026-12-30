@@ -811,13 +811,11 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
     @Override
     protected void vitals(MachineVitals out) {
         super.vitals(out);
+        // The grid knows what passes through; the bank only what stays, and what a held tool or another mod takes.
         StorageBank together = bank;
-        double eu = 0;
-        if (together != null) eu = (together.inLast() + together.outLast()) / (double) Math.max(1, together.size());
-        else {
-            var passed = EnergyNetGlobal.getNodeStats(level, worldPosition);
-            if (passed != null) eu = passed.energyIn() + passed.energyOut();
-        }
+        var passed = EnergyNetGlobal.getNodeStats(level, worldPosition);
+        double eu = passed == null ? 0 : passed.energyIn() + passed.energyOut();
+        if (together != null) eu = Math.max(eu, (together.inLast() + together.outLast()) / (double) Math.max(1, together.size()));
         out.running(eu > 0);
         if (getPacketSize() > 0) out.load(eu / (2.0 * getPacketSize()));
     }

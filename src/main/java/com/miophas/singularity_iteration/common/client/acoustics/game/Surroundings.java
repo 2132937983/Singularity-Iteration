@@ -25,6 +25,10 @@ final class Surroundings {
     private final Long2ObjectOpenHashMap<char[]> sections = new Long2ObjectOpenHashMap<>();
     /** Grows with every change that sound can notice. */
     int version;
+    /** The last view had parts nobody has read yet: they counted as open air. */
+    boolean unread;
+    /** The chunk of the last view. */
+    private int lastX, lastZ;
 
     /** What the worker needs to build the {@link Space} around (x, y, z). */
     record View(int x, int y, int z, int sx, int sy, int sz, int wide, int high, char[][] parts) {
@@ -51,6 +55,8 @@ final class Surroundings {
         int wide = Math.max((x + REACH >> 4) - sx, (z + REACH >> 4) - sz) + 1, high = (y + RISE >> 4) - sy + 1;
         char[][] parts = new char[wide * wide * high][];
         int missing = 0, near = 0;
+        lastX = x >> 4;
+        lastZ = z >> 4;
         for (int i = 0; i < parts.length; i++) {
             int px = sx + i % wide, pz = sz + i / wide % wide, py = sy + i / (wide * wide);
             parts[i] = sections.get(SectionPos.asLong(px, py, pz));
@@ -60,7 +66,7 @@ final class Surroundings {
             }
         }
         // The nearest first; what is still missing counts as open air until it is read.
-        for (int budget = near > 9 ? FIRST : BUDGET; budget > 0 && missing > 0; budget--, missing--) {
+        for (int budget = near > 9 ? FIRST : BUDGET; budget > 0 && missing > 0; missing--) {
             int best = -1, least = Integer.MAX_VALUE;
             for (int i = 0; i < parts.length; i++) {
                 if (parts[i] != null) continue;
@@ -70,11 +76,13 @@ final class Surroundings {
             int px = sx + best % wide, pz = sz + best / wide % wide, py = sy + best / (wide * wide);
             char[] read = read(level, px, py, pz);
             parts[best] = read == null ? EMPTY : read;
-            if (read != null) {
+            if (read != null) {   // a chunk that is not there costs nothing
                 sections.put(SectionPos.asLong(px, py, pz), read);
                 version++;
+                budget--;
             }
         }
+        unread = missing > 0;
         for (int i = 0; i < parts.length; i++) if (parts[i] == null) parts[i] = EMPTY;
         return new View(x, y, z, sx, sy, sz, wide, high, parts);
     }
@@ -104,8 +112,10 @@ final class Surroundings {
         version++;
     }
 
+    /** The chunk came or went. */
     void forget(int chunkX, int chunkZ) {
-        if (sections.keySet().removeIf((long key) -> SectionPos.x(key) == chunkX && SectionPos.z(key) == chunkZ)) version++;
+        boolean known = sections.keySet().removeIf((long key) -> SectionPos.x(key) == chunkX && SectionPos.z(key) == chunkZ);
+        if (known || Math.abs(chunkX - lastX) <= REACH / 16 + 1 && Math.abs(chunkZ - lastZ) <= REACH / 16 + 1) version++;
     }
 
     /** Drops what lies far behind. */

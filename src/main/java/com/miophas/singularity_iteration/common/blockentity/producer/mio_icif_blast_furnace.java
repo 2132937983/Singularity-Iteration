@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.blockentity.producer;
 
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.common.machine.RunProperty;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
@@ -290,6 +291,6 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
     @Override
     protected void vitals(MachineVitals out) {
         super.vitals(out);
-        out.load(getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) ? 1 : 0).heat((double) getHeatStored() / HEAT_CAPACITY);
+        out.load(RunProperty.isOn(getBlockState()) ? 1 : 0).heat((double) getHeatStored() / HEAT_CAPACITY);
     }
 }

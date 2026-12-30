@@ -89,6 +89,47 @@ class PlantTest {
         assertFalse(heard.contains("mio_icif:machine.macerator.engage"), heard.toString());
     }
 
+    /** It stood there in silence, thus nobody told the plant of it; its first start still has a beginning. */
+    @Test
+    void theFirstStartOfAMachineIsHeard() throws IOException {
+        List<String> heard = new ArrayList<>();
+        Studio studio = hall();
+        studio.plant.captions = (sound, from) -> heard.add(sound);
+        Machine turbine = studio.machine("generator/block_steam_turbine", 4, 1, 0, true), mill = studio.machine("producer/block_powder_elc", 3, 1, 2, true);
+        turbine.rested();
+        mill.rested();
+        studio.run(0.5, null);
+        assertTrue(turbine.motion() < 0.5, "it needs its time, yet it is at " + turbine.motion());
+        assertTrue(heard.contains("mio_icif:machine.macerator.engage"), heard.toString());
+    }
+
+    /** The first use of a recording has to wait for the disk; what it belongs to must not be lost. */
+    @Test
+    void aCueWaitsForItsRecording() throws IOException {
+        List<String> heard = new ArrayList<>();
+        Studio studio = hall();
+        studio.plant.captions = (sound, from) -> heard.add(sound);
+        Machine mill = studio.machine("producer/block_powder_elc", 3, 1, 0, true);
+        studio.run(1, null);
+        studio.reading = 0.3;
+        mill.running = false;
+        mill.cause = Machine.Cause.BLOCKED;
+        studio.run(0.2, null);
+        assertFalse(heard.contains("mio_icif:machine.macerator.chute"), "too early");
+        studio.run(0.3, null);
+        assertEquals(1, heard.stream().filter("mio_icif:machine.macerator.chute"::equals).count(), heard.toString());
+    }
+
+    /** Whoever turns the volume up again does not hear what happened before. */
+    @Test
+    void theHushForgetsWhatIsOver() throws IOException {
+        Studio studio = hall();
+        assertTrue(studio.plant.play("mio_icif:machine.macerator.chute", 2, 1, 0, 1, 1));
+        studio.plant.hush();
+        studio.run(0.5, null);
+        assertEquals(0, studio.mixer.playing());
+    }
+
     @Test
     void theFamiliarStepsBackAndNewsReturns() throws IOException {
         Studio studio = hall();

@@ -92,11 +92,13 @@ public final class AcousticsGameTests {
             if (!id.getNamespace().equals("mio_icif") || !(block instanceof EntityBlock host)) continue;
             if (!(host.newBlockEntity(h.absolutePos(at), block.defaultBlockState()) instanceof StatefulBlockEntity machine)) continue;
             machine.setLevel(h.getLevel());
+            machine.saveWithoutMetadata(provider);   // a furnace notes the time when it is saved
             var before = machine.saveWithoutMetadata(provider);
             MachineVitals vitals = MachineVitalsTracker.read(machine);
             h.assertTrue(vitals != null, id + " fails when it is asked");
             if (vitals.status() == MachineStatus.RUNNING) running.add(id.getPath());
-            h.assertTrue(before.equals(machine.saveWithoutMetadata(provider)), id + " changed");
+            var after = machine.saveWithoutMetadata(provider);
+            h.assertTrue(before.equals(after), id + " changed: " + after.getAllKeys().stream().filter(key -> !after.get(key).equals(before.get(key))).toList());
             machine.setRemoved();
         }
         // It is day and there is nothing above: only what lives on light may work without anything put in.
@@ -148,6 +150,24 @@ public final class AcousticsGameTests {
         h.setBlock(new BlockPos(3, 2, 3), switchedOn(transformer.getBlockState()));
         h.assertTrue(MachineVitalsTracker.read(transformer).status() == MachineStatus.OFF, "no current, no hum");
         h.succeed();
+    }
+
+    /** As much goes in as out: nothing stays in the box, yet it works. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBoxThatPassesEnergyOnWorks(GameTestHelper h) {
+        var box = block("wiring/block_bat_box").defaultBlockState()
+            .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.EAST);
+        for (int x = 0; x < 5; x++) h.setBlock(new BlockPos(x, 2, 1), x % 2 == 0 ? box : block("wiring/cable/block_tin_cable").defaultBlockState());
+        var middle = (AbstractEnergyBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(2, 2, 1)));
+        ((AbstractEnergyBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(0, 2, 1)))).generateEnergy(39_000, false);
+        middle.generateEnergy(20_000, false);
+        h.startSequence()
+            .thenIdle(40)
+            .thenExecute(() -> {
+                MachineVitals now = MachineVitalsTracker.read(middle);
+                h.assertTrue(now.status() == MachineStatus.RUNNING && now.load() > 0.9, now.status() + ", load " + now.load() + ", holds " + middle.getEnergy());
+            })
+            .thenSucceed();
     }
 
     /** A tank tells in from out, and rests when nothing moves. */

@@ -89,6 +89,7 @@ final class Recordings implements Plant.Library {
         List<ResourceLocation> wanted = files.computeIfAbsent(sound, Recordings::files);
         boolean loop = loops.contains(sound);
         List<Sample> out = new ArrayList<>();
+        boolean waits = false;
         for (ResourceLocation file : wanted) {
             String key = (loop ? "loop " : "once ") + file;
             Sample sample = read.get(key);
@@ -96,10 +97,10 @@ final class Recordings implements Plant.Library {
             else if (asked.add(key)) {
                 ResourceManager resources = Minecraft.getInstance().getResourceManager();
                 reader.execute(() -> read(resources, file, key, loop));
-                return null;
-            } else if (!read.containsKey("broken " + key)) return null;
+                waits = true;
+            } else if (!read.containsKey("broken " + key)) waits = true;
         }
-        return out.toArray(NONE);
+        return waits ? null : out.toArray(NONE);
     }
 
     private static List<ResourceLocation> files(String sound) {

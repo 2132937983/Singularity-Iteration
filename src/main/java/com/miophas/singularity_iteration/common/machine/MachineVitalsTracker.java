@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractTankBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractWireBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -40,12 +41,14 @@ public final class MachineVitalsTracker {
     private static final MachineVitals SCRATCH = new MachineVitals();
 
     /** The vitals of one machine as they are now, null when it failed. The object is reused by the next call. */
-    public static MachineVitals read(StatefulBlockEntity machine) {
+    public static MachineVitals read(StatefulBlockEntity machine) { return read(machine, false); }
+
+    private static MachineVitals read(StatefulBlockEntity machine, boolean watched) {
         try {
             machine.readVitals(SCRATCH);
             if (SCRATCH.status() == null) {
                 // The lamp already bridges the short gap between two operations.
-                MachineStatus lamp = machine instanceof AbstractEnergyBlockEntity energy ? MachineStatusTracker.sentStatus(energy) : null;
+                MachineStatus lamp = machine instanceof AbstractEnergyBlockEntity energy ? MachineStatusTracker.sentStatus(energy, watched) : null;
                 SCRATCH.status(lamp != null && lamp != MachineStatus.OFF ? lamp : RunProperty.isOn(machine.getBlockState()) ? MachineStatus.RUNNING : MachineStatus.OFF);
             }
             return SCRATCH;
@@ -76,10 +79,11 @@ public final class MachineVitalsTracker {
                 var chunk = level.getChunkSource().getChunkNow(x, z);
                 if (chunk == null || !player.getChunkTrackingView().contains(x, z)) continue;
                 for (var entity : chunk.getBlockEntities().values()) {
-                    if (!(entity instanceof StatefulBlockEntity machine) || machine.isRemoved()) continue;
+                    // Cables are the most of all and never sound.
+                    if (!(entity instanceof StatefulBlockEntity machine) || machine instanceof AbstractWireBlockEntity || machine.isRemoved()) continue;
                     // Pipes and tanks are many and quiet: only those next to the player.
                     if ((machine instanceof mio_icif_pipe_default || machine instanceof AbstractTankBlockEntity) && Math.max(Math.abs(x - cx), Math.abs(z - cz)) > 1) continue;
-                    MachineVitals read = read(machine);
+                    MachineVitals read = read(machine, true);
                     if (read == null) continue;
                     long at = machine.getBlockPos().asLong();
                     int packed = read.pack();

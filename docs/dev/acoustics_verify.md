@@ -8,11 +8,12 @@
 ./gradlew --init-script tools/hud-capture.init.gradle runHudCapture -PsiCaptureScene=acoustics
 ```
 
-会自动开一个平坦世界，走完十一步后退出，音量极低。看日志里的 `[acoustics]` 行：
+会自动开一个平坦世界，走完十三步后退出，音量极低。看日志里的 `[acoustics]` 行：
 
 | 步骤 | 应当看到 |
 |---|---|
 | in the hall | 4 台热力发电机，`way` 接近 0 dB，`0 underruns` |
+| the fifth one starts / runs | 第五台（静置后才加煤）的 `run` 先小于 1，再升到 1 |
 | in the office, door open | `sight` 变小，`bends` 不为 0 |
 | in the office, door shut | 中高频比上一步低，低频几乎不变 |
 | after a reload of the resources | 机器还在，没有 `failed` |
@@ -20,7 +21,7 @@
 | volume back | 机器立刻回来 |
 | simple loops | 显示 `simple loops`，不超过 6 个 |
 | among two hundred | 200 台左右，多数标 `(crowd)`；`tick` 小于 1 ms，`search` 小于 20 ms |
-| the two hundred are gone | 只剩 4 台，没有拖尾 |
+| the two hundred are gone | 只剩 5 台，没有拖尾 |
 
 ## 2. 设备与兼容
 

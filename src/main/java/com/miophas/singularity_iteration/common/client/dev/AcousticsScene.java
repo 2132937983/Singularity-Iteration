@@ -32,7 +32,7 @@ final class AcousticsScene {
 
     private static final Logger LOG = LoggerFactory.getLogger("mio_icif/acoustics");
     /** The corner of the hall; its floor is the ground of the flat world. */
-    private static final BlockPos AT = new BlockPos(0, -61, 0);
+    private static final BlockPos AT = new BlockPos(0, -61, 0), LATE = AT.offset(6, 1, 9);
 
     static void run() {
         CaptureDirector.client(1, () -> {
@@ -47,10 +47,15 @@ final class AcousticsScene {
             room(level, 14, 0, 22, 5, 12);
             door(level, false);
             for (int i = 0; i < 4; i++) generator(level, AT.offset(3 + i * 2, 1, 3));
+            level.setBlock(LATE, mio_icif_blocks.THERMAL_GENERATOR.get().defaultBlockState(), 3);   // nothing to burn yet
             sp.getAbilities().mayfly = true;
             sp.teleportTo(level, AT.getX() + 6.5, AT.getY() + 1, AT.getZ() + 7.5, 180, 0);
         });
         report(120, "in the hall");
+        // It stood still so far: its start has a beginning, and it must not be at full speed at once.
+        CaptureDirector.server(1, sp -> ((Container) sp.serverLevel().getBlockEntity(LATE)).setItem(0, new ItemStack(Items.COAL_BLOCK, 64)));
+        report(16, "the fifth one starts");
+        report(60, "the fifth one runs");
         CaptureDirector.server(1, sp -> sp.teleportTo(sp.serverLevel(), AT.getX() + 18.5, AT.getY() + 1, AT.getZ() + 8.5, 90, 0));
         report(60, "in the office, door open");
         CaptureDirector.server(1, sp -> door(sp.serverLevel(), true));
@@ -106,7 +111,7 @@ final class AcousticsScene {
     private static void report(int wait, String when) {
         CaptureDirector.client(wait, () -> {
             LOG.info("[acoustics] {}", when);
-            if (Acoustics.wanted()) for (String line : Acoustics.describe(4)) LOG.info("[acoustics]    {}", line);
+            if (Acoustics.wanted()) for (String line : Acoustics.describe(5)) LOG.info("[acoustics]    {}", line);
             else LOG.info("[acoustics]    {}", MachineSoundManager.describe());
         });
     }

@@ -49,6 +49,9 @@ public final class Machine extends Emitter {
         identity = Dsp.mix(key * 0x9e3779b97f4a7c15L + 0x5151) | 1;
     }
 
+    /** The player saw it stand still before: its start is news. */
+    public void rested() { known = true; }
+
     /** True while anything of it can be heard. */
     boolean sounds() { return running || motion > 0.004; }
     public double motion() { return motion; }

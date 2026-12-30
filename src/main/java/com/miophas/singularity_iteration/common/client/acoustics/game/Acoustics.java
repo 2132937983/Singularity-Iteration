@@ -69,7 +69,7 @@ public final class Acoustics {
     private Acoustics() {}
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final int SCAN = 10, CHUNKS = 3;
+    private static final int SCAN = 10, CHUNKS = 3, RESTED = 30;
     /** Seconds between two searches of the building while the player walks or builds. */
     private static final double SEARCH = 0.12;
 
@@ -91,6 +91,8 @@ public final class Acoustics {
         final Plant plant = new Plant(recordings);
         final Mixer mixer = new Mixer();
         final Reference2ObjectOpenHashMap<Block, Kind> byBlock = new Reference2ObjectOpenHashMap<>();
+        /** Machines within reach that stand still, and since which tick. */
+        Long2IntOpenHashMap still = new Long2IntOpenHashMap();
         /** The server tells what machines do. False with an older server: then the lamps and block states have to do. */
         final boolean told;
         int ticks, version = -1;
@@ -245,6 +247,7 @@ public final class Acoustics {
         float volume = mc.options.getSoundSourceVolume(SoundSource.BLOCKS) * FcsClientConfig.machineVolume();
         boolean still = mc.isPaused(), silent = still || volume <= 0 || mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0 || mio_icif_soundproof_earmuffs.isWorn(mc.player);
         s.quiet = silent ? s.quiet + dt : 0;
+        if (silent) s.plant.hush();
         if (s.quiet > 1) {   // faded out: nothing is worked out until somebody listens again
             if (output != null) output.pause(true);
             s.first = true;
@@ -286,6 +289,7 @@ public final class Acoustics {
 
     private static void scan(Minecraft mc, Session s, Vec3 ear) {
         int cx = net.minecraft.core.SectionPos.blockToSectionCoord(ear.x), cz = net.minecraft.core.SectionPos.blockToSectionCoord(ear.z);
+        Long2IntOpenHashMap still = new Long2IntOpenHashMap(s.still.size());
         for (int x = cx - CHUNKS; x <= cx + CHUNKS; x++)
             for (int z = cz - CHUNKS; z <= cz + CHUNKS; z++) {
                 LevelChunk chunk = s.level.getChunkSource().getChunk(x, z, false);
@@ -303,10 +307,18 @@ public final class Acoustics {
                         else now.running(false);
                     } else now.running(runs(be));
                     // What stands still and was never heard is no business of the plant.
-                    if (now.status() != MachineStatus.RUNNING && s.plant.machine(key) == null) continue;
+                    if (s.plant.machine(key) == null) {
+                        if (now.status() != MachineStatus.RUNNING) {
+                            still.put(key, s.still.getOrDefault(key, s.ticks));
+                            continue;
+                        }
+                        // The first news of the server takes a moment; what still rests after it was really at rest.
+                        if (s.ticks - s.still.getOrDefault(key, s.ticks) >= RESTED) s.plant.report(key, kind, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5).rested();
+                    }
                     apply(s.plant.report(key, kind, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), now);
                 }
             }
+        s.still = still;
         s.world.trim((int) ear.x, (int) ear.z);
         s.recordings.trim();
     }
@@ -337,7 +349,7 @@ public final class Acoustics {
         boolean fresh = false;
         for (Emitter emitter : emitters) fresh |= !emitter.routed;
         double since = (now - s.searched) / 1e9;
-        if (!fresh && (cell == s.cell && s.version == s.world.version || since < SEARCH) && since < 3) return;
+        if (!fresh && (cell == s.cell && s.version == s.world.version && !s.world.unread || since < SEARCH) && since < 3) return;
         var view = s.world.look(s.level, (int) Math.floor(ear.x), (int) Math.floor(ear.y), (int) Math.floor(ear.z));
         s.cell = cell;
         s.version = s.world.version;
@@ -351,6 +363,7 @@ public final class Acoustics {
     public static boolean play(SoundInstance sound) {
         Session s = session;
         if (!active() || sound.isLooping() || sound.isRelative()) return false;
+        if (s.quiet > 0) return true;   // nobody would hear it now, and later it is no news
         if (sound.resolve(Minecraft.getInstance().getSoundManager()) == null) return false;
         // The recordings are evened out here; the chime of a finished job was made for a volume of 0.35.
         return s.plant.play(sound.getLocation().toString(), sound.getX(), sound.getY(), sound.getZ(), sound.getVolume() * 1.4, sound.getPitch());

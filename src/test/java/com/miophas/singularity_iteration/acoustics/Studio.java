@@ -38,6 +38,8 @@ final class Studio implements Plant.Library {
     private int px = Integer.MIN_VALUE, py, pz;
     private double searched = -1, time;
     boolean changed = true;
+    /** Seconds until the recordings of single sounds are read. */
+    double reading;
     long mixing, blocks;
 
     private static JsonObject events;
@@ -51,6 +53,7 @@ final class Studio implements Plant.Library {
 
     @Override
     public Sample sample(String sound, long pick) {
+        if (reading > 0 && !kinds.loops().contains(sound)) return null;
         String name = file(sound, pick);
         boolean loop = kinds.loops().contains(sound);
         return SAMPLES.computeIfAbsent(name, n -> load(n, loop));
@@ -127,6 +130,7 @@ final class Studio implements Plant.Library {
             if (out != null) out.add(block);
         }
         time += STEP;
+        reading -= STEP;
     }
 
     void run(double seconds, List<float[][]> out) { for (int i = 0; i < Math.round(seconds / STEP); i++) step(out); }

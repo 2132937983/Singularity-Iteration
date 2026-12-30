@@ -233,7 +233,7 @@ P3.8 是两个分支：`art/si-acoustics-p38`（录音）和 `feat/si-acoustics-
 - `./gradlew auditionAcoustics`：把固定场景渲染成双耳 WAV，输出到 `build/acoustics/`。`-Pscene=door` 只渲染一个；`-Pscene=recordings` 列出每个录音的体检表。
 - 场景有 `morning`、`evening`、`door`、`macerator`、`materials`、`crowd`。
 
-服务端：`AcousticsGameTests` 共 5 项。
+服务端：`AcousticsGameTests` 共 6 项。只能实机和用耳朵确认的项目见 [acoustics_verify.md](../dev/acoustics_verify.md)。
 
 游戏内自动场景（需要声卡，开发用）：
 

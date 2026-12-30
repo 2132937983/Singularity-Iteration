@@ -47,7 +47,7 @@
 ### 测试
 
 - 新增单元测试 `FieldTest`、`MixerTest`、`PlantTest`、`SoundDataTest`、`MachineVitalsTest`。
-- 新增 `AcousticsGameTests`：每个有方块实体的方块都要有声源或写明无声的理由；询问状态不改变机器；打粉机如实上报；模式不等于在工作；储罐分得清注入和排出。
+- 新增 `AcousticsGameTests`：每个有方块实体的方块都要有声源或写明无声的理由；询问状态不改变机器；打粉机如实上报；模式不等于在工作；储电箱只过电不存电也算在工作；储罐分得清注入和排出。
 
 ## 0.1.11.447
 

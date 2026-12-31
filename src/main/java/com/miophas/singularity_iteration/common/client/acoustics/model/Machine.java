@@ -130,7 +130,8 @@ public final class Machine extends Emitter {
 
     /** Amplitude of one part, 0 when it cannot be heard. */
     double amplitude(Kind.Layer layer) {
-        double run = Math.pow(motion, 1.4), work = Math.sqrt(Math.clamp(shownLoad, 0, 2.2));
+        // 0.1.11.452: below the nominal load each step is heard, above it the ear is spared.
+        double load = Math.clamp(shownLoad, 0, 2.2), run = Math.pow(motion, 1.4), work = load < 1 ? Math.pow(load, 0.8) : Math.sqrt(load);
         return switch (layer.by()) {
             case RUN -> run * (0.75 + 0.25 * work);
             case SPEED -> run;

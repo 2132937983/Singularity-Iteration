@@ -125,7 +125,8 @@ public final class Craft extends Emitter {
 
     double rate(CraftKind.Layer layer) {
         double v = Math.min(1.25, shown(layer.by())), worn = shown(CraftKind.By.WEAR);
-        return (layer.slow() + (layer.quick() - layer.slow()) * v) * (0.72 + 0.28 * Math.sqrt(motion)) * (1 + 0.035 * worn * Math.sin(wobble) * Math.sin(wobble * 0.37));
+        // 0.1.11.452: no two drives are tuned alike; the ear counts them by that.
+        return (own ? 1 : 1 + 0.016 * Dsp.signed(identity, 32)) * (layer.slow() + (layer.quick() - layer.slow()) * v) * (0.72 + 0.28 * Math.sqrt(motion)) * (1 + 0.035 * worn * Math.sin(wobble) * Math.sin(wobble * 0.37));
     }
 
     /** For a part that is worked out: how hard it works, 1 is usual. */

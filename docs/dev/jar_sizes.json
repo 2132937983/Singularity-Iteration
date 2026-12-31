@@ -1,0 +1,114 @@
+{
+    "0.1.11.450": {
+        "audio": {
+            "files": 188,
+            "raw": 11676824,
+            "packed": 11462197
+        },
+        "classes: content": {
+            "files": 3484,
+            "raw": 23278247,
+            "packed": 9975997
+        },
+        "textures": {
+            "files": 2021,
+            "raw": 1307600,
+            "packed": 1705810
+        },
+        "classes: core": {
+            "files": 895,
+            "raw": 3333844,
+            "packed": 1500928
+        },
+        "models": {
+            "files": 2352,
+            "raw": 5737335,
+            "packed": 1461442
+        },
+        "data": {
+            "files": 3109,
+            "raw": 1498927,
+            "packed": 1191059
+        },
+        "guide": {
+            "files": 768,
+            "raw": 1919438,
+            "packed": 1052839
+        },
+        "language": {
+            "files": 4,
+            "raw": 2843030,
+            "packed": 670749
+        },
+        "other": {
+            "files": 31,
+            "raw": 495164,
+            "packed": 50182
+        },
+        "shaders": {
+            "files": 46,
+            "raw": 85913,
+            "packed": 43266
+        },
+        "total": {
+            "files": 12898,
+            "packed": 29226933
+        }
+    },
+    "0.1.11.451": {
+        "audio": {
+            "files": 556,
+            "raw": 38619259,
+            "packed": 37755723
+        },
+        "classes: content": {
+            "files": 3520,
+            "raw": 23535242,
+            "packed": 10084990
+        },
+        "textures": {
+            "files": 2021,
+            "raw": 1307600,
+            "packed": 1705810
+        },
+        "classes: core": {
+            "files": 895,
+            "raw": 3335711,
+            "packed": 1501516
+        },
+        "models": {
+            "files": 2352,
+            "raw": 5737335,
+            "packed": 1461442
+        },
+        "data": {
+            "files": 3109,
+            "raw": 1498927,
+            "packed": 1191059
+        },
+        "guide": {
+            "files": 768,
+            "raw": 1924591,
+            "packed": 1055210
+        },
+        "language": {
+            "files": 4,
+            "raw": 2869152,
+            "packed": 677354
+        },
+        "other": {
+            "files": 31,
+            "raw": 552997,
+            "packed": 54515
+        },
+        "shaders": {
+            "files": 46,
+            "raw": 85913,
+            "packed": 43266
+        },
+        "total": {
+            "files": 13302,
+            "packed": 55656327
+        }
+    }
+}

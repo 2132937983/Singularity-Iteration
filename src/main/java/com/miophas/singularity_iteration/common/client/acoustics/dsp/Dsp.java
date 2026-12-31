@@ -41,5 +41,5 @@ public final class Dsp {
     }
 
     /** Eight bits of a hash as -1..1. */
-    static float signed(long hash, int shift) { return ((hash >>> shift) & 255) / 127.5f - 1; }
+    public static float signed(long hash, int shift) { return ((hash >>> shift) & 255) / 127.5f - 1; }
 }

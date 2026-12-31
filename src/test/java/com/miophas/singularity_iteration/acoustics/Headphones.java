@@ -76,6 +76,13 @@ final class Headphones implements AutoCloseable {
         length += Dsp.BLOCK * 2;
     }
 
+    /** What was heard since the last call: left, right, left, right. */
+    short[] take() {
+        short[] taken = java.util.Arrays.copyOf(out, length);
+        length = 0;
+        return taken;
+    }
+
     void hear(List<float[][]> blocks, double yaw) { for (float[][] block : blocks) hear(block, yaw); }
 
     /** Writes what was heard, made {@code gain} times as loud. */

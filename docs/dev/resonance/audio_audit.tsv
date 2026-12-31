@@ -1,0 +1,551 @@
+file	role	events	seconds	kHz	kbit/s	KB before	LUFS	true peak	peak over loudness	half below Hz	up to Hz	seam dB	DC	most alike	alike	now	KB in the JAR
+fcs_blast_beep	once	fcs.blast_beep	0.36	48.0	124	4.7	-15.2	-5.88	9.3	730	1923	0	4e-05	sfx_nano_overheat	0.67	the same samples	2.7
+fcs_echo	once	fcs.echo	0.42	48.0	111	4.8	-22.4	-12.94	9.5	793	2099	0	-0.0	fcs_lock	0.57	the same samples	2.9
+fcs_lock	once	fcs.lock	0.21	48.0	192	4.1	-16.8	-5.76	11.0	884	2288	0	2e-05	fcs_echo	0.57	the same samples	1.9
+machine/anchor/grid	loop	machine.anchor.grid	36.0	48.0	55	238.6	-26.1	-11.35	14.7	184	1179	-7.7	-0.0	machine/workshop/separate	0.34	score	0
+machine/blast/blower	loop	machine.blast.blower machine.loop.blast_furnace	36.0	48.0	59	255.7	-26.0	-9.02	17.0	205	1465	-4.4	1e-05	machine/power/wind	0.12	score	0
+machine/blast/hearth	loop	machine.blast.hearth	36.0	48.0	46	196.6	-26.0	-10.44	15.6	108	760	1.6	-8e-05	machine/power/water	0.38	score	0
+machine/boiler/drum	loop	machine.boiler.drum	30.0	48.0	65	236.2	-26.1	-11.89	14.2	257	2216	-12.7	-0.0	sfx_loop_coolant_injector	0.21	score	0
+machine/boiler/fire	loop	machine.boiler.fire machine.loop.steam_boiler	30.0	48.0	53	189.3	-26.0	-9.7	16.3	114	994	5.1	-5e-05	machine/induction/melt	0.3	score	0
+machine/boiler/water	loop	machine.boiler.water	30.0	48.0	58	209.9	-26.1	-10.97	15.1	176	1303	8.3	-1e-05	machine/extractor/squeeze	0.23	score	0
+machine/drill/deep	loop	machine.drill.deep	36.0	48.0	54	235.9	-26.0	-9.24	16.8	178	885	10.7	1e-05	machine/induction/melt	0.2	score	0
+machine/drill/motor	loop	machine.drill.motor machine.loop.drill	36.0	48.0	53	227.3	-26.1	-10.88	15.2	186	993	4.5	4e-05	machine/recycler/shafts	0.26	score	0
+machine/drill/ore	loop	machine.drill.ore	36.0	48.0	65	282.9	-26.1	-9.51	16.6	395	1930	-10.6	0.0	machine/refinery/column	0.21	score	0
+machine/drill/soil	loop	machine.drill.soil	36.0	48.0	59	256.5	-26.0	-9.41	16.6	323	1141	7.9	0.0	machine/macerator/grind_coal	0.32	score	0
+machine/drill/stone	loop	machine.drill.stone	36.0	48.0	60	259.1	-26.1	-9.44	16.6	265	1344	-5.5	-0.0	machine/workshop/extrude	0.23	score	0
+machine/extractor/motor	loop	machine.extractor.motor machine.loop.extractor	36.0	48.0	52	224.8	-26.0	-12.41	13.6	129	1083	-1.9	-0.0	machine/pump/motor	0.08	score	0
+machine/extractor/squeeze	loop	machine.extractor.squeeze	36.0	48.0	57	246.6	-26.1	-9.6	16.5	168	1296	-8.3	2e-05	machine/workshop/press	0.12	score	0
+machine/furnace/coil	loop	machine.furnace.coil machine.loop.electric_furnace	36.0	48.0	50	210.7	-26.0	-13.44	12.6	100	1021	11.2	0.0	machine/pump/motor	0.26	score	0
+machine/furnace/heat	loop	machine.furnace.heat	36.0	48.0	64	277.5	-26.1	-10.82	15.3	286	2012	-4.9	-0.0	sfx_loop_fluid_valve	0.13	score	0
+machine/fusion/jacket	loop	machine.fusion.jacket	36.0	48.0	66	287.2	-26.0	-10.99	15.1	213	2377	-4.8	0.0	machine/stirling/burner	0.09	score	0
+machine/fusion/magnet	loop	machine.fusion.magnet machine.workshop.plasma	36.0	48.0	40	167.9	-26.0	-11.74	14.3	50	561	4.8	-1e-05	machine/power/busbar	0.17	score	0
+machine/fusion/plasma	loop	machine.fusion.plasma	36.0	48.0	55	239.9	-26.0	-11.08	14.9	116	1325	-0.8	-3e-05	machine/refinery/burner	0.47	score	0
+machine/fusion/ring	loop	machine.fusion.ring	36.0	48.0	53	229.1	-26.1	-11.7	14.4	135	1065	2.5	-1e-05	machine/portal/aperture	0.23	score	0
+machine/induction/inverter	loop	machine.induction.inverter machine.loop.induction_furnace	36.0	48.0	52	221.1	-26.0	-13.79	12.2	150	1108	2.6	0.0	machine/anchor/grid	0.34	score	0
+machine/induction/melt	loop	machine.induction.melt	36.0	48.0	53	228.9	-26.0	-11.3	14.7	154	974	7.2	1e-05	machine/drill/deep	0.2	score	0
+machine/isotope/heat	loop	machine.isotope.heat	36.0	48.0	59	255.0	-26.1	-10.31	15.8	234	1437	-10.0	-0.0	machine/power/oil	0.1	score	0
+machine/macerator/engage	once	machine.macerator.engage	0.94	48.0	113	12.1	-23.0	-14.34	8.7	179	5147	0	0.0005	machine/macerator/latch	0.85	the same samples	10.5
+machine/macerator/grind	loop	machine.macerator.grind	29.3	48.0	95	338.1	-25.9	-13.12	12.8	539	6970	2.0	0.0	machine/macerator/grind_copper	0.99	short loop	55.8
+machine/macerator/grind_coal	loop	machine.macerator.grind_coal	36.0	48.0	59	255.3	-26.1	-8.35	17.7	282	1113	2.1	-3e-05	machine/drill/soil	0.32	short loop	20.3
+machine/macerator/grind_copper	loop	machine.macerator.grind_copper	29.3	48.0	83	294.2	-24.9	-11.22	13.7	515	3616	-6.3	0.0	machine/workshop/fan	0.49	short loop	27.1
+machine/macerator/grind_crystal	loop	machine.macerator.grind_crystal	36.0	48.0	67	291.3	-26.1	-8.77	17.4	535	2497	3.8	-0.0	machine/workshop/cut	0.16	short loop	22.9
+machine/macerator/grind_dense	loop	machine.macerator.grind_dense	29.3	48.0	80	285.2	-24.8	-8.59	16.3	266	2541	-22.0	-1e-05	sfx_loop_wind	0.52	short loop	25.4
+machine/macerator/grind_iron	loop	machine.macerator.grind_iron	29.3	48.0	81	289.0	-24.9	-10.58	14.3	322	2746	-10.3	-0.0	machine/boiler/drum	0.44	short loop	26.4
+machine/macerator/latch	once	machine.macerator.latch	0.69	48.0	111	8.5	-25.5	-16.53	8.9	129	4706	0	0.0002	machine/macerator/engage	0.85	the same samples	6.8
+machine/macerator/rotor	loop	machine.loop.macerator machine.macerator.rotor	41.3	48.0	45	221.4	-26.4	-13.43	13.0	152	1093	5.8	-0.0	machine/induction/inverter	0.59	short loop	18.5
+machine/matter/chamber	loop	machine.matter.chamber	36.0	48.0	44	186.8	-28.0	-6.99	21.1	50	775	16.7	-1e-05	machine/quantum/vacuum	0.23	score	0
+machine/matter/lattice	loop	machine.matter.lattice	36.0	48.0	63	276.9	-26.1	-10.68	15.4	323	1983	4.8	0.0	machine/portal/link	0.23	score	0
+machine/matter/press	loop	machine.matter.press	36.0	48.0	51	217.1	-27.0	-8.76	18.3	181	1029	14.5	0.0	machine/washer/drum	0.3	score	0
+machine/molecule/bond	loop	machine.molecule.bond	36.0	48.0	66	290.2	-26.0	-8.95	17.1	251	1955	1.1	-1e-05	machine/terra/soil	0.22	score	0
+machine/particle/beam	loop	machine.particle.beam	36.0	48.0	57	246.8	-26.4	-8.91	17.5	253	1387	12.3	0.0	sfx_loop_servo	0.32	score	0
+machine/pattern/read	loop	machine.pattern.read	36.0	48.0	65	282.6	-26.1	-11.85	14.3	429	2237	-2.8	0.0	machine/scan/head	0.25	score	0
+machine/portal/aperture	loop	machine.portal.aperture	35.0	48.0	51	213.7	-26.1	-12.69	13.4	137	961	-11.4	1e-05	machine/power/alternator	0.18	score	0
+machine/portal/link	loop	machine.portal.link	35.0	48.0	63	266.2	-26.0	-11.26	14.8	283	1916	1.2	-0.0	sfx_loop_fluid_valve	0.11	score	0
+machine/power/alternator	loop	machine.power.alternator	30.0	48.0	50	180.2	-26.0	-13.13	12.9	152	908	4.6	1e-05	sfx_loop_kinetic_gen	0.18	score	0
+machine/power/busbar	loop	machine.power.busbar	30.0	48.0	41	143.2	-26.1	-14.24	11.8	100	555	9.5	0.00019	machine/fusion/magnet	0.17	score	0
+machine/power/cell	loop	machine.power.cell	30.0	48.0	49	173.5	-26.1	-12.48	13.6	131	880	2.7	2e-05	sfx_loop_rtg	0.13	score	0
+machine/power/corona	loop	machine.power.corona	30.0	48.0	68	247.9	-26.2	-10.49	15.7	625	3149	-0.3	0.0	machine/steam/admission	0.27	score	0
+machine/power/flash	loop	machine.power.flash	30.0	48.0	68	247.8	-26.2	-12.25	13.9	346	3217	0.8	0.0	s5/flight/dive	0.23	score	0
+machine/power/induction	loop	machine.power.induction	30.0	48.0	52	187.8	-26.1	-11.27	14.8	150	1032	0.7	-1e-05	machine/matter/press	0.4	score	0
+machine/power/intake	loop	machine.power.intake	30.0	48.0	65	235.0	-26.0	-9.84	16.2	299	2116	6.6	-0.0	machine/furnace/heat	0.13	score	0
+machine/power/inverter	loop	machine.power.inverter	30.0	48.0	64	231.4	-26.1	-12.88	13.2	335	2183	-9.5	0.0	machine/scan/head	0.32	score	0
+machine/power/oil	loop	machine.power.oil	30.0	48.0	60	216.1	-26.0	-11.72	14.3	229	1478	3.8	-1e-05	machine/isotope/heat	0.1	score	0
+machine/power/pole	loop	machine.power.pole	28.8	48.0	63	220.9	-26.1	-9.02	17.1	300	1928	-9.5	-0.0	sfx_loop_charger	0.28	score	0
+machine/power/rectifier	loop	machine.power.rectifier	30.0	48.0	65	237.0	-26.0	-11.58	14.5	324	2413	-10.8	-0.0	machine/scan/head	0.33	score	0
+machine/power/transfer	loop	machine.power.transfer wingman.charge	30.0	48.0	63	228.3	-26.1	-10.71	15.4	281	1927	-5.6	-0.0	machine/station/focus	0.36	score	0
+machine/power/water	loop	machine.power.water	30.0	48.0	49	176.4	-26.0	-11.34	14.7	129	861	-4.8	1e-05	machine/reactor/vessel	0.32	score	0
+machine/power/wind	loop	machine.power.wind	30.0	48.0	60	216.2	-26.1	-10.62	15.5	223	1484	2.6	-0.0	machine/blast/blower	0.12	score	0
+machine/power/winding	loop	machine.power.winding wingman.line	30.0	48.0	61	220.2	-26.0	-12.54	13.5	200	1793	4.0	0.0	sfx_loop_magnetizer	0.34	score	0
+machine/pump/impeller	loop	machine.pump.impeller	36.0	48.0	64	278.5	-26.1	-9.3	16.8	267	1895	1.6	-0.0	machine/reactor/coolant	0.16	score	0
+machine/pump/motor	loop	machine.loop.pump machine.pump.motor	36.0	48.0	52	221.2	-26.1	-11.7	14.4	147	1042	-1.8	-1e-05	machine/extractor/motor	0.08	score	0
+machine/quantum/flux	loop	machine.quantum.flux	36.0	48.0	58	250.8	-26.0	-10.78	15.2	243	1372	-4.6	-1e-05	machine/isotope/heat	0.3	score	0
+machine/quantum/vacuum	loop	machine.loop.quantum_gen machine.quantum.vacuum	36.0	48.0	47	199.7	-26.0	-10.96	15.0	50	834	0.1	3e-05	machine/matter/chamber	0.23	score	0
+machine/reactor/coolant	loop	machine.reactor.coolant	36.0	48.0	64	280.0	-26.1	-12.21	13.9	234	1844	-19.1	2e-05	machine/pump/impeller	0.16	score	0
+machine/reactor/core	loop	machine.loop.reactor machine.reactor.core	36.0	48.0	59	256.8	-26.1	-11.44	14.6	95	600	4.3	-6e-05	machine/blast/hearth	0.42	score	0
+machine/reactor/pump	loop	machine.reactor.pump	36.0	48.0	61	262.2	-26.1	-11.73	14.3	253	1585	3.1	-0.0	sfx_loop_electric_heater	0.15	score	0
+machine/reactor/vessel	loop	machine.reactor.vessel	36.0	48.0	61	264.1	-26.0	-11.8	14.2	148	730	9.2	0.0	machine/power/cell	0.29	score	0
+machine/recycler/shafts	loop	machine.loop.recycler machine.recycler.shafts	36.0	48.0	50	213.6	-26.0	-11.61	14.4	169	875	-10.1	-2e-05	machine/drill/motor	0.26	score	0
+machine/recycler/shred	loop	machine.recycler.shred	34.0	48.0	62	255.9	-26.1	-7.78	18.3	323	1583	5.0	-1e-05	machine/reactor/pump	0.29	score	0
+machine/refinery/burner	loop	machine.loop.refinery machine.refinery.burner	36.0	48.0	55	235.2	-26.0	-9.88	16.2	120	1165	13.1	-3e-05	sfx_loop_geothermal	0.21	score	0
+machine/refinery/column	loop	machine.refinery.column	36.0	48.0	63	274.6	-26.1	-10.98	15.1	321	1846	-1.7	0.0	sfx_loop_fluid_valve	0.11	score	0
+machine/replica/deposit	loop	machine.replica.deposit	36.0	48.0	65	284.8	-26.1	-11.29	14.8	371	2345	-40.3	-0.0	sfx_loop_crop_matron	0.21	score	0
+machine/saw/blade	loop	machine.loop.saw machine.saw.blade	36.0	48.0	64	278.9	-26.0	-12.22	13.8	300	2191	5.1	-0.0	sfx_loop_crop_matron	0.25	score	0
+machine/saw/cut	loop	machine.saw.cut	36.0	48.0	65	284.8	-26.2	-9.89	16.3	593	2140	6.8	0.0	machine/drill/ore	0.3	score	0
+machine/scan/head	loop	machine.scan.head	36.0	48.0	65	285.9	-26.1	-10.33	15.8	469	2441	-43.3	-0.0	machine/pattern/read	0.25	score	0
+machine/start/contactor1	once	machine.start.contactor	0.34	48.0	118	4.0	-18.2	-5.88	12.4	241	1276	0	2e-05	machine/start/contactor2	0.41	the same samples	2.0
+machine/start/contactor2	once	machine.start.contactor	0.34	48.0	120	4.1	-18.5	-6.04	12.5	235	1456	0	0.0001	machine/start/contactor1	0.41	the same samples	2.0
+machine/start/contactor3	once	machine.start.contactor	0.34	48.0	119	4.1	-19.4	-5.89	13.5	226	1321	0	4e-05	machine/start/contactor2	0.53	the same samples	2.0
+machine/start/resume	once	machine.start.resume	0.69	48.0	77	5.6	-20.8	-7.28	13.5	406	1671	0	2e-05	machine/stop/coast	0.69	the same samples	3.7
+machine/station/focus	loop	machine.station.focus	36.0	48.0	63	274.9	-26.1	-10.9	15.2	362	1935	-2.3	0.0	machine/saw/blade	0.34	score	0
+machine/steam/admission	loop	machine.steam.admission	30.0	48.0	68	249.0	-26.2	-12.32	13.8	554	3287	-1.7	-0.0	machine/power/corona	0.27	score	0
+machine/steam/generator	loop	machine.steam.generator	30.0	48.0	55	195.7	-26.1	-12.81	13.3	100	1178	10.0	-0.0	machine/furnace/coil	0.29	score	0
+machine/steam/rotor	loop	machine.loop.steam_turbine machine.steam.rotor	30.0	48.0	55	195.9	-26.1	-10.78	15.3	132	1080	6.8	-6e-05	machine/drill/motor	0.27	score	0
+machine/steam/vent	loop	machine.steam.vent	30.0	48.0	64	232.5	-26.1	-9.19	16.9	225	2026	-4.7	-1e-05	sfx_armory_jet_loop	0.15	score	0
+machine/stirling/burner	loop	machine.stirling.burner	30.0	48.0	66	239.0	-26.0	-10.21	15.8	209	2477	-3.7	0.0	machine/fusion/jacket	0.09	score	0
+machine/stirling/piston	loop	machine.loop.stirling machine.stirling.piston	28.8	48.0	59	205.1	-26.1	-7.86	18.2	158	1694	3.1	-2e-05	sfx_loop_terraformer	0.19	short loop	22.6
+machine/stop/brake	once	machine.stop.brake	1.02	48.0	60	6.6	-16.3	-6.2	10.1	124	1310	0	7e-05	machine/stop/jam1	0.41	the same samples	4.4
+machine/stop/coast	once	machine.stop.coast	0.62	48.0	84	5.5	-20.2	-6.52	13.7	371	1545	0	1e-05	machine/start/resume	0.69	the same samples	3.5
+machine/stop/jam1	once	machine.stop.jam	0.95	48.0	62	6.3	-18.4	-6.21	12.2	122	1349	0	-3e-05	machine/stop/brake	0.41	the same samples	4.1
+machine/stop/jam2	once	machine.stop.jam	0.79	48.0	69	5.7	-19.1	-6.09	13.0	184	1371	0	0.0	s6/build/scaffold/wood_1	0.78	the same samples	3.8
+machine/stop/jam3	once	machine.stop.jam	1.07	48.0	58	6.7	-19.2	-6.08	13.1	111	1224	0	4e-05	machine/stop/jam1	0.57	the same samples	4.5
+machine/stop/power_large	once	machine.stop.power_large	1.04	48.0	53	5.6	-18.2	-7.09	11.1	105	1254	0	-3e-05	s6/build/reinforced/place_2	0.59	the same samples	3.6
+machine/stop/power_small	once	machine.stop.power_small	0.38	48.0	108	4.1	-20.0	-5.67	14.4	324	1461	0	3e-05	sfx_armory_latch	0.71	the same samples	2.1
+machine/stop/unload	once	machine.stop.unload	0.74	48.0	73	5.7	-21.1	-5.9	15.2	272	1393	0	0.0	s6/cable/connect_2	0.74	the same samples	3.7
+machine/terra/drive	loop	machine.terra.drive	36.0	48.0	56	242.1	-26.1	-11.2	14.9	161	1214	-15.1	-5e-05	machine/workshop/press	0.26	score	0
+machine/terra/soil	loop	machine.terra.soil	35.0	48.0	66	279.2	-26.1	-9.97	16.1	240	1701	8.2	0.0	machine/molecule/bond	0.22	score	0
+machine/tick/heavy1	once	machine.tick.heavy	0.86	48.0	54	4.7	-18.1	-5.81	12.3	133	1434	0	-5e-05	machine/tick/heavy2	0.75	the same samples	2.6
+machine/tick/heavy2	once	machine.tick.heavy	0.86	48.0	54	4.7	-17.3	-6.03	11.3	174	1291	0	-0.0	machine/tick/heavy4	0.67	the same samples	2.7
+machine/tick/heavy3	once	machine.tick.heavy	0.86	48.0	56	4.8	-17.0	-6.6	10.4	212	1397	0	1e-05	machine/tick/heavy2	0.75	the same samples	2.9
+machine/tick/heavy4	once	machine.tick.heavy	0.86	48.0	58	5.0	-17.7	-5.93	11.8	153	1350	0	1e-05	machine/tick/heavy2	0.67	the same samples	3.0
+machine/tick/sheet1	once	machine.tick.sheet	0.55	48.0	75	4.1	-19.1	-7.05	12.1	367	1329	0	-0.0	machine/tick/sheet2	0.65	the same samples	2.1
+machine/tick/sheet2	once	machine.tick.sheet	0.55	48.0	78	4.3	-19.8	-6.08	13.7	411	1529	0	2e-05	machine/tick/sheet4	0.39	the same samples	2.3
+machine/tick/sheet3	once	machine.tick.sheet	0.55	48.0	76	4.1	-20.0	-5.8	14.2	567	1818	0	-1e-05	machine/tick/sheet4	0.76	the same samples	2.0
+machine/tick/sheet4	once	machine.tick.sheet	0.55	48.0	78	4.3	-19.4	-5.8	13.6	404	1487	0	1e-05	machine/tick/sheet2	0.39	the same samples	2.3
+machine/washer/drum	loop	machine.loop.washer machine.washer.drum	36.0	48.0	55	238.8	-26.1	-9.02	17.1	197	1155	-5.4	1e-05	machine/terra/drive	0.3	short loop	20.3
+machine/washer/water	loop	machine.washer.water	36.0	48.0	63	273.8	-26.0	-10.67	15.4	231	1598	-9.8	-0.0	machine/reactor/coolant	0.29	short loop	21.9
+machine/workshop/belt	loop	machine.loop.metal_former machine.workshop.belt	36.0	48.0	59	256.7	-26.1	-12.14	13.9	202	1512	-1.4	2e-05	sfx_loop_neutron	0.2	score	0
+machine/workshop/combustion	loop	machine.workshop.combustion	23.9	48.0	77	223.9	-27.1	-11.86	15.2	132	1792	-18.2	-0.0	sfx_loop_diesel	0.44	short loop	38.9
+machine/workshop/crank	once	machine.workshop.crank	0.65	48.0	80	5.5	-21.3	-6.85	14.4	311	1794	0	4e-05	s6/service/module_in_2	0.85	the same samples	3.5
+machine/workshop/cut	loop	machine.workshop.cut	36.0	48.0	66	290.2	-26.2	-7.89	18.3	696	2510	-12.1	0.0	machine/macerator/grind_crystal	0.16	score	0
+machine/workshop/extrude	loop	machine.workshop.extrude	36.0	48.0	58	252.7	-26.0	-11.38	14.6	252	1396	3.6	-0.0	machine/drill/stone	0.23	score	0
+machine/workshop/fan	loop	machine.workshop.fan	28.3	48.0	59	203.0	-27.1	-15.34	11.8	501	3726	6.4	0.0	machine/steam/admission	0.48	short loop	23.1
+machine/workshop/heater	loop	machine.workshop.heater	13.6	48.0	66	109.1	-25.7	-11.76	14.0	145	1933	11.9	2e-05	s5/flight/afterburn	0.47	score	0
+machine/workshop/pipe_flow	loop	machine.loop.pipe_flow	36.0	48.0	48	201.3	-26.1	-17.34	8.8	160	2162	-13.8	1e-05	machine/workshop/tank_drain	0.41	score	0
+machine/workshop/press	loop	machine.workshop.press	36.0	48.0	58	253.5	-26.1	-8.72	17.3	181	1432	-10.0	1e-05	machine/extractor/squeeze	0.12	short loop	21.7
+machine/workshop/pump	loop	machine.loop.compressor machine.workshop.pump	12.35	48.0	64	94.6	-25.4	-14.17	11.2	119	2022	7.3	-2e-05	machine/molecule/bond	0.67	score	0
+machine/workshop/roll	loop	machine.workshop.roll	14.6	48.0	72	127.5	-25.0	-11.01	14.0	270	4375	-9.3	1e-05	sfx_loop_heat_exchanger	0.46	score	0
+machine/workshop/separate	loop	machine.workshop.separate	36.0	48.0	58	250.6	-26.1	-11.78	14.3	225	1421	4.1	0.0	sfx_loop_teleporter	0.29	score	0
+machine/workshop/spindle	loop	machine.loop.centrifuge machine.workshop.spindle	20.05	48.0	72	174.6	-25.3	-11.57	13.8	210	3933	-50.0	-2e-05	machine/workshop/roll	0.49	score	0
+machine/workshop/tank_drain	loop	machine.loop.tank_drain	36.0	48.0	55	231.6	-26.1	-16.11	10.0	184	2215	-3.4	7e-05	machine/workshop/pipe_flow	0.41	score	0
+machine/workshop/tank_fill	loop	machine.loop.tank_fill	36.0	48.0	67	289.0	-26.1	-15.36	10.8	221	3543	-8.3	0.0	machine/workshop/fan	0.6	short loop	22.6
+maneuver_boom	once	maneuver.boom	1.35	48.0	56	8.3	-18.2	-9.56	8.7	96	1604	0	0.00015	s5/maneuver/boom_2	0.31	the same samples	6.2
+maneuver_takeoff	once	maneuver.takeoff	0.82	48.0	77	6.9	-21.0	-11.38	9.7	324	2083	0	-1e-05	s5/wingman/boost_2	0.29	the same samples	4.7
+maneuver_wind	loop	maneuver.wind	28.0	48.0	65	220.1	-27.1	-11.22	15.8	213	2246	0.4	-1e-05	machine/fusion/jacket	0.12	score	0
+nuclear_explosion	once	nuclear.explosion	9.0	44.1	49	53.0	-8.0	-0.53	7.5	111	13136	0	3e-05	si8/spin2	1.27	the same samples	50.0
+s5/armor/break	once	armor.break wingman.part_fails	0.82	48.0	73	6.4	-19.1	-8.59	10.5	225	1821	0	7e-05	sfx_weapon_tachyon_hit	0.38	the same samples	4.4
+s5/armor/charge	once	armor.charge	0.92	48.0	67	6.7	-23.6	-15.55	8.1	234	1650	0	-1e-05	sfx_suit_phase_off	0.47	the same samples	4.8
+s5/armor/servo	once	armor.servo	0.45	48.0	110	5.2	-22.9	-11.37	11.5	424	1919	0	2e-05	s5/suit/unit_out	0.71	the same samples	3.2
+s5/armor/step	once	armor.step	0.35	48.0	126	4.6	-16.2	-6.24	10.0	147	1824	0	-0.00026	s6/build/casing/break_1	0.57	the same samples	2.5
+s5/armor/visor_close	once	armor.visor_close	0.52	48.0	100	5.5	-23.1	-13.18	9.9	447	2350	0	2e-05	sfx_armory_seal	0.58	the same samples	3.6
+s5/armor/visor_open	once	armor.visor_open	0.55	48.0	97	5.7	-22.9	-11.73	11.2	566	2194	0	-2e-05	s5/armory/unlock_2	0.28	the same samples	3.7
+s5/armory/hiss_2	once	armory.hiss	0.45	48.0	118	5.6	-20.8	-11.17	9.7	889	2477	0	2e-05	sfx_armory_purge	0.23	the same samples	3.5
+s5/armory/hiss_3	once	armory.hiss	0.43	48.0	119	5.4	-20.8	-10.73	10.0	842	2344	0	-2e-05	sfx_armory_purge	0.31	the same samples	3.4
+s5/armory/latch_2	once	armory.latch	0.37	48.0	127	4.8	-17.2	-6.04	11.2	410	1956	0	-0.0	sfx_armory_latch	0.33	the same samples	2.9
+s5/armory/latch_3	once	armory.latch	0.35	48.0	129	4.7	-18.0	-6.2	11.8	466	1985	0	-1e-05	sfx_armory_latch	0.24	the same samples	2.7
+s5/armory/lock_2	once	armory.lock	0.49	48.0	99	5.1	-23.4	-13.5	9.9	295	1822	0	-2e-05	sfx_armory_lock	0.3	the same samples	3.1
+s5/armory/lock_3	once	armory.lock	0.5	48.0	99	5.2	-23.5	-13.16	10.3	312	1844	0	2e-05	sfx_armory_lock	0.31	the same samples	3.2
+s5/armory/pulse_2	once	armory.pulse	0.3	48.0	147	4.6	-17.4	-5.92	11.5	226	2118	0	-0.00014	s5/armory/pulse_3	0.51	the same samples	2.5
+s5/armory/pulse_3	once	armory.pulse	0.31	48.0	142	4.5	-17.5	-6.2	11.3	264	1992	0	0.00033	sfx_armory_pulse	0.33	the same samples	2.4
+s5/armory/unlock_2	once	armory.unlock	0.42	48.0	119	5.3	-22.0	-12.56	9.5	615	2355	0	1e-05	s5/armor/visor_open	0.28	the same samples	3.4
+s5/armory/unlock_3	once	armory.unlock	0.43	48.0	112	5.0	-22.3	-12.27	10.0	522	1955	0	-4e-05	sfx_armory_unlock	0.49	the same samples	3.0
+s5/core/gravity_well	once	core.gravity_well	1.9	48.0	49	10.4	-22.9	-14.15	8.8	115	1823	0	0.00015	s5/suit/totality_off	0.41	the same samples	8.1
+s5/flight/afterburn	loop	flight.afterburn	28.0	48.0	62	210.2	-27.0	-11.21	15.8	144	1743	2.8	-2e-05	sfx_jetpack_advanced_loop	0.33	score	0
+s5/flight/brake	once	flight.brake	0.55	48.0	94	5.5	-20.9	-10.65	10.2	209	1849	0	9e-05	sfx_jetpack_shutdown	0.36	the same samples	3.4
+s5/flight/dive	loop	flight.dive wingman.fall	28.0	48.0	68	229.6	-27.2	-12.01	15.2	383	2998	-25.0	-0.0	machine/power/flash	0.23	score	0
+s5/flight/hover	loop	flight.hover	28.0	48.0	57	190.6	-27.1	-13.09	14.0	151	1309	6.5	-2e-05	machine/extractor/squeeze	0.21	score	0
+s5/flight/touchdown	once	flight.touchdown	0.42	48.0	110	4.8	-21.6	-12.59	9.0	206	1722	0	0.0001	sfx_suit_dilation_on	0.55	the same samples	2.8
+s5/maneuver/boom_2	once	maneuver.boom	1.31	48.0	57	8.1	-18.6	-9.17	9.4	98	1437	0	-4e-05	s5/maneuver/boom_3	0.3	the same samples	5.9
+s5/maneuver/boom_3	once	maneuver.boom	1.34	48.0	56	8.2	-19.6	-10.01	9.6	103	1439	0	-0.0	s5/maneuver/boom_2	0.3	the same samples	6.0
+s5/nano/dash_2	once	nano.dash	0.47	48.0	101	5.0	-21.7	-10.5	11.2	234	1677	0	-5e-05	s5/nano/dash_3	0.43	the same samples	2.9
+s5/nano/dash_3	once	nano.dash	0.46	48.0	105	5.0	-21.4	-12.06	9.4	191	1772	0	-7e-05	s5/weapon/rocket/pass	0.42	the same samples	2.9
+s5/nano/mesh_hit_2	once	nano.mesh_hit	0.36	48.0	129	4.8	-16.4	-6.18	10.3	341	2096	0	0.0001	sfx_weapon_tachyon_shot	0.4	the same samples	2.8
+s5/nano/mesh_hit_3	once	nano.mesh_hit	0.35	48.0	134	4.9	-17.6	-5.63	11.9	332	1902	0	-6e-05	s5/weapon/tachyon/hit_2	0.36	the same samples	2.9
+s5/nano/rebound_2	once	nano.rebound	0.51	48.0	100	5.4	-17.4	-7.65	9.8	204	1742	0	-3e-05	sfx_suit_decoherence	0.32	the same samples	3.5
+s5/nano/rebound_3	once	nano.rebound	0.52	48.0	93	5.1	-17.5	-6.86	10.6	174	1744	0	6e-05	sfx_suit_volley_impact	0.42	the same samples	3.0
+s5/suit/em_hum	loop	suit.em_hum	28.0	48.0	46	151.1	-27.0	-12.76	14.3	125	813	8.7	-0.0	sfx_loop_kinetic_gen	0.58	score	0
+s5/suit/field_catch_2	once	suit.field_catch wingman.catch	0.44	48.0	106	4.8	-21.2	-10.68	10.5	273	1854	0	1e-05	sfx_suit_field_catch	0.45	the same samples	2.9
+s5/suit/field_catch_3	once	suit.field_catch wingman.catch	0.43	48.0	108	4.8	-20.7	-11.0	9.7	205	1802	0	1e-05	sfx_suit_decoherence	0.46	the same samples	2.9
+s5/suit/quantum_blink_2	once	suit.quantum_blink	0.58	48.0	89	5.4	-21.8	-10.38	11.4	270	1806	0	-4e-05	s5/suit/quantum_blink_3	0.4	the same samples	3.4
+s5/suit/quantum_blink_3	once	suit.quantum_blink	0.63	48.0	84	5.6	-20.5	-9.6	10.9	221	1771	0	0.00016	sfx_suit_quantum_blink	0.36	the same samples	3.5
+s5/suit/scheme	once	suit.scheme	0.48	48.0	102	5.2	-22.0	-10.91	11.0	497	1925	0	2e-05	s7/data/begin	0.59	the same samples	3.3
+s5/suit/thruster_land_2	once	suit.thruster_land	0.74	48.0	73	5.7	-21.1	-10.86	10.2	108	1786	0	-7e-05	sfx_suit_thruster_land	0.27	the same samples	3.6
+s5/suit/thruster_land_3	once	suit.thruster_land	0.72	48.0	74	5.6	-21.2	-11.23	10.0	103	1729	0	0.00022	s5/suit/thruster_land_2	0.33	the same samples	3.6
+s5/suit/totality_off	once	suit.totality_off	1.66	48.0	51	9.4	-22.7	-13.11	9.6	100	1617	0	9e-05	s5/core/gravity_well	0.41	the same samples	7.2
+s5/suit/totality_on	once	suit.totality_on	1.99	48.0	46	10.2	-22.9	-14.14	8.8	96	1685	0	-9e-05	s5/suit/totality_off	0.62	the same samples	7.9
+s5/suit/unit_in	once	suit.unit_in	0.49	48.0	105	5.5	-22.9	-12.83	10.1	560	2245	0	-1e-05	s5/armory/unlock_3	0.53	the same samples	3.5
+s5/suit/unit_out	once	suit.unit_out	0.56	48.0	93	5.5	-22.3	-12.06	10.2	394	1921	0	1e-05	s6/service/module_in_3	0.67	the same samples	3.6
+s5/suit/volley_impact_2	once	suit.volley_impact	0.88	48.0	74	7.0	-17.8	-8.56	9.3	160	1778	0	-1e-05	sfx_suit_decoherence	0.28	the same samples	5.1
+s5/suit/volley_impact_3	once	suit.volley_impact	0.84	48.0	78	7.2	-17.5	-8.58	8.9	159	1899	0	-2e-05	sfx_suit_decoherence	0.33	the same samples	5.3
+s5/tool/laser/shot_2	once	tool.laser.shot	0.34	48.0	127	4.4	-17.4	-5.72	11.7	551	1946	0	2e-05	sfx_laser_shot	0.38	the same samples	2.4
+s5/tool/laser/shot_3	once	tool.laser.shot	0.33	48.0	130	4.4	-16.5	-6.35	10.2	546	1862	0	-5e-05	s5/tool/laser/shot_2	0.42	the same samples	2.4
+s5/tower/fire_2	once	tower.fire	0.79	48.0	72	6.1	-17.9	-8.5	9.4	400	1689	0	-2e-05	sfx_tower_fire	0.37	the same samples	4.2
+s5/tower/fire_3	once	tower.fire	0.84	48.0	71	6.3	-17.5	-8.49	9.0	402	1775	0	-3e-05	sfx_tower_fire	0.33	the same samples	4.4
+s5/tower/hit_2	once	tower.hit	0.58	48.0	93	5.7	-18.8	-9.51	9.3	215	1847	0	-0.00011	s5/tower/hit_3	0.35	the same samples	3.8
+s5/tower/hit_3	once	tower.hit	0.56	48.0	93	5.6	-17.9	-9.13	8.7	218	1844	0	-3e-05	s5/suit/volley_impact_3	0.34	the same samples	3.6
+s5/weapon/air_cannon/hit_2	once	weapon.air_cannon.hit	0.73	48.0	76	5.9	-18.5	-9.18	9.3	121	1847	0	6e-05	s5/weapon/air_cannon/hit_3	0.4	the same samples	4.0
+s5/weapon/air_cannon/hit_3	once	weapon.air_cannon.hit	0.74	48.0	76	6.0	-18.7	-9.83	8.9	157	1890	0	0.00011	s5/suit/volley_impact_3	0.37	the same samples	3.9
+s5/weapon/energy/hit_2	once	weapon.energy.hit	0.35	48.0	128	4.7	-16.6	-6.12	10.5	277	2221	0	7e-05	s5/weapon/tachyon/shot_2	0.42	the same samples	2.7
+s5/weapon/energy/hit_3	once	weapon.energy.hit	0.36	48.0	128	4.8	-16.7	-6.31	10.4	259	1799	0	6e-05	sfx_weapon_tachyon_hit	0.43	the same samples	2.7
+s5/weapon/plasma/shot_2	once	weapon.plasma.shot	0.72	48.0	79	6.2	-19.6	-10.58	9.0	160	1780	0	-0.00019	sfx_weapon_plasma_shot	0.33	the same samples	4.2
+s5/weapon/plasma/shot_3	once	weapon.plasma.shot	0.7	48.0	81	6.1	-20.2	-10.87	9.3	162	1886	0	-0.00023	s5/weapon/plasma/shot_2	0.35	the same samples	4.0
+s5/weapon/rifle/shot_2	once	weapon.rifle.shot	0.4	48.0	114	4.8	-20.6	-8.92	11.6	321	2136	0	-0.00011	s5/weapon/rifle/shot_3	0.37	the same samples	2.7
+s5/weapon/rifle/shot_3	once	weapon.rifle.shot	0.39	48.0	116	4.7	-19.0	-6.26	12.7	247	2011	0	-0.00012	s5/weapon/rifle/shot_2	0.37	the same samples	2.6
+s5/weapon/rocket/launch_2	once	weapon.rocket.launch	1.27	48.0	62	8.7	-19.3	-9.55	9.7	182	1829	0	0.0002	sfx_armory_launch	0.32	the same samples	6.4
+s5/weapon/rocket/launch_3	once	weapon.rocket.launch	1.2	48.0	66	8.8	-18.9	-9.22	9.7	171	2089	0	-8e-05	sfx_weapon_rocket_launch	0.26	the same samples	6.5
+s5/weapon/rocket/pass	once	weapon.rocket.pass	0.82	48.0	73	6.4	-22.4	-14.43	8.0	260	1699	0	-0.00011	s5/nano/dash_3	0.42	the same samples	4.3
+s5/weapon/tachyon/hit_2	once	weapon.tachyon.hit	0.76	48.0	81	6.6	-18.4	-9.29	9.1	232	1991	0	0.0	sfx_weapon_tachyon_hit	0.33	the same samples	4.8
+s5/weapon/tachyon/hit_3	once	weapon.tachyon.hit	0.71	48.0	84	6.4	-17.9	-7.63	10.3	287	2064	0	-2e-05	sfx_weapon_tachyon_hit	0.31	the same samples	4.5
+s5/weapon/tachyon/shot_2	once	weapon.tachyon.shot	0.7	48.0	78	5.8	-15.9	-7.16	8.8	288	1849	0	-0.0	s5/weapon/tachyon/shot_3	0.27	the same samples	3.9
+s5/weapon/tachyon/shot_3	once	weapon.tachyon.shot	0.7	48.0	78	5.8	-17.4	-7.49	9.9	292	1863	0	0.00012	s5/weapon/tachyon/shot_2	0.27	the same samples	3.8
+s5/wingman/boost_2	once	wingman.boost	0.46	48.0	110	5.3	-22.1	-12.96	9.2	470	2138	0	0.0002	maneuver_takeoff	0.29	the same samples	3.3
+s5/wingman/boost_3	once	wingman.boost	0.46	48.0	108	5.2	-21.8	-12.92	8.8	340	2004	0	6e-05	sfx_armory_pulse	0.33	the same samples	3.2
+s5/wingman/engine	loop	wingman.drive	28.0	48.0	58	196.1	-27.1	-13.09	14.0	202	1423	2.9	-1e-05	machine/isotope/heat	0.19	score	0
+s5/wingman/pass	once	wingman.pass	1.05	48.0	67	7.7	-22.1	-12.72	9.4	359	2025	0	8e-05	sfx_nano_dash	0.43	the same samples	5.6
+s6/build/casing/break_1	once	build.casing.break	0.72	48.0	75	5.7	-20.6	-11.43	9.2	226	1559	0	4e-05	s6/build/reinforced/break_2	0.34	the same samples	3.7
+s6/build/casing/break_2	once	build.casing.break	0.77	48.0	73	5.9	-20.8	-12.39	8.4	230	1624	0	-0.00019	s6/build/casing/break_3	0.4	the same samples	3.8
+s6/build/casing/break_3	once	build.casing.break	0.74	48.0	75	5.8	-20.4	-12.0	8.4	263	1658	0	-2e-05	s6/build/reinforced/break_2	0.39	the same samples	3.7
+s6/build/casing/hit_1	once	build.casing.hit	0.43	48.0	106	4.7	-22.4	-11.21	11.2	337	1724	0	-8e-05	s6/build/casing/hit_2	0.46	the same samples	2.8
+s6/build/casing/hit_2	once	build.casing.hit	0.43	48.0	105	4.7	-22.4	-10.62	11.7	323	1636	0	3e-05	s6/build/scaffold/wood_3	0.43	the same samples	2.7
+s6/build/casing/hit_3	once	build.casing.hit	0.4	48.0	110	4.6	-22.2	-12.16	10.0	287	1540	0	6e-05	s6/build/casing/hit_2	0.47	the same samples	2.6
+s6/build/foam/apply	once	build.foam.apply	0.63	48.0	88	6.0	-23.2	-13.73	9.4	439	2067	0	-3e-05	sfx_suit_phase_off	0.57	the same samples	3.9
+s6/build/foam/harden	once	build.foam.harden	0.53	48.0	93	5.1	-20.8	-11.93	8.9	308	1626	0	1e-05	s6/build/casing/break_1	0.46	the same samples	3.2
+s6/build/glass/break_1	once	build.glass.break	0.88	48.0	71	6.8	-20.4	-11.07	9.3	646	2160	0	3e-05	s6/build/glass/break_3	0.35	the same samples	4.8
+s6/build/glass/break_2	once	build.glass.break	0.84	48.0	75	6.8	-20.3	-12.27	8.0	660	2019	0	-3e-05	s6/build/glass/break_3	0.33	the same samples	4.9
+s6/build/glass/break_3	once	build.glass.break	0.82	48.0	76	6.8	-20.2	-10.7	9.6	646	2078	0	-1e-05	s6/build/glass/break_2	0.33	the same samples	4.8
+s6/build/glass/place_1	once	build.glass.place	0.44	48.0	105	4.8	-20.2	-10.13	10.1	515	1844	0	3e-05	s6/build/glass/place_3	0.42	the same samples	2.8
+s6/build/glass/place_2	once	build.glass.place	0.43	48.0	107	4.8	-20.1	-10.21	9.9	478	1860	0	-2e-05	s6/build/glass/place_3	0.37	the same samples	2.8
+s6/build/glass/place_3	once	build.glass.place	0.46	48.0	100	4.8	-20.1	-10.29	9.8	501	1807	0	1e-05	s6/build/glass/place_2	0.37	the same samples	2.9
+s6/build/grating/step_1	once	build.grating.step	0.37	48.0	120	4.5	-19.5	-9.42	10.1	137	1357	0	-9e-05	s6/build/machine/place_1	0.42	the same samples	2.5
+s6/build/grating/step_2	once	build.grating.step	0.35	48.0	123	4.4	-20.3	-11.66	8.6	149	1428	0	5e-05	s6/build/machine/place_1	0.6	the same samples	2.4
+s6/build/grating/step_3	once	build.grating.step	0.35	48.0	122	4.4	-20.2	-9.21	11.0	168	1472	0	0.00033	s6/build/reinforced/place_1	0.53	the same samples	2.3
+s6/build/hatch/close	once	build.hatch.close	0.79	48.0	76	6.5	-21.8	-11.65	10.1	166	1815	0	4e-05	s6/storage/close_2	0.23	the same samples	4.4
+s6/build/hatch/open	once	build.hatch.open	0.94	48.0	68	7.0	-21.9	-11.48	10.4	321	1855	0	-5e-05	s6/storage/open_3	0.37	the same samples	5.0
+s6/build/machine/place_1	once	build.machine.place	0.69	48.0	75	5.4	-18.6	-9.66	9.0	139	1360	0	-0.00017	s6/build/machine/place_3	0.33	the same samples	3.4
+s6/build/machine/place_2	once	build.machine.place	0.68	48.0	77	5.5	-18.8	-8.53	10.3	155	1528	0	-0.00025	s6/build/machine/place_1	0.35	the same samples	3.4
+s6/build/machine/place_3	once	build.machine.place	0.7	48.0	74	5.4	-18.5	-9.47	9.0	136	1522	0	0.00037	s6/build/machine/place_1	0.33	the same samples	3.4
+s6/build/reinforced/break_1	once	build.reinforced.break	0.65	48.0	80	5.5	-20.0	-11.1	8.9	221	1619	0	9e-05	s6/build/reinforced/break_2	0.42	the same samples	3.4
+s6/build/reinforced/break_2	once	build.reinforced.break	0.65	48.0	83	5.7	-20.0	-11.42	8.6	198	1574	0	-0.0	s6/build/casing/break_1	0.34	the same samples	3.7
+s6/build/reinforced/break_3	once	build.reinforced.break	0.66	48.0	79	5.5	-19.5	-10.53	9.0	211	1567	0	-0.00031	s6/build/casing/break_1	0.35	the same samples	3.5
+s6/build/reinforced/place_1	once	build.reinforced.place	0.5	48.0	98	5.1	-19.7	-9.96	9.8	166	1456	0	0.00021	s6/build/machine/place_3	0.49	the same samples	3.0
+s6/build/reinforced/place_2	once	build.reinforced.place	0.54	48.0	91	5.1	-19.7	-9.79	9.9	127	1243	0	8e-05	s6/build/reinforced/place_1	0.5	the same samples	3.0
+s6/build/reinforced/place_3	once	build.reinforced.place	0.52	48.0	93	5.0	-17.4	-5.91	11.5	135	1574	0	-0.00022	s6/build/machine/place_3	0.55	the same samples	2.9
+s6/build/scaffold/metal_1	once	build.scaffold.metal	0.49	48.0	98	4.9	-20.8	-8.9	11.9	316	1642	0	-4e-05	s6/build/scaffold/metal_3	0.34	the same samples	3.0
+s6/build/scaffold/metal_2	once	build.scaffold.metal	0.48	48.0	98	4.9	-21.0	-9.29	11.7	296	1664	0	-7e-05	s6/build/scaffold/metal_3	0.35	the same samples	3.0
+s6/build/scaffold/metal_3	once	build.scaffold.metal	0.5	48.0	96	5.0	-21.1	-9.86	11.2	305	1663	0	-2e-05	s6/build/scaffold/metal_1	0.34	the same samples	3.0
+s6/build/scaffold/wood_1	once	build.scaffold.wood	0.43	48.0	110	4.9	-19.9	-8.75	11.2	305	1657	0	-0.00013	s6/build/casing/hit_2	0.43	the same samples	2.9
+s6/build/scaffold/wood_2	once	build.scaffold.wood	0.47	48.0	101	5.0	-19.9	-9.71	10.2	284	1546	0	0.0002	s6/tool/hammer/strike_2	0.41	the same samples	3.0
+s6/build/scaffold/wood_3	once	build.scaffold.wood	0.46	48.0	106	5.1	-19.7	-9.64	10.1	322	1674	0	-2e-05	s6/build/casing/hit_2	0.43	the same samples	3.2
+s6/cable/break_2	once	cable.break	0.63	48.0	87	5.9	-18.6	-9.04	9.5	476	2180	0	-8e-05	s6/cable/break_3	0.28	the same samples	3.9
+s6/cable/break_3	once	cable.break	0.62	48.0	94	6.3	-18.6	-8.9	9.7	473	2265	0	-0.00014	s6/cable/break_2	0.28	the same samples	4.3
+s6/cable/connect_1	once	cable.connect	0.36	48.0	125	4.6	-19.1	-7.66	11.5	341	1655	0	-0.00013	s6/cable/connect_2	0.35	the same samples	2.7
+s6/cable/connect_2	once	cable.connect	0.34	48.0	129	4.5	-19.2	-7.5	11.7	334	1601	0	0.00013	s6/cable/connect_3	0.34	the same samples	2.5
+s6/cable/connect_3	once	cable.connect	0.37	48.0	121	4.6	-19.0	-7.05	12.0	354	1555	0	3e-05	s6/cable/connect_2	0.34	the same samples	2.6
+s6/cable/disconnect_1	once	cable.disconnect	0.4	48.0	114	4.8	-18.6	-8.79	9.9	345	1801	0	3e-05	s6/service/module_out_2	0.27	the same samples	2.8
+s6/cable/disconnect_2	once	cable.disconnect	0.4	48.0	115	4.8	-18.9	-7.85	11.1	344	1904	0	8e-05	s6/cable/disconnect_1	0.27	the same samples	2.8
+s6/cable/disconnect_3	once	cable.disconnect	0.44	48.0	107	4.9	-20.8	-9.93	10.9	309	1869	0	4e-05	s6/cable/disconnect_1	0.28	the same samples	2.9
+s6/cable/insulate_1	once	cable.insulate	0.47	48.0	103	5.1	-22.2	-11.92	10.3	260	1878	0	-2e-05	s6/cable/insulate_2	0.34	the same samples	3.0
+s6/cable/insulate_2	once	cable.insulate	0.45	48.0	107	5.0	-22.2	-12.19	10.0	240	1872	0	1e-05	s6/cable/insulate_1	0.34	the same samples	2.9
+s6/cable/insulate_3	once	cable.insulate	0.45	48.0	107	5.0	-22.8	-12.56	10.2	236	1867	0	-0.00018	s6/cable/insulate_1	0.42	the same samples	2.9
+s6/cable/strip_1	once	cable.strip	0.38	48.0	123	4.9	-20.5	-10.45	10.0	456	1913	0	3e-05	s6/cable/strip_2	0.4	the same samples	2.8
+s6/cable/strip_2	once	cable.strip	0.38	48.0	125	4.9	-20.5	-11.13	9.4	508	1893	0	0.0	s6/cable/strip_1	0.4	the same samples	2.9
+s6/cable/strip_3	once	cable.strip	0.35	48.0	128	4.6	-19.7	-10.17	9.5	488	1899	0	9e-05	s6/cable/strip_1	0.4	the same samples	2.5
+s6/cell/empty	once	cell.empty	0.86	48.0	70	6.6	-23.9	-15.03	8.8	356	1680	0	0.0	s7/progress/steam_engine	0.58	the same samples	4.4
+s6/cell/fill	once	cell.fill	0.9	48.0	71	6.9	-23.8	-14.35	9.5	530	1720	0	-1e-05	s6/tool/treetap/collect_3	0.54	the same samples	4.9
+s6/cell/hot	once	cell.hot	1.0	48.0	73	8.1	-24.2	-15.49	8.7	402	2169	0	-1e-05	sfx_suit_field_off	0.84	the same samples	6.0
+s6/earmuffs/off	once	earmuffs.off	0.52	48.0	89	4.7	-24.6	-15.16	9.5	172	1121	0	0.00024	s6/earmuffs/on	0.76	the same samples	2.5
+s6/earmuffs/on	once	earmuffs.on	0.6	48.0	80	5.0	-26.1	-15.05	11.0	173	1169	0	-3e-05	s7/progress/fusion_ignition	0.71	the same samples	2.7
+s6/machine/demolish_2	once	machine.demolish	0.84	48.0	73	6.6	-20.6	-9.96	10.7	180	1839	0	-9e-05	sfx_demolish	0.31	the same samples	4.5
+s6/machine/demolish_3	once	machine.demolish	0.82	48.0	73	6.5	-19.8	-10.59	9.2	159	1811	0	-0.00011	sfx_demolish	0.27	the same samples	4.4
+s6/machine/metal_former/switch_2	once	machine.metal_former.switch	0.41	48.0	111	4.7	-21.0	-8.47	12.5	292	1530	0	0.0001	sfx_metal_former_switch	0.3	the same samples	2.7
+s6/machine/metal_former/switch_3	once	machine.metal_former.switch	0.43	48.0	104	4.6	-20.9	-9.89	11.0	264	1554	0	4e-05	s6/machine/metal_former/switch_2	0.4	the same samples	2.6
+s6/pipe/connect_1	once	pipe.connect	0.5	48.0	95	4.9	-20.9	-10.38	10.5	225	1598	0	-1e-05	s6/pipe/connect_3	0.36	the same samples	3.0
+s6/pipe/connect_2	once	pipe.connect	0.47	48.0	98	4.8	-21.3	-10.26	11.0	234	1630	0	-0.00012	s6/pipe/connect_3	0.35	the same samples	2.8
+s6/pipe/connect_3	once	pipe.connect	0.49	48.0	95	4.8	-21.0	-10.34	10.7	259	1610	0	-0.00014	s6/pipe/connect_2	0.35	the same samples	2.8
+s6/pipe/disconnect_1	once	pipe.disconnect	0.62	48.0	88	5.8	-21.6	-11.76	9.8	387	2168	0	6e-05	s6/pipe/disconnect_3	0.29	the same samples	3.7
+s6/pipe/disconnect_2	once	pipe.disconnect	0.62	48.0	87	5.8	-21.8	-12.64	9.2	347	2108	0	-2e-05	s6/pipe/disconnect_1	0.31	the same samples	3.7
+s6/pipe/disconnect_3	once	pipe.disconnect	0.59	48.0	90	5.7	-21.9	-12.35	9.5	370	2144	0	7e-05	s6/pipe/disconnect_1	0.29	the same samples	3.6
+s6/service/battery_in	once	service.battery_in	0.48	48.0	97	4.9	-21.0	-9.9	11.1	222	1571	0	1e-05	s6/tool/chainsaw/mode	0.72	the same samples	2.9
+s6/service/battery_out	once	service.battery_out	0.52	48.0	96	5.2	-21.4	-11.94	9.4	225	1818	0	-4e-05	sfx_demolish	0.51	the same samples	3.2
+s6/service/calibrate	once	service.calibrate	0.79	48.0	72	6.1	-24.3	-14.82	9.5	313	1484	0	-5e-05	s6/tool/wrench/power_2	0.46	the same samples	4.0
+s6/service/fuse	once	service.fuse	0.35	48.0	124	4.4	-20.3	-8.15	12.1	362	1736	0	-5e-05	s6/tool/cutter/snip_3	0.52	the same samples	2.4
+s6/service/module_in_1	once	service.module_in	0.41	48.0	113	4.9	-23.1	-11.96	11.1	360	1820	0	-0.0	s6/service/module_in_2	0.32	the same samples	2.9
+s6/service/module_in_2	once	service.module_in	0.43	48.0	112	5.0	-22.6	-12.12	10.5	376	1869	0	-0.0	s6/service/module_in_3	0.25	the same samples	3.1
+s6/service/module_in_3	once	service.module_in	0.44	48.0	110	5.1	-22.4	-11.63	10.8	402	1876	0	-2e-05	s6/service/module_in_2	0.25	the same samples	3.2
+s6/service/module_out_1	once	service.module_out	0.44	48.0	106	4.9	-21.0	-10.39	10.6	305	1744	0	-9e-05	s6/cable/disconnect_1	0.32	the same samples	3.0
+s6/service/module_out_2	once	service.module_out	0.42	48.0	110	4.8	-20.8	-11.27	9.5	334	1792	0	-4e-05	s6/cable/disconnect_1	0.27	the same samples	2.8
+s6/service/module_out_3	once	service.module_out	0.41	48.0	114	4.9	-21.0	-10.47	10.5	405	1821	0	-1e-05	s6/cable/disconnect_1	0.38	the same samples	2.9
+s6/storage/close_1	once	storage.close	0.69	48.0	85	6.4	-22.1	-11.53	10.6	193	1852	0	-6e-05	s6/storage/open_2	0.27	the same samples	4.4
+s6/storage/close_2	once	storage.close	0.68	48.0	83	6.1	-22.4	-11.51	10.9	181	1806	0	7e-05	s6/build/hatch/close	0.23	the same samples	4.2
+s6/storage/close_3	once	storage.close	0.67	48.0	83	5.9	-22.4	-12.07	10.4	183	1808	0	-4e-05	s6/build/hatch/close	0.27	the same samples	3.9
+s6/storage/open_1	once	storage.open	0.75	48.0	78	6.3	-22.2	-11.68	10.6	230	1781	0	6e-05	s6/storage/open_3	0.19	the same samples	4.3
+s6/storage/open_2	once	storage.open	0.79	48.0	76	6.5	-21.6	-10.85	10.8	240	1853	0	5e-05	s6/storage/close_1	0.27	the same samples	4.6
+s6/storage/open_3	once	storage.open	0.82	48.0	75	6.6	-22.4	-11.26	11.1	242	1834	0	0.00018	s6/storage/open_1	0.19	the same samples	4.7
+s6/tool/chainsaw/cut	loop	tool.chainsaw.cut	30.0	48.0	30	102.1	-27.1	-11.39	15.7	466	1399	3.3	-1e-05	s6/tool/drill/soil	0.33	score	0
+s6/tool/chainsaw/idle	loop	tool.chainsaw.idle	30.0	48.0	31	106.9	-27.1	-12.16	14.9	150	1473	-9.9	4e-05	s6/tool/drill/stone	0.48	short loop	13.9
+s6/tool/chainsaw/leaves	loop	tool.chainsaw.leaves	30.0	48.0	33	113.6	-27.1	-11.0	16.1	702	1833	-11.5	0.0	machine/power/inverter	0.89	score	0
+s6/tool/chainsaw/mode	once	tool.chainsaw.mode	0.46	48.0	103	4.9	-21.3	-9.92	11.4	208	1671	0	0.00015	s6/pipe/connect_3	0.53	the same samples	2.9
+s6/tool/chainsaw/start	once	tool.chainsaw.start	0.71	48.0	83	6.4	-24.0	-14.38	9.6	93	1838	0	0.00013	s6/tool/chainsaw/stop	0.31	the same samples	4.3
+s6/tool/chainsaw/stop	once	tool.chainsaw.stop	0.7	48.0	82	6.1	-24.1	-14.02	10.0	95	1858	0	7e-05	s6/tool/chainsaw/start	0.31	the same samples	4.0
+s6/tool/cutter/snip_1	once	tool.cutter.snip	0.3	48.0	139	4.3	-19.7	-9.64	10.1	483	1876	0	8e-05	s6/tool/cutter/snip_2	0.42	the same samples	2.3
+s6/tool/cutter/snip_2	once	tool.cutter.snip	0.33	48.0	135	4.5	-19.8	-8.8	11.0	448	1754	0	2e-05	s6/tool/cutter/snip_3	0.31	the same samples	2.5
+s6/tool/cutter/snip_3	once	tool.cutter.snip	0.3	48.0	141	4.3	-19.5	-7.94	11.5	433	1811	0	-1e-05	s6/tool/cutter/snip_2	0.31	the same samples	2.3
+s6/tool/drill/deep	loop	tool.drill.deep	30.0	48.0	29	99.4	-27.1	-8.25	18.8	229	942	-7.5	-2e-05	machine/drill/deep	0.28	score	0
+s6/tool/drill/diamond	loop	tool.drill.diamond	30.0	48.0	31	105.2	-27.1	-14.47	12.6	156	1317	6.4	0.0	machine/particle/beam	0.6	score	0
+s6/tool/drill/iridium	loop	tool.drill.iridium	30.0	48.0	31	102.5	-27.0	-14.42	12.6	200	1330	-17.7	0.0	s6/tool/drill/diamond	0.79	score	0
+s6/tool/drill/iron	loop	tool.drill.iron	30.0	48.0	31	106.6	-27.1	-14.18	12.9	112	1319	10.7	-0.0	machine/extractor/motor	0.43	score	0
+s6/tool/drill/mode	once	tool.drill.mode	0.37	48.0	122	4.7	-20.2	-7.68	12.6	397	1765	0	-6e-05	s6/tool/wrench/grip	0.59	the same samples	2.7
+s6/tool/drill/ore	loop	tool.drill.ore	30.0	48.0	33	113.5	-27.1	-10.35	16.8	604	1783	-2.8	-0.0	machine/drill/ore	0.67	score	0
+s6/tool/drill/soil	loop	tool.drill.soil	30.0	48.0	31	105.4	-27.1	-10.64	16.5	437	1477	-8.7	-0.0	s6/tool/chainsaw/cut	0.33	score	0
+s6/tool/drill/start	once	tool.drill.start	0.44	48.0	106	4.8	-23.6	-14.14	9.4	159	1523	0	-9e-05	sfx_machine_work	0.5	the same samples	2.8
+s6/tool/drill/stone	loop	tool.drill.stone	30.0	48.0	30	101.5	-27.0	-10.07	17.0	346	1253	5.0	-1e-05	machine/macerator/grind_coal	0.35	score	0
+s6/tool/drill/stop	once	tool.drill.stop	0.5	48.0	99	5.2	-24.2	-14.74	9.5	155	1535	0	-1e-05	sfx_machine_work	0.5	the same samples	3.1
+s6/tool/hammer/strike_1	once	tool.hammer.strike	0.62	48.0	80	5.2	-20.2	-10.74	9.5	249	1570	0	0.00012	s6/tool/hammer/strike_3	0.35	the same samples	3.3
+s6/tool/hammer/strike_2	once	tool.hammer.strike	0.62	48.0	81	5.2	-20.2	-11.13	9.0	238	1566	0	0.00011	s6/tool/hammer/strike_3	0.36	the same samples	3.2
+s6/tool/hammer/strike_3	once	tool.hammer.strike	0.63	48.0	81	5.3	-20.5	-10.46	10.1	239	1586	0	8e-05	s6/tool/hammer/strike_1	0.35	the same samples	3.4
+s6/tool/power/empty	once	tool.power.empty	0.45	48.0	106	4.9	-22.5	-12.53	10.0	188	1624	0	-4e-05	sfx_armory_brake	0.62	the same samples	2.9
+s6/tool/treetap/collect_1	once	tool.treetap.collect	0.65	48.0	84	5.9	-23.6	-13.06	10.6	367	1779	0	2e-05	s6/tool/treetap/collect_3	0.39	the same samples	3.8
+s6/tool/treetap/collect_2	once	tool.treetap.collect	0.68	48.0	82	6.0	-22.8	-12.92	9.9	381	1782	0	-2e-05	s6/tool/treetap/collect_3	0.36	the same samples	4.1
+s6/tool/treetap/collect_3	once	tool.treetap.collect	0.7	48.0	81	6.1	-23.8	-13.71	10.0	411	1797	0	-0.0	s6/tool/treetap/collect_2	0.36	the same samples	4.1
+s6/tool/wrench/grip	once	tool.wrench.grip	0.27	48.0	159	4.3	-19.4	-6.86	12.6	432	1739	0	-7e-05	s6/tool/drill/mode	0.59	the same samples	2.3
+s6/tool/wrench/power_1	once	tool.wrench.power	0.52	48.0	95	5.2	-23.8	-15.17	8.6	385	1567	0	-6e-05	s6/tool/wrench/power_3	0.3	the same samples	3.1
+s6/tool/wrench/power_2	once	tool.wrench.power	0.53	48.0	93	5.2	-23.9	-15.15	8.8	377	1578	0	-0.00013	s6/tool/wrench/power_1	0.31	the same samples	3.1
+s6/tool/wrench/power_3	once	tool.wrench.power	0.5	48.0	98	5.1	-23.8	-15.28	8.6	397	1561	0	-5e-05	s6/tool/wrench/power_1	0.3	the same samples	3.0
+s6/tool/wrench/slip	once	tool.wrench.slip	0.38	48.0	121	4.8	-20.3	-11.02	9.3	363	1931	0	1e-05	s7/progress/steam_engine	0.55	the same samples	2.7
+s6/tool/wrench/turn_1	once	tool.wrench.turn	0.4	48.0	117	4.9	-23.6	-10.99	12.6	409	1813	0	-5e-05	s6/tool/wrench/turn_2	0.4	the same samples	2.9
+s6/tool/wrench/turn_2	once	tool.wrench.turn	0.38	48.0	125	5.0	-22.9	-11.89	11.0	437	1885	0	0.0	s6/tool/wrench/turn_3	0.33	the same samples	3.0
+s6/tool/wrench/turn_3	once	tool.wrench.turn	0.37	48.0	124	4.8	-22.9	-10.1	12.8	430	1776	0	1e-05	s6/tool/wrench/turn_2	0.33	the same samples	2.8
+s7/blueprint/finish	once	blueprint.finish	0.8	48.0	75	6.4	-23.1	-14.25	8.8	365	1768	0	0.0	s7/terminal/restore	0.3	the same samples	4.5
+s7/blueprint/place	once	blueprint.place	0.31	48.0	139	4.4	-20.7	-10.04	10.7	285	1851	0	-1e-05	s6/cable/disconnect_1	0.37	the same samples	2.5
+s7/blueprint/preview	once	blueprint.preview	0.54	48.0	96	5.5	-23.2	-13.26	10.0	393	2055	0	0.00014	s7/pattern/write	0.24	the same samples	3.7
+s7/blueprint/upload	once	blueprint.upload	0.74	48.0	81	6.4	-23.2	-13.06	10.2	355	2087	0	2e-05	s7/pattern/write	0.54	the same samples	4.6
+s7/data/begin	once	data.begin	0.43	48.0	109	4.9	-21.8	-12.23	9.5	408	1835	0	4e-05	s7/ui/unlock	0.31	the same samples	2.9
+s7/data/complete	once	data.complete	0.53	48.0	95	5.3	-21.8	-12.56	9.2	373	1778	0	1e-05	s7/trade/order	0.5	the same samples	3.3
+s7/data/failed	once	data.failed	0.48	48.0	103	5.1	-22.0	-12.82	9.2	323	1778	0	5e-05	s7/terminal/logout	0.37	the same samples	3.2
+s7/data/transfer	once	data.transfer	1.0	48.0	70	7.6	-23.8	-14.94	8.9	571	2169	0	1e-05	s7/pattern/read	0.5	the same samples	5.7
+s7/pattern/copy	once	pattern.copy	0.54	48.0	96	5.5	-25.6	-14.99	10.6	400	2087	0	2e-05	s7/pattern/write	0.27	the same samples	3.6
+s7/pattern/erase	once	pattern.erase	0.47	48.0	105	5.2	-24.6	-15.14	9.4	667	2060	0	-2e-05	s7/data/transfer	0.57	the same samples	3.1
+s7/pattern/full	once	pattern.full	0.38	48.0	116	4.6	-23.1	-11.13	11.9	264	1491	0	8e-05	s7/trade/failed	0.42	the same samples	2.6
+s7/pattern/pick	once	pattern.pick	0.17	48.0	226	3.8	-25.1	-11.86	13.2	455	1916	0	4e-05	s7/trade/bid	0.52	the same samples	1.7
+s7/pattern/read	once	pattern.read	0.53	48.0	99	5.6	-23.3	-14.74	8.6	655	2139	0	-3e-05	s7/data/transfer	0.5	the same samples	3.6
+s7/pattern/verify	once	pattern.verify	0.41	48.0	113	4.7	-23.2	-12.92	10.2	432	1627	0	0.0	s7/ui/confirm_1	0.68	the same samples	2.8
+s7/pattern/write	once	pattern.write	0.64	48.0	87	5.9	-25.0	-15.43	9.6	391	2038	0	-6e-05	s7/blueprint/preview	0.24	the same samples	4.0
+s7/progress/energy_terminal	once	progress.energy_terminal	1.11	48.0	61	7.3	-20.8	-10.73	10.0	263	1521	0	-0.0	s7/progress/quantum_set	0.52	the same samples	5.3
+s7/progress/fusion_formed	once	progress.fusion_formed	1.45	48.0	53	8.4	-20.7	-11.62	9.1	154	1532	0	3e-05	s7/progress/fusion_ignition	0.32	the same samples	6.4
+s7/progress/fusion_full_power	once	progress.fusion_full_power	1.99	48.0	47	10.5	-20.9	-11.57	9.4	146	1388	0	3e-05	s5/suit/totality_off	0.54	the same samples	8.2
+s7/progress/fusion_ignition	once	progress.fusion_ignition	1.74	48.0	49	9.4	-20.0	-10.49	9.5	189	1502	0	0.00011	s7/progress/singularity_ore	0.31	the same samples	7.3
+s7/progress/industrial_age	once	progress.industrial_age	1.39	48.0	54	8.2	-19.2	-10.21	8.9	214	1599	0	-7e-05	s7/progress/industrial_prologue	0.36	the same samples	6.2
+s7/progress/industrial_prologue	once	progress.industrial_prologue	1.05	48.0	64	7.3	-18.8	-10.07	8.8	235	1600	0	3e-05	s7/progress/industrial_age	0.36	the same samples	5.3
+s7/progress/nano_set	once	progress.nano_set	1.17	48.0	60	7.6	-20.0	-11.12	8.9	350	1611	0	2e-05	s7/progress/quantum_set	0.42	the same samples	5.7
+s7/progress/quantum_jump	once	progress.quantum_jump	1.33	48.0	57	8.4	-20.1	-10.29	9.8	312	1715	0	-6e-05	s7/progress/quantum_set	0.57	the same samples	6.3
+s7/progress/quantum_set	once	progress.quantum_set	1.42	48.0	55	8.6	-21.2	-11.61	9.6	283	1674	0	0.0	s7/progress/steam_engine	0.33	the same samples	6.6
+s7/progress/reality_refactor	once	progress.reality_refactor	1.83	48.0	49	10.0	-21.3	-11.75	9.5	263	1620	0	8e-05	s7/terminal/boot	0.49	the same samples	7.8
+s7/progress/root	once	progress.root	1.2	48.0	59	7.7	-21.0	-12.01	9.0	312	1596	0	1e-05	s7/terminal/normal	0.56	the same samples	5.7
+s7/progress/singularity_ore	once	progress.singularity_ore	1.54	48.0	50	8.5	-21.1	-11.07	10.0	156	1510	0	-0.00013	s7/progress/fusion_ignition	0.31	the same samples	6.4
+s7/progress/steam_engine	once	progress.steam_engine	1.27	48.0	59	8.2	-20.8	-11.7	9.1	339	1654	0	-1e-05	s7/progress/quantum_set	0.33	the same samples	6.1
+s7/terminal/ambient_2	once	terminal.ambient	2.0	48.0	47	10.3	-29.5	-20.22	9.2	100	930	0	-6e-05	s7/terminal/ambient_3	0.25	the same samples	8.0
+s7/terminal/ambient_3	once	terminal.ambient	2.0	48.0	47	10.4	-29.9	-20.51	9.4	100	918	0	1e-05	s7/terminal/ambient_2	0.25	the same samples	8.0
+s7/terminal/boot	once	terminal.boot	1.37	48.0	55	8.3	-23.9	-12.64	11.3	274	1842	0	8e-05	s7/progress/steam_engine	0.47	the same samples	6.2
+s7/terminal/connect	once	terminal.connect	0.47	48.0	102	5.1	-21.4	-11.57	9.9	307	1744	0	0.00015	s7/terminal/restore	0.32	the same samples	3.1
+s7/terminal/disconnect	once	terminal.disconnect	0.42	48.0	111	4.9	-22.0	-12.21	9.8	286	1707	0	-2e-05	s7/terminal/logout	0.37	the same samples	2.9
+s7/terminal/isolate	once	terminal.isolate	0.36	48.0	124	4.6	-21.8	-10.03	11.8	259	1969	0	-0.00029	s6/cable/disconnect_2	0.56	the same samples	2.6
+s7/terminal/login	once	terminal.login	0.69	48.0	81	6.0	-22.9	-13.63	9.3	335	1781	0	3e-05	s7/terminal/restore	0.3	the same samples	4.1
+s7/terminal/logout	once	terminal.logout	0.51	48.0	98	5.2	-22.4	-14.6	7.8	300	1747	0	-0.0	s7/data/failed	0.37	the same samples	3.1
+s7/terminal/normal	once	terminal.normal	0.56	48.0	91	5.4	-22.6	-13.91	8.7	353	1760	0	2e-05	s7/terminal/login	0.3	the same samples	3.6
+s7/terminal/offline	once	terminal.offline	0.66	48.0	83	5.8	-22.5	-13.76	8.7	170	1725	0	8e-05	s5/weapon/rocket/launch_2	0.59	the same samples	3.7
+s7/terminal/overload	once	terminal.overload	0.79	48.0	74	6.2	-22.9	-14.72	8.2	385	1739	0	-0.0	s7/ui/close	0.49	the same samples	4.2
+s7/terminal/priority	once	terminal.priority	0.28	48.0	151	4.3	-19.9	-7.6	12.3	415	1957	0	0.00017	s7/ui/toggle_3	0.5	the same samples	2.3
+s7/terminal/refresh	once	terminal.refresh	0.32	48.0	140	4.6	-21.6	-10.91	10.7	560	2161	0	-5e-05	s7/pattern/erase	0.61	the same samples	2.6
+s7/terminal/restore	once	terminal.restore	0.55	48.0	94	5.4	-22.4	-12.33	10.1	299	1774	0	-2e-05	s7/terminal/login	0.3	the same samples	3.5
+s7/terminal/shutdown	once	terminal.shutdown	1.01	48.0	62	6.7	-22.0	-12.92	9.1	293	1606	0	-4e-05	s6/tool/wrench/power_2	1.01	the same samples	4.8
+s7/trade/bid	once	trade.bid	0.24	48.0	169	4.0	-25.1	-12.9	12.2	415	1729	0	0.00011	s7/ui/tab_3	0.46	the same samples	2.0
+s7/trade/failed	once	trade.failed	0.27	48.0	149	4.1	-22.4	-10.65	11.7	283	1574	0	-0.0	s7/pattern/full	0.42	the same samples	1.9
+s7/trade/order	once	trade.order	0.3	48.0	143	4.4	-23.1	-12.04	11.0	330	1827	0	-1e-05	s7/ui/open	0.45	the same samples	2.4
+s7/trade/sold	once	trade.sold	0.46	48.0	105	5.0	-21.9	-13.25	8.6	527	1919	0	1e-05	s7/ui/confirm_1	0.63	the same samples	3.1
+s7/ui/cancel_1	once	ui.cancel	0.21	48.0	182	3.9	-21.1	-10.79	10.4	321	1461	0	0.00011	s7/ui/cancel_3	0.48	the same samples	1.8
+s7/ui/cancel_2	once	ui.cancel	0.21	48.0	181	3.9	-21.2	-10.95	10.3	327	1629	0	-4e-05	s7/ui/cancel_3	0.5	the same samples	1.8
+s7/ui/cancel_3	once	ui.cancel	0.23	48.0	175	4.0	-21.0	-10.96	10.1	333	1583	0	-4e-05	s7/ui/cancel_1	0.48	the same samples	1.9
+s7/ui/click_2	once	ui.click	0.12	48.0	311	3.6	-25.1	-10.98	14.2	524	1975	0	0.00035	sfx_ui_click	0.5	the same samples	1.4
+s7/ui/click_3	once	ui.click	0.12	48.0	303	3.6	-26.2	-11.17	15.1	550	1958	0	-3e-05	s7/ui/filter_3	0.49	the same samples	1.4
+s7/ui/close	once	ui.close	0.24	48.0	172	4.2	-22.2	-12.69	9.5	378	1782	0	-8e-05	s7/data/failed	0.46	the same samples	2.0
+s7/ui/collapse	once	ui.collapse	0.19	48.0	202	3.8	-22.7	-13.27	9.4	389	1568	0	-6e-05	s7/ui/cancel_3	0.53	the same samples	1.7
+s7/ui/confirm_1	once	ui.confirm	0.28	48.0	149	4.3	-22.5	-11.42	11.1	480	1883	0	1e-05	s7/ui/confirm_2	0.42	the same samples	2.3
+s7/ui/confirm_2	once	ui.confirm	0.27	48.0	153	4.3	-23.2	-11.0	12.2	485	2058	0	0.0	s7/ui/confirm_3	0.35	the same samples	2.3
+s7/ui/confirm_3	once	ui.confirm	0.28	48.0	151	4.3	-23.1	-11.02	12.0	464	2065	0	5e-05	s7/ui/confirm_2	0.35	the same samples	2.3
+s7/ui/expand	once	ui.expand	0.21	48.0	187	4.0	-24.1	-12.82	11.3	687	2065	0	0.0	s7/ui/page_3	0.53	the same samples	2.0
+s7/ui/filter_1	once	ui.filter	0.14	48.0	266	3.7	-25.3	-11.33	14.0	547	2079	0	-8e-05	sfx_ui_click	0.39	the same samples	1.4
+s7/ui/filter_2	once	ui.filter	0.14	48.0	266	3.7	-25.5	-11.09	14.4	569	2054	0	9e-05	s7/ui/filter_3	0.41	the same samples	1.5
+s7/ui/filter_3	once	ui.filter	0.14	48.0	263	3.7	-27.0	-11.16	15.9	504	2263	0	-0.00013	s7/ui/filter_2	0.41	the same samples	1.5
+s7/ui/open	once	ui.open	0.29	48.0	146	4.3	-23.3	-12.55	10.7	353	1789	0	2e-05	s7/terminal/normal	0.33	the same samples	2.3
+s7/ui/page_1	once	ui.page	0.18	48.0	218	3.9	-23.6	-13.31	10.3	681	2150	0	-6e-05	s7/ui/page_3	0.48	the same samples	1.8
+s7/ui/page_2	once	ui.page	0.18	48.0	214	3.8	-24.3	-11.35	13.0	637	2078	0	-6e-05	s7/ui/page_3	0.43	the same samples	1.8
+s7/ui/page_3	once	ui.page	0.17	48.0	222	3.9	-23.2	-12.97	10.2	708	2049	0	1e-05	s7/ui/page_2	0.43	the same samples	1.8
+s7/ui/reject_1	once	ui.reject	0.25	48.0	161	4.1	-21.4	-11.2	10.2	244	1617	0	2e-05	s7/ui/reject_2	0.45	the same samples	2.0
+s7/ui/reject_2	once	ui.reject	0.26	48.0	157	4.1	-22.4	-12.18	10.2	249	1542	0	0.0	s7/ui/reject_1	0.45	the same samples	2.0
+s7/ui/reject_3	once	ui.reject	0.25	48.0	163	4.0	-22.3	-12.37	9.9	249	1445	0	-6e-05	s7/ui/reject_2	0.5	the same samples	2.0
+s7/ui/reset	once	ui.reset	0.36	48.0	126	4.7	-22.6	-13.02	9.5	353	1742	0	-2e-05	s7/data/failed	0.41	the same samples	2.7
+s7/ui/save	once	ui.save	0.36	48.0	125	4.7	-22.1	-13.11	9.0	373	1773	0	-8e-05	s7/terminal/normal	0.48	the same samples	2.7
+s7/ui/select_1	once	ui.select	0.1	48.0	360	3.5	-26.4	-11.01	15.4	625	2025	0	4e-05	s7/ui/select_3	0.53	the same samples	1.3
+s7/ui/select_2	once	ui.select	0.1	48.0	350	3.5	-26.5	-11.16	15.3	619	2052	0	-7e-05	s7/ui/select_3	0.5	the same samples	1.3
+s7/ui/select_3	once	ui.select	0.1	48.0	354	3.5	-25.1	-11.23	13.9	630	2097	0	0.00015	s7/ui/select_2	0.5	the same samples	1.3
+s7/ui/slider_1	once	ui.slider	0.08	48.0	432	3.4	-27.3	-11.07	16.2	506	2075	0	4e-05	s7/ui/slider_3	0.57	the same samples	1.2
+s7/ui/slider_2	once	ui.slider	0.08	48.0	419	3.4	-27.7	-11.12	16.6	493	1720	0	0.00035	s6/build/glass/place_3	0.8	the same samples	1.2
+s7/ui/slider_3	once	ui.slider	0.08	48.0	444	3.4	-25.0	-11.13	13.8	480	1908	0	0.00028	s7/ui/slider_1	0.57	the same samples	1.2
+s7/ui/slot_1	once	ui.slot	0.15	48.0	247	3.7	-23.4	-11.02	12.3	369	1870	0	-9e-05	s7/ui/toggle_2	0.37	the same samples	1.6
+s7/ui/slot_2	once	ui.slot	0.15	48.0	255	3.7	-23.2	-11.05	12.2	347	1846	0	0.00021	s7/ui/toggle_2	0.32	the same samples	1.6
+s7/ui/slot_3	once	ui.slot	0.15	48.0	257	3.7	-23.7	-11.45	12.2	376	1925	0	-2e-05	sfx_ui_toggle	0.38	the same samples	1.7
+s7/ui/tab_1	once	ui.tab	0.14	48.0	259	3.6	-25.7	-11.19	14.5	444	1792	0	-0.00013	s7/ui/tab_2	0.35	the same samples	1.5
+s7/ui/tab_2	once	ui.tab	0.14	48.0	260	3.7	-25.1	-11.12	14.0	414	1798	0	-5e-05	s7/ui/tab_1	0.35	the same samples	1.5
+s7/ui/tab_3	once	ui.tab	0.14	48.0	269	3.7	-25.4	-11.18	14.3	416	2074	0	0.00028	s7/trade/bid	0.46	the same samples	1.5
+s7/ui/toggle_2	once	ui.toggle	0.2	48.0	198	3.9	-23.5	-11.16	12.4	345	1922	0	0.00013	s7/ui/slot_2	0.32	the same samples	1.9
+s7/ui/toggle_3	once	ui.toggle	0.21	48.0	191	4.0	-22.5	-11.05	11.5	389	1914	0	3e-05	sfx_ui_toggle	0.34	the same samples	2.0
+s7/ui/unlock	once	ui.unlock	0.51	48.0	97	5.2	-23.6	-14.29	9.4	400	1762	0	-6e-05	s7/data/begin	0.31	the same samples	3.3
+sfx_armory_alarm	once	armory.alarm	0.68	48.0	81	5.8	-24.5	-17.15	7.3	451	1831	0	0.0	sfx_nano_overheat	0.68	the same samples	3.9
+sfx_armory_brake	once	armory.brake	0.54	48.0	95	5.5	-20.7	-11.52	9.2	195	1824	0	1e-05	s5/flight/brake	0.44	the same samples	3.5
+sfx_armory_complete	once	armory.complete	0.62	48.0	87	5.7	-20.3	-11.31	9.0	411	1917	0	-1e-05	sfx_suit_volley_order	0.51	the same samples	3.8
+sfx_armory_flyby	once	armory.flyby	0.81	48.0	72	6.3	-22.0	-12.74	9.3	327	1637	0	0.0001	s5/nano/dash_2	0.43	the same samples	4.1
+sfx_armory_hatch	once	armory.hatch	1.2	48.0	64	8.5	-22.6	-13.58	9.0	342	2211	0	-3e-05	s6/storage/open_3	0.86	the same samples	6.4
+sfx_armory_hiss	once	armory.hiss	0.46	48.0	112	5.5	-21.1	-11.92	9.2	894	2602	0	-1e-05	sfx_armory_purge	0.2	the same samples	3.4
+sfx_armory_jet_loop	loop	armory.jet_loop	28.0	48.0	64	218.5	-27.2	-13.48	13.7	264	2065	7.2	-0.0	machine/steam/vent	0.15	score	0
+sfx_armory_latch	once	armory.latch	0.37	48.0	124	4.7	-16.3	-6.24	10.0	479	1890	0	-2e-05	s5/armory/latch_3	0.24	the same samples	2.7
+sfx_armory_launch	once	armory.launch	0.96	48.0	69	7.2	-21.0	-11.23	9.8	220	1820	0	0.00011	s5/weapon/rocket/launch_2	0.32	the same samples	5.0
+sfx_armory_lock	once	armory.lock	0.47	48.0	102	5.1	-23.6	-13.48	10.1	300	1762	0	-8e-05	s5/armory/lock_2	0.3	the same samples	3.1
+sfx_armory_pulse	once	armory.pulse	0.31	48.0	145	4.6	-17.0	-5.87	11.1	295	1937	0	0.00043	s5/wingman/boost_3	0.33	the same samples	2.5
+sfx_armory_purge	once	armory.purge	0.9	48.0	78	7.7	-19.0	-10.47	8.6	863	2504	0	0.0	sfx_armory_hiss	0.2	the same samples	5.7
+sfx_armory_seal	once	armory.seal	0.67	48.0	85	6.2	-23.2	-13.79	9.5	325	2282	0	1e-05	s5/armor/visor_close	0.58	the same samples	4.2
+sfx_armory_unlock	once	armory.unlock	0.43	48.0	115	5.2	-22.1	-12.37	9.8	579	2214	0	-2e-05	s5/armor/visor_open	0.33	the same samples	3.2
+sfx_cable_break	once	cable.break	0.63	48.0	85	5.7	-18.6	-8.41	10.1	321	2145	0	0.0002	s6/cable/break_2	0.38	the same samples	3.8
+sfx_command_holo_close	once	command.holo_close	0.28	48.0	149	4.3	-14.9	-5.98	8.9	523	2093	0	-8e-05	sfx_nano_camo_on	0.41	the same samples	2.2
+sfx_command_holo_open	once	command.holo_open	0.35	48.0	127	4.5	-14.8	-6.14	8.6	428	1717	0	7e-05	sfx_nano_camo_off	0.36	the same samples	2.5
+sfx_command_order_ack	once	command.order_ack	0.23	48.0	174	4.1	-17.8	-5.88	11.9	502	1804	0	-0.0	sfx_nano_recon	0.66	the same samples	2.0
+sfx_command_quantum_recall	once	command.quantum_recall	0.77	48.0	74	6.0	-22.2	-12.21	10.0	372	1624	0	2e-05	s6/tool/wrench/turn_2	0.7	the same samples	4.0
+sfx_command_wheel_open	once	command.wheel_open	0.25	48.0	164	4.1	-14.8	-5.77	9.1	487	1965	0	-6e-05	sfx_nano_camo_on	0.4	the same samples	2.1
+sfx_command_wheel_select	once	command.wheel_select	0.12	48.0	316	3.6	-20.4	-5.84	14.6	604	1822	0	0.0	s5/tool/laser/shot_3	0.66	the same samples	1.5
+sfx_core_discharge	once	core.discharge	0.82	48.0	71	6.2	-15.6	-6.13	9.5	138	1485	0	-0.00027	sfx_suit_resonance_burst	0.47	the same samples	4.1
+sfx_core_install	once	core.install	0.54	48.0	95	5.4	-23.8	-13.86	9.9	257	1816	0	-4e-05	s5/armory/lock_2	0.45	the same samples	3.4
+sfx_demolish	once	machine.demolish	0.85	48.0	72	6.5	-20.5	-10.09	10.4	177	1825	0	0.00016	s6/machine/demolish_3	0.27	the same samples	4.4
+sfx_jetpack_advanced_loop	loop	jetpack.advanced.loop	28.0	48.0	63	212.5	-27.1	-12.24	14.9	164	1865	-6.2	-1e-05	sfx_loop_item_burner	0.31	score	0
+sfx_jetpack_electric_loop	loop	jetpack.electric.loop	28.0	48.0	63	212.4	-27.1	-12.99	14.1	189	1947	-21.7	-0.0	machine/steam/vent	0.26	score	0
+sfx_jetpack_ignite	once	jetpack.ignite	0.55	48.0	98	5.8	-20.8	-10.06	10.7	246	2253	0	0.00019	s5/wingman/boost_3	0.5	the same samples	3.7
+sfx_jetpack_ionic_loop	loop	jetpack.ionic.loop	28.0	48.0	66	223.8	-27.1	-12.88	14.2	344	2550	-13.7	-0.0	machine/replica/deposit	0.23	score	0
+sfx_jetpack_shutdown	once	jetpack.shutdown	0.78	48.0	76	6.4	-20.2	-9.99	10.2	248	1681	0	6e-05	s5/flight/brake	0.36	the same samples	4.3
+sfx_laser_shot	once	tool.laser.shot	0.32	48.0	135	4.4	-17.7	-6.08	11.6	503	2108	0	1e-05	s5/tool/laser/shot_2	0.38	the same samples	2.4
+sfx_laser_ultra_blast	once	weapon.laser.ultra_blast	1.52	48.0	52	8.6	-17.5	-8.53	9.0	155	1693	0	0.00023	s5/nano/rebound_2	0.34	the same samples	6.5
+sfx_loop_batch_crafter	loop	machine.loop.batch_crafter	36.0	48.0	64	281.6	-26.1	-9.78	16.4	356	2298	-0.7	1e-05	sfx_loop_electrolyzer	0.25	short loop	36.5
+sfx_loop_canner	loop	machine.loop.canner	36.0	48.0	63	276.4	-26.0	-8.68	17.4	318	1870	-10.5	0.0	machine/refinery/column	0.25	short loop	22.2
+sfx_loop_charger	loop, one voice	machine.loop.charger	30.0	48.0	61	222.3	-26.0	-12.79	13.2	242	1750	5.3	-0.0	machine/power/pole	0.28	score	0
+sfx_loop_chunk_loader	loop	machine.loop.chunk_loader	36.0	48.0	45	192.8	-26.1	-13.02	13.0	100	794	12.2	-0.0	sfx_loop_rtg	0.19	score	0
+sfx_loop_combustion_heat	loop	machine.loop.combustion_heat	26.0	48.0	69	217.9	-26.6	-12.22	14.4	127	3838	11.1	-1e-05	sfx_loop_heat_exchanger	0.53	score	0
+sfx_loop_coolant_injector	loop	machine.loop.coolant_injector	36.0	48.0	66	287.6	-26.1	-9.84	16.3	265	2301	1.1	-0.0	machine/boiler/drum	0.21	short loop	22.1
+sfx_loop_crop_matron	loop	machine.loop.crop_matron	36.0	48.0	65	285.1	-26.1	-8.54	17.5	418	2277	8.7	0.0	machine/replica/deposit	0.21	short loop	53.8
+sfx_loop_diesel	loop	machine.loop.diesel	27.1	48.0	77	252.7	-26.7	-12.45	14.2	114	2443	3.5	-2e-05	machine/workshop/combustion	0.44	short loop	36.2
+sfx_loop_distiller	loop	machine.loop.distiller	26.0	48.0	68	215.6	-29.2	-14.55	14.6	523	3413	-4.3	2e-05	s5/flight/dive	0.3	short loop	28.8
+sfx_loop_electric_heater	loop	machine.loop.electric_heater	36.0	48.0	61	265.5	-26.1	-10.39	15.7	262	1642	-9.1	0.0	machine/reactor/pump	0.15	score	0
+sfx_loop_electric_motor	loop	machine.loop.electric_motor	36.0	48.0	58	249.4	-26.1	-10.91	15.2	176	1480	2.1	-0.0	sfx_loop_molecular	0.21	score	0
+sfx_loop_electrolyzer	loop	machine.loop.electrolyzer	36.0	48.0	65	284.4	-26.1	-10.88	15.2	394	2241	-15.2	-0.0	sfx_loop_batch_crafter	0.25	short loop	22.0
+sfx_loop_fermenter	loop	machine.loop.fermenter	26.0	48.0	57	179.8	-29.0	-13.46	15.6	272	1062	11.5	0.00011	machine/macerator/grind_coal	0.33	short loop	50.4
+sfx_loop_fluid	loop	machine.loop.fluid	26.0	48.0	70	222.4	-29.2	-14.27	14.9	622	5049	-7.8	1e-05	sfx_loop_water_wheel	0.43	short loop	82.0
+sfx_loop_fluid_valve	loop	machine.loop.fluid_valve	36.0	48.0	63	275.0	-26.0	-11.71	14.3	292	1911	-19.6	0.0	machine/refinery/column	0.11	score	0
+sfx_loop_geomagnetic	loop	machine.loop.geomagnetic	30.0	48.0	43	151.6	-26.0	-12.1	13.9	77	645	5.4	-3e-05	sfx_loop_matter_fab	0.25	score	0
+sfx_loop_geothermal	loop	machine.loop.geothermal	30.0	48.0	57	204.4	-26.1	-10.63	15.4	143	1218	-6.5	3e-05	machine/refinery/burner	0.21	score	0
+sfx_loop_heat_exchanger	loop	machine.loop.heat_exchanger	26.0	48.0	69	217.4	-26.6	-12.63	14.0	199	3935	4.2	2e-05	machine/workshop/roll	0.46	short loop	29.1
+sfx_loop_item_burner	loop	machine.loop.item_burner	30.0	48.0	64	231.8	-26.1	-10.21	15.9	195	2027	-7.4	0.0	machine/steam/vent	0.17	score	0
+sfx_loop_kinetic_gen	loop	machine.loop.kinetic_gen	36.0	48.0	48	203.1	-26.0	-12.33	13.7	114	867	3.9	1e-05	machine/power/alternator	0.18	score	0
+sfx_loop_lathe	loop	machine.loop.lathe	36.0	48.0	60	260.7	-26.0	-10.79	15.2	192	1645	-22.9	-6e-05	machine/power/wind	0.27	score	0
+sfx_loop_magnetizer	loop	machine.loop.magnetizer	28.8	48.0	62	215.0	-26.1	-10.79	15.3	192	1798	-10.1	0.0	machine/power/winding	0.34	score	0
+sfx_loop_matter_fab	loop	machine.loop.matter_fab	36.0	48.0	43	183.6	-27.0	-9.75	17.2	76	711	8.2	5e-05	sfx_loop_geomagnetic	0.25	score	0
+sfx_loop_molecular	loop	machine.loop.molecular	36.0	48.0	56	243.6	-26.0	-10.52	15.5	174	1328	9.4	0.0	sfx_loop_electric_motor	0.21	score	0
+sfx_loop_neutron	loop	machine.loop.neutron	36.0	48.0	58	251.4	-26.0	-10.46	15.6	174	1391	7.5	4e-05	machine/power/wind	0.2	score	0
+sfx_loop_pattern_storage	loop	machine.loop.pattern_storage	36.0	48.0	54	235.0	-26.0	-12.79	13.2	147	1175	-14.0	0.0	machine/anchor/grid	0.45	score	0
+sfx_loop_photon_solar	loop	machine.loop.photon_solar	36.7	48.0	58	255.5	-27.1	-14.76	12.4	226	2912	0.8	0.0	sfx_jetpack_ionic_loop	0.67	short loop	22.5
+sfx_loop_quantum_station	loop	machine.loop.quantum_station	36.0	48.0	62	268.1	-26.1	-13.05	13.0	200	1829	10.6	-0.0	machine/power/pole	0.37	score	0
+sfx_loop_replicator	loop	machine.loop.replicator	36.0	48.0	60	260.6	-26.0	-11.11	14.9	215	1625	2.2	0.0	sfx_loop_teleporter	0.25	score	0
+sfx_loop_rtg	loop	machine.loop.rtg	36.0	48.0	48	202.8	-26.0	-12.86	13.2	104	876	-1.8	-1e-05	machine/power/cell	0.13	score	0
+sfx_loop_scanner	loop	machine.loop.scanner	36.0	48.0	65	282.6	-26.1	-10.88	15.2	389	2240	-1.4	-0.0	machine/pattern/read	0.26	score	0
+sfx_loop_servo	loop	machine.loop.servo	36.0	48.0	60	261.7	-26.1	-11.78	14.3	291	1635	-11.4	-0.0	machine/power/pole	0.32	score	0
+sfx_loop_teleporter	loop	machine.loop.teleporter	35.0	48.0	59	249.6	-26.0	-11.37	14.7	150	1574	8.9	0.0	sfx_loop_replicator	0.25	score	0
+sfx_loop_terraformer	loop	machine.loop.terraformer	35.0	48.0	65	278.2	-26.1	-8.88	17.2	160	1629	-9.7	1e-05	machine/stirling/piston	0.19	score	0
+sfx_loop_tesla	loop	machine.loop.tesla	30.0	48.0	68	247.2	-26.2	-11.8	14.3	281	3311	6.9	-0.0	machine/power/flash	0.25	score	0
+sfx_loop_transformer	loop	machine.loop.transformer	36.0	48.0	44	186.2	-27.0	-15.4	11.6	123	2168	11.8	2e-05	machine/workshop/pipe_flow	0.42	score	0
+sfx_loop_water_wheel	loop	machine.loop.water_wheel	23.3	48.0	70	198.0	-28.6	-15.64	13.0	364	5448	-17.5	-0.0	sfx_loop_fluid	0.43	short loop	29.7
+sfx_loop_wind	loop	machine.loop.wind	29.7	48.0	58	208.7	-20.6	-6.56	14.0	243	2765	1.2	-1e-05	machine/boiler/drum	0.33	short loop	22.4
+sfx_loop_wireless_node	loop	machine.loop.wireless_node	30.0	48.0	62	225.5	-26.0	-11.91	14.1	200	1872	0.9	0.0	sfx_loop_magnetizer	0.51	score	0
+sfx_machine_complete	once	machine.complete	0.81	48.0	60	4.8	-17.3	-8.81	8.5	300	1154	0	-0.0	machine/tick/sheet1	0.95	the same samples	2.6
+sfx_machine_work	once	machine.work	0.93	48.0	67	6.7	-23.9	-14.94	8.9	130	1477	0	0.00015	s6/tool/drill/start	0.5	the same samples	4.5
+sfx_metal_former_switch	once	machine.metal_former.switch	0.45	48.0	101	4.7	-21.2	-9.32	11.8	316	1603	0	6e-05	s6/machine/metal_former/switch_2	0.3	the same samples	2.7
+sfx_nano_camo_off	once	nano.camo_off	0.58	48.0	90	5.5	-23.9	-15.38	8.5	372	1844	0	4e-05	sfx_command_holo_open	0.36	the same samples	3.5
+sfx_nano_camo_on	once	nano.camo_on	0.65	48.0	83	5.7	-23.8	-14.75	9.1	450	1956	0	3e-05	sfx_command_wheel_open	0.4	the same samples	3.6
+sfx_nano_dash	once	nano.dash	0.49	48.0	101	5.3	-22.4	-12.38	10.0	207	1935	0	-6e-05	s5/wingman/pass	0.43	the same samples	3.1
+sfx_nano_denied	once	nano.denied	0.25	48.0	165	4.2	-14.4	-5.89	8.5	212	1911	0	-0.00024	sfx_suit_combo	0.92	the same samples	2.2
+sfx_nano_emp	once	nano.emp	0.95	48.0	66	6.7	-16.9	-7.46	9.5	126	1296	0	0.0002	s5/maneuver/boom_3	0.46	the same samples	4.5
+sfx_nano_hf_sync	once	nano.hf_sync	0.56	48.0	88	5.1	-20.4	-11.56	8.9	668	1932	0	1e-05	sfx_tower_lock	0.64	the same samples	3.2
+sfx_nano_mesh_hit	once	nano.mesh_hit	0.36	48.0	125	4.7	-16.8	-5.91	10.9	330	1796	0	0.00042	sfx_weapon_tachyon_hit	0.45	the same samples	2.7
+sfx_nano_mesh_on	once	nano.mesh_on	0.64	48.0	85	5.8	-22.4	-13.67	8.7	326	1949	0	1e-05	sfx_nano_repair	0.41	the same samples	3.9
+sfx_nano_overheat	once	nano.overheat	0.8	48.0	74	6.3	-24.8	-16.68	8.1	339	1779	0	-1e-05	fcs_blast_beep	0.67	the same samples	4.5
+sfx_nano_rebound	once	nano.rebound	0.51	48.0	99	5.3	-18.1	-8.91	9.2	187	1934	0	-0.00029	s5/tower/hit_2	0.36	the same samples	3.4
+sfx_nano_recon	once	nano.recon	0.75	48.0	76	6.0	-20.2	-11.65	8.5	503	1810	0	1e-05	sfx_command_order_ack	0.66	the same samples	4.2
+sfx_nano_repair	once	nano.repair	0.83	48.0	73	6.6	-22.6	-13.79	8.8	404	1800	0	-2e-05	sfx_nano_mesh_on	0.41	the same samples	4.7
+sfx_suit_combo	once	suit.combo	0.67	48.0	81	5.8	-21.9	-13.54	8.4	269	1771	0	-0.0	sfx_nano_mesh_on	0.47	the same samples	3.9
+sfx_suit_decoherence	once	suit.decoherence	1.45	48.0	56	8.9	-18.5	-8.72	9.8	180	1810	0	-4e-05	s5/suit/volley_impact_2	0.28	the same samples	7.0
+sfx_suit_dilation_off	once	suit.dilation_off	1.07	48.0	65	7.6	-23.1	-13.12	10.0	184	2009	0	-0.0	sfx_tower_charge	0.59	the same samples	5.5
+sfx_suit_dilation_on	once	suit.dilation_on	1.4	48.0	54	8.3	-21.6	-13.13	8.5	189	1627	0	3e-05	sfx_suit_field_off	0.49	the same samples	6.1
+sfx_suit_field_catch	once	suit.field_catch wingman.catch	0.43	48.0	109	4.9	-20.7	-11.36	9.4	218	1927	0	2e-05	s5/suit/field_catch_2	0.45	the same samples	3.0
+sfx_suit_field_off	once	suit.field_off	0.83	48.0	71	6.3	-22.9	-14.31	8.6	193	1837	0	-0.0	sfx_suit_field_on	0.49	the same samples	4.2
+sfx_suit_field_on	once	suit.field_on	1.14	48.0	62	7.7	-23.6	-14.94	8.7	151	1851	0	3e-05	sfx_tower_charge	0.42	the same samples	5.6
+sfx_suit_link_on	once	suit.link_on	0.54	48.0	94	5.4	-23.6	-15.44	8.2	303	1904	0	1e-05	sfx_nano_camo_off	0.49	the same samples	3.4
+sfx_suit_phase_off	once	suit.phase_off	0.8	48.0	74	6.3	-24.1	-15.53	8.5	235	1811	0	7e-05	s5/armor/charge	0.47	the same samples	4.3
+sfx_suit_phase_on	once	suit.phase_on	0.82	48.0	72	6.4	-23.2	-14.87	8.4	297	1991	0	-1e-05	sfx_nano_camo_on	0.56	the same samples	4.3
+sfx_suit_photon_barrier	once	suit.photon_barrier	0.91	48.0	68	6.7	-23.4	-15.33	8.1	253	1680	0	-0.0	sfx_suit_phase_off	0.5	the same samples	4.8
+sfx_suit_quantum_blink	once	suit.quantum_blink	0.6	48.0	88	5.6	-21.2	-11.48	9.7	248	1951	0	2e-05	s5/suit/quantum_blink_3	0.36	the same samples	3.6
+sfx_suit_resonance_burst	once	suit.resonance_burst	1.21	48.0	60	7.9	-16.0	-6.19	9.8	118	1706	0	6e-05	sfx_core_discharge	0.47	the same samples	5.7
+sfx_suit_thruster_land	once	suit.thruster_land	0.76	48.0	73	5.9	-21.0	-11.83	9.2	116	1975	0	-0.00014	s5/suit/thruster_land_2	0.27	the same samples	3.8
+sfx_suit_visor_boot	once	suit.visor_boot	0.9	48.0	70	6.8	-23.2	-14.85	8.3	318	1764	0	4e-05	sfx_nano_repair	0.69	the same samples	5.0
+sfx_suit_volley_impact	once	suit.volley_impact	0.85	48.0	73	6.7	-18.2	-9.13	9.1	156	1774	0	-7e-05	s5/suit/volley_impact_2	0.29	the same samples	4.8
+sfx_suit_volley_order	once	suit.volley_order	0.45	48.0	108	5.0	-22.3	-13.0	9.3	406	2158	0	-1e-05	sfx_armory_complete	0.51	the same samples	3.1
+sfx_terminal_ambient	once	terminal.ambient	2.0	48.0	47	10.4	-29.5	-21.04	8.5	100	932	0	-0.00012	s7/terminal/ambient_3	0.3	the same samples	8.0
+sfx_tower_charge	once	tower.charge	1.41	48.0	57	8.9	-23.8	-15.35	8.4	172	1875	0	3e-05	sfx_suit_field_on	0.42	the same samples	6.9
+sfx_tower_fire	once	tower.fire	0.82	48.0	71	6.2	-17.7	-8.96	8.7	422	1765	0	1e-05	s5/tower/fire_3	0.33	the same samples	4.3
+sfx_tower_hit	once	tower.hit	0.6	48.0	93	5.9	-18.4	-8.64	9.8	210	1907	0	2e-05	s5/tower/hit_2	0.38	the same samples	4.0
+sfx_tower_lock	once	tower.lock	0.33	48.0	135	4.6	-17.2	-6.21	11.0	695	2250	0	1e-05	sfx_nano_hf_sync	0.64	the same samples	2.6
+sfx_ui_click	once	ui.click	0.12	48.0	305	3.6	-25.2	-11.35	13.8	544	2017	0	5e-05	s7/ui/filter_1	0.39	the same samples	1.4
+sfx_ui_toggle	once	ui.toggle	0.2	48.0	195	4.0	-23.2	-11.33	11.9	360	1901	0	4e-05	s7/ui/toggle_3	0.34	the same samples	1.9
+sfx_weapon_air_cannon_blast	once	weapon.air_cannon.blast	1.21	48.0	60	7.9	-18.7	-9.14	9.6	93	1758	0	-0.00015	maneuver_boom	0.32	the same samples	5.7
+sfx_weapon_air_cannon_charge	once	weapon.air_cannon.charge	1.22	48.0	59	7.9	-24.1	-14.68	9.4	101	1688	0	0.00015	s5/suit/totality_off	0.46	the same samples	5.8
+sfx_weapon_air_cannon_hit	once	weapon.air_cannon.hit	0.68	48.0	83	6.1	-18.7	-8.67	10.0	166	1999	0	-0.00025	sfx_suit_volley_impact	0.42	the same samples	4.2
+sfx_weapon_energy_hit	once	weapon.energy.hit	0.36	48.0	126	4.7	-16.9	-5.94	11.0	271	2074	0	-0.00042	sfx_weapon_tachyon_hit	0.4	the same samples	2.7
+sfx_weapon_plasma_shot	once	weapon.plasma.shot	0.71	48.0	80	6.1	-19.5	-9.51	10.0	169	1882	0	-0.00025	s5/weapon/plasma/shot_2	0.33	the same samples	4.0
+sfx_weapon_rifle_shot	once	weapon.rifle.shot	0.37	48.0	119	4.6	-17.7	-6.33	11.4	332	1790	0	-0.00012	s5/weapon/rifle/shot_3	0.39	the same samples	2.5
+sfx_weapon_rocket_launch	once	weapon.rocket.launch	1.31	48.0	65	9.5	-18.4	-8.96	9.4	181	2234	0	0.00022	s5/weapon/rocket/launch_3	0.26	the same samples	7.2
+sfx_weapon_tachyon_hit	once	weapon.tachyon.hit	0.76	48.0	80	6.6	-18.0	-9.18	8.8	253	2101	0	-0.00031	s5/weapon/tachyon/hit_3	0.31	the same samples	4.7
+sfx_weapon_tachyon_shot	once	weapon.tachyon.shot	0.66	48.0	82	5.7	-17.1	-8.2	8.9	307	1926	0	-0.00023	s5/weapon/tachyon/shot_2	0.33	the same samples	3.7
+sfx_wingman_boost	once	wingman.boost	0.44	48.0	113	5.3	-22.2	-13.01	9.2	444	2281	0	7e-05	maneuver_takeoff	0.46	the same samples	3.3
+sfx_wingman_lock	once	wingman.lock	0.27	48.0	154	4.3	-17.4	-6.11	11.2	564	2009	0	-2e-05	sfx_nano_recon	0.72	the same samples	2.3
+si8/caught1	once	tac.caught	0.39	48.0	139	5.6	-27.8	-17.79	10.0	588	2905	0	-0.0	si8/caught2	0.27	the same samples	3.9
+si8/caught2	once	tac.caught	0.39	48.0	139	5.7	-27.8	-17.72	10.1	564	2776	0	0.0	si8/caught1	0.27	the same samples	3.9
+si8/cool1	once	power.cool	2.18	48.0	92	23.5	-21.6	-9.07	12.5	839	5055	0	0.00016	si8/cool2	0.27	the same samples	21.8
+si8/cool2	once	power.cool	2.18	48.0	91	23.5	-21.2	-8.78	12.4	884	5040	0	0.00016	si8/cool1	0.27	the same samples	21.7
+si8/cut1	once	power.cut	0.91	48.0	116	12.1	-25.3	-10.08	15.2	103	3976	0	0.00084	si8/cut2	0.17	the same samples	10.4
+si8/cut2	once	power.cut	0.91	48.0	116	12.1	-25.2	-10.09	15.2	103	4099	0	0.00078	si8/cut1	0.17	the same samples	10.4
+si8/drive1	once	tac.drive	0.49	48.0	126	6.5	-28.1	-18.28	9.8	524	2840	0	0.0	si8/drive2	0.16	the same samples	4.8
+si8/drive2	once	tac.drive	0.49	48.0	125	6.5	-28.2	-18.17	10.0	487	2860	0	1e-05	si8/drive1	0.16	the same samples	4.8
+si8/enter1	once	tac.enter	0.49	48.0	123	6.4	-28.3	-18.52	9.7	382	2760	0	-1e-05	si8/enter2	0.28	the same samples	4.7
+si8/enter2	once	tac.enter	0.49	48.0	123	6.4	-28.2	-18.13	10.0	366	2957	0	2e-05	si8/enter1	0.28	the same samples	4.7
+si8/exit1	once	tac.exit	0.49	48.0	124	6.5	-28.4	-18.27	10.2	292	2934	0	1e-05	si8/exit2	0.28	the same samples	4.7
+si8/exit2	once	tac.exit	0.49	48.0	124	6.5	-28.4	-18.43	10.0	281	2805	0	0.0	si8/exit1	0.28	the same samples	4.7
+si8/fold1	once	power.fold	0.76	48.0	119	10.2	-23.3	-9.39	13.9	236	4416	0	0.00109	si8/fold2	0.13	the same samples	8.6
+si8/fold2	once	power.fold	0.76	48.0	119	10.2	-23.0	-10.1	12.9	226	4437	0	0.00108	si8/fold1	0.13	the same samples	8.6
+si8/hit1	once	tac.hit	0.39	48.0	137	5.6	-28.0	-17.78	10.2	289	2897	0	1e-05	si8/hit2	0.43	the same samples	3.8
+si8/hit2	once	tac.hit	0.39	48.0	137	5.6	-28.0	-17.83	10.1	276	2497	0	1e-05	si8/hit1	0.43	the same samples	3.8
+si8/home1	once	tac.home	0.49	48.0	124	6.5	-28.3	-18.28	10.0	333	2799	0	1e-05	si8/home2	0.4	the same samples	4.7
+si8/home2	once	tac.home	0.49	48.0	123	6.5	-28.3	-18.35	9.9	318	2908	0	1e-05	si8/home1	0.4	the same samples	4.7
+si8/jam1	once	tac.jam	0.49	48.0	123	6.4	-28.4	-17.83	10.6	333	2795	0	-1e-05	si8/jam2	0.28	the same samples	4.6
+si8/jam2	once	tac.jam	0.49	48.0	124	6.4	-28.4	-18.29	10.1	322	2741	0	2e-05	si8/jam1	0.28	the same samples	4.7
+si8/join1	once	tac.join	0.39	48.0	138	5.7	-27.9	-17.88	10.0	415	2443	0	1e-05	si8/join2	0.56	the same samples	3.9
+si8/join2	once	tac.join	0.39	48.0	138	5.7	-27.9	-17.79	10.1	399	2655	0	1e-05	si8/low1	0.4	the same samples	3.9
+si8/load1	once	power.load	1.31	48.0	99	15.0	-24.5	-13.34	11.2	236	3611	0	0.00015	si8/load2	0.11	the same samples	13.4
+si8/load2	once	power.load	1.31	48.0	99	15.0	-24.5	-11.28	13.2	227	3556	0	0.00017	si8/load1	0.11	the same samples	13.3
+si8/low1	once	tac.low	0.39	48.0	137	5.6	-27.9	-17.31	10.6	369	2758	0	1e-05	si8/low2	0.27	the same samples	3.8
+si8/low2	once	tac.low	0.39	48.0	138	5.6	-27.9	-17.94	10.0	356	2613	0	1e-05	si8/low1	0.27	the same samples	3.9
+si8/phase1	once	tac.phase	0.39	48.0	138	5.6	-27.9	-17.76	10.1	335	2606	0	0.0	si8/phase2	0.34	the same samples	3.8
+si8/phase2	once	tac.phase	0.39	48.0	138	5.6	-27.9	-17.76	10.2	322	2760	0	1e-05	si8/phase1	0.34	the same samples	3.8
+si8/relief1	once	tac.relief	0.49	48.0	124	6.4	-28.0	-17.8	10.2	686	2659	0	1e-05	si8/relief2	0.28	the same samples	4.7
+si8/relief2	once	tac.relief	0.49	48.0	124	6.5	-28.0	-18.09	10.0	661	2938	0	1e-05	si8/relief1	0.28	the same samples	4.7
+si8/rescue1	once	tac.rescue	0.49	48.0	124	6.4	-28.2	-18.6	9.6	655	2801	0	0.0	si8/relief2	0.28	the same samples	4.7
+si8/rescue2	once	tac.rescue	0.49	48.0	124	6.5	-28.2	-18.26	9.9	628	2809	0	0.0	si8/relief2	0.32	the same samples	4.7
+si8/reserve1	once	tac.reserve	0.49	48.0	126	6.5	-28.2	-18.36	9.8	456	2844	0	2e-05	si8/reserve2	0.28	the same samples	4.8
+si8/reserve2	once	tac.reserve	0.49	48.0	124	6.5	-28.2	-18.65	9.6	435	2727	0	1e-05	si8/reserve1	0.28	the same samples	4.8
+si8/spin1	once	power.spin wingman.restart	1.18	48.0	103	14.0	-23.9	-9.8	14.1	97	3908	0	0.00056	si8/spin2	0.15	the same samples	12.3
+si8/spin2	once	power.spin wingman.restart	1.18	48.0	103	13.9	-23.7	-10.71	13.0	93	3804	0	0.00056	si8/spin1	0.15	the same samples	12.2
+si8/warm1	once	power.warm	2.4	48.0	87	24.6	-23.9	-9.79	14.1	148	3598	0	0.00012	si8/warm2	0.22	the same samples	22.7
+si8/warm2	once	power.warm	2.4	48.0	87	24.6	-23.7	-10.45	13.2	142	3366	0	0.00012	si8/warm1	0.22	the same samples	22.8
+si8/withdraw1	once	tac.withdraw	0.49	48.0	124	6.5	-28.2	-18.22	10.0	429	2739	0	1e-05	si8/withdraw2	0.22	the same samples	4.8
+si8/withdraw2	once	tac.withdraw	0.49	48.0	123	6.4	-28.2	-18.1	10.1	413	2647	0	1e-05	si8/withdraw1	0.22	the same samples	4.7

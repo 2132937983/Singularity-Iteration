@@ -177,7 +177,11 @@ public final class Round34GameTests {
         List<String> missing = new ArrayList<>();
         String sounds = Round33GameTests.resource("/assets/mio_icif/sounds.json");
         h.assertTrue(sounds != null, "sounds.json missing");
-        String[][] events = {{"maneuver.boom", "maneuver_boom"}, {"maneuver.wind", "maneuver_wind"}, {"maneuver.takeoff", "maneuver_takeoff"},
+        // 0.1.11.452: the wind is a score that is performed while the game runs; its recording is in the studio pack.
+        String scores = Round33GameTests.resource("/assets/mio_icif/acoustics/scores.json");
+        if (!BuiltInRegistries.SOUND_EVENT.containsKey(ResourceLocation.fromNamespaceAndPath("mio_icif", "maneuver.wind"))) missing.add("registry:maneuver.wind");
+        if (!sounds.contains("\"maneuver.wind\"") || scores == null || !scores.contains("maneuver.wind\"")) missing.add("score:maneuver.wind");
+        String[][] events = {{"maneuver.boom", "maneuver_boom"}, {"maneuver.takeoff", "maneuver_takeoff"},
             {"fcs.echo", "fcs_echo"}, {"fcs.lock", "fcs_lock"}, {"fcs.blast_beep", "fcs_blast_beep"}};
         for (String[] e : events) {
             if (!BuiltInRegistries.SOUND_EVENT.containsKey(ResourceLocation.fromNamespaceAndPath("mio_icif", e[0]))) missing.add("registry:" + e[0]);

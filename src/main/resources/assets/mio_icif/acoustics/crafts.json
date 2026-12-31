@@ -448,6 +448,12 @@
             0.85,
             1.15
           ]
+        },
+        {
+          "sound": "wingman.fault",
+          "by": "wear",
+          "gain": 2,
+          "idle": -40
         }
       ],
       "events": {
@@ -532,6 +538,12 @@
             0.85,
             1.15
           ]
+        },
+        {
+          "sound": "wingman.fault",
+          "by": "wear",
+          "gain": 2,
+          "idle": -40
         }
       ],
       "events": {
@@ -616,6 +628,12 @@
             0.85,
             1.15
           ]
+        },
+        {
+          "sound": "wingman.fault",
+          "by": "wear",
+          "gain": 2,
+          "idle": -40
         }
       ],
       "events": {

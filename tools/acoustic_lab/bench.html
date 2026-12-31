@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>奇点迭代声学试验台</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1433);--ink:light-dark(#14161c,#eef1fb);--soft:light-dark(#5a6072,#a9b3d3);--rule:light-dark(#d5d9e4,#2b3767);--plan:light-dark(#1c3fae,#16308a);--hot:#ff5a2b;--act:light-dark(#c93a10,#ff8a66)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+.in{max-width:1180px;margin:auto;padding:22px max(3vw,16px)}
+h1{font-size:28px;line-height:1.15;font-weight:900;margin:0 0 4px}h2{font-size:18px;font-weight:900;margin:0 0 10px}
+p{margin:0 0 10px;max-width:46em}.soft{color:var(--soft)}
+button,select,input{font:inherit;color:inherit}button{background:none;border:1px solid var(--rule);border-radius:4px;min-height:36px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:900;min-width:104px;min-height:44px}
+select{min-height:36px;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:0 8px;max-width:100%}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+nav{display:flex;gap:22px;margin-top:12px}nav button{border:0;border-radius:0;padding:0;color:var(--soft);border-bottom:4px solid transparent}nav [aria-selected=true]{color:var(--ink);font-weight:900;border-color:var(--hot)}
+.plan{background:var(--plan);color:#fff}.plan .in{padding-block:16px}.plan canvas{display:block;width:100%;height:190px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.plan button:not(.go){border-color:#ffffff66}.plan button[aria-pressed=true]{background:#fff;color:#1c3fae}
+.told{font-variant-numeric:tabular-nums;margin-left:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:26px 48px}
+label.s{display:grid;grid-template-columns:6.5em 1fr 3.8em;gap:10px;align-items:center;min-height:38px}label.s output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--hot)}label.s:has(:disabled){opacity:.4}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}th.t,td:first-child,td.t{text-align:left}th button{border:0;padding:0;min-height:28px;font-weight:700}
+.scroll{overflow:auto;max-height:70vh}thead{position:sticky;top:0;background:var(--bg)}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="in" style="padding-bottom:0"><h1>奇点迭代声学试验台</h1>
+<p class="soft">这里播放的就是游戏里的合成、混音、传播和双耳渲染代码，只是没有游戏。请戴耳机。</p>
+<nav role="tablist"><button role="tab" data-tab="live" aria-selected="true">试验台</button><button role="tab" data-tab="blind">盲听对照</button><button role="tab" data-tab="files">素材审计</button></nav></div></header>
+
+<main>
+<section id="live"><div class="plan"><div class="in">
+<canvas id="view" role="img" aria-label="实时频谱"></canvas>
+<div class="row" style="margin-top:12px"><button id="play" class="go">播放</button>
+<button id="of0" aria-pressed="true">游戏里的声音</button><button id="of1" aria-pressed="false">原始录音</button><button id="keep">存下最近 30 秒</button><span class="told" id="told"></span></div></div></div>
+<div class="in two"><div><h2>声源</h2>
+<div class="row"><select id="what" aria-label="声源"></select><select id="variant" aria-label="材料或战甲"></select></div>
+<div class="row" style="margin:12px 0"><button id="on" aria-pressed="true">运转</button><button data-cause="no_power">断电</button><button data-cause="blocked">卡住</button><button data-cause="">正常停机</button></div>
+<div id="work"></div></div>
+<div><h2>位置</h2><div class="row"><select id="place" aria-label="环境"><option value="open">露天</option><option value="hall" selected>石砌大厅</option><option value="metal">铁皮大厅</option><option value="wool">铺羊毛的大厅</option><option value="cave">洞穴</option><option value="wall">隔着一堵墙</option><option value="door">隔壁房间，木门</option><option value="water">水下</option></select><button id="shut" aria-pressed="false">关门</button></div>
+<div id="where" style="margin-top:12px"></div></div></div></section>
+
+<section id="blind" hidden><div class="in">
+<p>两份文件是同一个场景：一份用默认 JAR 里的声音，一份用全部原始录音，响度已对齐。X 是其中之一，每轮随机。先随意听 A 和 B，再判断 X 是哪一份。</p>
+<div class="row"><select id="scene" aria-label="场景"></select><button id="bplay" class="go">播放</button><button data-side="0" aria-pressed="true">A</button><button data-side="1" aria-pressed="false">B</button><button data-side="2" aria-pressed="false">X</button></div>
+<label class="s" style="max-width:760px;margin-top:10px">时间<input id="seek" type="range" min="0" max="1" step="0.1" value="0"><output id="bt">0:00</output></label>
+<div class="row" style="margin:14px 0"><button data-is="0">X 就是 A</button><button data-is="1">X 就是 B</button></div>
+<p id="score" aria-live="polite"></p><p class="soft" id="reveal"></p>
+<p class="soft">至少判断 10 次。对 9 次以上，说明两者听得出差别；对 5 到 8 次，和乱猜分不开。听得出差别不等于变差，请再记下你更喜欢哪一份。</p>
+<p id="none" hidden>还没有对照文件。先运行 <code>./gradlew auditionAcoustics -Pcompare</code>。</p></div></section>
+
+<section id="files" hidden><div class="in"><div class="row" style="margin-bottom:10px"><input id="find" type="search" placeholder="按文件名或事件筛选" style="min-height:36px;padding:0 10px;border:1px solid var(--rule);border-radius:4px;background:var(--bg)"><span class="soft" id="sum"></span></div><div class="scroll"><table id="table"></table></div></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+let ctx,out,ana,list,state={original:0,on:1,cause:'',shut:0};
+const bars=[];   // the last seconds, for "keep"
+function audio(){ if(ctx)return; ctx=new AudioContext({sampleRate:48000}); out=ctx.createGain(); ana=ctx.createAnalyser(); ana.fftSize=8192; ana.smoothingTimeConstant=.75; ana.minDecibels=-110; ana.maxDecibels=-20; out.connect(ana); ana.connect(ctx.destination); }
+all('nav button').forEach(b=>b.onclick=()=>{ all('nav button').forEach(o=>o.setAttribute('aria-selected',o===b)); for(const id of ['live','blind','files'])$('#'+id).hidden=id!==b.dataset.tab; stop(); bstop(); if(b.dataset.tab==='files')audit(); });
+
+// ---- sliders
+const S={load:['负载','work',0,2,.05,1],speed:['转速','work',0,1.1,.05,1],heat:['温度','work',0,1,.05,.6],flow:['流量','work',0,1,.05,.7],boost:['加力','work',0,1,.1,0],pace:['速度 m/s','work',0,90,2,0],wear:['受损','work',0,1,.1,0],count:['台数','where',1,24,1,1],distance:['距离 m','where',1,40,1,4],turn:['头转向','where',-180,180,15,0]};
+for(const [k,[n,at,a,b,st,v]] of Object.entries(S)){ const l=document.createElement('label'); l.className='s'; l.innerHTML=`${n}<input type="range" id="${k}" min="${a}" max="${b}" step="${st}" value="${v}"><output>${v}</output>`; l.querySelector('input').oninput=e=>l.querySelector('output').value=e.target.value; $('#'+at).append(l); }
+const own=document.createElement('button'); own.textContent='自己穿着'; own.setAttribute('aria-pressed','false'); own.onclick=()=>own.setAttribute('aria-pressed',own.getAttribute('aria-pressed')!=='true'); $('#work').before(own); own.style.marginBottom='10px';
+const NAMES={'':'机体原声','suit.ink':'墨脉','suit.arc':'白弧','suit.eclipse':'日蚀'};
+function fit(){ const w=$('#what').value,m=w.startsWith('machine:'),k=m&&list.machines[w.slice(8)],has=n=>k&&k.by.includes(n);
+ $('#load').disabled=m&&!has('load')&&!has('run'); $('#speed').disabled=!has('speed'); $('#heat').disabled=!has('heat'); $('#flow').disabled=!has('flow'); for(const n of ['boost','pace','wear'])$('#'+n).closest('label').hidden=m; for(const n of ['speed','heat','flow'])$('#'+n).closest('label').hidden=!m; $('#count').disabled=!m; own.hidden=m;
+ const v=m?k.variants:Object.keys(NAMES); $('#variant').replaceChildren(...v.map((n,i)=>new Option(m?n.replace(/^.*\./,''):NAMES[n],i))); $('#variant').hidden=v.length<2; }
+$('#what').onchange=fit; $('#place').onchange=()=>$('#shut').hidden=$('#place').value!=='door'; $('#shut').hidden=true;
+$('#shut').onclick=e=>{ state.shut^=1; e.target.setAttribute('aria-pressed',!!state.shut); };
+const run=(on,cause)=>{ state.on=on; state.cause=cause; $('#on').setAttribute('aria-pressed',!!on); };
+$('#on').onclick=()=>run(1,''); all('[data-cause]').forEach(b=>b.onclick=()=>run(0,b.dataset.cause));
+for(const i of [0,1])$('#of'+i).onclick=()=>{ state.original=i; $('#of0').setAttribute('aria-pressed',!i); $('#of1').setAttribute('aria-pressed',!!i); };
+
+// ---- the stream: half a second at a time, about one second ahead
+let playing=false,at=0,first=true;
+async function feed(){ while(playing){ if(at-ctx.currentTime>.9){ await new Promise(r=>setTimeout(r,60)); continue; }
+  const q=new URLSearchParams({what:$('#what').value,place:$('#place').value,variant:$('#variant').value||0,own:own.getAttribute('aria-pressed')==='true'&&!own.hidden?1:0,...state,fresh:first?1:0}); first=false;
+  for(const k of Object.keys(S))if(!$('#'+k).disabled)q.set(k,$('#'+k).value);
+  let r; try{ r=await fetch('/next?'+q); if(!r.ok)throw 0; }catch(e){ $('#told').textContent='试验台没有回应'; stop(); return; }
+  const t=JSON.parse(r.headers.get('X-Told')),d=new Int16Array(await r.arrayBuffer()),n=d.length/2,b=ctx.createBuffer(2,n,48000),L=b.getChannelData(0),R=b.getChannelData(1); for(let i=0;i<n;i++){L[i]=d[2*i]/32768;R[i]=d[2*i+1]/32768}
+  bars.push(d); if(bars.length>60)bars.shift(); if(!playing)return; const s=ctx.createBufferSource(); s.buffer=b; s.connect(out); if(at<ctx.currentTime+.05)at=ctx.currentTime+.12; s.start(at); at+=n/48000;
+  $('#told').textContent=`混音 ${t.cost.toFixed(1)}% 单核，${t.voices} 个声部，其中 ${t.scores} 个实时演算`; } }
+function stop(){ playing=false; $('#play').textContent='播放'; if(out&&ctx)out.gain.setTargetAtTime(0,ctx.currentTime,.03); }
+$('#play').onclick=()=>{ audio(); ctx.resume(); if(playing)return stop(); out.disconnect(); out=ctx.createGain(); out.connect(ana); playing=true; first=true; at=0; $('#play').textContent='停止'; feed(); };
+$('#keep').onclick=()=>{ if(!bars.length)return; const n=bars.reduce((a,b)=>a+b.length,0),h=new DataView(new ArrayBuffer(44)),w=(o,s)=>[...s].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0))); w(0,'RIFF');h.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,48000,true);h.setUint32(28,192000,true);h.setUint16(32,4,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,n*2,true);
+ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([h,...bars],{type:'audio/wav'})); a.download=$('#what').value.replace(':','_')+'.wav'; a.click(); };
+const cv=$('#view'),g=cv.getContext('2d'); (function draw(){ requestAnimationFrame(draw); if($('#live').hidden)return; const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio,p=devicePixelRatio; const X=f=>Math.log(f/25)/Math.log(20000/25)*w; g.font=12*p+'px sans-serif'; g.fillStyle='#ffffffb0'; g.strokeStyle='#ffffff30'; for(const f of [50,100,200,500,1000,2000,5000,10000]){ g.beginPath(); g.moveTo(X(f),0); g.lineTo(X(f),h-18*p); g.stroke(); g.fillText(f<1000?f+' Hz':f/1000+' kHz',X(f)+4*p,h-4*p); }
+ if(!ana)return; const d=new Float32Array(ana.frequencyBinCount); ana.getFloatFrequencyData(d); g.beginPath(); g.moveTo(0,h-18*p); for(let x=0;x<w;x+=2*p){ const f=25*Math.pow(800,x/w),a=f/48000*8192,b=Math.max(a+1,f*Math.pow(800,2*p/w)/48000*8192); let m=-200; for(let i=Math.floor(a);i<b;i++)m=Math.max(m,d[i]||-200); g.lineTo(x,(h-18*p)*(1-Math.max(0,Math.min(1,(m+110)/90)))); } g.lineTo(w,h-18*p); g.fillStyle='#ffffff40'; g.fill(); g.strokeStyle='#fff'; g.lineWidth=1.5*p; g.stroke(); })();
+
+// ---- blind test
+let pair=null,src=[],vol=[],side=0,x=0,tries=0,right=0,from=0,began=0,bon=false;
+function loud(b){ let s=0,n=0; for(let c=0;c<b.numberOfChannels;c++){ const d=b.getChannelData(c); let lo=0; for(let i=0;i<d.length;i+=2){ lo+=.02*(d[i]-lo); const v=d[i]-lo*.6; s+=v*v; n++; } } return Math.sqrt(s/n); }
+async function bload(){ audio(); const name=$('#scene').value; $('#score').textContent='正在读取…'; const get=async of=>ctx.decodeAudioData(await(await fetch(`/scene?name=${name}&of=${of}`)).arrayBuffer()); const [a,b]=await Promise.all([get('new'),get('original')]); const flip=Math.random()<.5; pair={bufs:flip?[b,a]:[a,b],flip,name}; const l=pair.bufs.map(loud),m=Math.min(...l); pair.gain=l.map(v=>m/v); x=Math.random()<.5?0:1; tries=right=0; from=0; $('#seek').max=a.duration; $('#score').textContent=''; $('#reveal').textContent=''; }
+function mixb(){ const heard=side===2?x:side; vol.forEach((v,i)=>v.gain.setTargetAtTime(i===heard?pair.gain[i]:0,ctx.currentTime,.008)); all('[data-side]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.side===side)); }
+function bstop(){ if(!bon)return; from=Math.min(pair.bufs[0].duration,from+ctx.currentTime-began); src.forEach(s=>s.stop()); bon=false; $('#bplay').textContent='播放'; }
+function bstart(){ src=[];vol=[]; pair.bufs.forEach((b,i)=>{ const s=ctx.createBufferSource(),v=ctx.createGain(); s.buffer=b; v.gain.value=0; s.connect(v).connect(ctx.destination); s.start(0,from); src.push(s); vol.push(v); }); began=ctx.currentTime; bon=true; mixb(); $('#bplay').textContent='停止'; src[0].onended=()=>{ if(bon&&from+ctx.currentTime-began>=pair.bufs[0].duration-.1){ bon=false; from=0; $('#bplay').textContent='播放'; } }; }
+$('#bplay').onclick=async()=>{ audio(); ctx.resume(); if(bon)return bstop(); if(!pair||pair.name!==$('#scene').value)await bload(); bstart(); };
+$('#scene').onchange=()=>{ bstop(); pair=null; }; all('[data-side]').forEach(b=>b.onclick=()=>{ side=+b.dataset.side; if(pair&&bon)mixb(); else all('[data-side]').forEach(o=>o.setAttribute('aria-pressed',o===b)); });
+$('#seek').oninput=e=>{ const v=+e.target.value; if(bon){ bstop(); from=v; bstart(); } else from=v; };
+setInterval(()=>{ if(!pair)return; const t=bon?from+ctx.currentTime-began:from; if(document.activeElement!==$('#seek')||bon)$('#seek').value=t; $('#bt').value=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'); },200);
+all('[data-is]').forEach(b=>b.onclick=()=>{ if(!pair)return; tries++; if(+b.dataset.is===x)right++; x=Math.random()<.5?0:1; if(bon)mixb(); $('#score').textContent=`${tries} 次里对了 ${right} 次`; if(tries>=10)$('#reveal').textContent=`A 是${pair.flip?'原始录音':'默认 JAR'}，B 是${pair.flip?'默认 JAR':'原始录音'}`; });
+
+// ---- the files
+let rows,head,by=0,down=true; async function audit(){ if(!rows){ const t=(await(await fetch('/audit')).text()).trim(); if(!t){ $('#sum').textContent='还没有审计表：python3 tools/acoustic_lab/audit.py'; return; } const l=t.split('\n').map(r=>r.split('\t')); head=l[0]; rows=l.slice(1); by=head.indexOf('KB before'); } show(); }
+function show(){ const f=$('#find').value.toLowerCase(),r=rows.filter(r=>r.some(c=>c.toLowerCase().includes(f))).sort((a,b)=>{ const x=+a[by],y=+b[by]; return (isNaN(x)||isNaN(y)?String(a[by]).localeCompare(b[by]):x-y)*(down?-1:1); }); const A=head.indexOf('KB before'),B=head.indexOf('KB in the JAR'); $('#sum').textContent=`${r.length} 个文件，${(r.reduce((s,x)=>s+ +x[A],0)/1024).toFixed(2)} MiB → ${(r.reduce((s,x)=>s+ +x[B],0)/1024).toFixed(2)} MiB`;
+ const tr=document.createElement('tr'); head.forEach((h,i)=>{ const th=document.createElement('th'),b=document.createElement('button'); b.textContent=h+(i===by?down?' ↓':' ↑':''); b.onclick=()=>{ down=i===by?!down:true; by=i; show(); }; if(i<3||h==='most alike'||h==='now')th.className='t'; th.append(b); tr.append(th); }); const h=document.createElement('thead'),bd=document.createElement('tbody'); h.append(tr); for(const x of r){ const t=document.createElement('tr'); x.forEach((c,i)=>{ const d=document.createElement('td'); d.textContent=c; if(tr.children[i].className)d.className='t'; t.append(d); }); bd.append(t); } $('#table').replaceChildren(h,bd); }
+$('#find').oninput=()=>rows&&show();
+
+const CRAFTS={jetpack_electric:'电力喷气背包',jetpack_advanced:'高级喷气背包',jetpack_ionic:'离子喷气背包',jetpack_electromagnetic:'电磁喷气背包',quantum_flight:'量子飞行',wingman:'僚机',wingman_nano:'纳米僚机',wingman_quantum:'量子僚机',wingman_fall:'僚机坠落',wingman_line:'僚机接应索',wingman_charge:'僚机充能',armory_piece:'飞来的甲片',resonance_field:'共振场',drill_iron:'铁钻',drill_diamond:'钻石钻',drill_iridium:'铱钻',chainsaw:'电锯'};
+fetch('/list').then(r=>r.json()).then(l=>{ list=l; const w=$('#what'),g=(n,o)=>{ const e=document.createElement('optgroup'); e.label=n; e.append(...o); w.append(e); }; g('机器',Object.keys(l.machines).map(k=>new Option(l.machines[k].name,'machine:'+k))); g('飞行与工具',l.crafts.map(k=>new Option(CRAFTS[k]||k,'craft:'+k))); w.value='machine:macerator'; fit(); const s=Object.entries(l.scenes).filter(([,v])=>v.includes(' ')).map(([k])=>new Option(k.replace('.wav',''),k)); $('#scene').append(...s); $('#none').hidden=s.length>0; });
+</script></body></html>

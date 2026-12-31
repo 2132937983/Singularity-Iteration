@@ -56,7 +56,30 @@ sourceSets.main.resources {
 
 processResources {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    // 0.1.11.452: people read the sources, the game does not mind: no white space between the parts of a JSON file.
+    doLast {
+        fileTree(destinationDir) { include '**/*.json', '**/*.mcmeta' }.files.parallelStream().forEach { f ->
+            byte[] from = f.bytes, to = new byte[from.length]
+            int n = 0
+            boolean text = false, escaped = false
+            for (int i = 0; i < from.length; i++) {
+                byte b = from[i]
+                if (text) {
+                    if (escaped) escaped = false
+                    else if (b == (byte) 92) escaped = true
+                    else if (b == (byte) 34) text = false
+                } else if (b == (byte) 32 || b == (byte) 10 || b == (byte) 13 || b == (byte) 9) continue
+                else if (b == (byte) 34) text = true
+                to[n++] = b
+            }
+            if (n < from.length) f.bytes = Arrays.copyOf(to, n)
+        }
+    }
 }
+
+// 0.1.11.452: the names of local variables are a tenth of the class files. Crash reports do not need them, only a debugger does:
+// -PdebugNames brings them back. The core keeps them: addons are written against it.
+tasks.named('compileJava') { options.debugOptions.debugLevel = project.hasProperty('debugNames') ? 'source,lines,vars' : 'source,lines' }
 
 repositories {
     maven {
@@ -304,6 +327,9 @@ tasks.named('jar').configure {
     // development-only screenshot director (inert without -Dsi.capture) is not shipped
     exclude "com/miophas/singularity_iteration/common/client/dev/**"
     exclude "com/miophas/singularity_iteration/common/datagen/**"   // 0.1.11.380: runs only in runData
+    // The same sources give the same file.
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
     from sourceSets.core.output
 }
 
@@ -883,13 +909,30 @@ tasks.register('checkIgnoredSources') {
 tasks.named('check') { dependsOn 'checkIgnoredSources' }
 
 // 0.1.11.448: scenes of the machine acoustics as audio files, without the game: ./gradlew auditionAcoustics (-Pscene=door).
-// They use the recordings in src/main/resources, so a new recording can be judged before anybody starts a client.
-tasks.register('auditionAcoustics', JavaExec) {
+// 0.1.11.452: -Pcompare writes each scene twice, with the sounds of the JAR and with the full recordings, for the blind test of the lab.
+['auditionAcoustics': '', 'auditionOriginals': 'original'].each { name, folder ->
+    tasks.register(name, JavaExec) {
+        group = 'verification'
+        description = 'Writes scenes of the machine acoustics to build/acoustics' + (folder ? '/original, with the full recordings.' : '/*.wav (headphones).')
+        dependsOn 'testClasses'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'com.miophas.singularity_iteration.acoustics.Audition'
+        maxHeapSize = '900m'
+        systemProperty 'acoustics.originals', !folder.isEmpty()
+        args layout.buildDirectory.dir('acoustics' + (folder ? '/original' : project.hasProperty('compare') ? '/new' : '')).get().asFile.absolutePath, findProperty('scene') ?: ''
+    }
+}
+if (project.hasProperty('compare')) tasks.named('auditionAcoustics') { finalizedBy 'auditionOriginals' }
+
+// 0.1.11.452: the acoustic lab: sliders on the engine of the game, blind tests, the list of all recordings. http://localhost:8452
+tasks.register('acousticLab', JavaExec) {
     group = 'verification'
-    description = 'Writes scenes of the machine acoustics to build/acoustics/*.wav (headphones).'
+    description = 'The acoustic lab in the browser, without the game (tools/acoustic_lab/README.md).'
     dependsOn 'testClasses'
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.miophas.singularity_iteration.acoustics.Audition'
+    mainClass = 'com.miophas.singularity_iteration.acoustics.Bench'
     maxHeapSize = '700m'
-    args layout.buildDirectory.dir('acoustics').get().asFile.absolutePath, findProperty('scene') ?: ''
+    args findProperty('port') ?: ''
 }
+
+apply from: 'gradle/jar-report.gradle'

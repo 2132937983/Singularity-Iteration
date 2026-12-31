@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.acoustics;
 
+import com.miophas.singularity_iteration.common.client.acoustics.dsp.Speakers;
 import com.miophas.singularity_iteration.common.client.acoustics.field.Substance;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Machine;
 import java.io.IOException;
@@ -71,8 +72,8 @@ public final class Audition {
             ears.save(to.resolve(name + ".wav"), 1);
             StringBuilder levels = new StringBuilder();
             for (double level : ears.seconds()) levels.append(Math.round(level)).append(' ');
-            System.out.printf("%s: %.0f s, mixing %.1f%% of a core, at the end %.1f LUFS and %.1f dB of comfort, %d voices, %d scores, %.1f MB of sound, level per second (dB): %s%n", name, seconds,
-                100 * studio.mixing / 1e9 / seconds, studio.mixer.loudness(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), studio.mixer.reduction(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), studio.mixer.playing(), studio.mixer.performing(), Studio.bytes() / 1048576., levels);
+            System.out.printf("%s: %.0f s, mixing %.1f%% of a core (one block of 10 ms: %.2f ms in the middle, %.2f ms for 99 of 100, %.2f ms at most), at the end %.1f LUFS and %.1f dB of comfort, %d voices, %d scores, %.1f MB of sound, level per second (dB): %s%n", name, seconds,
+                100 * studio.mixing / 1e9 / seconds, studio.share(0.5), studio.share(0.99), studio.share(1), studio.mixer.loudness(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), studio.mixer.reduction(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), studio.mixer.playing(), studio.mixer.performing(), Studio.bytes() / 1048576., levels);
         }
     }
 
@@ -375,6 +376,218 @@ public final class Audition {
         return a.lasting(30);
     }
 
+    private static double smooth(double t, double from, double to) { double x = Math.clamp((t - from) / (to - from), 0, 1); return x * x * (3 - 2 * x); }
+
+    /** 0.1.11.452: the life of a steam turbine: cold, steam comes, it spins up, takes its load step by step, works full, is tripped and runs down. */
+    static Audition turbine() throws IOException {
+        Audition a = new Audition(new Building().room(0, 0, 0, 18, 9, 14, Substance.MASONRY));
+        Studio s = a.studio;
+        Machine fire = s.machine("hugenerator/block_solid_heat_generator", 3, 1, 3, false), boiler = s.machine("producer/block_steam_generator", 4, 1, 3, false);
+        Machine turbine = s.machine("generator/block_steam_turbine", 10, 1, 5, false), generator = s.machine("generator/block_kinetic_generator", 12, 1, 5, false), transformer = s.machine("wiring/transformer_lv_mv", 16, 1, 3, false);
+        List<Machine> pipes = new ArrayList<>();
+        for (int x = 5; x < 10; x++) pipes.add(s.machine("pipe/block_pipe_water", x, 4, 4, true));
+        a.walk(0, 9, EAR, 10.5, 270).walk(90, 9, EAR, 10.5, 270);
+        a.during(0, 90, t -> {
+            double heat = smooth(t, 2, 16) * (1 - 0.7 * smooth(t, 66, 88)), steam = smooth(t, 9, 22) * (1 - smooth(t, 64, 65.5));
+            fire.running = t > 1.5 && t < 63;
+            boiler.running = t > 2 && t < 65;
+            fire.load = boiler.load = (float) Math.max(0.1, heat);
+            boiler.heat = turbine.heat = (float) heat;
+            boiler.flow = turbine.flow = (float) steam;
+            for (Machine p : pipes) p.flow = (float) steam;
+            // The rotor follows the steam slowly; the load comes when it runs at its speed.
+            turbine.running = t > 10 && t < 64;
+            turbine.speed = turbine.running ? (float) smooth(t, 10, 32) : -1;
+            double load = t < 34 ? 0.12 : t < 41 ? 0.35 : t < 48 ? 0.65 : 1;
+            turbine.load = (float) load;
+            generator.running = turbine.running && t > 13;
+            generator.speed = generator.running ? turbine.speed : -1;
+            generator.load = (float) load;
+            transformer.running = t > 34 && t < 64;
+            transformer.load = (float) load;
+            if (t > 64) for (Machine m : List.of(turbine, generator, transformer)) m.cause = Machine.Cause.NO_POWER;
+        });
+        return a.lasting(90);
+    }
+
+    /** 0.1.11.452: a reactor: it wakes, works, loses its coolant pump while the core gets hotter, is shut down and cools. */
+    static Audition reactor() throws IOException {
+        Audition a = new Audition(new Building().room(0, 0, 0, 16, 8, 16, Substance.MASONRY).box(1, 0, 1, 15, 0, 15, Substance.METAL));
+        Studio s = a.studio;
+        Machine core = s.machine("generator/block_nuclear_reactor_generator", 8, 1, 6, false);
+        List<Machine> pumps = List.of(s.machine("producer/block_pump_elc", 4, 1, 5, false), s.machine("producer/block_pump_elc", 12, 1, 5, false));
+        Machine exchanger = s.machine("hugenerator/block_fluid_heat_generator", 12, 1, 9, false), turbine = s.machine("generator/block_steam_turbine", 4, 1, 10, false);
+        List<Machine> pipes = new ArrayList<>();
+        for (int x = 5; x < 12; x++) if (x != 8) pipes.add(s.machine("pipe/block_pipe_water", x, 2, 5, true));
+        a.walk(0, 8, EAR, 12, 270).walk(75, 8, EAR, 12, 270);
+        a.during(0, 75, t -> {
+            boolean pumping = t > 2 && (t < 36 || t > 58);
+            double flow = smooth(t, 2.5, 6) * (1 - 0.92 * smooth(t, 36, 38.5)) + 0.7 * smooth(t, 58, 60) , power = smooth(t, 7, 20) * (1 - smooth(t, 50, 51));
+            for (Machine p : pumps) { p.running = pumping; p.cause = t > 36 ? Machine.Cause.NO_POWER : Machine.Cause.NONE; p.load = 1; }
+            for (Machine p : pipes) p.flow = (float) Math.min(1, flow);
+            core.running = t > 5 && t < 51;
+            core.load = (float) Math.max(0.1, power * (1 + 0.35 * smooth(t, 38, 48)));
+            core.heat = (float) (0.55 * smooth(t, 8, 26) + 0.42 * smooth(t, 37, 50) - 0.7 * smooth(t, 56, 75));
+            core.flow = (float) Math.min(1, flow);
+            exchanger.running = t > 9 && t < 54;
+            exchanger.load = exchanger.flow = (float) Math.min(1, Math.max(0.1, power * Math.min(1, flow)));
+            turbine.running = t > 14 && t < 53;
+            turbine.speed = turbine.running ? (float) smooth(t, 14, 28) : -1;
+            turbine.load = (float) Math.max(0.1, power * Math.min(1, 0.3 + flow));
+        });
+        return a.lasting(75);
+    }
+
+    /** 0.1.11.452: what goes wrong in a hall: one full output, one cut cable, brownout, the whole net, and the way back. */
+    static Audition failure() throws IOException {
+        Works w = new Works();
+        w.running();
+        Audition a = w.a;
+        a.walk(0, 28, EAR, 8, 270).walk(20, 28, EAR, 8, 270).walk(26, 32, EAR, 8, 180).walk(60, 32, EAR, 8, 180);
+        a.at(5, () -> set(w.hall.get(4), false, Machine.Cause.BLOCKED));
+        w.start(11, w.hall.get(4), 1);
+        a.at(14, () -> set(w.hall.get(13), false, Machine.Cause.NO_POWER));
+        // The voltage sags: everything runs slower and strains.
+        a.during(20, 28, t -> { for (Machine m : w.hall) if (m.running) m.load = (float) (1 - 0.55 * smooth(t, 0, 6)); });
+        a.at(28, () -> { for (Machine m : w.hall) set(m, false, Machine.Cause.NO_POWER); set(w.transformer, false, Machine.Cause.NO_POWER); });
+        w.start(40, w.transformer, 0.6);
+        for (int i = 0; i < w.hall.size(); i++) w.start(41 + i * 0.35 + (i * 7 % 5) * 0.12, w.hall.get(i), 1);
+        return a.lasting(56);
+    }
+
+    /** 0.1.11.452: the hangar: hatch, the suit in four pieces, three Wingmen leave their docks one after the other, circle and come home. */
+    static Audition hangar() throws IOException {
+        Audition a = new Audition(new Building().room(0, 0, 0, 26, 9, 16, Substance.METAL).box(1, 0, 1, 25, 0, 15, Substance.MASONRY).box(26, 1, 4, 26, 7, 12, Substance.AIR).box(26, 0, -30, 120, 0, 50, Substance.EARTH));
+        Studio s = a.studio;
+        s.machine("wiring/transformer_lv_mv", 2, 1, 2, true).load = 0.5f;
+        a.walk(0, 13, EAR, 8, 0).walk(60, 13, EAR, 8, 0);
+        a.at(1.5, () -> s.play("armory.alarm", 24, 4, 8, false));
+        a.at(2.5, () -> s.play("armory.hatch", 26, 4, 8, false));
+        for (int i = 0; i < 4; i++) {
+            int piece = i;
+            double lands = 8 + i * 1.3;
+            double[] from = {lands - 2.6, 24, 4 + i, 2 + i * 4}, turn = {lands - 1.2, 18, 3, 5 + i * 2}, near = {lands - 0.5, 14, EAR, 8}, on = {lands, 13.2, EAR - 0.4 * i, 8};
+            a.during(lands - 2.6, lands, t -> {
+                double[] at = path(lands - 2.6 + t, from, turn, near, on);
+                s.craft(100 + piece, "armory_piece", at[0], at[1], at[2]).thrust = t < 1.9 ? 1 : 0.4f;
+            });
+            a.at(lands - 2.6, () -> s.play("armory.launch", 24, 4, 2 + piece * 4, false));
+            a.at(lands - 0.6, () -> s.play("armory.brake", 14, EAR, 8, false));
+            a.at(lands, () -> s.play("armory.latch", 13, EAR, 8, true));
+            a.at(lands + 0.3, () -> s.play(piece == 3 ? "armor.visor_close" : "armory.lock", 13, EAR, 8, true));
+        }
+        a.at(13, () -> s.play("armory.complete", 13, EAR, 8, true));
+        String[] kinds = {"wingman_nano", "wingman_quantum", "wingman_quantum"};
+        for (int i = 0; i < 3; i++) {
+            int who = i;
+            double wakes = 16 + i * 2.7, leaves = wakes + 3.4, x = 5 + i * 4;
+            double[][] way = {{wakes, x, 1.8, 3}, {leaves - 1.2, x, 1.9, 3}, {leaves, x + 1, 3.4, 5}, {leaves + 2.2, 24, 4, 8}, {leaves + 4.5, 70, 16, 8 + who * 9}, {leaves + 9, 95, 22, 40 - who * 22}, {leaves + 14, 60, 18, -20 + who * 12},
+                {leaves + 18, 30, 5, 8}, {leaves + 21, 15 + who, 2.6, 5 + who * 3}, {leaves + 40, 15 + who, 2.6, 5 + who * 3}};
+            a.at(wakes - 0.4, () -> s.play("armory.unlock", x, 2, 3, false));
+            a.during(wakes, 58, t -> {
+                double now = wakes + t;
+                double[] at = path(now, way);
+                var c = s.craft(10 + who, kinds[who], at[0], at[1], at[2]);
+                c.variant = who + 1;
+                c.running = now < leaves + 26;
+                c.thrust = now < leaves - 0.5 ? 0.25f : now < leaves + 6 ? 0.9f : now < leaves + 17 ? 0.6f : 0.35f;
+                c.boost = now > leaves + 1.6 && now < leaves + 3.2 ? 1 : 0;
+            });
+            a.at(leaves + 1.6, () -> s.play("wingman.boost", 23, 4, 8, false));
+        }
+        return a.lasting(58);
+    }
+
+    /** 0.1.11.452: Ink, Arc and Eclipse after each other, the same flight: first worn, then seen from the ground. */
+    static Audition suits() throws IOException {
+        Audition a = new Audition(new Building().box(-150, -1, -60, 150, 0, 60, Substance.EARTH));
+        for (int i = 0; i < 6; i++) {
+            int suit = i % 3 + 1;
+            boolean own = i < 3;
+            a.during(i * 13 + 0.5, i * 13 + 13, t -> {
+                // Hover, full thrust, cruise, brake, hover, off.
+                double x = own ? 0 : -90 * (1 - smooth(t, 2, 5.6)) + 70 * smooth(t, 5.4, 8), z = own ? 0 : 6;
+                var c = a.studio.craft(40 + suit * 2 + (own ? 1 : 0), "quantum_flight", own ? 0.5 : x, own ? EAR : 5, own ? 0.5 : z);
+                c.own = own;
+                c.variant = suit;
+                c.running = t < 11;
+                c.thrust = t < 2 ? 0.3f : t < 4.5 ? 1 : t < 7 ? 0.7f : 0.25f;
+                c.boost = t > 2 && t < 4 ? 1 : 0;
+                c.speed = own ? 75 * smooth(t, 2, 5) * (1 - smooth(t, 7, 8.6)) : -1;
+            });
+        }
+        a.walk(0, 0.5, EAR, 0.5, 90).walk(80, 0.5, EAR, 0.5, 90);
+        return a.lasting(78);
+    }
+
+    /** 0.1.11.452: with closed eyes: six Wingmen, one after the other: hover, come close, speed up, pass, brake, one is broken. */
+    static Audition squad() throws IOException {
+        Audition a = new Audition(new Building().box(-200, -1, -100, 200, 0, 100, Substance.EARTH).room(-26, 0, -34, -8, 12, -18, Substance.MASONRY));
+        Studio s = a.studio;
+        for (int i = 0; i < 6; i++) {
+            int who = i;
+            String kind = new String[] {"wingman", "wingman_nano", "wingman_quantum"}[i % 3];
+            a.during(1 + i * 0.6, 62, t -> {
+                double now = 1 + who * 0.6 + t, turn = who * Math.PI / 3;
+                // They hover around, then fly past in pairs, then escort in a circle.
+                double[] at;
+                double begins = 14 + who * 3.2;
+                if (now < begins) at = new double[] {14 * Math.cos(turn) + 0.6 * Math.sin(now * 0.7 + who), 4 + 0.4 * Math.sin(now * 0.9 + who * 2), 14 * Math.sin(turn)};
+                else if (now < begins + 9) { double u = now - begins, side = who % 2 == 0 ? 5 : -7; at = path(u, new double[] {0, 14 * Math.cos(turn), 4, 14 * Math.sin(turn)}, new double[] {3, 80, 14, side * 4}, new double[] {4.6, 30, 6, side}, new double[] {6, -30, 6, side}, new double[] {9, -60, 10, side * 5}); }
+                else { double u = (now - begins - 9) * 0.35 + turn; double far = 60 - 48 * smooth(now, begins + 9, begins + 13); at = new double[] {far * Math.cos(u + Math.PI), 6 + who * 0.7, far * Math.sin(u + Math.PI)}; }
+                var c = s.craft(10 + who, kind, at[0], at[1], at[2]);
+                c.variant = who % 4;
+                boolean pass = now >= begins && now < begins + 6;
+                c.thrust = now < begins ? 0.3f : pass ? 0.95f : now < begins + 9 ? 0.4f : 0.6f;
+                c.boost = now > begins + 2.6 && now < begins + 4.8 ? 1 : 0;
+                c.wear = who == 4 && now > 34 ? 1 : 0;
+                c.running = now < 58 + who * 0.4;
+            });
+        }
+        a.at(34, () -> s.play("wingman.part_fails", 5, 6, 3, false));
+        a.walk(0, 0.5, EAR, 0.5, 0).walk(64, 0.5, EAR, 0.5, 0);
+        return a.lasting(64);
+    }
+
+    /** 0.1.11.452: more than a base ever has: 300 machines, 24 bodies in flight, 14 shots a second. For the numbers, not for the ear. */
+    static Audition stress() throws IOException {
+        Audition a = crowd();
+        Studio s = a.studio;
+        a.walk.clear();
+        a.walk(0, 3, EAR, 13, 0).walk(40, 58, EAR, 13, 0);
+        String[] kinds = {"generator/block_steam_turbine", "wiring/transformer_lv_mv", "fusion/block_fusion_controller", "generator/block_nuclear_reactor_generator", "producer/block_pump_elc", "producer/block_steam_generator"};
+        for (int i = 0; i < 60; i++) { Machine m = s.machine(kinds[i % 6], 2 + i, 6, i % 2 == 0 ? 1 : 25, true); m.load = 1; m.flow = 1; m.heat = 0.7f; m.speed = 1; }
+        for (int i = 0; i < 24; i++) {
+            int who = i;
+            a.during(0, 40, t -> {
+                double turn = t * (0.5 + who * 0.03) + who, far = 6 + who * 0.8;
+                var c = s.craft(10 + who, new String[] {"wingman", "wingman_nano", "wingman_quantum"}[who % 3], s.x + far * Math.cos(turn), 6 + who % 4, 13 + 0.4 * far * Math.sin(turn));
+                c.variant = who % 4;
+                c.thrust = 0.7f;
+                c.boost = Math.sin(t + who) > 0.7 ? 1 : 0;
+            });
+        }
+        String[] shots = {"weapon.rifle.shot", "weapon.plasma.shot", "tool.laser.shot", "weapon.energy.hit", "weapon.rocket.launch"};
+        for (int i = 0; i < 560; i++) { int shot = i; a.at(i / 14., () -> s.play(shots[shot % 5], s.x + shot % 9 - 4, 3, 9 + shot % 8, false)); }
+        return a.lasting(40);
+    }
+
+    /** 0.1.11.452: five minutes of an ordinary day at the bench: does it tire? Twelve machines, small changes, now and then a flight past the window. */
+    static Audition longer() throws IOException {
+        Works w = new Works();
+        w.running();
+        for (int i = 8; i < w.hall.size(); i++) set(w.hall.get(i), false, Machine.Cause.NONE);
+        Audition a = w.a;
+        for (int i = 0; i < 8; i++) for (int t = 20 + i * 11; t < 280; t += 70 + i * 6) { Machine m = w.hall.get(i); w.stop(t, m); w.start(t + 6 + i % 3 * 2, m, 1); int what = t + i; a.at(t + 6, () -> m.variant = what % 6); }
+        a.walk(0, 21, EAR, 8, 0).walk(60, 21, EAR, 8, 0).walk(70, 25, EAR, 13, 60).walk(140, 25, EAR, 13, 60).walk(155, 32.5, EAR + 4, 19, 0).walk(156, 25, EAR + 4, 19, 270).walk(235, 25, EAR + 4, 19, 270).walk(245, 8, EAR, 9, 300).walk(300, 8, EAR, 9, 300);
+        for (int i = 0; i < 4; i++) {
+            int who = i;
+            double from = 45 + i * 62;
+            a.during(from, from + 12, t -> { var c = a.studio.craft(60 + who, "wingman_nano", -60 + t * 12, 24, -14); c.thrust = 0.6f; c.variant = who % 4; });
+        }
+        return a.lasting(300);
+    }
+
     /** What the game finds in each recording, and what is wrong with it: {@code recordings.tsv}. */
     static void recordings(Path to) throws IOException {
         Studio studio = new Studio(new Building());
@@ -398,11 +611,44 @@ public final class Audition {
         System.out.print(out);
     }
 
+    /** A long run of the busiest places without headphones: does it stay clean, as loud as at first, and does the audio thread allocate? */
+    static void soak(double minutes, int seed) throws IOException {
+        Audition a = seed % 3 == 0 ? longer() : seed % 3 == 1 ? squad() : reactor();
+        List<float[][]> out = new ArrayList<>();
+        double once = a.seconds, sum = 0, dc = 0, first = 0, peak = 0;
+        long broken = 0, blocks = 0;
+        System.out.printf("soak %d:", seed);
+        for (double time = 0; time < minutes * 60; time += Studio.STEP) {
+            if (time < once * 0.6) a.cue(time);   // after that it goes on as it is
+            else if (seed % 3 == 1) for (int i = 0; i < 6; i++) a.studio.craft(10 + i, "wingman_nano", 14 * Math.cos(time * 0.3 + i), 5, 14 * Math.sin(time * 0.3 + i)).thrust = 0.5f;
+            out.clear();
+            a.studio.step(out);
+            for (float[][] block : out) {
+                blocks++;
+                for (float[] speaker : block) for (float v : speaker) {
+                    if (!Float.isFinite(v)) broken++;
+                    sum += v * v;
+                    dc += v;
+                    peak = Math.max(peak, Math.abs(v));
+                }
+            }
+            if (Math.floor((time + Studio.STEP) / 120) > Math.floor(time / 120)) {
+                double level = 10 * Math.log10(sum / (blocks * 480. * Speakers.COUNT) + 1e-12);
+                if (first == 0) first = level;
+                System.out.printf(" %.1f", level);
+                sum = 0;
+                blocks = 0;
+            }
+        }
+        System.out.printf(" dB each two minutes; broken numbers %d, highest %.2f, dc %.1e, %d bytes allocated by the mixer after the first minute, 99 of 100 blocks under %.2f ms%n", broken, peak, dc / (minutes * 60 * 48000 * Speakers.COUNT), a.studio.allocated, a.studio.share(0.99));
+    }
+
     interface Scene { Audition build() throws IOException; }
 
     public static void main(String[] args) throws Exception {
         Path to = Path.of(args.length > 0 ? args[0] : "build/acoustics");
         if (args.length > 1 && args[1].equals("recordings")) { recordings(to); return; }
+        if (args.length > 1 && args[1].startsWith("soak")) { soak(args.length > 2 ? Double.parseDouble(args[2]) : 20, args[1].length() > 4 ? Integer.parseInt(args[1].substring(4)) : 0); return; }
         for (var scene : scenes().entrySet()) if (args.length < 2 || args[1].isEmpty() || args[1].equals(scene.getKey())) scene.getValue().build().render(scene.getKey(), to);
     }
 
@@ -417,6 +663,14 @@ public final class Audition {
         scenes.put("day", Audition::day);
         scenes.put("flyby", Audition::flyby);
         scenes.put("radio", Audition::radio);
+        scenes.put("turbine", Audition::turbine);
+        scenes.put("reactor", Audition::reactor);
+        scenes.put("failure", Audition::failure);
+        scenes.put("hangar", Audition::hangar);
+        scenes.put("suits", Audition::suits);
+        scenes.put("squad", Audition::squad);
+        scenes.put("stress", Audition::stress);
+        scenes.put("longer", Audition::longer);
         return scenes;
     }
 }

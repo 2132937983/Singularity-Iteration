@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: Apache-2.0
+// 0.1.11.452: what the JAR is made of, against another version, and what should not be in it.
+//
+//   ./gradlew jarReport                          this build against the last recorded version
+//   ./gradlew jarReport -Pagainst=old.jar        ... against another JAR, with the files that grew most
+//   ./gradlew jarReport -Precord                 writes the numbers into docs/dev/jar_sizes.json (once for each release)
+//   ./gradlew jarReport -PofJar=some.jar         another JAR instead of this build
+//
+// Budgets warn, they never fail a build. Only a file that has no business in a JAR does (checkJarContents, part of `check`).
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+
+def HISTORY = file('docs/dev/jar_sizes.json')
+/** MiB in the JAR. More than that is worth a look, not an error. */
+def BUDGET = [total: 21, audio: 4, textures: 1.3, models: 1.5, data: 1.5, language: 1, guide: 1.2, classes: 10.5]
+
+def kind = { String name ->
+    if (name.endsWith('.class')) return name.contains('/core/') ? 'classes: core' : 'classes: content'
+    if (name.endsWith('.ogg') || name.contains('/acoustics/')) return 'audio'
+    if (name.endsWith('.png') || name.endsWith('.png.mcmeta')) return 'textures'
+    if (name =~ '/(models|blockstates|geo|armor_models|animations|model|obj)/') return 'models'
+    if (name.contains('/lang/')) return 'language'
+    if (name.contains('/guides/')) return 'guide'
+    if (name.contains('/shaders/')) return 'shaders'
+    if (name.startsWith('data/')) return 'data'
+    return 'other'
+}
+def read = { File jar ->
+    def files = [:]
+    new ZipFile(jar).withCloseable { zip ->
+        zip.entries().findAll { !it.directory }.each { e ->
+            // A name stands twice in the archive, with 76 bytes of its own: for thousands of small files that is a megabyte.
+            files[e.name] = [raw: e.size, packed: e.compressedSize + 76 + 2 * e.name.length(), crc: e.crc]
+        }
+    }
+    files
+}
+def sum = { files ->
+    def out = [:]
+    files.each { name, f ->
+        def k = out.computeIfAbsent(kind(name)) { [files: 0, raw: 0L, packed: 0L] }
+        k.files++; k.raw += f.raw; k.packed += f.packed
+    }
+    out.sort { -it.value.packed }
+}
+def mib = { n -> String.format(Locale.ROOT, '%.2f', n / 1048576d) }
+
+/** Names nobody seems to say: a file is known when its name, without number and suffix, stands in some class or JSON file. */
+def unspoken = { File jar ->
+    def words = new HashSet<String>(), out = []
+    new ZipFile(jar).withCloseable { zip ->
+        zip.entries().each { e ->
+            if (!(e.name =~ /\.(class|json|mcmeta|md|toml|cfg)$/)) return
+            def text = new String(zip.getInputStream(e).bytes, 'ISO-8859-1')
+            // In a class two words may touch: what stands before the length of the next one.
+            def m = java.util.regex.Pattern.compile('[a-z0-9_]{2,}').matcher(text)
+            while (m.find()) words.add(m.group())
+        }
+        zip.entries().each { e ->
+            if (!(e.name =~ /\.(png|ogg|obj|nbt|vmd)$/)) return
+            def name = e.name.substring(e.name.lastIndexOf('/') + 1).replaceAll(/\.\w+$/, '')
+            def parts = name.split('_')
+            def spoken = (parts.length..1).any { n -> words.contains(parts[0..<n].join('_')) || words.contains(parts[0..<n].join('_') + '_') } || words.contains(name.replaceAll(/_?\d+$/, ''))
+            if (!spoken) out << e.name
+        }
+    }
+    out
+}
+
+tasks.register('jarReport') {
+    group = 'verification'
+    description = 'What the JAR is made of, what grew, what is double and what nobody uses.'
+    if (!project.hasProperty('ofJar')) dependsOn 'jar'
+    doLast {
+        File jar = project.hasProperty('ofJar') ? file(project.property('ofJar')) : tasks.named('jar').get().archiveFile.get().asFile
+        def files = read(jar), now = sum(files), history = HISTORY.exists() ? new JsonSlurper().parse(HISTORY) : [:]
+        String version = (jar.name =~ /\d+\.\d+\.\d+\.\d+/).findAll().find() ?: jar.name
+        def against = null, old = null, name = ''
+        if (project.hasProperty('against')) {
+            File other = file(project.property('against'))
+            old = read(other); against = sum(old); name = other.name
+            against.total = [files: old.size(), packed: other.length()]
+        } else {
+            def last = history.keySet().findAll { it != version }.max { a -> a.tokenize('.').last().toInteger() }
+            if (last) { against = history[last]; name = last }
+        }
+        def out = new StringBuilder("# ${jar.name}: ${mib(jar.length())} MiB, ${files.size()} files\n\n")
+        out << "| | files | MiB unpacked | MiB in the JAR |${against ? " $name | change |" : ''}\n|---|---:|---:|---:|${against ? '---:|---:|' : ''}\n"
+        def row = { k, f, raw, packed ->
+            def was = against?.get(k)
+            out << "| $k | $f | ${raw == null ? '' : mib(raw)} | ${mib(packed)} |"
+            if (against) out << " ${was ? mib(was.packed) : '0'} | ${was ? String.format(Locale.ROOT, '%+.1f %%', 100d * (packed - was.packed) / Math.max(1, was.packed)) : 'new'} |"
+            out << '\n'
+        }
+        now.each { k, v -> row(k, v.files, v.raw, v.packed) }
+        row('total', files.size(), null, jar.length())
+        out << '\n## Budgets\n\n'
+        BUDGET.each { k, most ->
+            def is = k == 'total' ? jar.length() : now.findAll { it.key == k || it.key.startsWith(k + ':') }.values().sum { it.packed } ?: 0
+            out << "- ${is > most * 1048576 ? '**over**' : 'ok'}: $k ${mib(is)} of $most MiB\n"
+            if (is > most * 1048576) logger.warn("jarReport: $k takes ${mib(is)} MiB, the budget is $most")
+        }
+        out << '\n## Largest files\n\n'
+        files.sort { -it.value.packed }.take(20).each { n, f -> out << "- ${(f.packed / 1024) as int} KB $n\n" }
+        if (old) {
+            out << '\n## What grew most\n\n'
+            def grown = files.collectEntries { n, f -> [n, f.packed - (old[n]?.packed ?: 0)] }.findAll { it.value > 1024 }.sort { -it.value }
+            grown.take(20).each { n, d -> out << "- +${(d / 1024) as int} KB $n${old[n] ? '' : ' (new)'}\n" }
+            if (!grown) out << '- nothing by more than 1 KB\n'
+        }
+        def same = files.groupBy { [it.value.crc, it.value.raw] }.findAll { it.value.size() > 1 && it.key[1] > 200 }.values()
+        def waste = { g -> (g.size() - 1) * (g.values().first().packed as long) }
+        out << "\n## The same content more than once: ${same.size()} groups, ${(same.sum(0L) { waste(it) } / 1024) as int} KB\n\n"
+        same.sort { -waste(it) }.take(12).each { g -> out << "- ${(waste(g) / 1024) as int} KB: ${g.keySet().take(4).join(', ')}${g.size() > 4 ? ' and ' + (g.size() - 4) + ' more' : ''}\n" }
+        def quiet = unspoken(jar)
+        out << "\n## Names that no class and no JSON file says: ${quiet.size()}\n\nA hint, not a proof: names may be put together while the game runs.\n\n"
+        quiet.take(60).each { out << "- $it\n" }
+        File to = layout.buildDirectory.file("reports/jar/${jar.name}.md").get().asFile
+        to.parentFile.mkdirs()
+        to.setText(out.toString(), 'UTF-8')
+        println out.toString().split('\n## Largest')[0]
+        println "whole report: $to"
+        if (project.hasProperty('record')) {
+            history[version] = now.collectEntries { k, v -> [k, v] } + [total: [files: files.size(), packed: jar.length()]]
+            HISTORY.setText(JsonOutput.prettyPrint(JsonOutput.toJson(history.sort { it.key.tokenize('.').last().toInteger() })) + '\n', 'UTF-8')
+        }
+    }
+}
+
+// Sources, masters and tools have been packed by accident before (0.1.7: a texture archive).
+tasks.register('checkJarContents') {
+    group = 'verification'
+    description = 'Nothing that has no business in the JAR lies in it.'
+    dependsOn 'jar'
+    inputs.files(tasks.named('jar').map { it.archiveFile })
+    doLast {
+        def known = ['class', 'json', 'mcmeta', 'png', 'ogg', 'md', 'fsh', 'vsh', 'glsl', 'nbt', 'obj', 'mtl', 'vmd', 'toml', 'cfg', 'MF', 'ini', 'txt', 'properties'] as Set, wrong = []
+        new ZipFile(tasks.named('jar').get().archiveFile.get().asFile).withCloseable { zip ->
+            zip.entries().findAll { !it.directory }.each { e ->
+                String file = e.name.substring(e.name.lastIndexOf('/') + 1), type = file.contains('.') ? file.substring(file.lastIndexOf('.') + 1) : ''
+                boolean notice = file ==~ /(LICENSE|NOTICE|COPYING).*/ || e.name.startsWith('META-INF/services/')
+                if (!notice && !known.contains(type) || file.startsWith('.') || e.name.startsWith('src/')) wrong << e.name
+                if (type == 'ogg' && e.size > 131072) wrong << e.name + ' (more than 128 KB: did an original get in? tools/acoustic_lab/pack.py)'
+            }
+        }
+        if (wrong) throw new GradleException("${wrong.size()} files do not belong into the JAR: ${wrong.take(8)}")
+    }
+}
+tasks.named('check') { dependsOn 'checkJarContents' }
+
+// The original recordings, for whoever wants them: an ordinary resource pack. A recording in it takes the place of the score or of the
+// short loop of the same name (Recordings.make); without it nothing is missing.
+tasks.register('studioPack', Zip) {
+    group = 'build'
+    description = 'Singularity Iteration - Studio Audio Pack: a resource pack with all recordings in full length.'
+    archiveBaseName = 'singularity-iteration-studio-audio'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from 'src/studio/resources'
+    from 'LICENSE'
+}

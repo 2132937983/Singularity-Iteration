@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 0.1.11.451: what the drive of each Wingman does, for the ear. It works harder while it speeds up, turns or pulls another suit,
- * coughs with a worn core and runs down when the Wingman is shot down; then one hears the air round the falling suit, the line
+ * coughs with a worn core or a torn thruster and runs down when the Wingman is shot down; then one hears the air round the falling suit, the line
  * that holds it and the charge that goes over.
  */
 public final class WingmanDrive {
@@ -70,7 +70,9 @@ public final class WingmanDrive {
                     float strain = does == WingmanTow.HOLDS || does == WingmanTow.ARMS ? 0.25F : 0;
                     craft.thrust = Mth.clamp((0.22F + 0.4F * accel + 0.18F * Math.min(2, fast)) * (0.4F + 0.6F * w.anim.thrust(1)) + strain, 0, 1);
                     craft.boost = Math.max(0, 1 - last.boostAge / (float) BOOST);
-                    craft.wear = (float) w.frame.parts().wear(Frame.Part.CORE);
+                    // 0.1.11.452: a torn thruster is heard as well as a worn core.
+                    Frame parts = w.frame.parts();
+                    craft.wear = (float) Math.max(parts.wear(Frame.Part.CORE), Math.max(parts.wear(Frame.Part.LEFT), parts.wear(Frame.Part.RIGHT)));
                 }
             } else if (dead) {
                 Craft craft = roll.craft(w, 0, kind(w), 0.9, SoundSource.NEUTRAL, option);

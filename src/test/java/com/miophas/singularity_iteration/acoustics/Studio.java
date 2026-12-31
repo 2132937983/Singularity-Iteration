@@ -52,6 +52,17 @@ final class Studio implements Plant.Library {
     /** Seconds until the recordings of single sounds are read. */
     double reading;
     long mixing, blocks;
+    /** Bytes that the mixer took from the heap after the first minute. */
+    long allocated;
+    private static final com.sun.management.ThreadMXBean THREADS = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+    private long[] each = new long[1 << 12];
+
+    /** Milliseconds that this share of all blocks stays below. */
+    double share(double part) {
+        long[] sorted = java.util.Arrays.copyOf(each, (int) blocks);
+        java.util.Arrays.sort(sorted);
+        return sorted.length == 0 ? 0 : sorted[(int) Math.min(sorted.length - 1, part * sorted.length)] / 1e6;
+    }
     private List<com.miophas.singularity_iteration.common.client.acoustics.dsp.Frame.Slot> last = List.of();
     private float[] gain;
 
@@ -171,10 +182,14 @@ final class Studio implements Plant.Library {
         mixer.submit(frame);
         for (int i = 0; i < BLOCKS; i++) {
             float[][] block = new float[Speakers.COUNT][Dsp.BLOCK];
-            long from = System.nanoTime();
+            long had = THREADS.getThreadAllocatedBytes(Thread.currentThread().threadId()), from = System.nanoTime();
             mixer.render(block);
-            mixing += System.nanoTime() - from;
-            blocks++;
+            long took = System.nanoTime() - from;
+            // The first call of the measure itself allocates; what the mixer takes shows after a while.
+            if (blocks > 6000) allocated += THREADS.getThreadAllocatedBytes(Thread.currentThread().threadId()) - had;
+            mixing += took;
+            if (blocks == each.length) each = java.util.Arrays.copyOf(each, each.length * 2);
+            each[(int) blocks++] = took;
             if (out != null) out.add(block);
         }
         time += STEP;

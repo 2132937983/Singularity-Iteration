@@ -1098,6 +1098,16 @@
       }
     ]
   },
+  "wingman.fault": {
+    "subtitle": "mio_icif.subtitle.wingman.drive",
+    "sounds": [
+      {
+        "name": "mio_icif:modelled",
+        "attenuation_distance": 32,
+        "stream": true
+      }
+    ]
+  },
   "suit.ink": {
     "subtitle": "mio_icif.subtitle.suit.em_hum",
     "sounds": [

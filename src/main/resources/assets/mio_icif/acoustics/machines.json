@@ -1055,17 +1055,17 @@
         {
           "sound": "machine.steam.rotor",
           "by": "speed",
-          "gain": 0
+          "gain": -1.5
         },
         {
           "sound": "machine.steam.generator",
           "by": "load",
-          "gain": -4
+          "gain": -1
         },
         {
           "sound": "machine.steam.admission",
           "by": "load",
-          "gain": -8
+          "gain": -5
         },
         {
           "sound": "machine.steam.vent",
@@ -1204,12 +1204,12 @@
         {
           "sound": "machine.loop.transformer",
           "by": "run",
-          "gain": 0
+          "gain": -1.5
         },
         {
           "sound": "machine.power.winding",
           "by": "load",
-          "gain": -6
+          "gain": -3.5
         },
         {
           "sound": "machine.power.oil",
@@ -1330,12 +1330,13 @@
       "layers": [
         {
           "sound": "machine.loop.kinetic_gen",
-          "by": "speed"
+          "by": "speed",
+          "gain": -1
         },
         {
           "sound": "machine.power.alternator",
           "by": "load",
-          "gain": -4
+          "gain": -2
         }
       ],
       "events": {}

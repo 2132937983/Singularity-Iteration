@@ -7410,7 +7410,7 @@ public final class CaptureDirector {
     }
 
     static {
-        if (OUT != null && "loop_sounds".equals(System.getProperty("si.capture.scene"))) LoopSoundScene.run();
+        if (OUT != null && "acoustics".equals(System.getProperty("si.capture.scene"))) AcousticsScene.run();
     }
 
     static {

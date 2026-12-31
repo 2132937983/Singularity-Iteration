@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
@@ -1435,4 +1436,12 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** Uses energy for the machine's own work, whatever its output limit; true when all of it was there. */
     protected boolean apiConsumeEnergy(long amount) { return apiUseEnergy(amount, false) >= amount; }
+
+    /** 0.1.11.448: the power against the power without overclockers. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        double nominal = baseEnergyPerTick();
+        if (isWorking() && nominal > 0) out.load(getDisplayedEnergyPerTick() / nominal);
+    }
 }

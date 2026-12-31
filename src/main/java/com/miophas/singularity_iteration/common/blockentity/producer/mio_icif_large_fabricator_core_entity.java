@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -462,4 +463,10 @@ public class mio_icif_large_fabricator_core_entity extends MultiblockEnergyCore 
         }
     }
 
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(isRunning());
+    }
 }

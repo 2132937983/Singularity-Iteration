@@ -327,6 +327,9 @@ public class MinerBlockEntity extends AbstractMinerBlockEntity {
     @Override
     public double perSecond() { return level == null || !isWorking ? 0 : meter.perSecond(level.getGameTime()); }
 
+    @Override
+    protected BlockPos drilled() { return scexRoute.active() ? scexRoute.target() : (tipPos == null ? worldPosition : tipPos).below(); }
+
     /** From the average time of the layers so far. */
     @Override
     public int secondsLeft() {

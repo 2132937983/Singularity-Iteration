@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import net.minecraft.nbt.StringTag;
@@ -382,5 +383,12 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         int[] start = new int[1];
         if (!job().isEmpty()) stageAt(job(), jobProgress, start);
         return start[0];
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.speed(getRamp()).load(getRamp());
     }
 }

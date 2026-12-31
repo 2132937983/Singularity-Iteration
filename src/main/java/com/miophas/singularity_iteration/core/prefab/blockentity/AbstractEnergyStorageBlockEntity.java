@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
@@ -804,5 +805,18 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         } else {
             return "Idle";
         }
+    }
+
+    /** 0.1.11.448: one packet in and one out a tick is full load. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        // The grid knows what passes through; the bank only what stays, and what a held tool or another mod takes.
+        StorageBank together = bank;
+        var passed = EnergyNetGlobal.getNodeStats(level, worldPosition);
+        double eu = passed == null ? 0 : passed.energyIn() + passed.energyOut();
+        if (together != null) eu = Math.max(eu, (together.inLast() + together.outLast()) / (double) Math.max(1, together.size()));
+        out.running(eu > 0);
+        if (getPacketSize() > 0) out.load(eu / (2.0 * getPacketSize()));
     }
 }

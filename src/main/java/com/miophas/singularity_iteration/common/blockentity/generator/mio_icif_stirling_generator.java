@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.energy.StirlingMachine;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatBlockEntity;
@@ -314,5 +315,12 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         if (head.share() <= 0.002) return;
         double target = StirlingPhysics.heaterTarget(head.cold(), head.share());
         if (head.hot() < target * 0.6) out.add(MachineProblem.of(Cause.WARMING).amount(head.hot(), target, Unit.CELSIUS));
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load(head.share()).heat((head.hot() - 20) / 630);
     }
 }

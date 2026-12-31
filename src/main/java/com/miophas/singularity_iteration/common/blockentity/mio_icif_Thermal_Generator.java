@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 
@@ -221,5 +222,13 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         if (banked && stored < cap) out.add(MachineProblem.of(Cause.STORE_FULL)
             .about(Explain.about("restarts_below", Math.round(REOPEN * 100) + "%")).amount(stored, cap, Unit.EU));
         if (isFiring() && heat < 0.5) out.add(MachineProblem.of(Cause.WARMING).amount(heat, 1, Unit.PERCENT));
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (maxOutput() > 0) out.load(getLastOutput() / maxOutput());
+        out.heat(getHeat());
     }
 }

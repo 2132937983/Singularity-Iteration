@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.energy.ThermalOutput;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
@@ -959,5 +960,12 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
         } else if (heatBuffer < PARTS_TOTAL && head.flow() < 1) {   // a weak source fills one part in some ticks: the mean flow counts
             out.add(mio_icif_stirling_generator.noHeat(this, side -> side != getFacing()).amount(heatBuffer, PARTS_TOTAL, Unit.HU));
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load(getLastHu() / RATED_HU).speed((double) getRPM() / RATED_RPM).heat((head.hot() - 20) / 630);
     }
 }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
@@ -143,6 +144,9 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Ite
         if (second.pullingCount > 0) blockEntity.bufferPullItems(second, 0, contentSlots);
     }
 
+    /** Game time of the last item that moved (not saved). */
+    private long movedAt = Long.MIN_VALUE / 2;
+
     private void bufferEjectItems(MachineUpgradeStats stats, int slotStart, int slotCount) {
         int maxPerTick = Math.max(1, stats.ejectorCount);
         List<Direction> dirs = stats.getEjectorDirections();
@@ -156,6 +160,7 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Ite
                 IItemHandler target = neighbours[dir.ordinal()];
                 if (target == null) continue;
                 if (ItemMoves.push(this, itemHandler, slot, target, maxPerTick) > 0) {
+                    movedAt = level.getGameTime();
                     stack = itemHandler.getStackInSlot(slot);
                     if (stack.isEmpty()) break;
                 }
@@ -175,7 +180,7 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Ite
             for (Direction dir : targetDirs) {
                 IItemHandler source = neighbours[dir.ordinal()];
                 if (source == null) continue;
-                if (ItemMoves.pull(this, source, itemHandler, slot, maxPerTick) > 0) break;
+                if (ItemMoves.pull(this, source, itemHandler, slot, maxPerTick) > 0) { movedAt = level.getGameTime(); break; }
                 // 0.1.11.384: an empty slot takes anything, so this neighbour has nothing to give this tick
                 if (current.isEmpty()) neighbours[dir.ordinal()] = null;
             }
@@ -341,5 +346,12 @@ public class mio_icif_item_buffer_elc extends StatefulBlockEntity implements Ite
             int slot = slot(index);
             return mayInsertThrough(slot, face) && itemHandler.isItemValid(slot, stack);
         }
+    }
+
+    /** 0.1.11.448: it works while items move. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(level != null && level.getGameTime() - movedAt <= 20);
     }
 }

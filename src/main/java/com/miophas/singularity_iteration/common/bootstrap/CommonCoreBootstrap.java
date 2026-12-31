@@ -49,7 +49,7 @@ public final class CommonCoreBootstrap {
         ServerState.register();
         EnergyCompatibility.install(new CommonEnergyCompatibility());
         // Host machines get their running sound from the client-side loop manager
-        // (common.client.sound.MachineSoundManager, driven by the ACTIVE block state), so the
+        // (common.client.acoustics, told by MachineVitalsTracker), so the
         // server no longer broadcasts a work sound every 40 ticks per machine. Addon machines can
         // still return their own sound from getWorkSound().
         MachinePresentation.configure(BatBoxMenu::new, () -> null, () -> CoreSounds.CABLE_BREAK.get());

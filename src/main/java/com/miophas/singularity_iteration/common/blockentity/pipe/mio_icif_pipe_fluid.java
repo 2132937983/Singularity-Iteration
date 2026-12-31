@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.pipe;
 
+import com.miophas.singularity_iteration.core.prefab.blockentity.FlowMeter;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.minecraft.core.BlockPos;
@@ -187,6 +189,9 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements BlockE
             LevelChunk.EntityCreationType.CHECK) == this;
     }
 
+    /** 0.1.11.448: what this pipe passes on, for its sound. */
+    private final FlowMeter flow = new FlowMeter();
+
     private int deliver(Direction side, IFluidHandler target, int requested) {
         if (!liveOwner() || isDirectionBlocked(side)) return 0;
         var at = worldPosition.relative(side);
@@ -212,6 +217,7 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements BlockE
         // A thrown call may have accepted; keep its reservation for this Tick.
         int moved = transfers[side.ordinal()].move(internalHandler, target, reserved, current);
         if (external) externalBudget.settle(reserved, moved);
+        flow.add(server.getGameTime(), moved);
         return moved;
     }
 
@@ -606,5 +612,14 @@ public class mio_icif_pipe_fluid extends mio_icif_pipe_default implements BlockE
         super.specs(out);
         out.main("spec.mio_icif.transfer", getTransferRate(), SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
         out.detail("spec.mio_icif.tank", FLUID_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** 0.1.11.448: it sounds as the fluid that really moves. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        double moved = level == null ? 0 : flow.perTick(level.getGameTime());
+        // Steps, thus a pipe that breathes a little is no news.
+        out.running(moved > 0).flow(Math.ceil(Math.min(1, moved / outputRate) * 6) / 6);
     }
 }

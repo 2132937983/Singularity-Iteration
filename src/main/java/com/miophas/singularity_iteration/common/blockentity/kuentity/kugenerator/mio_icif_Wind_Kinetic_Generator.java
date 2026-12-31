@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -697,5 +698,12 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
             }
             default -> { }   // the rotor is new: no measurement yet
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(isGenerating());
     }
 }

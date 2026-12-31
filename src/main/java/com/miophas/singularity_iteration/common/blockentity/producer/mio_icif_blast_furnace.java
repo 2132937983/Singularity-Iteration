@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.machine.Explain;
+import com.miophas.singularity_iteration.common.machine.RunProperty;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_ModRecipes;
@@ -283,5 +285,12 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         out.main("spec.mio_icif.time", BASE_OPERATION_TICKS, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
         out.detail("spec.mio_icif.air_use", AIR_PER_TICK, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.BY_RECIPE);
         out.detail("spec.mio_icif.air_tank", AIR_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load(RunProperty.isOn(getBlockState()) ? 1 : 0).heat((double) getHeatStored() / HEAT_CAPACITY);
     }
 }

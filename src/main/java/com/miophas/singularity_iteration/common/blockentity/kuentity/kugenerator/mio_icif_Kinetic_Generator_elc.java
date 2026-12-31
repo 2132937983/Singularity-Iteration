@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
@@ -394,5 +395,12 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
     protected void settings(SettingSheet out) {
         super.settings(out);
         out.without("setting.mio_icif.overclock");
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (getMaxKineticForMotors() > 0) out.load((double) getKineticDeliveredLastTick() / getMaxKineticForMotors());
     }
 }

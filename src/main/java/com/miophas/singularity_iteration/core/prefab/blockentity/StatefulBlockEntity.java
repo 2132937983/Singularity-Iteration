@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.inventory.StoredItems;
@@ -62,6 +63,20 @@ public abstract class StatefulBlockEntity extends BlockEntity {
         found.sort(Comparator.comparing(MachineProblem::cause));
         return List.copyOf(found);
     }
+
+    /**
+     * Server: what this machine does right now; call {@code super.vitals(out)} first. Twice a second while a player is near, thus it
+     * only reads what is already known. See {@link MachineVitals}.
+     * <p><b>ZH:</b> 服务端：这台机器此刻在做什么，先调用 {@code super.vitals(out)}。玩家在附近时每半秒一次，因此只读取现成的量。
+     * 见 {@link MachineVitals}。
+     * <p><b>JA:</b> サーバー：この機械が今していること。最初に {@code super.vitals(out)} を呼ぶ。プレイヤーが近くにいる間 0.5 秒ごとに
+     * 呼ばれるので、すでに分かっている値だけを読む。{@link MachineVitals} を参照。
+     */
+    protected void vitals(MachineVitals out) {}
+
+    /** {@link #vitals(MachineVitals)} into {@code out}. */
+    @ApiStatus.Internal
+    public final void readVitals(MachineVitals out) { vitals(out.clear()); }
 
     /**
      * Server: names the settings of this machine that a player may copy to another one; call {@code super.settings(out)} first. See

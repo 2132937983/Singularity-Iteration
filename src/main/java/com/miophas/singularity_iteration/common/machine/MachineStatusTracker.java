@@ -183,14 +183,17 @@ public final class MachineStatusTracker {
      * player watches; for such a machine this returns its current status. Null when the tracker does
      * not track the machine. For tests and tools.
      */
-    public static MachineStatus sentStatus(AbstractEnergyBlockEntity machine) {
+    public static MachineStatus sentStatus(AbstractEnergyBlockEntity machine) { return sentStatus(machine, false); }
+
+    /** 0.1.11.448: {@code watched} true when the caller knows that a player tracks the chunk: finding out goes through all players. */
+    static MachineStatus sentStatus(AbstractEnergyBlockEntity machine, boolean watched) {
         if (!(machine.getLevel() instanceof ServerLevel level)) return null;
         var chunks = TRACKED.get(level);
         long key = ChunkPos.asLong(machine.getBlockPos());
         var inChunk = chunks == null ? null : chunks.get(key);
         Entry e = inChunk == null ? null : inChunk.get(machine);
         if (e == null) return null;
-        if (!watched(level, key)) {
+        if (!watched && !watched(level, key)) {
             try { return machine.machineStatus(); } catch (RuntimeException ex) { return e.sent; }
         }
         return e.sent;

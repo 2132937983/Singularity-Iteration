@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -420,5 +421,12 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
         } else if (fuel.getCount() > 1 && !fuel.getCraftingRemainingItem().isEmpty()) {
             out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.about("one_at_a_time")).at(FUEL_SLOT));   // its container needs the slot
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load((double) getHeatOutput() / HEAT_GENERATION_RATE);
     }
 }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.energy.EngineMachine;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
@@ -351,5 +352,12 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
     @Override
     protected void explainSource(List<MachineProblem> out) {
         mio_icif_Semifluid_generator.explainEngine(out, this, fuelTank, engine, Explain.about("semifluid_fuel"));
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        engine.vitals(out);
     }
 }

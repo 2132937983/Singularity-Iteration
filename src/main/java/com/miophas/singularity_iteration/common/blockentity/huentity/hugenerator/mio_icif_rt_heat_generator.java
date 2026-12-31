@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractHeatGeneratorBlockEntity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
@@ -240,5 +241,12 @@ private int currentHeatRate = 0;
         super.explain(out);
         if (countPellets() == 0) out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.name(mio_icif_resources.RTG_PELLET.get())).at(0));
         else mio_icif_fluid_heat_generator.explainFront(out, this, untaken);
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load((double) getHeatOutput() / HEAT_CAPACITY);
     }
 }

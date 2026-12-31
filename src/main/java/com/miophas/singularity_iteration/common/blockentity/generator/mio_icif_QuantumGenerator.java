@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -262,5 +263,12 @@ public class mio_icif_QuantumGenerator extends AbstractEnergyBlockEntity impleme
         long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
         if (!active) out.add(MachineProblem.of(Cause.SWITCHED_OFF));
         if (stored >= cap) out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (getProduction() > 0) out.load((double) getLastGenerated() / getProduction());
     }
 }

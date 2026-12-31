@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.settings.SideSettings;
@@ -226,4 +227,10 @@ public class mio_icif_weighted_fluid_distributor_elc extends AbstractProcessingM
         AbstractProcessingMachineBlockEntity.tick(level, pos, state, blockEntity);
     }
 
+    /** 0.1.11.448: it works while fluid moves; the block state shows its mode. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(level != null && level.getGameTime() - movedAt <= 20);
+    }
 }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
@@ -44,6 +45,7 @@ public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<
             @Override
             protected void onContentsChanged() {
                 setChanged();
+                meter(getFluidAmount());
                 // When the contents change on the server, sync them to the client so the HUD can show the fluid
                 // Merged to at most one packet per few ticks: a pipe-fed tank, or a multi-tank
                 // fill touching every tank in the column, used to send one packet per change.
@@ -53,6 +55,16 @@ public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<
                 }
             }
         };
+    }
+
+    /** 0.1.11.448: what comes in and goes out, for the sound of the tank. */
+    private final FlowMeter filled = new FlowMeter(), drained = new FlowMeter();
+    private int metered = -1;
+
+    private void meter(int amount) {
+        // The first change after loading has nothing to compare with.
+        if (metered >= 0 && level != null && !level.isClientSide()) (amount > metered ? filled : drained).add(level.getGameTime(), Math.abs(amount - metered));
+        metered = amount;
     }
 
     /** Decides if another block entity is in the same connected group. By default it must be the same concrete tank class. */
@@ -277,4 +289,12 @@ public abstract class AbstractTankBlockEntity<T extends AbstractTankBlockEntity<
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
+    /** 0.1.11.448: filling (0) or draining (1); 200 mB a tick is a full stream. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        long now = level == null ? 0 : level.getGameTime();
+        double in = filled.perTick(now), away = drained.perTick(now);
+        out.running(in + away > 0).variant(in >= away ? 0 : 1).flow(Math.ceil(Math.min(1, Math.max(in, away) / 200) * 6) / 6);
+    }
 }

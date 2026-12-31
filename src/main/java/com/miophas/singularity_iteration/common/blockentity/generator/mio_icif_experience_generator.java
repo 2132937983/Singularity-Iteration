@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -260,5 +261,12 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
         if (stored >= cap) out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
         else if (fuel <= 0 && !isWorking && GeneratorOutput.multiplier(this) > 0)
             out.add(MachineProblem.of(Cause.NO_FUEL).about(Explain.about("xp_around", profile.scanRange())));
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (getProduction() > 0) out.load((double) getLastEu() / getProduction());
     }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -288,5 +289,12 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     protected void settings(SettingSheet out) {
         super.settings(out);
         out.without("setting.mio_icif.overclock");
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (getHeatGeneration() > 0) out.load((double) getTransmitHeat() / getHeatGeneration());
     }
 }

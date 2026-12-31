@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.menu.generator.SteamTurbineMenu;
@@ -179,5 +180,15 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
         MachineProblem problem = noFuel(this, Component.empty());
         out.add(problem.cause() == Cause.OUTPUT_FULL ? problem
             : Explain.noFluid(Explain.name(mio_icif_fluids.STEAM.get()), steam, MB_PER_UNIT).at(FUEL_BUCKET_SLOT));
+    }
+
+    /** 0.1.11.448: the flow is the steam that leaves without condensing. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(lastOutput() > 0).load(lastOutput() / MAX_OUTPUT).speed(Math.min(1, 0.5 + lastOutput() / MAX_OUTPUT / 2));
+        int steam = getLastCondensed() + getLastVented();
+        out.flow(steam > 0 ? (double) getLastVented() / steam : 0);
+        out.heat(Double.NaN);   // the coolant of the engine it is built on says nothing here
     }
 }

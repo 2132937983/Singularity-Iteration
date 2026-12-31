@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.oilrig;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import java.util.List;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -81,4 +83,12 @@ public class mio_icif_oil_rig_panel_entity extends StatefulBlockEntity implement
         }
     }
 
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(getCoreState() == 3);
+        if (getCoreState() == -1) out.status(MachineStatus.NO_POWER);
+        if (getCoreState() == 4) out.status(MachineStatus.BLOCKED);
+    }
 }

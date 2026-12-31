@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -345,5 +346,12 @@ public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity imple
         if (untaken < 2) return;   // a machine that takes it itself may come before or after this one in a tick
         if (ThermalOutput.front(heater) == null) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("front_no_heat_machine")));
         else if (untaken >= UNTAKEN_TICKS) out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about("front_heat_full")));
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        if (getCurrentHeatOutput() > 0) out.load((double) getTransmitHeat() / getCurrentHeatOutput());
     }
 }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.energy.StirlingMachine;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
@@ -446,5 +447,12 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
             long heat = heatBuffer + heatStorage.getHeatStored();
             if (heat < HU_PER_CONVERSION) out.add(mio_icif_stirling_generator.noHeat(this, side -> true).amount(heat, HU_PER_CONVERSION, Unit.HU));
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.load(head.share()).heat((head.hot() - 20) / 630);
     }
 }

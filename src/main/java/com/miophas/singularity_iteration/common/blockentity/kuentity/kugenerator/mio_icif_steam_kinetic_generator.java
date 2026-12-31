@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.runtime.energy.KineticOutput;
 import com.miophas.singularity_iteration.core.runtime.NeighbourCaps;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -789,5 +790,12 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
         } else if (frontAcceptance() == 0) {
             out.add(mio_icif_Kinetic_Generator_elc.noFrontTaker(this));
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.flow(isVentingSteam() ? 1 : 0);
     }
 }

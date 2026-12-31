@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
@@ -176,4 +177,10 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
         }
     }
 
+    /** 0.1.11.448: what it grinds, too. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.variant(GrindingMaterial.of(itemHandler.getStackInSlot(INPUT_SLOT)).ordinal());
+    }
 }

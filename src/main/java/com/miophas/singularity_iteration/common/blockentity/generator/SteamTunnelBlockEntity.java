@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_tunnel;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_tunnel_part;
@@ -384,5 +385,13 @@ public class SteamTunnelBlockEntity extends StatefulBlockEntity implements IFlui
         } else if (steam.getFluidAmount() < STEAM_PER_STEP) {
             out.add(Explain.noFluid(Explain.name(mio_icif_fluids.STEAM.get()), steam.getFluidAmount(), STEAM_PER_STEP));
         }
+    }
+
+    /** 0.1.11.448: what the machine does now, for its sound. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.running(running());
+        if (maxEuPerTick() > 0) out.load((double) euPerTick() / maxEuPerTick()).flow((double) euPerTick() / maxEuPerTick());
     }
 }

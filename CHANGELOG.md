@@ -7,7 +7,7 @@
 **RESONANCE：机器的声音由它的运转演算出来，不再是一段段录音；JAR 从 53 MiB 降到 18 MiB**
 
 设计见 `docs/design/acoustics.md` 第 17 节，试听工具见 `tools/acoustic_lab/README.md`，需要用耳朵和在游戏里确认的项目见 `docs/dev/acoustics_verify.md`。
-配方、注册 ID、存档、网络协议和公开 API 没有改。**这一版按要求没有启动过 Minecraft，GameTest 没有执行，也没有人听过。** 编译、JUnit、离线渲染和测量全部通过。
+配方、注册 ID、存档、网络协议和公开 API 没有改。**这一版没有打开过客户端，也没有人听过。** 编译、JUnit、GameTest（主套件 1872 项，AE2 13 项）、离线渲染和测量全部通过。
 
 ### 声音
 
@@ -42,7 +42,7 @@
 
 - `./gradlew acousticLab`：浏览器里的试验台、盲听对照和素材审计。`auditionAcoustics` 新增 8 个场景，`-Pcompare` 同时渲染新旧两份。
 - `./gradlew jarReport`：JAR 的组成、与旧版本对比、重复和疑似无用的文件、预算。`checkJarContents` 加入 `check`。`./gradlew studioPack` 打资源包。
-- 新增 `ScoreTest`（11 项 JUnit）和一项核对：398 个单次声用游戏的解码器解出来，与原始录音逐个采样相同。新增一项 GameTest、修改五项（其中四项原来按带空格的写法查找 JSON），都未执行。
+- 新增 `ScoreTest`（11 项 JUnit）和一项核对：398 个单次声用游戏的解码器解出来，与原始录音逐个采样相同。新增一项 GameTest、修改五项（其中四项原来按带空格的写法查找 JSON），全部通过。
 
 ## 0.1.11.451
 

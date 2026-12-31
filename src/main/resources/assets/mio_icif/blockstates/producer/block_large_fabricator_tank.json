@@ -1,7 +1,1 @@
-{
-    "variants": {
-        "": {
-            "model": "mio_icif:block/producer/block_large_fabricator_tank"
-        }
-    }
-}
+{"variants":{"":{"model":"mio_icif:block/producer/block_large_fabricator_tank"}}}

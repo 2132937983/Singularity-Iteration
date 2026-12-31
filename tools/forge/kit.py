@@ -477,6 +477,8 @@ class Device:
 
 #: casings that the blocks of a bank share: name -> picture(top, open edges)
 JOINTS = {}
+#: pictures for models that keep their own shape: path below textures/ -> picture
+SKINS = {}
 
 
 def arch(w, h, r):

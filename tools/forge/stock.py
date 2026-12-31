@@ -49,6 +49,11 @@ def oct_(w, h, c):
     return lambda x, y: min(x, w - 1 - x) + min(y, h - 1 - y) >= c
 
 
+def capsule(w, h, c=2):
+    """A tube with round ends."""
+    return oct_(w, h, c)
+
+
 def pills(d, side, m, xs=(5, 9), y=4, n=5, b=5):
     """Level glasses in the side wall, the medium behind a cage; dark while the machine stands."""
     h = n * 1.5 - .5
@@ -182,3 +187,123 @@ def pool(m, w=32, h=16, seed=2, bubbles=7, slow=3):
     if m not in LIQUID:
         LIQUID[m] = Anim('liquid_' + m, liquid(m, 32, 16, 16, seed, bubbles), slow)
     return LIQUID[m].cut(w, h)
+
+AXIS = {'north': ('z', 1), 'south': ('z', -1), 'west': ('x', 1), 'east': ('x', -1), 'up': ('y', -1), 'down': ('y', 1)}
+MAT['gas'] = ramp('050A1C 0B1838 142C66 1F48A0 2E6CD0 4A92E6 6CB2F0 92CCF6 B4DEFA')
+blue_fire = Anim('blue_fire', flames(32, 16, 16, 5, 'gas'), 2)
+
+
+def rotor(d, name, u, v, r, z, paint, rate, same=1, blur=None, side='north', **k):
+    """A flat wheel that turns behind one side of the block; paint as for disc. blur: what stands between its blades at speed."""
+    a, way = AXIS[side]
+    p = disc(int(r * 4), paint)
+    b = on_side(side, [nbox(u - r, v - r, u + r, v + r, z, z + .1, p)])
+    fast = on_side(side, [nbox(u - r, v - r, u + r, v + r, z, z + .1, smear(p, blur if isinstance(blur, tuple) else ('graphite', 1)))]) if blur else None
+    return d.turn(name, b, on_side(side, (16 - u, 16 - v, z)), a, rate * way, same=same, blur=fast, side=side, flat=bool(blur), **k)
+
+
+def fan(n, m='steel', lean=.5, wide=.42, hub='steel'):
+    return lambda r, a, x, y: None if r > 1 else (hub, 6) if r < .24 else (m, 6) if (a * n + r * lean) % 1 < wide * .6 else (m, 4) if (a * n + r * lean) % 1 < wide else None
+
+
+def contact(d, side='north', big=False):
+    """The plate that gives or takes heat: stepped copper in a black frame. It glows as it warms up."""
+    a = 3.5 if big else 4.5
+    b = 16 - a
+    n = int((b - a) * 2)
+    d.window(side, a, a, b, b, 1, dark(n, n), None, ('graphite', 3, 2))
+    d.fix(*on_side(side, [nbar(a + .5, a + .5, b - .5, b - .5, .6, 1, 'copper', 3, sides=('north',))]), side=side)
+    c = Sheet(n - 4, n - 4, 'dedede').rect(0, 0, n - 4, 1, W).rect(0, 0, 1, n - 4, W).rect(2, 2, n - 6, n - 6, 'bcbcbc').rect(3, 3, n - 6, n - 6, 'ececec')
+    d.part('contact_' + side, on_side(side, [nbox(a + 1, a + 1, b - 1, b - 1, .3, .6, {'north': c})]), side=side, light={'by': 'heat', 'ramp': ['b8693f', 'c8552c', 'ea6a24', 'ffa640'], 'glow': .8})
+    return d
+
+
+def coupling(d, rate=.5, side='north', m='steel'):
+    """The shaft end that gives or takes rotation: a flange with a key."""
+    d.window(side, 3.5, 3.5, 12.5, 12.5, 1.5, dark(18, 18), round_(18), ('graphite', 4, 2))
+
+    def face(r, a, x, y):
+        if r > 1: return None
+        if r > .8: return (m, 6 if x + y < 13 else 4)
+        if r > .62: return ('graphite', 5) if (a * 6) % 1 < .3 else (m, 3)
+        if r > .36: return (m, 5 if x + y < 13 else 4)
+        return ('graphite', 1) if r > .2 or abs(x - 6.5) < 1.6 else ('graphite', 3)
+    a, way = AXIS[side]
+    c = on_side(side, (8, 8, 1))
+    b = on_side(side, [nbox(4.5, 4.5, 11.5, 11.5, .9, 1, disc(14, face))])
+    if rate: d.turn('shaft_' + side, b, c, a, rate * way, same=2, side=side)
+    else: d.fix(*b, side=side)
+    return d
+
+
+def socket(d, side='south', m='graphite'):
+    """Where a shaft goes in from outside: a dark round seat with a square hole."""
+    d.window(side, 4, 4, 12, 12, 1.2, disc(16, lambda r, a, x, y: ('graphite', 0) if r > 1 else (m, 5 if x + y < 15 else 3) if r > .7 else (m, 2) if r > .5 or (x < 6 or x > 9 or y < 6 or y > 9) else ('graphite', 0)), round_(16), ('graphite', 4, 2))
+    return d
+
+
+def trefoil(d, side, r=5.5, u=8, v=8, plate=True):
+    """The sign of the nuclear machines, painted on a round plate."""
+    n = int(r * 4)
+
+    def paint(q, a, x, y):
+        if q > 1: return None
+        lit = 1 if x + y < n * .8 else 0
+        if q > .93: return ('yellow', 3)
+        if q < .14: return ('graphite', 1)
+        if .24 < q < .86 and ((a * 3 + .25) % 1) < .5: return ('graphite', 1 + lit)
+        return ('yellow', 5 + lit)
+    p = disc(n, paint)
+    f = d.draw(side)
+    f.paste(p, int(u * 2 - n / 2), int(v * 2 - n / 2))
+    return d
+
+
+# ------------------------------------------------------------------------------------------------ banks and terminals
+def bank_of(m, b=6, skin=None):
+    """The casing that the blocks of a bank share: one skin, an edge only where the bank ends. edges: 1 top, 2 right, 4 bottom, 8 left."""
+    def paint(top, edges):
+        s = skin(top) if skin else Sheet(32, 32).plate(0, 0, 32, 32, m, b, .25, edge=0, gloss=.8)
+        up, right, low, left = (bool(edges & k) for k in (1, 2, 4, 8))
+        if up: s.rect(0, 0, 32, 1, (m, b + 2)).rect(0, 1, 32, 2, (m, b - 1))
+        if left: s.rect(0, 0, 1, 32, (m, b + 1)).rect(1, 1 if up else 0, 2, 32, (m, b - 1))
+        if low: s.rect(0, 31, 32, 32, (m, b - 3)).rect(1 if left else 0, 30, 32, 31, (m, b - 1))
+        if right: s.rect(31, 0, 32, 32, (m, b - 2)).rect(30, 1 if up else 0, 31, 31 if low else 32, (m, b - 1))
+        return s
+    return paint
+
+
+def planks(top=False):
+    """Oak boards, four to a side."""
+    s = Sheet(32, 32)
+    for y in range(32):
+        for x in range(32):
+            row, q = y // 8, y % 8
+            grain = ((x * 7 + row * 13 + (x // 5) * 3 + q * 5) % 17)
+            k = 4 + (1 if q == 0 else 0) - (2 if q == 7 else 0) + (1 if grain == 0 else -1 if grain in (5, 11) else 0)
+            if (x + row * 11) % 32 == 0 and q != 7: k = 2
+            s.put(x, y, ('oak', k))
+    return s
+
+
+def seat(d, side, r, m, out=False, metal_='brass'):
+    """A terminal. The outlet: a knob of brass in a black insulator, it stands out. An inlet: a plain socket."""
+    f = d.draw(side)
+    if out:
+        ring(f, 16, 16, 0, r, 'graphite', 3)
+        ring(f, 16, 16, 0, r - 1.2, 'graphite', 1)
+        knob = Sheet(6, 6)
+        ring(knob, 3, 3, 0, 3.4, metal_, 5)
+        d.fix(*on_side(side, [nbox(6.5, 6.5, 9.5, 9.5, -.5, 0, {'north': knob}), nbar(7, 6.5, 9, 9.5, -.5, 0, metal_, 5, sides=('up', 'down', 'west', 'east')),
+                              nbar(6.5, 7, 9.5, 9, -.5, 0, metal_, 5, sides=('up', 'down', 'west', 'east'))]), side=side)
+    else:
+        ring(f, 16, 16, 0, r, m, 4)
+        ring(f, 16, 16, 0, r - 1, 'graphite', 2)
+    if d.joint: d.inset(side, 8 - (r + 1) // 2 - (0 if out else 0), 8 - (r + 1) // 2, 8 + (r + 1) // 2, 8 + (r + 1) // 2)
+    return d
+
+
+def slot_(f, X, Y, w, h, m, dark_):
+    """A seat for a cell in the skin of a bank (texels)."""
+    f.rect(X - 1, Y - 1, X + w + 1, Y + h + 1, (m, 3)).rect(X - 1, Y + h, X + w + 1, Y + h + 1, (m, 8)).rect(X + w, Y - 1, X + w + 1, Y + h + 1, (m, 7))
+    return f.rect(X, Y, X + w, Y + h, dark_)

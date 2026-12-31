@@ -77,12 +77,12 @@ d = machine('washer_elc', up=1.4, down=2.6)
 view(d, 2.5, 2.5, 13.5, 12, 4.5, oct_(22, 19, 5))
 sieve = disc(17, lambda r, a, x, y: None if r > 1 else ('steel', 6 if x + y < 16 else 4) if r > .84 else ('graphite', 1) if x % 3 == 1 and y % 3 == 1 and r > .3 else ('steel', 5) if abs((a * 3) % 1 - .5) < .08 else ('steel', 3) if r > .24 else ('brass', 5))
 d.turn('drum', [nbox(3.75, 3, 12.25, 11.5, 3.6, 3.7, sieve)], (8, 8.75, 3.6), 'z', .5, same=3)
-wave = Sheet(30, 10)
-for x in range(30):
+wave = Sheet(28, 10)
+for x in range(28):
     t = (1, 0, 0, 1, 2, 2)[x % 6]
     for y in range(t, 10):
         wave.put(x, y, ('water', 7 if y == t else 6 if y == t + 1 else 5 if (x + y * 3) % 9 else 4))
-d.part('water', [nbox(.5, 7.2, 15.5, 12.2, 2.0, 2.1, wave)], show='run', moves=[slide('x', 'wave', 1.5, .55), slide('y', 'sine', .6, 1.1)])
+d.part('water', [nbox(1, 7.2, 15, 12.2, 2.0, 2.1, wave)], show='run', moves=[slide('x', 'wave', 1, .55), slide('y', 'sine', .6, 1.1)])
 pills(d, 'west', 'water'); pills(d, 'east', 'water')
 
 # ------------------------------------------------------------------------------------------------ thermal centrifuge: six tubes behind armoured glass
@@ -277,7 +277,7 @@ heat_guard(d, 'west', 5, 9, 11, 13); heat_guard(d, 'east', 5, 9, 11, 13)
 wheel = disc(18, lambda r, a, x, y: None if r > 1 else ('steel', 6 if x + y < 17 else 4) if r > .82 else ('steel', 2) if r > .74 else ('brass', 5) if r < .2 else ('iron', 5) if r < .3 else ('iron', 4) if abs((a * 5) % 1 - .5) < .14 else None)
 d = machine('steam_kinetic_generator', up=2.2, down=5)
 view(d, 1.5, 2.5, 14.5, 12.5, 5)
-d.turn('wheel', [nbox(5.3, 3, 14.3, 12, 2.6, 2.7, wheel), nbar(9.3, 4.3, 10.3, 5.3, 1.6, 2.6, 'steel', 7)], (6.2, 8.5, 2.6), 'z', .75)
+d.turn('wheel', [nbox(5, 3.2, 13.6, 11.8, 2.6, 2.7, wheel), nbar(8.8, 4.4, 9.8, 5.4, 1.6, 2.6, 'steel', 7)], (6.7, 8.5, 2.6), 'z', .75)
 d.fix(nbar(1.5, 5.9, 5, 9.1, 1, 4, 'brass', 5, sides=('north', 'up', 'down', 'west', 'east')), nbar(1.5, 5.3, 2.5, 9.7, .8, 4.2, 'brass', 4, sides=('north', 'up', 'down', 'west', 'east')))
 d.part('rod', [nbar(4, 7, 9.4, 8, 1.7, 2.3, 'steel', 7, sides=('north', 'up', 'down'))], pivot=(12, 8.5, 2), moves=[{**slide('x', 'sine', 1.4, .75), 'phase': .25}])
 flue(d, 11, 2.5, 'copper', 4, puff='steam', rate=4)

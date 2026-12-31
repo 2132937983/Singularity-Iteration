@@ -33,8 +33,8 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
     private static final int CH_X = 9, CH_Y = 17, CH_W = 158, CH_H = 54, BOX = 48;
     private static final int READ_Y = 76, MAP_X = 7, MAP_Y = 104, MAP_W = 62, MAP_H = 32, INFO_X = 71, INFO_W = 98;
     private static final String[] TIERS = {"bat_box", "cesu", "mfe", "mfsu", "lesu", "eesu"};
-    /** The face each tier sends its power out of. */
-    private static final String[] OUTPUTS = {"block_bat_box_west_east", "block_cesu_north", "storage_front_orange", "block_mfsu_north", "storage_front_orange", "block_eesu_north"};
+    /** 0.1.11.456: one picture for each tier (tools/forge/designs/storage.py): a side of the empty box, of the full one, its outlet. */
+    private static final int ART = 32;
     private static final int[] COLOURS = {0xFFC98D4A, 0xFFE86A1A, 0xFFF2C12E, 0xFF3FD8E8, 0xFF9AA3AD, 0xFFA54CFF};
 
     private boolean isRedstoneButtonPressed = false;
@@ -77,14 +77,13 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         for (int i = 0; i < CH_W; i += 8) g.fill(cx + i, cy, cx + i + 1, cy + CH_H, 0xFF2D333A);
         for (int j = 0; j < CH_H; j += 8) g.fill(cx, cy + j, cx + CH_W, cy + j + 1, 0xFF2D333A);
         int bx = cx + 55, by = cy + 3, line = by + 24;
-        ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/wiring/block_" + TIERS[tier()] + (tier() == 0 ? "_north" : "_west_east") + ".png"),
-            output = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/block/wiring/" + OUTPUTS[tier()] + ".png");
+        ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("mio_icif", "textures/gui/storage/" + TIERS[tier()] + ".png");
         boolean bank = menu.bankSize.get() > 1;
         // the bank behind it
         if (bank) {
             for (int k = 1; k <= 2; k++) for (int sd = -1; sd <= 1; sd += 2) {
                 int nx = sd < 0 ? bx - 26 * k : bx + BOX + 26 * k - 32;
-                g.blit(tex, nx, by + 8, 32, 32, 0, 0, 16, 16, 16, 16);
+                g.blit(tex, nx, by + 8, 32, 32, 0, 0, ART, ART, ART * 3, ART);
                 g.fill(nx, by + 8, nx + 32, by + 40, 0xB8262B31);
             }
         }
@@ -105,16 +104,17 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
             int dx = ox + (int) (((time * 0.9 + i / (double) packets) % 1) * (cx + CH_W - ox - 3));
             g.fill(dx, line, dx + 3, line + 2, 0xFFF2C14E);
         }
-        // the box's side, the stripes above its charge dimmed
-        g.blit(tex, bx, by, BOX, BOX, 0, 0, 16, 16, 16, 16);
-        int lit = (int) Math.round(share() * 40);
-        g.fill(bx + 6, by + 4, bx + BOX - 6, by + 44 - lit, 0xAD101316);
-        if (in && share() < 1) {
-            int sy = by + 44 - lit;
-            g.fill(bx + 6, sy, bx + BOX - 6, sy + 1, 0x99FFFFFF);
+        // the box's side; its cells light up from below with the charge
+        g.blit(tex, bx, by, BOX, BOX, 0, 0, ART, ART, ART * 3, ART);
+        int top = tier() == 0 ? 15 : 6, bottom = tier() == 0 ? 35 : 42, lit = (int) Math.round(share() * (bottom - top));
+        if (lit > 0) {
+            g.enableScissor(bx, by + bottom - lit, bx + BOX, by + bottom);
+            g.blit(tex, bx, by, BOX, BOX, ART, 0, ART, ART, ART * 3, ART);
+            g.disableScissor();
         }
+        if (in && share() < 1) g.fill(bx + 6, by + bottom - lit, bx + BOX - 6, by + bottom - lit + 1, 0x99FFFFFF);
         // the output face, small, where the packets leave
-        g.blit(output, ox - 4, by + 30, 16, 16, 0, 0, 16, 16, 16, 16);
+        g.blit(tex, ox - 4, by + 30, 16, 16, ART * 2, 0, ART, ART, ART * 3, ART);
         // the lamps: input, output, output shut by redstone
         int lx = cx + CH_W - 22, ly = cy + 4;
         UuMachineArt.lamp(g, lx, ly, 0xFF8FE06A, in);

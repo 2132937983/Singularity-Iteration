@@ -315,7 +315,7 @@ def files():
             t['joint'] = NS + f'block/works/{dev.joint}_side_15'
             for i in range(32):
                 out[f'textures/block/works/{dev.joint}_{"top" if i > 15 else "side"}_{i % 16}.png'] = png(JOINTS[dev.joint](i > 15, i % 16).a)
-        t['particle'] = NS + tex.add(kit.HULLS[dev.hull]['side'](), 'hull')
+        t['particle'] = t['joint'] if dev.joint else NS + tex.add(kit.HULLS[dev.hull]['side'](), 'hull')
         els = body(dev) + [e for b, side in dev.extra for e in part_elements([b], sheet, anims, side)]
         if rig and rig.get('parts') or dev.extra:
             t['parts'] = NS + SHEET
@@ -325,12 +325,15 @@ def files():
         if dev.on_suffix:   # the running machine: the same shape, other pictures
             lit = {f: NS + tex.add(p, short + '_' + f + '_on') for f, p in dev.on.items()}
             out[f'models/block/{dev.id}{dev.on_suffix}.json'] = dumps({'parent': NS + 'block/' + dev.id, 'textures': {**{f: r for f, r in lit.items() if r != t[f]}, **({'running': '#particle'} if rig else {})}})
-        if dev.states:
+        # the data generation writes the block states of the registry's machine blocks: those are not written twice (audit.py compares them)
+        if dev.states is not None and not os.path.exists(os.path.join(ROOT, 'src/generated/resources/assets/mio_icif/blockstates', dev.id + '.json')):
             out[f'blockstates/{dev.id}.json'] = dumps({'variants': variants(dev)})
     for a in Anim.all.values():
         out[f'textures/block/works/{a.name}.png'] = png(np.concatenate([f.a for f in a.frames]))
         out[f'textures/block/works/{a.name}.png.mcmeta'] = dumps({'animation': {'frametime': a.ticks, **({'height': a.h, 'width': a.w} if a.h != a.w else {}),
                                                                                    **({'interpolate': True} if a.blend else {})}})
+    for path, f in kit.SKINS.items():
+        out['textures/' + path + '.png'] = png(f.a)
     for ref, b in tex.files.items():
         out['textures/' + ref + '.png'] = b
     return out

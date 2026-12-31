@@ -287,10 +287,9 @@ public final class Round1105GameTests {
     public static void heatExchangerUsesItsOwnTexture(GameTestHelper h) {
         String off = Round33GameTests.resource("/assets/mio_icif/models/block/hugenerator/block_heat_source_fluid.json");
         String on = Round33GameTests.resource("/assets/mio_icif/models/block/hugenerator/block_heat_source_fluid_on.json");
-        // 2026-12-08: its faces are the shared casing textures of the heat machines: the heat port and the dark pipe sides
-        h.assertTrue(off != null && off.contains("block/casing/heat_port\"") && off.contains("block/casing/machine_side_pipe_dark"), "the heat exchanger model lacks its texture");
-        // 2026-12-08: one texture per face, identical faces shared; the active model shows the lit heat port
-        h.assertTrue(on != null && on.contains("block/casing/heat_port_on") && !off.contains("heat_port_on"), "the active model does not use the active frames");
+        // 0.1.11.456: the machines are drawn by tools/forge: a face of its own, shared hull plates, the running model only says so
+        h.assertTrue(off != null && off.contains("mio_icif:machine") && off.contains("block/works/heat_source_fluid_"), "the heat exchanger model lacks its texture");
+        h.assertTrue(on != null && on.contains("running") && !off.contains("\"running\""), "the active model does not show the machine at work");
         h.succeed();
     }
 }

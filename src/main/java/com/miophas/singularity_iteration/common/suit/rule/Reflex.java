@@ -2,8 +2,9 @@
 package com.miophas.singularity_iteration.common.suit.rule;
 
 /**
- * What the suit does by itself (0.1.11.447). Each reflex has a switch in the suit console. The ones that move, push or hurt
- * somebody else, or change what the wearer set up, start switched off. A reflex pays the same price as the key and never overdraws.
+ * What the suit does by itself (0.1.11.447). The ones that push or hurt somebody else, or change what the wearer set up, start
+ * switched off. A reflex pays the same price as the key and never overdraws. The wearer chooses how much of it they want with one
+ * control ({@link Autonomy}); the single switches are kept behind it. The order is saved: a new one goes to the end.
  */
 public enum Reflex {
     /** Low energy: sensors, links and work units stop until the suit has recovered. */
@@ -19,7 +20,11 @@ public enum Reflex {
     /** The scheme follows what the wearer does. */
     SCHEME("scheme", false),
     /** The suit charges the electric tool or weapon in the hand. */
-    FEED("feed", true);
+    FEED("feed", true),
+    /** 0.1.11.450: before a wall the flight slows down, or climbs over a low edge ({@link FlightGuard}). */
+    BRAKE("brake", true),
+    /** 0.1.11.450: out of power in the air, the reserve lets the wearer down ({@link Descent}). */
+    DESCENT("descent", true);
 
     public static final Reflex[] VALUES = values();
     public final String id;
@@ -38,6 +43,15 @@ public enum Reflex {
         int mask = 0;
         for (Reflex r : VALUES) if (r.byDefault) mask |= r.bit();
         return mask;
+    }
+
+    /** Every switch there is. */
+    public static int all() { return (1 << VALUES.length) - 1; }
+
+    /** Saved switches from a version that knew only the first {@code known} of them: the others start as for a new wearer. */
+    public static int upgraded(int saved, int known) {
+        int old = known >= VALUES.length ? all() : (1 << Math.max(0, known)) - 1;
+        return saved & old | defaults() & ~old;
     }
 
     // ------------------------------------------------------------------ when they act

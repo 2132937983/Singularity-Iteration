@@ -23,6 +23,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumCore;
+import com.miophas.singularity_iteration.common.suit.rule.Descent;
+import com.miophas.singularity_iteration.common.suit.rule.Reflex;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 
@@ -113,7 +115,7 @@ public final class ManeuverMode {
     /** Speed cost factor in EU per tick per (blocks per tick)^2. */
     public static final double SPEED_COST = 30;
     /** Minimum chestplate energy in EU to use the mode. */
-    public static final long MIN_ENERGY = 1_000;
+    public static final long MIN_ENERGY = Descent.RESERVE;
     /** Ticks between two energy extractions. The cost accumulates between them. */
     private static final int BILL_INTERVAL = 10;
 
@@ -125,6 +127,8 @@ public final class ManeuverMode {
     private static final EntityState<Vec3> lastPos = EntityState.perLife();
     /** Energy owed by each flyer since the last extraction, in EU. */
     private static final EntityState<Double> bill = EntityState.perLife();
+    /** Game time of the last tick in which the reserve held a wearer. */
+    private static final EntityState<Long> descended = EntityState.perLife();
     /** Validated server-side V2 flight state per player. */
     private static final EntityState<ServerFlight> serverStates = EntityState.perLife();
 
@@ -262,9 +266,10 @@ public final class ManeuverMode {
             // 0.1.11.450: what the last ticks of the flight cost is paid when it ends, not forgotten
             Double left = bill.get(player);
             if (left != null) {
-                if (left > 0 && !creative) SuitModules.extract(player, player.getItemBySlot(EquipmentSlot.CHEST), (long) Math.ceil(left));
+                if (left > 0 && !creative) pay(player, left);
                 bill.remove(player);
             }
+            if (!creative && before != null) descend(player, before.y - now.y);
             return;
         }
         if (st == null) serverStates.put(player, st = new ServerFlight());
@@ -304,10 +309,34 @@ public final class ManeuverMode {
         }
         double owed = bill.getOrDefault(player, 0.0) + costPerTick(speed);
         if (player.tickCount % BILL_INTERVAL == 0) {
-            SuitModules.extract(player, player.getItemBySlot(EquipmentSlot.CHEST), (long) Math.ceil(owed));
+            pay(player, owed);
             owed = 0;
         }
         bill.put(player, owed);
+    }
+
+    /** 0.1.11.450: the flight never takes the last thousand EU; they are for {@link Descent}. */
+    private static void pay(ServerPlayer player, double owed) {
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        long due = Descent.payable((long) Math.ceil(owed), SuitModules.energy(player, chest));
+        if (due > 0) SuitModules.extract(player, chest, due);
+    }
+
+    /** The reserve of the chestplate lets {@code player} down, who falls by {@code fall} a tick; the client that owns the motion asks the same. */
+    public static boolean descends(Player player, double fall) {
+        if (!isArmed(player) || player.getAbilities().flying || player.isFallFlying() || player.isInWater() || player.isPassenger()) return false;
+        SuitProfile p = SuitProfile.existing(player);
+        return Descent.holds(p != null && p.reflex(Reflex.DESCENT), !player.onGround(), fall, SuitModules.energy(player, player.getItemBySlot(EquipmentSlot.CHEST)));
+    }
+
+    /** The descent is paid for here. A landing is worth the speed that was measured, so a client that falls on is hurt as before. */
+    private static void descend(ServerPlayer player, double fall) {
+        if (!descends(player, fall)) return;
+        SuitModules.extract(player, player.getItemBySlot(EquipmentSlot.CHEST), Descent.COST);
+        player.fallDistance = Math.min(player.fallDistance, (float) Descent.worth(fall));
+        long now = player.level().getGameTime();
+        Long last = descended.put(player, now);
+        if (last == null || now - last > 40) SuitReflex.said(player, Reflex.DESCENT);
     }
 
     /** Eliminates the vanilla 5x airborne mining speed penalty while hovering or flying in Special Maneuver Mode. */

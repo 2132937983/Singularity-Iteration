@@ -16,6 +16,7 @@ import com.miophas.singularity_iteration.common.suit.UnitRef;
 import com.miophas.singularity_iteration.common.suit.UnitState;
 import com.miophas.singularity_iteration.common.suit.nano.NanoSuit;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
+import com.miophas.singularity_iteration.common.suit.rule.Autonomy;
 import com.miophas.singularity_iteration.common.suit.rule.Discipline;
 import com.miophas.singularity_iteration.common.suit.rule.LoadRules;
 import com.miophas.singularity_iteration.common.suit.rule.Reflex;
@@ -40,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The suit page of the equipment console (0.1.11.447): the scheme that runs, and all it is made of. On the left the four pieces
- * with their bays and units, on the right the focus, the two action keys and the reflexes. What the page shows is what runs: a
+ * with their bays and units, on the right the focus, the two action keys and how much the suit does by itself. What the page shows is what runs: a
  * click changes the suit at once, and the change belongs to the scheme that is on.
  */
 public final class SuitPage {
@@ -48,10 +49,10 @@ public final class SuitPage {
     public static final int W = 286, H = 171;
 
     private static final int TAB_W = 54, TAB_H = 15, PIECE_Y = 23, PIECE_H = 36, PIECE_W = 168, SIDE_X = 176, SIDE_W = 106;
-    private static final int FOCUS_Y = 31, SECOND_Y = 53, KEYS_Y = 67, KEY_H = 11, REFLEX_Y = 98, REFLEX_H = 10, SIGN_W = 16, SIGN_H = 12;
+    private static final int FOCUS_Y = 31, SECOND_Y = 53, KEYS_Y = 67, KEY_H = 11, REFLEX_Y = 98, REFLEX_H = 7, LEVEL_H = 11, SIGN_W = 16, SIGN_H = 12;
 
     /** Something under the mouse. */
-    private enum Kind { SCHEME, ARRANGE, UNIT, FOCUS, SECOND, KEY, REFLEX }
+    private enum Kind { SCHEME, ARRANGE, UNIT, FOCUS, SECOND, KEY, LEVEL, SINGLY, REFLEX }
     private record Spot(Kind kind, int index, @Nullable String key, int x, int y, int w, int h) {
         boolean has(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
     }
@@ -59,6 +60,8 @@ public final class SuitPage {
     private final Font font = Minecraft.getInstance().font;
     private final List<Spot> spots = new ArrayList<>();
     private int left, top;
+    /** 0.1.11.450: the single reflexes are shown in place of the four levels. */
+    private boolean singly;
 
     private static LocalPlayer player() { return Minecraft.getInstance().player; }
 
@@ -95,7 +98,9 @@ public final class SuitPage {
         if (computes()) for (Discipline d : Discipline.VALUES)
             spots.add(new Spot(Kind.SECOND, d.ordinal(), null, x + SIDE_X + 2 + d.ordinal() * (SIGN_W + 1), y + SECOND_Y, SIGN_W, SIGN_H));
         for (int i = 0; i < 2; i++) spots.add(new Spot(Kind.KEY, i, null, x + SIDE_X + 2, y + KEYS_Y + i * KEY_H, SIDE_W - 4, KEY_H));
-        for (Reflex r : Reflex.VALUES) spots.add(new Spot(Kind.REFLEX, r.ordinal(), null, x + SIDE_X + 2, y + REFLEX_Y + r.ordinal() * REFLEX_H, SIDE_W - 4, REFLEX_H));
+        spots.add(new Spot(Kind.SINGLY, 0, null, x + SIDE_X + 2, y + REFLEX_Y - 9, SIDE_W - 4, 8));
+        if (singly) for (Reflex r : Reflex.VALUES) spots.add(new Spot(Kind.REFLEX, r.ordinal(), null, x + SIDE_X + 2, y + REFLEX_Y + 1 + r.ordinal() * REFLEX_H, SIDE_W - 4, REFLEX_H));
+        else for (Autonomy a : Autonomy.VALUES) spots.add(new Spot(Kind.LEVEL, a.ordinal(), null, x + SIDE_X + 3 + a.ordinal() * 25, y + REFLEX_Y + 1, 25, LEVEL_H));
     }
 
     private static int step(int units) { return units <= 8 ? 18 : Math.max(7, 146 / units); }
@@ -257,6 +262,7 @@ public final class SuitPage {
         Discipline first = p.focus(p.scheme), second = p.second(p.scheme);
         heading(g, Component.translatable("gui.mio_icif.suit_page.focus"), Component.translatable(first.nameKey()), first.color, FOCUS_Y - 7);
         boolean computes = computes();
+        Autonomy level = Autonomy.of(p.reflexes);
         heading(g, Component.translatable("gui.mio_icif.suit_page.second"),
             Component.translatable(computes && second != null ? second.nameKey() : "gui.mio_icif.suit_page.second.locked"), computes && second != null ? second.color : 0x8296A3, SECOND_Y - 7);
         if (!computes) for (Discipline d : Discipline.VALUES) DisciplineIcon.draw(g, d, x + 2 + d.ordinal() * (SIGN_W + 1) + 4, top + SECOND_Y + 2, 0xFF2B4152);
@@ -283,16 +289,38 @@ public final class SuitPage {
                 case REFLEX -> {
                     Reflex r = Reflex.VALUES[s.index];
                     boolean active = p.reflex(r);
-                    if (on) g.fill(s.x, s.y, s.x + s.w, s.y + s.h - 1, 0xFF16283A);
-                    fitted(g, Component.translatable(r.nameKey()), s.x + 2, s.y + 2, s.w - 22, active ? DspUi.TEXT : DspUi.TEXT_DIM);
-                    int sx = s.x + s.w - 16, sy = s.y + 2;
-                    g.fill(sx, sy, sx + 14, sy + 6, active ? 0xFF1F6B55 : 0xFF24343F);
-                    g.fill(active ? sx + 8 : sx, sy, active ? sx + 14 : sx + 6, sy + 6, active ? 0xFF7CFFB2 : 0xFF7B8D99);
+                    if (on) g.fill(s.x, s.y, s.x + s.w, s.y + s.h, 0xFF16283A);
+                    fitted(g, Component.translatable(r.nameKey()), s.x + 2, s.y + 1, s.w - 22, active ? DspUi.TEXT : DspUi.TEXT_DIM);
+                    int sx = s.x + s.w - 14, sy = s.y + 1;
+                    g.fill(sx, sy, sx + 12, sy + 5, active ? 0xFF1F6B55 : 0xFF24343F);
+                    g.fill(active ? sx + 7 : sx, sy, active ? sx + 12 : sx + 5, sy + 5, active ? 0xFF7CFFB2 : 0xFF7B8D99);
+                }
+                case LEVEL -> {   // one bar in four parts, lit up to the level
+                    Autonomy a = Autonomy.VALUES[s.index];
+                    boolean lit = level != null && a.ordinal() <= level.ordinal();
+                    int c = 0xFF000000 | (level == null ? a : level).color;
+                    g.fill(s.x, s.y + 3, s.x + s.w - 1, s.y + 8, lit ? c : on ? 0xFF2B4152 : 0xFF1B2A36);
+                    if (a == level) g.renderOutline(s.x - 1, s.y + 1, s.w + 1, 9, DspUi.TEXT);
+                }
+                case SINGLY -> {
+                    String more = Component.translatable("gui.mio_icif.suit_page.singly." + (singly ? "back" : "open")).getString();
+                    fitted(g, Component.translatable("gui.mio_icif.suit_page.reflexes"), s.x + 2, s.y + 2, s.w - 8 - DspUi.smallWidth(font, more), DspUi.CYAN_DIM);
+                    small(g, more, s.x + s.w - 2 - DspUi.smallWidth(font, more), s.y + 2, on ? DspUi.CYAN : DspUi.CYAN_DIM);
                 }
                 default -> { }
             }
         }
-        small(g, Component.translatable("gui.mio_icif.suit_page.reflexes").getString(), x + 4, top + REFLEX_Y - 7, DspUi.CYAN_DIM);
+        if (singly) return;
+        // the level under the mouse is explained before it is chosen
+        Autonomy shown = hot != null && hot.kind == Kind.LEVEL ? Autonomy.VALUES[hot.index] : level;
+        int line = top + REFLEX_Y + LEVEL_H + 3;
+        fitted(g, Component.translatable(shown == null ? "suit.mio_icif.autonomy.own" : shown.nameKey()), x + 4, line, SIDE_W - 8, shown == null ? DspUi.TEXT : 0xFF000000 | shown.color);
+        g.pose().pushPose();
+        g.pose().translate(x + 4, line + 9, 0);
+        g.pose().scale(0.75F, 0.75F, 1);
+        int row = 0;
+        for (var s : font.split(Component.translatable(shown == null ? "suit.mio_icif.autonomy.own.desc" : shown.descKey()), (int) ((SIDE_W - 8) / 0.75F))) if (row < 5) g.drawString(font, s, 0, row++ * 10, DspUi.TEXT_DIM, false);
+        g.pose().popPose();
     }
 
     private void heading(GuiGraphics g, Component name, Component value, int color, int y) {
@@ -368,6 +396,11 @@ public final class SuitPage {
                 SchemeClient.send(SuitControl.Request.second(p.scheme, Discipline.VALUES[s.index]));
             }
             case KEY -> cycle(s.index, button == 1 ? -1 : 1);
+            case LEVEL -> {
+                if (Autonomy.VALUES[s.index] == Autonomy.of(p.reflexes)) return false;
+                SchemeClient.send(SuitControl.Request.autonomy(Autonomy.VALUES[s.index]));
+            }
+            case SINGLY -> singly = !singly;
             case REFLEX -> SchemeClient.send(SuitControl.Request.reflex(Reflex.VALUES[s.index], !p.reflex(Reflex.VALUES[s.index])));
         }
         return true;
@@ -409,10 +442,20 @@ public final class SuitPage {
                 tip.add(automatic(s.index) ? action(s.index).copy().append(" ").append(Component.translatable("gui.mio_icif.equipment_console.burst_auto")) : action(s.index));
                 lines(tip, Component.translatable("gui.mio_icif.suit_page.key.tip"), ChatFormatting.DARK_GRAY);
             }
+            case LEVEL -> {
+                Autonomy a = Autonomy.VALUES[s.index];
+                tip.add(Component.translatable(a.nameKey()).withStyle(x -> x.withColor(a.color)));
+                lines(tip, Component.translatable(a.descKey()), ChatFormatting.GRAY);
+                MutableComponent does = Component.empty();
+                for (Reflex r : Reflex.VALUES) if ((a.reflexes() & r.bit()) != 0) does.append(does.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable(r.nameKey()));
+                if (!does.getSiblings().isEmpty()) lines(tip, does, ChatFormatting.DARK_AQUA);
+            }
+            case SINGLY -> lines(tip, Component.translatable("gui.mio_icif.suit_page.singly.tip"), ChatFormatting.GRAY);
             case REFLEX -> {
                 Reflex r = Reflex.VALUES[s.index];
                 tip.add(Component.translatable(r.nameKey()));
                 lines(tip, Component.translatable(r.descKey()), ChatFormatting.GRAY);
+                tip.add(Component.translatable("gui.mio_icif.suit_page.singly.from", Component.translatable(Autonomy.of(r).nameKey())).withStyle(ChatFormatting.DARK_GRAY));
             }
         }
         g.renderComponentTooltip(font, tip, mx, my);

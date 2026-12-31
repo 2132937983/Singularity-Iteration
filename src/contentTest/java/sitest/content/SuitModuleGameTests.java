@@ -16,6 +16,7 @@ import com.miophas.singularity_iteration.common.suit.UnitState;
 import com.miophas.singularity_iteration.common.suit.quantum.QuantumActions;
 import com.miophas.singularity_iteration.common.suit.rule.Discipline;
 import com.miophas.singularity_iteration.common.suit.rule.Figure;
+import com.miophas.singularity_iteration.common.suit.rule.Autonomy;
 import com.miophas.singularity_iteration.common.suit.rule.Reflex;
 import com.miophas.singularity_iteration.common.suit.rule.Scheme;
 import com.miophas.singularity_iteration.common.suit.rule.UnitLineage;
@@ -96,6 +97,7 @@ public final class SuitModuleGameTests {
             if (action != null) keys.add(action.nameKey());
         }
         for (Coupling c : Coupling.VALUES) { keys.add(c.nameKey()); keys.add(c.descKey()); keys.add("mio_icif.configuration.quantum.synergy." + c.id); }
+        for (Autonomy a : Autonomy.VALUES) { keys.add(a.nameKey()); keys.add(a.descKey()); }
         for (Reflex r : Reflex.VALUES) { keys.add(r.nameKey()); keys.add(r.descKey()); keys.add(r.saidKey()); }
         for (UnitState state : UnitState.values()) { keys.add(state.key()); if (state.fault() || state == UnitState.STANDBY) keys.add(state.helpKey()); }
         for (Discipline d : Discipline.VALUES) { keys.add(d.nameKey()); keys.add(d.descKey()); }

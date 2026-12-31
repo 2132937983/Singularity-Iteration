@@ -95,19 +95,20 @@ public final class SuitProfile {
             return out;
         }),
         Codec.INT.optionalFieldOf("reflexes", Reflex.defaults()).forGetter(p -> p.reflexes),
+        Codec.INT.optionalFieldOf("reflexes_known", 7).forGetter(p -> Reflex.VALUES.length),   // 0.1.11.450: seven before it
         Codec.LONG.optionalFieldOf("totality", Long.MIN_VALUE / 2).forGetter(p -> p.totality.start()),
         Codec.LONG.optionalFieldOf("totality_end", Long.MIN_VALUE).forGetter(p -> p.totality.end()),  // 0.1.11.450, like the rest: absent in older saves
         Codec.FLOAT.optionalFieldOf("shield", -1F).forGetter(p -> p.shieldPoints),
         Codec.LONG.optionalFieldOf("shield_hit", Long.MIN_VALUE / 2).forGetter(p -> p.shieldHit),
         Codec.LONG.optionalFieldOf("ready_at", Long.MIN_VALUE / 2).forGetter(p -> p.readyAt)
-    ).apply(i, (scheme, setups, reflexes, totality, ended, shield, shieldHit, readyAt) -> {
+    ).apply(i, (scheme, setups, reflexes, known, totality, ended, shield, shieldHit, readyAt) -> {
         SuitProfile p = new SuitProfile();
         for (Scheme s : Scheme.VALUES) {
             if (s.id.equals(scheme)) p.scheme = s;
             Setup setup = setups.get(s.id);
             if (setup != null) p.setups[s.ordinal()] = setup;
         }
-        p.reflexes = reflexes;
+        p.reflexes = Reflex.upgraded(reflexes, known);
         p.totality.restore(totality, ended);
         p.shieldPoints = Float.isFinite(shield) ? shield : -1;
         p.shieldHit = shieldHit;

@@ -127,7 +127,8 @@ public final class SuitReflex {
     static void tick(ServerPlayer player) {
         if (player.tickCount % 2 != 0 || !on(player, Reflex.FIELD) || !SuitModules.isActive(player, SuitModuleType.DEFLECTOR)) return;
         QuantumCoreState s = QuantumCore.state(player);
-        if (s.fieldOn || !Reflex.fieldHolds(0, s.coherence - QuantumConfig.fieldStartCost(), QuantumCore.max(player))) return;
+        // 0.1.11.450: in the totality the field costs nothing, as its own check has it (a suit that began it with little left never raised it)
+        if (s.fieldOn || !Reflex.fieldHolds(0, s.totality ? Float.MAX_VALUE : s.coherence - QuantumConfig.fieldStartCost(), QuantumCore.max(player))) return;
         if (coming(player, Reflex.FIELD_SHOTS) < Reflex.FIELD_SHOTS) return;
         if (!QuantumActions.fireByReflex(player, SuitModuleType.DEFLECTOR)) return;
         s.fieldQuiet = 0;

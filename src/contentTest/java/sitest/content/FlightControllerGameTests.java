@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.suit.FlightController;
 import com.miophas.singularity_iteration.common.suit.FlightController.Controls;
 import com.miophas.singularity_iteration.common.suit.FlightController.Cue;
 import com.miophas.singularity_iteration.common.suit.ManeuverRules;
+import com.miophas.singularity_iteration.common.suit.rule.FlightGuard;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -34,6 +35,8 @@ public final class FlightControllerGameTests {
         float yaw, coherence = 100;
         int chunks = 3;
         double hill = Double.NaN;
+        /** A wall across the way at this z; NaN for none, and the guard is off then. */
+        double wall = Double.NaN;
 
         Pilot(Core core, double height) {
             this.core = core;
@@ -59,6 +62,9 @@ public final class FlightControllerGameTests {
         @Override public double altitude() { return Math.min(128, pos.y); }
         @Override public int clearChunks(Vec3 direction) { return chunks; }
         @Override public double groundAhead(Vec3 direction, double altitude) { return hill; }
+        @Override public FlightGuard.Way guarded() {
+            return Double.isNaN(wall) ? null : (x, y, z, dx, dy, dz) -> dz > 0 && z <= wall && z + dz > wall ? (wall - z) / dz : 1;
+        }
     }
 
     private static void near(GameTestHelper h, double got, double want, double within, String what) {
@@ -83,6 +89,27 @@ public final class FlightControllerGameTests {
         p.chunks = 0;
         p.fly(160, BOOST);
         h.assertTrue(p.flight.chunkBuffered() && p.flight.speed() < 3, "full speed into chunks that are not loaded: " + p.flight.speed());
+        h.succeed();
+    }
+
+    /** 0.1.11.450: the guard stops a flyer in front of a wall at every speed, and lets go once they look away. */
+    @GameTest(template = "empty")
+    public static void theGuardBrakesBeforeAWall(GameTestHelper h) {
+        for (Core core : Core.values()) {
+            var p = new Pilot(core, 100);
+            p.wall = 420;
+            p.fly(110, BOOST);
+            double fast = p.flight.speed();
+            for (int i = 0; i < 300; i++) {
+                p.fly(1, BOOST);
+                h.assertTrue(p.pos.z < p.wall || p.flight.speed() < 1.2, core + " met the wall with " + p.flight.speed());
+                if (p.cues.contains(Cue.GUARD)) break;
+            }
+            h.assertTrue(p.cues.contains(Cue.GUARD) && (p.flight.flags() & ManeuverRules.FLAG_AIR_BRAKE) != 0, core + " did not brake, " + p.cues);
+            p.yaw = 90;   // along the wall
+            p.fly(100, BOOST);
+            h.assertTrue(!p.flight.guarding() && p.flight.speed() > 1.5, core + " still held at " + p.flight.speed() + " (it had " + fast + ")");
+        }
         h.succeed();
     }
 

@@ -56,6 +56,43 @@ put('message.mio_icif.wingman.', {
     'broken': ('%s flies home for repair: %s has failed', '%s 返航维修：%s失效', '%s は修理のため帰投：%sが故障', '%s летит на ремонт: отказ — %s'),
 })
 
+# ---------------------------------------------------------------- how much the suit may do by itself
+put('suit.mio_icif.autonomy.', {
+    'hint': ('Advise only', '仅提示', '警告のみ', 'Только подсказки'),
+    'hint.desc': ('It warns you. Everything else is up to you.', '只提醒，不动手。一切由你操作。', '警告するだけで手は出さない。操作はすべて自分で行う。', 'Только предупреждает. Всё остальное делаете вы.'),
+    'assist': ('Assist', '辅助', '補助', 'Помощь'),
+    'assist.desc': ('Also minds its power and heat, charges your tool and brakes before walls.', '另外照看电量与温度，给手持工具充电，撞墙前减速。',
+                    'さらに電力と温度を管理し、手の道具を充電し、壁の前で減速する。', 'Ещё следит за зарядом и нагревом, заряжает инструмент, тормозит перед стеной.'),
+    'guard': ('Protect', '自动防护', '自動防護', 'Защита'),
+    'guard.desc': ('Also protects you: heavy hits, deadly hits, a flight without power.', '另外替你挡重击、躲致命一击，断电时送你落地。',
+                   'さらに重い一撃や致命の一撃から守り、電力切れの飛行を着地まで支える。', 'Ещё защищает: тяжёлый и смертельный удар, полёт без энергии.'),
+    'full': ('Full autonomy', '高度自主', '高度自律', 'Автономия'),
+    'full.desc': ('Also acts first: raises the force field and changes the scheme.', '另外主动出手：张开力场，按你做的事换方案。',
+                  'さらに先手を打つ：力場を張り、行動に合わせてプランを替える。', 'Ещё действует первым: поднимает силовое поле, меняет схему.'),
+    'own': ('Your own choice', '自选', '個別設定', 'Свой набор'),
+    'own.desc': ('Single functions were switched. Choose a level to go back to it.', '有单项被改过。点一档即可恢复。', '項目を個別に変更済み。段階を選ぶと元に戻る。', 'Отдельные функции изменены. Выберите уровень, чтобы вернуться.'),
+})
+put('gui.mio_icif.suit_page.singly.', {
+    'open': ('singly', '逐项', '個別', 'по одной'),
+    'back': ('levels', '分档', '段階', 'уровни'),
+    'tip': ('Shows either the four levels or each function with its own switch.', '在四个档位与逐项开关之间切换。', '四つの段階と個別スイッチの表示を切り替える。', 'Показывает либо четыре уровня, либо каждую функцию с переключателем.'),
+    'from': ('From level: %s', '从此档起：%s', 'この段階から：%s', 'С уровня: %s'),
+})
+put('suit.mio_icif.reflex.', {
+    'brake': ('Collision guard', '飞行防撞', '衝突防止', 'Защита от столкновений'),
+    'brake.desc': ('In special maneuver flight: brakes before a wall and climbs over an edge of up to three blocks. It never turns you, and a dive at the ground stays yours.',
+                   '特殊机动飞行中，撞墙前自动刹停；三格以内的坎会抬高越过。不改变你的朝向，也不干预俯冲落地。',
+                   '特殊機動飛行中、壁の前で自動制動し、三ブロックまでの段差は上昇して越える。向きは変えず、地面への急降下には干渉しない。',
+                   'В полёте особого манёвра тормозит перед стеной и перелетает уступ до трёх блоков. Не поворачивает вас и не мешает пикировать к земле.'),
+    'brake.said': ('Wall ahead, braking', '前方有障碍，正在减速', '前方に障害物、減速中', 'Впереди стена, торможу'),
+    'descent': ('Reserve descent', '断电缓降', '予備降下', 'Спуск на резерве'),
+    'descent.desc': ('The flight never uses the last 1,000 EU. Out of power in the air, they let you down slowly for about 80 blocks.',
+                     '特殊机动飞行不会动用最后 1,000 EU。空中断电时，用它们把你缓缓放下，约够 80 格。',
+                     '特殊機動飛行は最後の 1,000 EU を使わない。空中で電力が切れると、それで約 80 ブロックをゆっくり降ろす。',
+                     'Полёт не тратит последние 1 000 EU. Если энергия кончилась в воздухе, они медленно опустят вас примерно на 80 блоков.'),
+    'descent.said': ('Out of power, letting you down on the reserve', '电量耗尽，正用储备电力缓降', '電力切れ、予備電力で降下中', 'Энергия кончилась, спуск на резерве'),
+})
+
 
 def main():
     bad = 0

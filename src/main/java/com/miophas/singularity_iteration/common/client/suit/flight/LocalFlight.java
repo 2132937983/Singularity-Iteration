@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.FlightImpactClient;
+import com.miophas.singularity_iteration.common.client.suit.HudMessages;
 import com.miophas.singularity_iteration.common.client.suit.ManeuverChaseCam;
 import com.miophas.singularity_iteration.common.client.suit.nano.QuantumClient;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -16,8 +17,12 @@ import com.miophas.singularity_iteration.common.suit.ManeuverRules;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.suit.SuitPackets;
 import com.miophas.singularity_iteration.common.suit.SuitSensorData;
+import com.miophas.singularity_iteration.common.suit.SuitProfile;
 import com.miophas.singularity_iteration.common.suit.core.FrameCore;
 import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.suit.rule.Descent;
+import com.miophas.singularity_iteration.common.suit.rule.FlightGuard;
+import com.miophas.singularity_iteration.common.suit.rule.Reflex;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
@@ -25,6 +30,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -102,7 +108,12 @@ public final class LocalFlight {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) return;
-        if (!FLIGHT.ready(able(player), player.onGround(), player.getDeltaMovement(), cue -> show(player, cue))) return;
+        if (!FLIGHT.ready(able(player), player.onGround(), player.getDeltaMovement(), cue -> show(player, cue))) {
+            Vec3 falls = player.getDeltaMovement();
+            // 0.1.11.450: a flight that ran out of power is let down on the reserve; the server pays for it and counts the landing
+            if (ManeuverMode.descends(player, -falls.y)) player.setDeltaMovement(falls.x, Descent.velocity(falls.y), falls.z);
+            return;
+        }
         Input input = event.getInput();
         boolean up = input.jumping, down = input.shiftKeyDown;
         boolean boost = mio_icif_ClientEvents.BOOST_KEY != null && mio_icif_ClientEvents.BOOST_KEY.isDown() || Minecraft.getInstance().options.keySprint.isDown();
@@ -158,6 +169,30 @@ public final class LocalFlight {
             return highest;
         }
 
+        @Override
+        public FlightGuard.Way guarded() {
+            SuitProfile p = SuitProfile.existing(player);
+            return p != null && p.reflex(Reflex.BRAKE) ? this::free : null;
+        }
+
+        /** Five lines through the body: its middle, head and feet, and the two shoulders. */
+        private double free(double x, double y, double z, double dx, double dy, double dz) {
+            double flat = Math.sqrt(dx * dx + dz * dz), half = player.getBbWidth() * 0.5, sx = flat < 1.0E-6 ? half : -dz / flat * half, sz = flat < 1.0E-6 ? 0 : dx / flat * half;
+            double tall = player.getBbHeight(), best = 1;
+            boolean side = true;
+            for (int i = 0; i < 5; i++) {
+                double out = i == 3 ? 1 : i == 4 ? -1 : 0;
+                Vec3 from = new Vec3(x + sx * out, y + (i == 1 ? 0.15 : i == 2 ? tall - 0.1 : tall * 0.5), z + sz * out);
+                var hit = player.level().clip(new ClipContext(from, from.add(dx, dy, dz), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                if (hit.getType() == HitResult.Type.MISS) continue;
+                double part = Math.sqrt(hit.getLocation().distanceToSqr(from) / Math.max(1.0E-9, dx * dx + dy * dy + dz * dz));
+                if (part >= best) continue;
+                best = part;
+                side = hit.getDirection().getAxis().isHorizontal();
+            }
+            return best >= 1 ? 1 : side ? best : -Math.max(1.0E-6, best);
+        }
+
         private boolean loaded(double x, double z) {
             return player.level().getChunkSource().getChunkNow(Mth.floor(x) >> 4, Mth.floor(z) >> 4) != null;
         }
@@ -209,6 +244,11 @@ public final class LocalFlight {
             case AIR_BRAKE -> {
                 FlightImpactClient.brake(player, Mth.clamp((float) (FLIGHT.velocity().length() / 4.5), 0.35F, 1.0F));
                 play(player, mio_icif_sounds.ARMORY_BRAKE, 0.85F, 1.15F);
+            }
+            case GUARD -> {
+                FlightImpactClient.brake(player, Mth.clamp((float) (FLIGHT.velocity().length() / 6), 0.2F, 0.7F));
+                play(player, mio_icif_sounds.ARMORY_BRAKE, 0.6F, 1.0F);
+                HudMessages.post("reflex_" + Reflex.BRAKE.id, HudMessages.P_REFLEX, HudMessages.NOTE, Component.translatable(Reflex.BRAKE.nameKey()), Component.translatable(Reflex.BRAKE.saidKey()));
             }
             case AUTOPILOT_ON -> play(player, mio_icif_sounds.FCS_LOCK, 0.75F, 1.25F);
             case AUTOPILOT_OFF -> play(player, mio_icif_sounds.UI_TOGGLE, 0.6F, 0.85F);

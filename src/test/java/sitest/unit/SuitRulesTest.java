@@ -253,6 +253,118 @@ class SuitRulesTest {
     }
 
     @Test
+    void oneControlForHowMuchTheSuitDoes() {
+        assertEquals(Reflex.defaults(), Autonomy.GUARD.reflexes(), "a new wearer has a level, not a choice of their own");
+        assertEquals(0, Autonomy.HINT.reflexes());
+        assertEquals(Reflex.all(), Autonomy.FULL.reflexes(), "every reflex belongs to a level");
+        for (Autonomy a : Autonomy.VALUES) {
+            assertEquals(a, Autonomy.of(a.reflexes()));
+            for (Autonomy b : Autonomy.VALUES) if (b.ordinal() > a.ordinal()) assertEquals(a.reflexes(), a.reflexes() & b.reflexes(), b + " does all that " + a + " does");
+        }
+        assertNull(Autonomy.of(Reflex.defaults() ^ Reflex.FEED.bit()));
+        for (Reflex r : Reflex.VALUES) assertTrue((Autonomy.of(r).reflexes() & r.bit()) != 0);
+        // switches saved by 0.1.11.449: what the wearer turned off stays off, the new ones start as usual
+        int old = 0b0101011;
+        assertEquals(old | Reflex.BRAKE.bit() | Reflex.DESCENT.bit(), Reflex.upgraded(old, 7));
+        assertEquals(old, Reflex.upgraded(old, Reflex.VALUES.length));
+    }
+
+    private static final double DECAY = 0.80, LINEAR = 0.085;
+
+    /** A wall at x = 50 from the ground (y = 0) up to {@code top}; a flyer along x at 1.0 above the ground. */
+    private static FlightGuard.Way wall(double top) {
+        return (x, y, z, dx, dy, dz) -> {
+            double side = dx > 0 && x <= 50 && x + dx > 50 ? (50 - x) / dx : 2;
+            if (side <= 1 && y + dy * side >= top) side = 2;
+            double floor = dy < 0 && y + dy < 0 ? y / -dy : 2;
+            if (dy > 0 && x >= 50) floor = 2;
+            return side <= floor ? side > 1 ? 1 : side : floor > 1 ? 1 : -Math.max(1.0E-6, floor);
+        };
+    }
+
+    /** Flies at the wall with the throttle open; where and how fast it was at the end. */
+    private static double[] flight(double pace, double top, double lookY, double grip) {
+        double x = 0, y = 1, vx = pace, vy = 0, worst = 0;
+        boolean brakes = false;
+        int starts = 0;
+        for (int t = 0; t < 200 && x < 60; t++) {
+            double wx = pace * Math.sqrt(1 - lookY * lookY), wy = pace * lookY;
+            double nx = vx + (wx - vx) * grip, ny = vy + (wy - vy) * grip;
+            var a = FlightGuard.look(x, y, 0, nx, ny, 0, wx, wy, 0, grip, DECAY, LINEAR, brakes, wall(top));
+            if (a.brake()) {
+                double v = Math.hypot(vx, vy), next = v < 1.0E-6 ? 0 : FlightGuard.braked(v, DECAY, LINEAR) / v;
+                if (!brakes) starts++;
+                vx *= next;
+                vy *= next;
+            } else {
+                vx = nx;
+                vy = ny;
+                if (!Double.isNaN(a.lift())) vy = Math.max(vy, a.lift());
+            }
+            brakes = a.brake();
+            if (x < 50 && x + vx >= 50 && y + vy < top) return new double[] {x, y, Math.hypot(vx, vy), starts};
+            x += vx;
+            y = Math.max(0, y + vy);
+            worst = Math.max(worst, vy);
+        }
+        return new double[] {x, y, 0, starts, worst};
+    }
+
+    @Test
+    void theGuardStopsBeforeAWall() {
+        for (double pace : new double[] {1.2, 2.4, 3.2, 4.5, 5.5, 8.8}) for (double grip : new double[] {0.11, 0.16, 0.34, 0.82}) {
+            double[] end = flight(pace, 100, 0, grip);
+            assertTrue(end[2] < FlightGuard.FROM + 0.4, pace + " met the wall with " + end[2]);
+        }
+        assertTrue(flight(0.6, 100, 0, 0.3)[2] > 0.5, "a slow flyer may touch it");
+    }
+
+    @Test
+    void theGuardClimbsOverAnEdge() {
+        for (double pace : new double[] {1.2, 2.4, 4.5}) {
+            double[] over = flight(pace, 2, 0, 0.15);
+            assertTrue(over[0] >= 60, "stopped at " + over[0] + " with " + pace);
+            assertEquals(0, over[3], "no brake for an edge at " + pace);
+            assertTrue(over[4] <= pace * FlightGuard.CLIMB + 1.0E-9, "a climb of " + over[4]);
+        }
+    }
+
+    @Test
+    void theGuardLeavesTheRestToTheWearer() {
+        // a dive at the ground, a way past the wall, a wall that is still far
+        assertEquals(FlightGuard.NONE, FlightGuard.look(0, 10, 0, 1, -2, 0, 1, -2, 0, 0.2, DECAY, LINEAR, false, (x, y, z, dx, dy, dz) -> y + dy < 0 ? -y / -dy : 1));
+        assertEquals(FlightGuard.NONE, FlightGuard.look(49, 1, 0, 0, 0, 3, 0, 0, 3, 0.2, DECAY, LINEAR, false, wall(100)));
+        assertEquals(FlightGuard.NONE, FlightGuard.look(0, 1, 0, 3, 0, 0, 3, 0, 0, 0.2, DECAY, LINEAR, false, wall(100)));
+        assertTrue(FlightGuard.look(42, 1, 0, 3, 0, 0, 3, 0, 0, 0.2, DECAY, LINEAR, false, wall(100)).brake());
+        // looks away in time: the turn that began is what counts, not the way it flies now
+        assertFalse(FlightGuard.look(36, 1, 0, 3, 0, 0, 0, 0, 3, 0.5, DECAY, LINEAR, false, wall(100)).brake());
+        assertEquals(FlightGuard.NONE, FlightGuard.look(0, 1, 0, Double.NaN, 0, 0, 3, 0, 0, 0.2, DECAY, LINEAR, false, wall(100)));
+    }
+
+    @Test
+    void theReserveLetsTheWearerDown() {
+        assertEquals(500, Descent.payable(500, 50_000));
+        assertEquals(1, Descent.payable(3_420, Descent.RESERVE));
+        assertEquals(0, Descent.payable(3_420, Descent.RESERVE - 1), "the flight never takes the reserve");
+        long held = Descent.RESERVE - 1;
+        double vy = -1.6, way = 0, last = 0;
+        int ticks = 0;
+        while (Descent.holds(true, true, -vy, held)) {
+            vy = Descent.velocity(vy);
+            way -= last = vy;
+            vy = (vy - 0.08) * 0.98;                                                     // vanilla, after the move
+            held -= Descent.COST;
+            ticks++;
+        }
+        assertTrue(way > 75 && way < 90, "it lasts for " + way + " blocks in " + ticks + " ticks");
+        assertTrue(Descent.worth(-last) < 3, "a landing that does not hurt: " + Descent.worth(-last));
+        assertFalse(Descent.holds(true, true, 1, Descent.RESERVE), "with power the wearer flies by themselves");
+        assertFalse(Descent.holds(false, true, 1, 500));
+        assertFalse(Descent.holds(true, false, 1, 500));
+        assertTrue(Descent.worth(3.0) > 50, "a fall that the client did not slow down hurts as before");
+    }
+
+    @Test
     void schemesFollowTheWearer() {
         AutoScheme a = new AutoScheme();
         var fly = new AutoScheme.Scene(false, true, false, false, false);

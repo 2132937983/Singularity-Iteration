@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.common.suit.rule.Duty;
 import com.miophas.singularity_iteration.common.suit.rule.LevelRules;
 import com.miophas.singularity_iteration.common.suit.rule.LoadRules;
 import com.miophas.singularity_iteration.common.suit.rule.PowerRules;
+import com.miophas.singularity_iteration.common.suit.rule.Autonomy;
 import com.miophas.singularity_iteration.common.suit.rule.Reflex;
 import com.miophas.singularity_iteration.common.suit.rule.Scheme;
 import java.util.ArrayList;
@@ -180,6 +181,13 @@ public final class SuitSchemes {
             NanoPackets.broadcast(player, NanoPackets.Fx.simple(player, NanoPackets.FX_FOCUS, p.focus(scheme).ordinal(), 0, 0), 64);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.LINK_ON.get(), SoundSource.PLAYERS, 0.5F, 1.35F);
         }
+    }
+
+    /** 0.1.11.450: how much the suit may do by itself. */
+    static void autonomy(ServerPlayer player, Autonomy level) {
+        SuitProfile p = SuitProfile.of(player);
+        p.reflexes = level.reflexes();
+        p.changed();
     }
 
     static void reflex(ServerPlayer player, Reflex reflex, boolean on) {

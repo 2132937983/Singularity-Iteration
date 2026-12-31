@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.suit;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.suit.rule.Discipline;
+import com.miophas.singularity_iteration.common.suit.rule.Autonomy;
 import com.miophas.singularity_iteration.common.suit.rule.Reflex;
 import com.miophas.singularity_iteration.common.suit.rule.Scheme;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
@@ -38,6 +39,8 @@ public final class SuitControl {
     public static final byte ARRANGE = 4;
     /** UNIT: a unit of the armor slot {@code index} (0 head .. 3 feet) starts or stops; text = "1" or "0" + key. */
     public static final byte UNIT = 5;
+    /** AUTONOMY: the level {@code index} (0.1.11.450). */
+    public static final byte AUTONOMY = 6;
 
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, path); }
 
@@ -52,6 +55,7 @@ public final class SuitControl {
         public static Request focus(Scheme s, Discipline d) { return new Request(FOCUS, (byte) s.ordinal(), d.id); }
         public static Request second(Scheme s, Discipline d) { return new Request(SECOND, (byte) s.ordinal(), d.id); }
         public static Request reflex(Reflex r, boolean on) { return new Request(REFLEX, (byte) r.ordinal(), on ? "1" : "0"); }
+        public static Request autonomy(Autonomy a) { return new Request(AUTONOMY, (byte) a.ordinal(), ""); }
         public static Request unit(int slot, String key, boolean on) { return new Request(UNIT, (byte) slot, (on ? "1" : "0") + key); }
         public static Request arrange(Scheme s) { return new Request(ARRANGE, (byte) s.ordinal(), ""); }
     }
@@ -93,6 +97,7 @@ public final class SuitControl {
             case SCHEME -> { if (inRange(p.index(), Scheme.COUNT)) SuitSchemes.select(player, Scheme.byIndex(p.index()), true); }
             case FOCUS, SECOND -> { if (inRange(p.index(), Scheme.COUNT)) SuitSchemes.focus(player, Scheme.byIndex(p.index()), p.text(), p.op() == SECOND); }
             case REFLEX -> { if (inRange(p.index(), Reflex.VALUES.length)) SuitSchemes.reflex(player, Reflex.VALUES[p.index()], "1".equals(p.text())); }
+            case AUTONOMY -> { if (inRange(p.index(), Autonomy.VALUES.length)) SuitSchemes.autonomy(player, Autonomy.VALUES[p.index()]); }
             case ARRANGE -> { if (inRange(p.index(), Scheme.COUNT)) SuitSchemes.arrange(player, Scheme.byIndex(p.index())); }
             case UNIT -> {
                 if (inRange(p.index(), SuitEnergyPool.ARMOR_SLOTS.length) && p.text().length() > 1)

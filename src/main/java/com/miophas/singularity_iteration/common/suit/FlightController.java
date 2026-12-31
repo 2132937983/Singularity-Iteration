@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.FlightGuard;
 import java.util.function.Consumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -18,6 +19,8 @@ import net.minecraft.world.phys.Vec3;
  *       stick or jump takes over. With the graviton core, a double tap in a hover collapses to the ground (the slam).</li>
  *   <li><b>Boost, double tap and hold.</b> The slipstream of the propulsion core, while the coherence lasts.</li>
  *   <li><b>Back stick in cruise.</b> The air brake, down to a stop; then the stick waits a moment before it flies backwards.</li>
+ *   <li><b>Guard</b> (0.1.11.450). Before a wall the palms brake by themselves, over a low edge it climbs ({@link FlightGuard});
+ *       as soon as the way is free the flight goes on.</li>
  *   <li><b>Hover</b> (throttle 0). Starts and stops smoothly; vanilla creative flight stops at once.</li>
  * </ul>
  *
@@ -35,7 +38,7 @@ public final class FlightController {
     private static final int TAKEOFF_WINDOW = 4, LAUNCH_TICKS = 4;
 
     /** What happened in a tick, reported at once: the state is already the new one. */
-    public enum Cue { START, TAKEOFF, STOP, SLIPSTREAM, SLAM, AIR_BRAKE, AUTOPILOT_ON, AUTOPILOT_OFF, LOCK_ON, LOCK_OFF }
+    public enum Cue { START, TAKEOFF, STOP, SLIPSTREAM, SLAM, AIR_BRAKE, AUTOPILOT_ON, AUTOPILOT_OFF, LOCK_ON, LOCK_OFF, GUARD }
 
     /** The keys: stick -1..1 (forward, left), jump, sneak, boost. */
     public record Controls(float forward, float strafe, boolean up, boolean down, boolean boost) { }
@@ -58,11 +61,13 @@ public final class FlightController {
         int clearChunks(Vec3 direction);
         /** The highest surface ahead of a level flight at {@code altitude}, NaN for none. */
         double groundAhead(Vec3 direction, double altitude);
+        /** The way of the body, for the guard; null when the wearer does not want one (0.1.11.450). */
+        default FlightGuard.Way guarded() { return null; }
     }
 
-    private boolean flying, locked, slipstream, airBraking, autopilot, slamming, chunkBuffered;
+    private boolean flying, locked, slipstream, airBraking, autopilot, slamming, chunkBuffered, guarding;
     private boolean sneakWasDown, boostWasDown, ignoreForward;
-    private int ticks, launchTicks, groundTicks, pauseTicks, lastBoostPress = -100, lastSneakPress = -100;
+    private int ticks, launchTicks, groundTicks, pauseTicks, lastBoostPress = -100, lastSneakPress = -100, lastGuard = -100;
     /** The flight keeps its own velocity: vanilla applies its friction to the delta movement after each move. */
     private Vec3 velocity = Vec3.ZERO, lastMove = Vec3.ZERO;
     private float throttle, prevThrottle, slipBlend, stickForward, stickSideways, heading, gLoad = 1;
@@ -97,7 +102,7 @@ public final class FlightController {
     }
 
     private void clearModes() {
-        slipstream = airBraking = autopilot = slamming = chunkBuffered = false;
+        slipstream = airBraking = autopilot = slamming = chunkBuffered = guarding = false;
         slipBlend = 0;
         pauseTicks = 0;
         slamSpeed = 0;
@@ -115,7 +120,30 @@ public final class FlightController {
         overrideAutopilot(f, c);
         airBrake(c, cue);
         throttle(f, c);
-        return velocity = motion(f, c, world);
+        return velocity = guard(f, motion(f, c, world), world, cue);
+    }
+
+    /** What the flight steers to in this tick, for the guard; null while it does not cruise. */
+    private Vec3 wish;
+    private double wishGrip;
+
+    /** The last word on the velocity: the guard may take speed away and lift it over an edge, nothing else. */
+    private Vec3 guard(Flyer f, Vec3 next, Surroundings world, Consumer<Cue> cue) {
+        FlightGuard.Way way = wish == null || f.blocked() ? null : world.guarded();
+        FlightGuard.Advice a = way == null ? FlightGuard.NONE : FlightGuard.look(f.pos().x, f.pos().y, f.pos().z, next.x, next.y, next.z,
+            wish.x, wish.y, wish.z, wishGrip, ManeuverRules.AIR_BRAKE_DECAY, ManeuverRules.AIR_BRAKE_LINEAR, guarding, way);
+        wish = null;
+        if (!a.brake()) {
+            guarding = false;
+            return Double.isNaN(a.lift()) || next.y >= a.lift() ? next : new Vec3(next.x, a.lift(), next.z);
+        }
+        if (!guarding && ticks - lastGuard > 60) cue.accept(Cue.GUARD);
+        guarding = true;
+        lastGuard = ticks;
+        next = ManeuverRules.applyAirBrake(velocity);
+        // the throttle comes down with it; a locked speed is kept for when the way is free
+        if (!locked) throttle = Math.min(throttle, (float) (next.length() / ManeuverRules.topSpeed(f.graviton(), f.propulsion(), false)) + ManeuverMode.THROTTLE_UP);
+        return next;
     }
 
     private void slipstreamGesture(Flyer f, Controls c, Consumer<Cue> cue) {
@@ -250,11 +278,13 @@ public final class FlightController {
         if (autopilot) {
             groundAhead = world.groundAhead(heading(), cruiseAltitude);
             double climb = ManeuverRules.autopilotVertical(f.pos().y, cruiseAltitude, groundAhead, v.y);
-            return v.add(heading().scale(pace).add(0, climb, 0).subtract(v).scale(0.28));
+            wish = heading().scale(pace).add(0, climb, 0);
+            return v.add(wish.subtract(v).scale(wishGrip = 0.28));
         }
         groundAhead = Double.NaN;
         double grip = f.graviton() ? ManeuverRules.GRAVITON_CRUISE_GRIP : slipstream ? 0.16 : Math.min(0.6, ManeuverMode.grip(throttle) * f.vectoring());
-        v = v.add(f.look().scale(pace).subtract(v).scale(grip));
+        wish = f.look().scale(pace);
+        v = v.add(wish.subtract(v).scale(wishGrip = grip));
         return c.strafe() == 0 ? v : v.add(right(f.yaw()).scale(-c.strafe() * LATERAL));
     }
 
@@ -336,7 +366,10 @@ public final class FlightController {
     public boolean flying() { return flying; }
     public boolean locked() { return locked; }
     public boolean slipstream() { return flying && slipstream; }
-    public boolean airBraking() { return flying && airBraking; }
+    /** By the stick or by the guard: the palms do the same. */
+    public boolean airBraking() { return flying && (airBraking || guarding); }
+    /** The guard brakes before a wall. */
+    public boolean guarding() { return flying && guarding; }
     public boolean autopilot() { return flying && autopilot; }
     public boolean slamming() { return flying && slamming; }
     /** Held back by chunks ahead that are not loaded. */
@@ -368,7 +401,7 @@ public final class FlightController {
     /** The modes as the bits of {@link ManeuverRules}, for the server. */
     public byte flags() {
         if (!flying) return 0;
-        return (byte) ((slipstream ? ManeuverRules.FLAG_SLIPSTREAM : 0) | (airBraking ? ManeuverRules.FLAG_AIR_BRAKE : 0)
+        return (byte) ((slipstream ? ManeuverRules.FLAG_SLIPSTREAM : 0) | (airBraking || guarding ? ManeuverRules.FLAG_AIR_BRAKE : 0)
             | (locked ? ManeuverRules.FLAG_SPEED_LOCK : 0) | (autopilot ? ManeuverRules.FLAG_AUTOPILOT : 0)
             | (slamming ? ManeuverRules.FLAG_GRAVITON_SLAM : 0));
     }

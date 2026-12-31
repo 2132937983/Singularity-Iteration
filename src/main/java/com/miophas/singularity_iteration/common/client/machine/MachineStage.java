@@ -80,6 +80,8 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
     private static final int LOOK = 10, STAY = 100, OVERLAP = 14;
     /** Ticks: a machine that was seen standing so shortly ago has just been started, and gathers speed. */
     private static final int JUST = 20;
+    /** What a store holds is read, not watched: its cells are drawn at every quality, this far away (blocks) and for so many stores. */
+    private static final int GAUGE_REACH = 64, GAUGES = 1024;
 
     private static final class Actor {
         final BlockPos at;
@@ -111,9 +113,11 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
     /** The part of the reach that is used, less than 1 when there are too many machines. */
     private static double share = 1;
     private static Quality last = Quality.FULL;
+    /** How many machines have their parts on the stage. The stores that only show their cells do not count. */
+    private static int movers;
 
     // The chunks are meshed again after a reload: with all their parts.
-    static { ClientState.onReload(() -> { ACTORS.clear(); MOVING.clear(); }); }
+    static { ClientState.onReload(() -> { ACTORS.clear(); MOVING.clear(); movers = 0; }); }
 
     /** Seconds on the clock of the machines. It stands while the game is paused. */
     private static double now() { return (ticks + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true)) / 20.0; }
@@ -156,18 +160,19 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             if (!(now.level() >= 0 && model.gauge) && !(now.status() != MachineStatus.OFF && model.lamp)) return null;
         }
         Quality quality = FcsClientConfig.machineMotion();
-        double reach = quality.reach * share, distance = distance(at);
-        if (distance > reach || ACTORS.size() >= quality.most) return null;
+        double distance = distance(at);
+        boolean fits = distance <= quality.reach * share && movers < quality.most;
+        if (!fits && !(now.level() >= 0 && model.gauge && distance <= GAUGE_REACH && ACTORS.size() - movers < GAUGES)) return null;
         actor = new Actor(at.immutable());
         actor.state = machine.getBlockState();
         actor.model = model;
         actor.distance = distance;
         actor.body = new RigBody(model.rig, at.asLong());
-        if (runs && STOOD.containsKey(at.asLong()) && ticks - STOOD.get(at.asLong()) <= JUST) actor.body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+        if (runs && STOOD.containsKey(at.asLong()) && ticks - STOOD.get(at.asLong()) <= JUST) actor.body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, now.level());
         STOOD.remove(at.asLong());
         tell(actor, machine);
         ACTORS.put(at.asLong(), actor);
-        if (actor.body.running()) move(actor);
+        if (fits && actor.body.running()) move(actor);
         return actor;
     }
 
@@ -180,6 +185,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         actor.rested = 0;
         if (actor.moves && actor.leaving < 0) return;
         actor.leaving = -1;     // also one that was about to go: its chunk may have the parts already
+        if (!actor.moves) movers++;
         actor.moves = true;
         MOVING.add(actor.at.asLong());
         mesh(actor.at);
@@ -212,7 +218,8 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             if (mc.level == null || mc.isPaused()) return;
             ticks++;
             Quality quality = FcsClientConfig.machineMotion();
-            if (quality != last || ACTORS.isEmpty()) share = 1;
+            if (ACTORS.isEmpty()) movers = 0;
+            if (quality != last || movers == 0) share = 1;
             last = quality;
             if (!ACTORS.isEmpty()) MachineStage.tick(mc.level, quality);
         }
@@ -220,9 +227,10 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
 
     private static void tick(ClientLevel level, Quality quality) {
         boolean look = ticks % LOOK == 0;
-        if (look) share = Math.clamp(share * (ACTORS.size() >= quality.most ? 0.9 : ACTORS.size() < quality.most * 0.7 ? 1.1 : 1), 0.2, 1);
+        if (look) share = Math.clamp(share * (movers >= quality.most ? 0.9 : movers < quality.most * 0.7 ? 1.1 : 1), 0.2, 1);
         double reach = quality.reach * share * SLACK, now = now();
         MachineAir.begin(level);
+        int count = 0;
         for (var all = ACTORS.long2ObjectEntrySet().fastIterator(); all.hasNext(); ) {
             Actor actor = all.next().getValue();
             BlockEntity machine = level.getBlockEntity(actor.at);
@@ -244,8 +252,8 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             }
             tell(actor, machine);
             if (look) actor.distance = distance(actor.at);
-            boolean far = actor.distance > reach;
-            if (actor.body.running() && !far) move(actor);
+            boolean far = actor.distance > reach, gauge = actor.model.gauge && actor.body.level() >= 0;
+            if (actor.body.running() && !far && (actor.moves || movers < quality.most)) move(actor);
             if (actor.moves) {
                 if (actor.leaving >= 0) {
                     if (++actor.leaving > OVERLAP) actor.moves = false;
@@ -257,14 +265,17 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
                     leave(actor);
                 }
             }
-            if (!actor.moves && (far || !actor.body.running() && !actor.body.signals())) {
+            if (!actor.moves && (gauge ? actor.distance > GAUGE_REACH * SLACK : far || !actor.body.running() && !actor.body.signals())) {
                 all.remove();
                 continue;
             }
             // Nobody may be looking: a machine behind the player still runs down.
             actor.body.advance(now);
+            if (!actor.moves) continue;
+            count++;
             MachineAir.breathe(level, actor.at, actor.model, actor.body, actor.distance);
         }
+        movers = count;
     }
 
     // ------------------------------------------------------------------ the picture
@@ -302,7 +313,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         Direction litSide = null;
         for (int i = 0; i < model.meshes.length; i++) {
             RigDef.Part part = model.rig.parts().get(i);
-            if (!actor.moves && part.still() || !body.shows(part, near)) continue;
+            if (!actor.moves && part.show() != RigDef.Show.LEVEL && part.show() != RigDef.Show.FAULT || !body.shows(part, near)) continue;
             if (to == null) {
                 PEN.to = to = buffers.getBuffer(RenderType.cutout());
                 PEN.pose.set(pose.last().pose());
@@ -336,10 +347,13 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
     /** Most machines stand still; they are turned away here. */
     @Override
     public boolean shouldRender(BlockEntity machine, Vec3 eye) {
-        return ACTORS.containsKey(machine.getBlockPos().asLong()) || model(machine.getBlockState()) != null && machine.getBlockPos().distToCenterSqr(eye.x, eye.y, eye.z) < 48 * 48;
+        if (ACTORS.containsKey(machine.getBlockPos().asLong())) return true;
+        MachineModel.Baked model = model(machine.getBlockState());
+        int reach = model == null ? 0 : model.gauge ? GAUGE_REACH : Quality.FULL.reach;
+        return machine.getBlockPos().distToCenterSqr(eye.x, eye.y, eye.z) < reach * reach;
     }
 
-    @Override public int getViewDistance() { return 64; }
+    @Override public int getViewDistance() { return GAUGE_REACH + 16; }
     @Override public AABB getRenderBoundingBox(BlockEntity machine) { return new AABB(machine.getBlockPos()); }
 
     @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)

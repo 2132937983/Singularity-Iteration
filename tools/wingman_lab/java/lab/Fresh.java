@@ -16,8 +16,14 @@ final class Fresh implements Policy {
     /** The laboratory tries other weights with this. */
     final SquadMind mind;
 
-    Fresh() { this(new Budget(POOL), new Budget(LOOKS), Tactics.Weights.TUNED); }
-    Fresh(Budget budget, Budget looks, Tactics.Weights weights) { this.budget = budget; this.looks = looks; mind = new SquadMind(new Tactics(weights)); }
+    /** False: the squad as 0.1.11.449 had it, which sees in its owner a place with a health bar and has work only about enemies. */
+    private final boolean aegis;
+    private final Wing wing = new Wing();
+
+    Fresh() { this(true); }
+    Fresh(boolean aegis) { this(new Budget(POOL), new Budget(LOOKS), Tactics.Weights.TUNED, aegis); }
+    Fresh(Budget budget, Budget looks, Tactics.Weights weights) { this(budget, looks, weights, true); }
+    Fresh(Budget budget, Budget looks, Tactics.Weights weights, boolean aegis) { this.aegis = aegis; this.budget = budget; this.looks = looks; mind = new SquadMind(new Tactics(weights)); }
 
     final Watch watch = new Watch();
     private V3 ownerVel = V3.ZERO, ownerLast, forward;
@@ -30,7 +36,8 @@ final class Fresh implements Policy {
 
     static final class Mem { final Flier flier; Mem(Budget b) { flier = new Flier(b); } final Chase chase = new Chase(); long dodgeAt = -100; Approach.Way way; }
 
-    @Override public String name() { return "new"; }
+    @Override public String name() { return aegis ? "new" : "base"; }
+    @Override public boolean aegis() { return aegis; }
     private Mem mem(Drone d) { if (d.own == null) d.own = new Mem(budget); return (Mem) d.own; }
 
     static FlightLaw.Limits limits(Kit k) { return new FlightLaw.Limits(k.top(), k.thrust(), k.brake(), k.side()); }
@@ -57,19 +64,33 @@ final class Fresh implements Policy {
             if (d.withdrawn) d.hp += 0.04;
             Ally a = mind.ally(d.id);
             a.place = d.place; a.kit = d.kit; a.trait = d.trait; a.pos = d.pos; a.vel = d.vel; a.health = Math.max(0, k); a.free = !d.withdrawn; a.dry = d.dry;
+            if (aegis) {
+                a.stage = d.frame.stage(k); a.linked = d.frame.linked(); a.tows = d.tows;
+                a.endurance = d.energy / 160;                                      // seconds at the speed of a walk with its owner
+                if (d.tows != Contact.NOBODY) a.free = false;
+            }
             here.add(a);
         }
         mind.muster(here);
+        if (aegis) {
+            List<Errand.Stray> strays = new ArrayList<>();
+            for (Drone d : s.squad) if (d.falls || d.hangs)
+                strays.add(new Errand.Stray(d.id, d.pos, d.vel, d.falls ? Errand.Stray.State.FALLS : Errand.Stray.State.HANGS, d.pos.y() - s.world.below(d.pos, 64), d.by));
+            boolean open = !tunnel && s.world.above(o, 12) >= 9;
+            for (int i = 0; i < 4 && open; i++) open = s.world.fits(Errand.round(o, 0, i * 56, 13));
+            mind.strays(strays, open);
+        }
         if (watch.due(s.now)) {
             List<Watch.Eye> eyes = new ArrayList<>();
             eyes.add(new Watch.Eye(-1, o.add(0, 1.6, 0), 32));
-            for (Drone d : s.squad) if (!d.down) eyes.add(new Watch.Eye(d.place, d.eyes(), d.kit.eyes() ? 40 : 32));
+            for (Drone d : s.squad) if (!d.down) eyes.add(new Watch.Eye(d.place, d.eyes(), (d.kit.eyes() ? 40 : 32) * (aegis ? d.frame.sight() : 1)));
             watch.round(mind.picture, eyes, s.mobs, s.world::sees, looks, s.now);
             double side = Math.min(2, s.world.sweep(o.add(0, 0.1, 0), new V3(1, 0, 0), 2)) + Math.min(2, s.world.sweep(o.add(0, 0.1, 0), new V3(-1, 0, 0), 2)),
                 other = Math.min(2, s.world.sweep(o.add(0, 0.1, 0), new V3(0, 0, 1), 2)) + Math.min(2, s.world.sweep(o.add(0, 0.1, 0), new V3(0, 0, -1), 2));
-            tunnel = Math.min(side, other) < 2.6 && s.world.above(o, 3) < 2.4;
+            // 0.1.11.450: a shaft is a tunnel too, one that stands on its end
+            tunnel = Math.min(side, other) < 2.6 && (s.world.above(o, 3) < 2.4 || aegis && Math.max(side, other) < 2.6);
         }
-        Owner owner = new Owner(o, ownerVel, o, s.ownerLook, s.ownerHp / 20, false, s.ownerAims);
+        Owner owner = new Owner(o, ownerVel, o, s.ownerLook, s.ownerHp / 20, false, s.ownerAims, aegis ? s.wearer : Wearer.PLAIN);
         mind.tick(owner, LEASH, s.now);
         shots(s, o);
         form(s, o);
@@ -94,16 +115,20 @@ final class Fresh implements Policy {
         places.clear();
         V3 view = s.ownerLook.flat().unitOr(new V3(0, 0, 1));
         if (forward == null) forward = view;
+        for (Ally a : mind.squad()) if (a.job().kind() == Job.Kind.ESCORT) following.add(a);
+        if (aegis) {
+            wing.step(new Wing.Moves(o, ownerVel, view, 0, ownerVel.flatLen() < 0.05, false, false, s.ownerHp < 8 ? 0.6 : 1), s.wearer, following.size());
+            forward = view;
+        }
         double speed = ownerVel.flatLen(), w = Math.max(0, Math.min(1, (speed - 0.4) / 0.5));
         V3 to = view.lerp(ownerVel.flat().unitOr(view), w).unitOr(view);
         double turn = V3.turn(Math.atan2(forward.z(), forward.x()), Math.atan2(to.z(), to.x()));
         // a look aside does not swing the squad round; a flight does
         double most = speed > 0.4 ? 0.5 : Math.abs(turn) > 1.3 ? 0.1 : speed > 0.05 ? 0.08 : 0;
         forward = forward.yaw(Math.max(-most, Math.min(most, turn))).unit();
-        for (Ally a : mind.squad()) if (a.job().kind() == Job.Kind.ESCORT) following.add(a);
         for (int i = 0; i < following.size(); i++) {
             V3 p = tunnel ? Shape.column(mind.trail, o, i) : null;
-            if (p == null) p = Shape.place(o, forward, speed, i, s.ownerHp < 8 ? 0.6 : 1);
+            if (p == null) p = aegis ? wing.place(i) : Shape.place(o, forward, speed, i, s.ownerHp < 8 ? 0.6 : 1);
             if (!s.world.fits(p)) { V3 low = new V3(p.x(), o.y() + 0.2, p.z()); if (s.world.fits(low)) p = low; }
             places.add(p);
         }
@@ -164,6 +189,36 @@ final class Fresh implements Policy {
                 d.act = "guard";
                 post(s, d, m, owner, others, s.world.fits(at) ? at : at.add(0, -1, 0), up);
             }
+            case CATCH -> {
+                Drone v = s.drone(job.on());
+                d.act = "catch";
+                if (v == null || !v.falls) { post(s, d, m, owner, others, owner.pos().add(0, 2, 0), up); return; }
+                if (Tow.holds(d.pos, d.vel, v.pos, v.vel)) { s.grab(d, v); return; }
+                d.goal = v.pos;
+                d.vel = m.flier.go(s.world, d.pos, d.vel, Tow.after(v.pos, v.vel, Fall.Law.WRECK), Tow.rush(l), others, up, s.now);
+            }
+            case TOW -> {
+                List<V3> foes = new ArrayList<>();
+                V3 sum = V3.ZERO;
+                for (Contact k : mind.picture.all()) { foes.add(k.where(s.now)); sum = sum.add(k.where(s.now)); }
+                d.act = "tow";
+                V3 to = Tow.off(owner.pos(), s.ownerLook, foes.isEmpty() ? null : sum.mul(1.0 / foes.size()));
+                d.goal = to;
+                d.vel = m.flier.go(s.world, d.pos, d.vel, FlightLaw.Goal.stop(to), Tow.limits(l), others, up, s.now);
+                if (Tow.done(d.held, d.pos, foes)) s.release(d);
+            }
+            case FEED -> {
+                Drone v = s.drone(job.on());
+                d.act = "feed";
+                V3 at = v == null ? owner.pos().add(1.4, 1.2, -1) : v.pos.add(v.vel).add(d.pos.sub(v.pos).flat().unitOr(new V3(1, 0, 0)).mul(1.8));
+                post(s, d, m, owner, others, at, up);
+                if (v != null && d.pos.dist(v.pos) < 3.2) { double q = Math.min(300, d.energy * 0.05); d.energy -= q; v.energy += q; d.given += q; }
+            }
+            case PICKET -> {
+                d.act = "picket";
+                V3 at = Errand.round(owner.pos(), d.id, s.now, 13);
+                post(s, d, m, owner, others, at, up);
+            }
             case SEARCH -> {
                 V3 at = c != null ? c.where(s.now) : mind.picture.hunch(s.now) != null ? mind.picture.hunch(s.now).at() : null;
                 d.act = "search";
@@ -180,6 +235,7 @@ final class Fresh implements Policy {
     /** Behind the owner, seen from what threatens. */
     private V3 away(Sim s, Owner owner, Drone d) {
         V3 from = V3.ZERO;
+        if (forward == null) forward = s.ownerLook.flat().unitOr(new V3(0, 0, 1));
         for (Contact c : mind.picture.all()) { V3 q = c.where(s.now).sub(owner.pos()); from = from.add(q.unit().mul(1 / Math.max(1, q.len()))); }
         V3 off = from.flat().unitOr(forward).neg();
         return owner.pos().mad(off, 2.6).add(0, 1.2, 0).mad(new V3(-off.z(), 0, off.x()), d.place % 2 == 0 ? 1 : -1);

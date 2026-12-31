@@ -1,0 +1,306 @@
+package com.miophas.singularity_iteration.common.armory.mind;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** 0.1.11.450: wear, falls and catches, the owner's suit, work without an enemy, and how the formation moves. */
+class AegisTest {
+    private static SquadMind squad(int n) {
+        SquadMind m = new SquadMind();
+        List<Ally> here = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            Ally a = m.ally(100 + i);
+            a.place = i;
+            a.pos = new V3(-1.5 + i, 21, -2);
+            here.add(a);
+        }
+        m.muster(here);
+        return m;
+    }
+
+    private static List<Ally> list(SquadMind m) { return new ArrayList<>(m.squad()); }
+    private static Owner owner(Wearer w) { return Owner.at(new V3(0, 20, 0)).in(w); }
+    private static Wearer suit(Wearer.Stage s, int left) { return new Wearer(s, left, 1, false, Wearer.Doing.FIGHT); }
+    private static long count(SquadMind m, Job.Kind k) { return m.squad().stream().filter(a -> a.job().kind() == k).count(); }
+    private static Contact.Sight zombie(V3 at, int prey) { return new Contact.Sight(at, V3.ZERO, 20, 20, 0.6, 1.95, 3, prey, 0); }
+
+    // ---- parts
+
+    @Test void aLeftHitWearsTheLeftMoreOften() {
+        Random r = new Random(5);
+        int left = 0, right = 0;
+        for (int i = 0; i < 2000; i++) {
+            Frame.Part p = new Frame().hit(0.2, new V3(-1, 0, 0), Frame.Blow.SHOT, r.nextDouble());
+            if (p == Frame.Part.LEFT) left++;
+            if (p == Frame.Part.RIGHT) right++;
+        }
+        assertTrue(left > right * 2, left + " to " + right);
+    }
+
+    @Test void scratchesDoNotWearAndNumbersOutOfRangeDoNoHarm() {
+        Frame f = new Frame();
+        assertNull(f.hit(0.03, V3.ZERO, Frame.Blow.BLADE, 0.5));
+        assertNull(f.hit(Double.NaN, V3.ZERO, Frame.Blow.BLADE, 0.5));
+        assertTrue(f.whole());
+        assertNotNull(f.hit(50, V3.ZERO, Frame.Blow.BLAST, 7));
+        for (Frame.Part p : Frame.Part.values()) assertTrue(f.wear(p) >= 0 && f.wear(p) <= 1);
+        assertEquals(0, f.worn(Frame.Part.EYES, Double.NaN).wear(Frame.Part.EYES));
+    }
+
+    @Test void wearOnlyEverTakesAway() {
+        Random r = new Random(9);
+        Kit k = Kit.PLAIN;
+        for (int i = 0; i < 500; i++) {
+            Frame f = new Frame();
+            for (Frame.Part p : Frame.Part.values()) f.worn(p, r.nextDouble());
+            Kit l = f.limit(k);
+            assertTrue(l.top() <= k.top() && l.thrust() <= k.thrust() && l.brake() <= k.brake() && l.side() <= k.side() && l.pace() >= k.pace());
+            assertTrue(l.top() > 0.3 * k.top() && l.thrust() > 0.2 * k.thrust(), "it can still fly");
+            assertTrue(f.sight() > 0 && f.thirst() >= 1 && f.spread() >= 1);
+        }
+        assertSame(k, new Frame().limit(k));
+    }
+
+    @Test void theFieldPatchesAndHomeRepairs() {
+        Frame f = new Frame().worn(Frame.Part.CORE, 0.9).worn(Frame.Part.LINK, 0.8);
+        assertEquals(Frame.Stage.GRAVE, f.stage(1));
+        f.mend(10, false);
+        assertEquals(Frame.PATCH, f.most(), 1.0E-9);
+        assertTrue(f.linked());
+        f.mend(1, true);
+        assertTrue(f.whole());
+    }
+
+    @Test void oneNumberHoldsAllParts() {
+        Random r = new Random(3);
+        for (int i = 0; i < 300; i++) {
+            Frame f = new Frame();
+            for (Frame.Part p : Frame.Part.values()) f.worn(p, r.nextDouble());
+            Frame g = Frame.of(f.pack());
+            for (Frame.Part p : Frame.Part.values()) assertEquals(f.wear(p), g.wear(p), 0.02);
+            assertEquals(f.pack(), g.pack());
+        }
+        int all = new Frame().worn(Frame.Part.LEFT, 1).pack();
+        assertEquals(all, Frame.rested(all, 0));
+        assertTrue(Frame.of(Frame.rested(all, 900)).wear(Frame.Part.LEFT) < 0.55);
+        assertEquals(0, Frame.rested(all, 1800));
+        assertEquals(0, Frame.rested(all, Long.MAX_VALUE));
+    }
+
+    // ---- falls
+
+    @Test void aFallIsForetoldAsItIsFlown() {
+        V3 at = new V3(0, 40, 0), v = new V3(0.8, 0.1, 0);
+        int told = Fall.ticks(at, v, Fall.Law.WRECK, 0, 200), t = 0;
+        while (at.y() > 0) { v = Fall.Law.WRECK.next(v); at = at.add(v); t++; }
+        assertEquals(t, told);
+    }
+
+    @Test void whoIsNearMeetsItAndWhoIsFarDoesNot() {
+        FlightLaw.Limits l = new FlightLaw.Limits(1.6, 0.16, 0.2, 0.2);
+        V3 at = new V3(0, 24, 0);
+        Fall.Meet near = Fall.meet(new V3(3, 25, 0), V3.ZERO, l, at, V3.ZERO, Fall.Law.WRECK, 0, Errand.GRASP, 70);
+        assertNotNull(near);
+        assertTrue(near.spare() > 0 && near.room() > 0);
+        assertNull(Fall.meet(new V3(60, 25, 0), V3.ZERO, l, at, V3.ZERO, Fall.Law.WRECK, 0, Errand.GRASP, 70));
+        assertNull(Fall.meet(new V3(20, 3, 0), V3.ZERO, l, at.mul(0.1), V3.ZERO, Fall.Law.WRECK, 0, Errand.GRASP, 70), "too low for anybody");
+    }
+
+    @Test void theTwoStopAboveTheGroundWhenThereIsRoom() {
+        assertEquals(0, new Fall.Meet(V3.ZERO, new V3(0, -1, 0), 5, 20, 20).lands(0.1));
+        assertTrue(new Fall.Meet(V3.ZERO, new V3(0, -1.6, 0), 5, 1, 2).lands(0.1) > Tow.HARD);
+    }
+
+    @Test void itIsLetGoWhenItRunsAgainAndNothingIsNear() {
+        V3 at = new V3(0, 10, 0);
+        assertFalse(Tow.done(Tow.REBOOT - 1, at, List.of()));
+        assertTrue(Tow.done(Tow.REBOOT, at, List.of()));
+        assertFalse(Tow.done(Tow.REBOOT, at, List.of(new V3(5, 10, 0))));
+        assertTrue(Tow.done(Tow.LONGEST, at, List.of(new V3(5, 10, 0))), "not for ever");
+    }
+
+    // ---- who goes
+
+    @Test void oneCatchesTheFallenAndNoTwo() {
+        SquadMind m = squad(4);
+        m.strays(List.of(new Errand.Stray(200, new V3(4, 20, 0), new V3(0, -0.2, 0), Errand.Stray.State.FALLS, 0, Contact.NOBODY)), true);
+        m.tick(owner(Wearer.PLAIN), 24, 0);
+        assertEquals(1, count(m, Job.Kind.CATCH));
+        Ally a = m.squad().stream().filter(x -> x.job().kind() == Job.Kind.CATCH).findFirst().orElseThrow();
+        assertEquals(103, a.id, "the nearest");
+        assertNotNull(m.meet(a));
+        assertEquals(Job.Why.MATE_FALLS, a.job().why());
+    }
+
+    @Test void twoThatFallGetOneEach() {
+        SquadMind m = squad(4);
+        m.strays(List.of(new Errand.Stray(200, new V3(5, 20, 0), V3.ZERO, Errand.Stray.State.FALLS, 0, Contact.NOBODY),
+            new Errand.Stray(201, new V3(-5, 20, 0), V3.ZERO, Errand.Stray.State.FALLS, 0, Contact.NOBODY)), true);
+        m.tick(owner(Wearer.PLAIN), 24, 0);
+        assertEquals(2, count(m, Job.Kind.CATCH));
+        assertEquals(2, m.squad().stream().filter(a -> a.job().kind() == Job.Kind.CATCH).map(a -> a.job().on()).distinct().count());
+    }
+
+    @Test void nobodyGoesForOneThatIsLostAlready() {
+        SquadMind m = squad(3);
+        m.strays(List.of(new Errand.Stray(200, new V3(70, 4, 0), new V3(0, -1.5, 0), Errand.Stray.State.FALLS, 0, Contact.NOBODY)), true);
+        m.tick(owner(Wearer.PLAIN), 24, 0);
+        assertEquals(0, count(m, Job.Kind.CATCH));
+    }
+
+    @Test void theGravelyWornDoNotCatch() {
+        SquadMind m = squad(1);
+        for (Ally a : list(m)) a.stage = Frame.Stage.GRAVE;
+        m.strays(List.of(new Errand.Stray(200, new V3(4, 20, 0), V3.ZERO, Errand.Stray.State.FALLS, 0, Contact.NOBODY)), true);
+        m.tick(owner(Wearer.PLAIN), 24, 0);
+        assertEquals(0, count(m, Job.Kind.CATCH));
+    }
+
+    @Test void oneWithChargeGivesToOneWithout() {
+        SquadMind m = squad(3);
+        Ally dry = list(m).get(1);
+        dry.endurance = 20;
+        m.tick(owner(Wearer.PLAIN), 24, 0);
+        assertEquals(1, count(m, Job.Kind.FEED));
+        assertNotEquals(Job.Kind.FEED, dry.job().kind());
+        Ally by = m.squad().stream().filter(a -> a.job().kind() == Job.Kind.FEED).findFirst().orElseThrow();
+        assertEquals(dry.id, by.job().on());
+        // it goes on until there is enough, not until there is hardly any
+        dry.endurance = Errand.SHORT + 10;
+        for (int t = 1; t < 60; t++) m.tick(owner(Wearer.PLAIN), 24, t);
+        assertEquals(Job.Kind.FEED, by.job().kind());
+        dry.endurance = Errand.ENOUGH + 5;
+        for (int t = 60; t < 160; t++) m.tick(owner(Wearer.PLAIN), 24, t);
+        assertNotEquals(Job.Kind.FEED, by.job().kind());
+    }
+
+    @Test void theWatchTakesTurns() {
+        SquadMind m = squad(3);
+        List<Integer> had = new ArrayList<>();
+        int most = 0;
+        for (long t = 0; t < 3600; t++) {
+            m.strays(List.of(), true);
+            m.tick(owner(Wearer.PLAIN), 24, t);
+            most = Math.max(most, (int) count(m, Job.Kind.PICKET));
+            for (Ally a : m.squad()) if (a.job().kind() == Job.Kind.PICKET && !had.contains(a.id)) had.add(a.id);
+            if (t < Errand.CALM) assertEquals(0, count(m, Job.Kind.PICKET), "not at once");
+        }
+        assertEquals(1, most);
+        assertEquals(3, had.size(), "everybody had a turn");
+    }
+
+    @Test void noWatchUnderARoof() {
+        SquadMind m = squad(3);
+        m.strays(List.of(), false);
+        for (long t = 0; t < 1200; t++) { m.strays(List.of(), false); m.tick(owner(Wearer.PLAIN), 24, t); assertEquals(0, count(m, Job.Kind.PICKET)); }
+    }
+
+    // ---- the suit of the owner
+
+    @Test void bareRisesToTheDarkAndFallsAfterIt() {
+        double last = 0;
+        for (int left = 60; left >= 0; left -= 5) { double b = suit(Wearer.Stage.WANES, left).bare(); assertTrue(b >= last && b < 1); last = b; }
+        assertEquals(1, suit(Wearer.Stage.DARK, 200).bare());
+        assertTrue(suit(Wearer.Stage.WAKES, 0).bare() < 0.5);
+        assertEquals(0, Wearer.PLAIN.bare());
+        assertTrue(new Wearer(Wearer.Stage.STEADY, 0, 0.01, false, Wearer.Doing.REST).bare() >= 0.5, "an empty suit protects nobody");
+    }
+
+    @Test void moreStayWithAnOwnerWhoIsDark() {
+        int[] near = new int[2];
+        for (int d = 0; d < 2; d++) {
+            SquadMind m = squad(4);
+            Owner o = owner(d == 0 ? Wearer.PLAIN : suit(Wearer.Stage.DARK, 200));
+            for (long t = 0; t < 30; t++) {
+                for (int i = 0; i < 5; i++) m.picture.see(i + 1, zombie(new V3(12 + i, 20, i * 2 - 4), i < 2 ? Owner.ID : Contact.NOBODY), 100, t);
+                m.tick(o, 24, t);
+            }
+            for (Ally a : m.squad()) if (a.job().kind() == Job.Kind.ESCORT || a.job().kind() == Job.Kind.GUARD || a.job().kind().fights() && a.job().why() != Job.Why.NEAR) near[d]++;
+        }
+        assertTrue(near[1] >= near[0], near[0] + " then " + near[1]);
+    }
+
+    @Test void theHiddenAreNotGivenAway() {
+        SquadMind m = squad(3);
+        Owner o = owner(new Wearer(Wearer.Stage.STEADY, 0, 1, true, Wearer.Doing.TRAVEL));
+        for (long t = 0; t < 60; t++) {
+            m.picture.see(1, zombie(new V3(10, 20, 0), Contact.NOBODY), 100, t);
+            m.tick(o, 24, t);
+            assertTrue(m.squad().stream().noneMatch(a -> a.job().kind().fights()), "at " + t);
+        }
+    }
+
+    @Test void oneWithoutALinkIsNotSentAway() {
+        SquadMind m = squad(2);
+        Ally cut = list(m).get(0);
+        cut.linked = false;
+        for (long t = 0; t < 60; t++) {
+            for (int i = 0; i < 4; i++) m.picture.see(i + 1, zombie(new V3(15, 20, i * 3), Contact.NOBODY), 101, t);
+            m.tick(owner(Wearer.PLAIN), 24, t);
+            assertFalse(cut.job().kind().fights(), "nobody tells it of what stands far off");
+        }
+    }
+
+    // ---- the formation
+
+    private static Wing.Moves moves(V3 at, V3 vel, V3 look) { return new Wing.Moves(at, vel, look, 0, vel.len() < 0.02, false, false, 1); }
+
+    @Test void aTurnSwingsTheFormationAndDoesNotThrowIt() {
+        Wing w = new Wing();
+        V3 at = new V3(0, 60, 0), v = new V3(0, 0, 2);
+        V3[] was = new V3[6], before = new V3[6];
+        double jolt = 0;
+        for (int t = 0; t < 160; t++) {
+            if (t == 80) v = new V3(2, 0, 0);
+            at = at.add(v);
+            w.step(moves(at, v, v.unit()), Wearer.PLAIN, 6);
+            for (int i = 0; i < 6; i++) {
+                V3 p = w.place(i);
+                if (t > 2) jolt = Math.max(jolt, p.sub(was[i]).sub(was[i].sub(before[i])).len());
+                before[i] = was[i];
+                was[i] = p;
+            }
+        }
+        assertTrue(jolt < 3.2, "the owner alone changes their speed by 2.8 in a tick; the places by " + jolt);
+        assertTrue(w.axis().dot(new V3(1, 0, 0)) > 0.999);
+    }
+
+    @Test void theFormationDoesNotFollowEveryGlance() {
+        Wing w = new Wing();
+        V3 at = new V3(0, 60, 0);
+        for (int t = 0; t < 40; t++) w.step(moves(at, V3.ZERO, new V3(0, 0, 1)), Wearer.PLAIN, 4);
+        V3 axis = w.axis();
+        for (int t = 0; t < 200; t++) w.step(moves(at, V3.ZERO, new V3(Math.sin(t * 0.3) * 0.8, 0, 1).unit()), Wearer.PLAIN, 4);
+        assertEquals(0, axis.dist(w.axis()), 1.0E-9);
+    }
+
+    @Test void theCoronaIsShutWhenTheSuitGoesDark() {
+        Wing w = new Wing();
+        V3 at = new V3(0, 60, 0), look = new V3(0, 0, 1);
+        for (int t = 0; t < 100; t++) w.step(moves(at, V3.ZERO, look), suit(Wearer.Stage.SURGE, 160 - t), 5);
+        assertEquals(1, w.corona());
+        assertEquals(Wing.WIDE, w.radius(), 0.01);
+        for (int t = 60; t > 0; t--) w.step(moves(at, V3.ZERO, look), suit(Wearer.Stage.WANES, t), 5);
+        assertTrue(w.radius() < Wing.SHUT + 0.4, "" + w.radius());
+        for (int i = 0; i < 5; i++) for (int j = 0; j < i; j++) assertTrue(w.place(i).dist(w.place(j)) > 1.2, i + " and " + j);
+        for (int t = 0; t < 60; t++) w.step(moves(at, V3.ZERO, look), Wearer.PLAIN, 5);
+        assertEquals(0, w.corona());
+    }
+
+    @Test void theCoronaLeavesTheViewFree() {
+        V3 at = new V3(0, 60, 0), look = new V3(0, 0, 1);
+        for (int n = 1; n <= 6; n++) for (int i = 0; i < n; i++) for (double r : new double[] {Wing.SHUT, 4, Wing.WIDE}) for (double phase = 0; phase < 6.3; phase += 0.1) {
+            V3 p = Shape.corona(at, look, i, n, r, phase).sub(at).flat();
+            assertTrue(p.unit().dot(look) < Math.cos(0.5), n + ": " + i + " at " + r + ", " + phase + " stands in the view");
+        }
+    }
+
+    @Test void nothingIsLostToNumbersThatAreNone() {
+        Wing w = new Wing();
+        for (int t = 0; t < 50; t++) w.step(moves(V3.ZERO, t % 2 == 0 ? new V3(0, 3.9, 0) : new V3(0, -3.9, 0), new V3(0, 1, 0)), Wearer.PLAIN, 6);
+        for (int i = 0; i < 6; i++) { V3 p = w.place(i); assertTrue(Double.isFinite(p.x() + p.y() + p.z())); }
+    }
+}

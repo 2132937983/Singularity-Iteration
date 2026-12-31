@@ -8012,5 +8012,12 @@
   "mio_icif.configuration.machine_volume": "机器音量",
   "mio_icif.configuration.machine_volume.tooltip": "机器工作声的音量。默认 1.0；原版“方块”音量同样有效。",
   "mio_icif.configuration.machine_acoustics": "工业声学",
-  "mio_icif.configuration.machine_acoustics.tooltip": "机器的声音会穿过建筑：墙、门和房间都会改变听感，负载、转速和故障也能听出来。关闭后只播放最近几台机器的简单循环音。"
+  "mio_icif.configuration.machine_acoustics.tooltip": "机器的声音会穿过建筑：墙、门和房间都会改变听感，负载、转速和故障也能听出来。关闭后只播放最近几台机器的简单循环音。",
+  "gui.mio_icif.wingman.intent.catch": "去接坠落的队友",
+  "gui.mio_icif.wingman.intent.tow": "牵引队友",
+  "gui.mio_icif.wingman.intent.feed": "输送电力",
+  "gui.mio_icif.wingman.intent.picket": "外圈放哨",
+  "gui.mio_icif.wingman.reason.bare": "你的战甲没有防护",
+  "gui.mio_icif.wingman.reason.broken": "有部件失效",
+  "gui.mio_icif.wingman.reason.cut_off": "数据链中断"
 }

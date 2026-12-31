@@ -16,14 +16,16 @@ public enum WingmanReason {
     // why it does not strike
     TURN, FRIEND_AHEAD, NO_SHOT, DRY, HELD_FIRE, CLOSED,
     // why it leaves, or goes round
-    HURT, POWER, WORN, ORDERED, OWNER_GONE, FAULT, NO_WAY, SLOW;
+    HURT, POWER, WORN, ORDERED, OWNER_GONE, FAULT, NO_WAY, SLOW,
+    // 0.1.11.450: the owner's suit does nothing for them; its own parts are worn; it hears nobody
+    BARE, BROKEN, CUT_OFF;
 
     private static final WingmanReason[] VALUES = values();
 
     public static WingmanReason byId(int id) { return id >= 0 && id < VALUES.length ? VALUES[id] : NONE; }
 
     /** True for what its owner may want to do something about. */
-    public boolean bad() { return this == DRY || this == HURT || this == POWER || this == WORN || this == NO_WAY || this == FAULT; }
+    public boolean bad() { return this == DRY || this == HURT || this == POWER || this == WORN || this == NO_WAY || this == FAULT || this == BROKEN || this == CUT_OFF; }
 
     public String key() { return "gui.mio_icif.wingman.reason." + name().toLowerCase(Locale.ROOT); }
 
@@ -65,6 +67,8 @@ public enum WingmanReason {
             case BOSS -> BOSS;
             case LOST_SIGHT -> intent == WingmanIntent.SEARCH ? NONE : LOST_SIGHT;
             case OWNER_HURT -> YOU_HURT;
+            case OWNER_BARE -> BARE;
+            case MATE_FALLS, RUNS_DRY, QUIET -> NONE;                        // the first line says it
             case NOTHING, OUTNUMBERED, CROWD -> NONE;
         };
     }

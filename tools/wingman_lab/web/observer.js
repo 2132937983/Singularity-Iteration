@@ -1,14 +1,18 @@
 // The observer of the Wingman laboratory: plays back one run. Everything shown comes from the trace; nothing is computed here but the picture.
 const $ = id => document.getElementById(id), gl = $('c').getContext('webgl2', {antialias: true});
-const ACT = {follow: '伴随', guard: '护卫', 'close in': '接近', 'peel off': '脱离', extend: '掠过后拉开', shoot: '射击', dodge: '闪避', intercept: '拦截来弹', search: '搜索', withdraw: '撤下', 'way to it': '绕路接近', 'give up': '放弃', down: '被击落', wait: '等位', /* the words of the game (WingmanIntent) */ protect: '护你', called: '打你点名的', fight: '清场', assist: '解围', close: '回你身边', move: '赶往地点', hold: '驻守', sweep: '清剿区域', focus: '集火', ward: '保护友方', leaving: '打完返航', homeward: '返航', piloted: '被驾驶', swap: '换装', rescue: '救援', finisher: '小队合击', clean_slate: '清白协议', vigil: '守在死亡地点', station: '射击站位', 'flee fuse': '躲爆炸'};
-const WHY = {NOTHING: '', CALLED: '主人点名', FUSE: '要爆炸', AT_OWNER: '冲着主人', STRUCK_OWNER: '刚打了主人', AT_MATE: '冲着队友', AT_ME: '冲着自己', ARCHER: '在远处射主人', WEAK: '快倒了', NEAR: '离得近', BOSS: '头目', LOST_SIGHT: '跟丢了', OUTNUMBERED: '寡不敌众', OWNER_HURT: '主人受伤', CROWD: '人多'};
+const ACT = {follow: '伴随', guard: '护卫', 'close in': '接近', 'peel off': '脱离', extend: '掠过后拉开', shoot: '射击', dodge: '闪避', intercept: '拦截来弹', search: '搜索', withdraw: '撤下', 'way to it': '绕路接近', 'give up': '放弃', down: '被击落', wait: '等位', /* the words of the game (WingmanIntent) */ protect: '护你', called: '打你点名的', fight: '清场', assist: '解围', close: '回你身边', move: '赶往地点', hold: '驻守', sweep: '清剿区域', focus: '集火', ward: '保护友方', leaving: '打完返航', homeward: '返航', piloted: '被驾驶', swap: '换装', rescue: '救援', finisher: '小队合击', clean_slate: '清白协议', vigil: '守在死亡地点', station: '射击站位', 'flee fuse': '躲爆炸', catch: '去接坠落的同伴', tow: '牵引同伴', feed: '输送电力', picket: '外圈放哨', home: '自己返航'};
+const WHY = {NOTHING: '', CALLED: '主人点名', FUSE: '要爆炸', AT_OWNER: '冲着主人', STRUCK_OWNER: '刚打了主人', AT_MATE: '冲着队友', AT_ME: '冲着自己', ARCHER: '在远处射主人', WEAK: '快倒了', NEAR: '离得近', BOSS: '头目', LOST_SIGHT: '跟丢了', OUTNUMBERED: '寡不敌众', OWNER_HURT: '主人受伤', CROWD: '人多', OWNER_BARE: '主人的战甲失去防护', MATE_FALLS: '同伴在坠落', RUNS_DRY: '电量见底', QUIET: '四下无事'};
+const PART = ['左推进', '右推进', '核心', '传感', '臂', '数据链'], STAGE = {STEADY: '正常', STRAINED: '吃紧', SURGE: '食甚', WANES: '食甚将尽', DARK: '失相', WAKES: '刚恢复'};
+const worn = v => PART.map((p, i) => [p, (v >>> i*5 & 31)/31]).filter(x => x[1] > .04);
 const WAY = {DIRECT: '直取', FLANK: '绕后', RUN: '高速掠过', DIVE: '俯冲', STAND: '据位', CIRCLE: '环绕'};
-const JOB = {ESCORT: '伴随', GUARD: '护卫', STRIKE: '攻击', RELIEVE: '解围', SEARCH: '搜索'};
+const JOB = {ESCORT: '伴随', GUARD: '护卫', STRIKE: '攻击', RELIEVE: '解围', SEARCH: '搜索', CATCH: '接应坠落', TOW: '牵引', FEED: '供能', PICKET: '放哨'};
 const SCENE = {walk: '一架伴随：主人走走停停、东张西望', fast6: '六架高速编队：主人每 tick 2.4 格，大弯', turns: '六架：主人每 tick 3 格，直角转弯，骤停', tunnel: '六架过一宽两高的隧道，有拐角和门', shut: '隧道在主人身后塌了，要另找路', zigzag: '三架：主人每半秒换一次方向',
   horde: '四架对八僵尸、三弓箭手、两苦力怕、一蜘蛛', caged: '一个够不着的（玻璃笼）和两个打得到的', fallen: '五架里有两架中途被击落', one6: '六架，一次只来一个僵尸', brutes: '六种核心混编，对三个重击手和四个飞行单位', boss: '六架对一个会飞、会射、打得重的首领，不时来僵尸', archers: '六个弓箭手射主人：漏过来多少',
-  hurt: '开战时小队已经重伤', calls: '主人每 15 tick 换一个点名目标', walls: '树和墙之间，许多敌人看不见', room: '低矮有柱的大厅', lag: '主人的位置每三 tick 才到一次', run: '主人边跑边被六只快的追'};
+  hurt: '开战时小队已经重伤', calls: '主人每 15 tick 换一个点名目标', walls: '树和墙之间，许多敌人看不见', room: '低矮有柱的大厅', lag: '主人的位置每三 tick 才到一次', run: '主人边跑边被六只快的追',
+  canyon: '六架穿过有石柱与天然拱的弯曲峡谷，每 tick 1.1 格', shaft: '三架跟着主人下两格宽三十格深的竖井再上来', falls: '和平中，六架里一架在 24 格高处被击落', low: '同样的坠落，只有 9 格高', two: '高速飞行中两架同时被击落', alone: '只有两架，剩下的一架自己也带伤', eclipse: '主人食甚 8 秒，随后失相 12 秒，敌人不断', dark: '战斗中战甲毫无预兆地失相', rest: '三分钟平静，第三分钟有人从林子里出来', dry: '四架里一架快没电', worn: '敌群，对一支带伤的小队'};
 const POSTURE = {PRESS: '压制', FIGHT: '交战', COVER: '掩护', EXTRACT: '脱离'};
 const KIT = {NANO: '墨脉', QUANTUM: '白弧', APEX: '日蚀', PLAIN: '普通甲', SOLAR: '日光核心', PROPULSION: '推进核心', GRAVITY: '引力核心', NONE: '无核心', BLADE: '刀剑', HEAVY: '重武器', SHOT: '射击', BLAST: '爆炸武器', FIST: '徒手'};
+const ARC = {SURGE: [1, .82, .5], WANES: [1, .55, .35], DARK: [.45, .5, .6], STRAINED: [1, .75, .4], WAKES: [.6, .8, 1]};
 const HUE = [[.62, .83, 1], [.78, .72, 1], [.55, .95, .85], [1, .85, .6], [.95, .7, .85], [.8, .95, .6], [.7, .8, .9], [1, 1, 1]];
 
 // ---- one box, drawn many times: centre, half size, colour
@@ -73,7 +77,7 @@ function show(got) {
   // a closed hall: its roof would hide everything
   if (run.size[1] <= 8) for (let i = 0; i < a.length; i += 11) if (a[i+1] > 2.6) { a[i+4] = 0; a[i+9] = 0; }
   fill(still, a);
-  $('cut').checked = run.scene === 'tunnel' || run.scene === 'shut' || run.scene === 'room';
+  $('cut').checked = run.scene === 'shaft' || run.scene === 'tunnel' || run.scene === 'shut' || run.scene === 'room';
   at = 0; look = run.ticks[0].o.slice(0, 3); $('at').max = run.ticks.length - 1; picked = 0;
 }
 const lerp = (a, b, t) => a + (b-a)*t;
@@ -85,11 +89,13 @@ function draw() {
   const seg = (a, z, col) => l.push(...a, ...col, ...z, ...col);
   const o = [0,1,2].map(j => lerp(k.o[j], q.o[j], f)), oy = Math.atan2(k.o[5], k.o[3]);
   b.push(o[0], o[1]+.75, o[2], .22, .75, .3, .95, .95, .95, 1, oy, o[0], o[1]+1.66, o[2], .24, .22, .24, 1, .9, .75, 1, oy); seg([o[0], o[1]+1.6, o[2]], [o[0]+k.o[3]*2, o[1]+1.6, o[2]+k.o[5]*2], [1,1,1,.6]);
+  if (k.w && ARC[k.w[0]]) { const c = ARC[k.w[0]], r = k.w[0] === 'WANES' ? .6 + k.w[1]/60 : 1.1; for (let t = 0; t < 32; t++) { const u = t*Math.PI/16, v = u+Math.PI/16; seg([o[0]+Math.cos(u)*r, o[1]+1, o[2]+Math.sin(u)*r], [o[0]+Math.cos(v)*r, o[1]+1, o[2]+Math.sin(v)*r], [...c, .9]); } }
   const mobs = {}; for (const m of k.m) mobs[m[0]] = m;
   k.d.forEach((d, n) => {
     const e = q.d[n], p = [1,2,3].map(j => lerp(d[j], e[j], f)), v = d.slice(4, 7), sp = Math.hypot(...v), col = HUE[n%8], on = n === picked, face = mobs[d[8]] ? Math.atan2(mobs[d[8]][4]-p[2], mobs[d[8]][2]-p[0]) : sp > .05 ? Math.atan2(v[2], v[0]) : 0, a = d[7] > 0 ? 1 : .25;
     b.push(p[0], p[1]+.95, p[2], .2, .5, .3, ...col, a, face, p[0], p[1]+1.62, p[2], .16, .18, .16, ...col.map(x => x*.8), a, face, p[0]-Math.cos(face)*.28, p[1]+1.15, p[2]-Math.sin(face)*.28, .1, .28, .24, ...col.map(x => x*.5), a, face);
     seg([p[0], p[1]+.9, p[2]], [p[0]+v[0]*3, p[1]+.9+v[1]*3, p[2]+v[2]*3], [...col, .9]);
+    if (d[14] > 0) { const j = k.d.findIndex(x => x[0] === d[14]); if (j >= 0) { const y = [1,2,3].map(c => lerp(k.d[j][c], q.d[j][c], f)); seg([p[0], p[1]+.8, p[2]], [y[0], y[1]+1.6, y[2]], [.7, .95, 1, 1]); } }
     if ($('trail').checked) for (let t = Math.max(1, i-(on ? 60 : 24)); t <= i; t++) { const x = run.ticks[t-1].d[n], y = run.ticks[t].d[n]; if (Math.hypot(x[1]-y[1], x[2]-y[2], x[3]-y[3]) < 9) seg([x[1], x[2]+.9, x[3]], [y[1], y[2]+.9, y[3]], [...col, (t-i+(on ? 60 : 24))/(on ? 60 : 24)*.8]); }
     if ($('goal').checked) { if (d[12]) seg([p[0], p[1]+.2, p[2]], d[12], [...col, .28]); let was = p; for (let t = 0; t < d[13].length; t += 3) { const x = d[13].slice(t, t+3); seg(was, x, [1,1,1,.35]); was = x; } if (mobs[d[8]]) { const m = mobs[d[8]]; seg([p[0], p[1]+1.2, p[2]], [m[2], m[3]+1, m[4]], [1,.55,.4,on ? .8 : .3]); } }
   });
@@ -107,8 +113,8 @@ function panel() {
   const i = Math.min(run.ticks.length-1, at|0); if (i === shown) return; shown = i;
   const k = run.ticks[i], was = run.ticks[Math.max(0, i-1)], post = (k.p || '').split(' ');
   $('t').textContent = `${i} tick · ${(i/20).toFixed(2)} s`; $('at').value = i;
-  $('squad').innerHTML = `<h3>主人 ${k.o[6]} / 20 血${k.p ? ` · 小队姿态 ${POSTURE[post[0]]}（己方占比 ${(post[1]*100).toFixed(0)}%）` : ''}</h3>` + k.d.map((d, n) => { const v = Math.hypot(d[4], d[5], d[6]), a = Math.hypot(d[4]-was.d[n][4], d[5]-was.d[n][5], d[6]-was.d[n][6]); return `<div class="w${n === picked ? ' on' : ''}" data-n="${n}"><b style="color:rgb(${HUE[n%8].map(x => x*255|0)})">僚机 ${n+1}</b> <i>${run.kits[d[0]].split(' ').map(x => KIT[x] || x).join(' · ')}</i><br>${ACT[d[9]] || d[9]}${d[8] > 0 ? ' #' + d[8] : ''}${WAY[d[11]] ? ' · ' + WAY[d[11]] : ''}${WHY[d[10]] ? ' <i>因为' + WHY[d[10]] + '</i>' : ''}<div class="bar"><span style="width:${d[7]*100}%"></span></div><i>速度 ${v.toFixed(2)} 格/tick · 加速度 ${a.toFixed(2)}</i></div>`; }).join('');
-  let s = ''; for (let t = i, n = 0; t >= 0 && n < 40; t--) for (const x of run.ticks[t].n || []) { s += `<div class="${i-t < 20 ? 'now' : ''}">${String(t).padStart(4)}  ${x.replace(/\((\w+)\)$/, (_, w) => WHY[w] ? '（' + WHY[w] + '）' : '').replace(/^W/, '僚机 ').replace('->', '→').replace(/[A-Z]{4,}/g, w => JOB[w] || w)}</div>`; n++; }
+  $('squad').innerHTML = `<h3>主人 ${k.o[6]} / 20 血${k.w ? ` · 战甲${STAGE[k.w[0]]}${k.w[1] ? ` ${(k.w[1]/20).toFixed(1)} s` : ''}` : ''}${k.p ? ` · 小队姿态 ${POSTURE[post[0]]}（己方占比 ${(post[1]*100).toFixed(0)}%）` : ''}</h3>` + k.d.map((d, n) => { const v = Math.hypot(d[4], d[5], d[6]), a = Math.hypot(d[4]-was.d[n][4], d[5]-was.d[n][5], d[6]-was.d[n][6]); return `<div class="w${n === picked ? ' on' : ''}" data-n="${n}"><b style="color:rgb(${HUE[n%8].map(x => x*255|0)})">僚机 ${n+1}</b> <i>${run.kits[d[0]].split(' ').map(x => KIT[x] || x).join(' · ')}</i><br>${ACT[d[9]] || d[9]}${d[8] > 0 ? ' #' + d[8] : ''}${WAY[d[11]] ? ' · ' + WAY[d[11]] : ''}${WHY[d[10]] ? ' <i>因为' + WHY[d[10]] + '</i>' : ''}<div class="bar"><span style="width:${d[7]*100}%"></span></div><i>速度 ${v.toFixed(2)} 格/tick · 加速度 ${a.toFixed(2)}</i>${worn(d[15] || 0).map(x => `<br><i style="color:${x[1] >= .75 ? 'var(--red)' : 'var(--dim)'}">${x[0]}磨损 ${(x[1]*100).toFixed(0)}%</i>`).join('')}</div>`; }).join('');
+  let s = ''; for (let t = i, n = 0; t >= 0 && n < 40; t--) for (const x of run.ticks[t].n || []) { s += `<div class="${i-t < 20 ? 'now' : ''}">${String(t).padStart(4)}  ${x.replace(/\((\w+)\)$/, (_, w) => WHY[w] ? '（' + WHY[w] + '）' : '').replace(/^W/, '僚机 ').replace('->', '→').replace(/[A-Z]{3,}/g, w => JOB[w] || w)}</div>`; n++; }
   $('log').innerHTML = s || (run.policy === 'old' ? '旧规则没有可读的理由。' : '');
 }
 $('squad').onclick = e => { const w = e.target.closest('.w'); if (w) { picked = +w.dataset.n; shown = -1; } };

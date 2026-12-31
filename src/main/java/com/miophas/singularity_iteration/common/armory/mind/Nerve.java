@@ -30,6 +30,7 @@ public final class Nerve {
     private Posture posture = Posture.FIGHT, wanted = Posture.FIGHT;
     private int temper;
     private long wantedSince;
+    private Wearer wearer = Wearer.PLAIN;
     private double share = 0.5, ours, theirs;
 
     public Posture posture() { return posture; }
@@ -39,8 +40,12 @@ public final class Nerve {
     public double share() { return share; }
 
     /** Weighs both sides round {@code owner}; {@code ownerHealth} 0 to 1. */
-    public Posture weigh(Picture picture, List<Ally> squad, V3 owner, double ownerHealth, long now) {
-        ours = 4 * ownerHealth;                                   // the owner fights too, but nobody counts on it
+    public Posture weigh(Picture picture, List<Ally> squad, V3 owner, double ownerHealth, long now) { return weigh(picture, squad, owner, ownerHealth, Wearer.PLAIN, now); }
+
+    /** 0.1.11.450: the same with what the owner's suit does for them. */
+    public Posture weigh(Picture picture, List<Ally> squad, V3 owner, double ownerHealth, Wearer wearer, long now) {
+        this.wearer = wearer;
+        ours = 4 * ownerHealth * (wearer.surging() ? 3 : 1 - 0.8 * wearer.bare());   // the owner fights too, but nobody counts on it
         for (Ally a : squad) if (a.free) ours += a.strength();
         theirs = 0;
         int n = 0;
@@ -76,7 +81,9 @@ public final class Nerve {
         if (enemies == 0) return Posture.PRESS;
         Posture p = share >= edge(PRESS_AT, Posture.PRESS) ? Posture.PRESS : share >= edge(FIGHT_AT, Posture.FIGHT) ? Posture.FIGHT
             : share >= edge(COVER_AT, Posture.COVER) ? Posture.COVER : Posture.EXTRACT;
-        return ownerHealth < OWNER_LOW && p.ordinal() < Posture.COVER.ordinal() ? Posture.COVER : p;
+        // a suit that is dark is no wound yet: it keeps near the owner unless it is clearly the stronger side
+        boolean bare = wearer.dark() && share < 0.85 || wearer.stage() == Wearer.Stage.WANES && share < 0.7;
+        return (ownerHealth < OWNER_LOW || bare) && p.ordinal() < Posture.COVER.ordinal() ? Posture.COVER : p;
     }
 
     /** The border of {@code p}, a little lower while the squad is in it or in a better one. */
@@ -94,6 +101,13 @@ public final class Nerve {
 
     /** How many of {@code squad} stay by the owner while something threatens. */
     public int guards(int squad) {
+        // 0.1.11.450: half of them for one who is bare, a third as it comes; nobody for one in the totality
+        int least = squad < 2 ? 0 : wearer.dark() ? (squad + 1) / 2 : wearer.stage() == Wearer.Stage.WANES ? (squad + 2) / 3 : 0;
+        if (wearer.surging() && posture.ordinal() < Posture.COVER.ordinal()) return 0;
+        return Math.max(least, usual(squad));
+    }
+
+    private int usual(int squad) {
         return switch (posture) {
             case PRESS -> temper > 0 ? 0 : squad >= (temper < 0 ? 2 : 4) ? 1 : 0;
             case FIGHT -> squad >= (temper > 0 ? 4 : temper < 0 ? 2 : 3) ? 1 : 0;

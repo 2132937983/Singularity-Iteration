@@ -44,7 +44,9 @@ public enum WingmanIntent {
     LEAVING, HOMEWARD, DOWN,
     PILOTED, SWAP, RESCUE, FINISHER, CLEAN_SLATE,
     /** Guards the place where its owner died. */
-    VIGIL;
+    VIGIL,
+    /** 0.1.11.450: after a squadmate that falls; flies one out; gives of its charge; keeps watch while the others rest. */
+    CATCH, TOW, FEED, PICKET;
 
     public static final WingmanIntent[] VALUES = values();
 

@@ -8012,5 +8012,12 @@
   "mio_icif.configuration.machine_volume": "Громкость механизмов",
   "mio_icif.configuration.machine_volume.tooltip": "Громкость рабочих звуков механизмов. По умолчанию 1.0; ползунок «Блоки» тоже действует.",
   "mio_icif.configuration.machine_acoustics": "Промышленная акустика",
-  "mio_icif.configuration.machine_acoustics.tooltip": "Звук механизмов проходит через здание: стены, двери и помещения меняют его, а нагрузку, обороты и неисправности можно услышать. Выключено: несколько простых звуков ближайших механизмов."
+  "mio_icif.configuration.machine_acoustics.tooltip": "Звук механизмов проходит через здание: стены, двери и помещения меняют его, а нагрузку, обороты и неисправности можно услышать. Выключено: несколько простых звуков ближайших механизмов.",
+  "gui.mio_icif.wingman.intent.catch": "Ловит падающего ведомого",
+  "gui.mio_icif.wingman.intent.tow": "Буксирует ведомого",
+  "gui.mio_icif.wingman.intent.feed": "Делится зарядом",
+  "gui.mio_icif.wingman.intent.picket": "Несёт дозор",
+  "gui.mio_icif.wingman.reason.bare": "ваш костюм не защищает",
+  "gui.mio_icif.wingman.reason.broken": "отказал узел",
+  "gui.mio_icif.wingman.reason.cut_off": "связь потеряна"
 }

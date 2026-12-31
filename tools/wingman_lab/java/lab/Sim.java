@@ -20,6 +20,10 @@ final class Sim {
     double ownerHp = 20;
     int ownerHurt;
     boolean ownerAims, ownerFlies;
+    /** What the owner's suit does now (the scene says it), and the damage of the owner's own hands while it burns. */
+    Wearer wearer = Wearer.PLAIN;
+    double lostDark;
+    int darkHits;
     /** The tick the owner's script last moved them by a step. */
     long trackAt = -1;
     final List<Mob> mobs = new ArrayList<>();
@@ -62,6 +66,8 @@ final class Sim {
         return null;
     }
 
+    Drone drone(int id) { for (Drone d : squad) if (d.id == id) return d; return null; }
+
     Mob mob(int id) { for (Mob m : mobs) if (m.id == id) return m; return null; }
 
     void run() {
@@ -83,6 +89,7 @@ final class Sim {
             if (scene.lag() <= 1 || now % scene.lag() == 0) ownerSeen = ownerPos;
             scene.events(this);
             for (Mob m : mobs) m.tick(this);
+            if (wearer.surging() && now % 10 == 0) for (Mob m : mobs) if (m.pos.dist(ownerPos) < 5) { m.hp -= 12; if (m.firstHit < 0) m.firstHit = now; break; }
             shotsFly();
             long s0 = world.sweeps, r0 = world.rays, f0 = world.fits, b0 = allocated(), t0 = System.nanoTime();
             policy.tick(this);
@@ -115,8 +122,60 @@ final class Sim {
 
     // ---- bodies
 
+    /** One that was shot down: it falls, or hangs on another's line; the ground ends either. */
+    private void fall(Drone d) {
+        if (d.hangs) {
+            Drone t = drone(d.by);
+            if (t == null || t.down || t.tows != d.id) { d.hangs = false; d.falls = true; d.by = Contact.NOBODY; return; }
+            d.line = Math.min(Tow.LINE, d.line + 0.2);
+            V3 to = t.pos.add(0, -d.line, 0), v = to.sub(d.pos);
+            double l = v.len(), free = l < 1e-6 ? 0 : world.free(d.pos, v.unit(), l, World.HALF, World.HIGH);
+            d.vel = t.vel;
+            if (free < l - 1e-3 && -t.vel.y() > Tow.SOFT && world.below(d.pos, 0.6) < 0.5) { land(d, -t.vel.y(), t); return; }
+            if (l > 1e-6) d.pos = d.pos.mad(v.unit(), free);
+            t.held++;
+            return;
+        }
+        if (!d.falls) return;
+        d.fellFor++;
+        V3 v = Fall.Law.WRECK.next(d.vel);
+        double l = v.len(), free = world.free(d.pos, v.unit(), l, World.HALF, World.HIGH);
+        d.pos = d.pos.mad(v.unit(), free);
+        d.vel = v;
+        if (free < l - 1e-3 && world.below(d.pos, 0.3) < 0.2) land(d, -v.y(), null);
+        else if (free < l - 1e-3) d.vel = new V3(0, v.y(), 0);
+    }
+
+    private void land(Drone d, double speed, Drone with) {
+        d.falls = d.hangs = false;
+        d.crashed = speed > Tow.SOFT;
+        if (!d.crashed) free(d);
+        d.by = Contact.NOBODY;
+        if (with == null) return;
+        with.tows = Contact.NOBODY;
+        with.held = 0;
+        if (speed > Tow.HARD) hurt(with.id, 8 * speed, null);
+    }
+
+    /** {@code d} gets hold of {@code v}. */
+    void grab(Drone d, Drone v) {
+        v.falls = false; v.hangs = true; v.caught = true; v.by = d.id; v.line = 0;
+        d.tows = v.id; d.held = 0;
+        d.vel = v.vel = Tow.together(d.vel, v.vel);
+    }
+
+    void release(Drone d) {
+        Drone v = drone(d.tows);
+        d.tows = Contact.NOBODY;
+        d.held = 0;
+        if (v != null) { v.hangs = false; v.by = Contact.NOBODY; free(v); }
+    }
+
+    private void free(Drone v) { v.home = true; v.hp = v.kit.body() * Tow.WAKES; v.act = "home"; }
+
     private void move(Drone d) {
-        if (d.down) return;
+        d.kit = policy.aegis() ? d.frame.limit(d.whole) : d.whole;
+        if (d.down) { fall(d); return; }
         if (d.cool > 0) d.cool--;
         if (d.boost > 0) d.boost--;
         if (d.chargeRest > 0) d.chargeRest--; else d.charges = Math.min(4, d.charges + 1 / 60.0);
@@ -143,11 +202,15 @@ final class Sim {
         if (d.on != Drone.REST && !d.hitIt) d.chased += went;
         // the same fare as in the game: above cruise, speed squared
         double cost = 8 + (v > 0.9 ? 30 * (v * v - 0.81) : 0);
-        d.energy -= cost;
+        cost *= policy.aegis() ? d.frame.thirst() : 1;
+        d.energy = Math.max(0, d.energy - cost);
         d.spent += cost;
         if (d.goal != null && d.goal.dist(d.pos) > 2 && went < 0.04) { if (++d.still > 10) d.stuck++; } else d.still = 0;
         if (v > 0.05) d.look = d.vel.unit();
     }
+
+    /** What is flown in the formation; a watch or a rescue has places of its own. */
+    private static final java.util.Set<String> FORM = java.util.Set.of("follow", "guard");
 
     private void measure() {
         for (int i = 0; i < squad.size(); i++) {
@@ -161,7 +224,7 @@ final class Sim {
             }
             V3 o = a.pos.sub(ownerPos);
             if (o.flatLen() < 0.55 && Math.abs(o.y()) < 1.7) ownerIn++;
-            if (a.on == Drone.REST && a.goal != null && !a.withdrawn && a.retreat == 0 && now > 40) form.add(a.pos.dist(a.goal.add(ownerVel)));
+            if (a.on == Drone.REST && a.goal != null && !a.withdrawn && a.retreat == 0 && now > 40 && FORM.contains(a.act)) form.add(a.pos.dist(a.goal.add(ownerVel)));
         }
         for (Mob m : mobs) {
             int blades = 0, all = 0;
@@ -206,7 +269,7 @@ final class Sim {
         d.shots++;
         Shot s = new Shot();
         s.id = ids++; s.by = d.id; s.ours = true; s.arm = d.kit.arm();
-        double k = 0.012;
+        double k = 0.012 * (policy.aegis() ? d.frame.spread() : 1);
         s.pos = d.eyes();
         s.vel = dir.unit().add(random.nextGaussian() * k, random.nextGaussian() * k, random.nextGaussian() * k).unit().mul(d.kit.shotSpeed());
         s.hurt = d.kit.hurt(); s.splash = d.kit.splash();
@@ -266,17 +329,32 @@ final class Sim {
     void hurt(int id, double much, Mob by) {
         if (id == Owner.ID) { hurtOwner(much, by); return; }
         for (Drone d : squad) if (d.id == id && !d.down) {
-            d.hp -= much * d.kit.armour();
+            double real = much * d.kit.armour();
+            d.hp -= real;
             d.taken++;
+            if (policy.aegis()) {
+                V3 from = by == null ? V3.ZERO : by.pos.sub(d.pos).unit(), look = d.look.flat().unitOr(new V3(0, 0, 1));
+                V3 seen = new V3(-from.x() * look.z() + from.z() * look.x(), from.y(), from.dot(look));
+                d.frame.hit(real / d.whole.body(), seen, by == null ? Frame.Blow.BLAST : by.kind.shot > 0 ? Frame.Blow.SHOT : Frame.Blow.BLADE, wounds.nextDouble());
+            }
             policy.hurt(this, d, by, much);
-            if (d.hp <= 0) { d.down = true; d.act = "down"; d.on = Drone.REST; }
+            if (d.hp <= 0) down(d);
         }
     }
+
+    void down(Drone d) {
+        if (d.tows != Contact.NOBODY) { Drone v = drone(d.tows); d.tows = Contact.NOBODY; if (v != null) { v.hangs = false; v.falls = true; v.by = Contact.NOBODY; } }
+        d.down = d.falls = true; d.fellAt = now; d.act = "down"; d.on = Drone.REST; d.goal = null;
+    }
+
+    /** The suits' wounds have dice of their own: a policy without parts sees the same fight. */
+    private final Random wounds = new Random(4711);
 
     void hurtOwner(double much, Mob by) {
         if (now - ownerHurt < 10 && now > 10) return;
         ownerHurt = (int) now;
-        double real = much * 0.45;
+        double real = much * (wearer.dark() ? 0.9 : 0.45);
+        if (wearer.dark()) { lostDark += real; darkHits++; }
         ownerHp -= real;
         ownerLost += real;
         ownerHits++;

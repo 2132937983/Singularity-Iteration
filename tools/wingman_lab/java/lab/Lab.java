@@ -19,10 +19,10 @@ import com.sun.net.httpserver.HttpServer;
  * The Wingman laboratory: runs the squad's real mind ({@code common.armory.mind}) without Minecraft.
  *
  * <pre>
- * run [scene ...] [--seeds n]     both policies over the same inputs, the table to stdout (three runs at a time)
+ * run [scene ...] [--seeds n] [--with old,base,new]   policies over the same inputs, the table to stdout (three runs at a time)
  * time [scene ...] [--seeds n]    the same, one run at a time: only then do the times mean anything
  * tune n                          a random search for better weights of the tactics, n tries
- * trace scene new|old seed file   one run for the observer
+ * trace scene new|base|old seed file   one run for the observer
  * squads n                        n squads of six at once: what a tick costs
  * serve                           the observer on 127.0.0.1:8976
  * </pre>
@@ -42,7 +42,7 @@ public final class Lab {
         }
     }
 
-    static Sim one(String scene, String policy, long seed, boolean traced) { return one(scene, policy.equals("old") ? new Old() : new Fresh(), seed, traced); }
+    static Sim one(String scene, String policy, long seed, boolean traced) { return one(scene, policy.equals("old") ? new Old() : new Fresh(!policy.equals("base")), seed, traced); }
 
     static Sim one(String scene, Policy policy, long seed, boolean traced) {
         Scene s = Scene.ALL.get(scene);
@@ -107,6 +107,8 @@ public final class Lab {
     /** What a policy did in one scene, over all seeds. */
     static final class Row {
         int n, switches, flips, bumps, near, ownerIn, stuck, killed, spawned, friendly, blasts, down, stopped, dodges, hits, taken, cleared;
+        int fell, caught, saved, darkHits;
+        double fed, lostDark;
         double ownerLost, clear, idle, spent, bytes, sweeps, rays, ticks, drones, doubled;
         final List<Double> form = new ArrayList<>(), answer = new ArrayList<>(), first = new ArrayList<>();
         final List<Long> ns = new ArrayList<>();
@@ -114,6 +116,8 @@ public final class Lab {
 
         void add(Sim s) {
             n++;
+            lostDark += s.lostDark; darkHits += s.darkHits;
+            for (Drone d : s.squad) { if (d.fellAt >= 0) fell++; if (d.caught) caught++; if (d.home) saved++; fed += d.given / 1000; }
             near += s.near; ownerIn += s.ownerIn; killed += s.killed; spawned += s.spawned; blasts += s.blasts; ownerLost += s.ownerLost; doubled += s.doubled;
             if (s.clearedAt >= 0) { cleared++; clear += s.clearedAt; } else clear += s.now;
             for (Drone d : s.squad) { switches += d.switches; flips += d.flips; bumps += d.bumps; stuck += d.stuck; friendly += d.friendly; stopped += d.stopped; dodges += d.dodges; hits += d.hits; taken += d.taken; idle += d.chaseIdle; spent += d.spent; if (d.down) down++; }
@@ -130,34 +134,37 @@ public final class Lab {
 
     static void run(String[] a, boolean side) {
         int seeds = 5;
+        String[] ps = {"base", "new"};
         List<String> scenes = new ArrayList<>();
-        for (int i = 1; i < a.length; i++) if (a[i].equals("--seeds")) seeds = Integer.parseInt(a[++i]); else scenes.add(a[i]);
+        for (int i = 1; i < a.length; i++) if (a[i].equals("--seeds")) seeds = Integer.parseInt(a[++i]); else if (a[i].equals("--with")) ps = a[++i].split(","); else scenes.add(a[i]);
+        String[] with = ps;
         if (scenes.isEmpty()) scenes.addAll(Scene.ALL.keySet());
-        for (String p : new String[] {"old", "new"}) for (int i = 0; i < 3; i++) one("horde", p, 99 + i, false);          // warm up
-        System.out.printf("%-8s %-3s | %5s %5s %5s %5s | %5s %5s %5s | %6s %6s | %5s %6s %5s %5s | %4s %4s %5s %5s | %5s %5s %5s | %6s %6s %6s %7s | %5s %5s %5s | %6s%n", "scene", "", "switc", "flips", "doubl", "idle",
-            "bump", "near", "stuck", "formav", "form95", "kill%", "clear", "ownHP", "taken", "down", "frnd", "stop", "dodge", "first", "answ", "an95", "us50", "us95", "us99", "usmax", "swp/d", "ray/d", "worst", "kB/t");
-        Row[] all = {new Row(), new Row()};
+        for (String p : ps) for (int i = 0; i < 3; i++) one("horde", p, 99 + i, false);          // warm up
+        System.out.printf("%-8s %-4s | %5s %5s %5s %5s | %5s %5s %5s | %6s %6s | %5s %6s %5s %5s | %4s %4s %5s %5s | %5s %5s %5s | %6s %6s %6s %7s | %5s %5s %5s | %6s | %4s %4s %4s %4s | %5s %4s%n", "scene", "", "switc", "flips", "doubl", "idle",
+            "bump", "near", "stuck", "formav", "form95", "kill%", "clear", "ownHP", "taken", "down", "frnd", "stop", "dodge", "first", "answ", "an95", "us50", "us95", "us99", "usmax", "swp/d", "ray/d", "worst", "kB/t", "fell", "cght", "home", "fed", "dark", "hits");
+        Row[] all = new Row[ps.length];
+        for (int i = 0; i < all.length; i++) all[i] = new Row();
         List<java.util.concurrent.Callable<Sim>> work = new ArrayList<>();
-        for (String name : scenes) for (int p = 0; p < 2; p++) for (int s = 0; s < seeds; s++) { int seed = 1000 + s; String policy = p == 0 ? "old" : "new"; work.add(() -> one(name, policy, seed, false)); }
+        for (String name : scenes) for (String policy : ps) for (int s = 0; s < seeds; s++) { int seed = 1000 + s; work.add(() -> one(name, policy, seed, false)); }
         List<Sim> sims = side ? side(work) : null;
         int at = 0;
-        for (String name : scenes) for (int p = 0; p < 2; p++) {
+        for (String name : scenes) for (int p = 0; p < with.length; p++) {
             Row r = new Row();
-            for (int s = 0; s < seeds; s++, at++) { Sim sim = side ? sims.get(at) : one(name, p == 0 ? "old" : "new", 1000 + s, false); r.add(sim); all[p].add(sim); }
-            print(name, p, r);
+            for (int s = 0; s < seeds; s++, at++) { Sim sim = side ? sims.get(at) : one(name, with[p], 1000 + s, false); r.add(sim); all[p].add(sim); }
+            print(name, with[p], r);
         }
-        if (scenes.size() > 1) for (int p = 0; p < 2; p++) print("ALL", p, all[p]);
+        if (scenes.size() > 1) for (int p = 0; p < with.length; p++) print("ALL", with[p], all[p]);
         System.out.println("paths searched " + Nav.searches + ", cells " + Nav.expanded + ", most in one " + Nav.most);
     }
 
-    private static void print(String name, int p, Row r) {
+    private static void print(String name, String p, Row r) {
         List<Double> us = new ArrayList<>();
         for (long l : r.ns) us.add(l / 1000.0);
         double n = r.n;
-        System.out.printf(Locale.ROOT, "%-8s %-3s | %5.1f %5.1f %5.1f %5.0f | %5.1f %5.1f %5.1f | %6.2f %6.2f | %5.0f %6.0f %5.1f %5.1f | %4.1f %4.1f %5.1f %5.1f | %5.0f %5.0f %5.0f | %6.0f %6.0f %6.0f %7.0f | %5.2f %5.2f %5d | %6.1f%n", name, p == 0 ? "old" : "new",
+        System.out.printf(Locale.ROOT, "%-8s %-4s | %5.1f %5.1f %5.1f %5.0f | %5.1f %5.1f %5.1f | %6.2f %6.2f | %5.0f %6.0f %5.1f %5.1f | %4.1f %4.1f %5.1f %5.1f | %5.0f %5.0f %5.0f | %6.0f %6.0f %6.0f %7.0f | %5.2f %5.2f %5d | %6.1f | %4.1f %4.1f %4.1f %4.1f | %5.1f %4.1f%n", name, p,
             r.switches / n, r.flips / n, r.doubled / n, r.idle / n, r.bumps / n, r.near / n, r.stuck / n, r.form.stream().mapToDouble(x -> x).average().orElse(Double.NaN), at(r.form, 0.95),
             r.spawned == 0 ? 100 : 100.0 * r.killed / r.spawned, r.clear / n, r.ownerLost / n, r.taken / n, r.down / n, r.friendly / n, r.stopped / n, r.dodges / n, at(r.first, 0.5), at(r.answer, 0.5), at(r.answer, 0.95),
-            at(us, 0.5), at(us, 0.95), at(us, 0.99), at(us, 1), r.sweeps / r.drones, r.rays / r.drones, r.worst, r.bytes / r.ticks / 1024);
+            at(us, 0.5), at(us, 0.95), at(us, 0.99), at(us, 1), r.sweeps / r.drones, r.rays / r.drones, r.worst, r.bytes / r.ticks / 1024, r.fell / n, r.caught / n, r.saved / n, r.fed / n, r.lostDark / n, r.darkHits / n);
     }
 
     /** Many squads in one tick, sharing the server's budget: the cost of all of them together. */

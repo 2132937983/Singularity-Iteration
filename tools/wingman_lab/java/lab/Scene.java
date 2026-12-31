@@ -148,7 +148,7 @@ abstract class Scene {
             @Override void squad(Sim s, int n) { s.add(kit(N, SOL, B), 3); s.add(kit(A, GRA, H), 4); }
         });
         put(new Fight("fallen", "two of five are shot down in the middle of a fight", 5) {
-            @Override void events(Sim s) { if (s.now == 20) for (int i = 0; i < 10; i++) ring(s, i % 4 == 3 ? Mob.Kind.SKELETON : Mob.Kind.ZOMBIE, 14, i * 0.63); if (s.now == 60) for (int i = 0; i < 2; i++) { s.squad.get(i * 2).down = true; s.squad.get(i * 2).on = Drone.REST; } }
+            @Override void events(Sim s) { if (s.now == 20) for (int i = 0; i < 10; i++) ring(s, i % 4 == 3 ? Mob.Kind.SKELETON : Mob.Kind.ZOMBIE, 14, i * 0.63); if (s.now == 60) for (int i = 0; i < 2; i++) s.down(s.squad.get(i * 2)); }
         });
         put(new Fight("one6", "six and a single zombie at a time: who goes, and who stays", 6) {
             @Override boolean done(long now) { return now > 420; }
@@ -193,6 +193,118 @@ abstract class Scene {
             @Override V3 at(Sim s) { return MID.add(-30, 0, 0).add(Math.min(72, Math.max(0, s.now - 30) * 0.13), 0, 0); }
             @Override void events(Sim s) { if (s.now == 20) for (int i = 0; i < 6; i++) ring(s, Mob.Kind.SPIDER, 11, i * 1.05); }
         });
+        // ---- 0.1.11.450: the suit of the owner, the wounded, the fallen, the quiet
+
+        put(new Scene("canyon", "six through a winding canyon with pillars and arches, at 1.1 blocks a tick") {
+            final double[][] way = {{8, 9, 40}, {40, 8, 40}, {62, 10, 58}, {92, 8, 58}, {112, 11, 34}, {146, 9, 34}, {172, 8, 52}, {212, 9, 52}, {232, 12, 40}, {300, 12, 40}};
+            @Override World world(Random r) {
+                World w = new World(312, 34, 96).fill(0, 0, 0, 311, 33, 95, 1);
+                for (double run = 0; run < 330; run += 0.8) {
+                    V3 p = along(run, way);
+                    double wide = 6.5 + 2.2 * Math.sin(run * 0.11);
+                    for (int y = 0; y < 34; y++) { int k = (int) (wide + y * 0.18); w.fill((int) p.x() - k, y, (int) p.z() - k, (int) p.x() + k, y, (int) p.z() + k, y == 0 ? 1 : 0); }
+                }
+                for (int i = 0; i < 26; i++) {
+                    V3 p = along(24 + i * 11, way);
+                    int side = i % 2 == 0 ? 1 : -1, x = (int) p.x() + r.nextInt(3), z = (int) p.z() + side * (3 + r.nextInt(3));
+                    w.fill(x, 0, z, x + 1, 16 + r.nextInt(8), z + 1, 1);
+                    if (i % 5 == 2) w.fill(x, 14, (int) p.z() - 12, x + 2, 16, (int) p.z() + 12, 1);
+                }
+                return w;
+            }
+            @Override int ticks() { return 330; }
+            @Override void owner(Sim s) {
+                s.ownerFlies = true;
+                V3 was = s.ownerPos;
+                double run = s.now < 30 ? s.now * s.now * 1.1 / 60 : 16.5 + (s.now - 30) * 1.1;
+                s.ownerPos = along(run, way);
+                if (s.now == 0) { s.ownerLook = new V3(1, 0, 0); if (s.squad.isEmpty()) mixed(s, 6); } else if (s.ownerPos.dist(was) > 0.01) s.ownerLook = s.ownerPos.sub(was).flat().unit();
+            }
+        });
+        put(new Scene("shaft", "three after an owner who goes down a shaft two wide and thirty deep, and up again") {
+            @Override World world(Random r) { return new World(40, 60, 40).fill(0, 0, 0, 39, 31, 39, 1).fill(19, 1, 19, 20, 31, 20, 0).fill(12, 1, 12, 27, 5, 27, 0); }
+            @Override int ticks() { return 700; }
+            @Override void owner(Sim s) {
+                double t = s.now, y = t < 60 ? 32 : t < 200 ? 32 - (t - 60) * 31 / 140 : t < 420 ? 1 : Math.min(32, 1 + (t - 420) * 0.25);
+                s.ownerPos = t < 60 ? new V3(20 - Math.max(0, 40 - t) * 0.2, 32, 20) : t > 200 && t < 420 ? new V3(20 + 5 * Math.sin((t - 200) / 220 * Math.PI), 1, 20) : new V3(20, y, 20);
+                s.ownerFlies = t > 420;
+                s.ownerLook = new V3(1, 0, 0);
+                if (s.now == 0 && s.squad.isEmpty()) mixed(s, 3);
+            }
+        });
+        put(new Scene("falls", "one of six is shot down 24 blocks up, in peace") {
+            @Override void owner(Sim s) { high(s, 24, 6, 0.9); }
+            @Override void events(Sim s) { if (s.now == 80) s.down(s.squad.get(2)); }
+        });
+        put(new Scene("low", "the same nine blocks up: hardly time for anybody") {
+            @Override void owner(Sim s) { high(s, 9, 6, 0.9); }
+            @Override void events(Sim s) { if (s.now == 80) s.down(s.squad.get(2)); }
+        });
+        put(new Scene("two", "two of six are shot down at once, in fast flight") {
+            @Override void owner(Sim s) { high(s, 40, 6, 2.2); }
+            @Override void events(Sim s) { if (s.now == 80) { s.down(s.squad.get(1)); s.down(s.squad.get(4)); } }
+        });
+        put(new Scene("alone", "one of two, and the other is worn itself") {
+            @Override void owner(Sim s) { high(s, 30, 2, 0.5); }
+            @Override void events(Sim s) { if (s.now == 1) s.squad.get(0).frame.worn(Frame.Part.LEFT, 0.6).worn(Frame.Part.CORE, 0.4); if (s.now == 80) s.down(s.squad.get(1)); }
+        });
+        put(new Fight("eclipse", "the owner burns for eight seconds and is dark for twelve, and they keep coming", 6) {
+            @Override int ticks() { return 900; }
+            @Override boolean done(long now) { return now > 420; }
+            @Override void owner(Sim s) { super.owner(s); s.wearer = burn(s.now, 80); }
+            @Override void events(Sim s) {
+                if (s.now == 20) for (int i = 0; i < 8; i++) ring(s, i % 4 == 3 ? Mob.Kind.SKELETON : Mob.Kind.ZOMBIE, 14, i * 0.8);
+                if (s.now == 170 || s.now == 250 || s.now == 340) for (int i = 0; i < 6; i++) ring(s, i % 3 == 2 ? Mob.Kind.SKELETON : Mob.Kind.SPIDER, 15, i * 1.05 + s.now);
+                if (s.now == 230) ring(s, Mob.Kind.BRUTE, 14, 2);
+            }
+        });
+        put(new Fight("dark", "a suit that goes dark without warning, in the middle of a fight far out", 4) {
+            @Override int ticks() { return 800; }
+            @Override boolean done(long now) { return now > 220; }
+            @Override void owner(Sim s) { super.owner(s); s.wearer = s.now < 100 || s.now >= 340 ? Wearer.PLAIN : new Wearer(Wearer.Stage.DARK, (int) (340 - s.now), 1, false, Wearer.Doing.FIGHT); }
+            @Override void events(Sim s) {
+                if (s.now == 20) for (int i = 0; i < 5; i++) ring(s, i % 2 == 0 ? Mob.Kind.SKELETON : Mob.Kind.ZOMBIE, 20, i * 0.4);
+                if (s.now == 110) for (int i = 0; i < 5; i++) ring(s, Mob.Kind.SPIDER, 13, 2 + i * 0.6);
+            }
+        });
+        put(new Scene("rest", "three minutes of peace, and somebody comes out of the wood in the third") {
+            @Override World world(Random r) { return plain(r, 90); }
+            @Override int ticks() { return 3600; }
+            @Override boolean done(long now) { return now > 2800; }
+            @Override void owner(Sim s) { s.ownerPos = MID; s.ownerLook = new V3(0, 0, 1); if (s.now == 0 && s.squad.isEmpty()) mixed(s, 4); }
+            @Override void events(Sim s) { if (s.now == 2700) for (int i = 0; i < 3; i++) Fight.ring(s, Mob.Kind.SKELETON, 30, i * 0.3 - 1.9); }
+        });
+        put(new Scene("dry", "one of four has hardly any charge left") {
+            @Override void owner(Sim s) { high(s, 20, 4, 0.8); if (s.now == 1) s.squad.get(1).energy = 5000; }
+            @Override int ticks() { return 900; }
+        });
+        put(new Fight("worn", "the horde, against a squad that comes out of the last fight as it is", 4) {
+            @Override void events(Sim s) {
+                if (s.now == 1) {
+                    s.squad.get(0).frame.worn(Frame.Part.LEFT, 0.8);
+                    s.squad.get(1).frame.worn(Frame.Part.ARMS, 0.7).worn(Frame.Part.EYES, 0.5);
+                    s.squad.get(2).frame.worn(Frame.Part.LINK, 0.9);
+                }
+                if (s.now == 20) { for (int i = 0; i < 8; i++) ring(s, Mob.Kind.ZOMBIE, 14 + i % 3, i * 0.8); for (int i = 0; i < 3; i++) ring(s, Mob.Kind.SKELETON, 17, 1 + i * 2); }
+            }
+        });
+    }
+
+    /** The owner flies a wide circle {@code y} blocks up at {@code v}. */
+    static void high(Sim s, double y, int n, double v) {
+        double r = 26, a = s.now * v / r;
+        s.ownerFlies = true;
+        s.ownerPos = new V3(Math.cos(a) * r, y, Math.sin(a) * r);
+        s.ownerLook = new V3(-Math.sin(a), 0, Math.cos(a));
+        if (s.now == 0 && s.squad.isEmpty()) mixed(s, n);
+    }
+
+    /** What the suit of an owner who begins their totality at {@code from} tells the squad. */
+    static Wearer burn(long now, long from) {
+        long t = now - from;
+        return t < 0 || t >= 460 ? Wearer.PLAIN : t < 100 ? new Wearer(Wearer.Stage.SURGE, (int) (160 - t), 1, false, Wearer.Doing.FIGHT)
+            : t < 160 ? new Wearer(Wearer.Stage.WANES, (int) (160 - t), 1, false, Wearer.Doing.FIGHT)
+            : t < 400 ? new Wearer(Wearer.Stage.DARK, (int) (400 - t), 1, false, Wearer.Doing.FIGHT) : new Wearer(Wearer.Stage.WAKES, (int) (460 - t), 1, false, Wearer.Doing.FIGHT);
     }
 
     /** A fight round an owner who stands in the middle of a meadow and looks at the nearest enemy. */

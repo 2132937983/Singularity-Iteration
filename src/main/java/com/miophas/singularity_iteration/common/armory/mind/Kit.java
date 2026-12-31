@@ -59,6 +59,11 @@ public record Kit(Arm arm, double near, double far, double shotSpeed, double hur
         return new Kit(arm, near, far, shotSpeed, hurt, pace, splash, suit, core, armour, body, top, thrust, brake, side, crowd, field, stealth, eyes);
     }
 
+    /** 0.1.11.450: the same with another time between two blows. */
+    public Kit paced(double pace) {
+        return new Kit(arm, near, far, shotSpeed, hurt, pace, splash, suit, core, armour, body, top, thrust, brake, side, crowd, field, stealth, eyes);
+    }
+
     public Kit with(boolean field, boolean stealth, boolean eyes) {
         return new Kit(arm, near, far, shotSpeed, hurt, pace, splash, suit, core, armour, body, top, thrust, brake, side, crowd, field, stealth, eyes);
     }

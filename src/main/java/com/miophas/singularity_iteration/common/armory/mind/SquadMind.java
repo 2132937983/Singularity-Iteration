@@ -46,6 +46,26 @@ public final class SquadMind {
     /** The Wingman {@code id}, made on first use. */
     public Ally ally(int id) { return allies.computeIfAbsent(id, Ally::new); }
 
+    /** 0.1.11.450: those of the squad that take no jobs: they fall, hang on a line or fly home. Told each tick; and whether there is sky over the owner. */
+    private List<Errand.Stray> strays = List.of();
+    private boolean open;
+    private Wearer.Stage stage = Wearer.Stage.STEADY;
+
+    public void strays(List<Errand.Stray> now, boolean open) {
+        if (now.size() != strays.size()) tactics.stir();
+        else for (int i = 0; i < now.size(); i++) if (now.get(i).id() != strays.get(i).id() || now.get(i).state() != strays.get(i).state()) tactics.stir();
+        strays = List.copyOf(now);
+        this.open = open;
+    }
+
+    public List<Errand.Stray> strays() { return strays; }
+
+    /** The one {@code a} goes to catch, where they meet: null when there is none or it comes too late. */
+    public Fall.Meet meet(Ally a) {
+        Job j = a.job;
+        return j.kind() != Job.Kind.CATCH ? null : new Errand(j.kind(), j.on(), a.pos, 0, j.why()).meet(a, strays);
+    }
+
     public Collection<Ally> squad() { return present; }
     public Owner owner() { return owner; }
     public Deque<Note> notes() { return notes; }
@@ -65,12 +85,14 @@ public final class SquadMind {
         owner = o;
         trail.walk(o.pos());
         picture.tick(now);
-        for (Ally a : present) if (a.job.on() >= 0 && picture.get(a.job.on()) == null) { lose(a, now); tactics.stir(); }
+        // 0.1.11.450: the suit changed: the squad answers that now, not at its next plan
+        if (o.wearer().stage() != stage) { stage = o.wearer().stage(); if (o.wearer().closing() || o.wearer().surging()) tactics.urge(); else tactics.stir(); }
+        for (Ally a : present) if (a.job.kind().hunts() && a.job.on() >= 0 && picture.get(a.job.on()) == null) { lose(a, now); tactics.stir(); }
         if (!tactics.due(now)) return false;
-        Nerve.Posture p = nerve.weigh(picture, present, o.guard(), o.health(), now);
+        Nerve.Posture p = nerve.weigh(picture, present, o.guard(), o.health(), o.wearer(), now);
         Job[] had = new Job[present.size()];
         for (int i = 0; i < had.length; i++) had[i] = present.get(i).job;
-        tactics.plan(picture, nerve, present, o, leash, now);
+        tactics.plan(picture, nerve, present, strays, open, o, leash, now);
         for (int i = 0; i < had.length; i++) if (!had[i].same(present.get(i).job)) note(new Note(now, present.get(i).id, had[i], present.get(i).job, p));
         before = p;
         return true;

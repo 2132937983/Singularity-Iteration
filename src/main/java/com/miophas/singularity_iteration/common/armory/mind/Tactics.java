@@ -69,17 +69,30 @@ public final class Tactics {
     record Mark(Contact c, V3 at, double worth, Job.Why why, boolean mate) { }
 
     /** One place in the plan; {@code spare}: it waits its turn on an enemy that has all the blades it has room for. */
-    private record Seat(Job.Kind kind, Mark mark, int n, double share, boolean close, boolean spare) {
-        Seat(Job.Kind kind, Mark mark, int n, double share, boolean close) { this(kind, mark, n, share, close, false); }
+    private record Seat(Job.Kind kind, Mark mark, int n, double share, boolean close, boolean spare, Errand errand) {
+        Seat(Job.Kind kind, Mark mark, int n, double share, boolean close, boolean spare) { this(kind, mark, n, share, close, spare, null); }
+        Seat(Job.Kind kind, Mark mark, int n, double share, boolean close) { this(kind, mark, n, share, close, false, null); }
+        Seat(Errand e) { this(e.kind(), null, 0, 1, true, false, e); }
     }
 
     /** Makes the plan and gives every free Wingman its job. */
-    public void plan(Picture picture, Nerve nerve, List<Ally> squad, Owner owner, double leash, long now) {
+    public void plan(Picture picture, Nerve nerve, List<Ally> squad, Owner owner, double leash, long now) { plan(picture, nerve, squad, List.of(), false, owner, leash, now); }
+
+    /** 0.1.11.450: since when nothing threatens. */
+    private long quietSince = Long.MAX_VALUE;
+
+    /** The same with the {@code strays} of the squad and with {@code open} sky over the owner: what there is to do besides the fight ({@link Errand}). */
+    public void plan(Picture picture, Nerve nerve, List<Ally> squad, List<Errand.Stray> strays, boolean open, Owner owner, double leash, long now) {
         plannedAt = now;
         stirred = false;
         plans++;
         List<Ally> free = new ArrayList<>();
-        for (Ally a : squad) if (a.free) free.add(a); else if (a.job != Job.ESCORT) a.job = Job.ESCORT;
+        for (Ally a : squad) {
+            if (a.job.kind() == Job.Kind.PICKET) a.watched = now;
+            if (a.free && a.tows == Contact.NOBODY) free.add(a);
+            else if (a.tows != Contact.NOBODY) { if (a.job.kind() != Job.Kind.TOW || a.job.on() != a.tows) { a.job = new Job(Job.Kind.TOW, a.tows, 0, 0, Job.Why.MATE_FALLS); a.since = now; } }
+            else if (a.job != Job.ESCORT) a.job = Job.ESCORT;
+        }
         if (free.isEmpty()) return;
         List<Mark> marks = marks(picture, nerve, squad, owner, leash, free.size() == 1, now);
         List<Seat> seats = new ArrayList<>();
@@ -91,24 +104,39 @@ public final class Tactics {
             if (s.prey() == Owner.ID || s.is(Contact.Sight.STRUCK_OWNER) || near >= 1) {
                 danger = Math.max(danger, Math.min(1, m.worth / 90) * Math.max(0, near));
                 threatenedAt = now;
-            }
+            } else if (owner.wearer().closing()) threatenedAt = now;      // what is there at all will come for one who is bare
             seats(m, free, seats, now);
         }
         Picture.Hunch h = picture.hunch(now);
         if (!owner.quiet() && h != null && h.at().dist(owner.guard()) < leash)
             seats.add(new Seat(Job.Kind.SEARCH, null, 0, 1, true));
+        if (!marks.isEmpty() || h != null || quietSince > now) quietSince = now;
+        List<Errand> errands = Errand.all(squad, strays, owner, danger, quietSince, open, now);
+        for (Errand e : errands) seats.add(new Seat(e));
         // nobody stands guard over an owner whom nothing threatens: there is work elsewhere
         int guards = h == null && (marks.isEmpty() || now - threatenedAt > THREATENED) ? 0 : nerve.guards(free.size()), told = 0;
         for (Ally a : free) if (a.only == Job.Kind.GUARD) told++;
-        for (int i = 0; i < Math.max(guards, told); i++) seats.add(new Seat(Job.Kind.GUARD, null, i, Math.pow(0.8, i), true));
+        for (int i = 0; i < Math.max(guards, told); i++) seats.add(new Seat(Job.Kind.GUARD, null, i, Math.pow(owner.wearer().dark() ? 0.92 : 0.8, i), true));
         for (int i = 0; i < free.size(); i++) seats.add(new Seat(Job.Kind.ESCORT, null, i, 1, true));
         double[][] gain = new double[free.size()][seats.size()];
         double stay = stay(nerve.posture(), owner);
         for (int i = 0; i < free.size(); i++)
-            for (int j = 0; j < seats.size(); j++) gain[i][j] = seats.get(j).kind == Job.Kind.ESCORT ? stay : gain(free.get(i), seats.get(j), owner, danger, stay, h, now);
+            for (int j = 0; j < seats.size(); j++) {
+                Seat s = seats.get(j);
+                Ally a = free.get(i);
+                gain[i][j] = s.kind == Job.Kind.ESCORT ? stay : s.errand != null ? a.only != null || !a.linked ? Double.NEGATIVE_INFINITY : errand(a, s.errand, strays, now)
+                    : gain(a, s, owner, danger, stay, h, now);
+            }
         int[] pick = Assign.best(gain);
         urged = false;
         for (int i = 0; i < pick.length; i++) give(free.get(i), pick[i] < 0 ? null : seats.get(pick[i]), pick[i] < 0 ? 0 : gain[i][pick[i]], owner, now);
+    }
+
+    /** What an errand is worth to {@code a}, its own part in it and the way there counted. */
+    private double errand(Ally a, Errand e, List<Errand.Stray> strays, long now) {
+        double g = e.gain(a, strays, way(a, e.at(), 2, 0), now), trust = a.setbacks.trust(e.kind(), e.on(), now);
+        if (g == Double.NEGATIVE_INFINITY) return g;
+        return g - NO_USE * (1 - trust) + (a.job.kind() == e.kind() && a.job.on() == e.on() ? keep(a, now) : 0);
     }
 
     private static final double HUNT = -48;
@@ -124,7 +152,8 @@ public final class Tactics {
 
     private void give(Ally a, Seat s, double gain, Owner owner, long now) {
         Job j = s == null || s.kind == Job.Kind.ESCORT ? Job.ESCORT
-            : s.kind == Job.Kind.GUARD ? new Job(Job.Kind.GUARD, Contact.NOBODY, s.n, gain, owner.health() < Nerve.OWNER_LOW ? Job.Why.OWNER_HURT : Job.Why.AT_OWNER)
+            : s.kind == Job.Kind.GUARD ? new Job(Job.Kind.GUARD, Contact.NOBODY, s.n, gain, owner.health() < Nerve.OWNER_LOW ? Job.Why.OWNER_HURT : owner.wearer().closing() ? Job.Why.OWNER_BARE : Job.Why.AT_OWNER)
+            : s.errand != null ? new Job(s.kind, s.errand.on(), 0, gain, s.errand.why())
             : s.mark == null ? new Job(Job.Kind.SEARCH, HUNCH, 0, gain, Job.Why.LOST_SIGHT)
             : new Job(s.kind, s.mark.c.id, s.n, gain, s.kind == Job.Kind.SEARCH ? Job.Why.LOST_SIGHT : s.mark.why == Job.Why.NOTHING ? Job.Why.NEAR : s.mark.why);
         if (!j.same(a.job)) {
@@ -139,6 +168,9 @@ public final class Tactics {
 
     /** What a way that was tried and led nowhere costs. */
     private static final double NO_USE = 90;
+
+    /** How much more it is worth to keep by an owner whose suit is dark. */
+    private static final double BARE = 1.1;
 
     /** Blocks from what is guarded within which a guard with a blade goes at an enemy. */
     static final double WARD = 6.5;
@@ -220,6 +252,8 @@ public final class Tactics {
         if (s.is(Contact.Sight.APART)) return null;
         boolean called = s.is(Contact.Sight.CALLED), atOwner = s.prey() == Owner.ID, struck = s.is(Contact.Sight.STRUCK_OWNER);
         if (s.is(Contact.Sight.CALM) && !called && !atOwner && !struck) return null;
+        // 0.1.11.450: who goes unseen does not want a fight begun over their head
+        if (owner.wearer().hidden() && !called && !atOwner && !struck && s.prey() == Contact.NOBODY) return null;
         V3 at = c.where(now);
         double far = at.dist(owner.guard());
         Ally mate = null;
@@ -246,6 +280,8 @@ public final class Tactics {
         }
         worth = (worth - w.fromGuard * far) * c.sure(now);
         if (s.is(Contact.Sight.SHUT)) worth *= 0.3;
+        // 0.1.11.450: in the totality the owner takes the middle and the squad what stands round it: the archers, and what has yet to come
+        if (owner.wearer().surging() && worth > 0) worth *= far < 5 && !s.is(Contact.Sight.FUSED) ? 0.7 : s.is(Contact.Sight.RANGED) ? 1.35 : 1.1;
         return new Mark(c, at, worth, Job.Why.values()[top], mate != null && mate.health < 0.45);
     }
 
@@ -295,7 +331,7 @@ public final class Tactics {
         switch (s.kind) {
             case GUARD -> {
                 if (a.only != null && a.only != Job.Kind.GUARD) return Double.NEGATIVE_INFINITY;
-                double g = (w.guard + w.danger * danger) * a.trait.loyalty() * s.share;
+                double g = (w.guard + w.danger * danger) * (1 + BARE * owner.bare()) * a.trait.loyalty() * s.share;
                 g += 8 * (1 - a.health) + (a.arm().close() ? 4 : 0) + (a.kit.core() == Kit.Core.GRAVITY || a.kit.core() == Kit.Core.SOLAR ? 4 : 0);
                 g += a.lean == Ally.Lean.GUARD ? 9 : 0;
                 g -= way(a, owner.guard(), 2, 0);
@@ -313,6 +349,8 @@ public final class Tactics {
         if (s.kind != Job.Kind.SEARCH && arm.close() != s.close) return Double.NEGATIVE_INFINITY;
         Contact.Sight e = s.mark.c.sight();
         boolean atMe = e.prey() == a.id;
+        // cut off from the others it does not go hunting: it defends itself, its owner and what it is told to
+        if (!a.linked && !atMe && e.prey() != Owner.ID && !e.is(Contact.Sight.CALLED)) return Double.NEGATIVE_INFINITY;
         if (a.never.contains(s.mark.c.id) || arm == Kit.Arm.BLAST && s.mark.at.dist(owner.pos()) < SPLASH_CLEAR) return Double.NEGATIVE_INFINITY;
         if (!s.close && !a.kit.splashSafe(s.mark.at, a.pos)) return Double.NEGATIVE_INFINITY;
         double trust = a.setbacks.trust(s.kind == Job.Kind.SEARCH ? Job.Kind.SEARCH : Job.Kind.STRIKE, s.mark.c.id, now);

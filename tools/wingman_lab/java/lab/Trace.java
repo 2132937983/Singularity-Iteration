@@ -17,15 +17,16 @@ final class Trace {
         out.append(s.now == 0 ? "" : ",\n").append("{\"o\":[").append(v(s.ownerPos)).append(',').append(v(s.ownerLook)).append(',').append(n(s.ownerHp)).append("],\"d\":[");
         boolean first = true;
         for (Drone d : s.squad) {
-            out.append(first ? "" : ",").append('[').append(d.id).append(',').append(v(d.pos)).append(',').append(v(d.vel)).append(',').append(n(d.down ? 0 : d.hp / d.kit.body()))
+            out.append(first ? "" : ",").append('[').append(d.id).append(',').append(v(d.pos)).append(',').append(v(d.vel)).append(',').append(n(d.down && !d.home ? 0 : d.hp / d.kit.body()))
                 .append(',').append(d.on).append(",\"").append(d.act).append("\",\"").append(d.why).append("\",\"").append(d.way).append("\",");
             out.append(d.goal == null ? "0" : "[" + v(d.goal) + "]");
             var rest = d.nav.rest();
             out.append(",[");
             for (int i = 0; i < Math.min(12, rest.size()); i++) out.append(i == 0 ? "" : ",").append(v(rest.get(i)));
-            out.append("]]");
+            out.append("],").append(d.tows).append(',').append(d.frame.pack()).append(']');
             first = false;
         }
+        if (s.wearer != Wearer.PLAIN) out.append("],\"w\":[\"").append(s.wearer.stage()).append("\",").append(s.wearer.left());
         out.append("],\"m\":[");
         first = true;
         for (Mob m : s.mobs) { out.append(first ? "" : ",").append('[').append(m.id).append(',').append(m.kind.ordinal()).append(',').append(v(m.pos)).append(',').append(n(m.hp / m.kind.hp)).append(',').append(m.prey).append(',').append(m.fuse > 0 ? 1 : 0).append(']'); first = false; }

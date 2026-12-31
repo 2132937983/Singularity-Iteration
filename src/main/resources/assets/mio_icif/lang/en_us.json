@@ -8012,5 +8012,12 @@
   "mio_icif.configuration.machine_volume": "Machine volume",
   "mio_icif.configuration.machine_volume.tooltip": "Volume of the working sounds of machines. 1.0 is the default; the Blocks slider applies too.",
   "mio_icif.configuration.machine_acoustics": "Industrial acoustics",
-  "mio_icif.configuration.machine_acoustics.tooltip": "Machines sound through the building: walls, doors and rooms change what you hear, and load, speed and faults can be heard. Off: a few simple loops of the nearest machines."
+  "mio_icif.configuration.machine_acoustics.tooltip": "Machines sound through the building: walls, doors and rooms change what you hear, and load, speed and faults can be heard. Off: a few simple loops of the nearest machines.",
+  "gui.mio_icif.wingman.intent.catch": "Catching a falling squadmate",
+  "gui.mio_icif.wingman.intent.tow": "Towing a squadmate",
+  "gui.mio_icif.wingman.intent.feed": "Sharing charge",
+  "gui.mio_icif.wingman.intent.picket": "Keeping watch",
+  "gui.mio_icif.wingman.reason.bare": "your suit is down",
+  "gui.mio_icif.wingman.reason.broken": "a part has failed",
+  "gui.mio_icif.wingman.reason.cut_off": "data link lost"
 }

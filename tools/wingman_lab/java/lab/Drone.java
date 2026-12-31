@@ -17,6 +17,13 @@ final class Drone {
     /** It stands by round an enemy until another peels off. */
     boolean waits;
     boolean withdrawn, down, dry;
+    // 0.1.11.450: shot down it falls, somebody may get hold of it, and it flies home by itself after that
+    final Kit whole;
+    final Frame frame = new Frame();
+    boolean falls, hangs, home, crashed, caught;
+    int by = Contact.NOBODY, tows = Contact.NOBODY, held, fellFor;
+    double line, given;
+    long fellAt = -1;
     /** What it does now, for the picture: the enemy it is on, and words. */
     int on = REST;
     String act = "", why = "", way = "";
@@ -33,7 +40,7 @@ final class Drone {
     double chased;
     boolean hitIt;
 
-    Drone(int id, int place, Kit kit, Trait trait, V3 pos, World w) { this.id = id; this.place = place; this.kit = kit; this.trait = trait; this.pos = pos; hp = kit.body(); nav = new Nav(w); }
+    Drone(int id, int place, Kit kit, Trait trait, V3 pos, World w) { this.id = id; this.place = place; this.kit = whole = kit; this.trait = trait; this.pos = pos; hp = kit.body(); nav = new Nav(w); }
 
     V3 middle() { return pos.add(0, 0.9, 0); }
     V3 eyes() { return pos.add(0, 1.62, 0); }

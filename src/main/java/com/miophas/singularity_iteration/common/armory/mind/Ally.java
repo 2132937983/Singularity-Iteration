@@ -19,6 +19,12 @@ public final class Ally {
     public Lean lean = Lean.NONE;
     /** Enemies that are nothing for it (a gun does nothing to one that steps out of the way of every shot). */
     public Set<Integer> never = Set.of();
+    /** 0.1.11.450: its parts ({@link Frame}); the kit it is given has them in it already. */
+    public Frame.Stage stage = Frame.Stage.SOUND;
+    /** It hears the squad: one that does not looks after itself and its owner, and what it sees nobody else knows. */
+    public boolean linked = true;
+    /** The squadmate it has hold of, or {@link Contact#NOBODY}. */
+    public int tows = Contact.NOBODY;
     /** Its weapon is empty and it fights at arm's length for now. */
     public boolean dry;
 
@@ -28,6 +34,8 @@ public final class Ally {
     /** While {@code now} is before it, the job is not taken away for a slightly better one. */
     long pledged;
     final Setbacks setbacks = new Setbacks();
+    /** When it last came back from a watch, and since when it is on one. */
+    long watched = Long.MIN_VALUE / 2;
     /** The enemy it fights from its post as a guard. */
     int ward = Contact.NOBODY;
 

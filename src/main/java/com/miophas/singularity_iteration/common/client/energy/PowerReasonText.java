@@ -44,6 +44,11 @@ public final class PowerReasonText {
         return Component.translatable(key);
     }
 
+    /** 0.1.11.455: the reason alone, for many machines at once. */
+    public static MutableComponent reason(PowerDiagnosis.Reason reason) {
+        return Component.translatable(K + "reason." + reason.name().toLowerCase(Locale.ROOT), "…");
+    }
+
     /** The headline with the numbers when they say something ("Not enough power · 2.1 / 6 EU/t"). */
     public static MutableComponent line(PowerDiagnosis.Result r) {
         MutableComponent c = headline(r);

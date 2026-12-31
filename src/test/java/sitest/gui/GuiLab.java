@@ -20,6 +20,8 @@ import javax.imageio.ImageIO;
 
 /** 0.1.11.455: pictures of the mod's windows without the game: {@code ./gradlew guiLab}. */
 public final class GuiLab {
+    /** The project: the task runs elsewhere, because the game's logger makes a folder where it runs. */
+    static final Path ROOT = Path.of(System.getProperty("lab.root", ""));
     static final LabFont FONT = new LabFont();
     private final Path out;
 
@@ -218,6 +220,17 @@ public final class GuiLab {
         return failed;
     }
 
+    /** The grid control centre ({@link GridLab}). */
+    void grid(String language) throws Exception {
+        LabLang.use(language);
+        var shots = GridLab.shots();
+        var g = LabGraphics.of(2 * 488 + 8, 4 * 278 + 8, 0xFF20242A);
+        LabGraphics.now = g;
+        for (int k = 0; k < shots.size(); k++) GridLab.draw(g, 8 + k % 2 * 488, 8 + k / 2 * 278, shots.get(k));
+        save("grid-" + language, g.image);
+        Files.writeString(out.resolve("grid-" + language + ".json"), "[" + 488 * LabGraphics.S + ", " + 278 * LabGraphics.S + "]");
+    }
+
     public static void main(String[] args) throws Exception {
         var out = Path.of(args[0]);
         Files.createDirectories(out);
@@ -229,6 +242,7 @@ public final class GuiLab {
         if ("power".contains(only)) lab.power();
         for (String language : args.length > 2 && !args[2].isEmpty() ? args[2].split(",") : new String[] {"zh_cn"}) {
             if ("real-power".contains(only)) lab.real("real-power", language, 6, Scenes.power());
+            if ("grid".contains(only)) lab.grid(language);
             if ("real-others".contains(only)) lab.real("real-others", language, 7, Scenes.others());
         }
         System.out.println(out.toAbsolutePath());

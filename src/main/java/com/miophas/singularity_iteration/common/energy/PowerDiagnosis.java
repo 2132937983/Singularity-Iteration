@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.core.api.energy.IColoredEnergyTile;
 import com.miophas.singularity_iteration.core.api.energy.IRemoteSwitchable;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import com.miophas.singularity_iteration.core.runtime.energy.SupplyProbe;
 import com.miophas.singularity_iteration.core.runtime.energy.grid.EnergyNetGlobal;
@@ -107,9 +108,14 @@ public final class PowerDiagnosis {
      * @param idleGenerators generators that made nothing in the last tick
      * @param emptyStorages storage blocks that are empty
      * @param idle the idle sources by block, most first (at most three)
+     * @param spare 0.1.11.455: EU a tick the generators on its network could send beyond what they send
      */
     public record Result(Reason reason, float got, float wanted, BlockPos at, int detail,
-                         int generators, int storages, int idleGenerators, int emptyStorages, List<Idle> idle) {
+                         int generators, int storages, int idleGenerators, int emptyStorages, List<Idle> idle, float spare) {
+        public Result(Reason reason, float got, float wanted, BlockPos at, int detail, int generators, int storages, int idleGenerators, int emptyStorages, List<Idle> idle) {
+            this(reason, got, wanted, at, detail, generators, storages, idleGenerators, emptyStorages, idle, 0);
+        }
+
         public static final StreamCodec<ByteBuf, Result> CODEC = new StreamCodec<>() {
             @Override public Result decode(ByteBuf buf) {
                 Reason reason = Reason.values()[Math.min(Reason.values().length - 1, ByteBufCodecs.VAR_INT.decode(buf))];
@@ -117,7 +123,7 @@ public final class PowerDiagnosis {
                 BlockPos at = BlockPos.STREAM_CODEC.decode(buf);
                 int detail = ByteBufCodecs.VAR_INT.decode(buf), g = ByteBufCodecs.VAR_INT.decode(buf), s = ByteBufCodecs.VAR_INT.decode(buf),
                     ig = ByteBufCodecs.VAR_INT.decode(buf), es = ByteBufCodecs.VAR_INT.decode(buf);
-                return new Result(reason, got, wanted, at, detail, g, s, ig, es, Idle.CODEC.apply(ByteBufCodecs.list(3)).decode(buf));
+                return new Result(reason, got, wanted, at, detail, g, s, ig, es, Idle.CODEC.apply(ByteBufCodecs.list(3)).decode(buf), ByteBufCodecs.FLOAT.decode(buf));
             }
             @Override public void encode(ByteBuf buf, Result r) {
                 ByteBufCodecs.VAR_INT.encode(buf, r.reason.ordinal());
@@ -127,6 +133,7 @@ public final class PowerDiagnosis {
                 ByteBufCodecs.VAR_INT.encode(buf, r.storages); ByteBufCodecs.VAR_INT.encode(buf, r.idleGenerators);
                 ByteBufCodecs.VAR_INT.encode(buf, r.emptyStorages);
                 Idle.CODEC.apply(ByteBufCodecs.list(3)).encode(buf, r.idle.size() > 3 ? r.idle.subList(0, 3) : r.idle);
+                ByteBufCodecs.FLOAT.encode(buf, r.spare);
             }
         };
 
@@ -177,7 +184,7 @@ public final class PowerDiagnosis {
         if (reading.windowTicks() > 0 && reading.outrankedTicks() * 2 > reading.windowTicks()) {
             int priority = be instanceof ILoadPriority p ? p.loadPriority().ordinal() : 1;
             Result r = walk.result(Reason.OUTRANKED, got, wanted, pos);
-            return new Result(r.reason, r.got, r.wanted, r.at, priority, r.generators, r.storages, r.idleGenerators, r.emptyStorages, r.idle);
+            return new Result(r.reason, r.got, r.wanted, r.at, priority, r.generators, r.storages, r.idleGenerators, r.emptyStorages, r.idle, r.spare);
         }
         if (!supplying) return walk.result(Reason.SOURCES_IDLE, got, wanted, pos);
         return walk.result(Reason.SHORT, got, wanted, pos);
@@ -204,6 +211,7 @@ public final class PowerDiagnosis {
         @Nullable BlockPos open;
         int openDetail;
         int generators, storages, idleGenerators, emptyStorages;
+        double spare;
         final Map<String, Integer> idle = new LinkedHashMap<>();
         final LongOpenHashSet conductors = new LongOpenHashSet();
 
@@ -212,7 +220,7 @@ public final class PowerDiagnosis {
             idle.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(3)
                 .forEach(e -> list.add(new Idle(e.getKey(), e.getValue())));
             return new Result(reason, (float) got, (float) wanted, pos, reason == Reason.LINE_OPEN ? openDetail : 0,
-                generators, storages, idleGenerators, emptyStorages, List.copyOf(list));
+                generators, storages, idleGenerators, emptyStorages, List.copyOf(list), (float) spare);
         }
     }
 
@@ -304,6 +312,8 @@ public final class PowerDiagnosis {
                 case GENERATOR -> {
                     w.generators++;
                     var stats = EnergyNetGlobal.getNodeStats(level, device.getBlockPos());
+                    if (device instanceof AbstractGeneratorBlockEntity source && !(device instanceof IRemoteSwitchable remote && remote.isRemotelyDisabled()))
+                        w.spare += Math.max(0, source.availableOutput() - (stats == null ? 0 : stats.energyOut()));
                     if (stats == null || stats.energyOut() <= 0) {
                         w.idleGenerators++;
                         w.idle.merge(blockId(device), 1, Integer::sum);

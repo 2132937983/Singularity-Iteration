@@ -145,6 +145,8 @@ public final class NetworkWalker {
         public int idleConductors;
         /** True if a conductor or device limit stopped part of the walk. */
         public boolean truncated;
+        /** 0.1.11.455: how many cable faces look into a chunk that is not loaded: what lies behind them is not in this result. */
+        public int edges;
         /**
          * 0.1.10.22 (G7): links of the single-line diagram: {device index, sub-network} for each buffer or protective
          * cable that a sub-network other than its own touches (a transformer between two voltages, an open breaker).
@@ -467,7 +469,8 @@ public final class NetworkWalker {
                 BlockPos next = at.relative(side);
                 long key = next.asLong();
                 // Never load a chunk. A neighbour in an unloaded chunk is skipped.
-                if (visited.contains(key) || !level.isLoaded(next)) continue;
+                if (visited.contains(key)) continue;
+                if (!level.isLoaded(next)) { r.edges++; continue; }
                 BlockEntity be = level.getBlockEntity(next);
                 if (be == null) continue;
                 if (isConductor(be)) {

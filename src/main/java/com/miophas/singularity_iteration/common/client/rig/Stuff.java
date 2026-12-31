@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.rig;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -12,7 +13,7 @@ public final class Stuff {
     private Stuff() { }
 
     // by item, from its texture: the same in every world
-    private static final Map<Item, Integer> COLOURS = new HashMap<>();
+    private static final Map<Item, Integer> COLOURS = ClientState.perReload(new HashMap<>());   // the colours of the resource packs
 
     /** The colour of a fluid in a sight glass, by its registry path; {@code none} for one the drawings do not know. */
     public static int fluid(String path, int none) {

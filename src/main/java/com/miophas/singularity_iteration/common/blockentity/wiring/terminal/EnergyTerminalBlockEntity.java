@@ -359,6 +359,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         s.capacity = hasStorage ? storageCap : bufferCap;
         s.conductors = conductors;
         s.truncated = truncated;
+        if (walk != null) { s.edges = walk.edges; s.idleConductors = walk.idleConductors; }
         shift(genHistory, s.generation);
         shift(useHistory, s.consumption);
         shift(chargeHistory, s.chargeFraction());

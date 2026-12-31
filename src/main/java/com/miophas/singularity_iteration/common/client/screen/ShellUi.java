@@ -207,6 +207,9 @@ public final class ShellUi {
     /** A wheel area: {@code scroll} receives +1 (down) or -1 (up). */
     public void wheel(int x, int y, int w, int h, IntConsumer scroll) { wheels.add(new Wheel(x, y, w, h, scroll)); }
 
+    /** Whether the mouse is there: for a text that costs something to make. */
+    public boolean over(int x, int y, int w, int h) { return in(mx, my, x, y, w, h); }
+
     public void hover(int x, int y, int w, int h, String text) { if (in(mx, my, x, y, w, h)) tip = Component.literal(text); }
 
     public void hover(int x, int y, int w, int h, Component text) { if (in(mx, my, x, y, w, h)) tip = text; }

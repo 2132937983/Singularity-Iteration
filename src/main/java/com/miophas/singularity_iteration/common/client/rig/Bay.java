@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.rig;
 
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.screen.VanillaFrame;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
 import java.util.LinkedHashMap;
@@ -38,10 +39,9 @@ public final class Bay {
 
     private static final int LIGHTS = 6;
     private static final int KEPT = 48;
-    // pictures of fixed size and content, no state of a world: safe for the whole session
-    private static final Map<Long, int[]> ROOMS = new LinkedHashMap<>(16, 0.75F, true) {
+    private static final Map<Long, int[]> ROOMS = ClientState.perReload(new LinkedHashMap<Long, int[]>(16, 0.75F, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<Long, int[]> eldest) { return size() > KEPT; }
-    };
+    });
 
     /** The room as cells, {@code light} 0 (standing) .. 1 (working). Do not change the array. */
     public static int[] room(Era era, int w, int h, double light) {

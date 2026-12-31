@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.GridVerdict;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot.Category;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.EnergyNetworkSnapshot.Device;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
@@ -57,6 +58,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
     private static final int TILE_Y = 17, TILE_H = 38, TILE_W = 75;
     private static final int GRAPH_X = 7, GRAPH_Y = 59, GRAPH_W = 200, GRAPH_H = 72;
     private static final int RANK_X = 210, RANK_Y = 59, RANK_W = 103, RANK_H = 72, RANK_ROWS = 5;
+    private static final int VERDICT_X = 194;
     private static final int LIST_X = 7, LIST_Y = 150, LIST_W = 306, ROW_H = 14, ROWS = 4;
     private static final int[] CATEGORY_COLOR = {GEN, USE, CHARGE, DspUi.VIOLET, 0xFFFFB347};   // 0.1.10.22: protection amber
     /**
@@ -424,6 +426,10 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         // device table
         String count = rows.size() + "";
         small(g, count, LIST_X + LIST_W - DspUi.smallWidth(font, count), 138, SiGuiTheme.INK);
+        // 0.1.11.455: the network in one sentence, beside the filters
+        var verdict = GridVerdict.of(menu.snapshot());
+        CutText.draw(g, font, GridScadaScreen.sentence(verdict), VERDICT_X, 138, LIST_X + LIST_W - DspUi.smallWidth(font, count) - 6 - VERDICT_X, 0.75F,
+            verdict.bad() ? SiGuiTheme.BAD : SiGuiTheme.INK);
         for (int r = 0; r < ROWS; r++) {
             int i = r + scroll;
             if (i >= rows.size()) break;
@@ -490,7 +496,7 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             if (!isIn(mouseX, mouseY, x + 7 + i * (TILE_W + 2), y + TILE_Y, TILE_W, TILE_H)) continue;
             List<Component> lines = switch (i) {
                 case 0 -> List.of(Component.translatable("gui.mio_icif.energy_terminal.generation"),
-                    Component.translatable("gui.mio_icif.energy_terminal.tip.generation", rate(s.generation), rate(s.generationCapacity), pct(s.generationRatio())).withStyle(ChatFormatting.GRAY));
+                    Component.translatable("gui.mio_icif.grid_panel.generation_tip", rate(s.generation), rate(s.available), rate(s.generationCapacity)).withStyle(ChatFormatting.GRAY));
                 case 1 -> List.of(Component.translatable("gui.mio_icif.energy_terminal.consumption"),
                     Component.translatable("gui.mio_icif.energy_terminal.tip.demand", rate(s.consumption), rate(s.demand), pct(s.demandRatio())).withStyle(ChatFormatting.GRAY));
                 case 2 -> List.of(Component.translatable("gui.mio_icif.energy_terminal.storage"),
@@ -500,6 +506,11 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                     Component.translatable("gui.mio_icif.energy_terminal.tip.net").withStyle(ChatFormatting.GRAY));
             };
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
+            return;
+        }
+        if (isIn(mouseX, mouseY, x + VERDICT_X, y + 135, LIST_X + LIST_W - VERDICT_X, 11)) {
+            g.renderComponentTooltip(font, List.of(Component.literal(GridScadaScreen.sentence(GridVerdict.of(s))),
+                Component.translatable("gui.mio_icif.grid_panel.order." + Mth.clamp(s.dispatchMode, 0, 3)).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
             return;
         }
         int cx = x + GRAPH_X + 2, cw = GRAPH_W - 4;

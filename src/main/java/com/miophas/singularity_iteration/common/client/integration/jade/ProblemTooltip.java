@@ -2,9 +2,12 @@ package com.miophas.singularity_iteration.common.client.integration.jade;
 
 import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
 import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
+import com.miophas.singularity_iteration.common.client.screen.RunPanel;
 import com.miophas.singularity_iteration.common.energy.MachineDiagnosis;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
 import com.miophas.singularity_iteration.common.integration.jade.ProblemProvider;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import snownee.jade.api.BlockAccessor;
@@ -20,6 +23,18 @@ enum ProblemTooltip implements IBlockComponentProvider {
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         MachineDiagnosis.Answer answer = ProblemProvider.INSTANCE.decodeFromData(accessor).orElse(null);
         if (answer == null) return;
+        problem(tooltip, accessor, answer);
+        // 0.1.11.455: what it does in numbers, the same as in its window
+        var run = answer.run();
+        if (run == null) return;
+        if (accessor.showDetails()) for (Component line : RunPanel.details(run, null)) tooltip.add(line);
+        else {
+            var brief = RunPanel.brief(run, Minecraft.getInstance().font);
+            if (brief != null) tooltip.add(brief.copy().withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static void problem(ITooltip tooltip, BlockAccessor accessor, MachineDiagnosis.Answer answer) {
         var entries = ProblemText.entries(answer);
         if (entries.isEmpty()) {   // the supply is fine: the reading
             PowerDiagnosis.Result power = answer.power();

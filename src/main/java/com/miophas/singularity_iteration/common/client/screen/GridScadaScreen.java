@@ -27,11 +27,14 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.GridVerdict;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import com.miophas.singularity_iteration.common.client.area.PlaceMarker;
 import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
 import com.miophas.singularity_iteration.common.client.terminal.TerminalSounds;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule;
 
 /**
  * 0.1.10.22 (G7): the monitoring panel (SCADA) of the energy management terminal, a full-screen data panel in four tabs.
@@ -174,9 +177,6 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         ui.sound(mio_icif_sounds.UI_TOGGLE).button(width - 12 - cw - sw, 4, sw, 14, scope, s.global, true, () -> {
             if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, s.global ? 0 : 1);
         });
-        String mode = Component.translatable(K + "dispatch." + Math.max(0, Math.min(2, s.dispatchMode))).getString();
-        if (x + font.width(mode) <= right) ui.right(mode, right, 8, PanelStyle.DIM);
-        else ui.hover(width - 12 - cw - sw, 4, sw, 14, mode);
     }
 
     // ------------------------------------------------------------------ overview
@@ -185,40 +185,117 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         ui.screen(x, y, w, h);
         ui.text(label, x + 5, y + 4, PanelStyle.DIM);
         ui.text(value, x + 5, y + 15, colour);
-        if (sub != null) ui.line(sub, x + 5, y + 26, w - 10, PanelStyle.DIM);
+        if (sub != null) {   // a long one is drawn smaller before it is cut
+            if (font.width(sub) <= w - 10) ui.text(sub, x + 5, y + 26, PanelStyle.DIM);
+            else ui.small(sub, x + 5, y + 27, w - 10, PanelStyle.DIM);
+        }
         if (fraction >= 0) PanelCharts.bar(g, x + 5, y + h - 6, w - 10, 3, fraction, colour, false);
     }
 
+    /**
+     * 0.1.11.455: the state of the network in one sentence ({@link GridVerdict}); a click on one with a place marks it in the
+     * world. At the right end: figures that are old, or cables that lead into chunks which are not loaded.
+     */
+    private void verdict(GuiGraphics g, EnergyNetworkSnapshot s, int y, int h) {
+        var v = GridVerdict.of(s);
+        long age = minecraft == null || minecraft.level == null || s.gameTime == 0 ? 0 : minecraft.level.getGameTime() - s.gameTime;
+        boolean old = age > 60;
+        int colour = old ? PanelStyle.DIM : v.bad() ? PanelStyle.BAD : v.kind() == GridVerdict.Kind.DRAINING ? PanelStyle.WARN : PanelStyle.GOOD;
+        ui.screen(6, y, width - 12, h);
+        g.fill(7, y + 1, 10, y + h - 1, colour);
+        String side = old ? Component.translatable(K + "old", Quantity.duration(age / 20.0)).getString()
+            : s.edges > 0 ? Component.translatable(K + "edges", s.edges).getString() : s.truncated ? Component.translatable(K + "cut").getString() : "";
+        if (!side.isEmpty()) {
+            ui.right(side, width - 11, y + 5, PanelStyle.WARN);
+            ui.hover(width - 11 - font.width(side), y, font.width(side), h, Component.translatable(K + (old ? "old_tip" : s.edges > 0 ? "edges_tip" : "cut_tip")));
+        }
+        int room = width - 26 - (side.isEmpty() ? 0 : font.width(side) + 8);
+        ui.line(sentence(v), 14, y + 5, room, colour);
+        if (v.at() != null && v.kind() != GridVerdict.Kind.NOTHING) {
+            ui.area(10, y, room, h, () -> locate(v.at()), null);
+            ui.hover(10, y, room, h, Component.translatable(K + "locate", v.at().toShortString()));
+        } else ui.hover(10, y, room, h, sentence(v));
+    }
+
+    /** The verdict in words. */
+    static String sentence(GridVerdict v) {
+        String eu = rate(v.amount());
+        String text = switch (v.kind()) {
+            case FAULT -> v.reason() == null || v.reason() == PowerDiagnosis.Reason.LINE_OPEN ? Component.translatable(K + "verdict.open").getString()
+                : Component.translatable(K + "verdict.fault", v.devices(), PowerReasonText.reason(v.reason())).getString();
+            case HELD -> Component.translatable(K + "verdict.held", eu, PowerReasonText.reason(v.reason())).getString();
+            case CHARGING -> v.seconds() > 0 ? Component.translatable(K + "verdict.charging", eu, Quantity.duration(v.seconds())).getString()
+                : Component.translatable(K + "verdict.steady", eu).getString();
+            default -> Component.translatable(K + "verdict." + v.kind().name().toLowerCase(Locale.ROOT), eu).getString();
+        };
+        return v.seconds() >= 0 && (v.kind() == GridVerdict.Kind.SHORT || v.kind() == GridVerdict.Kind.DRAINING)
+            ? text + " · " + Component.translatable(K + "verdict.lasts", Quantity.duration(v.seconds())).getString() : text;
+    }
+
+    /** Closes the panel and marks the block in the world. */
+    private void locate(BlockPos at) {
+        onClose();
+        PlaceMarker.show(at);
+        if (minecraft.player != null) minecraft.player.displayClientMessage(Component.translatable("gui.mio_icif.why.marked", at.getX(), at.getY(), at.getZ()), true);
+    }
+
+    /** The order in which this network's sources serve, and the reserve of the smart one: a click goes on, a right click back. */
+    private int dispatch(EnergyNetworkSnapshot s, int x, int y, int w) {
+        int now = s.dispatchChosen ? s.dispatchMode : -1;
+        Component name = Component.translatable(K + "order." + Math.clamp(s.dispatchMode, 0, 3));
+        String label = now < 0 ? Component.translatable(K + "order.server", name).getString() : name.getString();
+        boolean smart = s.dispatchMode == 3;
+        int rw = smart ? Math.min(w / 3, 62) : 0;
+        ui.sound(mio_icif_sounds.UI_FILTER).choice(x, y, w - (smart ? rw + 3 : 0), 14, label, s.dispatchChosen, true,
+            by -> order(Math.floorMod(now + 1 + by, 5) - 1, s.reserve));
+        ui.hover(x, y, w - (smart ? rw + 3 : 0), 14, Component.translatable(K + "order." + Math.clamp(s.dispatchMode, 0, 3) + ".tip"));
+        if (smart) {
+            ui.sound(mio_icif_sounds.UI_FILTER).choice(x + w - rw, y, rw, 14, Component.translatable(K + "reserve", s.reserve).getString(), false, true,
+                by -> order(3, Math.clamp(s.reserve + 5 * by, DispatchRule.MIN_RESERVE, DispatchRule.MAX_RESERVE)));
+            ui.hover(x + w - rw, y, rw, 14, Component.translatable(K + "reserve_tip", s.reserve));
+        }
+        return y + 18;
+    }
+
+    private void order(int mode, int reserve) { send(GridPackets.SET_DISPATCH, menu.blockPos == null ? BlockPos.ZERO : menu.blockPos, mode + 1 | reserve << 8); }
+
     private void overview(GuiGraphics g, EnergyNetworkSnapshot s) {
-        int top = 28, gap = 6, tw = (width - 12 - 3 * gap) / 4, th = 42;
+        verdict(g, s, 26, 18);
+        int top = 48, gap = 6, tw = (width - 12 - 3 * gap) / 4, th = 42;
         tile(g, 6, top, tw, th, Component.translatable(K + "generation").getString(), rate(s.generation),
-            Component.translatable(K + "of_capacity", rate(s.generationCapacity)).getString(), s.generationRatio(), CATEGORY_COLOUR[0]);
+            Component.translatable(K + "of_available", Quantity.compact(s.available), Quantity.compact(s.generationCapacity)).getString(), s.generationRatio(), CATEGORY_COLOUR[0]);
+        ui.hover(6, top, tw, th, Component.translatable(K + "generation_tip", rate(s.generation), rate(s.available), rate(s.generationCapacity)));
+        if (s.generationCapacity > 0) {   // the mark of what they could send now
+            int mark = 11 + Math.round((tw - 10) * Math.clamp(s.available / s.generationCapacity, 0F, 1F));
+            g.fill(mark - 1, top + th - 8, mark, top + th - 2, PanelStyle.TEXT);
+        }
         tile(g, 6 + tw + gap, top, tw, th, Component.translatable(K + "consumption").getString(), rate(s.consumption),
             Component.translatable(K + "of_demand", rate(s.demand)).getString(), s.demandRatio(), CATEGORY_COLOUR[1]);
         tile(g, 6 + 2 * (tw + gap), top, tw, th, Component.translatable(K + "storage").getString(),
-            Quantity.finePercent(s.chargeFraction(), 1), Quantity.compact(s.stored) + " / " + Quantity.compact(s.capacity) + " EU",
+            Quantity.finePercent(s.chargeFraction(), 1), stock(s),
             s.chargeFraction(), CATEGORY_COLOUR[2]);
+        ui.hover(6 + 2 * (tw + gap), top, tw, th, Quantity.compact(s.stored) + " / " + Quantity.compact(s.capacity) + " EU");
         float net = s.generation + s.storageOut - s.consumption - s.storageIn;
-        tile(g, 6 + 3 * (tw + gap), top, tw, th, Component.translatable(K + "balance").getString(), (net >= 0 ? "+" : "") + rate(net),
-            Component.translatable(K + "storage_flow", rate(s.storageIn), rate(s.storageOut)).getString(), -1, net >= 0 ? PanelStyle.GOOD : PanelStyle.BAD);
+        tile(g, 6 + 3 * (tw + gap), top, tw, th, Component.translatable(K + "balance").getString(), (net >= 0.005 ? "+" : "") + rate(Math.abs(net) < 0.005 ? 0 : net),
+            Component.translatable(K + "storage_flow", Quantity.compact(s.storageIn), Quantity.compact(s.storageOut)).getString(), -1, net >= 0 ? PanelStyle.GOOD : PanelStyle.BAD);
         // trends
-        int cy = top + th + gap, ch = Math.max(60, height - cy - 70), cw = width * 3 / 5;
+        int cy = top + th + gap, ch = Math.max(60, height - cy - gap - 6 - subnetHeight(s)), cw = width * 3 / 5;
         ui.screen(6, cy, cw, ch);
         ui.text(Component.translatable(K + "trend"), 10, cy + 4, PanelStyle.ACCENT);
         float max = 1;
         for (int i = 0; i < EnergyNetworkSnapshot.HISTORY; i++) max = Math.max(max, Math.max(s.genHistory[i], s.useHistory[i]));
-        int gx = 10, gy = cy + 16, gw = cw - 50, gh = ch - 22;
+        int gx = 10, gy = cy + 16, gw = cw - 14 - font.width(Quantity.compact(max * 1.1F)), gh = ch - 22;
         DspUi.area(g, gx, gy, gw, gh, s.genHistory, max * 1.1F, CATEGORY_COLOUR[0]);
         DspUi.area(g, gx, gy, gw, gh, s.useHistory, max * 1.1F, CATEGORY_COLOUR[1]);
         DspUi.line(g, gx, gy, gw, gh, s.chargeHistory, 1F, CATEGORY_COLOUR[2]);
         ui.right(Quantity.compact(max * 1.1F), 6 + cw - 4, gy, PanelStyle.DIM);
         ui.right("0", 6 + cw - 4, gy + gh - 8, PanelStyle.DIM);
         ui.hover(gx, gy, gw, gh, Component.translatable(K + "trend_help"));
-        // dispatch stack, critical loads, cost
-        int rx = 12 + cw, rw = width - rx - 6;
+        // the order of the sources and what they give, critical loads, cost; what has no room is left out
+        int rx = 12 + cw, rw = width - rx - 6, end = cy + ch;
         ui.screen(rx, cy, rw, ch);
-        int y = cy + 4;
-        ui.text(Component.translatable(K + "merit"), rx + 4, y, PanelStyle.ACCENT);
+        int y = dispatch(s, rx + 4, cy + 4, rw - 8);
+        ui.line(Component.translatable(K + "merit").getString(), rx + 4, y, rw - 8, PanelStyle.ACCENT);
         y += 12;
         float supply = Math.max(1F, s.generationMustRun + s.generationFuel + s.storageOut);
         float[] parts = {s.generationMustRun, s.generationFuel, s.storageOut};
@@ -233,41 +310,72 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         y += 12;
         for (int i = 0; i < 3; i++) {
             g.fill(rx + 4, y + 1, rx + 10, y + 7, colours[i]);
-            ui.text(Component.translatable(K + "source." + i), rx + 14, y, PanelStyle.TEXT);
-            ui.right(rate(parts[i]), rx + rw - 4, y, PanelStyle.DIM);
+            String gives = rate(parts[i]);
+            ui.line(Component.translatable(K + "source." + i).getString(), rx + 14, y, rw - 24 - font.width(gives), PanelStyle.TEXT);
+            ui.right(gives, rx + rw - 4, y, PanelStyle.DIM);
             y += 10;
         }
         y += 6;
-        ui.text(Component.translatable(K + "critical"), rx + 4, y, PanelStyle.ACCENT);
-        y += 12;
-        boolean short_ = s.criticalShortfall > 0;
-        ui.text(Component.translatable(K + "critical_demand", rate(s.criticalDemand)), rx + 4, y, PanelStyle.TEXT);
-        y += 10;
-        ui.text(short_ ? Component.translatable(K + "critical_short", rate(s.criticalShortfall)) : Component.translatable(K + "critical_ok"),
-            rx + 4, y, short_ ? PanelStyle.BAD : PanelStyle.GOOD);
-        y += 16;
-        ui.text(Component.translatable(K + "cost"), rx + 4, y, PanelStyle.ACCENT);
-        y += 12;
-        ui.text(Component.translatable(K + "cost_value", String.format(Locale.ROOT, "%.1f", s.costMicros)), rx + 4, y, PanelStyle.TEXT);
-        y += 11;
-        if (y + 16 < cy + ch) {
-            long[] spark = new long[EnergyNetworkSnapshot.HISTORY];
-            for (int i = 0; i < spark.length; i++) spark[i] = Math.round(s.costHistory[i] * 10);
-            PanelCharts.sparkline(g, rx + 4, y, rw - 8, Math.min(24, cy + ch - y - 4), spark);
-            ui.hover(rx + 4, y, rw - 8, 24, Component.translatable(K + "cost_help"));
+        boolean costs = false;
+        if (y + 30 <= end) {
+            ui.line(Component.translatable(K + "critical").getString(), rx + 4, y, rw - 14 - font.width(rate(s.criticalDemand)), PanelStyle.ACCENT);
+            ui.right(rate(s.criticalDemand), rx + rw - 4, y, PanelStyle.DIM);
+            y += 12;
+            boolean short_ = s.criticalShortfall > 0;
+            ui.line((short_ ? Component.translatable(K + "critical_short", rate(s.criticalShortfall)) : Component.translatable(K + "critical_ok")).getString(),
+                rx + 4, y, rw - 8, short_ ? PanelStyle.BAD : PanelStyle.GOOD);
+            y += 16;
+            if (y + 40 <= end) {
+                costs = true;
+                ui.text(Component.translatable(K + "cost"), rx + 4, y, PanelStyle.ACCENT);
+                ui.right(Component.translatable(K + "cost_value", String.format(Locale.ROOT, "%.1f", s.costMicros)).getString(), rx + rw - 4, y, PanelStyle.DIM);
+                y += 12;
+                long[] spark = new long[EnergyNetworkSnapshot.HISTORY];
+                for (int i = 0; i < spark.length; i++) spark[i] = Math.round(s.costHistory[i] * 10);
+                PanelCharts.sparkline(g, rx + 4, y, rw - 8, Math.min(24, end - y - 4), spark);
+                ui.hover(rx + 4, y, rw - 8, 24, Component.translatable(K + "cost_help"));
+            }
         }
-        // sub-networks or largest consumers below
-        int by = cy + ch + gap, bh = height - by - 6;
+        subnets(s, cy + ch + gap, !costs);
+    }
+
+    private int subnetColumns() { return Math.max(1, (width - 20) / Math.max(140, (width - 20) / 4)); }
+
+    /** The height of the list of sub-networks: as many rows as there are, at most five. */
+    private int subnetHeight(EnergyNetworkSnapshot s) {
+        int rows = (s.subnets.size() + subnetColumns() - 1) / subnetColumns();
+        return 20 + 10 * Math.clamp(rows, 1, 5);
+    }
+
+    /** What is stored, and how long it lasts or takes at this flow. */
+    private static String stock(EnergyNetworkSnapshot s) {
+        double empty = GridVerdict.empty(s), flow = s.storageIn - s.storageOut;
+        if (empty >= 0) return Component.translatable(K + "verdict.lasts", Quantity.duration(empty)).getString();
+        if (flow > 0.01 && s.capacity > s.stored) return Component.translatable(K + "full_in", Quantity.duration((s.capacity - s.stored) / (flow * 20))).getString();
+        return Quantity.compact(s.stored) + " / " + Quantity.compact(s.capacity) + " EU";
+    }
+
+    private void subnets(EnergyNetworkSnapshot s, int by, boolean cost) {
+        int bh = height - by - 6;
+        if (bh < 14) return;
         ui.screen(6, by, width - 12, bh);
-        ui.text(Component.translatable(K + "subnets", s.subnets.size(), s.conductors), 10, by + 4, PanelStyle.ACCENT);
-        int col = 0, colW = Math.max(140, (width - 20) / 4);
+        Component head = Component.translatable(K + "subnets", s.subnets.size(), s.conductors);
+        ui.text(head, 10, by + 4, PanelStyle.ACCENT);
+        if (cost) {
+            String text = Component.translatable(K + "cost").getString() + " " + Component.translatable(K + "cost_value", String.format(Locale.ROOT, "%.1f", s.costMicros)).getString();
+            if (20 + font.width(head) + font.width(text) < width - 12) {
+                ui.right(text, width - 11, by + 4, PanelStyle.DIM);
+                ui.hover(width - 11 - font.width(text), by + 3, font.width(text), 10, Component.translatable(K + "cost_help"));
+            }
+        }
+        int col = 0, columns = subnetColumns(), colW = (width - 20) / columns;
         int sy = by + 16;
         for (int i = 0; i < s.subnets.size() && sy + 10 <= by + bh; i++) {
             var n = s.subnets.get(i);
             int sx = 10 + col * colW;
-            String text = "#" + (i + 1) + " " + rate(n.generation) + " / " + rate(n.consumption) + "  " + NetworkWalker.tierName(n.ratedPacket);
+            String text = "#" + (i + 1) + " " + NetworkWalker.tierName(n.ratedPacket) + "  " + Quantity.compact(n.generation) + " → " + Quantity.compact(n.consumption) + " EU/t";
             ui.line(text, sx, sy, colW - 6, PanelStyle.TEXT);
-            if (++col * colW + colW > width - 12) { col = 0; sy += 10; }
+            if (++col == columns) { col = 0; sy += 10; }
         }
     }
 
@@ -318,7 +426,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             g.renderOutline(sx, sy, 10, 10, colour);
             String glyph = switch (d.category()) { case TRANSFORMER -> "T"; case STORAGE -> "S"; case PROTECTION -> "X"; default -> "?"; };
             ui.text(glyph, sx + 3, sy + 1, colour);
-            ui.hover(sx, sy, 10, 10, Component.literal(name(d.blockId()) + "  " + d.pos().toShortString()));
+            if (ui.over(sx, sy, 10, 10)) ui.hover(sx, sy, 10, 10, Component.literal(name(d.blockId()) + "  " + d.pos().toShortString()));
         }
         // buses
         for (int i = 0; i < n; i++) {
@@ -339,7 +447,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
                 int kx = bx[i] + 2 + k * 9;
                 if (kx + 7 > bx[i] + bw[i]) break;
                 g.fill(kx, by[i] + 13, kx + 7, by[i] + 20, c);
-                ui.hover(kx, by[i] + 13, 7, 7, Component.literal(name(d.blockId()) + " " + d.pos().toShortString()));
+                if (ui.over(kx, by[i] + 13, 7, 7)) ui.hover(kx, by[i] + 13, 7, 7, Component.literal(name(d.blockId()) + " " + d.pos().toShortString()));
                 k++;
             }
             ui.hover(bx[i], by[i] - 12, bw[i], 16, Component.translatable(K + "bus_tip", i + 1, sn.conductors, sn.devices,
@@ -388,7 +496,8 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             g.fill(x + 1, y, x + 3, y + ROW, CATEGORY_COLOUR[Math.min(4, d.category().ordinal())]);
             g.renderItem(icon(d.blockId()), x + 5, y + 1);
             ui.line(name(d.blockId()), cName, y + 5, cPrio - cName - 6, d.disabled() ? PanelStyle.DIM : PanelStyle.TEXT);
-            ui.hover(cName, y, cPrio - cName, ROW, Component.literal(name(d.blockId()) + "  " + d.pos().toShortString()));
+            ui.area(cName, y, cPrio - cName - 6, ROW, () -> locate(d.pos()), null);   // 0.1.11.455: a click shows where it stands
+            ui.hover(cName, y, cPrio - cName, ROW, Component.literal(name(d.blockId()) + "\n").append(Component.translatable(K + "locate", d.pos().toShortString())));
             if (d.priority() >= 0) {
                 int colour = d.priority() == 0 ? PanelStyle.BAD : d.priority() == 2 ? PanelStyle.DIM : PanelStyle.TEXT;
                 Component label = Component.translatable(K + "priority." + d.priority());

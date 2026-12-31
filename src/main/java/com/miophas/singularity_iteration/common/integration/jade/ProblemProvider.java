@@ -29,7 +29,7 @@ public enum ProblemProvider implements StreamServerDataProvider<BlockAccessor, M
         // a part of a structure shows its core
         if (be instanceof IJadeDisplayDelegate part && part.getJadeDisplayTarget() instanceof StatefulBlockEntity core) be = core;
         var answer = MachineDiagnosis.of(level, be.getBlockPos());
-        return answer == null || answer.problems().isEmpty() && answer.power() == null ? null : answer;
+        return answer == null || answer.problems().isEmpty() && answer.power() == null && answer.run() == null ? null : answer;
     }
 
     @Override

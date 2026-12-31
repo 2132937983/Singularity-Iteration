@@ -43,7 +43,7 @@ final class LabScreen {
             var field = Unsafe.class.getDeclaredField("theUnsafe");
             field.setAccessible(true);
             UNSAFE = (Unsafe) field.get(null);
-            MENUS = TagParser.parseTag(Files.readString(Path.of("src/contentTest/resources/golden/menus.snbt")));
+            MENUS = TagParser.parseTag(Files.readString(GuiLab.ROOT.resolve("src/contentTest/resources/golden/menus.snbt")));
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -182,6 +182,21 @@ final class LabScreen {
     private static Field field(Class<?> of, String name) {
         for (Field f : fields(of)) if (f.getName().equals(name)) return f;
         return null;
+    }
+
+    /** An object that never went through its constructor. */
+    static <T> T make(Class<T> of) throws InstantiationException { return of.cast(UNSAFE.allocateInstance(of)); }
+
+    static Object create(String type) throws ReflectiveOperationException {
+        var make = Class.forName(type).getDeclaredConstructor();
+        make.setAccessible(true);
+        return make.newInstance();
+    }
+
+    static void call(Object on, String name, Class<?>[] of, Object... with) throws ReflectiveOperationException {
+        Method m = on.getClass().getDeclaredMethod(name, of);
+        m.setAccessible(true);
+        m.invoke(on, with);
     }
 
     static void set(Object on, String name, Object value) throws IllegalAccessException {

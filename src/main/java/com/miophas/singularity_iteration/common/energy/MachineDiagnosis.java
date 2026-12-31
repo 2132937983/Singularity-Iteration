@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
+import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import io.netty.buffer.ByteBuf;
@@ -39,7 +40,9 @@ public final class MachineDiagnosis {
      * The answer: the problems, the most urgent first, the supply (null for a block that takes no EU from a grid), and how many
      * settings of the machine a player may copy. 0.1.11.455: with what the machine does in numbers ({@link RunReport}, null for a block that has none).
      */
-    public record Answer(@Nullable PowerDiagnosis.Result power, List<MachineProblem> problems, int settings, @Nullable RunReport run) {
+    public record Answer(@Nullable PowerDiagnosis.Result power, List<MachineProblem> problems, int settings, @Nullable RunReport run, @Nullable Basis basis) {
+        public Answer(@Nullable PowerDiagnosis.Result power, List<MachineProblem> problems, int settings, @Nullable RunReport run) { this(power, problems, settings, run, null); }
+
         public static final Answer NOTHING = new Answer(null, List.of(), 0, null);
 
         private static final StreamCodec<ByteBuf, Cause> CAUSE = ByteBufCodecs.VAR_INT.map(i -> Cause.values()[Math.floorMod(i, Cause.values().length)], Cause::ordinal);
@@ -67,10 +70,29 @@ public final class MachineDiagnosis {
         public static final StreamCodec<RegistryFriendlyByteBuf, Answer> CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(PowerDiagnosis.Result.CODEC), a -> Optional.ofNullable(a.power),
             PROBLEM.apply(ByteBufCodecs.list(MOST)), Answer::problems, ByteBufCodecs.VAR_INT, Answer::settings,
-            ByteBufCodecs.optional(RUN), a -> Optional.ofNullable(a.run),
-            (power, problems, settings, run) -> new Answer(power.orElse(null), problems, settings, run.orElse(null)));
+            ByteBufCodecs.optional(RUN), a -> Optional.ofNullable(a.run), ByteBufCodecs.optional(Basis.CODEC), a -> Optional.ofNullable(a.basis),
+            (power, problems, settings, run, basis) -> new Answer(power.orElse(null), problems, settings, run.orElse(null), basis.orElse(null)));
 
         public boolean has(Cause cause) { return problems.stream().anyMatch(p -> p.cause() == cause); }
+    }
+
+    /**
+     * 0.1.11.455: the machine without overclockers and what is in its upgrade slots: with {@link OverclockPlan} the window says
+     * what an upgrade in the player's hand would change, before it is in.
+     */
+    public record Basis(float ticks, float power, int tier, int transformers, int installed, int throttle) {
+        static final StreamCodec<ByteBuf, Basis> CODEC = StreamCodec.composite(ByteBufCodecs.FLOAT, Basis::ticks, ByteBufCodecs.FLOAT, Basis::power,
+            ByteBufCodecs.VAR_INT, Basis::tier, ByteBufCodecs.VAR_INT, Basis::transformers, ByteBufCodecs.VAR_INT, Basis::installed, ByteBufCodecs.VAR_INT, Basis::throttle, Basis::new);
+
+        static @Nullable Basis of(BlockEntity be) {
+            if (!(be instanceof AbstractProcessingMachineBlockEntity m)) return null;
+            double ticks = m.baseOperationTicks(), power = m.baseEnergyPerTick();
+            return !(ticks > 0) || !(power > 0) ? null
+                : new Basis((float) ticks, (float) power, m.baseCableTierIndex(), m.getTransformerUpgrades(), m.getInstalledOverclockers(), m.getOverclockThrottle());
+        }
+
+        /** What it does with {@code more} overclockers added. */
+        public OverclockPlan plan(int more) { return OverclockPlan.of(ticks, power, AbstractProcessingMachineBlockEntity.activeOverclockers(installed + more, throttle)); }
     }
 
     /** Whether a cable or a machine touches the block or a place where it gives energy out; true for a block that gives none by itself. */
@@ -87,11 +109,13 @@ public final class MachineDiagnosis {
         List<MachineProblem> problems = new ArrayList<>();
         int settings = 0;
         RunReport run = null;
+        Basis basis = null;
         if (be instanceof StatefulBlockEntity machine) {
             try {
                 problems.addAll(machine.problems());
                 settings = machine.settingSheet().all().size();
                 run = machine.runReport();
+                basis = Basis.of(be);
             } catch (RuntimeException e) {   // an explanation must never cost the machine or the connection
                 if (FAILED.add(be.getClass())) Singularity_Iteration.LOGGER.error("{} at {} cannot say why it stands", be.getClass().getSimpleName(), pos, e);
             }
@@ -102,6 +126,6 @@ public final class MachineDiagnosis {
             if (p.cause() == Cause.STORE_FULL && power == null && !connected(level, be))
                 problems.set(i, new MachineProblem(Cause.NOT_CONNECTED, p.about(), p.have(), p.need(), p.unit(), p.slot()));
         }
-        return new Answer(power, List.copyOf(problems.size() > MOST ? problems.subList(0, MOST) : problems), settings, run);
+        return new Answer(power, List.copyOf(problems.size() > MOST ? problems.subList(0, MOST) : problems), settings, run, basis);
     }
 }

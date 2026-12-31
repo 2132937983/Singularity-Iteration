@@ -50,7 +50,9 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected boolean supportsFeCapability();
   protected com.miophas.singularity_iteration.core.api.energy.IEnergyTileAccess getEnergyAPI();
   protected com.miophas.singularity_iteration.core.api.energy.storage.CableTier apiGetCableTier();
+  protected double fuelSeconds();
   protected double produce(double);
+  protected double reportedRating();
   protected final com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage energyStorage;
   protected long apiExtractEnergy(long, boolean);
   protected long apiGenerateEnergy(long, boolean);
@@ -84,6 +86,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, long, long, long, com.miophas.singularity_iteration.core.api.energy.storage.CableTier);
   public com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage getEnergyStorageCapability(net.minecraft.core.Direction);
   public com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage getEnergyStorageInternal();
+  public com.miophas.singularity_iteration.core.runtime.machine.RunReport runReport();
   public double getDemandedEnergy();
   public double getOfferedEnergy();
   public double injectEnergy(net.minecraft.core.Direction, double, double);
@@ -133,6 +136,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout slotLayout;
   protected com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount scaleOutput(com.miophas.singularity_iteration.core.runtime.energy.engine.EnergyAmount);
   protected double outputScale();
+  protected double reportedRating();
   protected final long energyGenerationRate;
   protected int apiGetFuelBurnTime(net.minecraft.world.item.ItemStack);
   protected long apiChargeBattery(net.minecraft.world.item.ItemStack, long, boolean);
@@ -169,6 +173,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public com.miophas.singularity_iteration.core.api.machine.MachineStatus machineStatus();
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, long);
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractGeneratorBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, long, long, long, long, com.miophas.singularity_iteration.core.api.energy.storage.CableTier);
+  public double availableOutput();
   public float getBurnProgress();
   public int burnDuration;
   public int burnTime;
@@ -270,6 +275,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected boolean canInsertItem(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   protected boolean canWorkRedstone();
   protected boolean consumeEnergy();
+  protected boolean followsSupply();
   protected boolean hasEnoughEnergy();
   protected boolean hasValidRecipe();
   protected boolean idleSleepAllowed();
@@ -289,7 +295,10 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandler itemHandler;
   protected com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats throttled(com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats);
   protected double exactProgressPerTick();
+  protected double momentumBonus();
+  protected double momentumLevel();
   protected double overclockOperationsPerTick();
+  protected double progressRate();
   protected double speedShare();
   protected final boolean acceptsCommonSlot(int, net.minecraft.world.item.ItemStack);
   protected final boolean beginWorkCycle();
@@ -299,6 +308,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected final boolean redstoneSignal();
   protected final com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout slotLayout;
   protected final double frozenOperationEnergy(double);
+  protected final double paidShare();
   protected final int affordableOperations(int, long);
   protected final int automationBatch(int);
   protected final int baseMaxProgress;
@@ -318,11 +328,13 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected final long parallelCapacity();
   protected final long parallelEnergyFor(long);
   protected final long parallelEnergyFor(long, double);
+  protected final void advanceProgress();
   protected final void closeWorkCycle();
   protected final void completeWorkCycles(int);
   protected final void countFinishedOperation();
   protected final void countFinishedOperations(int);
   protected final void noteAutomationMove();
+  protected final void noteWork(double);
   protected final void onInventoryChanged(int);
   protected final void payParallelOperations(int, long);
   protected final void refreshCycleRecipe();
@@ -352,6 +364,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected long apiGetBatteryStored(net.minecraft.world.item.ItemStack);
   protected long apiGetChargeRate(net.minecraft.world.item.ItemStack);
   protected long apiGetRecipeEnergyCost(net.minecraft.world.item.crafting.RecipeHolder<?>);
+  protected long apiUseEnergy(long, boolean);
   protected long getProcessingCapacity();
   protected long parallelEnergyPerOperation();
   protected long unclockedEnergyPerTick();
@@ -402,12 +415,16 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>);
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, long, long, long, int, com.miophas.singularity_iteration.core.api.machine.ISlotLayout, long, com.miophas.singularity_iteration.core.api.energy.ICableTier);
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, long, long, long, int, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, long, com.miophas.singularity_iteration.core.api.energy.storage.CableTier);
+  public com.miophas.singularity_iteration.core.runtime.machine.RunReport runReport();
   public final boolean isIdleAsleep();
+  public final boolean isSupplyLimited();
   public final boolean isWorkCycleOpen();
   public final boolean redstoneAllowsWork();
   public final boolean runsParallel();
+  public final com.miophas.singularity_iteration.core.runtime.machine.RunMeter runMeter();
   public final double baseEnergyPerTick();
   public final double baseOperationTicks();
+  public final double getMomentum();
   public final double operationsPerTick();
   public final float getCycleDurationFactor();
   public final float getCycleEnergyFactor();
@@ -461,11 +478,13 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
 public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity extends com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity
   protected boolean advanceThisTick();
   protected boolean consumeEnergy();
+  protected boolean followsSupply();
   protected boolean hasEnoughEnergy();
   protected boolean parallelCapable();
   protected com.miophas.singularity_iteration.core.api.machine.ProcessCost processCost();
   protected com.miophas.singularity_iteration.core.prefab.blockentity.AbstractStandardMachineBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, long, long, long, int, com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout, long, com.miophas.singularity_iteration.core.api.energy.storage.CableTier);
   protected double overclockOperationsPerTick();
+  protected double progressRate();
   protected int workCycleBaseTicks();
   protected long getProcessingCapacity();
   protected long unclockedEnergyPerTick();
@@ -567,6 +586,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   protected void vitals(com.miophas.singularity_iteration.core.api.machine.MachineVitals);
   public boolean maySet(net.minecraft.world.entity.player.Player);
+  public com.miophas.singularity_iteration.core.runtime.machine.RunReport runReport();
   public final com.miophas.singularity_iteration.core.api.machine.SettingSheet settingSheet();
   public final com.miophas.singularity_iteration.core.api.machine.SpecSheet specSheet();
   public final java.util.List<com.miophas.singularity_iteration.core.api.machine.MachineProblem> problems();
@@ -819,6 +839,7 @@ public class com.miophas.singularity_iteration.core.prefab.blockentity.AbstractE
   public com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyStorageBlockEntity(net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.block.entity.BlockEntityType<?>, long, long, long, com.miophas.singularity_iteration.core.api.energy.storage.CableTier);
   public com.miophas.singularity_iteration.core.prefab.blockentity.StorageBank getBank();
   public com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage getEnergyStorageCapability(net.minecraft.core.Direction);
+  public com.miophas.singularity_iteration.core.runtime.machine.RunReport runReport();
   public final net.minecraft.world.phys.AABB getChargepadDetectionBox();
   public int bankTierCode();
   public int getBankSize();

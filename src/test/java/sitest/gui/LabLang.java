@@ -19,7 +19,7 @@ final class LabLang extends Language {
     static void use(String code) throws Exception {
         var lang = new LabLang();
         try (var in = LabFont.resource("assets/minecraft/lang/en_us.json")) { lang.read(new String(in.readAllBytes(), StandardCharsets.UTF_8)); }
-        for (String c : new String[] {"en_us", code}) lang.read(Files.readString(Path.of("src/main/resources/assets/mio_icif/lang/" + c + ".json")).replace("\uFEFF", ""));
+        for (String c : new String[] {"en_us", code}) lang.read(Files.readString(GuiLab.ROOT.resolve("src/main/resources/assets/mio_icif/lang/" + c + ".json")).replace("\uFEFF", ""));
         Language.inject(lang);
     }
 

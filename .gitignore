@@ -5,3 +5,6 @@
 __pycache__/
 *.py[cod]
 src/generated/resources/.cache/
+
+# 0.1.11.455: the logger of the game makes this where the offline tests run
+/logs/

@@ -80,6 +80,14 @@ public final class RunPanel {
         return parts.isEmpty() ? null : Component.literal(String.join(" · ", parts));
     }
 
+    /** All in one line for a reading without a window: "72 / 100 EU/t · 12.4 s left · 600 EU each"; null while it stands. */
+    public static @Nullable Component brief(RunReport run, Font font) {
+        if (run.power() < 0.005 && run.delivered() < 0.005) return null;
+        var line = line(run, font, Integer.MAX_VALUE);
+        var out = figures(run).copy();
+        return line == null ? out : out.append(" · ").append(line);
+    }
+
     /** The third level: every figure of the report with its name, the limit that the server gives on top. */
     public static List<Component> details(RunReport run, @Nullable Component limit) {
         List<Component> out = new ArrayList<>();

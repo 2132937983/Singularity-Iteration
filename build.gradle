@@ -31,6 +31,8 @@ sourceSets {
     guidemeStub { }
     // Test-only stand-in for Botania's public mana API (compat server run only).
     botaniaStub { }
+    // 0.1.11.455: test-only stand-in for the sound registry, for pictures of the windows without the game (guiLab).
+    guiLabStub { }
     // GameTests that use AE2's classes: a mod of its own, only loaded by the ae2GameTestServer run.
     ae2GameTest { }
     // 0.1.11.370: GameTests of the mod's own content, compiled against main + core (no reflection by name).
@@ -137,6 +139,7 @@ neoForge {
     addModdingDependenciesTo sourceSets.addonExample
     addModdingDependenciesTo sourceSets.guidemeStub
     addModdingDependenciesTo sourceSets.botaniaStub
+    addModdingDependenciesTo sourceSets.guiLabStub
     addModdingDependenciesTo sourceSets.ae2GameTest
     addModdingDependenciesTo sourceSets.contentTest
     addModdingDependenciesTo sourceSets.uiPreview
@@ -952,8 +955,11 @@ tasks.register('guiLab', JavaExec) {
     group = 'verification'
     description = 'Draws the machine windows to build/gui-lab, without the game. -Ponly=<part of a name> -Planguage=en_us,ru_ru.'
     dependsOn 'testClasses'
-    classpath = sourceSets.test.runtimeClasspath
+    classpath = sourceSets.guiLabStub.output + sourceSets.test.runtimeClasspath
     mainClass = 'sitest.gui.GuiLab'
+    workingDir = layout.buildDirectory.dir('gui-lab-run').get().asFile   // the game's logger writes logs/ where it runs
+    doFirst { workingDir.mkdirs() }
+    systemProperty 'lab.root', projectDir.absolutePath
     maxHeapSize = '700m'
     systemProperty 'java.awt.headless', 'true'
     args layout.buildDirectory.dir('gui-lab').get().asFile.absolutePath, findProperty('only') ?: '', findProperty('language') ?: ''

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import org.jetbrains.annotations.Nullable;
@@ -12,7 +13,9 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyS
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.energy.MachineDiagnosis;
+import com.miophas.singularity_iteration.common.client.diagnosis.PlanText;
 import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
+import com.miophas.singularity_iteration.common.energy.OverclockPlan;
 import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
@@ -39,8 +42,6 @@ import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
 import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
 import com.miophas.singularity_iteration.common.network.MachineOverclockPacket;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
-import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
-import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -542,7 +543,7 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         List<Component> own = overclockLines(k, info.active(), info.energyPerTick());
         lines.add(Component.translatable("gui.mio_icif.overclock.title", percent, k, info.installed()).withStyle(ChatFormatting.AQUA));
         if (own != null) lines.addAll(own);
-        else if (info.baseMilliTicks() > 0 && info.baseEnergyPerTick() > 0) lines.addAll(overclockPlan(info, k, approx));   // 0.1.11.287
+        else if (info.baseMilliTicks() > 0 && info.baseEnergyPerTick() > 0) lines.addAll(overclockPlan(info, k));   // 0.1.11.287
         else {
             lines.add(Component.translatable("gui.mio_icif.overclock.speed", approx + perTick, approx + ticks));
             lines.add(Component.translatable("gui.mio_icif.overclock.energy", approx + String.format(Locale.ROOT, "%.1f", energyFactor), approx + eu));
@@ -551,37 +552,46 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
     }
 
+    /** 0.1.11.287 / 455: now against {@code k} overclockers, and whether the voltage and the grid allow it ({@link PlanText}). */
+    private List<Component> overclockPlan(OverclockInfo info, int k) {
+        double ticks = info.baseMilliTicks() / 1000.0, power = info.baseEnergyPerTick();
+        var answer = diagnosis();
+        return PlanText.lines(OverclockPlan.of(ticks, power, info.active()), OverclockPlan.of(ticks, power, k), info.baseTier(), info.transformers(),
+            answer == null ? null : answer.power());
+    }
+
     /**
-     * 0.1.11.287: speed, power and the voltage they need with {@code k} overclockers, from the machine's operation at no
-     * overclock: an operation takes base x 0.7^k ticks at base x 1.5^k EU/t; shorter than a tick, the machine runs that many
-     * operations a tick (at most 64), each at the energy of one tick-long operation.
+     * 0.1.11.455: what overclockers that are not in yet would change: over them in the inventory, and with them in the hand over
+     * an upgrade slot. {@code stack} counts as far as the slots have room, as a Shift-click would put them in.
      */
-    private List<Component> overclockPlan(OverclockInfo info, int k, String approx) {
-        List<Component> lines = new ArrayList<>();
-        double baseTicks = info.baseMilliTicks() / 1000.0, basePower = info.baseEnergyPerTick();
-        double opTicks = baseTicks * Math.pow(0.7, k), rate = basePower * Math.pow(MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER, k), power;
-        Locale root = Locale.ROOT;
-        if (opTicks >= 1) {
-            power = rate;
-            lines.add(Component.translatable("gui.mio_icif.overclock.ticks", approx + String.format(root, "%,.1f", opTicks)));
-        } else {
-            double ops = 1 / opTicks, done = Math.min(64, ops);
-            double perOperation = rate / Math.pow(ops,
-                AbstractProcessingMachineBlockEntity.PARALLEL_ENERGY_EXPONENT);
-            power = done * perOperation;
-            lines.add(Component.translatable("gui.mio_icif.overclock.parallel", approx + String.format(root, "%.1f", done),
-                approx + String.format(root, "%,d", Math.round(done * 20)), String.format(root, "%,d", Math.round(perOperation))));
-            if (ops > 64) lines.add(Component.translatable("gui.mio_icif.overclock.capped").withStyle(ChatFormatting.GOLD));
+    private List<Component> upgradePlan(ItemStack stack) {
+        if (stack.isEmpty() || !(this.menu instanceof MachineMenu<?> machine)) return List.of();
+        if (!"overclocker".equals(MioIcifAPI.instance().getItemAPI().getUpgradeType(stack))) return List.of();
+        int room = 0;
+        for (var slot : machine.slots) {
+            if (!machine.isUpgradeSlot(slot.index) || !slot.mayPlace(stack)) continue;
+            var in = slot.getItem();
+            if (in.isEmpty() || ItemStack.isSameItemSameComponents(in, stack)) room += Math.max(0, slot.getMaxStackSize(stack) - in.getCount());
         }
-        lines.add(Component.translatable("gui.mio_icif.overclock.power", approx + String.format(root, "%,d", Math.round(power))));
-        var tiers = CableTier.allTiers();
-        int need = tiers.size() - 1;
-        for (int i = 0; i < tiers.size(); i++) if (tiers.get(i).powerRating >= power) { need = i; break; }
-        int transformers = Math.max(0, need - info.baseTier());
-        boolean short_ = info.transformers() < transformers;
-        lines.add(Component.translatable("gui.mio_icif.overclock.voltage", tiers.get(need).getDisplayName(), transformers, info.transformers())
-            .withStyle(short_ ? ChatFormatting.RED : ChatFormatting.GRAY));
+        var answer = diagnosis();
+        int more = Math.min(room, stack.getCount());
+        if (more <= 0 || answer == null || answer.basis() == null || overclockLines(1, 0, 1) != null) return List.of();
+        var basis = answer.basis();
+        var lines = new ArrayList<Component>();
+        lines.add(Component.translatable("gui.mio_icif.plan.more", more).withStyle(ChatFormatting.AQUA));
+        lines.addAll(PlanText.lines(basis.plan(0), basis.plan(more), basis.tier(), basis.transformers(), answer.power()));
         return lines;
+    }
+
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        var lines = super.getTooltipFromContainerItem(stack);
+        if (this.hoveredSlot == null || this.menu instanceof MachineMenu<?> machine && machine.isUpgradeSlot(this.hoveredSlot.index)) return lines;
+        var plan = upgradePlan(stack);
+        if (plan.isEmpty()) return lines;
+        var all = new ArrayList<>(lines);
+        all.addAll(plan);
+        return all;
     }
 
     @Override
@@ -1063,8 +1073,10 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
      */
     private void renderUpgradeSlotTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         if (!(this.menu instanceof MachineMenu<?> machine)) return;
-        if (this.hoveredSlot == null || this.hoveredSlot.hasItem()) return;
-        if (!machine.isUpgradeSlot(this.hoveredSlot.index)) return;
+        if (this.hoveredSlot == null || !machine.isUpgradeSlot(this.hoveredSlot.index)) return;
+        var plan = upgradePlan(machine.getCarried());
+        if (!plan.isEmpty()) { guiGraphics.renderComponentTooltip(this.font, plan, mouseX, mouseY); return; }
+        if (this.hoveredSlot.hasItem()) return;
 
         guiGraphics.renderTooltip(this.font, buildUpgradeHintTooltip(machine),
                 Optional.empty(), mouseX, mouseY);

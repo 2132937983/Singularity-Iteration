@@ -79,6 +79,8 @@ public final class EnergyNetworkSnapshot {
     public int reserve;
     /** 0.1.11.455: what the generators could send now (EU/t): installed output less what has no sun, wind, fuel or is switched off. */
     public float available;
+    /** 0.1.11.455: cable faces that look into chunks which are not loaded, and conductors in chunks that stand still. */
+    public int edges, idleConductors;
 
     /** Global mode: the walk crossed transformers and {@link #subnets} breaks the system down. */
     public boolean global;
@@ -155,6 +157,7 @@ public final class EnergyNetworkSnapshot {
         buf.writeFloat(costMicros);
         for (int i = 0; i < HISTORY; i++) buf.writeFloat(costHistory[i]);
         buf.writeVarLong(gameTime); buf.writeByte(dispatchMode); buf.writeBoolean(dispatchChosen); buf.writeByte(reserve); buf.writeFloat(available);
+        buf.writeVarInt(edges); buf.writeVarInt(idleConductors);
         int reasons = Math.min(power.size(), MAX_DEVICES);
         buf.writeVarInt(reasons);
         int written = 0;
@@ -229,6 +232,7 @@ public final class EnergyNetworkSnapshot {
         for (int i = 0; i < HISTORY; i++) s.costHistory[i] = buf.readFloat();
         s.gameTime = buf.readVarLong(); s.dispatchMode = buf.readUnsignedByte();
         s.dispatchChosen = buf.readBoolean(); s.reserve = buf.readUnsignedByte(); s.available = buf.readFloat();
+        s.edges = buf.readVarInt(); s.idleConductors = buf.readVarInt();
         int reasons = buf.readVarInt();
         if (reasons < 0 || reasons > MAX_DEVICES) throw new IllegalArgumentException("Bad reason count " + reasons);
         for (int i = 0; i < reasons; i++) {

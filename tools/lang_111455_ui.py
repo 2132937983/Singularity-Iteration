@@ -67,6 +67,66 @@ put('gui.mio_icif.incinerator.', {
     'line_burn': ('%s EU/t cold → %s at 850 °C · range %s', '冷炉 %s EU/t → 850 °C 时 %s · 范围 %s', '冷えた炉 %s EU/t → 850 °C で %s · 範囲 %s', '%s EU/t в холодной топке → %s при 850 °C · радиус %s'),
 })
 
+# ---------------------------------------------------------------- the grid control centre
+put('gui.mio_icif.grid_panel.', {
+    'order.0': ('Order: fuel first, storage last', '次序：先燃料，后储能', '順序：燃料が先、蓄電が後', 'Порядок: топливо, затем запас'),
+    'order.1': ('Order: storage first, saves fuel', '次序：先储能，省燃料', '順序：蓄電が先、燃料を節約', 'Порядок: сначала запас'),
+    'order.2': ('Order: generators in turn', '次序：发电机轮流', '順序：発電機を順番に', 'Порядок: по очереди'),
+    'order.3': ('Order: smart', '次序：智能调度', '順序：スマート', 'Порядок: умный'),
+    'order.server': ('%s (server)', '%s（服务器默认）', '%s（サーバー既定）', '%s (сервер)'),
+    'order.0.tip': ('Sun, wind and heat first, then fuel, then storage. Fuel also charges the storage until it is full.',
+        '先用太阳能、风力等不耗燃料的电，再用燃料，最后用储能。燃料发的电也会把储能充满。',
+        '太陽光や風力など燃料の要らない電力、燃料、蓄電の順に使う。燃料の電力も蓄電が満ちるまで充電に回る。',
+        'Сначала солнце, ветер и тепло, затем топливо, в конце запас. Топливо заряжает запас до конца.'),
+    'order.1.tip': ('Sun, wind and heat first, then storage, then fuel. Fuel never charges the storage.',
+        '先用不耗燃料的电，再用储能，最后才烧燃料。燃料发的电不给储能充电。',
+        '燃料の要らない電力、蓄電、燃料の順に使う。燃料の電力は蓄電に回らない。',
+        'Сначала солнце, ветер и тепло, затем запас, в конце топливо. Топливо не заряжает запас.'),
+    'order.2.tip': ('All generators serve in turn, then the storage.', '所有发电机轮流供电，之后才用储能。', 'すべての発電機が順番に供給し、その後に蓄電を使う。', 'Все генераторы по очереди, затем запас.'),
+    'order.3.tip': ('Sun, wind and heat first. Storage above the reserve comes next and fuel after it; below the reserve fuel comes first and charges the storage up to the reserve only.',
+        '先用不耗燃料的电。储能高于储备线时先用储能、再烧燃料；低于储备线时先烧燃料，并且只把储能充到储备线，剩下的空间留给太阳能和风力。',
+        '燃料の要らない電力を先に使う。蓄電が予備ラインより上なら蓄電、次に燃料。下なら燃料を先に使い、予備ラインまでだけ充電する。',
+        'Сначала солнце, ветер и тепло. Запас выше резерва идёт раньше топлива; ниже резерва топливо идёт первым и заряжает запас только до резерва.'),
+    'reserve': ('Reserve %s%%', '储备 %s%%', '予備 %s%%', 'Резерв %s%%'),
+    'reserve_tip': ('Fuel keeps the storage at %s%%. Click: more, right click: less.', '燃料把储能保持在 %s%%。左键加，右键减。',
+        '燃料で蓄電を %s%% に保つ。左クリックで増やし、右クリックで減らす。', 'Топливо держит запас на %s%%. Щелчок — больше, правый — меньше.'),
+    'of_available': ('can %s · built %s', '可用 %s · 装机 %s', '可能 %s · 設備 %s', 'может %s · всего %s'),
+    'generation_tip': ('Sending %s · could send now %s · installed %s', '正在发 %s · 现在最多能发 %s · 装机 %s', '送電中 %s · いま出せる %s · 設備容量 %s', 'Отдают %s · могут сейчас %s · установлено %s'),
+    'full_in': ('full in %s', '%s 后充满', '%s で満充電', 'полный через %s'),
+    'locate': ('%s · click to mark it in the world', '%s · 点击后在世界里标出来', '%s · クリックでワールドに表示', '%s · щелчок отметит место в мире'),
+    'old': ('last read %s ago', '%s 前的数据', '%s 前の値', 'данные %s назад'),
+    'old_tip': ('The terminal has sent nothing since then: its chunk may be asleep.', '终端之后没有再发来数据，它所在的区块可能没有运行。', 'それ以降、端末からの更新がない。端末のチャンクが動いていない可能性がある。', 'С тех пор терминал ничего не прислал: его чанк может не работать.'),
+    'edges': ('%s cable ends unloaded', '%s 处导线通向未加载区块', '%s か所が未読込', 'не загружено концов: %s'),
+    'edges_tip': ('Cables lead into chunks that are not loaded. What lies there is not in these figures.', '有导线通向未加载的区块，那边的设备没有算进这些数字。', '読み込まれていないチャンクへ導線が続いている。その先の機器はこの数値に含まれない。', 'Кабели уходят в незагруженные чанки. То, что там стоит, в этих числах не учтено.'),
+    'cut': ('partly read', '只读了一部分', '一部のみ', 'прочитано частично'),
+    'cut_tip': ('The network is larger than the terminal reads. The figures are of the part it has read.', '电网比终端能读的范围大，这些数字只是读到的那部分。', '電力網が端末の読める範囲より大きい。数値は読めた部分のもの。', 'Сеть больше, чем читает терминал. Числа только о прочитанной части.'),
+    'verdict.nothing': ('No device on this network yet', '这个电网还没有设备', 'この電力網にはまだ機器がない', 'В этой сети пока нет устройств'),
+    'verdict.open': ('The line is open: a breaker, a fuse or a switch', '线路断开：断路器、保险丝或开关断开了', '線路が切れている：遮断器・ヒューズ・スイッチ', 'Линия разомкнута: автомат, предохранитель или выключатель'),
+    'verdict.fault': ('%s machines without power: %s', '%s 台机器没电：%s', '%s 台が停電：%s', 'Без питания машин: %s. %s'),
+    'verdict.held': ('Machines miss %s although the generators have more: %s', '机器还差 %s，发电机却有余量：%s', '機械は %s 不足、発電機には余裕がある：%s', 'Машинам не хватает %s, хотя генераторы могут больше: %s'),
+    'verdict.short': ('Not enough generation: %s short', '发电不够：还差 %s', '発電が足りない：%s 不足', 'Мало выработки: не хватает %s'),
+    'verdict.draining': ('All supplied, storage gives %s of it', '供电充足，其中 %s 来自储能', 'すべて供給中、うち %s は蓄電から', 'Всем хватает, %s даёт запас'),
+    'verdict.charging': ('All supplied, storage takes %s, full in %s', '供电充足，储能正在充入 %s，%s 后充满', 'すべて供給中、%s を充電、%s で満充電', 'Всем хватает, запас берёт %s, полный через %s'),
+    'verdict.steady': ('All supplied, %s to spare', '供电充足，还有 %s 余量', 'すべて供給中、余力 %s', 'Всем хватает, в запасе %s'),
+    'verdict.lasts': ('storage lasts %s', '储能还能撑 %s', '蓄電はあと %s', 'запаса хватит на %s'),
+})
+
+# ---------------------------------------------------------------- what an upgrade would change
+put('gui.mio_icif.plan.', {
+    'more': ('With %s more overclockers:', '再放入 %s 个超频升级后：', 'オーバークロッカーをあと %s 個入れると：', 'Ещё ускорителей: %s. Тогда:'),
+    'time': ('One operation: %s', '每次加工：%s', '1 回の加工：%s', 'Одна операция: %s'),
+    'rate': ('Output: %s a minute', '产量：每分 %s 次', '生産：毎分 %s 回', 'Выход: %s в минуту'),
+    'power': ('Power: %s EU/t', '功率：%s EU/t', '電力：%s EU/t', 'Мощность: %s EU/t'),
+    'each': ('Energy of one operation: %s EU', '每次耗电：%s EU', '1 回の消費：%s EU', 'За операцию: %s EU'),
+    'supply.ok': ('Supply: enough, the generators can give %s EU/t', '供电：够用，发电机能供 %s EU/t', '供給：足りる。発電機は %s EU/t まで出せる', 'Питание: хватает, генераторы дают %s EU/t'),
+    'supply.stored': ('Supply: the generators can give %s EU/t, the other %s come out of the storage', '供电：发电机能供 %s EU/t，另外 %s 由储能补上',
+        '供給：発電機は %s EU/t、残り %s は蓄電から', 'Питание: генераторы дают %s EU/t, ещё %s из запаса'),
+    'supply.short': ('Bottleneck: only %s EU/t arrive, so the output goes from %s to %s a minute', '瓶颈在供电：只有 %s EU/t，实际产量每分 %s → %s 次',
+        '電力がネック：%s EU/t しか届かず、生産は毎分 %s → %s 回', 'Узкое место: приходит лишь %s EU/t, выход с %s до %s в минуту'),
+    'supply.worse': ('Bottleneck: with only %s EU/t the output falls from %s to %s a minute. Add power first', '瓶颈在供电：只有 %s EU/t，产量反而从每分 %s 次降到 %s 次，先加发电',
+        '電力がネック：%s EU/t では生産が毎分 %s 回から %s 回に落ちる。先に発電を増やす', 'Узкое место: при %s EU/t выход упадёт с %s до %s в минуту. Сначала добавьте энергии'),
+})
+
 
 def main():
     bad = 0

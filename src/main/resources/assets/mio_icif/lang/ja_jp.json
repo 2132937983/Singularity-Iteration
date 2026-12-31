@@ -1294,7 +1294,7 @@
   "callout.mio_icif.wingman.lock": "%s：%s をロック",
   "callout.mio_icif.wingman.kill": "%s：%s を撃破",
   "callout.mio_icif.wingman.kills": "%s：%s 体撃破",
-  "callout.mio_icif.wingman.damaged": "%s：%s が大きく損傷",
+  "callout.mio_icif.wingman.damaged": "%s：%sが大きく損傷",
   "callout.mio_icif.wingman.repair": "%s：%s は修理が必要、武装庫へ帰還",
   "callout.mio_icif.wingman.reserve_low": "%s：予備電力が残り1分未満",
   "callout.mio_icif.wingman.low_power": "%s：電力切れ、帰還",
@@ -8019,5 +8019,15 @@
   "gui.mio_icif.wingman.intent.picket": "外周を見張る",
   "gui.mio_icif.wingman.reason.bare": "君のスーツが無防備",
   "gui.mio_icif.wingman.reason.broken": "部位が故障",
-  "gui.mio_icif.wingman.reason.cut_off": "データリンク断絶"
+  "gui.mio_icif.wingman.reason.cut_off": "データリンク断絶",
+  "callout.mio_icif.wingman.got_mate": "%s：%s を受け止めた",
+  "callout.mio_icif.wingman.awake": "%s：コア再起動、自力で帰投する",
+  "callout.mio_icif.wingman.feed_you": "%s：残量が少ない、給電する",
+  "gui.mio_icif.wingman.part.left": "左スラスター",
+  "gui.mio_icif.wingman.part.right": "右スラスター",
+  "gui.mio_icif.wingman.part.core": "動力コア",
+  "gui.mio_icif.wingman.part.eyes": "センサー",
+  "gui.mio_icif.wingman.part.arms": "兵装マウント",
+  "gui.mio_icif.wingman.part.link": "データリンク",
+  "message.mio_icif.wingman.broken": "%s は修理のため帰投：%sが故障"
 }

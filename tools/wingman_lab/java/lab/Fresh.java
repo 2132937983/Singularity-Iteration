@@ -83,7 +83,8 @@ final class Fresh implements Policy {
         if (watch.due(s.now)) {
             List<Watch.Eye> eyes = new ArrayList<>();
             eyes.add(new Watch.Eye(-1, o.add(0, 1.6, 0), 32));
-            for (Drone d : s.squad) if (!d.down) eyes.add(new Watch.Eye(d.place, d.eyes(), (d.kit.eyes() ? 40 : 32) * (aegis ? d.frame.sight() : 1)));
+            // 0.1.11.450: what one without a link sees stays with it
+            for (Drone d : s.squad) if (!d.down && (!aegis || d.frame.linked())) eyes.add(new Watch.Eye(d.place, d.eyes(), (d.kit.eyes() ? 40 : 32) * (aegis ? d.frame.sight() : 1)));
             watch.round(mind.picture, eyes, s.mobs, s.world::sees, looks, s.now);
             double side = Math.min(2, s.world.sweep(o.add(0, 0.1, 0), new V3(1, 0, 0), 2)) + Math.min(2, s.world.sweep(o.add(0, 0.1, 0), new V3(-1, 0, 0), 2)),
                 other = Math.min(2, s.world.sweep(o.add(0, 0.1, 0), new V3(0, 0, 1), 2)) + Math.min(2, s.world.sweep(o.add(0, 0.1, 0), new V3(0, 0, -1), 2));

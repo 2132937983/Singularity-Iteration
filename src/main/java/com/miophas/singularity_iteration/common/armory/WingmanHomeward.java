@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Tow;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import net.minecraft.nbt.CompoundTag;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -29,6 +30,8 @@ public final class WingmanHomeward {
     WingmanHomeward(WingmanEntity self) { this.self = self; }
 
     boolean secured, protectedReturn;
+    /** 0.1.11.450: a squadmate got hold of it before the ground did: what is left of the repair is half. */
+    boolean caught;
     /** 0.1.11.445: why it flies home, for its card. */
     WingmanReason why = WingmanReason.NONE;
 
@@ -118,7 +121,7 @@ public final class WingmanHomeward {
             Singularity_Iteration.LOGGER.error("Wingman {}: the Armory at {} cannot be reached", self.getUUID(), self.armory, e);
         }
         ServerPlayer player = self.owner == null ? null : world.getServer().getPlayerList().getPlayer(self.owner);
-        long repairUntil = shotDown ? world.getGameTime() + WingmanConfig.repairTicks() : 0;
+        long repairUntil = shotDown ? world.getGameTime() + repairTicks() : 0;
         // 0.1.11.309 (audit U4): the owner's squad view keeps a card of the shot-down Wingman with its repair time
         if (shotDown && self.owner != null && repairUntil > world.getGameTime()) WingmanCommands.noteDown(self.owner, self.getUUID(), self.set, self.armory, repairUntil);
         // 0.1.11.311 (P5) Fill; 0.1.11.321: also with the repair turned off in the config (it was scheduled with the card)
@@ -142,7 +145,7 @@ public final class WingmanHomeward {
         }
         self.upkeep.reserve = 0;
         if (home != null) home.recordReturn(self.set, self.kills, shotDown);   // 0.1.11.312 (P12)
-        if (home != null && shotDown) home.startRepair(self.set);   // 0.1.11.304 (C1): the row shows it at once (the pieces carry it)
+        if (home != null && shotDown) home.startRepair(self.set, repairTicks());   // 0.1.11.304 (C1): the row shows it at once (the pieces carry it)
         if (home != null) {
             home.releaseDeployed(self.set, self.sortie);   // 0.1.11.39 (G-1)
             home.markStorageChanged();
@@ -235,6 +238,8 @@ public final class WingmanHomeward {
             world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 1, self.getZ(), 8, 0.3, 0.4, 0.3, 0.03);
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 16, 0.3, 0.4, 0.3, 0.25);
         }
+        self.frame.broke();
+        self.tow.letGo();
         String time = Quantity.duration(WingmanConfig.repairTicks() / 20);
         WingmanCallouts.say(self, WingmanCallouts.Kind.DOWN, Component.literal(time));
         WingmanImpact.send(self, self, WingmanImpact.DOWN, 0, self.position().add(0, self.getBbHeight() * 0.6, 0));
@@ -248,7 +253,7 @@ public final class WingmanHomeward {
         ServerPlayer player = self.owner == null ? null : world.getServer().getPlayerList().getPlayer(self.owner);
         if (player == null) return;
         Component name = Component.literal(home != null ? home.setName(self.set) : "W" + (Math.floorMod(self.set, 32) + 1));
-        String time = Quantity.duration(WingmanConfig.repairTicks() / 20);
+        String time = Quantity.duration(repairTicks() / 20);
         Component msg = toGround > 0
             ? Component.translatable("message.mio_icif.wingman.shot_down.ground", name, time, self.getBlockX(), self.getBlockY(), self.getBlockZ())
             : toPlayer > 0 ? Component.translatable("message.mio_icif.wingman.shot_down.inventory", name, time)
@@ -256,8 +261,25 @@ public final class WingmanHomeward {
         player.displayClientMessage(msg, false);
     }
 
+    /** 0.1.11.450: ticks of repair it needs at home: half when it did not hit the ground. */
+    private int repairTicks() { return (int) Math.round(WingmanConfig.repairTicks() * (caught ? Tow.REPAIR : 1)); }
+
+    /** 0.1.11.450: its core runs again, on the line of a squadmate or set down on the ground: it flies home by itself. */
+    void wake() {
+        self.setHealth(Math.max(1, self.getMaxHealth() * (float) Tow.WAKES));
+        why = WingmanReason.BROKEN;
+        self.setState(WingmanEntity.RETURNING);
+        self.nav.reset();
+        self.stuck.reset();
+        self.sound(mio_icif_sounds.WINGMAN_BOOST.get(), 0.6F, 0.7F);
+        WingmanCallouts.say(self, WingmanCallouts.Kind.AWAKE);
+    }
+
     /** C1: one tick of the fall: it spins and smokes; on the ground, in water, against a wall or after {@link #DOWN_MAX_TICKS} it crashes and its gear goes home. */
     void tickDowned(ServerLevel world) {
+        if (self.tow.hang(world)) { hung = self.stateTicks; return; }      // 0.1.11.450: a squadmate has hold of it
+        // off the line again and on the ground, at a speed that breaks nothing: it gets up by itself
+        if (caught && self.onGround() && self.getDeltaMovement().y > -Tow.SOFT) { self.tow.wake(true); return; }
         Vec3 v = self.getDeltaMovement();
         self.setDeltaMovement(v.x * 0.92, Math.max(-1.6, v.y - 0.07), v.z * 0.92);
         float yaw = self.getYRot() + 26;
@@ -267,7 +289,7 @@ public final class WingmanHomeward {
         world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 1.1, self.getZ(), 2, 0.15, 0.2, 0.15, 0.01);
         if (self.stateTicks % 3 == 0) world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1.2, self.getZ(), 4, 0.25, 0.3, 0.25, 0.15);
         if (self.stateTicks % 5 == 0) world.sendParticles(ParticleTypes.LAVA, self.getX(), self.getY() + 1, self.getZ(), 1, 0.1, 0.1, 0.1, 0);
-        boolean crash = self.stateTicks > 3 && (self.onGround() || self.horizontalCollision || self.isInWater() || self.isInLava()) || self.stateTicks >= DOWN_MAX_TICKS;
+        boolean crash = self.stateTicks > 3 && self.stateTicks > hung + 1 && (self.onGround() || self.horizontalCollision || self.isInWater() || self.isInLava()) || self.stateTicks >= hung + DOWN_MAX_TICKS;
         if (!crash) return;
         world.sendParticles(ParticleTypes.EXPLOSION, self.getX(), self.getY() + 0.5, self.getZ(), 1, 0, 0, 0, 0);
         world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 0.5, self.getZ(), 14, 0.5, 0.3, 0.5, 0.04);
@@ -278,7 +300,11 @@ public final class WingmanHomeward {
         self.discard();
     }
 
+    /** The tick of its fall up to which it hung on a line. */
+    private int hung;
+
     void save(CompoundTag tag) {
+        if (caught) tag.putBoolean("Caught", true);
         tag.putBoolean("Protected", protectedReturn);
         tag.putBoolean("ShotDown", shotDown);   // 0.1.11.304 (C1)
     }
@@ -286,5 +312,6 @@ public final class WingmanHomeward {
     void load(CompoundTag tag) {
         protectedReturn = tag.getBoolean("Protected");
         shotDown = tag.getBoolean("ShotDown");
+        caught = tag.getBoolean("Caught");
     }
 }

@@ -101,6 +101,19 @@ public final class WingmanUpkeep {
         }
     }
 
+    /** Seconds without an enemy after which a Wingman with a part that failed, and that nothing on it mends, goes home. */
+    private static final int BROKEN_FOR = 20;
+    private int broken;
+
+    /** 0.1.11.450: once a second. A Wingman that flies on one thruster is no help to anybody; it says so and has itself put right. */
+    void checkBroken() {
+        if (!self.frame.spent()) { broken = 0; return; }
+        if (self.target != null || self.tow.carries() || self.state() != WingmanEntity.ACTIVE || departingSet || self.duty.order != WingmanOrder.NONE) return;
+        if (++broken < BROKEN_FOR) return;
+        broken = 0;
+        self.homeward.startReturn(WingmanReason.BROKEN, Component.translatable("message.mio_icif.wingman.broken", self.label(), Component.translatable(WingmanCallouts.partKey(self.frame.parts().worst()))));
+    }
+
     void wearArmor(DamageSource source, float damage, EquipmentSlot... slots) {
         if (damage <= 0) return;
         int amount = (int) Math.max(1.0F, damage / 4.0F);
@@ -133,7 +146,7 @@ public final class WingmanUpkeep {
         // 0.1.10.5: count the nominal EU that is covered. Energy Saving makes a piece pay less EU
         // for the same share; before, the saved EU counted as unpaid (the Armory paid it again, or
         // the Wingman flew home for low power).
-        long base = Math.round(WingmanConfig.upkeepEuPerSecond() * self.modules.upkeep());   // 0.1.11.312 (P6)
+        long base = Math.round(WingmanConfig.upkeepEuPerSecond() * self.modules.upkeep() * self.frame.parts().thirst());   // 0.1.11.312 (P6); 0.1.11.450: a worn core uses more
         // Landed standby mode: thrusters off, only 25% base upkeep and zero speed cost
         if (self.landed() && base > 0) base = Math.max(1, base / 4);
         // 0.1.11.50 (decision three B): the escort speed above cruise flown since the last upkeep is paid with it

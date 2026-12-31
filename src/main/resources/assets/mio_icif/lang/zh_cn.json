@@ -3759,7 +3759,7 @@
   "callout.mio_icif.wingman.lock": "%s：锁定 %s",
   "callout.mio_icif.wingman.kill": "%s：目标 %s 已清除",
   "callout.mio_icif.wingman.kills": "%s：已击倒 %s 个",
-  "callout.mio_icif.wingman.damaged": "%s：%s 严重受损",
+  "callout.mio_icif.wingman.damaged": "%s：%s严重受损",
   "callout.mio_icif.wingman.repair": "%s：%s 需要维修，返回武装库",
   "callout.mio_icif.wingman.reserve_low": "%s：储备电力不足一分钟",
   "callout.mio_icif.wingman.low_power": "%s：电力耗尽，返航",
@@ -8019,5 +8019,15 @@
   "gui.mio_icif.wingman.intent.picket": "外圈放哨",
   "gui.mio_icif.wingman.reason.bare": "你的战甲没有防护",
   "gui.mio_icif.wingman.reason.broken": "有部件失效",
-  "gui.mio_icif.wingman.reason.cut_off": "数据链中断"
+  "gui.mio_icif.wingman.reason.cut_off": "数据链中断",
+  "callout.mio_icif.wingman.got_mate": "%s：接住 %s 了",
+  "callout.mio_icif.wingman.awake": "%s：核心重启，自行返航",
+  "callout.mio_icif.wingman.feed_you": "%s：你电量不足，正在给你供电",
+  "gui.mio_icif.wingman.part.left": "左侧推进器",
+  "gui.mio_icif.wingman.part.right": "右侧推进器",
+  "gui.mio_icif.wingman.part.core": "动力核心",
+  "gui.mio_icif.wingman.part.eyes": "传感器",
+  "gui.mio_icif.wingman.part.arms": "武器挂架",
+  "gui.mio_icif.wingman.part.link": "数据链",
+  "message.mio_icif.wingman.broken": "%s 返航维修：%s失效"
 }

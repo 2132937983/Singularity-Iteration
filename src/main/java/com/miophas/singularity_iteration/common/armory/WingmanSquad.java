@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.armory;
 import com.miophas.singularity_iteration.common.armory.mind.Ally;
 import com.miophas.singularity_iteration.common.armory.mind.Budget;
 import com.miophas.singularity_iteration.common.armory.mind.Contact;
+import com.miophas.singularity_iteration.common.armory.mind.Errand;
 import com.miophas.singularity_iteration.common.armory.mind.Evade;
 import com.miophas.singularity_iteration.common.armory.mind.Job;
 import com.miophas.singularity_iteration.common.armory.mind.Owner;
@@ -13,6 +14,9 @@ import com.miophas.singularity_iteration.common.armory.mind.SquadMind;
 import com.miophas.singularity_iteration.common.armory.mind.Tactics;
 import com.miophas.singularity_iteration.common.armory.mind.V3;
 import com.miophas.singularity_iteration.common.armory.mind.Watch;
+import com.miophas.singularity_iteration.common.armory.mind.Wearer;
+import com.miophas.singularity_iteration.common.armory.mind.Wing;
+import com.miophas.singularity_iteration.common.suit.ManeuverMode;
 import com.miophas.singularity_iteration.core.api.item.IWeaponItem;
 import com.miophas.singularity_iteration.core.runtime.state.ServerState;
 import com.mojang.logging.LogUtils;
@@ -79,11 +83,14 @@ final class WingmanSquad {
 
     SquadMind mind = new SquadMind();
     private Watch watch = new Watch();
+    /** 0.1.11.450: how the formation moves, and what the squad knows of its owner's suit. */
+    private Wing wing = new Wing();
+    final WingmanWearer wearer = new WingmanWearer();
     @Nullable private ResourceKey<Level> dimension;
     private long at = Long.MIN_VALUE / 2, shotsAt = Long.MIN_VALUE / 2;
     private final List<WingmanEntity> here = new ArrayList<>();
     @Nullable private LivingEntity call, attacker;
-    private boolean tunnel;
+    private boolean tunnel, shaft, open;
 
     private final List<Projectile> shots = new ArrayList<>();
     private final List<Evade.Shot> flying = new ArrayList<>();
@@ -105,6 +112,22 @@ final class WingmanSquad {
     @Nullable LivingEntity call() { return call; }
     /** The owner is in a passage too narrow and low to fly beside them. */
     boolean tunnel() { return tunnel; }
+    /** 0.1.11.450: walls on all four sides of the owner: a tunnel that stands on its end. */
+    boolean shaft() { return shaft; }
+    /** The place of number {@code i} by the owner, under the open sky, for {@code w}, who may be none of those that follow. */
+    Vec3 seat(WingmanEntity w, ServerPlayer player, int i) {
+        fly(w, player, 1);
+        return WingmanGround.vec(wing.place(i));
+    }
+
+    /** One tick of the formation, the first time in it that anybody needs it. */
+    private void fly(WingmanEntity w, ServerPlayer player, int many) {
+        if (flown == at) return;
+        flown = at;
+        wing.step(w.formation.moves(player), wearer.last(), many);
+    }
+
+    private long flown = Long.MIN_VALUE / 2;
     List<Evade.Shot> flying() { return flying; }
     /** Somebody of the squad stops the shot {@code id}. */
     boolean dealt(int id) { return dealt.containsKey(id); }
@@ -124,6 +147,8 @@ final class WingmanSquad {
         if (level.dimension() != dimension || now < at || now - at > STALE) {
             mind = new SquadMind();
             watch = new Watch();
+            wing = new Wing();
+            flown = Long.MIN_VALUE / 2;
             dimension = level.dimension();
             shotsAt = searchedAt = Long.MIN_VALUE / 2;
             shots.clear();
@@ -132,8 +157,8 @@ final class WingmanSquad {
         }
         LivingEntity was = call;
         call = calls(player);
-        boolean called = call != null && call != was;
-        if (now == at && !called) return this;
+        boolean called = call != null && call != was, again = now == at;
+        if (again && !called) return this;
         at = now;
         muster(player, level);
         if (watch.due(now)) look(player, player.position(), range(), now);
@@ -148,6 +173,8 @@ final class WingmanSquad {
             if (hit instanceof Mob m) felt(m, WingmanGround.v3(player.position()), player);
         }
         mind.nerve.temper(WingmanCommands.temper(player));
+        if (!again) wearer.look(player, velocity(), now);
+        mind.strays(strays(player, level), open);
         mind.tick(owner(player, player.position()), WingmanBoss.leash(player), now);
         shots(player, level, now);
         places(player);
@@ -157,10 +184,25 @@ final class WingmanSquad {
 
     /** The owner as the mind sees them; {@code guard}: what the squad keeps (the owner's place, or the point of an order). */
     Owner owner(ServerPlayer player, Vec3 guard) {
-        Vec3 v = here.isEmpty() ? Vec3.ZERO : here.get(0).formation.ownerVelocity;
         var held = player.getMainHandItem().getItem();
-        return new Owner(WingmanGround.v3(player.position()), WingmanGround.v3(v), WingmanGround.v3(guard), WingmanGround.v3(player.getViewVector(1)),
-            player.getHealth() / Math.max(1, player.getMaxHealth()), false, held instanceof IWeaponItem || held instanceof ProjectileWeaponItem);
+        return new Owner(WingmanGround.v3(player.position()), WingmanGround.v3(velocity()), WingmanGround.v3(guard), WingmanGround.v3(player.getViewVector(1)),
+            player.getHealth() / Math.max(1, player.getMaxHealth()), false, held instanceof IWeaponItem || held instanceof ProjectileWeaponItem, wearer.last());
+    }
+
+    private Vec3 velocity() { return here.isEmpty() ? Vec3.ZERO : here.get(0).formation.ownerVelocity; }
+
+    /** 0.1.11.450: those of the squad that take no jobs: they fall, hang on a line, or fly home by themselves after that. */
+    private static List<Errand.Stray> strays(ServerPlayer player, ServerLevel level) {
+        List<Errand.Stray> out = null;
+        for (WingmanEntity w : WingmanService.of(player)) {
+            if (w.level() != level || w.state() == WingmanEntity.ACTIVE || !w.homeward.shotDown) continue;
+            if (out == null) out = new ArrayList<>();
+            V3 at = WingmanGround.v3(w.position());
+            Errand.Stray.State doing = w.state() == WingmanEntity.RETURNING ? Errand.Stray.State.HOMEWARD : w.tow.hangs() ? Errand.Stray.State.HANGS : Errand.Stray.State.FALLS;
+            double floor = doing == Errand.Stray.State.FALLS ? at.y() - w.helm.land.below(at, 72) : at.y();
+            out.add(new Errand.Stray(w.getId(), at, WingmanGround.v3(w.getDeltaMovement()), doing, floor, w.tow.holder()));
+        }
+        return out == null ? List.of() : out;
     }
 
     /** What the owner calls the squad on: what they struck, shook or hold in sight, or a boss whose stance is broken. */
@@ -184,7 +226,11 @@ final class WingmanSquad {
             a.vel = WingmanGround.v3(w.getDeltaMovement());
             a.health = Math.max(0, Math.min(1, w.getHealth() / Math.max(1, w.getMaxHealth())));
             a.dry = w.tickCount < w.upkeep.dryUntil;
-            a.free = w.special.pilot == null && !w.duty.busy() && !w.duty.withdrawing() && !w.duty.retreating() && w.special.finisherTicks <= 0 && !w.duty.holdFire;
+            a.endurance = w.upkeep.enduranceSeconds();
+            a.stage = w.frame.stage();
+            a.linked = w.frame.parts().linked();
+            a.tows = w.tow.tows();
+            a.free = w.tow.tows() == Contact.NOBODY && w.special.pilot == null && !w.duty.busy() && !w.duty.withdrawing() && !w.duty.retreating() && w.special.finisherTicks <= 0 && !w.duty.holdFire;
             a.only = w.mode() == WingmanMode.CLOSE || w.duty.lockedRole() == WingmanRole.GUARD ? Job.Kind.GUARD : null;
             a.lean = lean(w);
             here.add(w);
@@ -247,7 +293,9 @@ final class WingmanSquad {
         if (call instanceof Mob m && business(m, player)) near.add(m);
         if (WingmanBoss.near(player) instanceof Mob m && business(m, player)) near.add(m);
         for (WingmanEntity w : here) {
-            eyes.add(new Watch.Eye(mind.ally(w.getId()).place, WingmanGround.v3(w.getEyePosition()), w.work.kit().eyes() ? SEES_FAR : SEES));
+            // 0.1.11.450: what one without a link sees stays with it, and worn sensors do not see as far
+            if (w.frame.parts().linked())
+                eyes.add(new Watch.Eye(mind.ally(w.getId()).place, WingmanGround.v3(w.getEyePosition()), (w.work.kit().eyes() ? SEES_FAR : SEES) * w.frame.parts().sight()));
             Vec3 post = w.duty.post();
             if (post != null && post.distanceToSqr(around) > 8 * 8)
                 near.addAll(level.getEntitiesOfClass(Mob.class, new AABB(post, post).inflate(w.duty.orderRadius() + 6), m -> business(m, player)));
@@ -260,7 +308,10 @@ final class WingmanSquad {
         forget(player, level, true);
         never(level);
         WingmanSpace.Room room = WingmanSpace.measure(level, player);
-        tunnel = room.kind() == WingmanSpace.Kind.TUNNEL && narrow(player);
+        AABB box = player.getBoundingBox(), chest = new AABB(box.minX, Math.min(box.maxY - 0.2, box.minY + 1.05), box.minZ, box.maxX, box.maxY, box.maxZ);
+        shaft = wide(player, chest, EAST) < 2 && wide(player, chest, SOUTH) < 2;      // a hole one block deep is none
+        tunnel = shaft || room.kind() == WingmanSpace.Kind.TUNNEL && (wide(player, box, EAST) < 2 || wide(player, box, SOUTH) < 2);
+        open = !tunnel && room.kind() == WingmanSpace.Kind.OPEN && !here.isEmpty() && sky(player);
         reaches.values().removeIf(r -> r.until < now);
     }
 
@@ -268,12 +319,18 @@ final class WingmanSquad {
         return level.clip(new ClipContext(WingmanGround.vec(a), WingmanGround.vec(b), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who)).getType() == HitResult.Type.MISS;
     }
 
-    /** Less than 2.6 blocks between the walls beside the owner, along one of the axes. */
-    private static boolean narrow(ServerPlayer player) {
-        AABB box = player.getBoundingBox();
-        for (Vec3 side : new Vec3[] {new Vec3(1, 0, 0), new Vec3(0, 0, 1)})
-            if (WingmanSpace.sweep(player.level(), player, box, side, 2) + WingmanSpace.sweep(player.level(), player, box, side.scale(-1), 2) < 2) return true;
-        return false;
+    private static final Vec3 EAST = new Vec3(1, 0, 0), SOUTH = new Vec3(0, 0, 1);
+
+    /** Blocks the owner could step to both sides along {@code side}, 2 to each at the most. Under 2 is less than 2.6 from wall to wall. */
+    private static double wide(ServerPlayer player, AABB box, Vec3 side) {
+        return WingmanSpace.sweep(player.level(), player, box, side, 2) + WingmanSpace.sweep(player.level(), player, box, side.scale(-1), 2);
+    }
+
+    /** 0.1.11.450: there is room for a round over the owner ({@link Errand#round}). */
+    private boolean sky(ServerPlayer player) {
+        V3 o = WingmanGround.v3(player.position());
+        for (int i = 0; i < 4; i++) if (!here.get(0).helm.land.fits(Errand.round(o, 0, i * 56L, WingmanTow.ROUND))) return false;
+        return true;
     }
 
     /** Strikes from the picture what is dead, and with {@code all} what is no concern of the squad any more (it calmed down, or was tamed). */
@@ -493,24 +550,26 @@ final class WingmanSquad {
         List<Ally> following = new ArrayList<>();
         List<WingmanEntity> who = new ArrayList<>();
         for (WingmanEntity w : here) {
-            w.formation.seat = w;
             w.formation.column = null;
             if (mind.ally(w.getId()).job().kind() != Job.Kind.ESCORT || w.duty.order() != WingmanOrder.NONE) continue;
             following.add(mind.ally(w.getId()));
             who.add(w);
         }
+        if (!here.isEmpty()) fly(here.get(0), player, who.size());
         List<V3> places = new ArrayList<>(who.size());
         V3 o = WingmanGround.v3(player.position());
         for (int i = 0; i < who.size(); i++) {
             V3 p = tunnel ? Shape.column(mind.trail, o, i) : null;
-            places.add(p != null ? p : WingmanGround.v3(who.get(i).formation.open(player, who.get(i).slot)));
+            places.add(p != null ? p : wing.place(i));
         }
-        if (who.size() == 1) { if (tunnel) who.get(0).formation.column = WingmanGround.vec(places.get(0)); return; }
         for (int i = 0; i < who.size(); i++) {
-            int r = mind.rank(following.get(i).id, following, places);
+            int r = who.size() == 1 ? 0 : mind.rank(following.get(i).id, following, places);
             if (r < 0) continue;
-            who.get(i).formation.seat = who.get(r);
+            who.get(i).formation.seat = r;
             if (tunnel) who.get(i).formation.column = WingmanGround.vec(places.get(r));
         }
+        // who does something else has a place behind them, should it want one
+        int next = who.size();
+        for (WingmanEntity w : here) if (!who.contains(w)) w.formation.seat = next++;
     }
 }

@@ -150,7 +150,8 @@ public final class WingmanSuitSynergy {
      * while it is badly hurt ({@link WingmanDuty#withdrawing}), enough to go back in. Before, plain armor never mended.
      */
     private static void tickSelfRepair(WingmanEntity w, ServerLevel world) {
-        if (w.getHealth() >= w.getMaxHealth()) return;
+        // 0.1.11.450: its parts are patched along with it, and after it is whole again as long as a patch does something for them
+        if (w.getHealth() >= w.getMaxHealth() && !w.frame.patchable()) return;
         boolean hasSuit = false;
         boolean hasLining = false;
         for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) {
@@ -163,6 +164,7 @@ public final class WingmanSuitSynergy {
         if (!payMending(w, world)) return;
         float heal = (hasLining ? 2.0F : 1.0F) + w.modules().repairHeal();   // 0.1.11.312 (P6): self-repair module
         w.heal(heal);
+        w.frame.mend(heal, false);
         world.sendParticles(hasLining ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.ELECTRIC_SPARK,
             w.getX(), w.getY() + 1.0, w.getZ(), 3, 0.3, 0.4, 0.3, 0.02);
     }

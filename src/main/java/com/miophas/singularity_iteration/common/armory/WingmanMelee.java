@@ -328,7 +328,7 @@ public final class WingmanMelee {
         self.act(a);
         windUpSound(a);
         double speed = Math.max(0.5, self.getAttributeValue(Attributes.ATTACK_SPEED));
-        self.combat.attackCooldown = Math.max(a.impact + 2, Mth.ceil(20.0 / speed));   // the hits per second of the weapon stay
+        self.combat.attackCooldown = Math.max(a.impact + 2, Mth.ceil(20.0 / speed * self.frame.parts().slow()));   // the hits per second of the weapon stay
         // 0.1.11.317 (T7): the first two cuts of the combo do not keep a metronome beat
         if (a == WingmanStrikes.Action.MELEE_1 || a == WingmanStrikes.Action.MELEE_2) self.combat.attackCooldown += self.getRandom().nextInt(COMBO_JITTER);
     }

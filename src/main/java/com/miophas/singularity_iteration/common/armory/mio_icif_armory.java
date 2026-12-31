@@ -285,9 +285,12 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
      * 0.1.11.304 (C1): suit {@code set} came home shot down; it cannot fly as a Wingman for {@link #REPAIR_TICKS}.
      * 0.1.11.307 (audit S5): the pieces carry the repair ({@link WingmanRepair}); this stamps the pieces now in the suit.
      */
-    public void startRepair(int set) {
+    public void startRepair(int set) { startRepair(set, WingmanConfig.repairTicks()); }
+
+    /** 0.1.11.450: for {@code ticks}: less for one that a squadmate caught before it hit the ground. */
+    void startRepair(int set, int ticks) {
         if (set < 0 || set >= SETS || level == null) return;
-        long until = level.getGameTime() + WingmanConfig.repairTicks();
+        long until = level.getGameTime() + ticks;
         if (until <= level.getGameTime()) return;
         for (ArmoryPiece p : ArmoryPiece.VALUES) WingmanRepair.stamp(piece(set, p), until);
         repairUntil[set] = Math.max(repairUntil[set], until);

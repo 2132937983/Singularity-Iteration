@@ -259,6 +259,7 @@ public final class WingmanFooting {
         // 0.1.11.227 (G3b): the wheel's stance: always in the air, or on foot (unless the owner flies off fast)
         if (stance == STANCE_AIR) want = false;
         else if (stance == STANCE_GROUND) want = !ownerFast;
+        if (self.work.aloft()) want = false;      // 0.1.11.450
         if (want == self.ground()) { groundVote = 0; return; }
         if (++groundVote >= GROUND_VOTE) setGround(want);
     }

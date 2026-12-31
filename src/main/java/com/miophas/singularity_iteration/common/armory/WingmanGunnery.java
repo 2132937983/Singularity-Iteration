@@ -97,7 +97,7 @@ public final class WingmanGunnery {
         int cooldown = fire(weapon, aim.subtract(muzzle), enemy);
         if (cooldown >= 0) self.count(WingmanEntity.DATA_SHOTS);   // muzzle flash on the clients
         if (cooldown >= 0) {
-            self.combat.attackCooldown = Math.max(2, Math.round(cooldown * self.modules.fireRate()));   // 0.1.11.312 (P6): heat sink fins
+            self.combat.attackCooldown = Math.max(2, Math.round(cooldown * self.modules.fireRate() * (float) self.frame.parts().slow()));   // 0.1.11.312 (P6): heat sink fins
             self.show(WingmanEntity.DATA_FIRE_CD, self.combat.attackCooldown);           // 0.1.11.46: the clients time the draw and the reload by it
             self.upkeep.toldEmpty = false;
             self.upkeep.wear(weapon, EquipmentSlot.MAINHAND, 1);                // 0.1.11.42: a shot wears the weapon (arrows stay free)
@@ -124,7 +124,7 @@ public final class WingmanGunnery {
     /** Fires the held ranged weapon along {@code dir}. Returns the cooldown, or -1. */
     int fire(ItemStack weapon, Vec3 dir, LivingEntity enemy) {
         var item = weapon.getItem();
-        float spread = spread(self.distanceTo(enemy));                       // 0.1.11.303 (A4): wider the farther
+        float spread = spread(self.distanceTo(enemy)) * (float) self.frame.parts().spread();                       // 0.1.11.303 (A4): wider the farther
         if (item instanceof IWeaponItem gun) {
             // 0.1.10.13: no arm swing per shot (see entangledShot); the clients show the recoil
             return gun.fireFrom(weapon, self, scatter(dir, spread), true);

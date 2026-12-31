@@ -46,6 +46,9 @@ public enum WingmanReason {
             if (held != null) return held;
         }
         if (w.upkeep.speedStarved()) return SLOW;
+        // 0.1.11.450: a part that has failed; and one that hears nobody fights for itself
+        if (!w.frame.parts().linked()) return CUT_OFF;
+        if (w.frame.spent()) return BROKEN;
         if (w.duty.busy() || intent == WingmanIntent.CALLED) return NONE;   // the first line says it
         WingmanSquad s = WingmanSquad.of(w);
         Ally a = s == null ? null : s.ally(w);

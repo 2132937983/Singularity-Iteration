@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.armory.mind.Contact;
 import com.miophas.singularity_iteration.common.armory.mind.Evade;
 import com.miophas.singularity_iteration.common.armory.mind.Job;
 import com.miophas.singularity_iteration.common.armory.mind.Kit;
+import com.miophas.singularity_iteration.common.armory.mind.Owner;
 import com.miophas.singularity_iteration.common.armory.mind.Shape;
 import com.miophas.singularity_iteration.common.armory.mind.Tactics;
 import com.miophas.singularity_iteration.common.armory.mind.Trait;
@@ -46,7 +47,7 @@ final class WingmanWork {
         if (weapon != held || self.tickCount - kitAt >= KIT_KEPT || self.tickCount < kitAt) {
             held = weapon;
             kitAt = self.tickCount;
-            kit = WingmanKit.of(self);
+            kit = self.frame.parts().limit(WingmanKit.of(self));      // 0.1.11.450: with what its worn parts leave of it
             // the same stored suit has the same temper on every sortie
             trait = Trait.of(kit.suit(), kit.core(), self.set() * 7919L + (self.owner() == null ? 0 : self.owner().getLeastSignificantBits()));
             charge = Math.min(1, (self.upkeep.suitStored() + self.upkeep.reserve()) / 100_000.0);
@@ -65,11 +66,18 @@ final class WingmanWork {
         WingmanSquad s = WingmanSquad.of(player).think(player);
         Ally a = s.ally(self);
         Job job = a.job();
+        Job.Kind does = self.duty.holdFire && job.kind().fights() ? Job.Kind.ESCORT : job.kind();
+        // 0.1.11.450: who goes for one that falls has no time to step aside
+        if (does == Job.Kind.CATCH) { self.tow.reach(s, a, player); return; }
+        if (does != Job.Kind.FEED) self.tow.idle();
         if (dodge(s, a, player) || self.duty.intercept(world, s, player, !job.kind().fights())) return;
-        switch (self.duty.holdFire ? Job.Kind.ESCORT : job.kind()) {
+        switch (does) {
             case ESCORT -> rest(player);
             case GUARD -> guard(world, s, a, player);
             case SEARCH -> search(s, a, player);
+            case FEED -> self.tow.feed(s, a, player);
+            case PICKET -> self.tow.picket(s, player);
+            case CATCH, TOW -> rest(player);      // it has let go this moment
             default -> {
                 if (world.getEntity(job.on()) instanceof Mob m && self.targeting.valid(m, player, WingmanBoss.leash(player) + 8)) {
                     if (self.targeting.due(10)) self.targeting.relieve(player);
@@ -80,6 +88,21 @@ final class WingmanWork {
                 }
             }
         }
+    }
+
+    /** 0.1.11.450: the entity id of the squadmate (or of its owner) it does something for, or -1. */
+    int forWhom(ServerPlayer player) {
+        if (self.tow.carries()) return self.tow.tows();
+        WingmanSquad s = WingmanSquad.of(self);
+        int on = s == null ? Contact.NOBODY : s.ally(self).job().on();
+        return on == Owner.ID ? player.getId() : Math.max(-1, on);
+    }
+
+    /** It goes for one that falls, or is on its watch: in the air whatever roof there is. */
+    boolean aloft() {
+        WingmanSquad s = WingmanSquad.of(self);
+        Job.Kind does = s == null || self.duty.busy() ? Job.Kind.ESCORT : s.ally(self).job().kind();
+        return does == Job.Kind.CATCH || does == Job.Kind.PICKET || self.tow.carries();
     }
 
     /** At its place by the owner. */

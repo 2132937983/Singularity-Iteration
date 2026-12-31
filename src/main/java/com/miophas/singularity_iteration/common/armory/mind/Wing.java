@@ -35,11 +35,13 @@ public final class Wing {
     static final double GATHERS = 0.04;
     /** The most of the opening of the wedge that one tick brings. */
     static final double OPENS = 0.045, LEE_IN = 0.05, LEE_OUT = 0.12;
+    /** Blocks the squad steps back from an owner who digs or builds: out of the way of the tool and of what they look at. */
+    static final double BACK = 1.5;
     /** Blocks off the owner: the corona at its widest, and shut. */
     public static final double WIDE = 7.5, SHUT = 2.5;
 
     private V3 axis;
-    private double swing, spread, scatter, lee, bank, corona, radius = WIDE, phase, tight = 1;
+    private double swing, spread, scatter, lee, bank, corona, radius = WIDE, phase, tight = 1, back;
     private int away;
     private boolean turning;
     private V3 at = V3.ZERO, look = new V3(0, 0, 1);
@@ -63,6 +65,7 @@ public final class Wing {
         scatter += ((m.braking ? 1 : 0) - scatter) * (m.braking ? 0.35 : 0.12);
         if (scatter < 0.005) scatter = 0;
         lee = Math.max(0, Math.min(1, lee + (m.lee && !m.braking ? LEE_IN : -LEE_OUT)));
+        back = near(back, w.doing() == Wearer.Doing.WORK && speed < HEADS ? 1 : 0, 0.03);
         swing(m, speed);
         ring(w);
     }
@@ -118,6 +121,7 @@ public final class Wing {
     /** Place {@code i}, under the open sky. */
     public V3 place(int i) {
         V3 p = corona >= 1 ? null : Shape.flight(at, axis(), spread, bank, i, tight, scatter, lee);
+        if (p != null && back > 0) p = p.mad(axis(), -BACK * back).add(0, 0.4 * back, 0);
         return corona <= 0 ? p : p == null ? Shape.corona(at, look, i, n, radius, phase) : p.lerp(Shape.corona(at, look, i, n, radius, phase), corona * corona * (3 - 2 * corona));
     }
 }

@@ -596,7 +596,7 @@ public final class WingmanCommands {
                 (float) w.getX(), (float) w.getY(), (float) w.getZ(), w.upkeep.enduranceSeconds(), w.kills(),
                 (byte) (Math.min(15, w.duty.interceptMax()) << 4 | Math.min(15, w.duty.interceptCharges())), (byte) (w.duty.role() == null ? -1 : w.duty.role().ordinal()),
                 w.duty.commandFlags(), (byte) does.ordinal(),
-                !here ? -1 : does == WingmanIntent.WARD ? w.duty.orderTargetId() : w.currentTarget() != null ? w.currentTarget().getId() : -1,
+                !here ? -1 : does == WingmanIntent.WARD ? w.duty.orderTargetId() : does.mates() ? w.work.forWhom(player) : w.currentTarget() != null ? w.currentTarget().getId() : -1,
                 (byte) (here ? WingmanReason.of(w, does) : WingmanReason.NONE).ordinal()));
         }
         WingmanRoster roster = WingmanRoster.get(player.server);

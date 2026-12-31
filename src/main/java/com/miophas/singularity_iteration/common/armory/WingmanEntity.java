@@ -113,6 +113,9 @@ public class WingmanEntity extends Mob {
     private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     /** 0.1.11.445: on its way between its bay in the full-size hall and the sky: bay + 1, and 8 on the way home (0: not on it). */
     static final EntityDataAccessor<Integer> DATA_PASSAGE = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
+    /** 0.1.11.450: how worn the parts of its suit are ({@link WingmanFrame}), and the line between it and another ({@link WingmanTow}). */
+    static final EntityDataAccessor<Integer> DATA_FRAME = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
+    static final EntityDataAccessor<Integer> DATA_LINE = SynchedEntityData.defineId(WingmanEntity.class, EntityDataSerializers.INT);
     public static final int SLASH_COMBO = 0, SLASH_DASH = 1, SLASH_ARTS = 2;
 
     // server state (saved)
@@ -143,6 +146,9 @@ public class WingmanEntity extends Mob {
     public final WingmanHomeward homeward = new WingmanHomeward(this);
     /** 0.1.11.425: its place in the attack ring of its target (melee). */
     public final WingmanAttackSlots slots = new WingmanAttackSlots(this);
+    /** 0.1.11.450: the parts of its suit; the line on which it flies another out, or hangs itself. */
+    public final WingmanFrame frame = new WingmanFrame(this);
+    public final WingmanTow tow = new WingmanTow(this);
 
     public WingmanEntity(EntityType<? extends WingmanEntity> type, Level level) {
         super(type, level);
@@ -245,6 +251,8 @@ public class WingmanEntity extends Mob {
         builder.define(DATA_VITALS, 0);
         builder.define(DATA_OWNER, Optional.empty());
         builder.define(DATA_PASSAGE, 0);
+        builder.define(DATA_FRAME, 0);
+        builder.define(DATA_LINE, 0);
     }
 
     // ------------------------------------------------------------------ accessors
@@ -312,6 +320,8 @@ public class WingmanEntity extends Mob {
     public boolean passageHome() { return (entityData.get(DATA_PASSAGE) & 8) != 0; }
     /** It goes through the ring, not through the open front. */
     public boolean passageUp() { return (entityData.get(DATA_PASSAGE) & 16) == 0; }
+    /** 0.1.11.450: the line between it and another, packed ({@link WingmanTow#what}, {@link WingmanTow#who}), 0 without one. */
+    public int line() { return entityData.get(DATA_LINE); }
     public int set() { return set; }
 
     /** 0.1.11.58: the tick of this Wingman's last callout ({@link WingmanCallouts}). */
@@ -443,6 +453,7 @@ public class WingmanEntity extends Mob {
             targeting.drawAggro();   // 0.1.11.304 (C2)
             upkeep.upkeep(world, player);
             WingmanSuitSynergy.tickSecond(this, world, outOfCombatTicks);
+            upkeep.checkBroken();   // 0.1.11.450
         }
         com.miophas.singularity_iteration.common.suit.core.GravityWell.tick(this);   // 0.1.11.447: the well it opened
         if (tickCount % 10 == 5 && state() == ACTIVE && ownerHere && special.pilot == null) WingmanSkills.tick(this, target);   // 0.1.11.311 (P10)
@@ -589,7 +600,10 @@ public class WingmanEntity extends Mob {
         }
         float shieldBefore = getAbsorptionAmount(), healthBefore = getHealth();
         boolean hit = super.hurt(source, scaled);
-        if (healthBefore > getHealth()) lastBlow = healthBefore - getHealth();
+        if (healthBefore > getHealth()) {
+            lastBlow = healthBefore - getHealth();
+            if (!level().isClientSide) frame.hit(source, lastBlow / Math.max(1, getMaxHealth()));      // 0.1.11.450
+        }
         if (hit && !level().isClientSide && isAlive() && state() != DOWNED) {
             targeting.afterHit(attacker, scaled);   // 0.1.11.304 (C3, C5)
             // 0.1.11.318 (T3): the shield breaking shows and sounds; a heavy blow staggers it
@@ -731,6 +745,7 @@ public class WingmanEntity extends Mob {
         tag.putBoolean("Close", mode() == WingmanMode.CLOSE);
         tag.putByte("State", state());
         homeward.save(tag);
+        frame.save(tag);
         duty.save(tag);
         swap.save(tag);
         if (careerKills > 0) tag.putInt("CareerKills", careerKills);   // 0.1.11.312 (P12)
@@ -747,6 +762,7 @@ public class WingmanEntity extends Mob {
         set = tag.getInt("Set");
         footing.load(tag);
         homeward.load(tag);
+        frame.load(tag);
         duty.load(tag);
         swap.load(tag);
         sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;

@@ -90,6 +90,15 @@ public enum WingmanActivity {
             return true;
         }
     },
+    /** 0.1.11.450: has a squadmate that was shot down on its line, and flies it out ({@link WingmanTow}). */
+    TOW {
+        @Override boolean run(WingmanEntity w, Tick t) {
+            if (!w.tow.carries()) return false;
+            w.footing.setGround(false);
+            w.tow.carry(WingmanSquad.of(t.player).think(t.player), t.player);
+            return true;
+        }
+    },
     /** A squad finisher. From here on the owner is in this world, and the Wingman may go on foot. */
     FINISHER {
         @Override void reach(WingmanEntity w, Tick t) { w.footing.updateGround(t.player); }
@@ -122,7 +131,7 @@ public enum WingmanActivity {
     /** Goes for the mob that hurt a squadmate who called for help. Too far from its owner, it catches up first. */
     ASSIST {
         @Override void reach(WingmanEntity w, Tick t) {
-            if (w.distanceToSqr(t.player) > WingmanHelm.CATCH_UP * WingmanHelm.CATCH_UP) w.helm.catchUp(t.player);
+            if (w.helm.farOff(t.player)) w.helm.catchUp(t.player);
         }
         @Override boolean run(WingmanEntity w, Tick t) { return w.targeting.tickAssist(t.world, t.player); }
     },

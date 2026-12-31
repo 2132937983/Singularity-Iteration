@@ -3731,7 +3731,7 @@
   "callout.mio_icif.wingman.lock": "%s: locked on %s",
   "callout.mio_icif.wingman.kill": "%s: %s is down",
   "callout.mio_icif.wingman.kills": "%s: %s down",
-  "callout.mio_icif.wingman.damaged": "%s: %s badly damaged",
+  "callout.mio_icif.wingman.damaged": "%s: my %s is badly hit",
   "callout.mio_icif.wingman.repair": "%s: %s needs repair, returning to the Armory",
   "callout.mio_icif.wingman.reserve_low": "%s: reserve power under a minute",
   "callout.mio_icif.wingman.low_power": "%s: out of power, returning",
@@ -8019,5 +8019,15 @@
   "gui.mio_icif.wingman.intent.picket": "Keeping watch",
   "gui.mio_icif.wingman.reason.bare": "your suit is down",
   "gui.mio_icif.wingman.reason.broken": "a part has failed",
-  "gui.mio_icif.wingman.reason.cut_off": "data link lost"
+  "gui.mio_icif.wingman.reason.cut_off": "data link lost",
+  "callout.mio_icif.wingman.got_mate": "%s: I have %s",
+  "callout.mio_icif.wingman.awake": "%s: core is back up, flying home",
+  "callout.mio_icif.wingman.feed_you": "%s: you are low, sharing charge",
+  "gui.mio_icif.wingman.part.left": "left thruster",
+  "gui.mio_icif.wingman.part.right": "right thruster",
+  "gui.mio_icif.wingman.part.core": "power core",
+  "gui.mio_icif.wingman.part.eyes": "sensors",
+  "gui.mio_icif.wingman.part.arms": "weapon mounts",
+  "gui.mio_icif.wingman.part.link": "data link",
+  "message.mio_icif.wingman.broken": "%s flies home for repair: %s has failed"
 }

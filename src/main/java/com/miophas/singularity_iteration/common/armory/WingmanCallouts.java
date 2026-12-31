@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Frame;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import java.util.Locale;
@@ -48,7 +49,9 @@ public final class WingmanCallouts {
         /** 0.1.11.445: how an order gets on: it is there; nothing leads there; the target is lost; the friend it protects is down, or gone. */
         IN_POSITION, NO_WAY(true), LOST_TARGET(true), WARD_DOWN(true), WARD_LOST(true),
         /** 0.1.11.447: the totality of an eclipse suit. */
-        TOTALITY(true);
+        TOTALITY(true),
+        /** 0.1.11.450: it has a falling squadmate; its core runs again and it flies home by itself; it gives its owner of its charge. */
+        GOT_MATE(true), AWAKE, FEED_YOU;
 
         public final boolean urgent;
 
@@ -110,6 +113,18 @@ public final class WingmanCallouts {
         w.lastKillLine = now;
         return send(w, owner, Kind.KILL, now, name);
     }
+
+    /** 0.1.11.450: a part of its suit is badly worn; one that has failed is said whatever else is. */
+    static void damaged(WingmanEntity w, Frame.Part part, Frame.Stage stage) {
+        ServerPlayer owner = w.ownerPlayer();
+        if (owner == null || w.state() != WingmanEntity.ACTIVE) return;
+        long now = w.level().getGameTime();
+        if (!allow(now, w.lastCallout, LAST_SQUAD.getOrDefault(owner, Long.MIN_VALUE / 2), stage.worse(Frame.Stage.LIMITED))) return;
+        send(w, owner, Kind.DAMAGED, now, Component.translatable(partKey(part)));
+    }
+
+    /** The name of a part of a Wingman's suit. */
+    public static String partKey(Frame.Part part) { return "gui.mio_icif.wingman.part." + part.name().toLowerCase(Locale.ROOT); }
 
     private static boolean send(WingmanEntity w, ServerPlayer owner, Kind kind, long now, Object... args) {
         w.lastCallout = now;

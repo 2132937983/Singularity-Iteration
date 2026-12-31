@@ -5,13 +5,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.armory.mind.Wing;
 import com.miophas.singularity_iteration.common.suit.ManeuverMode;
 
 /** A Wingman's place beside its owner (0.1.11.422, out of WingmanEntity): the owner's motion as the squad follows it, the place in the formation, and the distance kept from the others. */
 public final class WingmanFormation {
     private final WingmanEntity self;
 
-    WingmanFormation(WingmanEntity self) { this.self = seat = self; }
+    WingmanFormation(WingmanEntity self) { this.self = self; }
 
     int ownerStill, ownerWalking;
     @Nullable private Vec3 ownerLast;
@@ -35,6 +36,7 @@ public final class WingmanFormation {
         // 0.1.11.322 (S5): the formation's height follows the owner's floor, not each jump or step: a jump (off the ground, not
         // flying, gliding or falling) keeps the height, a step is eased in; a flight, a glide or a fall is followed at once
         ownerAirborne = player.isFallFlying() || player.getAbilities().flying || ownerVelocity.y < -0.5 || player.isInWater();
+        airborneFor = ownerAirborne ? airborneFor + 1 : 0;
         boolean jumping = !ownerAirborne && !player.onGround() && !Double.isNaN(ownerFloor) && p.y - ownerFloor < 1.6;
         if (Double.isNaN(ownerFloor) || ownerAirborne || Math.abs(p.y - ownerFloor) > 2.5) ownerFloor = p.y;
         else if (!jumping) ownerFloor += (p.y - ownerFloor) * OWNER_FLOOR_EASE;
@@ -94,33 +96,32 @@ public final class WingmanFormation {
     static final float FORMATION_TURN = 8;
     float formationYaw = Float.NaN;
     private int formationYawAt = -1;
-    private float brakeScatter;
-    /** 0.1.11.445: how far the wedge has closed up into the lee behind the owner's breach (0 to 1), and how fast it does and opens again. */
-    private float lee;
-    private static final float LEE_CLOSES = 0.05F, LEE_OPENS = 0.12F;
 
-    /** 0.1.11.445: whose place it takes now (its own, or one that is nearer: {@link WingmanSquad}); in a narrow passage the place on the owner's way instead. */
-    WingmanEntity seat;
+    /** 0.1.11.445: which place of the formation it takes now ({@link WingmanSquad}), below 0 when it does not fly in it; in a narrow passage the place on the owner's way instead. */
+    int seat = -1;
     @Nullable Vec3 column;
 
-    /** The place of {@code slot} under the open sky, as this Wingman reckons the formation. */
-    Vec3 open(ServerPlayer player, int slot) {
-        double k = player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1.0;
-        boolean specialAir = ownerAirborne && !self.ground() && ManeuverMode.isArmed(player);
-        float yaw = Float.isNaN(formationYaw) ? player.getYRot() : formationYaw;
-        Vec3 at = Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ()), v = self.upkeep.speedStarved ? Vec3.ZERO : ownerVelocity;
-        return specialAir ? WingmanFlight.place3D(player.position(), yaw, v, ManeuverMode.bankRollOf(player), slot, k, brakeScatter, lee) : WingmanFlight.place(at, yaw, v, slot, k);
+    /**
+     * 0.1.11.450: what the owner does, for the one formation of the squad ({@link Wing}): each Wingman reckoned it by itself before. A
+     * walk, a jump and a step off a ledge are followed on the level; a flight, a glide and a fall as they go.
+     */
+    Wing.Moves moves(ServerPlayer player) {
+        boolean special = ownerAirborne && ManeuverMode.isArmed(player), brakes = special && ManeuverMode.airBraking(player);
+        Vec3 at = ownerAirborne || Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ());
+        Vec3 v = ownerAirborne && airborneFor > 6 ? ownerVelocity : new Vec3(ownerVelocity.x, 0, ownerVelocity.z);
+        return new Wing.Moves(WingmanGround.v3(at), WingmanGround.v3(v), WingmanGround.v3(Vec3.directionFromRotation(0, player.getYRot())), special ? ManeuverMode.bankRollOf(player) : 0,
+            ownerStill >= FORMATION_HOLD_STILL, brakes, special && !brakes && ManeuverMode.inPhaseWake(player), player.getHealth() < player.getMaxHealth() * 0.4F ? 0.6 : 1);
     }
 
+    private int airborneFor;
+
     /**
-     * Escort place of this Wingman: behind and to the side of the owner, at shoulder height; 0.1.11.51 (F2): with speed it
-     * follows the flight direction and opens into a V ({@link WingmanFlight#place}); in airborne Special Maneuver V2 flight
-     * it tilts in 3D pitch &amp; bank roll and scatters onto combat flanking arcs on Palm Air-Brake ({@link WingmanFlight#place3D}).
+     * Escort place of this Wingman, as the squad's formation has it ({@link WingmanSquad#seat}). Under a low roof or in a doorway it
+     * comes down to the owner's level.
      */
     Vec3 place(ServerPlayer player) {
         boolean fresh = formationYawAt != self.tickCount;
-        boolean specialAir = ownerAirborne && !self.ground() && ManeuverMode.isArmed(player);
-        if (fresh) {   // 0.1.11.319 (R3)
+        if (fresh) {   // 0.1.11.319 (R3): what its head is turned by; the places have a heading of their own
             formationYawAt = self.tickCount;
             float view = player.getYRot();
             // 0.1.11.322 (S4): an owner standing and looking round keeps the formation where it is; it turns after the view has
@@ -133,18 +134,14 @@ public final class WingmanFormation {
                 formationTurning = !moving && off > 2;   // a re-anchor turns all the way round once it has started
                 formationYaw = Mth.approachDegrees(formationYaw, view, FORMATION_TURN);
             }
-            float wantScatter = specialAir && ManeuverMode.airBraking(player) ? 1.0F : 0.0F;
-            brakeScatter += (wantScatter - brakeScatter) * (wantScatter > brakeScatter ? 0.35F : 0.12F);
-            if (brakeScatter < 0.005F) brakeScatter = 0F;
-            boolean line = specialAir && wantScatter == 0 && ManeuverMode.inPhaseWake(player);
-            lee = Mth.clamp(lee + (line ? LEE_CLOSES : -LEE_OPENS), 0, 1);
         }
-        Vec3 at = Double.isNaN(ownerFloor) ? player.position() : new Vec3(player.getX(), ownerFloor, player.getZ());
-        if (column != null && !ownerAirborne) return column.add(0, 0.1, 0);
-        Vec3 post = open(player, seat.slot);   // 0.1.8.4: tighter when the owner is below 40 % health
+        WingmanSquad squad = WingmanSquad.of(player).think(player);
+        if (column != null && (!ownerAirborne || squad.shaft())) return column.add(0, 0.1, 0);
+        Vec3 post = squad.seat(self, player, seat >= 0 ? seat : self.slot);
         // Low-ceiling / doorway crouch: if the shoulder-height post hits a roof, drop to the owner's level. 0.1.11.322 (S11): the
         // change waits a few ticks and eases over half a second (the squad bobbed under every tree and door frame)
-        Vec3 low = new Vec3(post.x, at.y + 0.25, post.z);
+        double floor = Double.isNaN(ownerFloor) ? player.getY() : ownerFloor;
+        Vec3 low = new Vec3(post.x, floor + 0.25, post.z);
         if (fresh) {
             boolean want = !WingmanTactics.free(self.level(), post) && WingmanTactics.free(self.level(), low);
             crouchVote = want == crouchWant ? 0 : crouchVote + 1;

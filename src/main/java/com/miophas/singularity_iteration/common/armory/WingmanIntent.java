@@ -56,7 +56,10 @@ public enum WingmanIntent {
     public static WingmanIntent byId(int id) { return id >= 0 && id < VALUES.length ? VALUES[id] : FOLLOW; }
 
     /** True when the card names its target. */
-    public boolean named() { return this == PROTECT || this == CALLED || this == FIGHT || this == WAIT || this == ASSIST || this == FOCUS || this == WARD; }
+    public boolean named() { return this == PROTECT || this == CALLED || this == FIGHT || this == WAIT || this == ASSIST || this == FOCUS || this == WARD || mates(); }
+
+    /** 0.1.11.450: it does something for one of the squad (or for its owner), whom the card names. */
+    public boolean mates() { return this == CATCH || this == TOW || this == FEED; }
 
     /** True while it goes for an enemy. */
     public boolean fights() { return this == PROTECT || this == CALLED || this == FIGHT || this == ASSIST || this == FOCUS || this == LEAVING; }
@@ -69,6 +72,7 @@ public enum WingmanIntent {
     static WingmanIntent of(WingmanEntity w, ServerPlayer owner) {
         if (w.state() == WingmanEntity.DOWNED) return DOWN;
         if (w.state() == WingmanEntity.RETURNING) return HOMEWARD;
+        if (w.tow.carries()) return TOW;
         if (w.special.pilot != null) return PILOTED;
         if (w.special.cleaningSlate()) return CLEAN_SLATE;
         if (w.special.rescuing()) return RESCUE;
@@ -91,6 +95,12 @@ public enum WingmanIntent {
         WingmanSquad s = WingmanSquad.of(w);
         if (!fights) {
             Job.Kind does = s == null || w.duty.holdFire() ? Job.Kind.ESCORT : s.ally(w).job().kind();
+            if (w.mode() == WingmanMode.AUTO) switch (does) {
+                case CATCH, TOW -> { return CATCH; }
+                case FEED -> { return FEED; }
+                case PICKET -> { return PICKET; }
+                default -> { }
+            }
             return w.mode() == WingmanMode.CLOSE ? CLOSE : does == Job.Kind.SEARCH ? SEARCH : does == Job.Kind.GUARD ? GUARD : FOLLOW;
         }
         if (t == w.targeting.assist()) return ASSIST;

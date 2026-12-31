@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.armory.mind.Escort;
 import com.miophas.singularity_iteration.common.armory.mind.FlightLaw;
 import com.miophas.singularity_iteration.common.armory.mind.Flier;
 import com.miophas.singularity_iteration.common.armory.mind.Kit;
+import com.miophas.singularity_iteration.common.armory.mind.Tow;
 import com.miophas.singularity_iteration.common.armory.mind.Trait;
 import com.miophas.singularity_iteration.common.armory.mind.V3;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
@@ -59,7 +60,25 @@ public final class WingmanHelm {
     private FlightLaw.Limits limits(double speed) {
         Kit k = self.work.kit();
         boolean fight = speed >= COMBAT && self.target != null && !self.upkeep.speedStarved;
-        return new FlightLaw.Limits(fight ? speed / COMBAT * k.top() : speed, k.thrust(), k.brake(), k.side());
+        return new FlightLaw.Limits(fight ? speed / COMBAT * k.top() : speed * self.frame.parts().top(), k.thrust(), k.brake(), k.side());
+    }
+
+    /** 0.1.11.450: to one that falls, with all it has ({@link Tow#rush}); {@code there}: where that is, for the way round what is between them. */
+    void rush(FlightLaw.Goal goal, Vec3 there, ServerPlayer player) { drive(goal, Tow.rush(own()), there, player); }
+
+    /** 0.1.11.450: with another suit on its line ({@link Tow#limits}). */
+    void tow(FlightLaw.Goal goal, Vec3 there, ServerPlayer player) { drive(goal, Tow.limits(own()), there, player); }
+
+    private FlightLaw.Limits own() {
+        Kit k = self.work.kit();
+        return new FlightLaw.Limits(k.top(), k.thrust(), k.brake(), k.side());
+    }
+
+    private void drive(FlightLaw.Goal goal, FlightLaw.Limits l, Vec3 there, ServerPlayer player) {
+        Vec3 aim = self.nav.aim(there);
+        if (aim != there) goal = FlightLaw.Goal.through(WingmanGround.v3(aim));
+        lead = WingmanGround.vec(goal.at()).subtract(self.position());
+        fly(flier.go(land, feet(), vel(), goal, l, others(), WingmanTactics.upCost(self), self.level().getGameTime()), COMBAT, player);
     }
 
     private List<WingmanEntity> near = List.of();
@@ -72,7 +91,7 @@ public final class WingmanHelm {
             near = self.level().getEntitiesOfClass(WingmanEntity.class, self.getBoundingBox().inflate(8), w -> w != self);
         }
         List<Deconflict.Other> out = new ArrayList<>(near.size() + 1);
-        for (WingmanEntity w : near) if (!w.isRemoved()) out.add(new Deconflict.Other(WingmanGround.v3(w.position()), WingmanGround.v3(w.getDeltaMovement()), Flier.RADIUS, 0.5));
+        for (WingmanEntity w : near) if (!w.isRemoved() && w.state() != WingmanEntity.DOWNED) out.add(new Deconflict.Other(WingmanGround.v3(w.position()), WingmanGround.v3(w.getDeltaMovement()), Flier.RADIUS, 0.5));
         if (!self.swap.running() && !self.special.rescuing()) for (Player p : self.level().players()) {
             if (p.isSpectator() || p.distanceToSqr(self) > 8 * 8) continue;
             out.add(new Deconflict.Other(WingmanGround.v3(p.position()), p.getUUID().equals(self.owner()) ? WingmanGround.v3(self.formation.ownerVelocity) : WingmanSquad.moves(p), Flier.OWNER_RADIUS, 1));
@@ -365,12 +384,27 @@ public final class WingmanHelm {
         if (self.state() != WingmanEntity.ACTIVE || self.level() != player.level() || !player.isAlive() || player.isSpectator()) return false;
         if (self.duty.order != WingmanOrder.NONE || self.special.pilot != null || self.duty.deathGuard || self.special.rescuing() || self.special.cleanSlate >= 0 || self.swap.running()
             || self.special.finisherTicks > 0 || self.duty.fallBackTicks > 0) return false;
+        // 0.1.11.450: not out of its bay (it was gone from the hall while the doors opened for it), nor with another on its line; and one that has just left comes flying
+        if (self.passage.running() || self.tow.carries()) return false;
         long now = self.level().getGameTime();
         boolean frozen = lastTickedAt != Long.MIN_VALUE && now - lastTickedAt > LEFT_BEHIND_TICKS;
-        if (!frozen && self.distanceToSqr(player) <= CATCH_UP * CATCH_UP) return false;
+        if (!frozen && !farOff(player)) return false;
         catchUp(player);
         lastTickedAt = now;
         return true;
+    }
+
+    /** 0.1.11.450: ticks a Wingman that took off from its Armory may take for the way to its owner before it jumps. */
+    static final int INBOUND = 260;
+    private int inboundUntil = Integer.MIN_VALUE;
+
+    /** It has taken off from its Armory: it flies all the way (up to 128 blocks; from 96 on it jumped the moment it was out). */
+    void inbound() { inboundUntil = self.tickCount + INBOUND; }
+
+    /** Too far from its owner to fly after them. */
+    boolean farOff(ServerPlayer player) {
+        double most = self.tickCount < inboundUntil ? WingmanService.LAUNCH_RANGE + 24 : CATCH_UP;
+        return self.distanceToSqr(player) > most * most;
     }
 
     void catchUp(ServerPlayer player) {

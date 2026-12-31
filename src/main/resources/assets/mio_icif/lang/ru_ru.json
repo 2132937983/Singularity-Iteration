@@ -3458,7 +3458,7 @@
   "callout.mio_icif.wingman.lock": "%s: захват цели %s",
   "callout.mio_icif.wingman.kill": "%s: %s уничтожен",
   "callout.mio_icif.wingman.kills": "%s: уничтожено %s",
-  "callout.mio_icif.wingman.damaged": "%s: %s сильно повреждён",
+  "callout.mio_icif.wingman.damaged": "%s: сильно повреждено — %s",
   "callout.mio_icif.wingman.repair": "%s: %s нужен ремонт, возвращаюсь в арсенал",
   "callout.mio_icif.wingman.reserve_low": "%s: резерва энергии меньше минуты",
   "callout.mio_icif.wingman.low_power": "%s: энергия на нуле, возвращаюсь",
@@ -8019,5 +8019,15 @@
   "gui.mio_icif.wingman.intent.picket": "Несёт дозор",
   "gui.mio_icif.wingman.reason.bare": "ваш костюм не защищает",
   "gui.mio_icif.wingman.reason.broken": "отказал узел",
-  "gui.mio_icif.wingman.reason.cut_off": "связь потеряна"
+  "gui.mio_icif.wingman.reason.cut_off": "связь потеряна",
+  "callout.mio_icif.wingman.got_mate": "%s: держу %s",
+  "callout.mio_icif.wingman.awake": "%s: ядро перезапущено, лечу домой",
+  "callout.mio_icif.wingman.feed_you": "%s: у вас мало заряда, делюсь",
+  "gui.mio_icif.wingman.part.left": "левый двигатель",
+  "gui.mio_icif.wingman.part.right": "правый двигатель",
+  "gui.mio_icif.wingman.part.core": "энергоядро",
+  "gui.mio_icif.wingman.part.eyes": "сенсоры",
+  "gui.mio_icif.wingman.part.arms": "оружейные крепления",
+  "gui.mio_icif.wingman.part.link": "канал связи",
+  "message.mio_icif.wingman.broken": "%s летит на ремонт: отказ — %s"
 }

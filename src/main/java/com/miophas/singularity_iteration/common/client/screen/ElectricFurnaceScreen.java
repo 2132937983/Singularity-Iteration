@@ -20,8 +20,8 @@ import net.minecraft.ChatFormatting;
 /**
  * 电炉界面. 0.1.11.113 (processing overhaul M6): the instrument screen (docs/gui_processing_machines.md). The figure is the
  * resistance furnace from the front: the chamber with the heating coils above and below glowing with the chamber
- * temperature and the item on the hearth. The headline is the chamber temperature with a bar and a red mark at the
- * temperature the item needs (food 250 °C, the rest 1,000 °C). A flat button collects the banked experience.
+ * temperature and the item on the hearth. The headline is the chamber temperature with a bar. A cold chamber
+ * smelts too; a hot lining adds to the speed (0.1.11.455). A flat button collects the banked experience.
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")

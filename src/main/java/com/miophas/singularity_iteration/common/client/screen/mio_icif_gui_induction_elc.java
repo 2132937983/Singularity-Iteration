@@ -19,8 +19,8 @@ import net.minecraft.ChatFormatting;
 /**
  * 感应炉界面. 0.1.11.113 (processing overhaul M6): the instrument screen (docs/gui_processing_machines.md). The figure is
  * the induction furnace from above: the crucible glowing with its temperature, the two charges in it, and the copper coil
- * around it, its turns pulsing while the heater draws power. The headline is the melt temperature with a bar and a red
- * mark at 600 °C, where smelting starts; flat buttons switch heat hold and collect the banked experience.
+ * around it, its turns pulsing while the heater draws power. The headline is the melt temperature with a bar; smelting
+ * begins at once and gets quicker up to 1,600 °C (0.1.11.455); flat buttons switch heat hold and collect the banked experience.
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")

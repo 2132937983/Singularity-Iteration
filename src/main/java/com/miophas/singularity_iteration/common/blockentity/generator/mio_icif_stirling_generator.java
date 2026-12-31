@@ -93,7 +93,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         if(server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)==null)return null;
         return server.getCapability(IMioIcifCapabilities.HEAT_STORAGE_BLOCK,at,side.getOpposite());
     }
-    /** EU for {@code hu} heat: 2 HU = 1 EU, times the output multiplier (0.1.8.4, config GeneratorOutput). */
+    /** EU for {@code hu} heat: {@link #EU_PER_HU}, times the output multiplier (0.1.8.4, config GeneratorOutput). */
     private EnergyAmount eu(long hu){
         return EnergyAmount.fromDouble(hu*ratio());
     }

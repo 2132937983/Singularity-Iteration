@@ -42,8 +42,8 @@ import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif
 
 /**
  * 0.1.10.39: the controller of the Steam Tunnel, a large multiblock steam turbine like IC2 Classic's. With its
- * structure formed ({@link SteamTunnelStructure}) it turns steam into EU in steps of 1,024 mB into 512 EU, up to 4 steps a tick
- * (4,096 mB/t into 2,048 EU/t, the 2 mB per EU of the small turbine). As in IC2 Classic it runs while its 10,000 EU buffer has room
+ * structure formed ({@link SteamTunnelStructure}) it turns steam into EU in steps of 1,024 mB into 640 EU (512 before 0.1.11.455), up to 4 steps a tick
+ * (4,096 mB/t into 2,560 EU/t, the 1.6 mB per EU of the small turbine). As in IC2 Classic it runs while its 10,000 EU buffer has room
  * for one step and then makes all the steps the steam allows, so the buffer may go over by up to 3 steps ({@link #MAX_ENERGY}).
  * The power ports of the shell take the EU and send it as HV packets. The steam comes back as the water it was boiled from: IC2
  * Classic boils 1 mB of water into 160 mB of steam and returns 6.4 mB per 1,024 mB, SI boils at 1:100

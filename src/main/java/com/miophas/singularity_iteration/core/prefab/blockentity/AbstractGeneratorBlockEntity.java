@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
 import java.util.List;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -89,6 +90,16 @@ public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEn
         if (fuel > 0) return ratedOutput();
         var flow = energyStorage.scexFlow();
         return flow == null || level == null ? 0 : flow.able(level.getGameTime(), energyStorage.getAmount() >= energyStorage.getCapacity());
+    }
+
+    /** 0.1.11.455: a generator sounds as hard as it works: what it makes against its rated output. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        var flow = energyStorage.scexFlow();
+        if (flow == null || level == null || ratedOutput() <= 0) return;
+        double made = flow.made(level.getGameTime());
+        if (made > 0) out.load(made / ratedOutput());
     }
 
     @Override

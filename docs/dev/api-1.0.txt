@@ -163,6 +163,7 @@ public abstract class com.miophas.singularity_iteration.core.prefab.blockentity.
   protected void state(com.miophas.singularity_iteration.core.prefab.state.StateIO);
   protected void tickIndependentThermal(net.minecraft.world.level.Level, net.minecraft.core.BlockPos);
   protected void updateActiveState(net.minecraft.world.level.Level, net.minecraft.core.BlockPos, boolean);
+  protected void vitals(com.miophas.singularity_iteration.core.api.machine.MachineVitals);
   public abstract int getFuelBurnTime(net.minecraft.world.item.ItemStack);
   public boolean canPlaceItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);
   public boolean canTakeItemThroughFace(int, net.minecraft.world.item.ItemStack, net.minecraft.core.Direction);

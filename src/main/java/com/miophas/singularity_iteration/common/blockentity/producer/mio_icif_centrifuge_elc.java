@@ -39,8 +39,8 @@ import java.util.Collections;
  * Heat rules:
  * - The machine stores a maximum of 5000 HU.
  * - 1 EU makes 1 HU.
- * - Processing starts only when the heat reaches 5000 HU.
- * - A recipe uses 48 EU/t and takes 500 ticks.
+ * - 0.1.11.455: it works from the first tick; the rotor adds up to {@link #ROTOR_BONUS} as it runs up.
+ * - A recipe uses 48 EU/t and takes 300 ticks (500 before 0.1.11.455).
  * - The machine accepts MV-tier energy.
  */
 @SuppressWarnings("null")

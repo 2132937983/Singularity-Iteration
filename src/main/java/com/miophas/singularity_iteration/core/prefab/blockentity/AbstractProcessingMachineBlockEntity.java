@@ -1554,6 +1554,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         double nominal = baseEnergyPerTick();
         if (!isWorking() || nominal <= 0) return;
         double load = drive.meter.load(drive.now());
-        out.load(getDisplayedEnergyPerTick() / nominal * (load > 0 ? Math.min(1, load) : 1));   // 0.1.11.455: a slow machine sounds slow
+        out.load(getDisplayedEnergyPerTick() / nominal * (load > 0 ? Math.min(1, load) : 1)   // 0.1.11.455: a slow machine sounds slow, one that has run up quicker
+            * (1 + momentumBonus() * momentumLevel()));
     }
 }

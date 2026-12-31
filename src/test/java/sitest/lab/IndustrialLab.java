@@ -186,7 +186,7 @@ public final class IndustrialLab {
 
     double worstLeak;
 
-    private void check(Plant plant) { worstLeak = Math.max(worstLeak, Math.abs(plant.leak())); }
+    private synchronized void check(Plant plant) { worstLeak = Math.max(worstLeak, Math.abs(plant.leak())); }
 
     private void task(String scene, String what, Build build, String item, double n, String note) {
         var old = build.plant(false);
@@ -315,7 +315,59 @@ public final class IndustrialLab {
         lines.add(new Line(f, "缺电时最少与最多一台机器的电量之比", "%", 100, 100 * least / most, true, "100 % = 完全平均"));
     }
 
-    void run() { start(); solar(); base(); fuel(); stress(); }
+    interface Machine { LabMachine.Spec spec(boolean now); }
+
+    /** What a machine makes, and the EU for one operation, in ten minutes on a source of {@code eu} EU/t. */
+    private double[] shift(Machine machine, boolean now, int overclockers, double eu) {
+        var spec = machine.spec(now);
+        var free = new LabMachine.Spec(spec.name(), spec.buffer(), 1_000_000, spec.warmUp(), spec.bonus(), spec.jobs()[0]);
+        var plant = new Plant(now, DispatchMode.MERIT, 50, 0);
+        plant.grid.makers.add(new LabGrid.Maker("电源", 4_000_000, 1_000_000, 1_000_000, false, t -> eu));
+        plant.machine(free, 1, overclockers);
+        for (var in : free.jobs()[0].in().entrySet()) plant.give(in.getKey(), 1e9);
+        for (int t = 0; t < 12_000; t++) plant.step();
+        check(plant);
+        var m = plant.machines.get(0);
+        return new double[] {m.operations, m.operations > 0 ? m.used / m.operations : Double.POSITIVE_INFINITY};
+    }
+
+    /**
+     * A base of an older save after the update, nothing rebuilt: each machine with 0 to 16 overclockers, on the source it had, when
+     * that gave all the machine wanted and when it gave three quarters, a half or a quarter of it. The line is the worst of the 24.
+     */
+    void oldSave() {
+        // each machine is a world of its own: four at a time
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(Math.min(4, Runtime.getRuntime().availableProcessors()))) {
+            var each = new ArrayList<java.util.concurrent.Future<List<Line>>>();
+            for (Machine machine : List.<Machine>of(IndustrialLab::macerator, IndustrialLab::crusher, IndustrialLab::furnace, IndustrialLab::former, IndustrialLab::extractor,
+                    IndustrialLab::compressor, IndustrialLab::washer, IndustrialLab::centrifuge)) each.add(pool.submit(() -> oldSave(machine)));
+            for (var one : each) lines.addAll(one.get());
+        } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private List<Line> oldSave(Machine machine) {
+        String g = "G 老存档迁移";
+        double[] worst = null, dearest = null;
+        String at = "", dear = "";
+        for (int n : new int[] {0, 2, 4, 8, 12, 16}) {
+            var job = machine.spec(false).jobs()[0];
+            double full = LabMachine.timing(job.ticks(), job.eu(), n, LabMachine.OLD_POWER).energyPerTick();
+            for (int share : new int[] {100, 75, 50, 25}) {
+                double[] old = shift(machine, false, n, full * share / 100), now = shift(machine, true, n, full * share / 100);
+                String where = n + " 个超频、供电 " + share + " %";
+                if (old[0] < 1) continue;   // too slow for one operation in the time
+                if (worst == null || now[0] / old[0] < worst[1] / worst[0]) { worst = new double[] {old[0], now[0]}; at = where; }
+                if (dearest == null || now[1] / old[1] > dearest[1] / dearest[0]) { dearest = new double[] {old[1], now[1]}; dear = where; }
+            }
+        }
+        String name = machine.spec(true).name();
+        return List.of(new Line(g, name + "：24 种配置里增产最少的一种", "次/10 分", worst[0], worst[1], true, at),
+            new Line(g, name + "：24 种配置里省电最少的一种", "EU/次", dearest[0], dearest[1], false, dear));
+    }
+
+    void run() { start(); solar(); base(); fuel(); stress(); oldSave(); }
 
     public static void main(String[] args) throws Exception {
         long started = System.nanoTime();

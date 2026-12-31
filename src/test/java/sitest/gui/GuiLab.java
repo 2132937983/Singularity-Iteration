@@ -231,11 +231,38 @@ public final class GuiLab {
         Files.writeString(out.resolve("grid-" + language + ".json"), "[" + 488 * LabGraphics.S + ", " + 278 * LabGraphics.S + "]");
     }
 
+    /**
+     * How long a whole window takes to draw, everything worked out but no pixel stored (a canvas of one pixel): the CPU time of a
+     * frame without what the graphics card does. Prints the mean of 300 frames after 300 to warm up.
+     */
+    void bench() throws Exception {
+        LabLang.use("zh_cn");
+        var all = new java.util.ArrayList<>(Scenes.power());
+        all.addAll(Scenes.others());
+        double sum = 0, most = 0;
+        String slowest = "";
+        int n = 0;
+        for (var s : all) {
+            try {
+                var screen = s.open();
+                screen.draw(LabGraphics.of(1, 1, 0), 0, 0, 30, -50, -50);
+                long started = System.nanoTime();
+                for (int i = 0; i < 300; i++) screen.draw(LabGraphics.of(1, 1, 0), 0, 0, 0, -50, -50);
+                double micros = (System.nanoTime() - started) / 300 / 1000.0;
+                sum += micros;
+                n++;
+                if (micros > most) { most = micros; slowest = s.name(); }
+            } catch (Exception | LinkageError ignored) { }   // a window that needs item stacks
+        }
+        System.out.printf(java.util.Locale.ROOT, "[lab] bench: %d windows, %.0f us a frame on average, %.0f us the slowest (%s)%n", n, sum / n, most, slowest);
+    }
+
     public static void main(String[] args) throws Exception {
         var out = Path.of(args[0]);
         Files.createDirectories(out);
         var lab = new GuiLab(out);
         String only = args.length > 1 ? args[1] : "";
+        if (only.equals("bench")) { lab.bench(); return; }
         if ("eras".contains(only)) lab.eras();
         if ("process".contains(only)) lab.process();
         if ("windows".contains(only)) lab.windows();

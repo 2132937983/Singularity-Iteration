@@ -112,7 +112,7 @@ public class mio_icif_block_steam_turbine_rotor extends Block {
         tooltip.add(Component.translatable("tooltip.mio_icif.steam_turbine_rotor.bonus", tier.bonusEu(), percent(tier.bonusEu())).withStyle(ChatFormatting.GRAY));
     }
 
-    /** A bonus in EU per step as a share of the 512 EU of a step without rotors, without trailing zeros ({@code 12.5}). */
+    /** A bonus in EU per step as a share of the {@link #BASE_STEP_EU} of a step without rotors, without trailing zeros ({@code 12.5}). */
     public static String percent(long bonusEu) {
         return BigDecimal.valueOf(bonusEu * 100.0 / BASE_STEP_EU).stripTrailingZeros().toPlainString();
     }

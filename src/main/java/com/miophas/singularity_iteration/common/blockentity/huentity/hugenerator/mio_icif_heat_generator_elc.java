@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator;
 
+import net.minecraft.network.chat.Component;
+import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -198,7 +200,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     }
     @Override public long getHeatStored(){return heat;}
     /**
-     * 容量 = IC2 的热缓冲上限 getMaxHeatEmittedPerTick()（线圈数 × 10，封顶 100）。
+     * 容量 = IC2 的热缓冲上限 getMaxHeatEmittedPerTick()（线圈数 × 每个线圈的热量）。
      * 下限取当前存量：拆掉线圈时缓冲里可能仍留着旧值，不能让能力快照把它夹掉。
      */
     @Override public long getMaxHeatStored(){return Math.max(bandwidth(),heat);}
@@ -298,6 +300,8 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         out.main("spec.mio_icif.heat_out", COIL_SLOT_COUNT * getHeatPerCoil(), SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
         out.main("spec.mio_icif.use", COIL_SLOT_COUNT * getHeatPerCoil(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
         out.detail("spec.mio_icif.heat_per_coil", getHeatPerCoil(), SpecSheet.Unit.HU_PER_TICK);
+        // 0.1.11.455: the price of heat in front of a boiler or a Stirling engine
+        out.words("spec.mio_icif.conversion_engine", Component.translatable("spec.mio_icif.conversion.value", "1 EU", Quantity.exact(1 / ENGINE_EU_PER_HU, 2) + " HU"), true);
     }
 
     /** No upgrade slots, thus no overclockers. */

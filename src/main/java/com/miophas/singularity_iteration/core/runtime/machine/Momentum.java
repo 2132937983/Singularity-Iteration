@@ -20,7 +20,7 @@ public final class Momentum {
 
     /** 0..1 at game time {@code now}. */
     public double at(long now) {
-        if (at != Long.MIN_VALUE && now > at + 1) {
+        if (at != Long.MIN_VALUE && now - 1 > at) {   // not at + 1: the time of a damaged save may be the largest number
             value *= Math.exp(-(now - at - 1) / FADE);
             if (value < SETTLED) value = 0;
             at = now - 1;

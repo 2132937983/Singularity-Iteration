@@ -893,6 +893,7 @@ dependencies {
 }
 tasks.named('test', Test) {
     useJUnitPlatform()
+    maxParallelForks = Math.min(3, Runtime.runtime.availableProcessors())   // 0.1.11.455: the classes share nothing; each process has 512 MB
     testLogging { events 'failed'; exceptionFormat 'full' }
 }
 

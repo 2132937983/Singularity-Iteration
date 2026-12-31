@@ -26,6 +26,7 @@ import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import java.io.Reader;
+import java.util.function.BiConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -121,6 +122,14 @@ public final class Acoustics {
     /** What the server said last about each machine. It says a thing once, thus this stays when the system is switched off. */
     private static final Long2IntOpenHashMap VITALS = ClientState.perLevel(new Long2IntOpenHashMap());
     private static final MachineVitals SCRATCH = new MachineVitals();
+
+    /** 0.1.11.455: the machines that the server says are running, for what they show in the world ({@code MachineExhaust}). */
+    public static void eachRunning(BiConsumer<BlockPos, MachineVitals> each) {
+        var vitals = new MachineVitals();
+        var at = new BlockPos.MutableBlockPos();
+        for (var e : VITALS.long2IntEntrySet())
+            if (vitals.unpack(e.getIntValue()).status() == MachineStatus.RUNNING) each.accept(at.set(e.getLongKey()), vitals);
+    }
 
     static {
         MachineVitalsPacket.receiver = Acoustics::vitals;

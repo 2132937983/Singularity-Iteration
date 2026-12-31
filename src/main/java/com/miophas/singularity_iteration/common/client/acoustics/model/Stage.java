@@ -179,8 +179,9 @@ public final class Stage {
             for (int i = 0; i < craft.kind.layers().size(); i++) {
                 CraftKind.Layer layer = craft.kind.layers().get(i);
                 double db = craft.kind.level() + craft.level(layer, craft.own && inside) + side;
-                if (db < -45) continue;
-                Sample sample = library.sample(layer.sound(craft.variant), 0);
+                String sound = layer.sound(craft.variant);
+                if (db < -45 || sound.isEmpty()) continue;
+                Sample sample = library.sample(sound, 0);
                 if (sample == null) continue;
                 Part part = new Part();
                 part.craft = craft;
@@ -216,7 +217,11 @@ public final class Stage {
             voice.bus = Mixer.LIVE;
             voice.identity = place < WHOLE + SINGLE ? craft.identity : 0;
             voice.phase = now / part.sample.seconds() + (craft.identity >>> 40 & 1023) / 1023.;
-            voice.rate = (float) (craft.rate(part.layer) * (craft.own && inside ? 1 : Craft.doppler(dx / d, dy / d, dz / d, craft.vx, craft.vy, craft.vz, evx, evy, evz)));
+            voice.turn = (float) craft.rate(part.layer);
+            voice.bend = (float) (craft.own && inside ? 1 : Craft.doppler(dx / d, dy / d, dz / d, craft.vx, craft.vy, craft.vz, evx, evy, evz));
+            voice.rate = voice.turn * voice.bend;
+            voice.work = (float) craft.work(part.layer);
+            voice.live = place < WHOLE + SINGLE;
             voice.in = 0.05f;
             voice.out = 0.12f;
             if (craft.own && inside) {

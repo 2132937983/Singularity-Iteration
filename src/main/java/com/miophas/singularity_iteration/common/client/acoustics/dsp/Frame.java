@@ -20,6 +20,12 @@ public final class Frame {
         /** Starting place in a loop, 0..1. */
         public double phase;
         public float rate = 1;
+        /**
+         * 0.1.11.452: when the sample is a {@link Score}: whether it is performed for this voice alone, and then its speed, its load
+         * (1 is nominal) and the pitch of all of it. {@link #rate} goes for the loop that stands in for it.
+         */
+        public boolean live;
+        public float turn = 1, work = 1, bend = 1;
         /** Seconds for the way in and out. */
         public float in, out;
         /** The {@link Mixer#PLANT plant} or the {@link Mixer#LIVE rest}. */
@@ -76,7 +82,8 @@ public final class Frame {
         slot.sample = sample;
         slot.identity = 0;
         slot.phase = 0;
-        slot.rate = 1;
+        slot.rate = slot.turn = slot.work = slot.bend = 1;
+        slot.live = false;
         slot.in = 0.04f;
         slot.out = 0.12f;
         slot.bus = Mixer.PLANT;

@@ -128,6 +128,15 @@ public final class Craft extends Emitter {
         return (layer.slow() + (layer.quick() - layer.slow()) * v) * (0.72 + 0.28 * Math.sqrt(motion)) * (1 + 0.035 * worn * Math.sin(wobble) * Math.sin(wobble * 0.37));
     }
 
+    /** For a part that is worked out: how hard it works, 1 is usual. */
+    double work(CraftKind.Layer layer) {
+        return switch (layer.by()) {
+            case RUN, FIELD -> 0.35 + 0.65 * Math.max(shown(CraftKind.By.THRUST), Math.min(1, shown(CraftKind.By.SPEED))) + 0.8 * shown(CraftKind.By.BOOST);
+            case WEAR -> 1;
+            default -> 0.4 + 0.6 * Math.min(1.3, shown(layer.by())) + 0.5 * shown(CraftKind.By.BOOST);
+        };
+    }
+
     /** How much of the wave trains in front of a source and in front of the ear is pushed together. (n) points from the ear to the source. */
     static double doppler(double nx, double ny, double nz, double sx, double sy, double sz, double ex, double ey, double ez) {
         double away = sx * nx + sy * ny + sz * nz, towards = ex * nx + ey * ny + ez * nz;

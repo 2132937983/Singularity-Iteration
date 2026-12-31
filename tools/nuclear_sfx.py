@@ -9,7 +9,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--encoder-path')
-parser.add_argument('--output', default='src/main/resources/assets/mio_icif/sounds/nuclear_explosion.ogg')
+parser.add_argument('--output', default='src/studio/resources/assets/mio_icif/sounds/nuclear_explosion.ogg')
 args = parser.parse_args()
 if args.encoder_path:
     sys.path.insert(0, args.encoder_path)

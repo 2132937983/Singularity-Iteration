@@ -56,15 +56,30 @@ public final class Mixer {
     private final Bus[] buses = {new Bus(Comfort.plant()), new Bus(Comfort.battle())};
     private final Limiter limiter = new Limiter();
     private final Rooms rooms = new Rooms();
-    private final float[] x = new float[Dsp.BLOCK], gain = new float[BUSES];
+    private final float[] x = new float[Dsp.BLOCK], y = new float[Dsp.BLOCK], gain = new float[BUSES];
     private final boolean[] busy = new boolean[BUSES];
     /** Set before the first block. */
     public Direct direct;
 
+    /** Scores that may be performed at the same time at most. */
+    public static final int LIVE_SCORES = 32;
+    private static final int FEWEST = 0;
+    private final Synth[] free = new Synth[LIVE_SCORES];
+    private int left = LIVE_SCORES;
+    private volatile int allowed = LIVE_SCORES;
+    /** Share of real time one block takes, and seconds since the last change of {@link #allowed}. */
+    private volatile double cost;
+    private double since;
+    /** Whether a slow computer gets fewer performances. Off, the result does not depend on the computer. */
+    public boolean adaptive = true;
+
     private final AtomicReference<Frame> pending = new AtomicReference<>(), spare = new AtomicReference<>();
     private volatile int playing;
 
-    public Mixer() { for (int i = 0; i < voices.length; i++) voices[i] = new Voice(); }
+    public Mixer() {
+        for (int i = 0; i < voices.length; i++) voices[i] = new Voice();
+        for (int i = 0; i < free.length; i++) free[i] = new Synth();
+    }
 
     /** An empty frame to fill. */
     public Frame frame() {
@@ -81,6 +96,11 @@ public final class Mixer {
     }
 
     public int playing() { return playing; }
+    /** Scores performed now, and how many may be. */
+    public int performing() { return LIVE_SCORES - left; }
+    public int allowed() { return allowed; }
+    /** Share of one processor this mixer uses, 0..1. */
+    public double cost() { return cost; }
     /** Slow loudness of a bus in LUFS before the comfort stage. */
     public float loudness(int bus) { return (float) buses[bus].comfort.loudness; }
     /** How loud it is around the listener, in LUFS. */
@@ -100,8 +120,17 @@ public final class Mixer {
             }
             // What the mixer has begun it plays to the end: a source that becomes free would start it again.
             boolean away = slot.shot && direct != null && (mine == null || mine.wet) && direct.plays(slot);
-            if (mine != null) mine.aim(slot);
-            else if (free != null) (mine = free).start(slot);
+            boolean live = slot.live && slot.sample.score != null && (mine != null && mine.live || performing() < allowed);
+            if (mine != null) {
+                mine.live = live;
+                if (live && mine.synth == null && left > 0) mine.perform(this.free[--left]);
+                mine.aim(slot);
+            } else if (free != null) {
+                mine = free;
+                mine.live = live;
+                if (live && left > 0) mine.synth = this.free[--left];
+                mine.start(slot);
+            }
             if (mine != null) mine.wet = away;
         }
         if (direct != null) direct.done();
@@ -112,6 +141,7 @@ public final class Mixer {
 
     /** Fills one block for every loudspeaker. */
     public void render(float[][] speakers) {
+        long from = adaptive ? System.nanoTime() : 0;
         Frame frame = pending.getAndSet(null);
         if (frame != null) {
             take(frame);
@@ -124,7 +154,11 @@ public final class Mixer {
         for (Voice voice : voices)
             if (voice.busy) {
                 Bus bus = buses[voice.bus];
-                voice.render(x, bus.speakers, bus.here, bus.there, rooms.cut);
+                voice.render(x, y, bus.speakers, bus.here, bus.there, rooms.cut);
+                if (voice.synth != null && (!voice.busy || !voice.live && voice.idle())) {
+                    free[left++] = voice.synth;
+                    voice.synth = null;
+                }
                 if (voice.finished()) continue;
                 count++;
                 busy[voice.bus] = true;
@@ -134,5 +168,19 @@ public final class Mixer {
         for (int b = 0; b < BUSES; b++) buses[b].finish(rooms, gain[b], busy[b], speakers);
         limiter.run(speakers);
         rooms.cut = false;
+        if (adaptive) measure((System.nanoTime() - from) * 1e-9 * Dsp.RATE / Dsp.BLOCK);
+    }
+
+    /** Keeps the whole mixer below a quarter of one processor: whoever loses his performance goes on as a loop. */
+    void measure(double now) {
+        cost += (Math.min(now, 2) - cost) * 0.01;
+        if ((since += Dsp.BLOCK / (double) Dsp.RATE) < 1) return;
+        if (cost > 0.25 && allowed > FEWEST) allowed = Math.max(FEWEST, Math.min(allowed, performing()) - 4);
+        else if (cost < 0.12 && allowed < LIVE_SCORES) allowed++;
+        else return;
+        since = 0;
+        if (performing() <= allowed) return;
+        int over = performing() - allowed;
+        for (int i = voices.length - 1; i >= 0 && over > 0; i--) if (voices[i].busy && voices[i].live) { voices[i].live = false; over--; }
     }
 }

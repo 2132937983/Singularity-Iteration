@@ -27,6 +27,11 @@ final class Biquad {
         return set((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + s, -2 * c, 1 - s);
     }
 
+    Biquad lowPass(double hz, double q, double rate) {
+        double w = 2 * Math.PI * hz / rate, c = Math.cos(w), s = Math.sin(w) / (2 * q);
+        return set((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + s, -2 * c, 1 - s);
+    }
+
     Biquad bandPass(double hz, double q, double rate) {
         double w = 2 * Math.PI * hz / rate, s = Math.sin(w) / (2 * q);
         return set(s, 0, -s, 1 + s, -2 * Math.cos(w), 1 - s);

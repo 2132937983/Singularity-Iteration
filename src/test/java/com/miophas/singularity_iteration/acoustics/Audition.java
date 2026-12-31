@@ -71,8 +71,8 @@ public final class Audition {
             ears.save(to.resolve(name + ".wav"), 1);
             StringBuilder levels = new StringBuilder();
             for (double level : ears.seconds()) levels.append(Math.round(level)).append(' ');
-            System.out.printf("%s: %.0f s, mixing %.1f%% of a core, at the end %.1f LUFS and %.1f dB of comfort, level per second (dB): %s%n", name, seconds,
-                100 * studio.mixing / 1e9 / seconds, studio.mixer.loudness(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), studio.mixer.reduction(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), levels);
+            System.out.printf("%s: %.0f s, mixing %.1f%% of a core, at the end %.1f LUFS and %.1f dB of comfort, %d voices, %d scores, %.1f MB of sound, level per second (dB): %s%n", name, seconds,
+                100 * studio.mixing / 1e9 / seconds, studio.mixer.loudness(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), studio.mixer.reduction(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), studio.mixer.playing(), studio.mixer.performing(), Studio.bytes() / 1048576., levels);
         }
     }
 
@@ -382,14 +382,14 @@ public final class Audition {
         StringBuilder out = new StringBuilder("sound\tseconds\tLUFS\tlow %\tmid %\thigh %\tsharpness\thum Hz\tcycle s\trhythm\tjumps\tremarks\n");
         for (String sound : studio.kinds.sounds()) {
             boolean loop = loops.contains(sound);
-            var sample = Studio.load(studio.file(sound, 0), loop);
+            var sample = studio.sample(sound, 0);
             var info = sample.info;
             List<String> remarks = new ArrayList<>();
-            if (loop && sample.seconds() < 12) remarks.add("short");
+            if (sample.modelled()) remarks.add("score");
             if (loop && info.jumps().length < 8) remarks.add("repeats");
             if (info.sharpness() > 0.14) remarks.add("sharp");
-            if (info.loudness() < -34) remarks.add("quiet");
-            if (info.loudness() > -14) remarks.add("hot");
+            if (!sample.modelled() && info.loudness() < -34) remarks.add("quiet");
+            if (!sample.modelled() && info.loudness() > -14) remarks.add("hot");
             out.append(String.format(java.util.Locale.ROOT, "%s\t%.1f\t%.1f\t%.0f\t%.0f\t%.0f\t%.3f\t%.1f\t%.2f\t%.2f\t%d\t%s%n", sound.substring(sound.indexOf(':') + 1), sample.seconds(), info.loudness(),
                 100 * info.bands()[0], 100 * info.bands()[1], 100 * info.bands()[2], info.sharpness(), info.hum(), info.cycle(), info.rhythm(), info.jumps().length, String.join(" ", remarks)));
         }

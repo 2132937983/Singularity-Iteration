@@ -166,6 +166,12 @@ public final class MachineSoundManager {
         void fadeOut() { fading = true; }
 
         @Override
+        public java.util.concurrent.CompletableFuture<net.minecraft.client.sounds.AudioStream> getStream(net.minecraft.client.sounds.SoundBufferLibrary buffers, net.minecraft.client.resources.sounds.Sound sound, boolean looping) {
+            var made = Acoustics.stream(getLocation(), sound);
+            return made != null ? made : super.getStream(buffers, sound, looping);
+        }
+
+        @Override
         public boolean canStartSilent() { return true; }
 
         @Override

@@ -26,7 +26,7 @@ public record CraftKind(String name, float level, float carry, float reach, floa
     /**
      * One recording of a craft.
      *
-     * @param sounds  one sound event, or one for each {@link Craft#variant} of the work
+     * @param sounds  one sound event, or one for each {@link Craft#variant} of the work or the suit; "" for none
      * @param idle    dB when the driver is at 0; -40 and below is silence
      * @param slow    playing speed at 0
      * @param quick   playing speed at 1

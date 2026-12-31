@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.acoustics.model;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.miophas.singularity_iteration.common.client.acoustics.dsp.Score;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,7 +24,15 @@ public final class Kinds {
     private final Map<String, CraftKind> crafts = new HashMap<>();
     /** By sound event, or by its beginning up to a star. The longest one that fits counts. */
     private final Map<String, Cue> cues = new HashMap<>();
+    private final Map<String, Modelled> scores = new HashMap<>();
     private final Map<String, java.util.Optional<Cue>> asked = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 0.1.11.452: a loop nobody recorded. A pack may bring the recording all the same: {@code sounds/<recording>.ogg}, then it is played. */
+    public record Modelled(Score score, String recording) {}
+
+    /** How a loop is worked out; null when it is a recording. */
+    public Modelled modelled(String sound) { return scores.get(sound); }
+    public java.util.Set<String> modelled() { return java.util.Collections.unmodifiableSet(scores.keySet()); }
 
     /** The kind of a block ({@code namespace:path}), null when nobody has said anything about it. */
     public Kind of(String block) {
@@ -61,6 +70,7 @@ public final class Kinds {
         var out = new java.util.TreeSet<String>();
         for (Kind kind : kinds.values()) for (Kind.Layer layer : kind.layers()) out.addAll(layer.sounds());
         for (CraftKind craft : crafts.values()) for (CraftKind.Layer layer : craft.layers()) out.addAll(layer.sounds());
+        out.remove("");
         return out;
     }
 
@@ -77,6 +87,7 @@ public final class Kinds {
             for (CraftKind.Layer layer : craft.layers()) out.addAll(layer.sounds());
             for (Kind.Layer event : craft.events().values()) out.addAll(event.sounds());
         }
+        out.remove("");
         return out;
     }
 
@@ -112,6 +123,24 @@ public final class Kinds {
             } catch (RuntimeException wrong) {
                 throw new IllegalArgumentException("cue " + e.getKey() + ": " + wrong.getMessage(), wrong);
             }
+        }
+        Map<String, String> alike = new HashMap<>();
+        for (var e : object(file, "scores").entrySet()) {
+            String name = name(namespace, e.getKey());
+            if (e.getValue().isJsonPrimitive()) {   // a name instead of a score: it sounds like that one
+                alike.put(name, name(namespace, e.getValue().getAsString()));
+                continue;
+            }
+            try {
+                JsonObject o = e.getValue().getAsJsonObject();
+                scores.put(name, new Modelled(Score.of(o), o.has("recording") ? name(namespace, o.get("recording").getAsString()) : null));
+            } catch (RuntimeException wrong) {
+                throw new IllegalArgumentException("score " + name + ": " + wrong.getMessage(), wrong);
+            }
+        }
+        for (var e : alike.entrySet()) {
+            if (!scores.containsKey(e.getValue())) throw new IllegalArgumentException("score " + e.getKey() + ": there is no " + e.getValue());
+            scores.put(e.getKey(), scores.get(e.getValue()));
         }
         for (var e : object(file, "plain").entrySet())
             for (JsonElement sound : e.getValue().getAsJsonArray()) cues.put(name(namespace, sound.getAsString()), null);
@@ -163,5 +192,5 @@ public final class Kinds {
 
     private static JsonObject object(JsonObject o, String key) { return o.has(key) ? o.getAsJsonObject(key) : new JsonObject(); }
     private static float number(JsonObject o, String key, float otherwise) { return o.has(key) ? o.get(key).getAsFloat() : otherwise; }
-    private static String name(String namespace, String path) { return path.indexOf(':') >= 0 ? path : namespace + ':' + path; }
+    private static String name(String namespace, String path) { return path.isEmpty() || path.indexOf(':') >= 0 ? path : namespace + ':' + path; }
 }

@@ -196,6 +196,7 @@ public final class Plant implements Machine.Events {
         // Whoever had a voice keeps it unless another is clearly louder.
         parts.sort((a, b) -> Double.compare(b.arrived * (b.machine.solo ? 2 : 1), a.arrived * (a.machine.solo ? 2 : 1)));
         for (Part part : parts) part.machine.solo = false;
+        double loudest = parts.isEmpty() ? 0 : parts.getFirst().arrived;
         solos = 0;
         own.clear();
         for (Part part : parts) {
@@ -214,6 +215,12 @@ public final class Plant implements Machine.Events {
                 machine.solo = true;
                 voice.identity = machine.identity;
                 voice.rate = (float) part.rate;
+                Kind.Layer layer = machine.kind.layers().get(part.index);
+                // What the others drown need not be performed: there the loop will do.
+                voice.live = machine.live = part.arrived > loudest * (machine.live ? 3e-4 : 1e-3);
+                voice.turn = (float) machine.turn(layer);
+                voice.work = (float) machine.work(layer);
+                voice.bend = layer.pitch();
                 voice.phase = now / part.sample.seconds() + machine.slot * 0.6180339887;
                 voice.in = 0.09f;
                 voice.out = 0.22f;
@@ -249,7 +256,9 @@ public final class Plant implements Machine.Events {
         for (int i = 0; i < own.size(); i++) {
             Machine machine = own.get(i);
             double dx = machine.x - ex, dy = machine.y - ey, dz = machine.z - ez, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
-            frame.slot(i).rate *= (float) Math.pow(Craft.doppler(dx / d, dy / d, dz / d, 0, 0, 0, vx, vy, vz), share);
+            float bend = (float) Math.pow(Craft.doppler(dx / d, dy / d, dz / d, 0, 0, 0, vx, vy, vz), share);
+            frame.slot(i).rate *= bend;
+            frame.slot(i).bend *= bend;
         }
     }
 
@@ -287,11 +296,13 @@ public final class Plant implements Machine.Events {
             part.index = i;
             part.sample = sample;
             part.rate = machine.rate(layer);
+            // What is worked out gets dull by itself when it turns slowly.
+            double dull = sample.modelled() ? 0.4 * slow : slow;
             double db = LEVEL + kind.level() + layer.gain() + 20 * Math.log10(amplitude);
             part.level[0] = Math.pow(10, (db - 2 * familiar + look) / 10);
-            part.level[1] = Math.pow(10, (db - 5 * familiar + 2 * look - 3 * slow + Math.clamp(push, -1, 1.5)) / 10);
+            part.level[1] = Math.pow(10, (db - 5 * familiar + 2 * look - 3 * dull + Math.clamp(push, -1, 1.5)) / 10);
             // Slowly turning things are dull, overclocked ones are bright.
-            part.level[2] = Math.pow(10, (db - 7.5 * familiar + 2 * look - 9 * slow + Math.clamp(3 * push, -3, 4)) / 10);
+            part.level[2] = Math.pow(10, (db - 7.5 * familiar + 2 * look - 9 * dull + Math.clamp(3 * push, -3, 4)) / 10);
             double[] bands = sample.info.bands();
             part.arrived = part.level[0] * low * bands[0] + part.level[1] * mid * bands[1] + part.level[2] * high * bands[2];
             parts.add(part);

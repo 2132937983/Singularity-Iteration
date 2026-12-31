@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.acoustics.dsp;
 
-/** One recording being played: speed, colour of the machine, three bands, a gain per loudspeaker and band. */
+/** One recording being played or one score being performed: speed, colour of the machine, three bands, a gain per loudspeaker and band. */
 final class Voice {
     long id;
     boolean busy, wanted;
@@ -12,6 +12,10 @@ final class Voice {
     private final Biquad body = new Biquad(), shine = new Biquad();
     private boolean coloured;
     private Sample sample;
+    /** Lent by the mixer while this voice performs a score; {@code share}: how much of it is heard, the rest is the loop. */
+    Synth synth;
+    boolean live;
+    private float share, turn, turnGoal, work, workGoal, bend, bendGoal;
     private float rate, rateGoal, low1, low2, top1, top2, in, out;
     private final float[] gain = new float[Frame.POWERS], goal = new float[Frame.POWERS];
     /** Quiet blocks after the voice was let go. */
@@ -25,6 +29,11 @@ final class Voice {
         wet = false;
         head.start(sample, slot.phase, slot.id ^ slot.identity);
         rate = slot.rate;
+        turn = slot.turn;
+        work = slot.work;
+        bend = slot.bend;
+        share = synth != null ? 1 : 0;
+        if (synth != null) synth.start(sample.score, slot.phase, slot.id ^ slot.identity);
         low1 = low2 = top1 = top2 = 0;
         java.util.Arrays.fill(gain, 0);
         long own = slot.identity;
@@ -43,7 +52,16 @@ final class Voice {
         in = slot.in;
         out = slot.out;
         rateGoal = slot.rate;
-        for (int i = 0; i < goal.length; i++) goal[i] = (float) Math.sqrt(slot.power[i]);
+        turnGoal = slot.turn;
+        workGoal = slot.work;
+        bendGoal = slot.bend;
+        for (int i = 0; i < goal.length; i++) goal[i] = slot.power[i] > 0 && slot.power[i] < 1e6f ? (float) Math.sqrt(slot.power[i]) : 0;
+    }
+
+    /** From the loop to the performance, while it plays. */
+    void perform(Synth synth) {
+        this.synth = synth;
+        synth.start(sample.score, head.phase(), id);
     }
 
     void release() {
@@ -53,15 +71,37 @@ final class Voice {
 
     boolean plays(Frame.Slot slot) { return busy && id == slot.id && sample == slot.sample; }
     boolean finished() { return head.ended; }
+    /** The performance has faded into the loop. */
+    boolean idle() { return share == 0; }
 
     /** Adds one block to the loudspeakers and to the two rooms. */
-    void render(float[] x, float[][] speakers, float[] here, float[] there, boolean cut) {
+    void render(float[] x, float[] y, float[][] speakers, float[] here, float[] there, boolean cut) {
         if (head.ended) {   // a single sound that is over waits until the game forgets it
             if (!wanted) busy = false;
             return;
         }
-        float next = rate + (rateGoal - rate) * Dsp.glide(0.12);
-        head.read(x, Dsp.BLOCK, rate, next);
+        float glide = Dsp.glide(0.12), next = rate + (rateGoal - rate) * glide;
+        turn += (turnGoal - turn) * glide;
+        work += (workGoal - work) * glide;
+        bend += (bendGoal - bend) * Dsp.glide(0.05);
+        float before = share;
+        share = Math.clamp(share + (live && synth != null ? 0.25f : -0.25f), 0, 1);
+        if (synth != null && before + share > 0) {
+            synth.read(x, turn, work, bend);
+            if (!(Math.abs(x[Dsp.BLOCK - 1]) < 1000)) {   // never seen, but one broken number would silence the rooms for good
+                java.util.Arrays.fill(x, 0, Dsp.BLOCK, 0);
+                synth.start(sample.score, 0, id);
+            }
+            float full = sample.model;
+            if (before == 1 && share == 1) for (int i = 0; i < Dsp.BLOCK; i++) x[i] *= full;
+            else {
+                head.read(y, Dsp.BLOCK, rate, next);
+                for (int i = 0; i < Dsp.BLOCK; i++) {
+                    float s = before + (share - before) * i / Dsp.BLOCK;
+                    x[i] = x[i] * full * (float) Math.sqrt(s) + y[i] * (float) Math.sqrt(1 - s);
+                }
+            }
+        } else head.read(x, Dsp.BLOCK, rate, next);
         rate = next;
         if (coloured) {
             body.run(x, Dsp.BLOCK);

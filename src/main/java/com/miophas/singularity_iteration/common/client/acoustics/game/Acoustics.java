@@ -154,6 +154,11 @@ public final class Acoustics {
         session = null;
     }
 
+    /** 0.1.11.452: the endless stream of a loop that is worked out, for the sound engine of the game; null for a recording. */
+    public static java.util.concurrent.CompletableFuture<net.minecraft.client.sounds.AudioStream> stream(net.minecraft.resources.ResourceLocation sound, net.minecraft.client.resources.sounds.Sound file) {
+        return Recordings.stream(sound, file.getPath());
+    }
+
     static void failed(String what, Throwable why) {
         if (!REPORTED.add(what)) return;
         if (what.equals("output")) failures = 3;
@@ -459,6 +464,7 @@ public final class Acoustics {
         out.add(s.stage.describe() + ", " + s.mixer.playing() + " voices, " + s.recordings.describe());
         out.add(String.format(Locale.ROOT, "plant %.1f LUFS, comfort -%.1f dB, rest %.1f LUFS, tick %.2f ms, search %.1f ms, mixing %.1f ms/s, %d ms ahead, %d underruns, server %s",
             s.mixer.loudness(Mixer.PLANT), s.mixer.reduction(Mixer.PLANT), s.mixer.loudness(Mixer.LIVE), s.tickMillis, s.listening.millis, o == null ? 0 : o.work, o == null ? 0 : o.ahead * 10, o == null ? 0 : o.underruns, s.told ? "tells" : "silent") + (o == null ? ", no output" : s.quiet > 1 ? ", at rest" : ""));
+        out.add(String.format(Locale.ROOT, "%d of %d scores performed, mixer %.1f%% of a processor", s.mixer.performing(), s.mixer.allowed(), s.mixer.cost() * 100));
         var room = s.stage.rooms().here();
         out.add(String.format(Locale.ROOT, "room: decay %.2f %.2f %.2f s, path %.1f m, %.0f%% open, %d sections", room.decay[0], room.decay[1], room.decay[2], room.path, room.open * 100, s.world.size()));
         s.stage.plant.machines().stream().sorted((a, b) -> Double.compare(b.weight(), a.weight())).limit(machines).forEach(m -> out.add(String.format(Locale.ROOT,

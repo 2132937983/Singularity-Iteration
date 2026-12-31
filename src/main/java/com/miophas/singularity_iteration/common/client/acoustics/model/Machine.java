@@ -43,6 +43,8 @@ public final class Machine extends Emitter {
     /** Power that arrived in the last picture. */
     double weight;
     boolean solo;
+    /** Its voice was performed, not played from the loop. */
+    boolean live;
     /** Whether the subtitles know of it. */
     boolean told;
 
@@ -144,6 +146,22 @@ public final class Machine extends Emitter {
             case HEAT, FLOW -> full;
             // Only what turns gives way under load. Two hums a hair apart would beat against each other.
             default -> full * (kind.body().rest + (1 - kind.body().rest) * Math.min(1.1, motion)) * (kind.body().rest < 0.8 ? 1 + 0.02 * Math.clamp(shownLoad - 1, -1, 1.5) : 1);
+        };
+    }
+
+    /** For a part that is worked out: the speed of the shaft, 1 is full. */
+    double turn(Kind.Layer layer) {
+        if (layer.by() == Kind.By.HEAT || layer.by() == Kind.By.FLOW) return 1;
+        double crawl = kind.body().crawl;
+        return (crawl + (1 - crawl) * Math.min(1.1, motion)) * (crawl < 0.5 ? 1 - 0.015 * Math.clamp(shownLoad - 1, -1, 1.5) : 1);
+    }
+
+    /** For a part that is worked out: how hard it works, 1 is nominal. */
+    double work(Kind.Layer layer) {
+        return switch (layer.by()) {
+            case HEAT -> heat >= 0 ? 0.3 + 0.7 * shownHeat : 1;
+            case FLOW -> flow >= 0 ? 0.25 + 0.75 * shownFlow : 1;
+            default -> shownLoad;
         };
     }
 

@@ -25,7 +25,8 @@ class SoundDataTest {
 
     private static JsonObject json(String path) throws IOException { return JsonParser.parseString(Files.readString(Studio.ASSETS.resolve(path))).getAsJsonObject(); }
     private static Kinds kinds() throws IOException { return new Kinds().add("mio_icif", json("acoustics/machines.json")); }
-    private static Kinds everything() throws IOException { return kinds().add("mio_icif", json("acoustics/crafts.json")).add("mio_icif", json("acoustics/cues.json")); }
+    private static Kinds everything() throws IOException { return kinds().add("mio_icif", json("acoustics/crafts.json")).add("mio_icif", json("acoustics/cues.json"))
+        .add("mio_icif", json("acoustics/scores.json")).add("mio_icif", json("acoustics/composed.json")); }
 
     /** 0.1.11.451: nobody forgets to say how a sound belongs to the world: a part of a machine or a craft, a cue, or on purpose left to the game. */
     @Test

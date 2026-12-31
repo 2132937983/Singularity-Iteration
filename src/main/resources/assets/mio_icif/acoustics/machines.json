@@ -17,7 +17,9 @@
             "machine.macerator.grind_iron",
             "machine.macerator.grind_copper",
             "machine.macerator.grind_crystal",
-            "machine.macerator.grind_dense"
+            "machine.macerator.grind_dense",
+            "machine.macerator.grind_metal",
+            "machine.macerator.grind_soft"
           ],
           "by": "load",
           "gain": -1
@@ -1740,6 +1742,11 @@
         {
           "sound": "machine.loop.pipe_flow",
           "by": "flow"
+        },
+        {
+          "sound": "machine.flow.drops",
+          "by": "flow",
+          "gain": -3
         }
       ]
     },
@@ -1755,6 +1762,12 @@
             "machine.loop.tank_drain"
           ],
           "by": "flow"
+        },
+        {
+          "sound": "machine.flow.drops",
+          "by": "flow",
+          "gain": -9,
+          "pitch": 0.8
         }
       ]
     }

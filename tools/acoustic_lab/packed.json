@@ -1,0 +1,1709 @@
+{
+"files": {
+"fcs_blast_beep": [
+"once",
+"4dbb05236dc42168caae75c4a049813e6c0eda2f"
+],
+"fcs_echo": [
+"once",
+"5be4b0f6081f5608b4dfd92fbf5da11a6141ed8d"
+],
+"fcs_lock": [
+"once",
+"c642fcc6eae4da9c2a0e57134fa9ddcc823ff6a4"
+],
+"machine/macerator/engage": [
+"once",
+"47e208fc342b09e6fd683b5e1b23ff3bb461c2e2"
+],
+"machine/macerator/grind": [
+"loop",
+"103327679dd9c08ae3f5b1665be98eaf885fb623"
+],
+"machine/macerator/grind_coal": [
+"loop",
+"a23b75fb9ae5d4e9165c95c1c0faa574e6e0cf23"
+],
+"machine/macerator/grind_copper": [
+"loop",
+"3d6307c2a272ded7b6ff8c8388bba237fbc0a822"
+],
+"machine/macerator/grind_crystal": [
+"loop",
+"ef5280a113974a10ae37d1b20898cac5010816b6"
+],
+"machine/macerator/grind_dense": [
+"loop",
+"3f793fb629cc9159c8e4c57bcc4438c02ee00243"
+],
+"machine/macerator/grind_iron": [
+"loop",
+"cbd6c3040afebbcc574e89787db1044d9267f5e4"
+],
+"machine/macerator/latch": [
+"once",
+"74674976f5c9cc5964a99c276b782de875220d42"
+],
+"machine/macerator/rotor": [
+"loop",
+"6cddeec495ee9de096ac090e07cad0f70d9a4142"
+],
+"machine/start/contactor1": [
+"once",
+"fc844cd205aee92f6135a7d6fb776e1a3e0886df"
+],
+"machine/start/contactor2": [
+"once",
+"ad651decbdafee189373f8d59881282ab10b6e88"
+],
+"machine/start/contactor3": [
+"once",
+"cdc80c0f483e5bfc18aa682d9b0e9cf39342ae6e"
+],
+"machine/start/resume": [
+"once",
+"239401b01db34d1bd6c84dd7cbfb3c7f26a15c49"
+],
+"machine/stirling/piston": [
+"loop",
+"278fd58db3b9c8b4e40a43c95c6e4c7e92dff13e"
+],
+"machine/stop/brake": [
+"once",
+"b607575a1543c8d8ce6df198084be35e2bf2a828"
+],
+"machine/stop/coast": [
+"once",
+"0be5acf61a4d4f84111eb4924cf4c0aae359576e"
+],
+"machine/stop/jam1": [
+"once",
+"0ceb2fc81a5db59dcafd04ba1cb816de2c75b61a"
+],
+"machine/stop/jam2": [
+"once",
+"9d56f2f92484512bedcb1e08ce0b0744a74c02a9"
+],
+"machine/stop/jam3": [
+"once",
+"eeebd3158cfa12e412b85aeedd4752039f73aa83"
+],
+"machine/stop/power_large": [
+"once",
+"368a0605699be079034f18952e83ac947d1d4568"
+],
+"machine/stop/power_small": [
+"once",
+"0963248aaa95e9de5b8a5f014f4e53286cb1fc2f"
+],
+"machine/stop/unload": [
+"once",
+"600e9e3a4a7b488566f3b78599a4422a7ae34bcf"
+],
+"machine/tick/heavy1": [
+"once",
+"17ac8573525262d95f906fc43aa003d93aacd4ad"
+],
+"machine/tick/heavy2": [
+"once",
+"eeb799b2a036a801df6d6c232a70b7b70d0f1f9d"
+],
+"machine/tick/heavy3": [
+"once",
+"2f82ec54ce56ebc61d58f383b82154b38444ebba"
+],
+"machine/tick/heavy4": [
+"once",
+"03848ce14794229541929b41173e7f9a89e306f4"
+],
+"machine/tick/sheet1": [
+"once",
+"cca5132b03c62832d873810dfd5b5f711883efa5"
+],
+"machine/tick/sheet2": [
+"once",
+"e3918fe034efac9f5a06549b8faf9672c426049b"
+],
+"machine/tick/sheet3": [
+"once",
+"6cefd549a07934f23cc70e197dafdfd086be7c1c"
+],
+"machine/tick/sheet4": [
+"once",
+"7eb083b70db4b30c63881c850a82ea9d6cda7286"
+],
+"machine/washer/drum": [
+"loop",
+"1f618f7c935a21cd6f32828098cb34024742387d"
+],
+"machine/washer/water": [
+"loop",
+"94ab3c9a15b55031fc977f8a60ade26b5c05ea00"
+],
+"machine/workshop/combustion": [
+"loop",
+"028a7b010bca8641e7211f500ca0f3282a525aef"
+],
+"machine/workshop/crank": [
+"once",
+"9ea3a98bc805285a8359c79cb85d6485736fab29"
+],
+"machine/workshop/fan": [
+"loop",
+"da708448a3d2084de04b3047cf8602c52b4586df"
+],
+"machine/workshop/press": [
+"loop",
+"147ec751d34bd2916633b432d6324f6df20091ad"
+],
+"machine/workshop/tank_fill": [
+"loop",
+"7c5a0177fba77e38ce5d481f792d53e0dfd07d48"
+],
+"maneuver_boom": [
+"once",
+"ff1593471da53c99c41d6fa2eb50ed12bfbd978e"
+],
+"maneuver_takeoff": [
+"once",
+"d96077aa5afaee93a682eb14d82b40ae51f6bb38"
+],
+"nuclear_explosion": [
+"once",
+"31672f7c80c4efeefc4c5f25f2d98e71fa07c109"
+],
+"s5/armor/break": [
+"once",
+"9cf18396169231ccebcda17ccd58b4a45c947c11"
+],
+"s5/armor/charge": [
+"once",
+"c8c744bd4aace6b0833d191f402b64d47f2cc67d"
+],
+"s5/armor/servo": [
+"once",
+"adddf6ea4a1f9a02f5f5b3bcc5162e1e3d0ab982"
+],
+"s5/armor/step": [
+"once",
+"2803a901d8c43323b97df7fafe24e0420cb6a4f1"
+],
+"s5/armor/visor_close": [
+"once",
+"f2c97b4d8f38d6c108adefd81ec2bafc9bb32bc2"
+],
+"s5/armor/visor_open": [
+"once",
+"cbbb5e6f657ffd280add745ec1dff0fdca8e25f7"
+],
+"s5/armory/hiss_2": [
+"once",
+"2d912db78bb3235e923cd0bb6b1bba13f91d978c"
+],
+"s5/armory/hiss_3": [
+"once",
+"48afa66a10e7e8bb1a311da0117661d917abbbbb"
+],
+"s5/armory/latch_2": [
+"once",
+"b48d2ef32dc99b56062f172c835c19c69a27800e"
+],
+"s5/armory/latch_3": [
+"once",
+"1c7c7505a07ca731dffc3d619836fabd52efaa45"
+],
+"s5/armory/lock_2": [
+"once",
+"a087474b378bc3354fc6eb43aba1844417f3285c"
+],
+"s5/armory/lock_3": [
+"once",
+"56e59240810f75ddf95d555b082aef44f61eb6a2"
+],
+"s5/armory/pulse_2": [
+"once",
+"ae5e480fbbe2ede958d886a9db11c2663903ea75"
+],
+"s5/armory/pulse_3": [
+"once",
+"d273d803ca91c67f51178be5c576b034d2949a42"
+],
+"s5/armory/unlock_2": [
+"once",
+"104d6cd12f9a51e1a889e567eecc934670e67d84"
+],
+"s5/armory/unlock_3": [
+"once",
+"7ab70a9d376f1bce3bd5abce5478b8b5e626e8dc"
+],
+"s5/core/gravity_well": [
+"once",
+"b8bd69e107f3ab98d1451962fb474b19c6311b7c"
+],
+"s5/flight/brake": [
+"once",
+"65b2218532e515fabe39cfca82c5b4f931868308"
+],
+"s5/flight/touchdown": [
+"once",
+"121d0c506e6cd4ac7e112ebab7ee8694aa1c816d"
+],
+"s5/maneuver/boom_2": [
+"once",
+"ac4c7d6da47b6d2202b2d55080070e34ef6d5af6"
+],
+"s5/maneuver/boom_3": [
+"once",
+"d5d170514dee9370ad6ed59638c669efcf8bd0cd"
+],
+"s5/nano/dash_2": [
+"once",
+"7c57030a48eec9c80b6ea13998394a65eaf855cc"
+],
+"s5/nano/dash_3": [
+"once",
+"8267dfe49068898bbf621fb781860e336e3206dc"
+],
+"s5/nano/mesh_hit_2": [
+"once",
+"a37872bab1bce5127694c69967b4af44fba64aac"
+],
+"s5/nano/mesh_hit_3": [
+"once",
+"e23fb4f231e28ee957607f110c55837326c3d8be"
+],
+"s5/nano/rebound_2": [
+"once",
+"657184c580821c7aa0db67ac45e169d19a3c081e"
+],
+"s5/nano/rebound_3": [
+"once",
+"d687cddf97841559c38878ee258ec8babbabd821"
+],
+"s5/suit/field_catch_2": [
+"once",
+"a74a8266b5b0d7435ca24646315430e9e65a67d1"
+],
+"s5/suit/field_catch_3": [
+"once",
+"2099fc257edb29e9cd4d7a413f4cd0c2855ab996"
+],
+"s5/suit/quantum_blink_2": [
+"once",
+"4b511f3a91847d083c36569faba784f6fc4bf7df"
+],
+"s5/suit/quantum_blink_3": [
+"once",
+"4e210204fc166fe77c5d968280921c1bb25f1e9e"
+],
+"s5/suit/scheme": [
+"once",
+"a4daa9c485aa486a73b23c68bcaae99e5ae7d20d"
+],
+"s5/suit/thruster_land_2": [
+"once",
+"3ac6c282e3fd46b30555a310c00b6a9cb62e7edb"
+],
+"s5/suit/thruster_land_3": [
+"once",
+"6795271cb0ab950e562178bb6b299bd71315e9bb"
+],
+"s5/suit/totality_off": [
+"once",
+"d52fdb822d6bf7b89b26c000d4c89761894599fa"
+],
+"s5/suit/totality_on": [
+"once",
+"0d37e3e17433f9b20e9efd297243dc1c2c6cdfb4"
+],
+"s5/suit/unit_in": [
+"once",
+"7bfbc4b0a0e6d86ffa076b4f8c639c8e9fab76c2"
+],
+"s5/suit/unit_out": [
+"once",
+"f480926a59088ac96c19b14246a6a5304c70e811"
+],
+"s5/suit/volley_impact_2": [
+"once",
+"b78e121475fef755ad52dfc9f3de2c7dc67a22ec"
+],
+"s5/suit/volley_impact_3": [
+"once",
+"b021fbb15bb5137fff9ea2b051cd0122c279189d"
+],
+"s5/tool/laser/shot_2": [
+"once",
+"1f92b1f0e4abfe8e5c18ff416b20d0c7858ba6fe"
+],
+"s5/tool/laser/shot_3": [
+"once",
+"698c3c62d60a6282cc0b412fa6878f4d2e870187"
+],
+"s5/tower/fire_2": [
+"once",
+"61a142760f18757ac88fb61057c145a784b8525d"
+],
+"s5/tower/fire_3": [
+"once",
+"d669b08114862e8f5a9908e5457e9633e11c46f8"
+],
+"s5/tower/hit_2": [
+"once",
+"eba56c04c3536feae992f3124a71d28922182f1c"
+],
+"s5/tower/hit_3": [
+"once",
+"8de6fddd2afca5c3e4f404f31c38f6f4379101b6"
+],
+"s5/weapon/air_cannon/hit_2": [
+"once",
+"082e9332d426035e79172caf3ad98178c5afa888"
+],
+"s5/weapon/air_cannon/hit_3": [
+"once",
+"f81dc9dbff86a0f4d213bf6771b1035cfab32d64"
+],
+"s5/weapon/energy/hit_2": [
+"once",
+"07122497a79dc7b6d93508e6822b8f58819506b0"
+],
+"s5/weapon/energy/hit_3": [
+"once",
+"8df3c62123dbf3abe01278aea73be858cf134a3b"
+],
+"s5/weapon/plasma/shot_2": [
+"once",
+"ae70866a93e22d4ce0dd7356be7c51d835d561d2"
+],
+"s5/weapon/plasma/shot_3": [
+"once",
+"ea413bfd4423d08b5f5a9ae3a776dfb6f80b0ea8"
+],
+"s5/weapon/rifle/shot_2": [
+"once",
+"dd8d93872471b96e30a4f24cd2a22b82b320e311"
+],
+"s5/weapon/rifle/shot_3": [
+"once",
+"4081cde9dc33d47e90e9c348e19f1e44451bd492"
+],
+"s5/weapon/rocket/launch_2": [
+"once",
+"c3104d8cdfe3042d3917859d6a44f6c71641b276"
+],
+"s5/weapon/rocket/launch_3": [
+"once",
+"721cefbd872a803cfd810704d318af75af409943"
+],
+"s5/weapon/rocket/pass": [
+"once",
+"c41c0e433342645e49374d0a743ac1de44581708"
+],
+"s5/weapon/tachyon/hit_2": [
+"once",
+"8e46adbbbdf442de184458553e3b267d50029678"
+],
+"s5/weapon/tachyon/hit_3": [
+"once",
+"f9db1386498300edb263100167db68a28cda3246"
+],
+"s5/weapon/tachyon/shot_2": [
+"once",
+"17fbe03e2886c1759a4da18e56d4e4089ce0f63b"
+],
+"s5/weapon/tachyon/shot_3": [
+"once",
+"b0fca89fb6c75fab71bb5a98d6667e2f40174c1d"
+],
+"s5/wingman/boost_2": [
+"once",
+"5ff60d0ba1698983d77dfbdac85535590d6cff4d"
+],
+"s5/wingman/boost_3": [
+"once",
+"e92df7b0438bb82b7f2474b8884817a304e79a93"
+],
+"s5/wingman/pass": [
+"once",
+"68b4f32c7699b6c6c5c1308d84809664c40957c6"
+],
+"s6/build/casing/break_1": [
+"once",
+"6c417fe696462ea6e3a4bb2a350c71db5b80cca7"
+],
+"s6/build/casing/break_2": [
+"once",
+"35d8f2c5d17d48c48a4b2a9eff01e0e9bed481be"
+],
+"s6/build/casing/break_3": [
+"once",
+"dd172a340f5ffe75ad74727cf6666ff55263597d"
+],
+"s6/build/casing/hit_1": [
+"once",
+"f31bc609c6e1033f7bbb05372f0cf2510ac9a766"
+],
+"s6/build/casing/hit_2": [
+"once",
+"09bcb6a81b502baa2a307a0a4dadd74aa9a2bfc2"
+],
+"s6/build/casing/hit_3": [
+"once",
+"55c4aaf652a50779c44cbdc9617b5c4184e48452"
+],
+"s6/build/foam/apply": [
+"once",
+"389f5e2151018c05c933687e76416b3eb84b3bec"
+],
+"s6/build/foam/harden": [
+"once",
+"a58b48f8f8a552fe38851c9bcba24a8a7e79c181"
+],
+"s6/build/glass/break_1": [
+"once",
+"b61766826c22d94645f02b6f0b6f20caeca73d17"
+],
+"s6/build/glass/break_2": [
+"once",
+"e57ddd18ab9456bf1f325b304353d66e01fae47f"
+],
+"s6/build/glass/break_3": [
+"once",
+"2c338612b15eaff4abf9a39d434f875aa04bcd4e"
+],
+"s6/build/glass/place_1": [
+"once",
+"501a175eeb3a06fbd1ff82c72ec8ce7766189052"
+],
+"s6/build/glass/place_2": [
+"once",
+"208f4603c39a0f4e95a2f1ea3409310b4e9ddcc9"
+],
+"s6/build/glass/place_3": [
+"once",
+"6fb3a66e4ea30b1318aebcf8d8d4ba55ae5b3b01"
+],
+"s6/build/grating/step_1": [
+"once",
+"0091395ee696006ab9239d2cbf8287590e6bd095"
+],
+"s6/build/grating/step_2": [
+"once",
+"c0986a5347cad8489fa01e017be26e065831e2ba"
+],
+"s6/build/grating/step_3": [
+"once",
+"e62a14f778dd0aba68403346a1b4436207e29dc9"
+],
+"s6/build/hatch/close": [
+"once",
+"f3c4730e1db9fb9c4c018b2a0843ea16f81b1da9"
+],
+"s6/build/hatch/open": [
+"once",
+"5fbab6b3f0070dda60d660941323db136fbc397d"
+],
+"s6/build/machine/place_1": [
+"once",
+"cb5e2288bf7654294897d1a8e9b712b019858dfc"
+],
+"s6/build/machine/place_2": [
+"once",
+"582ababfaa89d9421123bfce396f72e8fb6319f7"
+],
+"s6/build/machine/place_3": [
+"once",
+"a94e25b553da80b058a7adbbd9c8fc4825d02b7b"
+],
+"s6/build/reinforced/break_1": [
+"once",
+"b59b4a444a69a5d5c6bb08b0c125180d0b4f8518"
+],
+"s6/build/reinforced/break_2": [
+"once",
+"4d98fe9402388547ffbc22dffcfd912533e975e1"
+],
+"s6/build/reinforced/break_3": [
+"once",
+"e6aa6317fe2b8aa5d063231b00a3563662225dee"
+],
+"s6/build/reinforced/place_1": [
+"once",
+"cd3d9b33ab85e055e4e8e49769fd106f437f9f82"
+],
+"s6/build/reinforced/place_2": [
+"once",
+"a1f45500f8cd78788a00d773d98386a2d59f1877"
+],
+"s6/build/reinforced/place_3": [
+"once",
+"b4254de48b05cd63cb81bbe2d08b09a86ea2eb44"
+],
+"s6/build/scaffold/metal_1": [
+"once",
+"96bd37d243cd30412f7ec0a9c679be2b161db738"
+],
+"s6/build/scaffold/metal_2": [
+"once",
+"934f91705abde7e5bd5b31f1b8e07daad74cdc56"
+],
+"s6/build/scaffold/metal_3": [
+"once",
+"bbc5d549f4f01bf10998ba47b9249a45d475c7ce"
+],
+"s6/build/scaffold/wood_1": [
+"once",
+"a455fdccc4610e6e665405a5d11745927214eefc"
+],
+"s6/build/scaffold/wood_2": [
+"once",
+"fb4770c24509ff971fc592c994c95cab887d0199"
+],
+"s6/build/scaffold/wood_3": [
+"once",
+"5e9b82cab473e1e8eab9db281eac01e3b2d094ab"
+],
+"s6/cable/break_2": [
+"once",
+"462951b9559f2e97eaeeae6a2d53751310fdc319"
+],
+"s6/cable/break_3": [
+"once",
+"6de8eb0a22ba780f00b36eed0abaa6e9a90343c2"
+],
+"s6/cable/connect_1": [
+"once",
+"447fa38d7058d3562f203e06913613be4cb4ae43"
+],
+"s6/cable/connect_2": [
+"once",
+"699b5b929e7cf7c9e1a75eda8bb68cddbf5d51ad"
+],
+"s6/cable/connect_3": [
+"once",
+"7b63cd6a0fef83536c8e3e2407fdab47017723eb"
+],
+"s6/cable/disconnect_1": [
+"once",
+"3dfa0e90fffb510e9bb1d7d936fe59c2e2aec6fc"
+],
+"s6/cable/disconnect_2": [
+"once",
+"f09eec8d36eea3a800b3219ed3c59ca3544c76f3"
+],
+"s6/cable/disconnect_3": [
+"once",
+"e8442039fb56bdba3c742391f3c7e3444667e5ba"
+],
+"s6/cable/insulate_1": [
+"once",
+"0e414d606c56051212a942e052bc08ed7d460cb9"
+],
+"s6/cable/insulate_2": [
+"once",
+"fd017cf3ae038db63276c8f489e0b716f687cf9b"
+],
+"s6/cable/insulate_3": [
+"once",
+"5ef28dc14c2da79e22e10467c1388447a23c5686"
+],
+"s6/cable/strip_1": [
+"once",
+"7ed9c6dc037449d79f4cea538f3666833963eb02"
+],
+"s6/cable/strip_2": [
+"once",
+"4b0adeb646df0eee440b6084dfb2449a29fc436b"
+],
+"s6/cable/strip_3": [
+"once",
+"8a66cf7e26cfe9b936e01423d668e86fb18eb212"
+],
+"s6/cell/empty": [
+"once",
+"1732423ae60b432b7be9abc8fd107506f0dc89ca"
+],
+"s6/cell/fill": [
+"once",
+"0b4d87928a790ed1b7121bd5f80d366efa65cd04"
+],
+"s6/cell/hot": [
+"once",
+"39c89067acd98e56eb07aa318e4423cc669d3c3a"
+],
+"s6/earmuffs/off": [
+"once",
+"d8d5eefaf7be8e49fb50cb4e34e40faf9000c595"
+],
+"s6/earmuffs/on": [
+"once",
+"f31852701f973dfe488529dd92b434cfeda5ce3e"
+],
+"s6/machine/demolish_2": [
+"once",
+"172d36980e528cd7fa7a7f7e2ba5b2976037c686"
+],
+"s6/machine/demolish_3": [
+"once",
+"69eb2e6b81d4d25fe2d636c89c96e812e53ce10d"
+],
+"s6/machine/metal_former/switch_2": [
+"once",
+"c3359f30814530b9cbed12939ec6b448238b9eb2"
+],
+"s6/machine/metal_former/switch_3": [
+"once",
+"721aec9bdc2ec1b8c7f66b5ac7903baf4005effb"
+],
+"s6/pipe/connect_1": [
+"once",
+"291414a44d85339647d70b2d5317452e71861d4e"
+],
+"s6/pipe/connect_2": [
+"once",
+"83d25eb91aafc743c616e547075cceb9ec244281"
+],
+"s6/pipe/connect_3": [
+"once",
+"e4cd80dad24d5c59a9b2eadb90deb04851602ee4"
+],
+"s6/pipe/disconnect_1": [
+"once",
+"7796ef1eda233161c74e5ebb2f7985e724390113"
+],
+"s6/pipe/disconnect_2": [
+"once",
+"0acf442339b49bac73da19d8b9c8d1f046260638"
+],
+"s6/pipe/disconnect_3": [
+"once",
+"9fdb53360e0690e47eae6d277a6b51feb48fa062"
+],
+"s6/service/battery_in": [
+"once",
+"93737cff481d7b303318fcfea3712f17a0dfbbfb"
+],
+"s6/service/battery_out": [
+"once",
+"cd4e5fdbd70f9c1f193cc4d8f7137d738988aa19"
+],
+"s6/service/calibrate": [
+"once",
+"babb161aca76cd463c79f62965f75e2d16a8dd51"
+],
+"s6/service/fuse": [
+"once",
+"7a9aeeb3210dcb5d611762d78a544a722c7a60f5"
+],
+"s6/service/module_in_1": [
+"once",
+"4a0981b6cd0f42a718816a982b95867d7379c67c"
+],
+"s6/service/module_in_2": [
+"once",
+"a2dee6f337ddf931ba816739de3b37f9f6d1ae78"
+],
+"s6/service/module_in_3": [
+"once",
+"da7ffc8ef2e4d4e4b93026c032b98986cf1d6753"
+],
+"s6/service/module_out_1": [
+"once",
+"3f8869d965aa32363ff4515c8771b1e8609f3d4c"
+],
+"s6/service/module_out_2": [
+"once",
+"4c76c4b934a07e5090ee9e9f441069cf10f68cbd"
+],
+"s6/service/module_out_3": [
+"once",
+"96b24b3ef2913859fb9d9701808a8031e1114b88"
+],
+"s6/storage/close_1": [
+"once",
+"c4436c5a236498ee96a1281fe93c9e5f8a44ad74"
+],
+"s6/storage/close_2": [
+"once",
+"40de4a018a97711022c3d71c0572b7f8284dcf67"
+],
+"s6/storage/close_3": [
+"once",
+"0e958de231c1cb269ecce2ab2ee891ad27b1d353"
+],
+"s6/storage/open_1": [
+"once",
+"e46df3d1764ee08f741321254ba6337efd2d622c"
+],
+"s6/storage/open_2": [
+"once",
+"3032b60a562739fe78a6197d33a1514078b92d16"
+],
+"s6/storage/open_3": [
+"once",
+"dd94ac965d40595e132a1864d1411edc38e2d680"
+],
+"s6/tool/chainsaw/idle": [
+"loop",
+"e64f4263545049989b21ef777ee3cf23dc5e02ac"
+],
+"s6/tool/chainsaw/mode": [
+"once",
+"ee6dbf41e666b9b4bb73842f888681bf889eaf1e"
+],
+"s6/tool/chainsaw/start": [
+"once",
+"c8af80db0a6eaa34438fd1d0ceba8fc0caed2572"
+],
+"s6/tool/chainsaw/stop": [
+"once",
+"6ebe3b4e7052a38bf68fceb6da75efe74fb97df7"
+],
+"s6/tool/cutter/snip_1": [
+"once",
+"e062dd151de83b52c16955972954660b68da5f80"
+],
+"s6/tool/cutter/snip_2": [
+"once",
+"c2446999b2762178ca79ccce808d20eb64144264"
+],
+"s6/tool/cutter/snip_3": [
+"once",
+"60060df7da0f312942244355418bf29742363a70"
+],
+"s6/tool/drill/mode": [
+"once",
+"e43749677f47ebd1eb7abc857b41ffe1a1eb0b8c"
+],
+"s6/tool/drill/start": [
+"once",
+"9e006e7bdc614a299dc420a7f033dc87409e33ea"
+],
+"s6/tool/drill/stop": [
+"once",
+"91db490337322d8fbb4ecca4e563e64bf7a92dc6"
+],
+"s6/tool/hammer/strike_1": [
+"once",
+"7ee1bc7b7d911a1fdb32ef1f5397b667f29248ed"
+],
+"s6/tool/hammer/strike_2": [
+"once",
+"af02ebd6ecce355bc1adf171cc7fcf45c150b1cf"
+],
+"s6/tool/hammer/strike_3": [
+"once",
+"571b6d36b0079afa6f053c368c4dc470899ffc9e"
+],
+"s6/tool/power/empty": [
+"once",
+"cf3cbcca206f8e38bd91aacacd5bc18a438173e8"
+],
+"s6/tool/treetap/collect_1": [
+"once",
+"824ae180f1d5194105fe637183c43424ef32c7f8"
+],
+"s6/tool/treetap/collect_2": [
+"once",
+"0ed3a5a83ef58d6ca6fcd989b0c35c4ea15ade5a"
+],
+"s6/tool/treetap/collect_3": [
+"once",
+"165bc61b519a271782a47e2f07fc17eb1d256e22"
+],
+"s6/tool/wrench/grip": [
+"once",
+"b8c2ac8d360a503f781387f0d3bc9adb71ebe5d2"
+],
+"s6/tool/wrench/power_1": [
+"once",
+"b1d239f7429dabdc538069df0c551d38ff5c77ca"
+],
+"s6/tool/wrench/power_2": [
+"once",
+"7544a8c53b8e8ea53f3dd867ba0329521573bd9c"
+],
+"s6/tool/wrench/power_3": [
+"once",
+"2c2fd3e1511ab0dda051d8f87405fcd3b5052088"
+],
+"s6/tool/wrench/slip": [
+"once",
+"3d1d69a2112c04b8d803dd79824b75dd3b86c158"
+],
+"s6/tool/wrench/turn_1": [
+"once",
+"85f0a1b32388ef0421fbf96befc8b7653e0df89d"
+],
+"s6/tool/wrench/turn_2": [
+"once",
+"b7e75b2320e422aa17c8e3e77b6b2b5c92e47758"
+],
+"s6/tool/wrench/turn_3": [
+"once",
+"9fdbefe1139ea61a4c5831c978f2ffbfdc00e822"
+],
+"s7/blueprint/finish": [
+"once",
+"c145369d9cddf8e5ef4d82ee8eaedb57d0d08435"
+],
+"s7/blueprint/place": [
+"once",
+"8051c1e5c79f10497c87ef75aa6305a439d2d67a"
+],
+"s7/blueprint/preview": [
+"once",
+"8056e0bee6b8eac7ac03a1cbcb673d994a12d921"
+],
+"s7/blueprint/upload": [
+"once",
+"7427f9be3d974485d5067660c61d663a2ad4d9e7"
+],
+"s7/data/begin": [
+"once",
+"ebc30053a9f16ca216a68145259c5664da280b3d"
+],
+"s7/data/complete": [
+"once",
+"46954c5b93434dda2d861c11a261f65bfc47bc24"
+],
+"s7/data/failed": [
+"once",
+"7d0d4263384e732c0e372b0c739b18388559deb9"
+],
+"s7/data/transfer": [
+"once",
+"1909827a5d5405c5634b165f1a63881dae91aded"
+],
+"s7/pattern/copy": [
+"once",
+"84f0ed678deda60da28ca96bcecc919df2c7cca2"
+],
+"s7/pattern/erase": [
+"once",
+"5e91c11d0fa5da7b9d1fd14df8fe793495e996bf"
+],
+"s7/pattern/full": [
+"once",
+"9336fdda3dedf74207073294282be9557fd80644"
+],
+"s7/pattern/pick": [
+"once",
+"ef033eba7d2991936dd8f88f518733dc26959107"
+],
+"s7/pattern/read": [
+"once",
+"bd84e5fcf2789148256b2661c39840ab3ab9f50e"
+],
+"s7/pattern/verify": [
+"once",
+"c2fd921d3470edfee096c777a625b0634ab08750"
+],
+"s7/pattern/write": [
+"once",
+"ac48c293c77622b3392bf3b46ec00ce0a8ae7b2d"
+],
+"s7/progress/energy_terminal": [
+"once",
+"0e83e493f6c66a059dd54eea2107c8cfb8222033"
+],
+"s7/progress/fusion_formed": [
+"once",
+"ddc381ef44022cb14566940707e225fd5b403256"
+],
+"s7/progress/fusion_full_power": [
+"once",
+"5f6dbbd50167f475fc64f9dd664bb506a69917a9"
+],
+"s7/progress/fusion_ignition": [
+"once",
+"8c7f8102eb9c57c95cd5c1f01bafee414a2da469"
+],
+"s7/progress/industrial_age": [
+"once",
+"4a593a06afc8bff4eca6f1c9cb804112a5bb8d27"
+],
+"s7/progress/industrial_prologue": [
+"once",
+"e1b17c4be67b9bef86f85d567a7cb8b3dcbf7360"
+],
+"s7/progress/nano_set": [
+"once",
+"e5c0a4f7e57336a56d9612f975b8599af939377c"
+],
+"s7/progress/quantum_jump": [
+"once",
+"5771c89ac92c8d3255d7439d4654bf4e12fd4bcc"
+],
+"s7/progress/quantum_set": [
+"once",
+"fc70e376e67fa7c52286ee89c652f0ca1c328e0f"
+],
+"s7/progress/reality_refactor": [
+"once",
+"366cc99661e5674737d7c4325b194bf8ae73dae9"
+],
+"s7/progress/root": [
+"once",
+"6c47eba0937c571b0a738f7ff11535ed96c56d12"
+],
+"s7/progress/singularity_ore": [
+"once",
+"d26a48a6bbee17666a481731f366697db16464f3"
+],
+"s7/progress/steam_engine": [
+"once",
+"40e8e6224f67f5ffb26d49c9b3c4e6c23b0a7402"
+],
+"s7/terminal/ambient_2": [
+"once",
+"e9e63323e29b49be369ae6f629c6d5262fb47758"
+],
+"s7/terminal/ambient_3": [
+"once",
+"0b78c3811c32a780839b8997604cc0d6ddb9aecd"
+],
+"s7/terminal/boot": [
+"once",
+"f54b6de4e05a0fb57f76a25bfc8b3f090ac1c2b5"
+],
+"s7/terminal/connect": [
+"once",
+"0abfc2198b419a76655a9b3b2a38ee7581c9cc9b"
+],
+"s7/terminal/disconnect": [
+"once",
+"f398ab0b133f01a688fdd7c9315a09725247b6a3"
+],
+"s7/terminal/isolate": [
+"once",
+"b606d2e0ec9c29996b8e9b801a0f3283b45ce43c"
+],
+"s7/terminal/login": [
+"once",
+"756d9fc01969dcb0268b090c78942c01be5a1499"
+],
+"s7/terminal/logout": [
+"once",
+"7e3adfcb6dd19361280ed876b90e35fe409f856b"
+],
+"s7/terminal/normal": [
+"once",
+"81da050f9ebcb8806b024ece7db8e193b5912594"
+],
+"s7/terminal/offline": [
+"once",
+"4d29d41005784f4764a8ee8a995aab5c83401e0c"
+],
+"s7/terminal/overload": [
+"once",
+"29f1090aaaa9343cc9db3d90d6408ded6258a1d9"
+],
+"s7/terminal/priority": [
+"once",
+"ea9ead9a4e078144ed228dc833cda0c21f35a283"
+],
+"s7/terminal/refresh": [
+"once",
+"15224d74c2030eb9077de2aea7592bee7f5d2227"
+],
+"s7/terminal/restore": [
+"once",
+"f1fdb9ac58f9d39aa176c043799348a560422375"
+],
+"s7/terminal/shutdown": [
+"once",
+"8d1d7d5aef415d167abfbf5709d06a65bc4766be"
+],
+"s7/trade/bid": [
+"once",
+"bf087d63c549655b8ea476315717f236236114ba"
+],
+"s7/trade/failed": [
+"once",
+"2fae424cc0dba889987aff354f768f13f1703582"
+],
+"s7/trade/order": [
+"once",
+"e43e8c2858615e50e02210a6129f28418f17a069"
+],
+"s7/trade/sold": [
+"once",
+"4389b72ecdeb49cf8ffeb2d7553f78f8e34bb4eb"
+],
+"s7/ui/cancel_1": [
+"once",
+"c4331a6cf01bddcf7586a4ed3e9dab54abbc0d82"
+],
+"s7/ui/cancel_2": [
+"once",
+"9cfb269608f5d45470e31a9dc06d29f1160fcc90"
+],
+"s7/ui/cancel_3": [
+"once",
+"4dc4ab3844df0f4c54f0d332d57b12f707d56c89"
+],
+"s7/ui/click_2": [
+"once",
+"f08acaea42e9913dc4426ef0e0ad3af13b0c48c3"
+],
+"s7/ui/click_3": [
+"once",
+"0a672148f78e00f0f8dbfd4cf8c80034e78f4af0"
+],
+"s7/ui/close": [
+"once",
+"83ff8eb6c83ebcad3b14fcbfdf735c8d621a28bf"
+],
+"s7/ui/collapse": [
+"once",
+"c8c8eaf35a9118adf72eb6acc3d0cabf6450ebf2"
+],
+"s7/ui/confirm_1": [
+"once",
+"76645b0ce8529af88ced15040b1211eb1de101aa"
+],
+"s7/ui/confirm_2": [
+"once",
+"fba2cd7007198707bd229a2aa645d2bd345c50f1"
+],
+"s7/ui/confirm_3": [
+"once",
+"a1f3c511a5921547d6890145c8faad379e9080c2"
+],
+"s7/ui/expand": [
+"once",
+"8eeb28b2d6a9c97e4f6b7ff717fc1b72524953c1"
+],
+"s7/ui/filter_1": [
+"once",
+"faecef61df9151823369986755759f5a1ba6324a"
+],
+"s7/ui/filter_2": [
+"once",
+"7049b2c6f115f670705c30573edc949b60858c9f"
+],
+"s7/ui/filter_3": [
+"once",
+"ef2632c001613c88644c11f9dfe43c63db35c49c"
+],
+"s7/ui/open": [
+"once",
+"33718e10c69a287b0064334f14de9df976d30ea0"
+],
+"s7/ui/page_1": [
+"once",
+"ea7082467d54b80b430352e214a5499f38cf04c0"
+],
+"s7/ui/page_2": [
+"once",
+"9e75d9bf61228f3f41e2a1deb860dcdbdcb2c663"
+],
+"s7/ui/page_3": [
+"once",
+"a4e73ed8bfd1b4630b18153eff758690b7a64822"
+],
+"s7/ui/reject_1": [
+"once",
+"f976b478c3b593759658f44a58dc3483b11cbb17"
+],
+"s7/ui/reject_2": [
+"once",
+"9b6bd58b3ecf2b5c00d0b7cfc2942edecd504d5c"
+],
+"s7/ui/reject_3": [
+"once",
+"cb9192ec9f92e1622b0a8c5ea1251d518b4cf59c"
+],
+"s7/ui/reset": [
+"once",
+"a1b25dfd099b026019402dadb3af70bce85becc6"
+],
+"s7/ui/save": [
+"once",
+"4039446769f053bdf1d4666a2922f7ca5d9e1348"
+],
+"s7/ui/select_1": [
+"once",
+"378e481d62959757df108fc134648b299c8642c4"
+],
+"s7/ui/select_2": [
+"once",
+"0ed3965a87f89eca6ba7ba667df03de41121b30a"
+],
+"s7/ui/select_3": [
+"once",
+"1e5d936157600d3ac18b1cda25c96a9937e38eb4"
+],
+"s7/ui/slider_1": [
+"once",
+"4467d297b8cd69939f1c6495d40736ab5207d10a"
+],
+"s7/ui/slider_2": [
+"once",
+"497a14465319ec5e6ff4d5f205bbd2be6b71090b"
+],
+"s7/ui/slider_3": [
+"once",
+"378459902748a74874acee1471620a706c6e3ae4"
+],
+"s7/ui/slot_1": [
+"once",
+"187d38fb2e3b6a41f8c4f03e34f6dacd9416036c"
+],
+"s7/ui/slot_2": [
+"once",
+"94d11e973d76fe6a55d18ed7c947d1c03cbc7aed"
+],
+"s7/ui/slot_3": [
+"once",
+"e9a5b5ba67860c71d9394234087d1373b5fd917f"
+],
+"s7/ui/tab_1": [
+"once",
+"2a25295f90c47470c53d92a6a2cb3b79a3fcf706"
+],
+"s7/ui/tab_2": [
+"once",
+"bfc88698dfe0288d1bc64fd1ed2536364d835aee"
+],
+"s7/ui/tab_3": [
+"once",
+"0caa65c6d2822ee5c48a78beffdbe4416e4d27e8"
+],
+"s7/ui/toggle_2": [
+"once",
+"3ab2608ddecff2bfe1d33b1bd9360f343afcfde7"
+],
+"s7/ui/toggle_3": [
+"once",
+"4212c8e231b1db40296b61e5a5c0400d3d7cd967"
+],
+"s7/ui/unlock": [
+"once",
+"a07493d84df046351b6e19b2239626ceaacfe7d9"
+],
+"sfx_armory_alarm": [
+"once",
+"fc7a5c7b3181f68ed9680b34801b55bea8c9597c"
+],
+"sfx_armory_brake": [
+"once",
+"343026dcfd8c77f756f9e740bf9c7ef4eab1fa12"
+],
+"sfx_armory_complete": [
+"once",
+"692bb9df6e478c9c95693df3884239be9a15f7a9"
+],
+"sfx_armory_flyby": [
+"once",
+"2f09171c899c2781e7e154bd6389861af5fa8f9d"
+],
+"sfx_armory_hatch": [
+"once",
+"9739330d3c85335fefcf287baa01b412aaefcebf"
+],
+"sfx_armory_hiss": [
+"once",
+"c083171f55d24754648a070e9311cff179e17d5a"
+],
+"sfx_armory_latch": [
+"once",
+"c539c312c6e0ca974ce4418e4f7d7322dd608dd6"
+],
+"sfx_armory_launch": [
+"once",
+"e4c409063bde49eea54cbc4007f88f96a1534637"
+],
+"sfx_armory_lock": [
+"once",
+"3f51847ba421e9fc61e64c53b6a32a11d5ac4260"
+],
+"sfx_armory_pulse": [
+"once",
+"1de8a3246332d3458f930f225be41f4c52a427bc"
+],
+"sfx_armory_purge": [
+"once",
+"819eb3a5bab2c574ea65b79500cbd2a8809b2d5c"
+],
+"sfx_armory_seal": [
+"once",
+"04859b9b7d120ba219675ad642ccf7ef92eab8d7"
+],
+"sfx_armory_unlock": [
+"once",
+"241e9fc1e05a214efd1a85a042f3631f9954ce9f"
+],
+"sfx_cable_break": [
+"once",
+"7682a5379491b4daf836f2bb183a01def4e6df74"
+],
+"sfx_command_holo_close": [
+"once",
+"103c6f3464712a6f7c81901ce4c439b3147884ad"
+],
+"sfx_command_holo_open": [
+"once",
+"afcf77abd0e9f942140fa43cc3114917bd312d4a"
+],
+"sfx_command_order_ack": [
+"once",
+"28d26c1dd5fdbbb347b52fd5221d0497b0c98ca7"
+],
+"sfx_command_quantum_recall": [
+"once",
+"5d94eb6b25634a8a6e44d35a19bb31dcfd7a6a1d"
+],
+"sfx_command_wheel_open": [
+"once",
+"2869a8c8bcf25101a846f40eb1298f112b3086ea"
+],
+"sfx_command_wheel_select": [
+"once",
+"f3f20f93e59b33b182885aadb405ab05025c274e"
+],
+"sfx_core_discharge": [
+"once",
+"795f21ae21889815746251ef948ca9b99492dffd"
+],
+"sfx_core_install": [
+"once",
+"42a29e1d756f8fedde3d8bb4a23388048de3c0ba"
+],
+"sfx_demolish": [
+"once",
+"85e6a0017208f2824aa368c0abfd3ddc83d52eee"
+],
+"sfx_jetpack_ignite": [
+"once",
+"f4949e5a89fec4c795acec0df8e9a696c82a3c74"
+],
+"sfx_jetpack_shutdown": [
+"once",
+"13531daaca92de01281e73f616cf8d70172af92b"
+],
+"sfx_laser_shot": [
+"once",
+"8529a6d608da9638bae0f8dfd3cfb2f150abb69e"
+],
+"sfx_laser_ultra_blast": [
+"once",
+"2118d7b79880bedc50579609c8b16718e59472e0"
+],
+"sfx_loop_batch_crafter": [
+"loop",
+"c042052a945fc03a9cddd2a6b2d81b4be7ae50e8"
+],
+"sfx_loop_canner": [
+"loop",
+"7816e34194e493b15569d1a630840135189d7dfd"
+],
+"sfx_loop_coolant_injector": [
+"loop",
+"6440f62ebc00ee92eb5255a72fcb90159eea351a"
+],
+"sfx_loop_crop_matron": [
+"loop",
+"669a871a70d0f1b4ed1e8ec668f7ccff490fdc14"
+],
+"sfx_loop_diesel": [
+"loop",
+"d30726c9d592911333a268afddef5fde480e9b10"
+],
+"sfx_loop_distiller": [
+"loop",
+"835d3b1f022d3b200180697ca9f035ddf6f31742"
+],
+"sfx_loop_electrolyzer": [
+"loop",
+"0470cc2668c08209c86a2e30a17bc809117175ba"
+],
+"sfx_loop_fermenter": [
+"loop",
+"ac7b56caf5763e1dcb389a994cb55ea63b6afcf5"
+],
+"sfx_loop_fluid": [
+"loop",
+"2105b16ddd63be1d6a9abced5ae4736336b20c32"
+],
+"sfx_loop_heat_exchanger": [
+"loop",
+"9a3ab513bb15a9c49839818b8ef2815c4313f13b"
+],
+"sfx_loop_photon_solar": [
+"loop",
+"1a1ca2139001288a8465428ce7b33977e773283f"
+],
+"sfx_loop_water_wheel": [
+"loop",
+"1e2d59abdd29bc66bd0343984b8ba52031781667"
+],
+"sfx_loop_wind": [
+"loop",
+"a35bd5c1c82dc5ad2b551548d040beca31cdc946"
+],
+"sfx_machine_complete": [
+"once",
+"f74091ffd7a7e957feb6990d3b8b1626e181bb1f"
+],
+"sfx_machine_work": [
+"once",
+"f77ed2eba3190c0aa6b1b15f6b95c59d43e8d00e"
+],
+"sfx_metal_former_switch": [
+"once",
+"569af71ec7472ca97544ac826ece350eb253f103"
+],
+"sfx_nano_camo_off": [
+"once",
+"e80d06fd1c88f064fd60d44443096fc543e171dd"
+],
+"sfx_nano_camo_on": [
+"once",
+"d5b65391eed9d50ea14a71be84005afc2333331c"
+],
+"sfx_nano_dash": [
+"once",
+"ca443d5007d442f43040555132e93093030fe268"
+],
+"sfx_nano_denied": [
+"once",
+"5ae08ebb81cd7bc7daba7cb04cd83c8a9adfa259"
+],
+"sfx_nano_emp": [
+"once",
+"29bdb6b17f6d26464e1c1f297d8617a864477e65"
+],
+"sfx_nano_hf_sync": [
+"once",
+"d49069039a31163c047375ebee50fb5e4bc68aa6"
+],
+"sfx_nano_mesh_hit": [
+"once",
+"9131822716d2ce5c556c180e394c79b4ff3f16d9"
+],
+"sfx_nano_mesh_on": [
+"once",
+"97ad4a8ddd449237468c1c361ef2e8d74c9ffa76"
+],
+"sfx_nano_overheat": [
+"once",
+"f2851c7d01223e4dab96e32e2b2970f78b03c613"
+],
+"sfx_nano_rebound": [
+"once",
+"6351ea54bc224516687b19a15353827564256115"
+],
+"sfx_nano_recon": [
+"once",
+"e8a11e322e4d39ea60f8aa2e760faedb8b3258ab"
+],
+"sfx_nano_repair": [
+"once",
+"c52d52f1a23d7605eb667d2582ad42265a5085dc"
+],
+"sfx_suit_combo": [
+"once",
+"a073424886458d02bf1d69ce6b8b77e1ee1e1e4e"
+],
+"sfx_suit_decoherence": [
+"once",
+"5796fc651bfd72863b2f1f24348a098952cab7b7"
+],
+"sfx_suit_dilation_off": [
+"once",
+"3f78381355e3406f015aa14d1e2b2716856dd0fe"
+],
+"sfx_suit_dilation_on": [
+"once",
+"8369c1064f94ebcb6463c953ea235378d91c9faf"
+],
+"sfx_suit_field_catch": [
+"once",
+"76eb4fc7d7a85b431c72d12530b4e2009334d121"
+],
+"sfx_suit_field_off": [
+"once",
+"d490621835f991a990092af4aaeb6ced9d1deaa6"
+],
+"sfx_suit_field_on": [
+"once",
+"bbf57ac8e27d89100f5bd3449115d2df14d6a439"
+],
+"sfx_suit_link_on": [
+"once",
+"4e8b2bb3ee4d19e65a8e1b26faa94a720e0c41d7"
+],
+"sfx_suit_phase_off": [
+"once",
+"da46a8ee410a4d51f4a3cdb938bab336751965b1"
+],
+"sfx_suit_phase_on": [
+"once",
+"7c9baadc26d1deab436bd5392dac49faa85754d5"
+],
+"sfx_suit_photon_barrier": [
+"once",
+"80dfa6ae363893ec1dd80e6c45ce589940a906bf"
+],
+"sfx_suit_quantum_blink": [
+"once",
+"65c10f2584e9c9a49e50fbdde9d12be308d43dbb"
+],
+"sfx_suit_resonance_burst": [
+"once",
+"3f965660c34cfb145b4567e2371d3669867203af"
+],
+"sfx_suit_thruster_land": [
+"once",
+"af08f1e9fdb18f900f189d0a2e9fee22ecb84ff4"
+],
+"sfx_suit_visor_boot": [
+"once",
+"3b810a2021e4d3e9ae3078c6f36dac7e39f2873a"
+],
+"sfx_suit_volley_impact": [
+"once",
+"761cb12924c509c8b5811313d89b33a4df87f12d"
+],
+"sfx_suit_volley_order": [
+"once",
+"712c4bef77be1cbb5ef7954a453c30600e493e00"
+],
+"sfx_terminal_ambient": [
+"once",
+"1f89031f96477afe588dc32b351ffa6e99e4d1ba"
+],
+"sfx_tower_charge": [
+"once",
+"21acfafcf1a761c6536418555b5ebdbfe2575b60"
+],
+"sfx_tower_fire": [
+"once",
+"a6169a0870f03081f32ed85f5f5313d38bba2cb6"
+],
+"sfx_tower_hit": [
+"once",
+"f4daa9cf51456fd54e273e3a61c9b3dfa4e33d85"
+],
+"sfx_tower_lock": [
+"once",
+"9c6fa07d5def3bc7fee027173cc579e1eb737b97"
+],
+"sfx_ui_click": [
+"once",
+"6a7bd25bdc54a6bc40422b62387b13ce44c10ad3"
+],
+"sfx_ui_toggle": [
+"once",
+"715cb16a3130db756ff58b91fbc5310c22f3cc12"
+],
+"sfx_weapon_air_cannon_blast": [
+"once",
+"0ba7afcdad0f606a267d3b57567054e3edfa659e"
+],
+"sfx_weapon_air_cannon_charge": [
+"once",
+"972aa4578acbd050056481b2e82b26e1bc386fc4"
+],
+"sfx_weapon_air_cannon_hit": [
+"once",
+"65f7ac037be7a32a4e5f4d18855d974cacc36ff8"
+],
+"sfx_weapon_energy_hit": [
+"once",
+"8fb1b347ff29815dbe1bb34ddcf95359a636744d"
+],
+"sfx_weapon_plasma_shot": [
+"once",
+"257439ceb228e095bbce70c52322f6bcf979cb83"
+],
+"sfx_weapon_rifle_shot": [
+"once",
+"fa40c034abeefd5624f2de0b7d24b9c63f656acd"
+],
+"sfx_weapon_rocket_launch": [
+"once",
+"74007eb235839338b8b5e79f456dc55127821995"
+],
+"sfx_weapon_tachyon_hit": [
+"once",
+"885c58fd2574ecf9bab8889344fa3cb68d73a665"
+],
+"sfx_weapon_tachyon_shot": [
+"once",
+"d4653eafc026a4fdd7c394059864ac0bb2370c43"
+],
+"sfx_wingman_boost": [
+"once",
+"09758a00d9052f49b53dd766b506d18c53d1d543"
+],
+"sfx_wingman_lock": [
+"once",
+"8d0150bf2f66c392898b3dd0add381010cd397b1"
+],
+"si8/caught1": [
+"once",
+"be19886ae8a00216bc91229db96164084ff624dc"
+],
+"si8/caught2": [
+"once",
+"59ef8702347184e0ef11eb0e815c2c2a6535dbb2"
+],
+"si8/cool1": [
+"once",
+"2c87c015fb03f9e1532f122db472224f38ddda3a"
+],
+"si8/cool2": [
+"once",
+"6318c256fb50a5e54e7134f953fa35d35fafbfa9"
+],
+"si8/cut1": [
+"once",
+"a61da973cca1b0b421d03a35f0aefbea8825630e"
+],
+"si8/cut2": [
+"once",
+"9e7d4c6227d73fc07217cd512bf51eeef81d522e"
+],
+"si8/drive1": [
+"once",
+"1f5da7278b0e750201dcde7c4f682ef6c452777d"
+],
+"si8/drive2": [
+"once",
+"386ef50ee154193a7a353d65ba7df950f00c079f"
+],
+"si8/enter1": [
+"once",
+"fce912392729e3f7af5ed426620512f6539dcc31"
+],
+"si8/enter2": [
+"once",
+"8913df503a8832bfa53647424accaf17d4005608"
+],
+"si8/exit1": [
+"once",
+"33885ae7a238ca99946e6bef42fb388dc4de3de8"
+],
+"si8/exit2": [
+"once",
+"85c0e4078a0f53bf0f1759385d6931bf7f9c243a"
+],
+"si8/fold1": [
+"once",
+"bc70b71568cc89983b5d8526ef8957c8af5628a7"
+],
+"si8/fold2": [
+"once",
+"282043f7c3098e3210536ccaa7f3bc603459804d"
+],
+"si8/hit1": [
+"once",
+"26fa5f7b4253cfa14f54b45fc888412fba5d349a"
+],
+"si8/hit2": [
+"once",
+"6a5749007ab45d84de57ff624ad8c5f732819cf6"
+],
+"si8/home1": [
+"once",
+"87df32cc30a648c597945a2fca8925eb9aea0829"
+],
+"si8/home2": [
+"once",
+"8f4ebe540dd5849a7ee82d1509def538281143a7"
+],
+"si8/jam1": [
+"once",
+"5548c84da837f3d77ca14d8aecc3657932334462"
+],
+"si8/jam2": [
+"once",
+"63443b6c8f64e62ff7adc0e8859adc2c4dcae789"
+],
+"si8/join1": [
+"once",
+"eb08e34b782fd6df97f384f609d857caed776e7b"
+],
+"si8/join2": [
+"once",
+"0fd6abe9cae4f39b0cb85d85694f69955cb751b4"
+],
+"si8/load1": [
+"once",
+"b4e8f9c45c9bd07bad4b29144b489a7cad1fc9d3"
+],
+"si8/load2": [
+"once",
+"e9433d0ae8b42ec57287b681255fcc223eab2eae"
+],
+"si8/low1": [
+"once",
+"f392cdc97689e617534b7fd3157c50f39d1c3e6c"
+],
+"si8/low2": [
+"once",
+"3a48a249620ebab0dfce9728326f92c9aeee1a10"
+],
+"si8/phase1": [
+"once",
+"97b9f1aedbe933a37fdc4bbc285552245d224bd1"
+],
+"si8/phase2": [
+"once",
+"2e471022b82aafa1fa94470adcc2ef349f72a0f7"
+],
+"si8/relief1": [
+"once",
+"959cc0936a31190f2b04e6e2c4106f33b799e392"
+],
+"si8/relief2": [
+"once",
+"0ffa6adb8393a04d7913e7194803662f97697777"
+],
+"si8/rescue1": [
+"once",
+"bd3d41490e112988e9f42fe87df7e9d112d720a2"
+],
+"si8/rescue2": [
+"once",
+"1a45f972a45905773f5c1441537afd6803afa48b"
+],
+"si8/reserve1": [
+"once",
+"b4bd66e9a37054c009207ae38afd32eb31a05eca"
+],
+"si8/reserve2": [
+"once",
+"c4534af405fd48ca82ad3e0557728b30e403f19e"
+],
+"si8/spin1": [
+"once",
+"188ee1ef1eb89f8f71fdbb61f9ce49535ad9c06b"
+],
+"si8/spin2": [
+"once",
+"10a87ce3579968b1a96bd022a42fab224fc99ae2"
+],
+"si8/warm1": [
+"once",
+"cb17e13dc735a25f437a3dcf45c3994e58b3d5a3"
+],
+"si8/warm2": [
+"once",
+"ec2b0982a845e4b632d45ed69a30c797f52bf9ea"
+],
+"si8/withdraw1": [
+"once",
+"ecd3985ca0cb1d224da99126ab3a23069f479083"
+],
+"si8/withdraw2": [
+"once",
+"09ff97936c3217b033cf4c70226f2b27450202ca"
+]
+},
+"tool": "b4239fcb46e6"
+}

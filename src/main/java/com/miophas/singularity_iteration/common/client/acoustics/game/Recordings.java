@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.acoustics.game;
 
 import com.miophas.singularity_iteration.common.client.acoustics.dsp.Sample;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Kinds;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Plant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,12 +10,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
@@ -25,6 +28,9 @@ import net.minecraft.util.RandomSource;
 /**
  * The recordings behind the sound events, decoded and measured the first time a machine needs them, on a thread of their own.
  * They come through {@code sounds.json}, so a resource pack replaces them as always.
+ *
+ * <p>0.1.11.452: most loops are no recordings but scores ({@link Kinds#modelled}); {@code sounds.json} names {@link #MODELLED} for
+ * them. A pack that brings the recording under its old name, or names another file, is heard instead.
  */
 final class Recordings implements Plant.Library {
     private static final Sample[] NONE = {};
@@ -36,6 +42,9 @@ final class Recordings implements Plant.Library {
         Sample[] samples;
         long used;
     }
+
+    /** The file that stands in {@code sounds.json} for what is worked out: a moment of silence. */
+    private static final ResourceLocation MODELLED = ResourceLocation.fromNamespaceAndPath("mio_icif", "sounds/modelled.ogg");
 
     private final Set<String> loops;
     private final Map<String, Ready> events = new HashMap<>();
@@ -74,7 +83,7 @@ final class Recordings implements Plant.Library {
         long now = System.nanoTime();
         events.entrySet().removeIf(event -> {
             if (now - event.getValue().used < 60_000_000_000L) return false;
-            for (Sample sample : event.getValue().samples)
+            for (Sample sample : event.getValue().samples)   // a score is kept under the name of its event
                 for (String kind : new String[] {"loop ", "once "})
                     if (read.remove(kind + sample.name, sample)) {
                         asked.remove(kind + sample.name);
@@ -87,6 +96,7 @@ final class Recordings implements Plant.Library {
     /** Null while a file is still being read. */
     private Sample[] gather(String sound) {
         List<ResourceLocation> wanted = files.computeIfAbsent(sound, Recordings::files);
+        if (wanted.contains(MODELLED)) return modelled(sound);
         boolean loop = loops.contains(sound);
         List<Sample> out = new ArrayList<>();
         boolean waits = false;
@@ -101,6 +111,72 @@ final class Recordings implements Plant.Library {
             } else if (!read.containsKey("broken " + key)) waits = true;
         }
         return waits ? null : out.toArray(NONE);
+    }
+
+    private Sample[] modelled(String sound) {
+        String key = "loop " + sound;
+        Sample sample = read.get(key);
+        if (sample != null) return new Sample[] {sample};
+        if (read.containsKey("broken " + key)) return NONE;
+        if (asked.add(key)) {
+            ResourceManager resources = Minecraft.getInstance().getResourceManager();
+            Kinds.Modelled what = Acoustics.kinds().modelled(sound);
+            reader.execute(() -> {
+                try {
+                    Sample made = make(resources, sound, what);
+                    bytes.addAndGet(made.bytes());
+                    read.put(key, made);
+                } catch (Exception broken) {
+                    read.put("broken " + key, SILENCE);
+                    Acoustics.failed("score " + sound, broken);
+                }
+            });
+        }
+        return null;
+    }
+
+    /** The recording a pack brings, otherwise a piece of the performance. */
+    private static Sample make(ResourceManager resources, String sound, Kinds.Modelled what) throws java.io.IOException {
+        if (what == null) throw new java.io.FileNotFoundException("nothing says how " + sound + " is worked out");
+        ResourceLocation file = what.recording() == null ? null : ResourceLocation.parse(what.recording()).withPath(path -> "sounds/" + path + ".ogg");
+        return file != null && resources.getResource(file).isPresent() ? decode(resources, file, sound, true) : Sample.of(sound, what.score());
+    }
+
+    /**
+     * For the sound engine of the game: the endless stream of a loop that is worked out, null when {@code sound} is an ordinary one.
+     */
+    static CompletableFuture<AudioStream> stream(ResourceLocation sound, ResourceLocation file) {
+        if (!file.equals(MODELLED)) return null;
+        ResourceManager resources = Minecraft.getInstance().getResourceManager();
+        Kinds.Modelled what = Acoustics.kinds().modelled(sound.toString());
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return new Endless(make(resources, sound.toString(), what));
+            } catch (java.io.IOException broken) {
+                throw new java.util.concurrent.CompletionException(broken);
+            }
+        }, net.minecraft.Util.backgroundExecutor());
+    }
+
+    /** A loop as the game wants to have it. */
+    private static final class Endless implements AudioStream {
+        private final Sample sample;
+        private int at;
+
+        Endless(Sample sample) { this.sample = sample; }
+
+        @Override
+        public javax.sound.sampled.AudioFormat getFormat() { return new javax.sound.sampled.AudioFormat(sample.rate, 16, 1, true, false); }
+
+        @Override
+        public java.nio.ByteBuffer read(int size) {
+            var out = org.lwjgl.BufferUtils.createByteBuffer(size & ~1);
+            at = sample.copy(out.asShortBuffer(), at, size / 2);
+            return out;
+        }
+
+        @Override
+        public void close() {}
     }
 
     private static List<ResourceLocation> files(String sound) {
@@ -118,11 +194,8 @@ final class Recordings implements Plant.Library {
     }
 
     private void read(ResourceManager resources, ResourceLocation file, String key, boolean loop) {
-        try (var in = resources.open(file); var stream = new JOrbisAudioStream(in)) {
-            var data = stream.readAll().order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer();
-            short[] pcm = new short[data.remaining()];
-            data.get(pcm);
-            Sample sample = new Sample(file.toString(), Sample.mono(pcm, stream.getFormat().getChannels()), (int) stream.getFormat().getSampleRate(), loop);
+        try {
+            Sample sample = decode(resources, file, file.toString(), loop);
             bytes.addAndGet(sample.bytes());
             read.put(key, sample);
         } catch (Exception broken) {
@@ -130,7 +203,17 @@ final class Recordings implements Plant.Library {
             Acoustics.failed("recording " + file, broken);
         }
     }
+
+    private static Sample decode(ResourceManager resources, ResourceLocation file, String name, boolean loop) throws java.io.IOException {
+        try (var in = resources.open(file); var stream = new JOrbisAudioStream(in)) {
+            var data = stream.readAll().order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+            short[] pcm = new short[data.remaining()];
+            data.get(pcm);
+            return new Sample(name, Sample.mono(pcm, stream.getFormat().getChannels()), (int) stream.getFormat().getSampleRate(), loop);
+        }
+    }
+
     private static final Sample SILENCE = new Sample("silence", new float[4800], 48000, false);
 
-    String describe() { return read.size() + " recordings, " + bytes.get() / (1 << 20) + " MB"; }
+    String describe() { return read.size() + " sounds read, " + bytes.get() / (1 << 20) + " MB"; }
 }

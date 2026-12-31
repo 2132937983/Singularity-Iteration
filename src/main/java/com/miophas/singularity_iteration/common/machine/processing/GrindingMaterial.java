@@ -11,7 +11,9 @@ import net.minecraft.world.item.ItemStack;
 /** 0.1.11.448: what a mill grinds, as far as one hears it. The order is that of the sounds in {@code acoustics/machines.json}. */
 public enum GrindingMaterial {
     STONE, COAL("ores/coal", "storage_blocks/coal"), IRON("ores/iron", "raw_materials/iron"), COPPER("ores/copper", "raw_materials/copper"),
-    CRYSTAL("ores/quartz", "gems/quartz", "glass_blocks", "storage_blocks/quartz"), DENSE("ores/diamond", "obsidians");
+    CRYSTAL("ores/quartz", "gems/quartz", "glass_blocks", "storage_blocks/quartz"), DENSE("ores/diamond", "obsidians"),
+    /** 0.1.11.452: nobody recorded these two; they are worked out while they play. */
+    METAL("ingots", "plates", "nuggets"), SOFT("bones", "crops", "seeds", "foods", "rods/blaze", "leathers");
 
     /** Bond work index (kWh/t) from which on a material sounds dense whatever it is. */
     private static final double DENSE_WORK = 16;

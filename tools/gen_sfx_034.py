@@ -16,7 +16,7 @@ import numpy as np
 
 SR = 44100
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
-OUT = os.path.join(ROOT, 'src/main/resources/assets/mio_icif/sounds')
+OUT = os.path.join(ROOT, 'src/studio/resources/assets/mio_icif/sounds')
 rng = np.random.default_rng(34)
 
 

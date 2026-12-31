@@ -21,6 +21,23 @@
           "inside": -3
         },
         {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -5,
+          "idle": -7,
+          "pitch": [
+            0.94,
+            1.06
+          ],
+          "inside": 1,
+          "outside": -3
+        },
+        {
           "sound": "maneuver.wind",
           "by": "wind",
           "gain": -10,
@@ -69,6 +86,23 @@
             1.1
           ],
           "inside": -4
+        },
+        {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -5,
+          "idle": -7,
+          "pitch": [
+            0.94,
+            1.06
+          ],
+          "inside": 1,
+          "outside": -3
         },
         {
           "sound": "maneuver.wind",
@@ -129,6 +163,23 @@
           "outside": -4
         },
         {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -5,
+          "idle": -7,
+          "pitch": [
+            0.94,
+            1.06
+          ],
+          "inside": 1,
+          "outside": -3
+        },
+        {
           "sound": "maneuver.wind",
           "by": "wind",
           "gain": -9,
@@ -183,6 +234,23 @@
           "by": "run",
           "gain": -6,
           "idle": -60,
+          "outside": -3
+        },
+        {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -5,
+          "idle": -7,
+          "pitch": [
+            0.94,
+            1.06
+          ],
+          "inside": 1,
           "outside": -3
         },
         {
@@ -254,6 +322,23 @@
             1.1
           ],
           "inside": -1
+        },
+        {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -2,
+          "idle": -6,
+          "pitch": [
+            0.94,
+            1.08
+          ],
+          "inside": 1,
+          "outside": -1
         },
         {
           "sound": "flight.dive",
@@ -340,6 +425,21 @@
           ]
         },
         {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -4,
+          "idle": -6,
+          "pitch": [
+            0.93,
+            1.08
+          ]
+        },
+        {
           "sound": "flight.dive",
           "by": "wind",
           "gain": -7,
@@ -409,6 +509,21 @@
           ]
         },
         {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -4,
+          "idle": -6,
+          "pitch": [
+            0.93,
+            1.08
+          ]
+        },
+        {
           "sound": "flight.dive",
           "by": "wind",
           "gain": -7,
@@ -475,6 +590,21 @@
           "pitch": [
             0.8929999999999999,
             1.0528
+          ]
+        },
+        {
+          "sound": [
+            "",
+            "suit.ink",
+            "suit.arc",
+            "suit.eclipse"
+          ],
+          "by": "thrust",
+          "gain": -4,
+          "idle": -6,
+          "pitch": [
+            0.93,
+            1.08
           ]
         },
         {

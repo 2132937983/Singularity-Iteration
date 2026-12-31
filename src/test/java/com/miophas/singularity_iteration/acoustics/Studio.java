@@ -30,6 +30,10 @@ import net.minecraft.client.sounds.JOrbisAudioStream;
  */
 final class Studio implements Plant.Library {
     static final Path ASSETS = Path.of("src/main/resources/assets/mio_icif");
+    /** 0.1.11.452: the long recordings the scores and the short loops of the JAR were made of. */
+    static final Path ORIGINALS = Path.of("src/studio/resources/assets/mio_icif");
+    /** Plays the original recordings, as with the studio pack: the other side of every comparison. */
+    boolean originals = Boolean.getBoolean("acoustics.originals");
     static final double STEP = 0.05;
     private static final int BLOCKS = (int) Math.round(STEP * Dsp.RATE / Dsp.BLOCK);
 
@@ -60,7 +64,7 @@ final class Studio implements Plant.Library {
 
     Studio(Building building) throws IOException {
         this.building = building;
-        for (String file : new String[] {"machines", "crafts", "cues"}) kinds.add("mio_icif", JsonParser.parseString(Files.readString(ASSETS.resolve("acoustics/" + file + ".json"))).getAsJsonObject());
+        for (String file : new String[] {"machines", "crafts", "cues", "scores", "composed"}) kinds.add("mio_icif", JsonParser.parseString(Files.readString(ASSETS.resolve("acoustics/" + file + ".json"))).getAsJsonObject());
         if (events == null) events = JsonParser.parseString(Files.readString(ASSETS.resolve("sounds.json"))).getAsJsonObject();
     }
 
@@ -69,8 +73,16 @@ final class Studio implements Plant.Library {
         if (reading > 0 && !kinds.loops().contains(sound)) return null;
         String name = file(sound, pick);
         boolean loop = kinds.loops().contains(sound);
-        return SAMPLES.computeIfAbsent(name, n -> load(n, loop));
+        if (name.equals("mio_icif:modelled")) {
+            Kinds.Modelled how = kinds.modelled(sound);
+            if (originals && how.recording() != null) return SAMPLES.computeIfAbsent("original " + how.recording(), n -> load(ORIGINALS, how.recording(), true));
+            return SAMPLES.computeIfAbsent(sound, n -> Sample.of(n, how.score()));
+        }
+        return SAMPLES.computeIfAbsent((originals ? "original " : "") + (loop ? "loop " : "") + name, n -> load(originals ? ORIGINALS : ASSETS, name, loop));
     }
+
+    /** Memory of everything read so far. */
+    static long bytes() { return SAMPLES.values().stream().mapToLong(Sample::bytes).sum(); }
 
     String file(String sound, long pick) {
         var files = events.getAsJsonObject(sound.substring(sound.indexOf(':') + 1)).getAsJsonArray("sounds");
@@ -78,8 +90,10 @@ final class Studio implements Plant.Library {
         return file.isJsonObject() ? file.getAsJsonObject().get("name").getAsString() : file.getAsString();
     }
 
-    static Sample load(String name, boolean loop) {
-        try (var in = Files.newInputStream(ASSETS.resolve("sounds/" + name.substring(name.indexOf(':') + 1) + ".ogg")); var stream = new JOrbisAudioStream(in)) {
+    static Sample load(String name, boolean loop) { return load(ASSETS, name, loop); }
+
+    static Sample load(Path assets, String name, boolean loop) {
+        try (var in = Files.newInputStream(assets.resolve("sounds/" + name.substring(name.indexOf(':') + 1) + ".ogg")); var stream = new JOrbisAudioStream(in)) {
             var shorts = stream.readAll().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
             short[] pcm = new short[shorts.remaining()];
             shorts.get(pcm);

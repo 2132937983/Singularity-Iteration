@@ -26,6 +26,7 @@
     "client.CameraChaseMixin",
     "client.HumanoidArmorLayerGlintMixin",
     "client.EntitySplitHideMixin",
+    "client.ModelledSoundMixin",
     "client.SoundLibraryMixin",
     "client.ClientLevelBlocksMixin"
   ]

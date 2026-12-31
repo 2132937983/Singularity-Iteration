@@ -13,6 +13,8 @@ import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightSound;
 import com.miophas.singularity_iteration.common.client.tool.ToolMotor;
+import com.miophas.singularity_iteration.common.suit.SuitModules;
+import com.miophas.singularity_iteration.common.suit.core.FrameCores;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -73,6 +75,18 @@ public final class Fleet {
 
     private static long key(Entity body, int part) { return (long) body.getId() << 4 | part; }
 
+    /** 0.1.11.452: whose voice the drive has: 1 the ink suit, 2 the white arc, 3 the eclipse, 0 none of them. A tool says its own number. */
+    private static int suit(Entity body) {
+        if (!(body instanceof net.minecraft.world.entity.LivingEntity wearer)) return 0;
+        boolean nano = true, quantum = true;
+        for (var slot : com.miophas.singularity_iteration.common.suit.SuitEnergyPool.ARMOR_SLOTS) {
+            var piece = wearer.getItemBySlot(slot);
+            nano &= SuitModules.isNanoPiece(piece);
+            quantum &= SuitModules.isQuantumPiece(piece);
+        }
+        return nano ? 1 : !quantum ? 0 : FrameCores.eclipse(wearer) ? 3 : 2;
+    }
+
     private static Craft fill(Craft craft, Minecraft mc, Entity body, float volume) {
         craft.own = body == mc.player;
         craft.volume = volume;
@@ -84,6 +98,7 @@ public final class Fleet {
         craft.boost = craft.field = craft.charge = craft.wear = 0;
         craft.running = true;
         craft.starved = false;
+        craft.variant = suit(body);
         return craft;
     }
 
@@ -133,6 +148,12 @@ public final class Fleet {
             volume = 0.01F;
             relative = body == Minecraft.getInstance().player;
             if (!relative) follow();
+        }
+
+        @Override
+        public java.util.concurrent.CompletableFuture<net.minecraft.client.sounds.AudioStream> getStream(net.minecraft.client.sounds.SoundBufferLibrary buffers, net.minecraft.client.resources.sounds.Sound sound, boolean looping) {
+            var made = Acoustics.stream(getLocation(), sound);
+            return made != null ? made : super.getStream(buffers, sound, looping);
         }
 
         private void follow() { x = body.getX(); y = body.getY() + up; z = body.getZ(); }

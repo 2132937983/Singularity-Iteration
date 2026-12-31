@@ -26,7 +26,7 @@ The screen shows the water in front with its speed, the tank and both outputs.
 
 | Item | Value |
 |---|---|
-| Water at the front face | 2 EU/t at an average current, up to 4 EU/t |
+| Water at the front face | 4 EU/t at an average current or faster, less at a slower one |
 
 With a generator output multiplier other than 1.0 (config GeneratorOutput), the EU values change. The fuel use stays the same.
 

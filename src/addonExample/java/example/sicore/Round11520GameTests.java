@@ -70,7 +70,7 @@ public final class Round11520GameTests {
         h.succeed();
     }
 
-    /** Six pellets with ice beside it: 32 x 1.25 = 40 EU a tick. */
+    /** Six pellets with ice beside it: 48 x 1.25 = 60 EU a tick (40 before 0.1.11.455). */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void rtgIceCooled(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 2, 2);
@@ -81,7 +81,7 @@ public final class Round11520GameTests {
         for (int i = 0; i < 6; i++) items.insertItem(i, new ItemStack(pellet), false);
         h.succeedWhen(() -> {
             double eu = d(call(be, "getLastEu"));
-            h.assertTrue(Math.abs(eu - 40) < 1e-9, "EU a tick " + eu);
+            h.assertTrue(Math.abs(eu - 60) < 1e-9, "EU a tick " + eu);
         });
     }
 }

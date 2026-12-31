@@ -133,13 +133,13 @@ public final class MachineConversionGameTests {
         var defaultEntry = published.stream().filter(conversion -> ((List<?>) call(conversion, "itemInputs")).isEmpty())
             .findFirst().orElseThrow();
         h.assertTrue(((ItemStack) ((List<?>) call(defaultEntry, "itemOutputs")).getFirst()).is(scrap)
-            && (int) call(defaultEntry, "ticks") == 360, "the default conversion must show one scrap per eight cycles");
+            && (int) call(defaultEntry, "ticks") == 240, "the default conversion must show one scrap per eight cycles (30 ticks each, 45 before 0.1.11.455)");
 
         var customEntry = published.stream().filter(conversion -> conversion != defaultEntry).findFirst().orElseThrow();
         var input = (ItemStack) ((List<?>) ((List<?>) call(customEntry, "itemInputs")).getFirst()).getFirst();
         var output = (ItemStack) ((List<?>) call(customEntry, "itemOutputs")).getFirst();
         h.assertTrue(input.is(Items.POISONOUS_POTATO) && output.is(Items.POTATO) && output.getCount() == 2
-            && (int) call(customEntry, "ticks") == 45, "the custom conversion must show the actual ingredients, yield and time");
+            && (int) call(customEntry, "ticks") == 30, "the custom conversion must show the actual ingredients, yield and time");
         h.succeed();
     }
 

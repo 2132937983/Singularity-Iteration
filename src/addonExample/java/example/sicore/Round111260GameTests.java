@@ -121,8 +121,8 @@ public final class Round111260GameTests {
         Object rod = view(server, si("reactor/item_reactor_proton_simple")), shard = view(server, keys(rod).get(1));
         h.assertTrue(kind(detail(rod)).equals("RECIPE") && rows(detail(rod)).size() == 2, "rod: " + detail(rod));
         if (!name(detail(shard)).equals(si("reactor/item_proton_shard").getHoverName().getString())) shard = view(server, keys(rod).getFirst());
-        near(h, "shard EU", number(detail(shard), "eu"), 15_500_000);
-        near(h, "shard EU cost", number(detail(shard), "euCost"), 0.093);
+        near(h, "shard EU", number(detail(shard), "eu"), 10_850_000);   // 0.1.11.455: 15.5M before
+        near(h, "shard EU cost", number(detail(shard), "euCost"), 0.0651);
         near(h, "shard fee", number(detail(shard), "fee"), 0.00014);
         h.assertTrue(number(detail(view(server, keys(shard).getFirst())), "price") > 0.3, "plutonium: " + detail(view(server, keys(shard).getFirst())));
         double price = number(detail(rod), "price");

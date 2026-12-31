@@ -31,5 +31,5 @@ public class ThermalGeneratorMenu extends GeneratorMenu<mio_icif_Thermal_Generat
     }
 
     /** The fuel in the slot. */
-    public int fuelCount() { return slots.getFirst().getItem().getCount(); }
+    public int fuelCount() { return slots.getFirst().hasItem() ? slots.getFirst().getItem().getCount() : 0; }
 }

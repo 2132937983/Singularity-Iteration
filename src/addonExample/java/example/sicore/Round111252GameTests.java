@@ -20,7 +20,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * 0.1.11.252 (miner overhaul K2): a better drill is faster, the advanced miner scans and then mines 20 blocks a second for
- * 256 EU each, mining gets the power before the tools, and too little power slows a miner down instead of stopping it.
+ * 256 EU each (160 since 0.1.11.455), mining gets the power before the tools, and too little power slows a miner down instead of stopping it.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -90,13 +90,13 @@ public final class Round111252GameTests {
     }
 
     @GameTest(batch = "round111252_iron", template = "reactor_loop", timeoutTicks = 200)
-    public static void theIronDrillMakesOneStepASecond(GameTestHelper h) { speed(h, charged("item_tool_iron_driller"), 1); }
+    public static void theIronDrillMakesTwoStepsASecond(GameTestHelper h) { speed(h, charged("item_tool_iron_driller"), 2); }
 
     @GameTest(batch = "round111252_diamond", template = "reactor_loop", timeoutTicks = 200)
-    public static void theDiamondDrillMakesTwoStepsASecond(GameTestHelper h) { speed(h, charged("item_tool_diamond_driller"), 2); }
+    public static void theDiamondDrillMakesFourStepsASecond(GameTestHelper h) { speed(h, charged("item_tool_diamond_driller"), 4); }
 
     @GameTest(batch = "round111252_iridium", template = "reactor_loop", timeoutTicks = 200)
-    public static void theIridiumDrillMakesFourStepsASecond(GameTestHelper h) { speed(h, charged("item_tool_iridium_driller"), 4); }
+    public static void theIridiumDrillMakesSevenStepsASecond(GameTestHelper h) { speed(h, charged("item_tool_iridium_driller"), 7); }
 
     /** An empty iridium drill (1M EU) at 48 EU/t: the mining goes on at about half the speed and the drill gets only what it uses. */
     @GameTest(batch = "round111252_power", template = "reactor_loop", timeoutTicks = 500)
@@ -108,12 +108,12 @@ public final class Round111252GameTests {
         int[] from = new int[1];
         h.runAfterDelay(100, () -> from[0] = left(h));
         h.runAfterDelay(300, () -> {
-            int steps = from[0] - left(h);   // 10 s x 48 EU/t = 9600 EU at about 482 each
-            h.assertTrue(steps >= 18 && steps <= 21, steps + " steps in 10 s at 48 EU/t");
+            int steps = from[0] - left(h);   // 10 s x 48 EU/t = 9600 EU at about 290 each (0.1.11.455; 482 before)
+            h.assertTrue(steps >= 31 && steps <= 35, steps + " steps in 10 s at 48 EU/t");
             h.assertTrue(state(miner).equals("SLOWED") && (boolean) call(miner, "isWorking"), "half the power: " + state(miner));
             int percent = (int) call(miner, "statePercent"), power = (int) call(miner, "fullSpeedPower");
             h.assertTrue(percent >= 40 && percent <= 60, "speed " + percent + " %");
-            h.assertTrue(power >= 94 && power <= 99, "full speed needs " + power + " EU/t");
+            h.assertTrue(power >= 100 && power <= 104, "full speed needs " + power + " EU/t");
             h.assertTrue(stored(miner, 17) <= 80, "the drill took " + stored(miner, 17) + " EU from the mining");
             supply[0] = false;
         });
@@ -139,7 +139,7 @@ public final class Round111252GameTests {
         return miner;
     }
 
-    /** A scan first, then one block a tick for 256 EU, 4 with three overclockers; the scanner pays for the scan only. */
+    /** A scan first, then one block a tick for 160 EU (256 before 0.1.11.455), 4 with three overclockers; the scanner pays for the scan only. */
     @GameTest(batch = "round111252_advanced", template = "reactor_loop", timeoutTicks = 400)
     public static void theAdvancedMinerScansAndThenMinesABlockATick(GameTestHelper h) {
         BlockEntity miner = advanced(h, 5);
@@ -164,7 +164,7 @@ public final class Round111252GameTests {
                 int blocks = from[0] - count(h, RARE);
                 h.assertTrue(Math.abs(blocks - 40) <= 1, blocks + " blocks in 2 s");
                 long used = power[0] - energy(miner).getAmount();
-                h.assertTrue(used == 256L * blocks, used + " EU for " + blocks + " blocks");
+                h.assertTrue(used == 160L * blocks, used + " EU for " + blocks + " blocks");
                 h.assertTrue(stored(miner, 1) == scanner, "the scanner is charged again and pays nothing for the blocks: " + stored(miner, 1));
                 insert(h, miner, 2, item("upgrade/overclocker_upgrade", 3));
             })
@@ -179,7 +179,7 @@ public final class Round111252GameTests {
                 miner.loadWithComponents(miner.saveWithFullMetadata(registries), registries);
                 h.assertTrue((int) call(miner, "remainingBlocks") >= 0, "the scan is lost in a reload");
                 call(miner, "setOverclockThrottle", 0);
-                h.assertTrue((int) call(miner, "fullSpeedPower") == 256, "with the slider at 0: " + call(miner, "fullSpeedPower"));
+                h.assertTrue((int) call(miner, "fullSpeedPower") == 160, "with the slider at 0: " + call(miner, "fullSpeedPower"));
             })
             .thenIdle(3)
             .thenExecute(() -> h.assertTrue(state(miner).equals("WORKING"), "after a reload: " + state(miner)))
@@ -192,7 +192,7 @@ public final class Round111252GameTests {
             .thenSucceed();
     }
 
-    /** 512 EU/t for 9 blocks a tick (2304): two blocks a tick, and it says so. */
+    /** 512 EU/t for 9 blocks a tick (1440 since 0.1.11.455): 3.2 blocks a tick, and it says so. */
     @GameTest(batch = "round111252_slow", template = "reactor_loop", timeoutTicks = 300)
     public static void theAdvancedMinerSlowsDownWithLittlePower(GameTestHelper h) {
         BlockEntity miner = advanced(h, 6);
@@ -208,10 +208,10 @@ public final class Round111252GameTests {
             .thenIdle(40)
             .thenExecute(() -> {
                 int blocks = from[0] - count(h, RARE);
-                h.assertTrue(Math.abs(blocks - 80) <= 2, blocks + " of " + all + " blocks in 2 s at 512 EU/t");
+                h.assertTrue(Math.abs(blocks - 128) <= 4, blocks + " of " + all + " blocks in 2 s at 512 EU/t");
                 int percent = (int) call(miner, "statePercent");
-                h.assertTrue(state(miner).equals("SLOWED") && percent >= 20 && percent <= 25, state(miner) + " " + percent + " %");
-                h.assertTrue((int) call(miner, "fullSpeedPower") == 2304, "full speed needs " + call(miner, "fullSpeedPower"));
+                h.assertTrue(state(miner).equals("SLOWED") && percent >= 33 && percent <= 38, state(miner) + " " + percent + " %");
+                h.assertTrue((int) call(miner, "fullSpeedPower") == 1440, "full speed needs " + call(miner, "fullSpeedPower"));
             })
             .thenSucceed();
     }

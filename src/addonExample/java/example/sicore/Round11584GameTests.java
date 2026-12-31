@@ -114,10 +114,11 @@ public final class Round11584GameTests {
                 if (!zh.contains("超过 " + n(natural) + " KU/t")) wrong.add(machine + " zh: no 超过 " + n(natural) + " KU/t");
                 if (!ja.contains(n(natural) + " KU/t")) wrong.add(machine + " ja: no " + n(natural) + " KU/t");
 
-                if (!machine.equals("kinetic_generator")) {
-                    // any source but a wind or water kinetic generator in front converts at the lower rate
-                    set(generator, "effectivePercent", Round33GameTests.row("machine.generator.KineticGenerator", machine.startsWith("twin") ? "TWIN_TURBO" : "TURBO", "otherEuPerKu")
-                        / Round33GameTests.row("machine.generator.KineticGenerator", machine.startsWith("twin") ? "TWIN_TURBO" : "TURBO", "euPerKu"));
+                {
+                    // any source but a wind or water kinetic generator in front converts at the lower rate (0.1.11.455: the basic one too)
+                    String model = machine.startsWith("twin") ? "TWIN_TURBO" : machine.startsWith("turbo") ? "TURBO" : "BASIC";
+                    set(generator, "effectivePercent", Round33GameTests.row("machine.generator.KineticGenerator", model, "otherEuPerKu")
+                        / Round33GameTests.row("machine.generator.KineticGenerator", model, "euPerKu"));
                     if (tierAt(generator, maxKu) == floor) {
                         String always = "always stay at " + TIER[floor];
                         if (!en.contains(always)) wrong.add(machine + " en: other sources never leave " + TIER[floor] + ", no \"" + always + "\"");

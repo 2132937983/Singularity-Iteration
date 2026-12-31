@@ -3,7 +3,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import net.minecraft.client.Minecraft;
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
@@ -26,8 +26,7 @@ final class PlantMimic {
     }
 
     static double time(float partialTick) {
-        var mc = Minecraft.getInstance();
-        return (mc.level != null ? mc.level.getGameTime() : 0) + partialTick;
+        return Desk.ticks() + partialTick;
     }
 
     /** A pipe along the points (x, y, x, y, ...); with {@code flow} the dashes move along it at that speed. */

@@ -302,10 +302,10 @@ public final class CropAlignmentGameTests {
         machine.getEnergyStorageInternal().setEnergy(1000);
         invoke(machine, "processCrops", new Class<?>[0]);
         h.assertTrue(crop.getNutrients() == 189 && crop.getWater() == 200 && crop.getWeedControl() == 150, "Matron did not apply all three independent supplies");
-        h.assertTrue(machine.getEnergyStorageInternal().getAmount() == 969 && machine.getEnergyStorageInternal().getCapacity() == 10000, "Matron should consume exactly 1+10+10+10 EU");
+        h.assertTrue(machine.getEnergyStorageInternal().getAmount() == 981 && machine.getEnergyStorageInternal().getCapacity() == 10000, "Matron should consume exactly 1+6+6+6 EU");
         h.assertTrue(port.getFluidInTank(0).getAmount() == 800 && port.getFluidInTank(1).getAmount() == 850, "Supply transfer violated fluid conservation");
         invoke(machine, "processCrops", new Class<?>[0]);
-        h.assertTrue(machine.getEnergyStorageInternal().getAmount() == 968, "Second scan revisited the first crop instead of advancing");
+        h.assertTrue(machine.getEnergyStorageInternal().getAmount() == 980, "Second scan revisited the first crop instead of advancing");
         h.succeed();
     }
 
@@ -338,7 +338,7 @@ public final class CropAlignmentGameTests {
         do { seed++; expected = Math.max(0, (int) Math.round(RandomSource.create(seed).nextGaussian() * chance * 0.6827 + chance)); } while (expected < 2);
         h.getLevel().random.setSeed(seed);
         invoke(machine, "scanAndHarvest", new Class<?>[]{Level.class, BlockPos.class}, h.getLevel(), h.absolutePos(machinePos));
-        h.assertTrue(machine.getEnergyStorageInternal().getAmount() == 1000 - 20 * expected, "Harvester must charge per returned stack");
+        h.assertTrue(machine.getEnergyStorageInternal().getAmount() == 1000 - 12 * expected, "Harvester must charge 12 EU per returned stack");
         h.assertTrue(crop.getGrowthStage() >= 1 && crop.getGrowthStage() <= 3, "Stickreed did not regrow from a random size 1..3");
         var inventory = h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, h.absolutePos(machinePos), Direction.WEST);
         int stored = 0;

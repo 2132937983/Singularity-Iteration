@@ -13,6 +13,7 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEn
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.energy.MachineDiagnosis;
 import com.miophas.singularity_iteration.common.client.diagnosis.ProblemText;
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.menu.base.OverclockInfo;
@@ -788,9 +789,13 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
     /** The server's answer why this screen's machine does what it does (null: it cannot say, or no answer yet). */
     @org.jetbrains.annotations.Nullable
     protected MachineDiagnosis.Answer diagnosis() {
+        if (staged != null) return staged;
         var be = diagnosed();
         return be == null ? null : ProblemText.poll(be.getBlockPos());
     }
+
+    /** 0.1.11.455: the answer that a picture of this window is made with, without a server (the GUI lab). */
+    private MachineDiagnosis.@Nullable Answer staged;
 
     /** The server's answer why this screen's machine has the power it has (null: no such machine, or no answer yet). */
     @org.jetbrains.annotations.Nullable
@@ -799,10 +804,27 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         return answer == null ? null : answer.power();
     }
 
-    /** The power lines for an energy tooltip (empty when there is no answer). */
+    /** 0.1.11.455: what the machine of this window does now, in the server's figures (null: it cannot say, or no answer yet). */
+    protected final @Nullable RunReport runReport() {
+        var answer = diagnosis();
+        return answer == null ? null : answer.run();
+    }
+
+    /** Why it runs below its rating: the server's first reason, or null when nothing holds it back. */
+    protected final @Nullable Component runLimit(RunReport run) {
+        if (run.kind() == RunReport.Kind.STORES || RunPanel.share(run) >= 0.97) return null;
+        for (ProblemText.Entry entry : problems) return entry.title();
+        return null;
+    }
+
+    /** The power lines for an energy tooltip (empty when there is no answer): 0.1.11.455: what the machine does with its power, then the grid. */
     protected List<Component> powerLines() {
+        var out = new ArrayList<Component>();
+        RunReport run = runReport();
+        if (run != null) out.addAll(RunPanel.details(run, runLimit(run)));
         var r = powerReason();
-        return r == null ? List.of() : PowerReasonText.lines(r);
+        if (r != null) out.addAll(PowerReasonText.lines(r));
+        return out;
     }
 
     /** {@code lines} followed by the power lines. */

@@ -75,31 +75,31 @@ public final class Round1141GameTests {
         throw new AssertionError("no field " + name);
     }
 
-    /** Three iron rotors: 704 EU per step, so 4,096 mB of steam make 2,816 EU in one tick (2,048 without rotors). */
+    /** Three iron rotors: 880 EU per step (0.1.11.455), so 4,096 mB of steam make 3,520 EU in one tick (2,560 without rotors). */
     @GameTest(batch = "round1141_rotors", template = "empty", timeoutTicks = 60)
     public static void threeIronRotorsRaiseEveryStep(GameTestHelper h) {
         build(h, "iron", "iron", "iron");
         h.runAfterDelay(25, () -> {
             h.assertTrue(formed(h), "the tunnel with rotors did not form: " + call(tunnel(h), "status"));
-            h.assertTrue(stepEu(h) == 704, "three iron rotors give " + stepEu(h) + " EU per step, not 704");
+            h.assertTrue(stepEu(h) == 880, "three iron rotors give " + stepEu(h) + " EU per step, not 880");
             steam(h, 4_096);
             h.runAfterDelay(3, () -> {
-                h.assertTrue(total(h) == 2_816, "4,096 mB of steam made " + total(h) + " EU with three iron rotors, not 2,816");
+                h.assertTrue(total(h) == 3_520, "4,096 mB of steam made " + total(h) + " EU with three iron rotors, not 3,520");
                 h.succeed();
             });
         });
     }
 
-    /** Tiers mix, front to back: bronze, titanium and netherite give 512 + 32 + 96 + 160 = 800 EU per step (3,200 for 4,096 mB). */
+    /** Tiers mix, front to back: bronze, titanium and netherite give 640 + 40 + 120 + 200 = 1,000 EU per step (4,000 for 4,096 mB). */
     @GameTest(batch = "round1141_rotors", template = "empty", timeoutTicks = 60)
     public static void mixedRotorTiersAddUp(GameTestHelper h) {
         build(h, "bronze", "titanium", "netherite");
         h.runAfterDelay(25, () -> {
-            h.assertTrue(stepEu(h) == 800, "bronze + titanium + netherite give " + stepEu(h) + " EU per step, not 800");
+            h.assertTrue(stepEu(h) == 1_000, "bronze + titanium + netherite give " + stepEu(h) + " EU per step, not 1,000");
             h.assertTrue(call(tunnel(h), "rotors").toString().equals("[BRONZE, TITANIUM, NETHERITE]"), "rotors front to back: " + call(tunnel(h), "rotors"));
             steam(h, 4_096);
             h.runAfterDelay(3, () -> {
-                h.assertTrue(total(h) == 3_200, "4,096 mB of steam made " + total(h) + " EU, not 3,200");
+                h.assertTrue(total(h) == 4_000, "4,096 mB of steam made " + total(h) + " EU, not 4,000");
                 h.succeed();
             });
         });
@@ -114,43 +114,43 @@ public final class Round1141GameTests {
             h.assertTrue(!formed(h) && call(tunnel(h), "status").toString().contains("problem.air"),
                 "stone inside was accepted: " + call(tunnel(h), "status"));
             h.setBlock(INSIDE[1], rotor("netherite"));   // placing a rotor checks the tunnel at once
-            h.assertTrue(formed(h) && stepEu(h) == 512 + 64 + 160, "with iron and netherite rotors: formed " + formed(h) + ", " + stepEu(h) + " EU per step");
+            h.assertTrue(formed(h) && stepEu(h) == 640 + 80 + 200, "with iron and netherite rotors: formed " + formed(h) + ", " + stepEu(h) + " EU per step");
             h.succeed();
         });
     }
 
-    /** Removing a rotor lowers the bonus at once (the tunnel checks itself when a rotor goes), and with none it is 512 EU again. */
+    /** Removing a rotor lowers the bonus at once (the tunnel checks itself when a rotor goes), and with none it is 640 EU again. */
     @GameTest(batch = "round1141_rotors", template = "empty", timeoutTicks = 60)
     public static void removingARotorLowersTheBonusAtOnce(GameTestHelper h) {
         build(h, "iron", "iron", "iron");
         h.runAfterDelay(25, () -> {
-            h.assertTrue(stepEu(h) == 704, "three iron rotors give " + stepEu(h) + " EU per step");
+            h.assertTrue(stepEu(h) == 880, "three iron rotors give " + stepEu(h) + " EU per step");
             h.setBlock(INSIDE[1], Blocks.AIR);
-            h.assertTrue(stepEu(h) == 640, "after removing one iron rotor: " + stepEu(h) + " EU per step, not 640");
+            h.assertTrue(stepEu(h) == 800, "after removing one iron rotor: " + stepEu(h) + " EU per step, not 800");
             h.setBlock(INSIDE[0], Blocks.AIR);
             h.setBlock(INSIDE[2], Blocks.AIR);
-            h.assertTrue(formed(h) && stepEu(h) == 512, "without rotors: formed " + formed(h) + ", " + stepEu(h) + " EU per step");
+            h.assertTrue(formed(h) && stepEu(h) == 640, "without rotors: formed " + formed(h) + ", " + stepEu(h) + " EU per step");
             h.succeed();
         });
     }
 
     /**
-     * With three netherite rotors (992 EU per step, 3,968 EU/t) the one power port sends 8 HV packets a tick: it takes 4,096 EU a tick
-     * from a full buffer (2,048 without rotors).
+     * With three netherite rotors (1,240 EU per step, 4,960 EU/t) the one power port sends 10 HV packets a tick: it takes 5,120 EU a tick
+     * from a full buffer (2,560 without rotors).
      */
     @GameTest(batch = "round1141_rotors", template = "empty", timeoutTicks = 60)
     public static void onePowerPortCarriesTheFullOutput(GameTestHelper h) {
         build(h, "netherite", "netherite", "netherite");
         h.runAfterDelay(25, () -> {
-            h.assertTrue(stepEu(h) == 992 && (Long) call(tunnel(h), "maxEuPerTick") == 3_968, "three netherite rotors: " + stepEu(h) + " EU per step");
+            h.assertTrue(stepEu(h) == 1_240 && (Long) call(tunnel(h), "maxEuPerTick") == 4_960, "three netherite rotors: " + stepEu(h) + " EU per step");
             var port = h.getBlockEntity(POWER_PORT);
-            h.assertTrue((Integer) call(port, "getPacketCount") == 8 && (Long) call(port, "rate") == 4_096,
+            h.assertTrue((Integer) call(port, "getPacketCount") == 10 && (Long) call(port, "rate") == 5_120,
                 "the power port sends " + call(port, "getPacketCount") + " packets, " + call(port, "rate") + " EU a tick");
-            setLong(tunnel(h), "energy", 10_000);
+            setLong(tunnel(h), "energy", 12_500);
             call(call(port, "getEnergyStorageInternal"), "setStored", 0L);
             h.runAfterDelay(1, () -> {
                 long taken = portEnergy(h);
-                h.assertTrue(taken == 4_096 || taken == 8_192, "the power port took " + taken + " EU in a tick, not 4,096");
+                h.assertTrue(taken == 5_120 || taken == 10_240, "the power port took " + taken + " EU in a tick, not 5,120");
                 h.succeed();
             });
         });
@@ -160,7 +160,7 @@ public final class Round1141GameTests {
 
     /**
      * Fed 4,096 mB of steam every tick with three netherite rotors (and its buffer and port emptied every tick, as a big consumer
-     * would), the tunnel makes 3,968 EU/t on average over a second, uses 4,096 mB/t and waits for nothing: the full output.
+     * would), the tunnel makes 4,960 EU/t on average over a second, uses 4,096 mB/t and waits for nothing: the full output.
      */
     @GameTest(batch = "round1141_rotors", template = "empty", timeoutTicks = 120)
     public static void fullSteamFeedGivesTheFullOutput(GameTestHelper h) {
@@ -174,10 +174,10 @@ public final class Round1141GameTests {
             if (port != null) port.fill(new FluidStack(BuiltInRegistries.FLUID.get(id("steam")), 4_096), IFluidHandler.FluidAction.EXECUTE);
         });
         h.runAfterDelay(25 + 50, () -> {
-            h.assertTrue(call0(h, "euPerTick") == 3_968, "with 4,096 mB/t of steam the output is " + call0(h, "euPerTick") + " EU/t, not 3,968");
+            h.assertTrue(call0(h, "euPerTick") == 4_960, "with 4,096 mB/t of steam the output is " + call0(h, "euPerTick") + " EU/t, not 4,960");
             h.assertTrue(call0(h, "steamUsePerTick") == 4_096, "steam use " + call0(h, "steamUsePerTick") + " mB/t, not 4,096");
             h.assertTrue(call0(h, "waitReason") == 0, "at full feed it reports waiting (" + call0(h, "waitReason") + ")");
-            h.assertTrue(call0(h, "maxEuPerTick") == 3_968, "maximum " + call0(h, "maxEuPerTick") + " EU/t");
+            h.assertTrue(call0(h, "maxEuPerTick") == 4_960, "maximum " + call0(h, "maxEuPerTick") + " EU/t");
             h.succeed();
         });
     }
@@ -200,7 +200,7 @@ public final class Round1141GameTests {
         int[] tick = {0};
         h.onEachTick(() -> {
             if (++tick[0] < 25 || !formed(h)) return;
-            setLong(tunnel(h), "energy", 10_000);
+            setLong(tunnel(h), "energy", 12_500);
             call(call(h.getBlockEntity(POWER_PORT), "getEnergyStorageInternal"), "setStored", 8_192L);
             if (tick[0] == 25) steam(h, 8_192);
         });
@@ -238,7 +238,7 @@ public final class Round1141GameTests {
         build(h);
         h.setBlock(INSIDE[1], iron.defaultBlockState().setValue(facing, Direction.UP));
         h.runAfterDelay(25, () -> {
-            h.assertTrue(formed(h) && stepEu(h) == 576, "an upright iron rotor: formed " + formed(h) + ", " + stepEu(h) + " EU per step, not 576");
+            h.assertTrue(formed(h) && stepEu(h) == 720, "an upright iron rotor: formed " + formed(h) + ", " + stepEu(h) + " EU per step, not 720");
             h.succeed();
         });
     }

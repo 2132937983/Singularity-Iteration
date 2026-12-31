@@ -73,7 +73,7 @@ public final class CoolantLoopGameTests {
                     }
                     supply.runAutomation();
                     for (int i = 0; i < 2; i++) {
-                        // A full-load heat consumer: leave fluid conversion and tank roles to the real BE ticker.
+                        // A steady heat consumer at what the reactor supplies (100 HU/t each; since 0.1.11.455 an exchanger is rated 160): leave fluid conversion and tank roles to the real BE ticker.
                         heat[i] += machines[i].extractHeat(100, false);
                         returns[i].runAutomation();
                     }

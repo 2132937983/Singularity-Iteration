@@ -15,8 +15,8 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
  * 0.1.11.115 (processing overhaul M8): both metal formers run the recipe's time (the advanced one a fifth of it at
- * 50 EU/t); the block cutter runs the recipe's time and power when it writes them (logs 100 t × 2 EU/t; the copper block
- * 150 t × 16 EU/t since 0.1.11.117, by its hardness), and its blade wears by (material ÷ blade hardness)² a cut and breaks when worn through. (The
+ * 50 EU/t); the block cutter runs the recipe's time and power when it writes them (0.1.11.455: logs 60 t × 2 EU/t; the copper block
+ * 90 t × 16 EU/t, by its hardness), and its blade wears by (material ÷ blade hardness)² a cut and breaks when worn through. (The
  * mod's common classes by reflection: addon examples do not compile against them.)
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -35,7 +35,7 @@ public final class Round111115GameTests {
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", path)), n);
     }
 
-    /** Rolling an iron ingot: 200 t at 10 EU/t; the advanced former 40 t at 50 EU/t; an iron plate to a casing 300 t and 60 t. */
+    /** Rolling an iron ingot (0.1.11.455): 120 t at 10 EU/t; the advanced former 24 t at 50 EU/t; an iron plate to a casing 180 t and 36 t. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void metalFormersRunTheRecipeTime(GameTestHelper h) {
         var basic = place(h, new BlockPos(1, 2, 1), "producer/block_metal_former");
@@ -45,19 +45,22 @@ public final class Round111115GameTests {
         basic.getEnergyStorageInternal().setStored(1000);
         advanced.getEnergyStorageInternal().setStored(1000);
         h.runAfterDelay(3, () -> {
-            h.assertTrue(basic.getMaxProgress() == 200 && basic.getEffectiveEnergyPerTick() == 10,
+            h.assertTrue(basic.getMaxProgress() == 120 && basic.getEffectiveEnergyPerTick() == 10,
                 "former: " + basic.getMaxProgress() + " t, " + basic.getEffectiveEnergyPerTick() + " EU/t");
-            h.assertTrue(advanced.getMaxProgress() == 40 && advanced.getEffectiveEnergyPerTick() == 50,
+            h.assertTrue(advanced.getMaxProgress() == 24 && advanced.getEffectiveEnergyPerTick() == 50,
                 "advanced former: " + advanced.getMaxProgress() + " t, " + advanced.getEffectiveEnergyPerTick() + " EU/t");
             ((IItemHandlerModifiable) advanced.getItemHandler()).setStackInSlot(0, item("resource/item_iron_plate", 4));
             h.runAfterDelay(3, () -> {
-                h.assertTrue(advanced.getMaxProgress() == 60, "advanced former, iron plate to casing: " + advanced.getMaxProgress() + " t");
+                h.assertTrue(advanced.getMaxProgress() == 36, "advanced former, iron plate to casing: " + advanced.getMaxProgress() + " t");
                 h.succeed();
             });
         });
     }
 
-    /** Logs run 100 t at 2 EU/t, the copper block 150 t at 16 EU/t (0.1.11.117); four log cuts wear an iron blade by 1. */
+    /**
+     * Logs run 60 t at 2 EU/t, the copper block 90 t at 16 EU/t (0.1.11.455); four log cuts wear an iron blade by 1. With what running on
+     * adds the cuts end at about 59, 116, 170, 224 and 277 ticks, so 250 ticks make four.
+     */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void cutterRunsRecipesAndWearsTheBlade(GameTestHelper h) {
         var m = place(h, new BlockPos(1, 2, 1), "producer/block_block_cutter");
@@ -66,12 +69,12 @@ public final class Round111115GameTests {
         items.setStackInSlot(0, new ItemStack(Items.COPPER_BLOCK, 2));
         h.onEachTick(() -> m.getEnergyStorageInternal().setStored(m.getEnergyStorageInternal().getCapacity()));
         h.runAfterDelay(3, () -> {
-            h.assertTrue(m.getMaxProgress() == 150 && m.getEffectiveEnergyPerTick() == 16, "copper block: " + m.getMaxProgress() + " t, " + m.getEffectiveEnergyPerTick() + " EU/t");
+            h.assertTrue(m.getMaxProgress() == 90 && m.getEffectiveEnergyPerTick() == 16, "copper block: " + m.getMaxProgress() + " t, " + m.getEffectiveEnergyPerTick() + " EU/t");
             items.setStackInSlot(0, new ItemStack(Items.OAK_LOG, 8));
             h.runAfterDelay(3, () -> {
-                h.assertTrue(m.getMaxProgress() == 100 && m.getEffectiveEnergyPerTick() == 2, "oak log: " + m.getMaxProgress() + " t, " + m.getEffectiveEnergyPerTick() + " EU/t");
+                h.assertTrue(m.getMaxProgress() == 60 && m.getEffectiveEnergyPerTick() == 2, "oak log: " + m.getMaxProgress() + " t, " + m.getEffectiveEnergyPerTick() + " EU/t");
                 h.assertTrue(Math.abs((double) call(m, "wearPerCut") - 0.25) < 1e-9, "wear a log cut with an iron blade: " + call(m, "wearPerCut"));
-                h.runAfterDelay(410, () -> {
+                h.runAfterDelay(248, () -> {
                     int cut = 8 - items.getStackInSlot(0).getCount();
                     int damage = items.getStackInSlot(1).getDamageValue();
                     h.assertTrue(cut == 4 && damage == 1, cut + " logs cut, blade damage " + damage + " (4 cuts × 0.25)");

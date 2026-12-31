@@ -1,8 +1,8 @@
 package com.miophas.singularity_iteration.common.client.screen.widget;
 
+import com.miophas.singularity_iteration.common.client.suit.FlatInk;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -33,7 +33,7 @@ public final class PieChart {
         long total = 0;
         for (int i = 0; i < count; i++) total += Math.max(0, values[i]);
         Matrix4f pose = g.pose().last().pose();
-        VertexConsumer out = g.bufferSource().getBuffer(RenderType.gui());
+        VertexConsumer out = FlatInk.of(g);
         if (total <= 0) {
             wedge(out, pose, cx, cy, radius, inner, 0, Mth.TWO_PI, 0xFFD5D8DB);
         } else {

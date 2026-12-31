@@ -20,11 +20,11 @@ The Advanced High-Pressure Compressor uses the Compressor recipes at MV.
 
 **Principle:** The machine has a hydraulic accumulator. The oil pump charges the accumulator from the grid. At the full pressure of 32 MPa it stores about 20,000 EU. During a press stroke the accumulator releases its pressure, so the press power can be much higher than the grid input.
 
-**Press stroke:** Each stroke does the same work as the Compressor, but takes only one quarter of the recipe time, at 4 times the recipe power. Examples: dense plates 100 tick × 80 EU/t, Industrial Diamond 150 tick × 120 EU/t. Recipes without values: 75 tick × 8 EU/t.
+**Press stroke:** Each stroke does the same work as the Compressor, but takes only one quarter of the recipe time, at 4 times the recipe power. Examples: dense plates 60 tick × 80 EU/t, Industrial Diamond 90 tick × 120 EU/t. Recipes without values: 50 tick × 8 EU/t.
 
-**Charge threshold:** A stroke starts only when the accumulator holds enough energy for the whole stroke (the oil pressure reaches what this stroke needs). Once started, it finishes. When the energy is not enough, the status shows "Charging accumulator". With a strong enough supply it is 4 times as fast as the Compressor. With a weak supply, it runs at the rate at which the oil pump restores the pressure.
+**Oil pressure:** A stroke starts at once. It does not wait for the accumulator. With a strong enough supply the machine is 4 times as fast as the Compressor. The oil pressure adds to this: a full accumulator makes the ram 50% faster at the same power. With an empty accumulator and a weak supply, the machine works as fast as the supply allows.
 
-The GUI draws the hydraulic press and the accumulator oil bottle. The oil level is the current oil pressure. The red line is the oil pressure the next stroke needs.
+The GUI draws the hydraulic press and the accumulator oil bottle. The oil level is the current oil pressure. The red line is the oil pressure that holds the energy of one stroke.
 
 ## Technical data
 
@@ -34,7 +34,7 @@ The GUI draws the hydraulic press and the accumulator oil bottle. The oil level 
 |---|---|
 | Press power | 4 times the recipe (default 8 EU/t) |
 
-The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
+The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.5. The GUI and JEI show the actual values for the current input.
 
 ## Procedure
 

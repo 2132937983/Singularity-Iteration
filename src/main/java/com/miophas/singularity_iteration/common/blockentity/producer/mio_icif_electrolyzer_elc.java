@@ -78,7 +78,7 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
             DEFAULT_CAPACITY,
             DEFAULT_MAX_RECEIVE,
             DEFAULT_MAX_EXTRACT,
-            20,
+            10,
             LAYOUT,
             DEFAULT_ENERGY_PER_TICK,
             CableTier.LV);

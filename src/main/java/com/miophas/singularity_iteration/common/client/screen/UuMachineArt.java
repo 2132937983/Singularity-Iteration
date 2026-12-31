@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
-import net.minecraft.client.Minecraft;
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -21,8 +21,7 @@ public final class UuMachineArt {
 
     /** Seconds for the animations, smooth between ticks. */
     public static double time(float partialTick) {
-        var level = Minecraft.getInstance().level;
-        return level == null ? 0 : (level.getGameTime() + partialTick) / 20.0;
+        return (Desk.ticks() + partialTick) / 20.0;
     }
 
     static double noise(int a, int b) {

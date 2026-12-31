@@ -3,7 +3,6 @@ package com.miophas.singularity_iteration.common.client.suit;
 
 import net.minecraft.client.gui.GuiGraphics;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.RenderType;
 
 /**
  * 0.1.11.118: a low-resolution canvas that turns a machine figure into pixel art. While a canvas is open
@@ -42,6 +41,22 @@ public final class PixelCanvas {
         return this;
     }
 
+    /** 0.1.11.455: starts from a finished picture of the canvas' size (a machine room, {@code Bay}); 0 = empty. */
+    public PixelCanvas over(int[] cells) {
+        System.arraycopy(cells, 0, rgb, 0, Math.min(cells.length, rgb.length));
+        return this;
+    }
+
+    /** 0.1.11.455: adds light to one cell (figure coordinates of a canvas at scale 1): {@code k} of {@code rgbOfLight}, capped at white. */
+    public void light(int x, int y, int rgbOfLight, double k) {
+        int i = x - x0, j = y - y0;
+        if (k <= 0 || i < 0 || j < 0 || i >= w || j >= h) return;
+        int at = j * w + i, under = rgb[at] == 0 ? ground : rgb[at];
+        int r = (int) Math.min(255, (under >> 16 & 255) + (rgbOfLight >> 16 & 255) * k), g = (int) Math.min(255, (under >> 8 & 255) + (rgbOfLight >> 8 & 255) * k),
+            b = (int) Math.min(255, (under & 255) + (rgbOfLight & 255) * k);
+        rgb[at] = 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
     /** Pixel-space x / y of a figure coordinate. */
     private float px(float x) { return cx + (x - cx) * scale - x0; }
     private float py(float y) { return cy + (y - cy) * scale - y0; }
@@ -74,7 +89,7 @@ public final class PixelCanvas {
     }
 
     /** A filled convex polygon (figure coordinates). */
-    void convex(float[] xs, float[] ys, int argb) {
+    public void convex(float[] xs, float[] ys, int argb) {
         int n = xs.length;
         float[] X = new float[n], Y = new float[n];
         float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
@@ -105,7 +120,7 @@ public final class PixelCanvas {
     }
 
     /** A line at least one pixel wide (figure coordinates). */
-    void line(float x1, float y1, float x2, float y2, float width, int argb) {
+    public void line(float x1, float y1, float x2, float y2, float width, int argb) {
         float X1 = px(x1), Y1 = py(y1), X2 = px(x2), Y2 = py(y2);
         float half = Math.max(0.5F, width * scale / 2);
         short p = partFor();
@@ -121,7 +136,7 @@ public final class PixelCanvas {
     }
 
     /** A filled disc (figure coordinates); a tiny one is one pixel. */
-    void disc(float x, float y, float r, int argb) {
+    public void disc(float x, float y, float r, int argb) {
         float X = px(x), Y = py(y), R = r * scale;
         short p = partFor();
         if (R < 0.75F) { plot((int) Math.floor(X), (int) Math.floor(Y), argb, p); return; }
@@ -132,7 +147,7 @@ public final class PixelCanvas {
     }
 
     /** An axis-aligned fill in GUI coordinates (scaled like everything else). */
-    void rect(float xa, float ya, float xb, float yb, int argb) {
+    public void rect(float xa, float ya, float xb, float yb, int argb) {
         float x1 = px(xa), x2 = px(xb), y1 = py(ya), y2 = py(yb);
         float minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
         float minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
@@ -183,7 +198,7 @@ public final class PixelCanvas {
             out = rgb;
         }
         org.joml.Matrix4f pose = g.pose().last().pose();
-        VertexConsumer vc = g.bufferSource().getBuffer(RenderType.gui());
+        VertexConsumer vc = FlatInk.of(g);
         boolean any = false;
         for (int j = 0; j < h; j++) {
             int row = j * w, y1 = y0 + j, y2 = y1 + 1;

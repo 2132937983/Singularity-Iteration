@@ -23,6 +23,6 @@ public class OilRefineryElcMenu extends ElectricMenu<mio_icif_oil_refinery_elc> 
         output(3, 127, 48);
         battery(4, 76, 63);
         upgrades(5, 4);
-        player(inventory, 84, 142);
+        player(inventory, 126, 184);
     }
 }

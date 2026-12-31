@@ -1,8 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
+import java.util.regex.Pattern;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -63,7 +64,7 @@ public final class ReadoutPanel {
         lines.sort((a, b) -> a.order != b.order ? Integer.compare(a.order, b.order) : Integer.compare(a.seq, b.seq));
         List<Component> full = new ArrayList<>();
         for (Entry e : lines) full.add(e.text);
-        Font font = Minecraft.getInstance().font;
+        Font font = Desk.font();
         int maxW = w - 2, rows = (h - 4) / ROW_H, ty = y + 4, used = 0;
         x -= 3;   // the text starts at the window's left edge (x + 1); it was 3 pixels inside the window
         boolean firstLine = true, cutShort = false;
@@ -116,6 +117,77 @@ public final class ReadoutPanel {
             }
         }
         return cutShort ? full : List.of();
+    }
+
+    /** Where a line may end: before " · ", an arrow or a bracket. */
+    private static final Pattern BREAKS = Pattern.compile("(?= · )|(?= → )|(?=（)|(?= \\()");
+
+    /** 0.1.11.455: a line of this order or later is never left out for the ones before it (the time that the fuel lasts). */
+    public static final int LAST = 9;
+
+    /**
+     * 0.1.11.455: the readouts of a machine window: the headline with the state beside it, {@code gap} pixels for the power meter, then one
+     * row for each line. A line that is too long loses its last " · " parts, or takes a row that is left over; every line is in the
+     * returned list in full when anything was left out. No row is ever written over the edge of the area.
+     */
+    public static List<Component> tight(GuiGraphics g, int x, int y, int w, int h, int gap) {
+        List<Entry> lines = open;
+        open = null;
+        if (lines == null) return List.of();
+        lines.sort((a, b) -> a.order != b.order ? Integer.compare(a.order, b.order) : Integer.compare(a.seq, b.seq));
+        List<Component> full = new ArrayList<>();
+        for (Entry e : lines) full.add(e.text);
+        Font font = Desk.font();
+        Component headline = head, sideText = side;
+        head = null;
+        side = null;
+        boolean cut = false;
+        if (headline != null) {
+            g.pose().pushPose();
+            g.pose().translate(x, y + 2, 0);
+            g.pose().scale(2F, 2F, 1F);
+            g.drawString(font, headline, 0, 0, SiGuiTheme.INK, false);
+            g.pose().popPose();
+            if (sideText != null) {
+                full.add(0, sideText);
+                int room = w - 2 * font.width(headline) - 8;
+                String whole = sideText.getString(), first = whole.split(" · ")[0];
+                String shown = font.width(whole) <= room ? whole : first;
+                if (font.width(shown) <= room) {
+                    g.drawString(font, shown, x + w - font.width(shown), y + 6, sideRgb & 0xFFFFFF, false);
+                    cut = !shown.equals(whole);
+                } else {
+                    lines.add(0, new Entry(Integer.MIN_VALUE, -1, sideText, sideRgb));
+                }
+            }
+        }
+        int ty = y + 23 + gap, free = Math.max(0, h - 23 - gap), rows = free / ROW_H + (free % ROW_H >= 8 ? 1 : 0);
+        while (lines.size() > rows) {
+            if (rows == 0) return full;
+            lines.remove(lines.size() > 1 && lines.getLast().order >= LAST ? lines.size() - 2 : lines.size() - 1);
+            cut = true;
+        }
+        int spare = rows - lines.size();
+        boolean first = true;
+        for (Entry e : lines) {
+            int colour = vanilla(e.rgb);
+            if (colour == TEXT && !first) colour = MUTED;
+            if (colour == TEXT || colour == MUTED) first = false;
+            String[] parts = BREAKS.split(e.text.getString());
+            for (int at = 0; at < parts.length; ) {
+                StringBuilder row = new StringBuilder(parts[at++].replaceFirst("^ (· )?", ""));
+                while (at < parts.length && font.width(row + parts[at]) <= w) row.append(parts[at++]);
+                if (font.width(row.toString()) > w) cut = true;
+                g.drawString(font, CutText.fit(font, row.toString(), w), x, ty, colour, false);
+                ty += ROW_H;
+                if (at < parts.length && spare-- <= 0) {
+                    spare = 0;
+                    cut = true;
+                    break;
+                }
+            }
+        }
+        return cut ? full : List.of();
     }
 
     /** The screens' ink colours become the vanilla text colour; the state colours stay. */

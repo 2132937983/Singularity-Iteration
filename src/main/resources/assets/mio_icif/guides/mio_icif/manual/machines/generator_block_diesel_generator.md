@@ -19,7 +19,7 @@ item_ids:
 The machine burns diesel oil and makes EU.
 The machine accepts diesel oil buckets and diesel oil cells, and diesel oil from pipes or a Fluid Ejector Upgrade on any side.
 The machine is an engine that follows the grid: it makes what is taken, plus a top-up while its storage is below 90 %. It stops when the storage is full (98 %) and starts again below 60 %, so a full storage burns no fuel.
-Fuel per EU is lowest near 80 % load (5 % better than at full load) and rises at part load. A cold engine has 80 % of its efficiency until the coolant reaches about 80 °C.
+Fuel per EU is lowest near 80 % load, 8 % less than at full load. At a lower load it is never more than at full load. A warm engine (coolant at about 80 °C) makes 10 % more EU from the same fuel. A cold engine has the rated values.
 The screen is an engine room monitor: exhaust temperature per cylinder, tachometer, coolant, fuel tank and a record of the load and exhaust temperature.
 
 ## Technical data

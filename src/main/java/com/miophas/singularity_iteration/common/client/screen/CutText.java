@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -83,7 +83,7 @@ public final class CutText {
         for (int i = CUTS.size() - 1; i >= 0; i--) {
             Cut c = CUTS.get(i);
             if (mx < c.x || mx >= c.right || my < c.y || my >= c.bottom) continue;
-            Font font = Minecraft.getInstance().font;
+            Font font = Desk.font();
             event.getGuiGraphics().renderTooltip(font, font.split(c.full, TOOLTIP_WIDTH), mx, my);
             return;
         }

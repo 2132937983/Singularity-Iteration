@@ -15,10 +15,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
- * 0.1.11.109 (processing overhaul M2): the cyclone macerator is a closed-circuit mill. One operation costs 80 % of the
- * macerator's for the material (iron ore 480 EU, gravel 952 EU) at 12 EU/t; the rotor speeds up 10 % a second while it
- * works and coasts down 5 % a second; below full speed it runs that share of the ticks, so the energy per operation
- * stays the same; hold speed keeps the rotor turning for 1 EU/t; the rotor state is saved. (The mod's common classes by
+ * 0.1.11.109 (processing overhaul M2): the cyclone macerator is a closed-circuit mill. One operation costs 75 % of the
+ * macerator's for the material (iron ore 300 EU, gravel 595 EU) at 12 EU/t; the rotor speeds up 10 % a second while it
+ * works and coasts down 5 % a second. 0.1.11.455: at rest it runs at its rated speed (iron ore in 25 ticks) and a fast
+ * rotor adds up to 50 % more work at the same power; before, a slow rotor ran that share of the ticks. Hold speed keeps
+ * the rotor turning for 1 EU/t; the rotor state is saved. (The mod's common classes by
  * reflection: addon examples do not compile against them.)
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -34,7 +35,7 @@ public final class Round111109GameTests {
         return (AbstractProcessingMachineBlockEntity) h.getBlockEntity(at);
     }
 
-    /** Closed circuit: 80 % of the macerator's energy, 12 EU/t; the buffer does not change with the input. */
+    /** Closed circuit: 75 % of the macerator's energy (0.1.11.455; 80 % before), 12 EU/t; the buffer does not change with the input. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void closedCircuitCost(GameTestHelper h) {
         var m = place(h, new BlockPos(1, 2, 1));
@@ -43,12 +44,12 @@ public final class Round111109GameTests {
         h.runAfterDelay(3, () -> {
             Object iron = call(m, "processCost");
             long capIron = m.getEffectiveCapacity();
-            h.assertTrue((long) call(iron, "energy") == 480 && (long) call(iron, "power") == 12 && m.getMaxProgress() == 40,
+            h.assertTrue((long) call(iron, "energy") == 300 && (long) call(iron, "power") == 12 && m.getMaxProgress() == 25,
                 "iron ore " + iron + ", " + m.getMaxProgress() + " t");
             items.setStackInSlot(0, new ItemStack(Items.GRAVEL, 4));
             h.runAfterDelay(3, () -> {
                 Object gravel = call(m, "processCost");
-                h.assertTrue((long) call(gravel, "energy") == 952 && m.getMaxProgress() == 80, "gravel " + gravel + ", " + m.getMaxProgress() + " t");
+                h.assertTrue((long) call(gravel, "energy") == 595 && m.getMaxProgress() == 50, "gravel " + gravel + ", " + m.getMaxProgress() + " t");
                 h.assertTrue(m.getEffectiveCapacity() == capIron && capIron == 750 + 960, "buffer " + capIron + " / " + m.getEffectiveCapacity());
                 h.succeed();
             });
@@ -56,8 +57,9 @@ public final class Round111109GameTests {
     }
 
     /**
-     * Spin-up from rest to full speed in 200 ticks (half speed after 100), then at full speed one iron ore every 40
-     * ticks for 480 EU each; with no input the rotor coasts down 5 % a second.
+     * Spin-up from rest to full speed in 200 ticks (half speed after 100). 0.1.11.455: it grinds from the first tick on (iron
+     * ore done at ticks 25, 48, 70 and 90 while it spins up; the first one only at tick 126 in the old version), and at full speed one
+     * iron ore takes 25 / 1.5 ticks and 300 / 1.5 = 200 EU; with no input the rotor coasts down 5 % a second.
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void rotorSpinUpRunAndCoast(GameTestHelper h) {
@@ -70,20 +72,23 @@ public final class Round111109GameTests {
             long stored = m.getEnergyStorageInternal().getAmount();
             long cap = m.getEffectiveCapacity();
             if (stored < cap) { used[0] += cap - stored; m.getEnergyStorageInternal().setStored(cap); }
+            if (!items.getStackInSlot(1).isEmpty()) items.setStackInSlot(1, ItemStack.EMPTY);   // room for the 35 operations of this test
         });
         m.getEnergyStorageInternal().setStored(full);
         h.runAfterDelay(101, () -> {
             double half = speed(m);
             h.assertTrue(Math.abs(half - 0.5) < 0.03, "speed after 100 ticks " + half);
+            int early = 64 - items.getStackInSlot(0).getCount();
+            h.assertTrue(early == 4, "operations in the first 100 ticks, the rotor still spinning up: " + early);
             h.runAfterDelay(110, () -> {
                 h.assertTrue(speed(m) == 1.0, "speed after 210 ticks " + speed(m));
-                int before = items.getStackInSlot(1).getCount();
+                int before = items.getStackInSlot(0).getCount();
                 long usedBefore = used[0];
                 h.runAfterDelay(400, () -> {
-                    int ops = (items.getStackInSlot(1).getCount() - before) / 2;
+                    int ops = before - items.getStackInSlot(0).getCount();
                     long eu = used[0] - usedBefore;
-                    h.assertTrue(ops >= 9 && ops <= 11, "operations in 400 ticks at full speed: " + ops);
-                    h.assertTrue(Math.abs(eu - ops * 480L) <= 480, "energy " + eu + " EU for " + ops + " operations (480 each)");
+                    h.assertTrue(ops >= 23 && ops <= 25, "operations in 400 ticks at full speed (24 expected): " + ops);
+                    h.assertTrue(Math.abs(eu - ops * 200L) <= 300, "energy " + eu + " EU for " + ops + " operations (200 each with the fast rotor)");
                     items.setStackInSlot(0, ItemStack.EMPTY);
                     h.runAfterDelay(101, () -> {
                         double coasting = speed(m);

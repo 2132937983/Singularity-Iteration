@@ -18,7 +18,7 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
  * 0.1.11.108 (processing overhaul M1): the macerator's energy per operation follows the input's Bond work index at a
- * fixed 2 EU/t (iron ore and stone 600 EU, 300 t as before; clay 335 EU; cobblestone 680 EU; gravel 1,191 EU), a recipe's own
+ * fixed 2 EU/t (0.1.11.455: iron ore and stone 400 EU, 200 t; clay 224 EU; cobblestone 454 EU; gravel 794 EU), a recipe's own
  * time overrides it, the buffer does not change with the input, and the material table reaches clients intact. (The
  * mod's common classes by reflection: addon examples do not compile against them.)
  */
@@ -32,8 +32,8 @@ public final class Round111108GameTests {
 
     /** input, expected EU per operation, expected ticks */
     private static final Object[][] INPUTS = {
-        {Items.IRON_ORE, 600L, 300}, {Items.CLAY, 335L, 168}, {Items.COBBLESTONE, 680L, 340}, {Items.STONE, 600L, 300},
-        {Items.COAL, 539L, 270}, {Items.GRAVEL, 1191L, 596}};
+        {Items.IRON_ORE, 400L, 200}, {Items.CLAY, 224L, 112}, {Items.COBBLESTONE, 454L, 227}, {Items.STONE, 400L, 200},
+        {Items.COAL, 359L, 180}, {Items.GRAVEL, 794L, 397}};
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void maceratorTimesByMaterial(GameTestHelper h) {
@@ -48,7 +48,7 @@ public final class Round111108GameTests {
     private static void step(GameTestHelper h, BlockEntity be, IItemHandlerModifiable items, long[] capacity, int i) {
         if (i == INPUTS.length) {
             for (long c : capacity) h.assertTrue(c == capacity[0], "the buffer changed with the input: " + java.util.Arrays.toString(capacity));
-            h.assertTrue(capacity[0] == 1800, "buffer " + capacity[0] + " (600 + the hardest operation, 1,200)");
+            h.assertTrue(capacity[0] == 1800, "buffer " + capacity[0] + " (600 + 1,200, which the hardest operation of 794 EU did not shrink)");
             h.succeed();
             return;
         }
@@ -80,7 +80,7 @@ public final class Round111108GameTests {
         Object a = call(c, "maceratorCost", new ItemStack(Items.GRAVEL), timed, 2L, 1.0);
         Object b = call(c, "maceratorCost", new ItemStack(Items.GRAVEL), plain, 2L, 1.0);
         h.assertTrue((int) call(a, "ticks") == 100 && (long) call(a, "energy") == 200, "recipe time 100: " + a);
-        h.assertTrue((long) call(b, "energy") == 2381, "two gravel by work index: " + b);
+        h.assertTrue((long) call(b, "energy") == 1587, "two gravel by work index: " + b);
         h.assertTrue((int) call(timed, "getProcessingTime") == 100 && (int) call(plain, "getProcessingTime") == 200,
             "the old getter keeps its default (200) for recipes without a time");
         h.succeed();

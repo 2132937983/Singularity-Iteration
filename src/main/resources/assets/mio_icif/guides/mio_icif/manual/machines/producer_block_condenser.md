@@ -39,6 +39,7 @@ The screen is a plant mimic: steam in, cooling tubes and vent fans, distilled wa
 ## Notes
 
 - Without Heat Vents the Condenser uses no EU.
+- Without power the Heat Vents stop, and the Condenser goes on at 100 mB/t.
 
 > **WARNING:** The machine explodes on overvoltage above HV.
 

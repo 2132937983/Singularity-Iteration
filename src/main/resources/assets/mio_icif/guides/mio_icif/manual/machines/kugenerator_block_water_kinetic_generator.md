@@ -41,7 +41,7 @@ This block uses no EU.
 ## Notes
 
 - Still water outside rivers and oceans does not move: the rotor stands still there.
-- The rotor wears during operation. Replace the rotor before it breaks.
+- The rotor wears while a machine takes its KU. Replace the rotor before it breaks.
 - Which rotor to choose: see [Rotors](kinetic_rotors.md).
 
 ## Recipe

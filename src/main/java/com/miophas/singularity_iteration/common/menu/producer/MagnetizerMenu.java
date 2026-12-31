@@ -22,6 +22,6 @@ public class MagnetizerMenu extends MachineMenu<mio_icif_megnetizer> {
         worn(inventory, EquipmentSlot.CHEST, 152, 26);
         worn(inventory, EquipmentSlot.LEGS, 152, 44);
         output(mio_icif_megnetizer.INPUT_SLOT, 152, 62);   // nothing uses it; an old world may have something in it
-        player(inventory, 84, 142);
+        player(inventory, 126, 184);
     }
 }

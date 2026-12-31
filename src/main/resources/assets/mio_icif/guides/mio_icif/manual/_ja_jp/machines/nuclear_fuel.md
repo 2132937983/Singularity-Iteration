@@ -58,7 +58,7 @@ item_ids:
 | <ItemLink id="mio_icif:resource/item_uran" /> | <ItemLink id="mio_icif:resource/item_raw_uran_ore" />を精錬する。または<ItemLink id="mio_icif:resource/item_uran_238" /> 6 個と<ItemLink id="mio_icif:resource/item_uran_235_small" /> 3 個でクラフト |
 | <ItemLink id="mio_icif:resource/item_uran_238" /> | 粉砕ウラン鉱石を<ItemLink id="mio_icif:producer/block_centrifuge_elc" />にかける |
 | <ItemLink id="mio_icif:resource/item_mox" /> | <ItemLink id="mio_icif:resource/item_uran_238" /> 6 個と<ItemLink id="mio_icif:resource/item_plutonium" /> 3 個でクラフト |
-| <ItemLink id="mio_icif:reactor/item_proton_shard" /> | <ItemLink id="mio_icif:resource/item_plutonium" />を<ItemLink id="mio_icif:producer/block_molecular_transformer" />にかける（15,500,000 EU） |
+| <ItemLink id="mio_icif:reactor/item_proton_shard" /> | <ItemLink id="mio_icif:resource/item_plutonium" />を<ItemLink id="mio_icif:producer/block_molecular_transformer" />にかける（10,850,000 EU） |
 | <ItemLink id="mio_icif:normal/item_fuel_rod" /> | 鉄板を<ItemLink id="mio_icif:producer/block_metal_former" />で押し出す |
 
 ウラン鉱石は先に洗うと最も多く取れる。[鉱石と素材](ores.md)を参照。

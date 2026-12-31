@@ -67,13 +67,13 @@ public final class Round11513GameTests {
         h.succeed();
     }
 
-    /** Rated output: an RTG without pellets and an incomplete geomagnetic generator are 0; a photon panel its peak (384 EU/t since 0.1.11.102, was 512). */
+    /** Rated output: an RTG without pellets and an incomplete geomagnetic generator are 0; a photon panel its peak (512 EU/t since 0.1.11.455, was 384). */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void ratedOutputs(GameTestHelper h) {
         long rtg = (long) call(place(h, new BlockPos(1, 2, 1), "generator/block_rt_generator"), "ratedOutput");
         long geo = (long) call(place(h, new BlockPos(3, 2, 1), "generator/block_geomagnetic_generator"), "ratedOutput");
         long photon = (long) call(place(h, new BlockPos(5, 2, 1), "generator/block_photon_resonance_solar_generator"), "ratedOutput");
-        h.assertTrue(rtg == 0 && geo == 0 && photon == 384, "rtg " + rtg + ", geomagnetic " + geo + ", photon " + photon);
+        h.assertTrue(rtg == 0 && geo == 0 && photon == 512, "rtg " + rtg + ", geomagnetic " + geo + ", photon " + photon);
         h.succeed();
     }
 
@@ -85,7 +85,7 @@ public final class Round11513GameTests {
         h.assertTrue(common("blockentity.generator.mio_icif_drop_generator").isInstance(drop), "advanced drop is not a drop generator");
         h.assertTrue(common("blockentity.generator.mio_icif_experience_generator").isInstance(xp), "advanced experience is not an experience generator");
         h.assertTrue((long) call(call(drop, "getEnergyStorageInternal"), "getCapacity") == 100_000L, "advanced drop keeps its 100k storage");
-        h.assertTrue((long) call(xp, "getPowerOutput") == 320L, "advanced experience keeps 320 EU/t");
+        h.assertTrue((long) call(xp, "getPowerOutput") == 400L, "advanced experience makes 400 EU/t (320 before 0.1.11.455)");
         h.succeed();
     }
 

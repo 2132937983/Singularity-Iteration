@@ -20,13 +20,13 @@ The Advanced Metal Former uses the Metal Former recipes at MV.
 Rolling mode makes plates and casings. Cutting mode makes cables from plates. Extruding mode makes cables, shafts and cans.
 The block texture shows the current mode.
 
-The operation time is one fifth of the recipe time (rounded up), and the power is fixed at 50 EU/t. So each operation uses the same energy as the Metal Former and is 5 times as fast. Example: rolling an iron plate into an iron casing takes 60 tick.
+The operation time is one fifth of the recipe time (rounded up), and the power is fixed at 50 EU/t. So each operation uses the same energy as the Metal Former and is 5 times as fast. Example: rolling an iron plate into an iron casing takes 36 tick.
 
 ## Technical data
 
 <SiSpecs id="mio_icif:producer/block_metal_former_advanced" />
 
-The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
+The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.5. The GUI and JEI show the actual values for the current input.
 
 ## Procedure
 

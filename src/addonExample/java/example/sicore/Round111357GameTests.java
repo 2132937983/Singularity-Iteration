@@ -95,7 +95,7 @@ public final class Round111357GameTests {
         });
     }
 
-    /** Unoverclocked and hot: both lanes finish together, one smelting each in 12 ticks. */
+    /** Unoverclocked and hot: both lanes finish together, one smelting each in 10 ticks (0.1.11.455; 12 before). */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void unoverclockedBothLanesFinishTogether(GameTestHelper h) {
         var m = furnace(h, new BlockPos(1, 2, 1), 0);
@@ -105,7 +105,7 @@ public final class Round111357GameTests {
         h.runAfterDelay(30, () -> {
             var it = items(m);
             int iron = it.getStackInSlot(3).getCount(), glass = it.getStackInSlot(4).getCount();
-            check(h, iron == glass && iron >= 2 && iron <= 3, "after 30 ticks iron " + iron + " glass " + glass + " (about 12 ticks each)");
+            check(h, iron == glass && iron >= 2 && iron <= 3, "after 30 ticks iron " + iron + " glass " + glass + " (10 ticks each)");
             h.succeed();
         });
     }

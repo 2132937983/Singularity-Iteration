@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.QuantumGeneratorMenu;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -67,27 +69,41 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
         return (h >>> 11) / (double) (1L << 53);
     }
 
+    @Override protected Bay.Era era() { return Bay.Era.HORIZON; }
+    @Override protected boolean working() { return generating(); }
+
+    /** The clock of the figure, in ticks. */
+    private double time;
+
     @Override
-    protected void drawMachine(GuiGraphics g, int x, int y, double time) {
+    protected void machine(Rig r, Motion m) {
+        time = m.time * 20;
+        r.casting(CASE_X0 - 2, CASE_Y0 - 1, CASE_X1 - CASE_X0 + 4, CASE_Y1 - CASE_Y0 + 2, 5, Rig.CARBON);
+        r.box(CAV_X0 - 2, CAV_Y0 - 2, CAV_X1 - CAV_X0 + 4, CAV_Y1 - CAV_Y0 + 4, Rig.GOLD);
+        for (int k = 0; k < 12; k++) { r.bolt(12 + k * 13, CASE_Y0 - 1, Rig.CARBON); r.bolt(12 + k * 13, CASE_Y1 - 2, Rig.CARBON); }
+        r.lamp(CASE_X1 - 1, CASE_Y0 + 1, m);
+    }
+
+    @Override
+    protected void instruments(GuiGraphics g) {
         boolean on = generating();
         int tick = (int) Math.floor(time);
         // casing and cavity
-        FcsDraw.fill(g, x + CASE_X0, y + CASE_Y0, x + CASE_X1, y + CASE_Y1, CASING);
-        FcsDraw.fill(g, x + CAV_X0, y + CAV_Y0, x + CAV_X1, y + CAV_Y1, CAVITY);
+        FcsDraw.fill(g, CAV_X0, CAV_Y0, CAV_X1, CAV_Y1, CAVITY);
         // the field of the coils: dashes drifting outwards from the core
         if (on) for (int row = CAV_Y0 + 6; row < CAV_Y1 - 5; row += 7)
             for (int px = 30; px < 138; px += 6) {
                 int dx = Math.floorMod(px < CORE_X ? -tick : tick, 6);
                 int fx = px + dx;
-                if (fx > LEFT_X1 + 2 && fx < RIGHT_X0 - 3) FcsDraw.fill(g, x + fx, y + row, x + fx + 2, y + row + 1, FIELD);
+                if (fx > LEFT_X1 + 2 && fx < RIGHT_X0 - 3) FcsDraw.fill(g, fx, row, fx + 2, row + 1, FIELD);
             }
         // the field coils of the matter fabricator, top and bottom
         for (int cx : COILS) {
             int light = on ? (tick % 10 < 5 ? COIL_ON : COIL_DIM) : COIL_OFF;
-            FcsDraw.fill(g, x + cx - 5, y + CAV_Y0, x + cx + 6, y + CAV_Y0 + 3, COIL);
-            FcsDraw.fill(g, x + cx - 4, y + CAV_Y0 + 2, x + cx + 5, y + CAV_Y0 + 3, light);
-            FcsDraw.fill(g, x + cx - 5, y + CAV_Y1 - 3, x + cx + 6, y + CAV_Y1, COIL);
-            FcsDraw.fill(g, x + cx - 4, y + CAV_Y1 - 3, x + cx + 5, y + CAV_Y1 - 2, light);
+            FcsDraw.fill(g, cx - 5, CAV_Y0, cx + 6, CAV_Y0 + 3, COIL);
+            FcsDraw.fill(g, cx - 4, CAV_Y0 + 2, cx + 5, CAV_Y0 + 3, light);
+            FcsDraw.fill(g, cx - 5, CAV_Y1 - 3, cx + 6, CAV_Y1, COIL);
+            FcsDraw.fill(g, cx - 4, CAV_Y1 - 3, cx + 5, CAV_Y1 - 2, light);
         }
         // the pairs (worked out first: the panels flash when a half arrives)
         boolean hitLeft = false, hitRight = false;
@@ -106,20 +122,20 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
             }
         }
         // the photon resonance panel (left) and the concentrator with its absorber (right)
-        FcsDraw.fill(g, x + LEFT_X0, y + PANEL_Y0, x + LEFT_X1, y + PANEL_Y1, RES);
+        FcsDraw.fill(g, LEFT_X0, PANEL_Y0, LEFT_X1, PANEL_Y1, RES);
         for (int r = 0; r < 5; r++) for (int c = 0; c < 2; c++)
-            FcsDraw.fill(g, x + LEFT_X0 + 1 + c * 4, y + PANEL_Y0 + 1 + r * 8, x + LEFT_X0 + 4 + c * 4, y + PANEL_Y0 + 8 + r * 8, hitLeft ? RES_HIT : RES_CELL);
-        FcsDraw.fill(g, x + RIGHT_X0, y + PANEL_Y0, x + RIGHT_X1, y + PANEL_Y1, CON);
+            FcsDraw.fill(g, LEFT_X0 + 1 + c * 4, PANEL_Y0 + 1 + r * 8, LEFT_X0 + 4 + c * 4, PANEL_Y0 + 8 + r * 8, hitLeft ? RES_HIT : RES_CELL);
+        FcsDraw.fill(g, RIGHT_X0, PANEL_Y0, RIGHT_X1, PANEL_Y1, CON);
         for (int r = 0; r < 10; r++)
-            FcsDraw.fill(g, x + RIGHT_X0 + 1 + (r % 2), y + PANEL_Y0 + 1 + r * 4, x + RIGHT_X1 - 1, y + PANEL_Y0 + 4 + r * 4, hitRight ? CON_HIT : CON_MIRROR);
-        FcsDraw.fill(g, x + RIGHT_X1 - 2, y + PANEL_Y0, x + RIGHT_X1, y + PANEL_Y1, hitRight ? ABSORBER_HIT : ABSORBER);
+            FcsDraw.fill(g, RIGHT_X0 + 1 + (r % 2), PANEL_Y0 + 1 + r * 4, RIGHT_X1 - 1, PANEL_Y0 + 4 + r * 4, hitRight ? CON_HIT : CON_MIRROR);
+        FcsDraw.fill(g, RIGHT_X1 - 2, PANEL_Y0, RIGHT_X1, PANEL_Y1, hitRight ? ABSORBER_HIT : ABSORBER);
         // the confinement ring round the core
         if (on) {
             int rr = 8 + Math.floorMod(tick / 2, 6);
             for (int a = 0; a < 32; a += 2) {
                 int rx = Math.round(CORE_X + (float) Math.cos(a / 32.0 * 2 * Math.PI) * rr * 1.6F);
                 int ry = Math.round(CORE_Y + (float) Math.sin(a / 32.0 * 2 * Math.PI) * rr * 0.8F);
-                if (ry > CAV_Y0 + 3 && ry < CAV_Y1 - 4) FcsDraw.fill(g, x + rx, y + ry, x + rx + 1, y + ry + 1, RING);
+                if (ry > CAV_Y0 + 3 && ry < CAV_Y1 - 4) FcsDraw.fill(g, rx, ry, rx + 1, ry + 1, RING);
             }
         }
         // the quantum core: a diamond breathing while the machine generates
@@ -129,7 +145,7 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
             for (int dx = -w; dx <= w; dx++) {
                 int e = Math.abs(dx) + Math.abs(dy);
                 int c = e <= 1 ? (on ? PAIR : CORE_DIM) : e <= 3 ? (bright ? CORE_MID_HI : CORE_MID) : CORE_EDGE;
-                FcsDraw.fill(g, x + CORE_X + dx, y + CORE_Y + dy, x + CORE_X + dx + 1, y + CORE_Y + dy + 1, c);
+                FcsDraw.fill(g, CORE_X + dx, CORE_Y + dy, CORE_X + dx + 1, CORE_Y + dy + 1, c);
             }
         }
         // the pairs: an annihilating pair flashes up and fades; a pulled pair splits, its halves running to the panels
@@ -139,41 +155,42 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
             if (p[2] == 0) {
                 if (age < 7) {
                     int c = age < 5 ? PAIR : PAIR_FADE;
-                    FcsDraw.fill(g, x + px, y + py, x + px + 2, y + py + 1, c);
+                    FcsDraw.fill(g, px, py, px + 2, py + 1, c);
                 }
                 continue;
             }
             int d = (int) Math.round(Math.max(0, age - 3) * SPEED);
-            if (d == 0) { FcsDraw.fill(g, x + px, y + py, x + px + 2, y + py + 1, PAIR); continue; }
+            if (d == 0) { FcsDraw.fill(g, px, py, px + 2, py + 1, PAIR); continue; }
             int lx = px - d, rx = px + 1 + d;
             if (lx >= LEFT_X1) {
-                FcsDraw.fill(g, x + lx, y + py, x + lx + 1, y + py + 1, RES_HIT);
-                FcsDraw.fill(g, x + lx + 1, y + py, x + Math.min(px, lx + 3), y + py + 1, RES_CELL);
+                FcsDraw.fill(g, lx, py, lx + 1, py + 1, RES_HIT);
+                FcsDraw.fill(g, lx + 1, py, Math.min(px, lx + 3), py + 1, RES_CELL);
             }
             if (rx < RIGHT_X0) {
-                FcsDraw.fill(g, x + rx, y + py, x + rx + 1, y + py + 1, CON_HIT);
-                FcsDraw.fill(g, x + Math.max(px + 1, rx - 2), y + py, x + rx, y + py + 1, CON_MIRROR);
+                FcsDraw.fill(g, rx, py, rx + 1, py + 1, CON_HIT);
+                FcsDraw.fill(g, Math.max(px + 1, rx - 2), py, rx, py + 1, CON_MIRROR);
             }
         }
         // the cable out of the casing, packets running along it
-        FcsDraw.fill(g, x + CASE_X1, y + CABLE_Y, x + CABLE_END, y + CABLE_Y + 4, COIL);
-        FcsDraw.fill(g, x + CASE_X1, y + CABLE_Y + 1, x + CABLE_END, y + CABLE_Y + 3, CABLE);
+        FcsDraw.fill(g, CASE_X1, CABLE_Y, CABLE_END, CABLE_Y + 4, COIL);
+        FcsDraw.fill(g, CASE_X1, CABLE_Y + 1, CABLE_END, CABLE_Y + 3, CABLE);
         if (on) for (int k = 0; k < 3; k++) {
             int px = CASE_X1 + Math.floorMod(tick + k * 4, 12);
-            if (px < CABLE_END - 1) FcsDraw.fill(g, x + px, y + CABLE_Y + 1, x + px + 1, y + CABLE_Y + 3, BOLT);
+            if (px < CABLE_END - 1) FcsDraw.fill(g, px, CABLE_Y + 1, px + 1, CABLE_Y + 3, BOLT);
         }
+    }
 
-        // the readouts
+    @Override
+    protected void readings() {
         int ink = SiGuiTheme.INK, dim = SiGuiTheme.DIM;
-        line(g, x, y, 0, Component.translatable(K + "line_output", num(menu.made.get()), tierName(menu.tier.get())), ink);
-        line(g, x, y, 1, Component.translatable(K + "line_stored", num(energy()), num(capacity())), ink);
+        line(0, Component.translatable(K + "line_output", num(menu.made.get()), tierName(menu.tier.get())), ink);
         String state;
         int colour;
-        if (on) { state = "state.run"; colour = SiGuiTheme.GOOD; }
+        if (generating()) { state = "state.run"; colour = SiGuiTheme.GOOD; }
         else if (energy() >= capacity()) { state = "state.full"; colour = dim; }
         else { state = "state.off"; colour = SiGuiTheme.BAD; }
         headline(Component.literal(num(menu.made.get()) + " EU/t"), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads
-        line(g, x, y, 3, Component.translatable(K + "line_source"), dim);
+        line(3, Component.translatable(K + "line_source"), dim);
     }
 
     @Override
@@ -185,7 +202,7 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
     /** The tooltip under the mouse (panel coordinates; 0.1.11.181: the bolt went), or null. */
     static List<Component> tip(int rx, int ry) {
         int fx = rx, fy = ry;
-        if (fx < ART_X || fy < ART_Y || fx >= ART_RIGHT || fy >= ART_BOTTOM) return null;
+        if (fx < CASE_X0 || fy < CASE_Y0 || fx >= CABLE_END || fy >= CASE_Y1) return null;
         if (Math.abs(fx - CORE_X) + Math.abs(fy - CORE_Y) <= CORE_R + 1) return tips("tip.core");
         if (fx >= LEFT_X0 && fx < LEFT_X1 && fy >= PANEL_Y0 && fy < PANEL_Y1) return tips("tip.resonance");
         if (fx >= RIGHT_X0 && fx < RIGHT_X1 && fy >= PANEL_Y0 && fy < PANEL_Y1) return tips("tip.concentrator");
@@ -202,11 +219,4 @@ public class mio_icif_gui_quantum_generator extends MimicScreen<QuantumGenerator
             Component.translatable(K + key).withStyle(ChatFormatting.GRAY));
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        // EXPLAIN_TIP_HIDDEN (0.1.11.182): the parts' names and how-it-works texts, hidden for now
-        // List<Component> lines = hoveredSlot != null ? null : tip(mouseX - leftPos, mouseY - topPos);
-        // if (lines != null) g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
-    }
 }

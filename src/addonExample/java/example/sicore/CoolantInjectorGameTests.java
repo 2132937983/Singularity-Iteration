@@ -88,7 +88,7 @@ public final class CoolantInjectorGameTests {
             h.assertTrue(heat(parts.getStackInSlot(1)) == 17_000 && heat(parts.getStackInSlot(2)) == 95_000, "refilled the wrong condensators");
             h.assertTrue((Integer) call(injector, "getCoolantCount") == 1, "coolant left " + call(injector, "getCoolantCount"));
             long eu = (Long) call(call(injector, "getEnergyStorage"), "getAmount");
-            h.assertTrue(eu == 47_000L, "EU left " + eu);
+            h.assertTrue(eu == 47_400L, "one refill costs 600 EU (1,000 before 0.1.11.455), EU left " + eu);
         }).thenExecute(() -> clear(h, core, core.east())).thenSucceed();
     }
 

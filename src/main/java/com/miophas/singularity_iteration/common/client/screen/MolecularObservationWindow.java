@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
@@ -10,7 +11,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
@@ -77,7 +77,7 @@ public final class MolecularObservationWindow {
         float dt = lastNanos == 0 ? 0.016F : Math.min(0.05F, (t - lastNanos) / 1.0E9F);
         lastNanos = t;
         now += dt;
-        double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        double guiScale = Desk.scale();
         u = (float) Math.min(1.0, 2.0 / Math.max(1.0, guiScale));
         compact = u > 0.7F;
         MolecularProcess proc = s.process() == null ? MolecularProcess.UNKNOWN : s.process();
@@ -455,7 +455,7 @@ public final class MolecularObservationWindow {
     /** Text at whole screen pixels: a fractional position cuts rows and columns out of the pixel font, like a fractional scale. */
     private static void text(GuiGraphics g, Component c, float x, float y, int rgb, float alpha, float scale) {
         if (alpha < 0.05F) return;
-        float gs = (float) Minecraft.getInstance().getWindow().getGuiScale();
+        float gs = (float) Desk.scale();
         FcsDraw.text(g, AsciiHud.t(c), Math.round(x * gs) / gs, Math.round(y * gs) / gs, FcsDraw.argb(rgb, Math.min(1, alpha)), scale);
     }
 

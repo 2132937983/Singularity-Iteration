@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.PowerRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 
 import com.miophas.singularity_iteration.common.menu.generator.KineticGeneratorMenu;
-import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -31,33 +32,28 @@ public class ShaftScreen extends MimicScreen<KineticGeneratorMenu<?>> {
         this.turbo = menu.getType() != mio_icif_menus.KINETIC_GENERATOR_MENU_TYPE.get();
     }
 
-    @Override
-    protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        int kuIn = menu.input.get(), eu = menu.output.get(), kind = menu.sourceKind(), rpm = menu.sourceRpm(), max = Math.max(1, menu.maxInput.get());
-        double shown = kind == 0 ? 0 : rpm > 0 ? rpm : 1500 * Math.sqrt(Math.min(1, kuIn / (double) max));
-        double angle = PlantMimic.angle(time, shown);
-        String source = kind == 0 ? "source.none" : kind == 1 ? "source.natural" : "source.other";
-        // 0.1.11.181: the drive's flange on the left (turning while something drives it), the shaft with its flywheel, the
-        // generator and the cable out; the load (how much of the generator's intake the shaft fills) under the generator
-        label(g, Component.translatable(K + source), x + 10, y + 17, VanillaFrame.TITLE);
-        MachineArt.steel(g, x + 10, y + 26, 26, 26);
-        MachineArt.sunk(g, x + 13, y + 29, 20, 20, MachineArt.WINDOW);
-        for (int k = 0; k < 2; k++) {
-            double a = angle + k * Math.PI;
-            FcsDraw.line(g, x + 23, y + 39, x + 23 + (float) Math.cos(a) * 8, y + 39 + (float) Math.sin(a) * 8, 2F, kind == 0 ? MachineArt.STEEL : MachineArt.STEEL_LIGHT);
-        }
-        MachineArt.shaft(g, x + 36, x + 100, y + 39);
-        MachineArt.flywheel(g, x + 62, y + 39, 14, angle);
-        centred(g, Component.literal(Math.round(shown) + " rpm"), x + 62, y + 57, SiGuiTheme.ACCENT);
-        MachineArt.generator(g, x + 100, y + 26, 34, 26);
-        float load = (float) Math.min(1, kuIn / (double) max);
-        MachineArt.sunk(g, x + 100, y + 56, 34, 6, MachineArt.GLASS);
-        if (load > 0) FcsDraw.fill(g, x + 101, y + 57, x + 101 + Math.max(1, Math.round(32 * load)), y + 61, MachineArt.KU);
-        MachineArt.euCable(g, eu > 0, time, x + 134, y + 39, x + 168, y + 39);
+    @Override protected boolean working() { return menu.input.get() > 0; }
+    @Override protected double load() { return Math.min(1, menu.input.get() / (double) Math.max(1, menu.maxInput.get())); }
 
-        line(g, x, y, 0, Component.translatable(K + "in", kuIn, f("%,d", max), Quantity.percent(load)), SiGuiTheme.INK);
+    /** The shaft's speed: its drive's, or what the load of the generator says when the drive gives none. */
+    private double rpm() {
+        return menu.sourceKind() == 0 ? 0 : menu.sourceRpm() > 0 ? menu.sourceRpm() : 1500 * Math.sqrt(load());
+    }
+
+    @Override protected void machine(Rig r, Motion m) { PowerRigs.shaftSet(r, m, menu.sourceKind() != 0, turbo); }
+
+    @Override
+    protected void instruments(GuiGraphics g) {
+        plate(g, Component.literal(Math.round(rpm()) + " rpm"), 57, 66, 0xCFE3F2);
+    }
+
+    @Override
+    protected void readings() {
+        int kuIn = menu.input.get(), eu = menu.output.get(), kind = menu.sourceKind(), max = Math.max(1, menu.maxInput.get());
+        double load = load();
+        line(0, Component.translatable(K + "in", kuIn, f("%,d", max), Quantity.percent(load)), SiGuiTheme.INK);
         Component ratio = Component.translatable(K + (turbo ? (kind == 2 ? "ratio_other" : "ratio_natural") : "ratio"), f("%.2f", menu.euPerKu.get() / 1000.0));
-        line(g, x, y, 1, ratio.copy().append(" → ").append(Component.literal(Quantity.exact(eu) + " EU/t")), SiGuiTheme.DIM);
+        line(1, ratio.copy().append(" → ").append(Component.literal(Quantity.exact(eu) + " EU/t")), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (kind == 0) state = "state.no_source";
@@ -71,14 +67,4 @@ public class ShaftScreen extends MimicScreen<KineticGeneratorMenu<?>> {
         energyBar(g, x, y, K + "stored", menu);
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        int rx = mouseX - leftPos, ry = mouseY - topPos;
-        // EXPLAIN_TIP_HIDDEN (0.1.11.182): the drawing's how-it-works text, hidden for now
-        // if (overMachine(rx, ry))
-        //     g.renderComponentTooltip(this.font, turbo
-        //         ? List.of(Component.translatable(K + "tip1"), Component.translatable(K + "tip_turbo"))
-        //         : List.of(Component.translatable(K + "tip1")), mouseX, mouseY);
-    }
 }

@@ -1,12 +1,14 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.Stuff;
+import com.miophas.singularity_iteration.common.client.rig.ProcessRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.util.Quantity;
-import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.producer.CannerElcMenu;
-import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,24 +37,20 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
 
     private static final String[] MODES = {"mode_canning", "mode_empty_to_tank", "mode_fill_from_tank", "mode_mix"};
     private static final String[] ICON_CLEAR_TANK = {"..###..", "#######", ".#.#.#.", ".#.#.#.", ".#.#.#.", ".#...#.", ".#####."};
-    private float flow;
 
     public mio_icif_gui_canner_elc(CannerElcMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
     private int mode() { return Math.max(0, Math.min(3, menu.mode.get())); }
 
     // ---- 0.1.11.175: the merged layout (panel coordinates; the slots are CannerElcMenu's) ----
     // 0.1.11.180: 176 wide (the tanks narrower, the machine between them closer)
     private static final int TANK_IN_X = 34, TANK_OUT_X = 152, TANK_Y = 20, TANK_W = 12, TANK_H = 70;
-    private static final int PIPE_Y = 26, FILL_Y = 44, ELBOW_X = 62;
     // 0.1.11.176: the bolt stands right on the battery slot (no gap), as in every merged screen
     private static final int MERGED_BOLT_X = MergedSlots.BOLT_X,
         MERGED_BOLT_Y = MergedSlots.BOLT_Y, MERGED_ARROW_X = 100, MERGED_ARROW_Y = 56;
 
-    @Override protected boolean merged() { return true; }
     @Override protected int boltX() { return MERGED_BOLT_X; }
     @Override protected int boltY() { return MERGED_BOLT_Y; }
     @Override protected int arrowX() { return MERGED_ARROW_X; }
@@ -71,49 +69,37 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
             ? TANK_Y + TANK_H - ICON - 3 : 19;
     }
 
+    // ---- 0.1.11.455: a filling line. The carriage under the filler holds the can; the tanks' pipes carry what the mode moves.
+    @Override protected Bay.Era era() { return Bay.Era.AUTOMATION; }
+
     @Override
-    protected void drawMerged(GuiGraphics g, int x, int y, float dt) {
-        boolean run = running();
-        if (run) flow = (flow + dt * 1.2F) % 1;
-        float moving = run ? flow : -1;
-        int m = mode();
-        boolean fromLeft = m == 2 || m == 3, toRight = m == 1 || m == 3;
-        // the tanks at the two ends
-        MachineArt.tank(g, x + TANK_IN_X, y + TANK_Y, TANK_W, TANK_H, menu.getInputFluid(), menu.inputFluidCapacity.get());
-        MachineArt.tank(g, x + TANK_OUT_X, y + TANK_Y, TANK_W, TANK_H, menu.getOutputFluid(), menu.outputFluidCapacity.get());
-        // the pipes: input tank -> filler head (over and down), filler head -> output tank (over the output slot)
-        int inEnd = TANK_IN_X + TANK_W + 2, outStart = TANK_OUT_X - 2, mx = CannerElcMenu.MATERIAL_X, cy = CannerElcMenu.CAN_Y;
-        MachineArt.pipeH(g, x + inEnd, x + ELBOW_X + 2, y + PIPE_Y, fromLeft, moving);
-        MachineArt.pipeV(g, x + ELBOW_X, y + PIPE_Y - 2, y + FILL_Y + 2, fromLeft, moving);
-        MachineArt.pipeH(g, x + ELBOW_X - 2, x + mx - 8, y + FILL_Y, fromLeft, moving);
-        MachineArt.pipeH(g, x + mx + 24, x + outStart, y + FILL_Y, toRight, moving);
-        // the hopper round the material slot (shut in the cell modes, which use no material)
-        MachineArt.steel(g, x + mx - 6, y + CannerElcMenu.MATERIAL_Y - 3, 28, 22);
-        if (m == 1 || m == 2) VanillaFrame.inset(g, x + mx - 1, y + CannerElcMenu.MATERIAL_Y - 1, 18, 18, MachineArt.STEEL_DARK);
-        // the filler head, its nozzle over the can, the stand under it
-        MachineArt.steel(g, x + mx - 8, y + FILL_Y - 5, 32, 10);
-        g.fill(x + mx + 5, y + FILL_Y + 5, x + mx + 11, y + cy - 1, MachineArt.STEEL_DARK);
-        g.fill(x + mx + 6, y + FILL_Y + 5, x + mx + 10, y + cy - 1, run ? MachineArt.WATER : MachineArt.STEEL);
-        MachineArt.steel(g, x + mx - 6, y + cy + 18, 28, 5);
-        // the energy bolt over the battery slot, the progress arrow to the output slot
-        VanillaFrame.bolt(g, x + MERGED_BOLT_X, y + MERGED_BOLT_Y, energyFraction());
-        int max = menu.maxProgress.get();
-        VanillaFrame.arrow(g, x + MERGED_ARROW_X, y + MERGED_ARROW_Y, max > 0 ? (double) menu.progress.get() / max : 0);
+    protected void machine(Rig r, Motion m) {
+        ProcessRigs.cannery(r, m, mode(), Stuff.of(menu.getSlot(CannerElcMenu.MATERIAL_SLOT).getItem(), 0xFFC98F52), menu.inputFluidAmount.get() > 0, menu.outputFluidAmount.get() > 0);
+    }
+
+    @Override
+    protected void overMachine(GuiGraphics g, int x, int y) {
+        glass(g, x + TANK_IN_X, y + TANK_Y, menu.getInputFluid(), menu.inputFluidCapacity.get());
+        glass(g, x + TANK_OUT_X, y + TANK_Y, menu.getOutputFluid(), menu.outputFluidCapacity.get());
+    }
+
+    /** The fluid's own texture up to its level, the glass over it. */
+    private static void glass(GuiGraphics g, int x, int y, FluidStack fluid, int capacity) {
+        int level = fluid.isEmpty() || capacity <= 0 ? 0 : Math.max(1, Math.round(TANK_H * Math.min(1F, fluid.getAmount() / (float) capacity)));
+        if (level > 0) VanillaFrame.fluid(g, x, y + TANK_H - level, TANK_W, level, fluid);
+        for (int k = 5; k < TANK_H; k += 6) g.fill(x + TANK_W - 3, y + k, x + TANK_W, y + k + 1, 0x90FFFFFF);
+        g.fill(x + 1, y + 1, x + 2, y + TANK_H - 1, 0x50FFFFFF);
     }
 
     /** The tanks tell their fluid and amount. */
     @Override
-    protected List<Component> mergedTooltip(int rx, int ry) {
+    protected List<Component> partTooltip(int rx, int ry) {
         if (inside(rx, ry, TANK_IN_X - 2, TANK_Y - 2, TANK_W + 4, TANK_H + 4))
             return List.of(tankLine("tank_in", menu.getInputFluid(), menu.inputFluidAmount.get(), menu.inputFluidCapacity.get()));
         if (inside(rx, ry, TANK_OUT_X - 2, TANK_Y - 2, TANK_W + 4, TANK_H + 4))
             return List.of(tankLine("tank_out", menu.getOutputFluid(), menu.outputFluidAmount.get(), menu.outputFluidCapacity.get()));
         return null;
     }
-
-    /** The merged screen draws no figure window (see {@link #drawMerged}). */
-    @Override
-    protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) { }
 
     @Override
     protected Component headline() {
@@ -137,8 +123,6 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
             lines.add(tankLine("tank_in", menu.getInputFluid(), menu.inputFluidAmount.get(), menu.inputFluidCapacity.get()));
         if (!menu.getOutputFluid().isEmpty() || m == 1 || m == 3)
             lines.add(tankLine("tank_out", menu.getOutputFluid(), menu.outputFluidAmount.get(), menu.outputFluidCapacity.get()));
-        int max = menu.maxProgress.get();
-        lines.add(energyLine((long) menu.power.get() * max, menu.power.get(), max));
         return lines;
     }
 
@@ -149,7 +133,7 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
     protected double energyFraction() { return menu.energyPermille.get() / 1000.0; }
 
     @Override
-    protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+    protected void drawExtras(GuiGraphics g, int mouseX, int mouseY) {
         // 0.1.11.141: two icons in the figure window's corner (the names move to the tooltips)
         // 0.1.11.150: the canner's own modes (it showed the metal former's "rolling, cutting, extruding")
         Component[] modes = new Component[MODES.length + 1];
@@ -164,11 +148,6 @@ public class mio_icif_gui_canner_elc extends ProcessInstrumentScreen<CannerElcMe
             List.of(Component.translatable("gui.mio_icif.canner.clear_input_tank")));
         iconQuestion(g, CannerElcMenu.BUTTON_CLEAR_OUTPUT, ICON_CLEAR_TANK, CannerElcMenu.BUTTON_CLEAR_OUTPUT, mouseX, mouseY,
             List.of(Component.translatable("gui.mio_icif.canner.clear_output_tank")));
-    }
-
-    @Override
-    protected List<Component> figureTooltip() {
-        return List.of(Component.translatable(K + "tip.canner.1"), Component.translatable(K + "tip.canner.2"));
     }
 
     // the material slot is used only for canning and mixing (0.1.11.142: hidden, frame and all, in both cell modes)

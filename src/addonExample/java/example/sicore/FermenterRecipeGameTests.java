@@ -23,7 +23,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * The fermenter runs on data-driven {@code mio_icif:fermenter} recipes: the shipped biomass recipe
- * keeps the IC2 values (20 mB + 4000 HU -> 400 mB biogas, 1 fertilizer per 500 mB), the JSON format
+ * keeps the IC2 values (20 mB -> 400 mB biogas, 1 fertilizer per 500 mB) at 3000 HU a run (4000 before 0.1.11.455), the JSON format
  * takes fluid tags and optional fields, and the machine follows the recipe.
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -44,7 +44,7 @@ public final class FermenterRecipeGameTests {
         SizedFluidIngredient input = (SizedFluidIngredient) call(recipe, "getInput");
         FluidStack output = (FluidStack) call(recipe, "getOutput");
         ItemStack byproduct = (ItemStack) call(recipe, "getByproduct");
-        h.assertTrue(input.amount() == 20 && (Integer) call(recipe, "getHeat") == 4000, "input " + input.amount() + " heat " + call(recipe, "getHeat"));
+        h.assertTrue(input.amount() == 20 && (Integer) call(recipe, "getHeat") == 3000, "input " + input.amount() + " heat " + call(recipe, "getHeat"));
         h.assertTrue(output.getFluid() == fluid("biogas") && output.getAmount() == 400, "output " + output);
         h.assertTrue(BuiltInRegistries.ITEM.getKey(byproduct.getItem()).equals(rl("resource/item_fertilizer"))
             && (Integer) call(recipe, "getByproductInterval") == 500, "by-product " + byproduct);
@@ -69,7 +69,7 @@ public final class FermenterRecipeGameTests {
         h.succeed();
     }
 
-    /** One run: 20 mB biomass + 4000 HU -> 400 mB biogas; the 500th mB gives the fertilizer. */
+    /** One run: 20 mB biomass + 3000 HU -> 400 mB biogas; the 500th mB gives the fertilizer. */
     @GameTest(batch = "fermenter", template = "empty", timeoutTicks = 20)
     public static void fermenterFollowsTheRecipe(GameTestHelper h) {
         BlockPos pos = new BlockPos(1, 1, 1);
@@ -93,8 +93,8 @@ public final class FermenterRecipeGameTests {
         // 0.1.10.24: the fermenter takes at most 100 HU per game tick (IC2) and this test runs inside one game tick, so the
         // heat of the run is put into the store directly; each tick() moves 100 HU of it into the run (Round1124GameTests
         // tests the intake over real ticks)
-        ((com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities.IHeatStorage) be).setHeat(4000);
-        for (int i = 0; i < 41; i++) {
+        ((com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities.IHeatStorage) be).setHeat(3000);
+        for (int i = 0; i < 31; i++) {
             call(type, "tick", h.getLevel(), abs, h.getLevel().getBlockState(abs), be);
         }
         IFluidHandler biogas = (IFluidHandler) call(be, "getBiogasTank");

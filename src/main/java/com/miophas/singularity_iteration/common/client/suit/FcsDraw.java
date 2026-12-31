@@ -4,10 +4,8 @@ package com.miophas.singularity_iteration.common.client.suit;
 import com.miophas.singularity_iteration.common.client.screen.SmallText;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix4f;
@@ -66,7 +64,7 @@ public final class FcsDraw {
     /** Filled convex quad (corners in order). */
     public static void quad(GuiGraphics g, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int argb) {
         if (pixels != null) { pixels.convex(new float[]{x1, x2, x3, x4}, new float[]{y1, y2, y3, y4}, argb); return; }
-        VertexConsumer vc = g.bufferSource().getBuffer(RenderType.gui());
+        VertexConsumer vc = FlatInk.of(g);
         Matrix4f m = g.pose().last().pose();
         // the GUI pass culls back faces: emit the quad with the front-facing winding
         float cross = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1);
@@ -213,7 +211,7 @@ public final class FcsDraw {
         text(g, s, x + 1.5F, y + 1.5F, 0xF0050A0C, scale);
     }
 
-    public static Font font() { return Minecraft.getInstance().font; }
+    public static Font font() { return Desk.font(); }
 
     public static void text(GuiGraphics g, String s, float x, float y, int argb, float scale) {
         if (pixels != null) { deferredText.add(() -> text(g, s, x, y, argb, scale)); return; }

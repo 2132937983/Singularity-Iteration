@@ -18,7 +18,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 0.1.11.155: the solar grid as one bank. Basic solar generators tie on all four sides, so a 3 x 4 array is one grid; every
  * panel of a grid may hold the grid's whole capacity and the energy goes to the panels it is drawn from, so one cable on a
- * corner of the array takes what all twelve store and make (0.1.11.154 gave it one panel's 2 EU buffer: 1 EU/t); the grid
+ * corner of the array takes what all twelve store and make (0.1.11.154 gave it one panel's 2 EU buffer: 1 EU/t; since 0.1.11.455 a panel makes 3 EU/t and has a real buffer); the grid
  * stops making energy when the grid, not the panel, is full.
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -28,6 +28,16 @@ public final class Round111155GameTests {
 
     private static final String BASIC = "generator/block_solar_generator", ADVANCED = "generator/block_advanced_solar_panel";
     private static final String CABLE = "wiring/cable/block_glass_cable";
+    /** The buffer of one basic panel, from the table of the panels. */
+    private static final long BASIC_CAPACITY = basicCapacity();
+    private static long basicCapacity() {
+        Class<?> panels = Round33GameTests.common("machine.solar.SolarPanel");
+        try {
+            return panels.getField("capacity").getLong(panels.getField("BASIC").get(null));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private static Block block(String path) { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", path)); }
     private static BlockState panel(String path, Direction facing) {
@@ -65,8 +75,8 @@ public final class Round111155GameTests {
         h.startSequence()
             .thenWaitUntil(() -> {
                 for (BlockPos p : array) h.assertTrue(gridSize(h.getBlockEntity(p)) == 12, "the array is not one grid: " + gridSize(h.getBlockEntity(p)));
-                // every panel may hold the grid's capacity: twelve 2 EU buffers
-                h.assertTrue(capacity(h.getBlockEntity(corner)) == 24, "a panel of the array holds " + capacity(h.getBlockEntity(corner)));
+                // every panel may hold the grid's capacity: twelve buffers of a basic panel
+                h.assertTrue(capacity(h.getBlockEntity(corner)) == 12 * BASIC_CAPACITY, "a panel of the array holds " + capacity(h.getBlockEntity(corner)) + ", one alone " + BASIC_CAPACITY);
             })
             .thenExecute(() -> {
                 // 2 EU in every panel (24 in the grid), 2 in the lone one
@@ -84,7 +94,7 @@ public final class Round111155GameTests {
                 // what the panels hold went to the corner: the others keep at most what they made since the last tick
                 for (int i = 1; i < array.size(); i++) {
                     double held = stored(h.getBlockEntity(array.get(i)));
-                    h.assertTrue(held <= 1.5, "panel " + array.get(i).toShortString() + " still holds " + held + " EU");
+                    h.assertTrue(held <= 4.5, "panel " + array.get(i).toShortString() + " still holds " + held + " EU");
                 }
             })
             .thenSucceed();

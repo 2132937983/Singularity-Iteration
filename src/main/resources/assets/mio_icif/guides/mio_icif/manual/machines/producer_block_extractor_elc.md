@@ -21,13 +21,13 @@ The machine has one input slot, one output slot, one battery slot and four upgra
 
 **Principle:** Screw press. The screw pushes the material toward the outlet. The screw channel gets shallower toward the front, which squeezes out the juice and the usable parts.
 
-**Time and power:** Each recipe runs at its own operation time and power: most recipes 100 tick × 10 EU/t (1,000 EU); gravel, gunpowder, flint dust, netherrack and similar 150 tick × 12 EU/t; emptying a Tin Can 50 tick × 5 EU/t. Recipes without values (Sticky Resin, rubber sapling, Water Cell) take 300 tick × 2 EU/t.
+**Time and power:** Each recipe runs at its own operation time and power: most recipes 60 tick × 10 EU/t (600 EU); gravel, gunpowder, flint dust, netherrack and similar 90 tick × 12 EU/t; emptying a Tin Can 30 tick × 5 EU/t. Recipes without values (Sticky Resin, rubber sapling, Water Cell) take 200 tick × 2 EU/t.
 
 ## Technical data
 
 <SiSpecs id="mio_icif:producer/block_extractor_elc" />
 
-The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
+The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.5. The GUI and JEI show the actual values for the current input.
 
 ## Procedure
 

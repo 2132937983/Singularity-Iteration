@@ -13,7 +13,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 0.1.11.10: the generator (thermal): the furnace warms up without changing the energy of a lump, the damper banks the
+ * 0.1.11.10: the generator (thermal): the furnace warms up (0.1.11.455: at its rated output from the first tick on, a hot one
+ * makes a quarter more of the same fuel), the damper banks the
  * fire when the storage is full and opens again below 85 %, the comparator reads the fuel left, and old saves load as a
  * hot furnace. The ticks are driven directly. Common classes are reached by reflection (core must not depend on common).
  */
@@ -53,21 +54,32 @@ public final class Round11510GameTests {
 
     private static void setStored(BlockEntity be, long eu) { call(storage(be), "setStored", eu); }
 
-    /** Cold start: full temperature after 200 ticks, about half the energy of a hot furnace, and the same EU per tick of fuel. */
+    /**
+     * Cold start: full temperature after 200 ticks. 0.1.11.455: 16 EU/t from the first tick on (about nothing before) and 20 EU/t hot,
+     * and a tick of fire burns a tick of fuel at any temperature.
+     */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void thermalWarmUpKeepsTheEnergyOfALump(GameTestHelper h) {
         BlockPos at = new BlockPos(1, 2, 1);
         BlockEntity be = place(h, at);
         int per = (int) call(be, "getFuelBurnTime", new ItemStack(Items.COAL));
         fuel(be, new ItemStack(Items.COAL, 2));
-        tick(h, at, be, 200);
-        double heat = (double) call(be, "getHeat"), max = (double) call(be, "maxOutput");
+        double max = (double) call(be, "maxOutput"), cold = max / 1.25;
+        tick(h, at, be, 1);
+        long first = stored(be);
+        h.assertTrue(first >= Math.floor(cold) && first < cold * 1.05, "the first tick gave " + first + " EU, the rated output is " + cold);
+        tick(h, at, be, 199);
+        double heat = (double) call(be, "getHeat");
         double burned = per - (double) call(be, "getBurnLeft");
         long e = stored(be);
         h.assertTrue(heat > 0.999, "full temperature after 200 ticks, got " + heat);
         h.assertTrue(fuelCount(be) == 1, "one lump taken, " + fuelCount(be) + " left");
-        h.assertTrue(Math.abs(e - burned * max) <= 2, "EU " + e + " for " + burned + " fuel ticks at " + max + " EU/t");
-        h.assertTrue(e < 200 * max * 0.6, "a cold start gives less in its first 10 s, got " + e);
+        h.assertTrue(burned == 200, "200 ticks of fire burnt " + burned + " ticks of fuel");
+        // the temperature rises in a straight line, so the first 10 s give the mean of the cold and the hot output
+        double want = 200 * (cold + max) / 2;
+        h.assertTrue(Math.abs(e - want) <= max, "EU " + e + " in the first 200 ticks, expected about " + want);
+        tick(h, at, be, 10);
+        h.assertTrue(Math.abs(stored(be) - e - 10 * max) <= 1, "a hot furnace gave " + (stored(be) - e) + " EU in 10 ticks at " + max + " EU/t");
         h.succeed();
     }
 

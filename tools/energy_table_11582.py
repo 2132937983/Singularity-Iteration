@@ -39,15 +39,16 @@ NOTES = {
                                                  '超过时发 LuV 包（32,768 EU）；每 tick 最多送出 1,000,000 EU（等于储能）；'
                                                  '氚燃料棒（10,000 周期）和氘燃料棒（5,000 周期，0.1.11.94）是中子源：相邻燃料棒每周期多一次脉冲',
     'generator/block_steam_reactor': '不发 EU：产蒸汽，交给蒸汽涡轮或蒸汽动能发生机',
-    'generator/block_rt_generator': '1–32 EU/t，按放入的同位素靶丸数',
-    'generator/block_wind_generator': '按高度、遮挡和天气，最多 32 EU/t',
+    'generator/block_rt_generator': '2–48 EU/t，按放入的同位素靶丸数',
+    'generator/block_wind_generator': '按高度、遮挡和天气，最多 64 EU/t',
     'generator/block_creative_generator': '创造模式专用',
     'generator/block_unlimit_generator': '创造模式专用',
-    'generator/block_steam_tunnel_power_port': '蒸汽隧道多方块的电力端口，发电量由隧道结构决定（见手册「蒸汽隧道」）',
-    'generator/block_drop_generator': '烧掉落物：20 EU/t',
-    'generator/block_advanced_drop_generator': '烧掉落物：40 EU/t',
-    'generator/block_experience_generator': '烧经验球：160 EU/t',
-    'generator/block_advanced_experience_generator': '烧经验球：320 EU/t',
+    'generator/block_steam_tunnel_power_port': '蒸汽隧道多方块的电力端口，发电量由隧道结构决定：无转子 2,560 EU/t，三个下界合金转子 4,960 EU/t，用过热蒸汽最多约 10,160 EU/t（见手册「蒸汽隧道」）',
+    'generator/block_thermal_generator': '冷炉 16 EU/t，炉温升高后最多 20 EU/t，同样的燃料多发电',
+    'generator/block_drop_generator': '烧掉落物：冷炉 20 EU/t，炉温升高后最多 30 EU/t',
+    'generator/block_advanced_drop_generator': '烧掉落物：冷炉 40 EU/t，炉温升高后最多 60 EU/t',
+    'generator/block_experience_generator': '烧经验球：200 EU/t',
+    'generator/block_advanced_experience_generator': '烧经验球：400 EU/t',
     'generator/block_quantum_generator': '8,192 EU/t（有自己的配置项，再乘发电倍率）',
     'fusion/block_fusion_controller': '托卡马克聚变堆：输出不封顶（0.1.11.98 起；示例包层 41,440,000 EU/t，超过 Mek 聚变堆的二倍，更强的包层更多，'
                                       '只在电网最高电压 2,147,483,647 EU/t 处截断），经能量输出端口送出；'
@@ -55,7 +56,7 @@ NOTES = {
                                       '燃料为氘燃料棒和氚燃料棒，满功率每 625 tick 各用一根；破裂缓解用 10k/30k/60k 冷却单元；'
                                       '包层热量到上限即熔毁核爆（默认为核反应堆最强爆炸的 50 倍，配置 fusionExplosionMultiplier）',
     'fusion/block_fusion_power_port': '聚变堆的能量输出端口：多个端口平分输出，每个按分到的量选电压（64 个包送得完的最低等级）',
-    'generator/block_kinetic_generator': '输出等级随动能输入：产出不超过 128 EU/t 时 MV 包，超过时（输入超过 512 KU/t）HV 包',
+    'generator/block_kinetic_generator': '输出等级随动能输入：产出不超过 128 EU/t 时 MV 包，超过时 HV 包（风力或水力超过 365 KU/t，其他来源超过 512 KU/t）',
     'generator/block_turbo_kinetic_generator': '输出等级随动能输入：产出不超过 512 EU/t 时 HV 包，超过时 EV 包'
                                                '（风力或水力超过 602 KU/t，其他来源超过 1,462 KU/t）',
     'generator/block_twin_turbo_kinetic_generator': '输出等级随动能输入：产出不超过 2,048 EU/t 时 EV 包，超过时 IV 包'
@@ -79,16 +80,16 @@ MAX_OUT = {
     'generator/block_geomagnetic_generator': (30720, '手册：扰动为 1 时；平均约 8,300'),
     'generator/block_quantum_generator': (8192, '额定（代码）'),
     'generator/block_twin_turbo_kinetic_generator': (4800, '手册：4,000 KU/t 风力或水力动能'),
-    'generator/block_steam_tunnel_power_port': (2048, '手册：蒸汽隧道，每 tick 4 个包'),
+    'generator/block_steam_tunnel_power_port': (2560, '手册：蒸汽隧道无转子，每 tick 5 个包；装转子、用过热蒸汽时最多约 10,160'),
     'generator/block_turbo_kinetic_generator': (1700, '手册：2,000 KU/t 风力或水力动能'),
-    'generator/block_advanced_experience_generator': (320, '额定（代码）'),
-    'generator/block_kinetic_generator': (250, '手册：1,000 KU/t'),
-    'generator/block_experience_generator': (160, '额定（代码）'),
-    'generator/block_advanced_drop_generator': (40, '额定（代码）'),
-    'generator/block_rt_generator': (32, '手册：满靶丸'),
-    'generator/block_wind_generator': (32, '手册：高处无遮挡、雷暴'),
-    'generator/block_drop_generator': (20, '额定（代码）'),
-    'generator/block_water_generator': (8, '手册：水箱加正面水流'),
+    'generator/block_advanced_experience_generator': (400, '额定（代码）'),
+    'generator/block_kinetic_generator': (350, '手册：1,000 KU/t 风力或水力动能'),
+    'generator/block_experience_generator': (200, '额定（代码）'),
+    'generator/block_advanced_drop_generator': (60, '炉温最高时（代码）'),
+    'generator/block_rt_generator': (48, '手册：满靶丸'),
+    'generator/block_wind_generator': (64, '手册：高处无遮挡、雷暴'),
+    'generator/block_drop_generator': (30, '炉温最高时（代码）'),
+    'generator/block_water_generator': (10, '手册：水箱加正面水流'),
 }
 
 
@@ -291,7 +292,7 @@ def build(dump):
                       Col('cap', '内部储能 EU', lambda b: b.get('capacity', ''), 'int', width=16)],
                      machines,
                      intro=['「单次耗电」= 耗电 × 工时（空机、没有升级时的默认值）。实际配方可能有自己的工时和耗电（例如精炼机），以 JEI 为准。',
-                            '0.1.11.107 起的加工机器大修后，很多加工机器的单次耗电跟着输入走，空机测得的默认值只是起点：打粉机和旋风打粉机按材料的邦德功指数（铁约 600 EU）；压缩机、提取机、方块切割机、洗矿机和两台金属成型机按配方写的工时和功率；电炉和感应炉另有升温；热能离心机按配方的最低热量开工。各机器的计算方式见游戏手册。']))
+                            '0.1.11.107 起的加工机器大修后，很多加工机器的单次耗电跟着输入走，空机测得的默认值只是起点：打粉机和旋风打粉机按材料的邦德功指数（打粉机粉碎铁约 400 EU）；压缩机、提取机、方块切割机、洗矿机和两台金属成型机按配方写的工时和功率；热能离心机按配方的最低热量开工；感应炉的工时 4,000 是进度目标，不是刻数，满速时每个物品 10 tick。0.1.11.455 起，表中是冷机满电时的额定值：供电不足时机器按实际收到的电量降速，不停机；连续工作时同样的功率最多多做 25%–50%（看机器），单次耗电跟着减少。各机器的计算方式见游戏手册。']))
 
     others = sorted((b for b in blocks if b['kind'] == 'other' and 'gesu' not in b['id'] and not b['id'].startswith('wiring/cable/')),
                     key=lambda b: b['id'])

@@ -66,8 +66,8 @@ public final class Round1139GameTests {
     }
 
     /**
-     * Built from its plan, the tunnel forms; 4,096 mB of steam through a fluid port become 2,048 EU in one tick (4 steps of 1,024 mB
-     * into 512 EU) and 40 mB of water (1 per 100 mB, the rest owed), and the power port takes the EU as a power source.
+     * Built from its plan, the tunnel forms; 4,096 mB of steam through a fluid port become 2,560 EU in one tick (4 steps of 1,024 mB
+     * into 640 EU; 512 before 0.1.11.455) and 40 mB of water (1 per 100 mB, the rest owed), and the power port takes the EU as a power source.
      */
     @GameTest(batch = "round1139_tunnel", template = "empty", timeoutTicks = 80)
     public static void steamTunnelFormsAndTurnsSteamIntoEuAndWater(GameTestHelper h) {
@@ -81,7 +81,7 @@ public final class Round1139GameTests {
                 var t = tunnel(h);
                 long total = (Long) call(t, "energy") + portEnergy(h);
                 h.assertTrue(((FluidStack) call(t, "steam")).isEmpty(), "steam left: " + call(t, "steam"));
-                h.assertTrue(total == 2_048, "4,096 mB of steam made " + total + " EU, not 2,048");
+                h.assertTrue(total == 2_560, "4,096 mB of steam made " + total + " EU, not 2,560");
                 h.assertTrue(((FluidStack) call(t, "water")).getAmount() == 40, "water returned: " + ((FluidStack) call(t, "water")).getAmount() + " mB, not 40");
                 h.succeed();
             });
@@ -127,7 +127,7 @@ public final class Round1139GameTests {
             h.assertTrue(port != null && port.fill(steam(16_000), IFluidHandler.FluidAction.EXECUTE) == 16_000, "the fluid port took no steam");
             h.runAfterDelay(40, () -> {
                 long stored = (Long) call(call(h.getBlockEntity(storage), "getEnergyStorageInternal"), "getAmount");
-                h.assertTrue(stored > 2_048, "the MFSU beside the power port got " + stored + " EU");
+                h.assertTrue(stored > 2_560, "the MFSU beside the power port got " + stored + " EU");
                 h.succeed();
             });
         });
@@ -270,8 +270,8 @@ public final class Round1139GameTests {
     }
 
     /**
-     * IC2 Classic's buffer rule: the tunnel runs while its 10,000 EU buffer has room for one step (512 EU) and then makes every step
-     * the steam allows: 9,000 EU and 4,096 mB of steam become 11,048 EU in one tick (and 40 mB of water). At 9,600 EU it waits.
+     * IC2 Classic's buffer rule: the tunnel runs while its 12,500 EU buffer has room for one step (640 EU) and then makes every step
+     * the steam allows: 11,500 EU and 4,096 mB of steam become 14,060 EU in one tick (and 40 mB of water). At 12,000 EU it waits.
      */
     @GameTest(batch = "round1139_tunnel", template = "empty", timeoutTicks = 60)
     public static void steamTunnelBufferFollowsIc2Classic(GameTestHelper h) {
@@ -279,17 +279,17 @@ public final class Round1139GameTests {
         h.runAfterDelay(25, () -> {
             h.assertTrue(formed(h), "the tunnel did not form: " + call(tunnel(h), "status"));
             BlockEntity t = tunnel(h);
-            setLong(t, "energy", 9_000);
+            setLong(t, "energy", 11_500);
             ((IFluidHandler) t).fill(steam(4_096), IFluidHandler.FluidAction.EXECUTE);
             tickTunnel(h);
-            h.assertTrue((Long) call(t, "energy") == 11_048, "9,000 EU + 4,096 mB of steam made " + call(t, "energy") + " EU, not 11,048");
+            h.assertTrue((Long) call(t, "energy") == 14_060, "11,500 EU + 4,096 mB of steam made " + call(t, "energy") + " EU, not 14,060");
             h.assertTrue(((FluidStack) call(t, "steam")).isEmpty(), "steam left: " + call(t, "steam"));
             h.assertTrue(((FluidStack) call(t, "water")).getAmount() == 40, "water returned: " + call(t, "water"));
-            setLong(t, "energy", 9_600);
+            setLong(t, "energy", 12_000);
             ((IFluidHandler) t).fill(steam(1_024), IFluidHandler.FluidAction.EXECUTE);
             tickTunnel(h);
-            h.assertTrue((Long) call(t, "energy") == 9_600 && ((FluidStack) call(t, "steam")).getAmount() == 1_024,
-                "with 9,600 EU (no room for 512) the tunnel ran: " + call(t, "energy") + " EU, " + call(t, "steam"));
+            h.assertTrue((Long) call(t, "energy") == 12_000 && ((FluidStack) call(t, "steam")).getAmount() == 1_024,
+                "with 12,000 EU (no room for 640) the tunnel ran: " + call(t, "energy") + " EU, " + call(t, "steam"));
             h.succeed();
         });
     }

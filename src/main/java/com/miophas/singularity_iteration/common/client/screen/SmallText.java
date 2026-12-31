@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -58,7 +58,7 @@ public final class SmallText {
 
     /** For a caller with its own {@code matrix}, which has the {@code scale} in it. The caller flushes. */
     public static void draw(Font font, FormattedCharSequence text, float scale, int color, boolean shadow, Matrix4f matrix, MultiBufferSource buffers) {
-        if (scale * Minecraft.getInstance().getWindow().getGuiScale() >= 1.99) {   // a pixel or more for each dot
+        if (scale * Desk.scale() >= 1.99) {   // a pixel or more for each dot
             font.drawInBatch(text, 0, 0, color, shadow, matrix, buffers, Font.DisplayMode.NORMAL, 0, 0xF000F0);
             return;
         }

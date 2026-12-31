@@ -251,7 +251,9 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         // 0.1.11.114: the heater runs only while the centrifuge has something to do (input with a recipe and room for
         // the output, not stopped by redstone or a remote switch); it used to heat whenever it had power
         int before = heatStorage;
-        if (wantsHeat() && heatStorage < MAX_HEAT && hasEnoughEnergy()) {
+        // 0.1.11.455: past the recipe's own heat it goes on only from a well filled buffer; on a short supply the rotor comes first
+        boolean spare = energyStorage.getAmount() * 2 >= energyStorage.getCapacity();
+        if (wantsHeat() && heatStorage < (spare ? MAX_HEAT : requiredHeat()) && hasEnoughEnergy()) {
             int heat = (int) Math.min(Math.min(HEAT_GENERATION_RATE, MAX_HEAT - heatStorage), energyStorage.getAmount());
             if (heat > 0) {
                 apiUseEnergy(heat, false);

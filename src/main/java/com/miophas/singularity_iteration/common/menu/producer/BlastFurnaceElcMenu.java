@@ -19,6 +19,6 @@ public class BlastFurnaceElcMenu extends ElectricMenu<mio_icif_blast_furnace_elc
         battery(2, 17, 58);
         output(1, 115, 35);
         upgrades(3, 4);
-        player(inventory, 84, 142);
+        player(inventory, 126, 184);
     }
 }

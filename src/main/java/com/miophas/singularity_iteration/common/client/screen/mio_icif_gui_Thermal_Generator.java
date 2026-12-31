@@ -1,11 +1,14 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.PowerRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.energy.Recorder;
 import com.miophas.singularity_iteration.common.blockentity.mio_icif_Thermal_Generator;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.ThermalGeneratorMenu;
-import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -26,73 +29,43 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
-public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGeneratorMenu> {
+public class mio_icif_gui_Thermal_Generator extends MimicScreen<ThermalGeneratorMenu> {
 
-    private static final int STRIP_Y = 145, READ_Y = 113, READ_H = 32;   // 0.1.11.121: the readouts under the drawing
-    private static final int CX = 124, CY = 61, R = 40;
-    /** 0.1.11.181: the furnace (its feed door is the fuel slot), the flue, the queue of lumps beside the battery. */
-    private static final int BODY_X = 10, BODY_Y = 28, BODY_W = 50, BODY_H = 50, FLUE_X = 29, QUEUE_X = 38, QUEUE_Y = 90;
-    private List<Component> cutLines = List.of();
+    private static final int CX = 126, CY = 51, R = 32;
     private static final int CHART_PAPER = 0xFFFBFBF6, GRID = 0xFFD9DED9, GRID_MAJOR = 0xFFB9C0BD;
     private static final String K = "gui.mio_icif.thermal.";
 
     public mio_icif_gui_Thermal_Generator(ThermalGeneratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 244;
+    }
+
+    @Override protected Bay.Era era() { return Bay.Era.FORGE; }
+    @Override protected int roomHeight() { return 94; }
+    @Override protected boolean working() { return menu.output.get() > 0; }
+
+    @Override
+    protected void machine(Rig r, Motion m) {
+        double heat = menu.heat.get() / 1000.0;
+        PowerRigs.coal(r, m, heat, mio_icif_Thermal_Generator.kelvin(heat) - 273, menu.firing.on(), menu.banked.on());
     }
 
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        int x = leftPos, y = topPos;
-        VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
-        furnace(g, x, y, PlantMimic.time(partialTick));
-        chart(g, x + CX, y + CY, partialTick);
-        for (var slot : menu.slots) {
-            if (slot.x < 0 || slot.x > imageWidth) continue;
-            VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
+    protected void instruments(GuiGraphics g) {
+        chart(g, CX, CY, 0);
+        // the lump burning, then the lumps waiting in the slot
+        int left = menu.burnLeft.get(), dur = Math.max(1, menu.burnDuration.get()), count = menu.fuelCount();
+        for (int c = 0; c < 3; c++) {
+            int bx = 38 + c * 9, by = 94;
+            double fill = c == 0 ? Math.min(1, left / (double) dur) : c <= count ? 1 : 0;
+            FcsDraw.fill(g, bx, by, bx + 8, by + 9, 0xFF15191D);
+            if (fill > 0) FcsDraw.fill(g, bx + 1, by + 1 + (int) Math.round(7 * (1 - fill)), bx + 7, by + 8, c == 0 ? 0xFFE8641E : 0xFF4A4038);
+            if (fill > 0 && c > 0) FcsDraw.fill(g, bx + 1, by + 1, bx + 7, by + 2, 0xFF6E6055);
         }
-        ReadoutPanel.begin();   // 0.1.11.121: the reading lines in the vanilla font
-        readings();
-        cutLines = ReadoutPanel.end(g, x + 7, y + READ_Y, 162, READ_H);
-        strip(g, x, y + STRIP_Y);
+        Component stock = stock();
+        label(g, PumpCrossSection.width(stock, 1F) <= 102 ? stock : Component.literal(stock.getString().split(" · ")[0]), 67, 95, 0xE3DDCB);
     }
 
     // ---- the furnace (0.1.11.181) -------------------------------------------------------------------------------------
-
-    private void furnace(GuiGraphics g, int x, int y, double time) {
-        boolean banked = menu.banked.on(), firing = menu.firing.on();
-        double heat = menu.heat.get() / 1000.0;
-        // the flue with the damper flap in it: across it closed (banked), along it open
-        MachineArt.steel(g, x + FLUE_X, y + 16, 8, BODY_Y - 16);
-        g.fill(x + FLUE_X + 2, y + 17, x + FLUE_X + 6, y + BODY_Y, MachineArt.WINDOW);
-        if (banked) g.fill(x + FLUE_X + 1, y + 21, x + FLUE_X + 7, y + 23, SiGuiTheme.ACCENT);
-        else g.fill(x + FLUE_X + 3, y + 18, x + FLUE_X + 5, y + 26, 0xFF7A7F85);
-        // the body: the feed door (the fuel slot), the fire behind its window, the grate, the heat under it
-        MachineArt.iron(g, x + BODY_X, y + BODY_Y, BODY_W, BODY_H);
-        MachineArt.sunk(g, x + 36, y + 33, 20, 17, MachineArt.WINDOW);
-        if (heat > 0.01) g.fill(x + 37, y + 34, x + 55, y + 49, FcsDraw.argb(0xD9792B, (float) Math.min(0.6, heat * 0.6)));
-        if (firing && !banked) MachineArt.flames(g, x + 38, x + 54, y + 48, time, 3, 8);
-        else if (heat > 0.01) g.fill(x + 38, y + 46, x + 54, y + 48, 0xFF8A3B22);
-        g.fill(x + BODY_X + 4, y + 54, x + BODY_X + BODY_W - 4, y + 56, MachineArt.IRON_DARK);
-        MachineArt.sunk(g, x + BODY_X + 4, y + 62, BODY_W - 8, 6, MachineArt.GLASS);
-        int hw = (int) Math.round((BODY_W - 10) * Math.max(0, Math.min(1, heat)));
-        if (hw > 0) g.fill(x + BODY_X + 5, y + 63, x + BODY_X + 5 + hw, y + 67, MachineArt.temperature(mio_icif_Thermal_Generator.kelvin(heat) - 273));
-        // the cable down to the battery
-        MachineArt.euCable(g, menu.output.get() > 0, time, x + 23, y + BODY_Y + BODY_H, x + 23, y + ThermalGeneratorMenu.BATTERY_Y - 2);
-        // the lump burning, then the lumps waiting in the slot (+n past two)
-        int left = menu.burnLeft.get(), dur = Math.max(1, menu.burnDuration.get()), count = menu.fuelCount();
-        for (int c = 0; c < 3; c++) {
-            int bx = x + QUEUE_X + c * 12, by = y + QUEUE_Y;
-            MachineArt.sunk(g, bx, by, 11, 10, 0xFFF4F6F4);
-            double fill = c == 0 ? Math.min(1, left / (double) dur) : (c <= count ? 1 : 0);
-            if (fill > 0) {
-                int top = (int) Math.round(by + 1 + 8 * (1 - fill));
-                g.fill(bx + 1, top, bx + 10, by + 9, c == 0 ? (banked ? 0xFF8A3B22 : 0xFFD9792B) : 0xFF3B3F42);
-            }
-        }
-        if (count > 2) PumpCrossSection.text(g, Component.literal("+" + (count - 2)), x + QUEUE_X + 37, y + QUEUE_Y + 1, SiGuiTheme.DIM, 1F);
-    }
 
     // ---- the chart --------------------------------------------------------------------------------------------------
 
@@ -113,7 +86,6 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
         double phase = menu.time.get() + partialTick;
         double rot = -phase / rev * Math.PI * 2;
         FcsDraw.disc(g, cx, cy, R + 2, CHART_PAPER);
-        FcsDraw.circle(g, cx, cy, R + 2, 0.6F, 0xFF9AA3A1);
         for (int k = 1; k <= 5; k++) FcsDraw.circle(g, cx, cy, R * k / 5F, 0.35F, GRID);
         // time lines: 24 arcs (one per game hour), bolder every 6
         for (int h = 0; h < 24; h++) {
@@ -165,65 +137,43 @@ public class mio_icif_gui_Thermal_Generator extends mio_icif_screen<ThermalGener
 
     // ---- readings ---------------------------------------------------------------------------------------------------
 
-    private void readings() {
-        int left = menu.burnLeft.get(), count = menu.fuelCount();
+    @Override
+    protected void readings() {
         boolean banked = menu.banked.on(), firing = menu.firing.on();
         double heat = menu.heat.get() / 1000.0;
         Component state;
-        int stateColour;
-        if (banked) { state = Component.translatable(K + "state.banked"); stateColour = SiGuiTheme.ACCENT; }
-        else if (firing && heat < 0.995) { state = Component.translatable(K + "state.warming", Quantity.percent(heat)); stateColour = SiGuiTheme.WARN; }
-        else if (firing) { state = Component.translatable(K + "state.full"); stateColour = SiGuiTheme.GOOD; }
-        else if (heat > 0.005) { state = Component.translatable(K + "state.cooling"); stateColour = SiGuiTheme.DIM; }
-        else { state = Component.translatable(K + "state.cold"); stateColour = SiGuiTheme.DIM; }
-        Component damper = Component.translatable(K + (banked ? "damper_closed" : "damper_open")).append(" · ").append(state);
-        // 0.1.11.145: the output leads, the damper and state beside it
-        ReadoutPanel.headline(Component.literal(String.format(Locale.ROOT, "%.1f EU/t", menu.output.get() / 100.0)), damper, stateColour);
-        ReadoutPanel.add(0, Component.translatable(K + "temp_line", mio_icif_Thermal_Generator.kelvin(heat),
-            String.format(Locale.ROOT, "%.1f", menu.output.get() / 100.0)), SiGuiTheme.INK);
+        int colour;
+        if (banked) { state = Component.translatable(K + "state.banked"); colour = SiGuiTheme.ACCENT; }
+        else if (firing && heat < 0.995) { state = Component.translatable(K + "state.warming", Quantity.percent(heat)); colour = SiGuiTheme.WARN; }
+        else if (firing) { state = Component.translatable(K + "state.full"); colour = SiGuiTheme.GOOD; }
+        else if (heat > 0.005) { state = Component.translatable(K + "state.cooling"); colour = SiGuiTheme.DIM; }
+        else { state = Component.translatable(K + "state.cold"); colour = SiGuiTheme.DIM; }
+        headline(Component.literal(String.format(Locale.ROOT, "%.1f EU/t", menu.output.get() / 100.0)), state, colour);
+        // the lines are in the plate of the room (instruments) and in full in the tooltip of the readouts
+        line(0, Component.translatable(K + (banked ? "damper_closed" : "damper_open")), SiGuiTheme.INK);
+        line(1, Component.translatable(K + "temp_line", mio_icif_Thermal_Generator.kelvin(heat), String.format(Locale.ROOT, "%.1f", menu.output.get() / 100.0)), SiGuiTheme.DIM);
         int per = menu.nextBurn.get();
-        double full = menu.maxOutput.get() / 100.0;
-        if (per > 0) ReadoutPanel.add(1, Component.translatable(K + "per_item", Math.round(per * full), per), SiGuiTheme.DIM);
-        double ticks = Math.max(0, left) + (double) per * count;
-        if (ticks > 0) {
-            long s = Math.round(ticks / 20);
-            ReadoutPanel.add(2, Component.translatable(K + "fuel_line", Math.round(ticks * full)).append(" · ")
-                .append(Component.translatable(K + "time_line", s / 60, String.format(Locale.ROOT, "%02d", s % 60))), SiGuiTheme.DIM);
-        } else {
-            ReadoutPanel.add(2, Component.translatable(K + "no_fuel"), SiGuiTheme.DIM);
-        }
+        if (per > 0) line(2, Component.translatable(K + "per_item", Math.round(per * now()), per), SiGuiTheme.DIM);
+        line(3, stock(), SiGuiTheme.DIM);
     }
 
-    private void strip(GuiGraphics g, int x, int sy) {
-        // 0.1.11.121: vanilla font, furnace-style bar; the damper reopens at 85 % (blue mark)
+    /** EU a tick with the fire as hot as it is. */
+    private double now() { return menu.maxOutput.get() / 100.0 * mio_icif_Thermal_Generator.share(menu.heat.get() / 1000.0); }
+
+    /** The energy and the time in the fuel that it holds. */
+    private Component stock() {
+        double ticks = Math.max(0, menu.burnLeft.get()) + (double) menu.nextBurn.get() * menu.fuelCount();
+        return ticks <= 0 ? Component.translatable(K + "no_fuel") : Component.translatable(K + "fuel_line", Quantity.compact(Math.round(ticks * now())))
+            .append(" · ").append(Quantity.duration(ticks / 20));
+    }
+
+    @Override
+    protected void drawStrip(GuiGraphics g, int x, int sy) {
+        // the damper reopens at 85 % (blue mark)
         long e = menu.energy.get(), cap = Math.max(1, menu.maxEnergy.get());
-        int[] bar = VanillaFrame.labelledBar(g, x + 8, sy, 160, Component.translatable(K + "stored"), Math.min(1.0, e / (double) cap),
-            Component.literal(Quantity.exactOf(e, cap, "EU")));
+        int[] bar = bar(g, x, sy, Component.translatable(K + "stored"), e / (double) cap, Component.literal(Quantity.exactOf(e, cap, "EU")));
         int mark = (int) (bar[0] + bar[1] * mio_icif_Thermal_Generator.REOPEN);
         if (bar[1] > 0) g.fill(mark, sy + 1, mark + 1, sy + 10, SiGuiTheme.ACCENT);
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        int rx = mouseX - leftPos, ry = mouseY - topPos;
-        if (hoveredSlot != null) return;   // 0.1.11.181: a slot shows its own tooltip only
-        // EXPLAIN_TIP_HIDDEN (0.1.11.182): the chart's, the damper's, the fuel queue's and the bar mark's how-it-works texts are hidden for now
-        if (Math.hypot(rx - CX, ry - CY) <= R + 2) {
-            // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.chart1"), Component.translatable(K + "tip.chart2"),
-            //     Component.translatable(K + "tip.chart3")), mouseX, mouseY);
-        } else if (rx >= FLUE_X && rx < FLUE_X + 8 && ry >= 16 && ry < BODY_Y) {
-            // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.damper1"), Component.translatable(K + "tip.damper2")), mouseX, mouseY);
-        } else if (rx >= BODY_X && rx < QUEUE_X + 50 && ry >= BODY_Y && ry < QUEUE_Y + 10) {
-            // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.fuel1"), Component.translatable(K + "tip.fuel2")), mouseX, mouseY);
-        } else if (!cutLines.isEmpty() && rx >= 8 && rx < 168 && ry >= READ_Y && ry < READ_Y + READ_H) {
-            g.renderComponentTooltip(this.font, cutLines, mouseX, mouseY);
-        } else if (rx >= 8 && rx < 168 && ry >= STRIP_Y && ry < STRIP_Y + 12) {
-            // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.damper2")), mouseX, mouseY);
-        }
-    }
-
-    /** 0.1.11.144: the calm chrome (title on the left, no lamp or upgrade hint). */
-    @Override
-    protected boolean calmChrome() { return true; }
 }

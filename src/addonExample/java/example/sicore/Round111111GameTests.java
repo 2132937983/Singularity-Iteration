@@ -15,7 +15,7 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 /**
  * 0.1.11.111 (processing overhaul M4): every processing machine overclocks exactly: n overclockers make an operation
  * take {@code base × 0.7^n} ticks (it was rounded up per tick in the machines outside the standard base: 2 overclockers
- * gave ×3 instead of ×2.04). Checked on the recycler (45 t), the advanced compressor (70 t) and the block cutter (900 t):
+ * gave ×3 instead of ×2.04). Checked on the recycler (30 t), the advanced compressor (50 t) and the block cutter (540 t):
  * the ticks per operation the GUI shows, and the recycler's real running time.
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -34,10 +34,10 @@ public final class Round111111GameTests {
             ResourceLocation.fromNamespaceAndPath("mio_icif", "upgrade/overclocker_upgrade")), n));
     }
 
-    /** With 2 overclockers: ⌈45 × 0.49⌉ = 23, ⌈75 × 0.49⌉ = 37 (0.1.11.112: the advanced compressor's stock stroke is 75 t), ⌈900 × 0.49⌉ = 441 ticks per operation. */
+    /** With 2 overclockers (the lengths of 0.1.11.455): ⌈30 × 0.49⌉ = 15, 50 × 0.49 = 24 (the standard machines round), ⌈540 × 0.49⌉ = 265 ticks per operation. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void exactOverclockTimes(GameTestHelper h) {
-        Object[][] machines = {{"producer/block_recycler_elc", 23}, {"producer/block_compressor_advanced_elc", 37}, {"producer/block_block_cutter", 441}};
+        Object[][] machines = {{"producer/block_recycler_elc", 15}, {"producer/block_compressor_advanced_elc", 24}, {"producer/block_block_cutter", 265}};
         AbstractProcessingMachineBlockEntity[] placed = new AbstractProcessingMachineBlockEntity[machines.length];
         for (int i = 0; i < machines.length; i++) {
             placed[i] = place(h, new BlockPos(1 + 2 * i, 2, 1), (String) machines[i][0]);
@@ -52,7 +52,10 @@ public final class Round111111GameTests {
         });
     }
 
-    /** The recycler with 2 overclockers runs 10 operations in about 230 ticks (it took 150 with the old rounding). */
+    /**
+     * The recycler with 2 overclockers: 30 × 0.49 = 14.7 ticks an operation. 0.1.11.455: running on adds up to a quarter, about a
+     * seventh of it after these 235 ticks, so 17 operations and not 16 (the old rounding to ×3 would give 24).
+     */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void recyclerRunsAtTheExactSpeed(GameTestHelper h) {
         var m = place(h, new BlockPos(1, 2, 1), "producer/block_recycler_elc");
@@ -65,7 +68,7 @@ public final class Round111111GameTests {
             start[0] = items.getStackInSlot(0).getCount();
             h.runAfterDelay(230, () -> {
                 int done = start[0] - items.getStackInSlot(0).getCount();
-                h.assertTrue(done >= 9 && done <= 11, "operations in 230 ticks: " + done + " (exact 0.7^2: 10; old rounding: 15)");
+                h.assertTrue(done >= 16 && done <= 18, "operations in 230 ticks: " + done + " (exact 0.7^2 and running on: 17; old rounding: 24)");
                 h.succeed();
             });
         });

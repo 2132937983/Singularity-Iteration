@@ -43,7 +43,7 @@ public final class HeatPortGameTests {
 
     @GameTest(batch = "heat_ports", template = "empty")
     public static void cachedExchangerHeatPortTracksRefillsAndConductorRemoval(GameTestHelper h) {
-        var pos = new BlockPos(2, 1, 2);
+        var pos = new BlockPos(2, 1, 2);   // 0.1.11.455: ten conductors carry 160 HU/t (100 before)
         h.setBlock(pos, BuiltInRegistries.BLOCK.get(id("hugenerator/block_heat_source_fluid")).defaultBlockState()
             .setValue(BlockStateProperties.FACING, Direction.NORTH));
         AbstractHeatBlockEntity machine = h.getBlockEntity(pos);
@@ -57,13 +57,13 @@ public final class HeatPortGameTests {
             h.assertTrue(cached[0] != null, "Missing exchanger heat port");
             h.assertTrue(h.getLevel().getCapability(IMioIcifCapabilities.HEAT_STORAGE_BLOCK, h.absolutePos(pos), Direction.SOUTH) == null,
                 "Heat must only leave through exchanger front");
-            h.assertTrue(cached[0].extractHeat(100, true) == 100 && machine.getHeatStored() == 100, "Simulation consumed heat");
-            h.assertTrue(cached[0].extractHeat(100, false) == 100 && machine.getHeatStored() == 0, "Real extraction failed");
+            h.assertTrue(cached[0].extractHeat(160, true) == 160 && machine.getHeatStored() == 160, "Simulation consumed heat");
+            h.assertTrue(cached[0].extractHeat(160, false) == 160 && machine.getHeatStored() == 0, "Real extraction failed");
             var fresh = h.getLevel().getCapability(IMioIcifCapabilities.HEAT_STORAGE_BLOCK, h.absolutePos(pos), Direction.NORTH);
-            h.assertTrue(fresh.extractHeat(100, false) == 0, "Separate capability query duplicated heat");
+            h.assertTrue(fresh.extractHeat(160, false) == 0, "Separate capability query duplicated heat");
         });
         h.runAfterDelay(6, () -> {
-            h.assertTrue(cached[0].getHeatStored() == 100 && cached[0].extractHeat(100, false) == 100,
+            h.assertTrue(cached[0].getHeatStored() == 160 && cached[0].extractHeat(160, false) == 160,
                 "Cached capability did not observe next refill");
             for (int slot = 4; slot < 14; slot++) machine.getItemHandler().extractItem(slot, 1, false);
         });
@@ -88,7 +88,7 @@ public final class HeatPortGameTests {
         ((AbstractHeatBlockEntity) be).generateHeatInternal(400, false);
         h.runAfterDelay(1, () -> {
             float actual = be.saveWithoutMetadata(h.getLevel().registryAccess()).getFloat("systemHeat");
-            float expected = target + (400.0F - (100.0F + 221 / 220.0F * 100.0F)) * 0.0005F;
+            float expected = target + (400.0F - (100.0F + 221 / 220.0F * 100.0F)) * 0.002F;   // °C per HU, 0.0005 before 0.1.11.455
             h.assertTrue(Math.abs(actual - expected) < 0.001F, "Unused HU counted incorrectly: " + actual + " expected " + expected);
             h.assertTrue(((AbstractHeatBlockEntity) be).getHeatStored() == 0, "HU batch was not debited");
             h.succeed();

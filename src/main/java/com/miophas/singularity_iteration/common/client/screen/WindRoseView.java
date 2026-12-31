@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WindPhysics;
@@ -28,7 +28,7 @@ final class WindRoseView {
     /** The scale of the window text: 1 in the vanilla font, else 2 / GUI scale (small Unifont). */
     static float u() {
         if (vanillaText) return 1F;
-        return (float) Math.min(1.0, 2.0 / Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale()));
+        return (float) Math.min(1.0, 2.0 / Math.max(1.0, Desk.scale()));
     }
 
     /** Unpacks 16 bytes from four menu ints. */

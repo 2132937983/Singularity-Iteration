@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.PowerRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
 import com.miophas.singularity_iteration.common.energy.RtgPhysics;
 import com.miophas.singularity_iteration.common.menu.generator.RTGeneratorMenu;
-import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -36,19 +38,31 @@ public class RtgScreen extends MimicScreen<RTGeneratorMenu> {
         };
     }
 
-    @Override
-    protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        int pellets = menu.pellets.get(), base = menu.base.get();
-        double cold = menu.cold.get() / 10.0, hot = RtgPhysics.hot(cold, pellets), factor = menu.coldFactor.get() / 1000.0, eu = menu.output.get() / 100.0;
-        // 0.1.11.181: the pellets in their lead container, the hot and cold junctions, the record
-        container(g, x, y);
-        MachineArt.thermometer(g, x + 80, y + 19, 52, hot, 700);
-        MachineArt.thermometer(g, x + 89, y + 19, 52, Math.max(0, cold), 700);
-        ChartView.draw(g, x + 98, y + 18, 68, 56, menu.chart::get, Math.max(10, base * 13.0), 0xFFD9531E, new int[0],
-            new ChartView.Ref(base * 10.0, SiGuiTheme.DIM, Component.literal(String.valueOf(base))));
+    @Override protected boolean working() { return menu.output.get() > 0; }
 
-        line(g, x, y, 0, Component.translatable(K + "line_table", pellets, base, Component.translatable(K + coldKey(menu.coldKind.get())), f("%.2f", factor)), SiGuiTheme.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_temps", Math.round(hot), f("%.0f", cold), Math.round(hot - cold)), SiGuiTheme.DIM);
+    private double cold() { return menu.cold.get() / 10.0; }
+    private double hot() { return RtgPhysics.hot(cold(), menu.pellets.get()); }
+
+    @Override
+    protected void machine(Rig r, Motion m) {
+        PowerRigs.isotope(r, m, menu.pellets.get(), hot(), true);
+        r.gauge(91, 20, 4, 50, cold() / 700, Rig.WATER_LIGHT);
+        PowerRigs.recorder(r, m, 103, 18, 64, 52);
+    }
+
+    @Override
+    protected void instruments(GuiGraphics g) {
+        int base = menu.base.get();
+        ChartView.draw(g, 104, 19, 62, 50, menu.chart::get, Math.max(10, base * 13.0), 0xFFD9531E, new int[0],
+            new ChartView.Ref(base * 10.0, SiGuiTheme.DIM, Component.literal(String.valueOf(base))));
+    }
+
+    @Override
+    protected void readings() {
+        int pellets = menu.pellets.get(), base = menu.base.get();
+        double cold = cold(), hot = hot(), factor = menu.coldFactor.get() / 1000.0, eu = menu.output.get() / 100.0;
+        line(0, Component.translatable(K + "line_table", pellets, base, Component.translatable(K + coldKey(menu.coldKind.get())), f("%.2f", factor)), SiGuiTheme.INK);
+        line(1, Component.translatable(K + "line_temps", Math.round(hot), f("%.0f", cold), Math.round(hot - cold)), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (pellets == 0) state = "state.no_pellets";
         else if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
@@ -57,27 +71,9 @@ public class RtgScreen extends MimicScreen<RTGeneratorMenu> {
         headline(Component.literal(f("%.1f EU/t", eu)), Component.translatable(K + state), colour);   // 0.1.11.145: the output leads, the state beside it
     }
 
-    /** 0.1.11.181: the lead container of the six pellet slots (also the RT heat generator's). */
-    static void container(GuiGraphics g, int x, int y) {
-        MachineArt.raised(g, x + 8, y + 16, 66, 48, MachineArt.LEAD, MachineArt.LEAD_LIGHT, MachineArt.LEAD_DARK);
-        MachineArt.sunk(g, x + 11, y + 19, 60, 42, 0xFF3A3C48);
-    }
-
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
         energyBar(g, x, y, K + "stored", menu);
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        int rx = mouseX - leftPos, ry = mouseY - topPos;
-        // EXPLAIN_TIP_HIDDEN (0.1.11.182): the drawing's how-it-works text, hidden for now
-        // if (overMachine(rx, ry))
-        //     g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip1"), Component.translatable(K + "tip2")), mouseX, mouseY);
-    }
-
-    /** 0.1.11.119: the window is a chart: kept as it was (not pixel art). */
-    @Override
-    protected boolean pixelArt() { return false; }
 }

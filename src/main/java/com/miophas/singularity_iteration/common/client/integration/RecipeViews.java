@@ -188,7 +188,7 @@ public final class RecipeViews {
             var report = result.report();
             // 0.1.10.37: a steam layout shows its steam and the EU/t of the turbines it feeds (2 mB of steam per EU)
             if (plan.steam()) out.add(Component.translatable(LAYOUT + "steam_output", Quantity.exact(report.steamPerCycle() / 20),
-                Quantity.exact(report.steamPerCycle() / 20 / mio_icif_steam_turbine.STEAM_PER_EU), plan.chambers()).withStyle(ChatFormatting.DARK_GRAY));
+                Quantity.exact(Math.round(report.steamPerCycle() / 20 / mio_icif_steam_turbine.STEAM_PER_EU)), plan.chambers()).withStyle(ChatFormatting.DARK_GRAY));
             else out.add(Component.translatable(LAYOUT + "output", Quantity.exact(Math.round(report.euPerTick())), plan.chambers())
                 .withStyle(ChatFormatting.DARK_GRAY));
             out.add(Component.translatable(LAYOUT + "heat", Quantity.exact(report.heatPerCycle()), Quantity.exact(report.ventPerCycle()))

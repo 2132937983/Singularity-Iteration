@@ -474,9 +474,9 @@ public final class Round1138GameTests {
         machine(h, at).getEnergyStorageInternal().setStored(24_000);
         h.runAfterDelay(40, () -> {
             h.assertTrue(machine(h, at).isIdleAsleep(), "a hot idle centrifuge does not sleep");
-            // 0.1.11.114: an idle centrifuge no longer heats; it cools 2 HU a tick (asleep too)
+            // 0.1.11.114: an idle centrifuge no longer heats; it cools (asleep too): 1 HU a tick since 0.1.11.455, 2 before
             int heat = (Integer) field(machine(h, at), "heatStorage");
-            h.assertTrue(heat < 5000 && heat >= 4900, "the idle centrifuge's heat after 40 ticks: " + heat);
+            h.assertTrue(heat < 5000 && heat >= 4950, "the idle centrifuge's heat after 40 ticks: " + heat);
             machine(h, at).getItemHandler().insertItem(0, new ItemStack(Items.COBBLESTONE), false);
             h.runAfterDelay(2, () -> {
                 h.assertTrue(machine(h, at).isWorking(), "an inserted item did not start the sleeping centrifuge");
@@ -823,19 +823,19 @@ public final class Round1138GameTests {
     }
 
     /**
-     * Industrial Upgrade's proton chain: the Molecular Transformer turns 1 plutonium into 1 Proton Shard for 15.5M EU, the Canner
+     * Industrial Upgrade's proton chain: the Molecular Transformer turns 1 plutonium into 1 Proton Shard for 10.85M EU (15.5M before 0.1.11.455), the Canner
      * fills an empty fuel rod with a shard into a proton rod (0.1.10.39; it was a shapeless recipe; the 8.2M EU uranium-rod recipe
      * of the Neutron Polymerizer is gone). The octuple proton
-     * rod is a casing of 2 quad proton rods and 4 dense iron plates, finished in the Molecular Transformer for 2.108 billion EU (136
+     * rod is a casing of 2 quad proton rods and 4 dense iron plates, finished in the Molecular Transformer for 1.4756 billion EU (136
      * more shards' worth: about 144 plutonium in all). In the reactor it is two quads in one slot.
      */
     @SuppressWarnings("unchecked")
     @GameTest(batch = "round1138_balance", template = "empty", timeoutTicks = 20)
     public static void protonShardsMakeProtonRodsAndTheOctupleCostsAbout144Plutonium(GameTestHelper h) {
         Object shard = recipe(h, "molecular_transformer/plutonium_to_proton_shard");
-        h.assertTrue(shard != null && (Long) call(shard, "getEuCost") == 15_500_000L, "the Proton Shard recipe is missing or not 15.5M EU");
+        h.assertTrue(shard != null && (Long) call(shard, "getEuCost") == 10_850_000L, "the Proton Shard recipe is missing or not 10.85M EU");
         Object octuple = recipe(h, "molecular_transformer/proton_octuple_casing_to_rod");
-        h.assertTrue(octuple != null && (Long) call(octuple, "getEuCost") == 2_108_000_000L, "the octuple rod recipe is missing or not 2.108B EU");
+        h.assertTrue(octuple != null && (Long) call(octuple, "getEuCost") == 1_475_600_000L, "the octuple rod recipe is missing or not 1.4756B EU");
         h.assertTrue(recipe(h, "neutron_polymerizer/uranium_rod_to_proton_rod") == null, "the cheap uranium-rod recipe is still there");
         h.assertTrue(recipe(h, "shaped_proton_octuple_casing") != null, "the octuple casing has no recipe");
 

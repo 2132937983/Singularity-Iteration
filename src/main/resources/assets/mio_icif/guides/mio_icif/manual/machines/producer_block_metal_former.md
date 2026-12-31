@@ -19,13 +19,13 @@ item_ids:
 The Metal Former uses EU to shape metal in three modes.
 Rolling mode makes plates and casings. Cutting mode makes cables from plates. Extruding mode makes cables, shafts and cans.
 
-Each recipe runs for its own operation time (for example, rolling an iron plate into an iron casing takes 300 tick). The power is the value set by the recipe, or 10 EU/t if none is set. The GUI draws a diagram of rolling, cutting or extruding for the current mode. The mode button is in the GUI.
+Each recipe runs for its own operation time (for example, rolling an iron plate into an iron casing takes 180 tick). The power is the value set by the recipe, or 10 EU/t if none is set. The GUI draws a diagram of rolling, cutting or extruding for the current mode. The mode button is in the GUI.
 
 ## Technical data
 
 <SiSpecs id="mio_icif:producer/block_metal_former" />
 
-The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
+The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.5. The GUI and JEI show the actual values for the current input.
 
 ## Procedure
 

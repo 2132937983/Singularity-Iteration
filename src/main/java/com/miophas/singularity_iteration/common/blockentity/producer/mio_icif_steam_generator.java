@@ -215,7 +215,7 @@ IC2 风格
         lastHeatInput = 0;
         // 0.1.11.455: the thermostat. Above what it needs it takes no more heat: a boiler that ran out of water, or whose pressure was
         // turned down, heated on until it blew up.
-        if (systemHeat > targetTemperature() + THERMOSTAT) return;
+        if (hotEnough()) return;
         long heatNeeded = HEAT_CAPACITY - heatStorage.getHeatStored();
         if (heatNeeded <= 0) return;
 
@@ -512,6 +512,29 @@ IC2 风格
         }
     }
 
+    /**
+     * 0.1.11.455: the boiler's heat port as its neighbours see it. A source that pushes its heat (an electric or a fluid heater, a heat
+     * exchanger) meets the same thermostat as one that is asked for it: past the line nothing goes in, and nothing is lost.
+     */
+    private final IMioIcifCapabilities.IHeatStorage thermostat = new IMioIcifCapabilities.IHeatStorage() {
+        @Override public long receiveHeat(long maxReceive, boolean simulate) { return hotEnough() ? 0 : heatStorage.receiveHeat(maxReceive, simulate); }
+        @Override public long extractHeat(long maxExtract, boolean simulate) { return heatStorage.extractHeat(maxExtract, simulate); }
+        @Override public long getHeatStored() { return heatStorage.getHeatStored(); }
+        @Override public long getMaxHeatStored() { return heatStorage.getMaxHeatStored(); }
+        @Override public long getMaxReceive() { return heatStorage.getMaxReceive(); }
+        @Override public long getMaxExtract() { return heatStorage.getMaxExtract(); }
+        @Override public boolean canExtractHeat() { return heatStorage.canExtractHeat(); }
+        @Override public boolean canReceiveHeat() { return heatStorage.canReceiveHeat() && !hotEnough(); }
+        @Override public int getTemperature() { return heatStorage.getTemperature(); }
+        @Override public boolean isOverheated() { return heatStorage.isOverheated(); }
+        @Override public long getHeatLossPerTick() { return heatStorage.getHeatLossPerTick(); }
+        @Override public void setHeat(long heat) { heatStorage.setHeat(heat); }
+        @Override public void setCapacity(long capacity) { heatStorage.setCapacity(capacity); }
+    };
+
+    /** Above what its pressure needs by more than the thermostat's margin. */
+    private boolean hotEnough() { return systemHeat > targetTemperature() + THERMOSTAT; }
+
     // ==================== Capability ====================
 
     public IItemHandler getItemHandlerCapability(@Nullable Direction side) {
@@ -528,7 +551,7 @@ IC2 风格
         if (side == null) return heatStorage;
         Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         if (side == facing) return null;
-        return heatStorage;
+        return thermostat;
     }
 
     // ==================== NBT ====================
@@ -680,7 +703,7 @@ outputtyp
         if (lastHeatInput <= 0) out.add(mio_icif_stirling_generator.noHeat(this, side -> true));
         if (waterTank.isEmpty()) out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.name(Fluids.WATER)));
         if (inputMB <= 0) out.add(MachineProblem.of(Cause.SETTING).about(Explain.about("feed_water")));
-        // heat without water goes on until the boiler bursts at MAX_SYSTEM_HEAT
+        // the thermostat holds the heat; only a save from before 0.1.11.455 can still be this hot
         if (systemHeat > target + 20 && systemHeat > MAX_SYSTEM_HEAT * 0.8F)
             out.add(MachineProblem.of(Cause.OVERHEATED).amount(systemHeat, MAX_SYSTEM_HEAT, Unit.CELSIUS));
         if (outputFluid == OutputType.STEAM || outputFluid == OutputType.SUPERHEATEDSTEAM) {

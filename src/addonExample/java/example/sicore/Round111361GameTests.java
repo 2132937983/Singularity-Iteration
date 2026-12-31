@@ -16,7 +16,8 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
  * 0.1.11.361 (structure review, group 3, batch 2): the electric blast furnace and the advanced metal former overclocked.
- * From 8 overclockers one tick of the blast furnace cost more than its buffer held and it never worked again; past one
+ * From 8 overclockers one tick of the blast furnace cost more than its buffer held and it never worked again (0.1.11.455: at 1.5
+ * times the power each and 25 ticks a smelting that begins at 10, where it runs several a tick); past one
  * operation a tick neither ran more than one. Now the buffer holds a working tick, both run the tick's operations in one
  * batch, and their lamp goes off 20 ticks after the work, as the other machines' (it flickered around every operation).
  */
@@ -60,7 +61,7 @@ public final class Round111361GameTests {
         if (!ok) h.fail(what);
     }
 
-    /** 8 overclockers (one tick 343,000 EU, the stock buffer 320,000): it smelts, one ingot for each ore. */
+    /** 8 overclockers (0.1.11.455: one tick 205,000 EU, 1.44 ticks a smelting): it smelts about 40 in 60 ticks, one ingot for each ore. */
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void aBlastFurnaceWithEightOverclockersStillSmelts(GameTestHelper h) {
         var m = machine(h, "producer/block_blast_furnace_elc", 8);
@@ -69,8 +70,23 @@ public final class Round111361GameTests {
         h.runAfterDelay(60, () -> {
             int left = items(m).getStackInSlot(in(m)).getCount();
             ItemStack made = items(m).getStackInSlot(out(m));
-            check(h, made.getCount() >= 5, "smelted only " + made + " in 60 ticks");
+            check(h, made.getCount() >= 38, "smelted only " + made + " in 60 ticks");
             check(h, made.getCount() == 64 - left, "ore used " + (64 - left) + ", ingots " + made.getCount());
+            h.succeed();
+        });
+    }
+
+    /** 10 overclockers: one tick of its operations (621,000 EU) costs more than the stock buffer of 320,000; it still smelts, 1.4 a tick. */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void aTickDearerThanTheStockBufferStillRuns(GameTestHelper h) {
+        var m = machine(h, "producer/block_blast_furnace_elc", 10);
+        items(m).setStackInSlot(in(m), new ItemStack(Items.DEEPSLATE_IRON_ORE, 64));
+        h.onEachTick(() -> fill(m));
+        h.runAfterDelay(60, () -> {
+            long capacity = ((AbstractEnergyBlockEntity) m).getEnergyStorageInternal().getCapacity();
+            check(h, m.runsParallel() && capacity > 320_000, "10 overclockers: parallel " + m.runsParallel() + ", buffer " + capacity);
+            check(h, items(m).getStackInSlot(in(m)).isEmpty() && items(m).getStackInSlot(out(m)).getCount() == 64,
+                "after 60 ticks " + items(m).getStackInSlot(in(m)) + " left, made " + items(m).getStackInSlot(out(m)));
             h.succeed();
         });
     }

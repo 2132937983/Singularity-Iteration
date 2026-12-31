@@ -37,7 +37,7 @@ This block uses no EU.
 
 > **WARNING:** Keep the Storm guard on. With it, a wind above the rotor limit stops the rotor: no output and no wear. Without it, the rotor wears four times faster.
 
-- The rotor wears during operation. Replace the rotor before it breaks.
+- The rotor wears while a machine takes its KU. Replace the rotor before it breaks.
 - Which rotor to choose: see [Rotors](kinetic_rotors.md).
 
 ## Recipe

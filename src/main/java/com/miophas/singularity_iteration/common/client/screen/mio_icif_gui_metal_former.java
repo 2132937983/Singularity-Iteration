@@ -1,9 +1,13 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.Stuff;
+import com.miophas.singularity_iteration.common.client.rig.ProcessRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.menu.MergedSlots;
 
 import com.miophas.singularity_iteration.common.menu.producer.MetalFormerMenu;
-import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -17,7 +21,7 @@ import net.minecraft.ChatFormatting;
 
 /**
  * 金属成型机界面. 0.1.11.115 (processing overhaul M8): the instrument screen (docs/gui_processing_machines.md). The figure is
- * the tool of the current mode from the side ({@link FormingFigure}); a flat button cycles the mode (rolling, cutting,
+ * the tool of the current mode from the side ({@link ProcessRigs#former}); a flat button cycles the mode (rolling, cutting,
  * extruding). The readouts give the input and the recipe's energy, power and time.
  */
 @OnlyIn(Dist.CLIENT)
@@ -30,24 +34,14 @@ public class mio_icif_gui_metal_former extends ProcessInstrumentScreen<MetalForm
         super(menu, playerInventory, title);
     }
 
-    private boolean running() { return menu.status.get() == ProcessStatus.RUNNING; }
-
-    @Override
-    protected void drawFigure(GuiGraphics g, float cx, float cy, float dt) {
-        if (running()) spin = (spin + dt * 2.5F) % (float) (2 * Math.PI);
-        int max = menu.maxProgress.get();
-        FormingFigure.draw(g, cx, cy, menu.getMode().name(), max > 0 ? (float) menu.progress.get() / max : 0, spin, running());
-    }
-
-    // ---- 0.1.11.178: the merged drawing (panel coordinates; the slots are MergedSlots.Former's); 0.1.11.180: 176 wide ----
-    @Override protected int arrowX() { return 120; }
+    // ---- 0.1.11.455: The bench with the tool of its mode: rolls, shear or extruder.
+    @Override protected Bay.Era era() { return Bay.Era.ELECTRIC; }
+    @Override protected int arrowX() { return 121; }
     @Override protected int arrowY() { return MergedSlots.Former.OUT_Y + 1; }
-    @Override protected int[] machineBody() { return FormingFigure.BENCH_TOOL.clone(); }
 
     @Override
-    protected void drawMachine(GuiGraphics g, float dt) {
-        if (running()) spin = (spin + dt * 2.5F) % (float) (2 * Math.PI);
-        FormingFigure.bench(g, menu.getMode().name(), (float) progress(), spin, running());
+    protected void machine(Rig r, Motion m) {
+        ProcessRigs.former(r, m, menu.getMode().name(), false, Stuff.of(menu.getSlot(MetalFormerMenu.INPUT_SLOT).getItem(), 0xFFB9C3C9));
     }
 
     @Override
@@ -63,7 +57,6 @@ public class mio_icif_gui_metal_former extends ProcessInstrumentScreen<MetalForm
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(MetalFormerMenu.INPUT_SLOT).getItem();
         lines.add(input.isEmpty() ? Component.translatable(K + "no_material") : input.getHoverName());
-        lines.add(energyLine((long) menu.power.get() * menu.maxProgress.get(), menu.power.get(), menu.maxProgress.get()));
         return lines;
     }
 
@@ -71,7 +64,7 @@ public class mio_icif_gui_metal_former extends ProcessInstrumentScreen<MetalForm
     protected int status() { return menu.status.get(); }
 
     @Override
-    protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+    protected void drawExtras(GuiGraphics g, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner
         iconChoice(g, 0, ICON_CYCLE, 0, mouseX, mouseY,
             List.of(Component.translatable(K + "switch_mode"), Component.translatable(K + "tip.switch_mode").withStyle(ChatFormatting.GRAY)));
@@ -80,8 +73,4 @@ public class mio_icif_gui_metal_former extends ProcessInstrumentScreen<MetalForm
     @Override
     protected int buttonCount() { return 1; }
 
-    @Override
-    protected List<Component> figureTooltip() {
-        return List.of(Component.translatable(K + "tip.former.1"), Component.translatable(K + "tip.former.2"));
-    }
 }

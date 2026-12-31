@@ -29,7 +29,7 @@ The Recycler uses EU to shred items and sort out Scrap. The machine consumes one
 
 <SiSpecs id="mio_icif:producer/block_recycler_elc" />
 
-The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
+The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.5. The GUI and JEI show the actual values for the current input.
 
 ## Procedure
 

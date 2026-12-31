@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.suit.FlatInk;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Locale;
-import net.minecraft.client.renderer.RenderType;
 
 /**
  * Infographic drawing kit for the "holographic display" panels (energy terminal, equipment
@@ -32,7 +32,7 @@ public final class DspUi {
     /** Dark display screen with a 1px frame, corner brackets and a faint grid. */
     public static void screen(GuiGraphics g, int x, int y, int w, int h) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         rect(vc, m, x, y, x + w, y + h, 0xFF56606A);
         rect(vc, m, x + 1, y + 1, x + w - 1, y + h - 1, BG);
         int gyEnd = y + Math.min(h - 1, 12);
@@ -72,7 +72,7 @@ public final class DspUi {
         float f = Mth.clamp(fraction, 0, 1);
         int steps = Math.max(24, r * 6);
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         for (int i = 0; i <= steps; i++) {
             float p = i / (float) steps;
             double ang = Math.toRadians(135 + p * 270);
@@ -92,7 +92,7 @@ public final class DspUi {
         float step = w / (float) n;
         int prev = -1;
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         int fillCol = (color & 0x00FFFFFF) | 0x38000000;
         for (int i = 0; i < n; i++) {
             int x0 = x + (int) (i * step), x1 = Math.max(x0 + 1, x + (int) ((i + 1) * step));
@@ -111,7 +111,7 @@ public final class DspUi {
         int n = values.length;
         float step = w / (float) n;
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         for (int i = 0; i < n; i += 2) {
             int x0 = x + (int) (i * step);
             int v = y + h - 1 - Math.round((h - 1) * Mth.clamp(values[i] / Math.max(1e-6F, max), 0, 1));

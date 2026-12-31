@@ -18,6 +18,6 @@ public class KineticGeneratorElcMenu extends ElectricMenu<mio_icif_Kinetic_Gener
         super(mio_icif_menus.KINETIC_GENERATOR_ELC_MENU_TYPE.get(), id, inventory, machine, 11);
         battery(0, 8, 62);
         for (int i = 0; i < 10; i++) input(1 + i, 44 + i % 5 * 18, 27 + i / 5 * 18);
-        player(inventory, 84, 142);
+        player(inventory, 126, 184);
     }
 }

@@ -28,7 +28,7 @@ Each heat conductor increases the heat output. The machine gives heat only throu
 |---|---|
 | Lava → Pahoehoe Lava | 1 mB → 1 mB, 20 HU per mB |
 | Hot Coolant → Coolant | 1 mB → 1 mB, 20 HU per mB |
-| Fluid use | 0.5 mB/t per Heat Conductor, up to 5 mB/t |
+| Fluid use | 0.8 mB/t per Heat Conductor, up to 8 mB/t |
 
 This block uses no EU.
 

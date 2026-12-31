@@ -71,7 +71,7 @@ public final class LaserTowerGameTests {
             long spent = 100_000 - tower.getEnergyStorageInternal().getAmount();
             h.assertTrue(spent > 0, "Tower has not fired yet");
             h.assertTrue(hurt(targets) == 5, "First volley must hit exactly 5 of 7 hostiles, hit " + hurt(targets));
-            h.assertTrue(spent == 5 * 1_250, "Volley must cost 1250 EU per target, spent " + spent);
+            h.assertTrue(spent == 5 * 800, "Volley must cost 800 EU per target (1250 before 0.1.11.455), spent " + spent);
             h.assertTrue(player.getHealth() == playerHealth, "Tower must never target players");
         });
     }
@@ -87,13 +87,13 @@ public final class LaserTowerGameTests {
             long spent = 400_000 - tower.getEnergyStorageInternal().getAmount();
             h.assertTrue(spent > 0, "Tower has not fired yet");
             h.assertTrue(hurt(targets) == 10, "First volley must hit exactly 10 of 12 hostiles, hit " + hurt(targets));
-            h.assertTrue(spent == 10 * 2_500, "Volley must cost 2500 EU per target, spent " + spent);
+            h.assertTrue(spent == 10 * 1_600, "Volley must cost 1600 EU per target (2500 before 0.1.11.455), spent " + spent);
         });
     }
 
     @GameTest(template = "reactor_loop", batch = "tower_range", timeoutTicks = 120)
     public static void towerRespectsAdjustedRangeAndEnergy(GameTestHelper h) {
-        var tower = place(h, "producer/block_laser_defense_tower", 1_250);   // enough for one target only
+        var tower = place(h, "producer/block_laser_defense_tower", 800);   // enough for one target only
         int[] clamped = setRange(h, tower, -100, 1000);
         h.assertTrue(clamped[0] == 1 && clamped[1] == 32, "Range must clamp to 1..max, got " + clamped[0] + "/" + clamped[1]);
         setRange(h, tower, 3, 2);
@@ -105,7 +105,7 @@ public final class LaserTowerGameTests {
         far.setNoAi(true);
         h.succeedWhen(() -> {
             int hit = (near.getHealth() < near.getMaxHealth() ? 1 : 0) + (near2.getHealth() < near2.getMaxHealth() ? 1 : 0);
-            h.assertTrue(hit == 1, "Exactly one target is affordable with 1250 EU, hit " + hit);
+            h.assertTrue(hit == 1, "Exactly one target is affordable with 800 EU, hit " + hit);
             h.assertTrue(tower.getEnergyStorageInternal().getAmount() == 0, "The single shot must spend the buffer");
             h.assertTrue(far.getHealth() == far.getMaxHealth(), "Zombie outside the scan box must be ignored");
         });
@@ -152,7 +152,7 @@ public final class LaserTowerGameTests {
             long hits = stats.getLong("Hits");
             h.assertTrue(hits >= 1 && stats.getCompound("HitsByType").getLong("minecraft:husk") == hits,
                 "Stats must record the zombie hits, got " + stats);
-            h.assertTrue(stats.getLong("Energy") == hits * 1_250 && stats.getLong("Volleys") >= 1, "Stats energy/volleys mismatch " + stats);
+            h.assertTrue(stats.getLong("Energy") == hits * 800 && stats.getLong("Volleys") >= 1, "Stats energy/volleys mismatch " + stats);
         });
     }
 
@@ -160,7 +160,7 @@ public final class LaserTowerGameTests {
         return new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", path)), count);
     }
 
-    /** Upgrade bay: overclockers speed volleys up and raise the per-target cost (IC2 x0.7 / x1.6), transformer raises the tier. */
+    /** Upgrade bay: overclockers speed volleys up and raise the per-target cost (x0.7 / x1.5 since 0.1.11.455), transformer raises the tier. */
     @GameTest(template = "reactor_loop", batch = "tower_upgrades", timeoutTicks = 120)
     public static void towerUpgradeBayAcceptsOverclockerAndTransformer(GameTestHelper h) {
         var tower = (com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity)
@@ -191,7 +191,7 @@ public final class LaserTowerGameTests {
                 first[2] = h.getTick();
             }
             h.assertTrue(first[0] > 0, "Tower has not fired yet");
-            if (first[0] != 5 * 3_200L) h.fail("Two overclockers must cost ceil(1250*1.6^2)=3200 EU per target, the first volley seen (tick " + first[2] + ", " + first[1] + " hits) spent " + first[0]);
+            if (first[0] != 5 * 1_800L) h.fail("Two overclockers must cost ceil(800*1.5^2)=1800 EU per target, the first volley seen (tick " + first[2] + ", " + first[1] + " hits) spent " + first[0]);
             if (tower.getEffectiveCableTier().getTier() != baseTier + 1) h.fail("Transformer upgrade must raise the input tier: " + baseTier + " -> " + tower.getEffectiveCableTier().getTier());
             if (tower.getEffectiveMaxReceive() <= baseReceive) h.fail("Transformer upgrade must raise the accepted packet size");
             h.assertTrue(first[1] == 5, "Overclocked tower still hits 5 per volley (the first volley seen hit " + first[1] + ")");

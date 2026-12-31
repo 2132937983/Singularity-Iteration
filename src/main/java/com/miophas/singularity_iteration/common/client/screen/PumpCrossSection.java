@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import com.miophas.singularity_iteration.common.blockentity.producer.PumpSurvey;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
 import com.miophas.singularity_iteration.common.client.suit.AsciiHud;
@@ -48,7 +49,7 @@ public final class PumpCrossSection {
         long t = System.nanoTime();
         float dt = lastNanos == 0 ? 0.016F : Math.min(0.05F, (t - lastNanos) / 1.0E9F);
         lastNanos = t;
-        float u = (float) Math.min(1.0, 2.0 / Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale()));
+        float u = (float) Math.min(1.0, 2.0 / Math.max(1.0, Desk.scale()));
         g.fill(x, y, x + w, y + h, AIR);
         for (int gx = x + 8; gx < x + w; gx += 8) g.fill(gx, y, gx + 1, y + h, GRID);
         for (int gy = y + 8; gy < y + h; gy += 8) g.fill(x, gy, x + w, gy + 1, GRID);
@@ -68,7 +69,7 @@ public final class PumpCrossSection {
         if (!known || !any || d.fluid() == null) {
             Component msg = Component.translatable("gui.mio_icif.pump.view." + ((d.flags() & mio_icif_pump_elc.FLAG_SCANNING) != 0 ? "scanning"
                 : discharge ? "no_basin" : "no_body"));
-            var font = Minecraft.getInstance().font;
+            var font = Desk.font();
             var lines = font.split(msg, (int) w - 8);
             for (int i = 0; i < lines.size(); i++)
                 g.drawString(font, lines.get(i), (int) (x + (w - font.width(lines.get(i))) / 2), (int) (y + h / 2F - 5 * lines.size() + 10 * i), DIM, false);
@@ -254,7 +255,7 @@ public final class PumpCrossSection {
      */
     static void text(GuiGraphics g, Component c, float x, float y, int rgb, float scale) {
         if (!WindRoseView.vanillaText) {   // the screens not yet on the calm layout: small Unifont on screen pixels
-            float gs = (float) Minecraft.getInstance().getWindow().getGuiScale();
+            float gs = (float) Desk.scale();
             FcsDraw.text(g, AsciiHud.t(c), Math.round(x * gs) / gs, Math.round(y * gs) / gs, FcsDraw.argb(rgb, 1F), scale);
             return;
         }
@@ -267,11 +268,11 @@ public final class PumpCrossSection {
 
     /** 0.1.11.145: the width of window text (the vanilla font at the whole scale {@link #text} uses). */
     static float width(Component c, float scale) {
-        return WindRoseView.vanillaText ? Minecraft.getInstance().font.width(c) * whole(scale) : AsciiHud.width(c, scale);
+        return WindRoseView.vanillaText ? Desk.font().width(c) * whole(scale) : AsciiHud.width(c, scale);
     }
 
     static float width(String s, float scale) {
-        return WindRoseView.vanillaText ? Minecraft.getInstance().font.width(s) * whole(scale) : AsciiHud.width(s, scale);
+        return WindRoseView.vanillaText ? Desk.font().width(s) * whole(scale) : AsciiHud.width(s, scale);
     }
 
     private static float whole(float scale) { return Math.max(1, Math.round(scale)); }

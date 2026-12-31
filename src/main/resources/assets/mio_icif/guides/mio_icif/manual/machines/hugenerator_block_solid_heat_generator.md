@@ -26,7 +26,7 @@ The machine gives heat only through its front face.
 
 | Item | Value |
 |---|---|
-| Burn time | furnace burn time ÷ 4 (Coal: 400 t, 8,000 HU) |
+| Burn time | furnace burn time ÷ 4 (Coal: 400 t, 11,200 HU) |
 
 This block uses no EU.
 

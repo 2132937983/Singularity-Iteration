@@ -59,7 +59,7 @@ public final class MachineApiRecipesGameTests {
 
     private static IItemHandler items(BlockEntity be) { return (IItemHandler) call(be, "getItemHandler"); }
 
-    // 0.1.11.113: 400 ticks (the electric furnace first heats its chamber to 1,000 °C, about 100 ticks)
+    // 400 ticks: the recipe takes 100, and the electric furnace works while its chamber heats up (0.1.11.455)
     @GameTest(batch = "machine_api", template = "empty", timeoutTicks = 400)
     public static void electricFurnacesSmeltApiRecipes(GameTestHelper h) {
         h.assertTrue(registration().registerElectricFurnaceRecipe(id("flesh_to_leather"), Ingredient.of(Items.ROTTEN_FLESH),

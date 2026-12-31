@@ -36,7 +36,7 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     public static final int STEAM_CAPACITY = 16_000;
     /** mB of steam per EU. */
-    public static final int STEAM_PER_EU = 2;
+    public static final double STEAM_PER_EU = 1.6;
     public static final long MAX_OUTPUT = 96L;
     /** EU of a mB of steam against what the enthalpy model gave before 0.1.11.455. */
     public static final double YIELD = 1.25;

@@ -37,7 +37,7 @@ item_ids:
 
 | 升级 | 每个的效果 |
 |---|---|
-| <ItemLink id="mio_icif:upgrade/overclocker_upgrade" /> | 加工时间 × 0.7，耗电 × 1.6，储电 +1,000 EU |
+| <ItemLink id="mio_icif:upgrade/overclocker_upgrade" /> | 加工时间 × 0.7，耗电 × 1.5，储电 +1,000 EU |
 | <ItemLink id="mio_icif:upgrade/energy_storage_upgrade" /> | 储电 +10,000 EU |
 | <ItemLink id="mio_icif:upgrade/transformer_upgrade" /> | 输入电压提高一级 |
 | <ItemLink id="mio_icif:upgrade/redstone_inv_upgrade" /> | 反转红石信号的作用。一个就够 |
@@ -51,14 +51,14 @@ item_ids:
 
 ## 多个超频升级
 
-超频升级相乘。每加一个，机器更快，但每次加工多耗 12% 的电。
+超频升级相乘。每加一个，机器更快，但每次加工多耗 5% 的电。
 
 | 超频升级 | 加工时间 | EU/t | 每次加工的 EU |
 |---|---|---|---|
-| 1 | 70 % | × 1.6 | × 1.12 |
-| 2 | 49 % | × 2.56 | × 1.25 |
-| 4 | 24 % | × 6.55 | × 1.57 |
-| 8 | 5.8 % | × 42.9 | × 2.48 |
+| 1 | 70 % | × 1.5 | × 1.05 |
+| 2 | 49 % | × 2.25 | × 1.10 |
+| 4 | 24 % | × 5.06 | × 1.22 |
+| 8 | 5.8 % | × 25.6 | × 1.48 |
 
 每 tick 的功率变大后，可能需要更高的电压：加变压升级，并换用合适的导线。
 超频调节滑块，以及加工短于 1 tick 时会怎样，见[机器](../machines.md)。

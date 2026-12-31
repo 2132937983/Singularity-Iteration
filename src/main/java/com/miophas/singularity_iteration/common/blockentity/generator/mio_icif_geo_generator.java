@@ -233,7 +233,7 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
         
         // 1. 基于岩浆桶的发电
         if (currentLavaBurning > 0) {
-            // 生成能量（每tick至多 20 EU；剩余空间不足时只发部分，差额留到后续 tick）
+            // 生成能量（每tick至多 30 EU；剩余空间不足时只发部分，差额留到后续 tick）
             long lavaBucketEnergy = Math.min(energyGenerationRate,
                 getEnergyStorage().getCapacity() - getEnergyStorage().getAmount());
             
@@ -323,10 +323,10 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
     }
 
     /**
-     * 接管（独立电网）路径 Public-game R28 contract：2 mB pays for a complete 20 EU step.
+     * 接管（独立电网）路径 Public-game R28 contract：2 mB pays for a complete 30 EU step.
      *
-     * <p>每个自然 tick 在储能还剩得下完整 20 EU、且燃料足够时消耗 2 mB 岩浆并生成 20 EU，
-     * 等价于原版 {@code TileEntityGeoGenerator.fluidPerTick = 2} 配 {@code production = 20}。
+     * <p>每个自然 tick 在储能还剩得下完整 30 EU、且燃料足够时消耗 2 mB 岩浆并生成 30 EU，
+     * 燃料速度同原版 {@code TileEntityGeoGenerator.fluidPerTick = 2}；0.1.11.455 起每 mB 15 EU（原版 10）。
      * 余料不足一次发电时保留（{@code currentLavaBurning} / {@code currentLavaEnergyGenerated} 记账），
      * 不随等待时间过期；桶在本 tick 发电后才注入，下一 tick 起可用于发电。
      *

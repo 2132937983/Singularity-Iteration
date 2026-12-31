@@ -19,17 +19,17 @@ item_ids:
 The Electric Furnace uses EU to smelt items with the furnace recipes.
 The machine has one input slot, one output slot, one battery slot and four upgrade slots.
 
-**Principle:** Resistance heating. The heating wire raises the chamber temperature by 10 °C per tick, up to 1,100 °C. When not working, the chamber cools toward 20 °C by Newton's law of cooling (time constant 30 seconds). This also applies while the machine sleeps.
+**Principle:** Resistance heating. The heating wire heats the item itself, so a cold furnace smelts from the first tick: 70 tick for each item at 3 EU/t (210 EU). No external heat source is needed.
 
-**Required temperature:** Food can start at 250 °C. Ores, metals and other items need 1,000 °C. When the temperature is too low, the machine only heats up and does not progress, and the status shows "Heating". It also uses 3 EU/t while heating. Smelting ore from a cold furnace first needs about 100 tick of heating. In continuous work the furnace stays hot, so there is no extra cost. No external heat source is needed.
+**Lining:** The same power also heats the lining of the chamber, 10 °C for each working tick, up to 1,100 °C. A hot lining gives back heat: at 1,100 °C the furnace does 35% more work at 3 EU/t, about 52 tick for each item. When the furnace stands still, the lining cools toward 20 °C with a time constant of 60 seconds.
 
-The GUI draws the chamber. The color of the heating wire changes with the furnace temperature, and the large number is the furnace temperature.
+The GUI draws the chamber. The color of the heating wire changes with the temperature of the lining. The GUI shows this temperature and the bonus that it gives.
 
 ## Technical data
 
 <SiSpecs id="mio_icif:producer/block_furnace_elc" />
 
-The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
+The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.5. The GUI and JEI show the actual values for the current input.
 
 ## Procedure
 

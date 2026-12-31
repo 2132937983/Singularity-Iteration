@@ -269,9 +269,9 @@
   "hugenerator/block_heat_generator_elc": {
     "kind": "generator",
     "function": {
-      "en": ["The machine converts EU into heat (HU).", "Each coil in the coil slots increases the heat output.", "The machine gives heat only through its front face."],
-      "zh": ["机器把 EU 转换为热能（HU）。", "线圈槽位中的每个线圈都使产热量增加。", "机器只从正面输出热能。"],
-      "ja": ["機械はEUを熱（HU）に変換する。", "コイルスロットのコイル1個ごとに熱出力が増える。", "機械は正面だけから熱を出す。"]
+      "en": ["The machine converts EU into heat (HU).", "Each coil in the coil slots increases the heat output. 1 EU gives 1 HU. When the front face touches a Steam Generator, a Stirling Generator or a Stirling Kinetic Generator, 1 EU gives only 0.6 HU.", "The machine gives heat only through its front face."],
+      "zh": ["机器把 EU 转换为热能（HU）。", "线圈槽位中的每个线圈都使产热量增加。1 EU 产生 1 HU。正面接触蒸汽机、斯特林发电机或斯特林动能发生机时，1 EU 只产生 0.6 HU。", "机器只从正面输出热能。"],
+      "ja": ["機械はEUを熱（HU）に変換する。", "コイルスロットのコイル1個ごとに熱出力が増える。1 EU は 1 HU になる。正面が蒸気発生器、スターリング発電機、スターリング運動エネルギー発生器に接していると、1 EU は 0.6 HU にしかならない。", "機械は正面だけから熱を出す。"]
     },
     "usage": {
       "en": ["Place the machine with its front face against the heat consumer.", "Put coils into the coil slots.", "Connect a cable to the machine to supply EU.", "Put a charged battery into the battery slot as a second power source."],
@@ -537,9 +537,9 @@
   "generator/block_kinetic_generator": {
     "kind": "generator",
     "function": {
-      "en": ["The machine converts kinetic energy (KU) into EU.", "The machine takes KU from the block at its front face."],
-      "zh": ["机器把动能（KU）转换为 EU。", "机器从正面相邻的方块接收 KU。"],
-      "ja": ["機械は運動エネルギー（KU）をEUに変換する。", "機械は正面に隣接するブロックからKUを受け取る。"]
+      "en": ["The machine converts kinetic energy (KU) into EU.", "The machine takes KU from the block at its front face. KU from wind or water kinetic generators gives more EU than KU from other sources. KU from an Electric Kinetic Generator always gives 0.24 EU per KU."],
+      "zh": ["机器把动能（KU）转换为 EU。", "机器从正面相邻的方块接收 KU。风力或水力动能发生机的 KU 比其他来源产生更多 EU。电力动能发生机的 KU 固定按每 KU 0.24 EU 转换。"],
+      "ja": ["機械は運動エネルギー（KU）をEUに変換する。", "機械は正面に隣接するブロックからKUを受け取る。風力か水力の運動エネルギー発生機の KU は、ほかの発生源より多くの EU になる。電気運動エネルギー発生器の KU は常に 1 KU あたり 0.24 EU になる。"]
     },
     "usage": {
       "en": ["Place the generator with its front face against the back face of a Wind Kinetic Generator.", "Connect an MV cable to the generator."],

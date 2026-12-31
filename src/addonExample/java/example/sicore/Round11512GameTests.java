@@ -56,11 +56,11 @@ public final class Round11512GameTests {
 
     /**
      * The diesel generator's fuel value at full load: 160 EU/mB here (it was 7.5), 240 EU/mB since 0.1.11.77 (above the
-     * advanced semifluid generator's 160 from diesel); 0.1.11.15 tests the engine running on it.
+     * advanced semifluid generator's 160 from diesel), 360 since 0.1.11.455 (240 there); 0.1.11.15 tests the engine running on it.
      */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void dieselGeneratorFuelValue(GameTestHelper h) {
-        h.assertTrue(num("blockentity.generator.mio_icif_diesel_generator", "EU_PER_MB") == 240, "240 EU/mB");
+        h.assertTrue(num("blockentity.generator.mio_icif_diesel_generator", "EU_PER_MB") == 360, "360 EU/mB");
         h.succeed();
     }
 
@@ -92,13 +92,14 @@ public final class Round11512GameTests {
         h.succeed();
     }
 
-    /** The steam turbine takes superheated steam at 1 mB per EU. */
+    /** The steam turbine takes superheated steam at about 1 mB per EU (0.1.11.455: a quarter more). */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void steamTurbineTakesSuperheatedSteam(GameTestHelper h) {
         BlockEntity be = place(h, new BlockPos(1, 2, 1), "generator/block_steam_turbine");
         var superheated = BuiltInRegistries.FLUID.get(id("superheatedsteam"));
         h.assertTrue((boolean) call(be, "acceptsFuel", superheated), "refused");
-        h.assertTrue((long) call(call(be, "fuelValue", superheated), "energyPerMb") == 10, "10 EU per 10 mB (0.1.11.16: the enthalpy model, into the air)");
+        h.assertTrue((long) call(call(be, "fuelValue", superheated), "energyPerMb") == 51, "51 EU per 40 mB (0.1.11.16: the enthalpy model, into the air; 0.1.11.455: x 1.25), got "
+            + call(call(be, "fuelValue", superheated), "energyPerMb"));
         h.succeed();
     }
 

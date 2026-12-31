@@ -348,10 +348,10 @@ public final class Round1153GameTests {
         BlockPos at = new BlockPos(1, 1, 1);
         var m = macerator(h, at, ExampleCycleUpgrade.configured(cycleTag("duration", 2.0F)));
         h.runAfterDelay(10, () -> {
-            h.assertTrue(m.isWorkCycleOpen() && m.getCycleDurationFactor() == 2F && m.getMaxProgress() == 600,
+            h.assertTrue(m.isWorkCycleOpen() && m.getCycleDurationFactor() == 2F && m.getMaxProgress() == 400,
                 "the cycle runs with its factor: " + m.getMaxProgress());
             m.forceStopWork();
-            h.assertTrue(!m.isWorkCycleOpen() && m.getCycleDurationFactor() == 1F && m.getMaxProgress() == 300,
+            h.assertTrue(!m.isWorkCycleOpen() && m.getCycleDurationFactor() == 1F && m.getMaxProgress() == 200,
                 "a forced stop ends the cycle: open " + m.isWorkCycleOpen() + ", ticks " + m.getMaxProgress());
             h.succeed();
         });

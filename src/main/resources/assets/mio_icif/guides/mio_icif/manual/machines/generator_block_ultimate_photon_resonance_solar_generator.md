@@ -19,7 +19,7 @@ item_ids:
 The machine is a photon resonance panel: resonant nano-antennas on its surface absorb a wide spectrum, diffuse light too. It reaches its rated output in weak light (350 W/m²).
 Under cover it still gets 60 % of the sky light. Rain keeps about 85 %, a thunderstorm about 61 %.
 Heat hardly matters: the output falls only 0.2 % per °C above 25 °C, by 15 % at most.
-At night, with open sky straight above it, the machine radiates its heat to the cold clear sky and makes power from that flow: 35 % of its rating (1,075 EU/t). Rain halves it, a thunderstorm leaves a quarter.
+At night, with open sky straight above it, the machine radiates its heat to the cold clear sky and makes power from that flow: 35 % of its rating (1,613 EU/t). Rain halves it, a thunderstorm leaves a quarter.
 The screen shows today's record: the sunlight on the panel, a clear day for comparison and the output, with the night sky factor.
 
 ## Technical data

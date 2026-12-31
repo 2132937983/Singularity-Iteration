@@ -40,10 +40,10 @@ A step mines one ore or adds one pipe. The EU for each step is an average with a
 
 | Drill | Steps/s | EU for each step |
 |---|---|---|
-| Iron Drill | 1 | 332 / 450 |
-| Diamond Drill | 2 | 382 / 500 |
-| Iridium Drill | 4 | 482 / 600 |
-| Mining Laser | 5 | 382 / 500 |
+| Iron Drill | 2 | 200 / 270 |
+| Diamond Drill | 4 | 230 / 300 |
+| Iridium Drill | 7 | 290 / 360 |
+| Mining Laser | 8 | 230 / 300 |
 
 Each Overclocker Upgrade multiplies the time of a step by 0.7. The EU for each step stays the same. The machine does at most 8 steps in a tick.
 With too little power, the machine slows down. It shows its speed and the EU/t for full speed.

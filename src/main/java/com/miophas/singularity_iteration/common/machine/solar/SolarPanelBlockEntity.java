@@ -188,10 +188,6 @@ public class SolarPanelBlockEntity extends AbstractGeneratorBlockEntity {
             be.refreshIn = first ? Math.floorMod(pos.hashCode(), REFRESH) : REFRESH - 1;
         }
         boolean pooled = be.grid.size() > 1;
-        // the basic panel's 2 EU buffer; in a grid it holds the grid's pool (0.1.11.155)
-        if (be.panel == SolarPanel.BASIC && !pooled && be.output > 0
-                && be.energyStorage.scexExactAmount().compareTo(EnergyAmount.of(2)) > 0)
-            be.energyStorage.setEnergy(2);
         // 0.1.11.155: a panel in a grid stops when the grid is full
         boolean full = pooled ? be.grid.full() : be.energyStorage.getAmount() >= be.energyStorage.getCapacity();
         double made = be.output > 0 && !full ? be.produce(be.output) : 0;

@@ -14,8 +14,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
- * 0.1.11.116 (processing overhaul M9): the extractor runs the recipe's own time and power (gravel 150 t × 12 EU/t; resin,
- * which writes none, the stock 300 t × 2 EU/t); the recycler counts its yield instead of rolling it (twelve items give
+ * 0.1.11.116 (processing overhaul M9): the extractor runs the recipe's own time and power (0.1.11.455: gravel 90 t × 12 EU/t; resin,
+ * which writes none, the stock 200 t × 2 EU/t); the recycler counts its yield instead of rolling it (twelve items give
  * exactly one scrap and leave half of the next); the canner reports why it stands. (The mod's common classes by
  * reflection: addon examples do not compile against them.)
  */
@@ -39,7 +39,7 @@ public final class Round111116GameTests {
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id)), n);
     }
 
-    /** Gravel to flint: 150 t at 12 EU/t, one flint after about 152 ticks; resin (no values written): 300 t at 2 EU/t. */
+    /** Gravel to flint (0.1.11.455): 90 t at 12 EU/t, one flint after 88 ticks, the second after 170; resin (no values written): 200 t at 2 EU/t. */
     @GameTest(template = "empty", timeoutTicks = 260)
     public static void extractorRunsTheRecipe(GameTestHelper h) {
         var gravel = place(h, new BlockPos(1, 2, 1), "producer/block_extractor_elc");
@@ -50,13 +50,13 @@ public final class Round111116GameTests {
         keepCharged(h, gravel);
         keepCharged(h, resin);
         h.runAfterDelay(3, () -> {
-            h.assertTrue(gravel.getTicksPerOperation() == 150 && gravel.getEffectiveEnergyPerTick() == 12,
+            h.assertTrue(gravel.getTicksPerOperation() == 90 && gravel.getEffectiveEnergyPerTick() == 12,
                 "gravel: " + gravel.getTicksPerOperation() + " t at " + gravel.getEffectiveEnergyPerTick() + " EU/t");
-            h.assertTrue(resin.getTicksPerOperation() == 300 && resin.getEffectiveEnergyPerTick() == 2,
+            h.assertTrue(resin.getTicksPerOperation() == 200 && resin.getEffectiveEnergyPerTick() == 2,
                 "resin: " + resin.getTicksPerOperation() + " t at " + resin.getEffectiveEnergyPerTick() + " EU/t");
-            h.runAfterDelay(155, () -> {
+            h.runAfterDelay(107, () -> {
                 int flint = items.getStackInSlot(1).getCount();
-                h.assertTrue(items.getStackInSlot(1).is(Items.FLINT) && flint == 1, "flint after 158 ticks: " + items.getStackInSlot(1));
+                h.assertTrue(items.getStackInSlot(1).is(Items.FLINT) && flint == 1, "flint after 110 ticks: " + items.getStackInSlot(1));
                 h.succeed();
             });
         });

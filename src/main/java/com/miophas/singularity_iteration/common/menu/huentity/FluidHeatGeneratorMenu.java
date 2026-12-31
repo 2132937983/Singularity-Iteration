@@ -23,7 +23,7 @@ public class FluidHeatGeneratorMenu extends MachineMenu<mio_icif_fluid_heat_gene
         super(mio_icif_menus.FLUID_HEAT_GENERATOR_MENU_TYPE.get(), id, inventory, machine, mio_icif_fluid_heat_generator::getItemHandler, 2);
         input(FUEL_BUCKET_SLOT, 27, 21);
         output(EMPTY_BUCKET_SLOT, 27, 54);
-        player(inventory, 84, 142);
+        player(inventory, 126, 184);
     }
 
     /** How much of the fuel at work is burned, percent. */

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.integration;
 
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_blast_furnace;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
@@ -153,7 +154,8 @@ public final class MachineRecipeViews {
     public record Blasting(List<ItemStack> ore, boolean usesAir, ItemStack airCells, ItemStack result, ItemStack slag, int ticks, List<Component> lines) {}
 
     public static Blasting blasting(mio_icif_BlastFurnaceRecipe recipe) {
-        long air = (long) recipe.getAirCostPerTick() * recipe.getDuration();
+        int ticks = Math.ceilDiv(recipe.getDuration(), mio_icif_blast_furnace.WORK_PER_TICK);   // 0.1.11.455: in the plain furnace
+        long air = (long) recipe.getAirCostPerTick() * ticks;
         ItemStack cells = ItemStack.EMPTY;
         if (air > 0) {
             // the furnace fills its air tank from compressed air cells; the fluid itself is nearly invisible
@@ -163,9 +165,9 @@ public final class MachineRecipeViews {
         }
         boolean usesAir = recipe.getAirCostPerTick() > 0;
         Component line = usesAir
-            ? Component.translatable("jei.mio_icif.blast_furnace.air", Quantity.ticks(recipe.getDuration()), Quantity.exact(recipe.getAirCostPerTick()))
-            : Component.literal(Quantity.ticks(recipe.getDuration()));
+            ? Component.translatable("jei.mio_icif.blast_furnace.air", Quantity.ticks(ticks), Quantity.exact(recipe.getAirCostPerTick()))
+            : Component.literal(Quantity.ticks(ticks));
         return new Blasting(withCount(recipe.getIngredient(), recipe.getIngredientCount()), usesAir, cells, recipe.getResult(),
-            recipe.getSecondaryResult(), recipe.getDuration(), List.of(line));
+            recipe.getSecondaryResult(), ticks, List.of(line));
     }
 }

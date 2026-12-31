@@ -5,6 +5,7 @@
 - 更新：先运行 gradlew runAddonGameTestServer，再运行 python tools/energy_table_11582.py .（同时生成 docs/energy_values.md 和 docs/SI机器数值说明.xlsx）。
 - 方块实体是脱离世界创建的，随状态变化的数值显示为空闲值（例如反应堆按布局发电），这类以说明列为准。
 - 发电量受配置 GeneratorOutput 的倍率影响，本表是默认倍率 1.0 下的值。和其他模组换算：4 FE = 1 EU。
+- 0.1.11.455 重新定了加工、采矿和发电的数值。受影响的行已按源码常量和配方文件更新，还没有用 GameTest 重新实测。
 
 ## 1. 电压等级
 
@@ -51,38 +52,38 @@
 
 | 名称 | ID | 输出等级 | 单包上限 EU | 额定输出 EU/t | 内部储能 EU | 每 tick 最多送出 EU | 说明（燃料、条件） |
 |---|---|---|---|---|---|---|---|
+| 量子太阳能发电机 | `generator/block_quantum_solar_panel` | IV | 8,192 | 8,192 | 10,000,000 | 8,192 | 夜间输出：0 EU/t；满功率辐照：850 W/m² |
 | 无限发电机 | `generator/block_unlimit_generator` | IV | 8,192 | 8,192 | 100,000 | 8,192 | 创造模式专用 |
-| 量子太阳能发电机 | `generator/block_quantum_solar_panel` | IV | 8,192 | 7,168 | 10,000,000 | 8,192 | 夜间输出：0 EU/t；满功率辐照：850 W/m² |
-| 终极光子振谐太阳能发电机 | `generator/block_ultimate_photon_resonance_solar_generator` | IV | 8,192 | 3,072 | 400,000,000 | 8,192 | 夜间输出：1,075 EU/t；满功率辐照：350 W/m² |
-| 终极混合太阳能发电机 | `generator/block_ultimate_hybrid_solar_panel` | HV | 512 | 768 | 1,000,000 | 1,024 | 夜间输出：0 EU/t；满功率辐照：850 W/m² |
-| 光子振谐太阳能发电机 | `generator/block_photon_resonance_solar_generator` | HV | 512 | 384 | 40,000,000 | 512 | 夜间输出：96 EU/t；满功率辐照：450 W/m² |
-| 柴油发电机 | `generator/block_diesel_generator` | EV | 2,048 | 120 | 1,000,000 | 512 | 燃料：柴油：0.5 mB/t → 120 EU/t (240 EU/mB) |
-| 混合太阳能发电机 | `generator/block_hybrid_solar_panel` | MV | 128 | 96 | 100,000 | 128 | 夜间输出：0 EU/t；满功率辐照：850 W/m² |
-| 蒸汽涡轮发电机 | `generator/block_steam_turbine` | MV | 128 | 64 | 32,000 | 128 | 蒸汽消耗：128 mB/t → 64 EU/t (每 EU 2 mB)；过热蒸汽消耗：64 mB/t → 64 EU/t (每 EU 1 mB)；配冷凝机：蒸汽 80 mB/t、过热蒸汽约 49 mB/t → 64 EU/t |
-| 进阶太阳能发电机 | `generator/block_mets_advanced_solar_generator` | MV | 128 | 48 | 200,000 | 128 | 夜间输出：7 EU/t；满功率辐照：600 W/m² |
-| 进阶半流质发电机 | `generator/block_advanced_semifluid_generator` | MV | 128 | 36 | 100,000 | 128 | 燃料：沼气：0.9 mB/t → 36 EU/t (40 EU/mB)；燃料：生物质：3.6 mB/t → 36 EU/t (10 EU/mB)；燃料：原油：1.8 mB/t → 36 EU/t (20 EU/mB)；燃料：柴油：0.225 mB/t → 36 EU/t (160 EU/mB) |
-| 地热发电机 | `generator/block_geo_generator` | LV | 32 | 20 | 2,400 | 32 | 燃料：熔岩：2 mB/t → 20 EU/t (10 EU/mB)；周围岩浆（2 格内）：紧贴 1 EU/t，更远 0.5 EU/t，× 深度，最多 12 EU/t |
-| 半流质发电机 | `generator/block_semifluid_generator` | LV | 32 | 16 | 32,000 | 32 | 燃料：沼气：0.5 mB/t → 16 EU/t (32 EU/mB)；燃料：生物质：1 mB/t → 8 EU/t (8 EU/mB)；燃料：原油：0.5 mB/t → 8 EU/t (16 EU/mB)；燃料：柴油：0.25 mB/t → 32 EU/t (128 EU/mB) |
-| 高级太阳能发电机 | `generator/block_advanced_solar_panel` | LV | 32 | 12 | 32,000 | 32 | 夜间输出：0 EU/t；满功率辐照：850 W/m² |
-| 火力发电机 | `generator/block_thermal_generator` | LV | 32 | 10 | 4,000 | 32 | - |
-| 太阳能发电机 | `generator/block_solar_generator` | LV | 32 | 1 | 2 | 32 | - |
+| 终极光子振谐太阳能发电机 | `generator/block_ultimate_photon_resonance_solar_generator` | IV | 8,192 | 4,608 | 400,000,000 | 8,192 | 夜间输出：1,613 EU/t；满功率辐照：350 W/m² |
+| 终极混合太阳能发电机 | `generator/block_ultimate_hybrid_solar_panel` | HV | 512 | 1,024 | 1,000,000 | 1,024 | 夜间输出：0 EU/t；满功率辐照：850 W/m² |
+| 光子振谐太阳能发电机 | `generator/block_photon_resonance_solar_generator` | HV | 512 | 512 | 40,000,000 | 512 | 夜间输出：128 EU/t；满功率辐照：450 W/m² |
+| 柴油发电机 | `generator/block_diesel_generator` | EV | 2,048 | 180 | 1,000,000 | 512 | 燃料：柴油：0.5 mB/t → 180 EU/t (360 EU/mB) |
+| 混合太阳能发电机 | `generator/block_hybrid_solar_panel` | MV | 128 | 128 | 100,000 | 128 | 夜间输出：0 EU/t；满功率辐照：850 W/m² |
+| 蒸汽涡轮发电机 | `generator/block_steam_turbine` | MV | 128 | 96 | 32,000 | 128 | 蒸汽消耗：约 154 mB/t → 96 EU/t (每 EU 1.6 mB)；过热蒸汽消耗：约 75 mB/t → 96 EU/t (每 EU 约 0.78 mB)；配冷凝机：蒸汽 96 mB/t、过热蒸汽约 57 mB/t → 96 EU/t |
+| 进阶太阳能发电机 | `generator/block_mets_advanced_solar_generator` | MV | 128 | 72 | 200,000 | 128 | 夜间输出：11 EU/t；满功率辐照：600 W/m² |
+| 进阶半流质发电机 | `generator/block_advanced_semifluid_generator` | MV | 128 | 54 | 100,000 | 128 | 燃料：沼气：0.9 mB/t → 54 EU/t (60 EU/mB)；燃料：生物质：3.6 mB/t → 54 EU/t (15 EU/mB)；燃料：原油：1.8 mB/t → 54 EU/t (30 EU/mB)；燃料：柴油：0.225 mB/t → 54 EU/t (240 EU/mB) |
+| 地热发电机 | `generator/block_geo_generator` | LV | 32 | 30 | 4,800 | 64 | 燃料：熔岩：2 mB/t → 30 EU/t (15 EU/mB)；周围岩浆（2 格内）：紧贴 1.5 EU/t，更远 0.75 EU/t，× 深度，最多 18 EU/t |
+| 半流质发电机 | `generator/block_semifluid_generator` | LV | 32 | 24 | 32,000 | 64 | 燃料：沼气：0.5 mB/t → 24 EU/t (48 EU/mB)；燃料：生物质：1 mB/t → 12 EU/t (12 EU/mB)；燃料：原油：0.5 mB/t → 12 EU/t (24 EU/mB)；燃料：柴油：0.25 mB/t → 48 EU/t (192 EU/mB) |
+| 高级太阳能发电机 | `generator/block_advanced_solar_panel` | LV | 32 | 18 | 32,000 | 32 | 夜间输出：0 EU/t；满功率辐照：850 W/m² |
+| 火力发电机 | `generator/block_thermal_generator` | LV | 32 | 16 | 6,000 | 32 | 冷炉 16 EU/t，炉温升高后最多 20 EU/t，同样的燃料多发电 |
+| 太阳能发电机 | `generator/block_solar_generator` | LV | 32 | 3 | 100,000 | 32 | - |
 | 核聚变堆控制台 | `fusion/block_fusion_controller` | IV→UIV | 33,554,432 | - | 20,000,000 | 0 | 托卡马克聚变堆：输出不封顶（0.1.11.98 起；示例包层 41,440,000 EU/t，超过 Mek 聚变堆的二倍，更强的包层更多，只在电网最高电压 2,147,483,647 EU/t 处截断），经能量输出端口送出；聚变功率每档加料 612,500 EU/t；储能为输入（LuV），磁体维持 392,000 EU/t，启动 300,000,000 EU；燃料为氘燃料棒和氚燃料棒，满功率每 625 tick 各用一根；破裂缓解用 10k/30k/60k 冷却单元；包层热量到上限即熔毁核爆（默认为核反应堆最强爆炸的 50 倍，配置 fusionExplosionMultiplier）；聚变功率：每档加料 612,500 EU/t，16 档为 9,800,000 EU/t；输入储能：20,000,000 EU；磁体维持：392,000 EU/t；启动（中心螺线管）：300,000,000 EU，最快 30 秒；加热：每个加热端口 245,000 EU/t，最多为聚变功率的十分之一 |
-| 进阶掉落物发电机 | `generator/block_advanced_drop_generator` | HV | 512 | - | 100,000 | 512 | 烧掉落物：40 EU/t |
-| 进阶经验球发电机 | `generator/block_advanced_experience_generator` | EV | 2,048 | - | 4,000,000 | 2,048 | 烧经验球：320 EU/t |
+| 进阶掉落物发电机 | `generator/block_advanced_drop_generator` | HV | 512 | - | 100,000 | 512 | 烧掉落物：冷炉 40 EU/t，炉温升高后最多 60 EU/t |
+| 进阶经验球发电机 | `generator/block_advanced_experience_generator` | EV | 2,048 | - | 4,000,000 | 2,048 | 烧经验球：400 EU/t |
 | 创造模式发电机 | `generator/block_creative_generator` | MAX | 2,147,483,647 | - | 8,192 | 8,192 | 创造模式专用 |
-| 掉落物发电机 | `generator/block_drop_generator` | MV | 128 | - | 10,000 | 128 | 烧掉落物：20 EU/t |
-| 经验球发电机 | `generator/block_experience_generator` | HV | 512 | - | 1,000,000 | 512 | 烧经验球：160 EU/t |
+| 掉落物发电机 | `generator/block_drop_generator` | MV | 128 | - | 10,000 | 128 | 烧掉落物：冷炉 20 EU/t，炉温升高后最多 30 EU/t |
+| 经验球发电机 | `generator/block_experience_generator` | HV | 512 | - | 1,000,000 | 512 | 烧经验球：200 EU/t |
 | 地磁发电机 | `generator/block_geomagnetic_generator` | ZPMV | 131,072 | 0 | 400,000,000 | 400,000,000 | 手册：输出 扰动为 1 时 30,720 EU/t（平均约 8,300 EU/t） |
-| 动能发电机 | `generator/block_kinetic_generator` | MV→HV | 512 | 0 | 100,000 | 4,096 | 输出等级随动能输入：产出不超过 128 EU/t 时 MV 包，超过时（输入超过 512 KU/t）HV 包；产出：每 4 KU 产 1 EU，最多 250 EU/t；动能输入：最多 1,000 KU/t |
+| 动能发电机 | `generator/block_kinetic_generator` | MV→HV | 512 | 0 | 100,000 | 4,096 | 输出等级随动能输入：产出不超过 128 EU/t 时 MV 包，超过时 HV 包（风力或水力超过 365 KU/t，其他来源超过 512 KU/t）；产出：风力或水力动能发生机每 KU 0.35 EU，其他来源每 KU 0.25 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 1,000 KU/t (最多 350 EU/t) |
 | 核反应堆发电机 | `generator/block_nuclear_reactor_generator` | IV→LuV | 32,768 | 0 | 1,000,000 | 1,000,000 | 按燃料棒布局发电；产出不超过 524,288 EU/t 时发 IV 包（8,192 EU，每 tick 最多 64 个），超过时发 LuV 包（32,768 EU）；每 tick 最多送出 1,000,000 EU（等于储能）；氚燃料棒（10,000 周期）和氘燃料棒（5,000 周期，0.1.11.94）是中子源：相邻燃料棒每周期多一次脉冲 |
 | 量子发电机 | `generator/block_quantum_generator` | IV | 8,192 | - | 100,000,000 | 8,192 | 8,192 EU/t（有自己的配置项，再乘发电倍率） |
-| 放射性同位素温差发电机 | `generator/block_rt_generator` | LV | 32 | 0 | 20,000 | 32 | 1–32 EU/t，按放入的同位素靶丸数 |
+| 放射性同位素温差发电机 | `generator/block_rt_generator` | LV | 32 | 0 | 20,000 | 64 | 2–48 EU/t，按放入的同位素靶丸数 |
 | 蒸汽反应堆 | `generator/block_steam_reactor` | EV | 2,048 | 0 | 1,000,000 | 1,000,000 | 不发 EU：产蒸汽，交给蒸汽涡轮或蒸汽动能发生机 |
-| 蒸汽隧道电力端口 | `generator/block_steam_tunnel_power_port` | HV | 512 | - | 8,192 | 0 | 蒸汽隧道多方块的电力端口，发电量由隧道结构决定（见手册「蒸汽隧道」） |
-| 涡轮增压动能发电机 | `generator/block_turbo_kinetic_generator` | HV→EV | 2,048 | 0 | 200,000 | 2,048 | 输出等级随动能输入：产出不超过 512 EU/t 时 HV 包，超过时 EV 包（风力或水力超过 602 KU/t，其他来源超过 1,462 KU/t）；产出：风力或水力动能发生机每 KU 0.85 EU，其他来源每 KU 0.35 EU；动能输入：最多 2,000 KU/t (最多 1,700 EU/t) |
-| 双涡轮增压动能发电机 | `generator/block_twin_turbo_kinetic_generator` | EV→IV | 8,192 | 0 | 400,000 | 8,192 | 输出等级随动能输入：产出不超过 2,048 EU/t 时 EV 包，超过时 IV 包（风力或水力超过 1,706 KU/t；其他来源最多 1,800 EU/t，始终 EV）；产出：风力或水力动能发生机每 KU 1.2 EU，其他来源每 KU 0.45 EU；动能输入：最多 4,000 KU/t (最多 4,800 EU/t) |
-| 水力发电机 | `generator/block_water_generator` | LV | 32 | 0 | 64,000 | 32 | 手册：输出 最多 8 EU/t；水箱中的水：1 mB/t → 4 EU/t (4 EU/mB)；正面的水：平均水流 2 EU/t，最多 4 EU/t |
-| 风力发电机 | `generator/block_wind_generator` | LV | 32 | 0 | 64,000 | 32 | 按高度、遮挡和天气，最多 32 EU/t |
+| 蒸汽隧道电力端口 | `generator/block_steam_tunnel_power_port` | HV | 512 | - | 20,480 | 0 | 蒸汽隧道多方块的电力端口，发电量由隧道结构决定：无转子 2,560 EU/t，三个下界合金转子 4,960 EU/t，用过热蒸汽最多约 10,160 EU/t（见手册「蒸汽隧道」） |
+| 涡轮增压动能发电机 | `generator/block_turbo_kinetic_generator` | HV→EV | 2,048 | 0 | 200,000 | 2,048 | 输出等级随动能输入：产出不超过 512 EU/t 时 HV 包，超过时 EV 包（风力或水力超过 602 KU/t，其他来源超过 1,462 KU/t）；产出：风力或水力动能发生机每 KU 0.85 EU，其他来源每 KU 0.35 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 2,000 KU/t (最多 1,700 EU/t) |
+| 双涡轮增压动能发电机 | `generator/block_twin_turbo_kinetic_generator` | EV→IV | 8,192 | 0 | 400,000 | 8,192 | 输出等级随动能输入：产出不超过 2,048 EU/t 时 EV 包，超过时 IV 包（风力或水力超过 1,706 KU/t；其他来源最多 1,800 EU/t，始终 EV）；产出：风力或水力动能发生机每 KU 1.2 EU，其他来源每 KU 0.45 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 4,000 KU/t (最多 4,800 EU/t) |
+| 水力发电机 | `generator/block_water_generator` | LV | 32 | 0 | 64,000 | 32 | 手册：输出 最多 10 EU/t；水箱中的水：1 mB/t → 6 EU/t (6 EU/mB)；正面的水：平均水流及以上 4 EU/t，更慢时减少 |
+| 风力发电机 | `generator/block_wind_generator` | LV | 32 | 0 | 64,000 | 64 | 按高度、遮挡和天气，最多 64 EU/t |
 
 ## 4. 动能（KU）与热能（HU）来源
 
@@ -90,13 +91,13 @@
 
 | 名称 | ID | 手册数据 |
 |---|---|---|
-| 流体加热机 | `hugenerator/block_fluid_heat_generator` | 燃料：沼气：0.5 mB/t → 32 HU/t (64 HU/mB)；燃料：生物质：1 mB/t → 16 HU/t (16 HU/mB)；燃料：原油：0.5 mB/t → 32 HU/t (64 HU/mB)；燃料：柴油：0.25 mB/t → 768 HU/t (3,072 HU/mB)；燃料箱：10,000 mB |
-| 电力加热机 | `hugenerator/block_heat_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：10,000 EU；转换：1 EU → 1 HU；热量输出：每个线圈 10 HU/t，最多 100 HU/t (10 个线圈) |
-| 热交换机 | `hugenerator/block_heat_source_fluid` | 熔岩 → 熔岩岩浆：1 mB → 1 mB，每 mB 20 HU；热冷却液 → 冷却液：1 mB → 1 mB，每 mB 20 HU；热量输出：每个热传导器 10 HU/t，最多 100 HU/t；流体消耗：每个热传导器 0.5 mB/t，最多 5 mB/t |
-| 放射性同位素温差加热机 | `hugenerator/block_rt_heat_generator` | 热量输出：1 至 6 个靶丸：2、4、8、16、32、64 HU/t；靶丸消耗：无，靶丸不会耗尽 |
-| 固体加热机 | `hugenerator/block_solid_heat_generator` | 热量输出：燃烧时 20 HU/t；燃烧时间：熔炉燃烧时间 ÷ 4 (煤炭：400 t，8,000 HU) |
-| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：40,000 EU；工作耗电：100 EU/t |
-| 手摇动能发生机 | `kugenerator/block_manual_kinetic_generator` | - |
+| 流体加热机 | `hugenerator/block_fluid_heat_generator` | 燃料：沼气：0.75 mB/t → 48 HU/t (64 HU/mB)；燃料：生物质：1.5 mB/t → 24 HU/t (16 HU/mB)；燃料：原油：0.75 mB/t → 48 HU/t (64 HU/mB)；燃料：柴油：0.25 mB/t → 768 HU/t (3,072 HU/mB)；燃料箱：10,000 mB |
+| 电力加热机 | `hugenerator/block_heat_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：10,000 EU；转换：1 EU → 1 HU，给蒸汽机、斯特林发电机和斯特林动能发生机供热时 1 EU → 0.6 HU；热量输出：每个线圈 16 HU/t，最多 160 HU/t (10 个线圈) |
+| 热交换机 | `hugenerator/block_heat_source_fluid` | 熔岩 → 熔岩岩浆：1 mB → 1 mB，每 mB 20 HU；热冷却液 → 冷却液：1 mB → 1 mB，每 mB 20 HU；热量输出：每个热传导器 16 HU/t，最多 160 HU/t；流体消耗：每个热传导器 0.8 mB/t，最多 8 mB/t |
+| 放射性同位素温差加热机 | `hugenerator/block_rt_heat_generator` | 热量输出：1 至 6 个靶丸：3、6、12、24、48、96 HU/t；靶丸消耗：无，靶丸不会耗尽 |
+| 固体加热机 | `hugenerator/block_solid_heat_generator` | 热量输出：燃烧时 28 HU/t；燃烧时间：熔炉燃烧时间 ÷ 4 (煤炭：400 t，11,200 HU) |
+| 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：40,000 EU；转换：1 EU → 4 KU；动能输出：每个马达 100 KU/t，最多 1,000 KU/t (250 EU/t)；动能发电机只按每 KU 0.24 EU 转换 |
+| 手摇动能发生机 | `kugenerator/block_manual_kinetic_generator` | 动能输出：每次点击 600 KU |
 | 斯特林动能发生机 | `kugenerator/block_stirling_kinetic_generator` | 转换：4 HU + 1 mB 水 → 12 KU + 1 mB 热水；飞轮：20,000 KU，满时每 tick 最多给出 2,000 KU；热量缓冲：1,000 HU |
 | 水力动能发生机 | `kugenerator/block_water_kinetic_generator` | - |
 | 风力动能发生机 | `kugenerator/block_wind_kinetic_generator` | - |
@@ -149,46 +150,46 @@ GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输
 
 「单次耗电」= 耗电 × 工时（空机、没有升级时的默认值）。实际配方可能有自己的工时和耗电（例如精炼机），以 JEI 为准。
 
-0.1.11.107 起的加工机器大修后，很多加工机器的单次耗电跟着输入走，空机测得的默认值只是起点：打粉机和旋风打粉机按材料的邦德功指数（铁约 600 EU）；压缩机、提取机、方块切割机、洗矿机和两台金属成型机按配方写的工时和功率；电炉和感应炉另有升温；热能离心机按配方的最低热量开工。各机器的计算方式见游戏手册。
+0.1.11.107 起的加工机器大修后，很多加工机器的单次耗电跟着输入走，空机测得的默认值只是起点：打粉机和旋风打粉机按材料的邦德功指数（打粉机粉碎铁约 400 EU）；压缩机、提取机、方块切割机、洗矿机和两台金属成型机按配方写的工时和功率；热能离心机按配方的最低热量开工；感应炉的工时 4,000 是进度目标，不是刻数，满速时每个物品 10 tick。0.1.11.455 起，表中是冷机满电时的额定值：供电不足时机器按实际收到的电量降速，不停机；连续工作时同样的功率最多多做 25%–50%（看机器），单次耗电跟着减少。各机器的计算方式见游戏手册。
 
 | 名称 | ID | 输入等级 | 单包上限 EU | 耗电 EU/t | 工时 tick | 单次耗电 EU | 内部储能 EU |
 |---|---|---|---|---|---|---|---|
 | 分子重组仪 | `producer/block_molecular_transformer` | MAX | 不限 | 32,768 | 100 | 3,276,800 | 120,000,000 |
-| 电力纳米高炉 | `producer/block_blast_furnace_elc` | IV | 8,192 | 8,000 | 40 | 320,000 | 320,000 |
-| 巡天激光防御站 | `producer/block_sky_patrol_laser_tower` | HV | 512 | 2,500 | 100 | 250,000 | 500,000 |
-| 粒子聚合发生器 | `producer/block_neutron_polymerizer` | EV | 2,048 | 1,536 | 1,500 | 2,304,000 | 2,304,000 |
-| 激光防御塔 | `producer/block_laser_defense_tower` | MV | 128 | 1,250 | 100 | 125,000 | 250,000 |
-| 反应堆冷却液注入器(LZH) | `producer/block_lapis_reactor_coolant_injector` | MV | 128 | 1,000 | 1 | 1,000 | 48,000 |
-| 反应堆冷却液注入器(RSH) | `producer/block_redstone_reactor_coolant_injector` | MV | 128 | 1,000 | 1 | 1,000 | 48,000 |
+| 电力纳米高炉 | `producer/block_blast_furnace_elc` | IV | 8,192 | 8,000 | 25 | 200,000 | 320,000 |
+| 巡天激光防御站 | `producer/block_sky_patrol_laser_tower` | HV | 512 | 1,600 | 100 | 160,000 | 500,000 |
+| 粒子聚合发生器 | `producer/block_neutron_polymerizer` | EV | 2,048 | 1,536 | 1,000 | 1,536,000 | 2,304,000 |
+| 激光防御塔 | `producer/block_laser_defense_tower` | MV | 128 | 800 | 100 | 80,000 | 250,000 |
+| 反应堆冷却液注入器(LZH) | `producer/block_lapis_reactor_coolant_injector` | MV | 128 | 600 | 1 | 600 | 48,000 |
+| 反应堆冷却液注入器(RSH) | `producer/block_redstone_reactor_coolant_injector` | MV | 128 | 600 | 1 | 600 | 48,000 |
 | 复制机 | `producer/block_replicator_elc` | EV | 2,048 | 512 | 10,000 | 5,120,000 | 2,000,000 |
-| 特斯拉线圈 | `producer/block_tesla` | MV | 128 | 500 | 100 | 50,000 | 10,000 |
-| 模式扫描机 | `producer/block_scanner_elc` | HV | 512 | 256 | 3,300 | 844,800 | 512,000 |
+| 特斯拉线圈 | `producer/block_tesla` | MV | 128 | 300 | 100 | 30,000 | 10,000 |
+| 模式扫描机 | `producer/block_scanner_elc` | HV | 512 | 256 | 1,650 | 422,400 | 512,000 |
 | 电力动能发生机 | `kugenerator/block_kinetic_generator_elc` | EV | 2,048 | 100 | 1 | 100 | 40,000 |
-| 地形转换机 | `producer/block_terra_elc` | HV | 512 | 100 | 1 | 100 | 100,000 |
-| 通用套装改装台 | `producer/block_quantum_modification_station` | HV | 512 | 64 | 100 | 6,400 | 40,000 |
-| 进阶金属成型机 | `producer/block_metal_former_advanced` | MV | 128 | 50 | 20 | 1,000 | 1,000 |
-| 方块切割机 | `producer/block_block_cutter` | MV | 128 | 48 | 900 | 43,200 | 43,200 |
-| 热能离心机 | `producer/block_centrifuge_elc` | MV | 128 | 48 | 500 | 24,000 | 24,000 |
-| 洗矿机 | `producer/block_washer_elc` | MV | 128 | 16 | 400 | 6,400 | 8,000 |
+| 地形转换机 | `producer/block_terra_elc` | HV | 512 | 60 | 1 | 60 | 100,000 |
+| 进阶金属成型机 | `producer/block_metal_former_advanced` | MV | 128 | 50 | 24 | 1,200 | 1,000 |
+| 方块切割机 | `producer/block_block_cutter` | MV | 128 | 48 | 540 | 25,920 | 43,200 |
+| 热能离心机 | `producer/block_centrifuge_elc` | MV | 128 | 48 | 300 | 14,400 | 24,000 |
+| 通用套装改装台 | `producer/block_quantum_modification_station` | HV | 512 | 32 | 20 | 640 | 40,000 |
+| 电解机 | `producer/block_electrolyzer_elc` | LV | 32 | 20 | 10 | 200 | 400 |
+| 洗矿机 | `producer/block_washer_elc` | MV | 128 | 16 | 250 | 4,000 | 8,000 |
 | 感应炉 | `producer/block_induction_elc` | MV | 128 | 15 | 4,000 | 60,000 | 10,000 |
-| 进阶旋风打粉机 | `producer/block_powder_advanced_elc` | MV | 128 | 12 | 40 | 480 | 1,710 |
-| 电解机 | `producer/block_electrolyzer_elc` | LV | 32 | 10 | 20 | 200 | 400 |
-| 金属成型机 | `producer/block_metal_former` | LV | 32 | 10 | 200 | 2,000 | 2,000 |
-| 进阶高压压缩机 | `producer/block_compressor_advanced_elc` | MV | 128 | 8 | 75 | 600 | 20,000 |
-| 精炼机 | `producer/block_oil_refinery_elc` | MV | 128 | 8 | 10 | 80 | 2,000 |
+| 进阶旋风打粉机 | `producer/block_powder_advanced_elc` | MV | 128 | 12 | 25 | 300 | 1,710 |
+| 金属成型机 | `producer/block_metal_former` | LV | 32 | 10 | 120 | 1,200 | 2,000 |
+| 进阶高压压缩机 | `producer/block_compressor_advanced_elc` | MV | 128 | 8 | 50 | 400 | 20,000 |
+| 精炼机 | `producer/block_oil_refinery_elc` | MV | 128 | 8 | 6 | 48 | 2,000 |
 | 磁化机 | `producer/block_magnetizer` | LV | 32 | 5 | 100 | 500 | 100 |
-| 装罐机 | `producer/block_canner_elc` | LV | 32 | 4 | 200 | 800 | 800 |
-| 电炉 | `producer/block_furnace_elc` | LV | 32 | 3 | 100 | 300 | 600 |
-| 批量工作台 | `producer/block_batch_crafter` | MV | 128 | 2 | 40 | 80 | 20,080 |
-| 压缩机 | `producer/block_compressor_elc` | LV | 32 | 2 | 300 | 600 | 18,600 |
-| 提取机 | `producer/block_extractor_elc` | LV | 32 | 2 | 300 | 600 | 1,200 |
-| 打粉机 | `producer/block_powder_elc` | LV | 32 | 2 | 300 | 600 | 1,800 |
+| 装罐机 | `producer/block_canner_elc` | LV | 32 | 4 | 100 | 400 | 800 |
+| 电炉 | `producer/block_furnace_elc` | LV | 32 | 3 | 70 | 210 | 510 |
+| 批量工作台 | `producer/block_batch_crafter` | MV | 128 | 2 | 20 | 40 | 20,040 |
+| 压缩机 | `producer/block_compressor_elc` | LV | 32 | 2 | 200 | 400 | 18,600 |
+| 提取机 | `producer/block_extractor_elc` | LV | 32 | 2 | 200 | 400 | 1,000 |
+| 打粉机 | `producer/block_powder_elc` | LV | 32 | 2 | 200 | 400 | 1,800 |
 | 收割机 | `producer/block_harvest_elc` | LV | 32 | 1 | 10 | 10 | 10,000 |
 | 作物监管机 | `producer/block_matron_elc` | LV | 32 | 1 | 10 | 10 | 10,000 |
-| 泵 | `producer/block_pump_elc` | LV | 32 | 1 | 20 | 20 | 20 |
-| 回收机 | `producer/block_recycler_elc` | LV | 32 | 1 | 45 | 45 | 45 |
+| 泵 | `producer/block_pump_elc` | LV | 32 | 1 | 12 | 12 | 20 |
+| 回收机 | `producer/block_recycler_elc` | LV | 32 | 1 | 30 | 30 | 45 |
 | 电力加热机 | `hugenerator/block_heat_generator_elc` | EV | 2,048 | 0 | 1 | 0 | 10,000 |
-| 高级采矿机 | `producer/block_advanced_miner_elc` | HV | 512 | 0 | 20 | 0 | 4,000,000 |
+| 高级采矿机 | `producer/block_advanced_miner_elc` | HV | 512 | 0 | 1 | 0 | 4,000,000 |
 | 武装库 | `producer/block_armory` | HV | 512 | 0 | 100 | 0 | 1,000,000 |
 | 蓝图建造机 | `producer/block_blueprint_builder` | MV | 128 | 0 | 100 | 0 | 200,000 |
 | 冷凝机 | `producer/block_condenser` | HV | 512 | 0 | 10,000 | 0 | 10,000 |
@@ -314,13 +315,13 @@ GESU 是多方块结构（核心加 6 个模块）：核心储能，输入和输
 | 核聚变堆控制台 | 41,440,000 | 示例包层（质子四联燃料棒＋铱超频散热片）；0.1.11.98 起不封顶，更强的包层更多 | IV→UIV | 33,554,432 | 828,800,000 | 994,560,000,000 |
 | 地磁发电机 | 30,720 | 手册：扰动为 1 时；平均约 8,300 | ZPMV | 131,072 | 614,400 | 737,280,000 |
 | 量子发电机 | 8,192 | 额定（代码） | IV | 8,192 | 163,840 | 196,608,000 |
-| 量子太阳能发电机 | 7,168 | 额定（实测） | IV | 8,192 | 143,360 | 172,032,000 |
+| 量子太阳能发电机 | 8,192 | 额定（代码） | IV | 8,192 | 163,840 | 196,608,000 |
 | 双涡轮增压动能发电机 | 4,800 | 手册：4,000 KU/t 风力或水力动能 | EV→IV | 8,192 | 96,000 | 115,200,000 |
-| 终极光子振谐太阳能发电机 | 3,072 | 额定（实测） | IV | 8,192 | 61,440 | 73,728,000 |
-| 蒸汽隧道电力端口 | 2,048 | 手册：蒸汽隧道，每 tick 4 个包 | HV | 512 | 40,960 | 49,152,000 |
+| 终极光子振谐太阳能发电机 | 4,608 | 额定（代码） | IV | 8,192 | 92,160 | 110,592,000 |
+| 蒸汽隧道电力端口 | 2,560 | 手册：蒸汽隧道无转子，每 tick 5 个包；装转子、用过热蒸汽时最多约 10,160 | HV | 512 | 51,200 | 61,440,000 |
 | 涡轮增压动能发电机 | 1,700 | 手册：2,000 KU/t 风力或水力动能 | HV→EV | 2,048 | 34,000 | 40,800,000 |
-| 终极混合太阳能发电机 | 768 | 额定（实测） | HV | 512 | 15,360 | 18,432,000 |
-| 光子振谐太阳能发电机 | 384 | 额定（实测） | HV | 512 | 7,680 | 9,216,000 |
+| 终极混合太阳能发电机 | 1,024 | 额定（代码） | HV | 512 | 20,480 | 24,576,000 |
+| 光子振谐太阳能发电机 | 512 | 额定（代码） | HV | 512 | 10,240 | 12,288,000 |
 
 核反应堆的输出按燃料棒布局，手册「反应堆模拟器」和 JEI「反应堆布局」里的内置示例最高 660 EU/t（6 个反应仓，进料倍率 1x）。
 

@@ -14,7 +14,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 0.1.11.107 (processing overhaul M0): the material table (Bond work indices from data packs), the process cost of an
- * operation, and the two macerators reporting their unchanged cost (600 EU at 2 EU/t; 750 EU at 5 EU/t). (The mod's
+ * operation, and the two macerators reporting their cost (0.1.11.455: 400 EU at 2 EU/t; 300 EU at 12 EU/t). (The mod's
  * common classes by reflection: addon examples do not compile against them.)
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -65,7 +65,7 @@ public final class Round111107GameTests {
         h.succeed();
     }
 
-    /** The macerators keep their cost and time in M0: 600 EU at 2 EU/t (300 t) and 750 EU at 5 EU/t (150 t). */
+    /** The macerators without input: 400 EU at 2 EU/t (200 t) and 300 EU at 12 EU/t (25 t) since 0.1.11.455 (600 EU and 480 EU before). */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void maceratorsKeepTheirCost(GameTestHelper h) {
         BlockPos basic = new BlockPos(1, 2, 1), advanced = new BlockPos(3, 2, 1);
@@ -74,11 +74,11 @@ public final class Round111107GameTests {
         BlockEntity a = h.getBlockEntity(basic), b = h.getBlockEntity(advanced);
         h.runAfterDelay(5, () -> {
             Object ca = call(a, "processCost"), cb = call(b, "processCost");
-            h.assertTrue((long) call(ca, "energy") == 600 && (long) call(ca, "power") == 2, "macerator " + ca);
-            h.assertTrue((long) call(cb, "energy") == 480 && (long) call(cb, "power") == 12, "advanced macerator (0.1.11.109: 480 EU at 12 EU/t without input) " + cb);
-            h.assertTrue((int) call(a, "getMaxProgress") == 300, "macerator ticks " + call(a, "getMaxProgress"));
+            h.assertTrue((long) call(ca, "energy") == 400 && (long) call(ca, "power") == 2, "macerator " + ca);
+            h.assertTrue((long) call(cb, "energy") == 300 && (long) call(cb, "power") == 12, "advanced macerator (0.1.11.455: 300 EU at 12 EU/t without input) " + cb);
+            h.assertTrue((int) call(a, "getMaxProgress") == 200, "macerator ticks " + call(a, "getMaxProgress"));
             h.assertTrue((long) call(a, "getEffectiveEnergyPerTick") == 2, "macerator EU/t " + call(a, "getEffectiveEnergyPerTick"));
-            h.assertTrue((int) call(b, "getMaxProgress") == 40, "advanced macerator ticks (0.1.11.109) " + call(b, "getMaxProgress"));
+            h.assertTrue((int) call(b, "getMaxProgress") == 25, "advanced macerator ticks (0.1.11.455) " + call(b, "getMaxProgress"));
             h.succeed();
         });
     }

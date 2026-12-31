@@ -29,6 +29,7 @@ import java.util.function.ToLongFunction;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -169,7 +170,7 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     /** A number of the machine, sent to the client as a whole int. */
     public static final class Value {
         private int now;
-        private Value() {}
+        Value() {}
 
         public int get() { return now; }
         /** The number as a switch. */
@@ -181,7 +182,7 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     /** A number of the machine beyond the int range. */
     public static final class Wide {
         private final Value low, high;
-        private Wide(Value low, Value high) { this.low = low; this.high = high; }
+        Wide(Value low, Value high) { this.low = low; this.high = high; }
 
         public long get() { return (long) high.now << 32 | low.now & 0xFFFFFFFFL; }
         /** The number sent with {@link #real}. */
@@ -191,7 +192,7 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     /** A row of numbers that the machine works out together. */
     public static final class Values {
         private final int[] now;
-        private Values(int count) { now = new int[count]; }
+        Values(int count) { now = new int[count]; }
 
         public int get(int i) { return now[i]; }
         public int count() { return now.length; }
@@ -200,13 +201,19 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     }
 
     /** What a fluid tank of the machine holds. */
-    public static final class Tank {
+    public static class Tank {
         private final Value id, amount, capacity;
-        private Tank(Value id, Value amount, Value capacity) { this.id = id; this.amount = amount; this.capacity = capacity; }
+        Tank(Value id, Value amount, Value capacity) { this.id = id; this.amount = amount; this.capacity = capacity; }
 
         public int amount() { return amount.now; }
         public int capacity() { return capacity.now; }
         public FluidStack fluid() { return FluidIds.stackOf(id.now, amount.now); }
+        /** 0.1.11.455: how full it is, 0..1. */
+        public double share() { return capacity.now > 0 ? Math.min(1, amount.now / (double) capacity.now) : 0; }
+        public boolean empty() { return amount.now <= 0; }
+        /** What is in it by its name, and by its registry path ("" for nothing). */
+        public Component name() { return fluid().getHoverName(); }
+        public String path() { return empty() ? "" : BuiltInRegistries.FLUID.getKey(fluid().getFluid()).getPath(); }
     }
 
     /** A number of the machine; one beyond the int range is sent as the nearest int. */

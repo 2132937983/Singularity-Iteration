@@ -14,6 +14,8 @@ import com.miophas.singularity_iteration.core.prefab.inventory.MachineItemHandle
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
+import com.miophas.singularity_iteration.common.machine.processing.WarmRun;
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.common.recipe.blast_furnace.*;
@@ -56,6 +58,9 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
     public static final int HEAT_CAPACITY=50000,HEAT_STORAGE_CAPACITY=50100,MAX_HEAT_RECEIVE=1000,MAX_HEAT_EXTRACT=0,
             MAX_TEMP=1000,AIR_TANK_CAPACITY=8000,AIR_PER_TICK=1,BASE_OPERATION_TICKS=6000,AIR_PER_OPERATION=6000;
     public static final float HEAT_LOSS_FACTOR=0.0f;
+    /** 0.1.11.455: the progress of a tick (1 before): steel in 100 s with a third of the air. Running on makes it faster still ({@link WarmRun}). */
+    public static final int WORK_PER_TICK=3;
+    private final WarmRun run=new WarmRun();
     /** The most heat it takes in one tick. */
     private static final int HEAT_PER_TICK=100;
     private static final SlotLayout LAYOUT=SlotLayout.builder().input(1).output(2).fluidInput(1).output(1).upgrade(2).build();
@@ -176,9 +181,11 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         if(prepared.isEmpty())return;
         changing=true;
         try{
-            if(progress+1==duration&&!prepared.get().commit())return;
+            boolean last=progress+WORK_PER_TICK>=duration;   // what running on adds can end it a tick earlier too
+            int done=last?duration:progress+run.step(level.getGameTime(),WORK_PER_TICK);
+            if(done>=duration&&!prepared.get().commit())return;
             if(airCost>0)air.drain(airCost,IFluidHandler.FluidAction.EXECUTE);
-            progress=progress+1==duration?0:progress+1;if(progress==0)plan=new CompoundTag();dirty();
+            if(done>=duration){progress=0;plan=new CompoundTag();run.finished();}else progress=done;dirty();
         }finally{changing=false;}
     }
     @Override protected void explain(List<MachineProblem> out){
@@ -233,9 +240,16 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         public FluidStack drain(FluidStack f,FluidAction a){return !live()||held()||changing?FluidStack.EMPTY:air.drain(f,a);}
         public FluidStack drain(int n,FluidAction a){return !live()||held()||changing?FluidStack.EMPTY:air.drain(n,a);}
     };}
+    /** 0.1.11.455: the time left, the operations a minute and what running on adds. */
+    @Override
+    public RunReport runReport() {
+        return run.report(level==null?0:level.getGameTime(),progress,maxProgress,working&&isHot()&&progress>0?WORK_PER_TICK:0);
+    }
+
     @Override
     protected void state(StateIO io) {
         super.state(io);
+        run.state(io);
         io.items("inventory", itemHandler);
         io.off(StateIO.PLACE, "progress");
         CompoundTag tag = io.tag();
@@ -282,7 +296,7 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         out.redstone("stops");
         out.main("spec.mio_icif.heat_in", HEAT_PER_TICK, SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
         out.main("spec.mio_icif.heat_needed", HEAT_CAPACITY, SpecSheet.Unit.HU);
-        out.main("spec.mio_icif.time", BASE_OPERATION_TICKS, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
+        out.main("spec.mio_icif.time", BASE_OPERATION_TICKS / (double) WORK_PER_TICK, SpecSheet.Unit.TICKS, SpecSheet.Sense.BY_RECIPE);
         out.detail("spec.mio_icif.air_use", AIR_PER_TICK, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.BY_RECIPE);
         out.detail("spec.mio_icif.air_tank", AIR_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
     }

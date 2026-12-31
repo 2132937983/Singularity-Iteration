@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.PowerRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.util.Quantity;
-import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 
 import com.miophas.singularity_iteration.common.menu.generator.WaterGeneratorMenu;
-import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -25,34 +27,28 @@ public class WaterGeneratorScreen extends MimicScreen<WaterGeneratorMenu> {
 
     public WaterGeneratorScreen(WaterGeneratorMenu menu, Inventory inv, Component title) { super(menu, inv, title); }
 
+    @Override protected Bay.Era era() { return Bay.Era.FIELD; }
+    @Override protected boolean working() { return menu.output.get() > 0; }
 
     @Override
-    protected void drawMachine(GuiGraphics g, int x, int y, double time) {
+    protected void machine(Rig r, Motion m) {
+        PowerRigs.hydro(r, m, menu.maxWater.get() > 0 ? menu.water.get() / (double) menu.maxWater.get() : 0,
+            menu.water.get() > 0 && menu.output.get() > menu.faceOutput.get(), menu.inFront.on(), menu.faceSpeed.get() / 1000.0);
+    }
+
+    @Override
+    protected void instruments(GuiGraphics g) {
+        plate(g, Component.literal(f("%.1f m/s", menu.faceSpeed.get() / 1000.0)), 113, 66, 0xCFE3F2);
+    }
+
+    @Override
+    protected void readings() {
         boolean front = menu.inFront.on();
         double speed = menu.faceSpeed.get() / 1000.0;
         int face = menu.faceOutput.get(), eu = menu.output.get(), source = menu.source.get();
-        // 0.1.11.181: the bucket over the tank's filler, the tank, its pipe into the turbine; the water in front through the
-        // intake; the output cable to the battery
-        MachineArt.filler(g, x + WaterGeneratorMenu.BUCKET_X - 2, y + WaterGeneratorMenu.BUCKET_Y + 19, 20);
-        MachineArt.level(g, x + 12, y + 46, 12, 26, menu.maxWater.get() > 0 ? menu.water.get() / (double) menu.maxWater.get() : 0, MachineArt.WATER);
-        boolean fromTank = menu.water.get() > 0 && eu > face;
-        MachineArt.pipe(g, x + 26, x + 46, y + 60, fromTank ? MachineArt.WATER : 0, MachineArt.phase(time, fromTank ? 0.4 : 0));
-        MachineArt.iron(g, x + 46, y + 22, 44, 46);
-        MachineArt.sunk(g, x + 50, y + 26, 36, 38, MachineArt.WINDOW);
-        MachineArt.turbine(g, x + 52, y + 28, 32, 34, eu > 0 ? time : -1);
-        int c = !front ? 0xFFF4F6F4 : speed > 0.05 ? WaterRotorScreen.MOVING : WaterRotorScreen.STILL;
-        MachineArt.sunk(g, x + 96, y + 28, 34, 40, c);
-        if (front && speed > 0.05)
-            for (int r = 0; r < 4; r++) {
-                int dx = (int) ((time * speed * 1.2 + r * 7) % 26);
-                FcsDraw.fill(g, x + 126 - dx - 4, y + 33 + r * 9, x + 126 - dx, y + 34 + r * 9, 0xD0FFFFFF);
-            }
-        centred(g, Component.literal(f("%.2f m/s", speed)), x + 113, y + 70, SiGuiTheme.ACCENT);
-        MachineArt.euCable(g, eu > 0, time, x + 68, y + 22, x + 68, y + 18, x + 154, y + 18, x + 154, y + WaterGeneratorMenu.BATTERY_Y - 2);
-
         Component src = Component.translatable(K + WaterRotorScreen.sourceKey(front ? source : 0));
-        line(g, x, y, 0, Component.translatable(K + "gen_front", src, f("%.2f", speed), face), SiGuiTheme.INK);
-        line(g, x, y, 1, Component.translatable(K + "gen_tank", f("%,d", menu.water.get()), f("%,d", menu.maxWater.get())), SiGuiTheme.DIM);
+        line(0, Component.translatable(K + "gen_front", src, f("%.2f", speed), face), SiGuiTheme.INK);
+        line(1, Component.translatable(K + "gen_tank", f("%,d", menu.water.get()), f("%,d", menu.maxWater.get())), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
         else if (eu > 0) { state = "state.running"; colour = SiGuiTheme.GOOD; }
@@ -66,12 +62,4 @@ public class WaterGeneratorScreen extends MimicScreen<WaterGeneratorMenu> {
         energyBar(g, x, y, K + "stored", menu);
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        int rx = mouseX - leftPos, ry = mouseY - topPos;
-        // EXPLAIN_TIP_HIDDEN (0.1.11.182): the drawing's how-it-works text, hidden for now
-        // if (overMachine(rx, ry))
-        //     g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "gen_tip1"), Component.translatable(K + "gen_tip2")), mouseX, mouseY);
-    }
 }

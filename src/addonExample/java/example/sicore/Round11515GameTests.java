@@ -28,7 +28,7 @@ public final class Round11515GameTests {
 
     private static double d(Object o) { return ((Number) o).doubleValue(); }
 
-    /** The diesel generator's EU per mB at full load (0.1.11.77: read from the code, it changed from 160 to 240). */
+    /** The diesel generator's EU per mB at full load (0.1.11.77: read from the code, it changed from 160 to 240 and to 360 in 0.1.11.455). */
     private static double dieselFuelValue() {
         try {
             return d(common("blockentity.generator.mio_icif_diesel_generator").getField("EU_PER_MB").get(null));
@@ -41,13 +41,14 @@ public final class Round11515GameTests {
         } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
     }
 
-    /** Full load 100 %, 80 % load 105 %, 20 % load clearly worse; cold 80 %, warm (80 °C) 100 %. */
+    /** 0.1.11.455: never below the stock value: full load 100 %, 80 % load 108 %, 20 % load in between; cold 100 %, warm (80 °C) 110 %. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void engineEfficiencyCurves(GameTestHelper h) {
         Class<?> g = common(GOV);
         double full = d(call(g, "loadEfficiency", 1.0)), best = d(call(g, "loadEfficiency", 0.8)), low = d(call(g, "loadEfficiency", 0.2));
-        h.assertTrue(Math.abs(full - 1) < 1e-9 && Math.abs(best - 1.05) < 1e-9 && low < 0.8, "load: full " + full + ", 80 % " + best + ", 20 % " + low);
-        h.assertTrue(Math.abs(d(call(g, "warmth", 20.0)) - 0.8) < 1e-9 && Math.abs(d(call(g, "warmth", 80.0)) - 1) < 1e-9, "warm-up");
+        h.assertTrue(Math.abs(full - 1) < 1e-9 && Math.abs(best - 1.08) < 1e-9 && low > 1 && low < best - 0.03, "load: full " + full + ", 80 % " + best + ", 20 % " + low);
+        for (int k = 1; k <= 20; k++) h.assertTrue(d(call(g, "loadEfficiency", k / 20.0)) >= 1 - 1e-9, k * 5 + " % load uses more fuel than the stock value");
+        h.assertTrue(Math.abs(d(call(g, "warmth", 20.0)) - 1) < 1e-9 && Math.abs(d(call(g, "warmth", 80.0)) - 1.1) < 1e-9, "warm-up");
         h.succeed();
     }
 
@@ -83,7 +84,7 @@ public final class Round11515GameTests {
         h.succeed();
     }
 
-    /** A diesel generator with diesel and an empty storage runs, warms up and gets at most 105 % of its fuel value (EU_PER_MB). */
+    /** A diesel generator with diesel and an empty storage runs, warms up and gets its fuel value (EU_PER_MB), at most 1.08 x 1.1 of it. */
     @GameTest(template = "empty", timeoutTicks = 260)
     public static void dieselGeneratorRunsAsAnEngine(GameTestHelper h) {
         BlockPos at = new BlockPos(1, 2, 1);
@@ -96,7 +97,9 @@ public final class Round11515GameTests {
             int used = 1000 - tank.getFluidInTank(0).getAmount();
             Object gov = call(be, "getEngine");
             h.assertTrue(stored > 0 && used > 0, "made " + stored + " EU from " + used + " mB");
-            h.assertTrue(stored <= used * dieselFuelValue() * 1.05 + 1, stored + " EU from " + used + " mB is above the fuel value");
+            h.assertTrue(stored <= used * dieselFuelValue() * 1.08 * 1.1 + 1, stored + " EU from " + used + " mB is above the fuel value");
+            // up to one millibucket is paid for and not yet turned into EU
+            h.assertTrue(stored >= (used - 2) * dieselFuelValue(), stored + " EU from " + used + " mB is below the fuel value of a cold engine");
             h.assertTrue(d(call(gov, "coolant")) > 20.5, "the coolant warmed up: " + call(gov, "coolant"));
             h.succeed();
         });

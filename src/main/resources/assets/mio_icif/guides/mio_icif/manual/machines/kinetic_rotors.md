@@ -54,7 +54,7 @@ A rotor turns wind or flowing water into kinetic energy (KU). It goes into the r
 - Diameter: the rotor needs a free disc of this many blocks in front of the machine. In water it decides the output.
 - Efficiency: the part of the wind that becomes KU. It does not count in water.
 - Wind range: below the first figure the rotor gives nothing. The second figure is the storm limit.
-- Life: hours of work in real time. A rotor that stands still does not wear. The enchantment Unbreaking works on it.
+- Life: hours of work in real time. A rotor does not wear when it stands still or when no machine takes its KU. The enchantment Unbreaking works on it.
 
 ## In wind
 

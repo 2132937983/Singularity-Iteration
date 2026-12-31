@@ -245,7 +245,7 @@ public final class AddonApiGameTests {
         h.assertTrue(generator.getItem(0).getCount() == 40, "a part of the refused stack went in: " + generator.getItem(0));
         h.assertTrue(fuel.setGeneratorFuelSlot(level, abs, new ItemStack(Items.COAL, 24)) && generator.getItem(0).getCount() == 64, "24 more");
         var info = api.getMachineInfo(level, abs).orElseThrow();
-        h.assertTrue(info.getEnergyPerTick() == 10 && info.getInputItem().is(Items.COAL), "makes " + info.getEnergyPerTick() + " from " + info.getInputItem());
+        h.assertTrue(info.getEnergyPerTick() == 16 && info.getInputItem().is(Items.COAL), "makes " + info.getEnergyPerTick() + " from " + info.getInputItem());
         h.assertTrue(((IRedstoneAPI) api).getRedstoneMode(level, abs.above()) == -1, "air has a redstone mode");
         h.succeed();
     }

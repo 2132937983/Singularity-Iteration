@@ -26,6 +26,6 @@ public class FermenterElcMenu extends MachineMenu<mio_icif_fermenter_elc> {
         output(3, 86, 83);
         upgrades(4, 2);
         prefer(mio_icif_cells::isEmptyCell, 2, 3);   // to the biogas side first
-        player(inventory, 102, 160);
+        player(inventory, 146, 204);
     }
 }

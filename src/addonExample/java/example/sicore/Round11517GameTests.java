@@ -41,25 +41,25 @@ public final class Round11517GameTests {
         double quarter = d(call(sp, "heaterTarget", 23.5, 0.25));
         h.assertTrue(quarter > 500 && quarter < 560, "heater at a quarter " + quarter);
         h.assertTrue(d(call(sp, "coolerTemperature", 30.0, true, 1.0)) <= 23 + 1e-9, "water cooling");
-        h.assertTrue(Math.abs(d(call(sp, "relative", 20.0, 20.0)) - 0.4) < 1e-9, "cold engine floor");
+        h.assertTrue(Math.abs(d(call(sp, "relative", 20.0, 20.0)) - 0.9) < 1e-9, "cold engine floor (0.4 before 0.1.11.455)");
         h.succeed();
     }
 
-    /** A new Stirling generator is cold (0.4 of 0.5 EU/HU); at its rated flow the heater warms and the ratio comes up to 0.5. */
+    /** 0.1.11.455: a new Stirling generator is cold (0.9 of 0.6 EU/HU); at its rated flow the heater warms and the ratio comes up to 0.6. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void stirlingWarmsUp(GameTestHelper h) {
         BlockEntity be = place(h, new BlockPos(1, 2, 1), "generator/block_stirling_generator");
         double cold = d(call(be, "ratio"));
-        h.assertTrue(Math.abs(cold - 0.2) < 1e-9, "cold ratio " + cold);
+        h.assertTrue(Math.abs(cold - 0.54) < 1e-9, "cold ratio " + cold);
         Object head = call(be, "head");
         var level = h.getLevel();
         var pos = h.absolutePos(new BlockPos(1, 2, 1));
         for (int t = 0; t < 1200; t++) call(head, "tick", level, pos, 256.0, false);
         double hot = d(call(head, "hot")), warm = d(call(be, "ratio"));
         h.assertTrue(hot > 600 && hot < 700, "heater after a minute " + hot);
-        h.assertTrue(warm > 0.47 && warm <= 0.55, "warm ratio " + warm);
+        h.assertTrue(warm > 0.565 && warm <= 0.66, "warm ratio " + warm);
         call(head, "warm", 256.0);
-        h.assertTrue(Math.abs(d(call(be, "ratio")) - 0.5) < 1e-9, "design ratio");
+        h.assertTrue(Math.abs(d(call(be, "ratio")) - 0.6) < 1e-9, "design ratio");
         h.succeed();
     }
 

@@ -15,7 +15,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -200,7 +199,7 @@ public class TacticalMapScreen extends Screen {
             orderYaw = yaw;
             orderTilt = tilt;
         }
-        VertexConsumer vc = g.bufferSource().getBuffer(RenderType.gui());
+        VertexConsumer vc = FlatInk.of(g);
         Matrix4f mat = g.pose().last().pose();
         float h2 = STRIDE / 2F;
         float[] a = new float[3], b = new float[3], c = new float[3], d = new float[3];

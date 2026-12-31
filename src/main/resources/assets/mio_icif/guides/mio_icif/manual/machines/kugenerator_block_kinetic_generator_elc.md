@@ -34,7 +34,7 @@ The machine sends KU only through its front face.
 ## Notes
 
 - Without Electric Motors, the machine makes no KU.
-- Turbocharged generators convert KU from this machine at a low efficiency.
+- Every Kinetic Generator makes only 0.24 EU from 1 KU of this machine, less than the machine uses for it.
 
 ## Recipe
 

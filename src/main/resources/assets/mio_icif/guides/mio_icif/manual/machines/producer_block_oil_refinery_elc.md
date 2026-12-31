@@ -26,9 +26,9 @@ Each Overclocker Upgrade increases the fluid per cycle and the EU cost.
 
 | Item | Value |
 |---|---|
-| Crude Oil → Diesel Oil | 1 mB → 1 mB per cycle (10 t, 8 EU/t) |
-| Water → Distilled Water | 1 mB → 1 mB per cycle (10 t, 8 EU/t) |
-| Steam → Distilled Water | 1 mB → 1 mB per cycle (10 t, 8 EU/t) |
+| Crude Oil → Diesel Oil | 1 mB → 1 mB per cycle (6 t, 8 EU/t) |
+| Water → Distilled Water | 1 mB → 1 mB per cycle (6 t, 8 EU/t) |
+| Steam → Distilled Water | 1 mB → 1 mB per cycle (6 t, 8 EU/t) |
 | Overclocker Upgrade | +1 mB per cycle each, the EU/t rises in step |
 | Recipe data | datapacks set the cycle time and the EU/t of each recipe (processingtime, energypertick) |
 

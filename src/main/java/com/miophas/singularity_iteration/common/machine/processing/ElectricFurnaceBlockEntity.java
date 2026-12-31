@@ -96,6 +96,9 @@ public class ElectricFurnaceBlockEntity extends SingleInputMachineBlockEntity<Sm
     @Override
     protected double momentumBonus() { return LINING_BONUS; }
 
+    /** The work that a lining of {@code celsius} adds (0.2 = a fifth more), for the window. */
+    public static double liningBonus(double celsius) { return LINING_BONUS * Math.clamp((celsius - AMBIENT) / (MAX_TEMPERATURE - AMBIENT), 0, 1); }
+
     /** The heat of the lining. */
     @Override
     protected double momentumLevel() { return (temperature() - AMBIENT) / (MAX_TEMPERATURE - AMBIENT); }

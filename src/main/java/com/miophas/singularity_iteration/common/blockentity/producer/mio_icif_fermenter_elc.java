@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.processing.WarmRun;
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -509,7 +511,8 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements B
             long requested = Math.min(remaining, Math.min(MAX_HEAT_RECEIVE, heatStorage.getHeatStored()));
             long consumed = heatStorage.consumeHeatInternal(requested, false);
             if (consumed <= 0) return;
-            workCredit += consumed;
+            workCredit += run.step(currentTick(), (int) consumed);   // 0.1.11.455: a culture that stays warm needs less heat
+            lastHeat = consumed;
             lastHeatTick = currentTick();   // heat went into the run this tick (LIT)
         }
         if (workCredit >= heatRequired) {
@@ -523,6 +526,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements B
                 setChanged();
                 return;
             }
+            run.finished();
         }
         setChanged();
     }
@@ -592,6 +596,14 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements B
     public long getRunHeat() {
         return Math.min(getRunHeatRequired(), Math.max(0, heatStorage.getHeatStored()) + workCredit);
     }
+
+    private final WarmRun run = new WarmRun();
+    /** The HU of the last tick of work. */
+    private long lastHeat;
+
+    /** 0.1.11.455: the time left, the operations a minute and what running on adds. */
+    @Override
+    public RunReport runReport() { return run.report(currentTick(), getRunHeat(), getRunHeatRequired(), isWorking ? lastHeat : 0); }
 
     /** The heat of one run: the input fluid's recipe, else the last run's, else 4000 HU (IC2 hU_per_run). */
     public int getRunHeatRequired() {
@@ -672,6 +684,7 @@ public class mio_icif_fermenter_elc extends AbstractHeatBlockEntity implements B
     @Override
     protected void state(StateIO s) {
         super.state(s);
+        run.state(s);
         s.items("inventory", itemHandler);
         s.tank("biomassTank", biomassTank);
         s.tank("biogasTank", biogasTank);

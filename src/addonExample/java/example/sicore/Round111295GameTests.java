@@ -48,7 +48,7 @@ public final class Round111295GameTests {
         m.getEnergyStorageInternal().setStored(m.getEnergyStorageInternal().getCapacity());
     }
 
-    /** 64 iron plates in one tick, each operation paid at its frozen price, as before. */
+    /** 64 iron plates in one tick, each operation paid at its frozen price (0.1.11.455: less what running on adds). */
     @GameTest(template = "empty", timeoutTicks = 40)
     @SuppressWarnings("deprecation")
     public static void metalFormerBatchMatchesOneAtATime(GameTestHelper h) {
@@ -62,13 +62,15 @@ public final class Round111295GameTests {
             fill(m);
             long before = m.getEnergyStorageInternal().getAmount();
             long perOperation = (long) call(m, "parallelEnergyPerOperation");
+            long price = (long) Math.ceil(perOperation / (1 + 0.25 * m.getMomentum()));
             h.runAfterDelay(1, () -> {
                 int done = m.getLastTickOperations();
                 h.assertTrue(done == 64, "operations " + done);
                 h.assertTrue(items.getStackInSlot(0).isEmpty(), "ingots left " + items.getStackInSlot(0));
                 h.assertTrue(items.getStackInSlot(2).getCount() == 64, "plates " + items.getStackInSlot(2));
                 long used = before - m.getEnergyStorageInternal().getAmount();
-                h.assertTrue(used == 64 * perOperation, "used " + used + " EU, 64 x " + perOperation + " expected");
+                h.assertTrue(Math.abs(used - 64 * price) <= 64 && price <= perOperation && price > perOperation * 0.99,
+                    "used " + used + " EU, 64 x " + price + " expected (" + perOperation + " cold)");
                 h.succeed();
             });
         });

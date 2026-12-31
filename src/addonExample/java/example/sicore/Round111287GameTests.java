@@ -46,9 +46,9 @@ public final class Round111287GameTests {
             long ea = (long) call(a, "parallelEnergyPerOperation"), eb = (long) call(b, "parallelEnergyPerOperation"),
                 ec = (long) call(c, "parallelEnergyPerOperation");
             h.assertTrue(Math.abs(ea - eb) <= 1 && Math.abs(eb - ec) <= 1, "per operation " + ea + " / " + eb + " / " + ec);
-            // the energy of a tick-long operation: the unclocked operation's energy x 1.12^n1 with 0.7^n1 = 1 / base ticks
+            // the energy of a tick-long operation: the unclocked operation's energy x 1.05^n1 (0.1.11.455: 1.5 x 0.7; 1.12 before) with 0.7^n1 = 1 / base ticks
             double base = one.baseOperationTicks(), n1 = Math.log(1 / base) / Math.log(0.7);
-            double expected = one.baseEnergyPerTick() * base * Math.pow(1.12, n1);
+            double expected = one.baseEnergyPerTick() * base * Math.pow(1.05, n1);
             h.assertTrue(Math.abs(eb - expected) / expected < 0.01, "per operation " + eb + ", a tick-long operation " + expected);
             h.assertTrue(b.getDisplayedEnergyPerTick() == c.getDisplayedEnergyPerTick(),
                 "draw at 64 a tick: " + b.getDisplayedEnergyPerTick() + " / " + c.getDisplayedEnergyPerTick());

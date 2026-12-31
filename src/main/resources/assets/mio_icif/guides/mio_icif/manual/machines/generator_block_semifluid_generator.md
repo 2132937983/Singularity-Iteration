@@ -20,7 +20,7 @@ The machine burns semifluid fuel and makes EU.
 The machine accepts biogas, biomass, crude oil and diesel oil.
 Each fuel gives a different EU output.
 The machine is an engine that follows the grid: it makes what is taken, plus a top-up while its storage is below 90 %. It stops when the storage is full (98 %) and starts again below 60 %, so a full storage burns no fuel.
-Fuel per EU is lowest near 80 % load (5 % better than at full load) and rises at part load. A cold engine has 80 % of its efficiency until the coolant reaches about 80 °C.
+Fuel per EU is lowest near 80 % load, 8 % less than at full load. At a lower load it is never more than at full load. A warm engine (coolant at about 80 °C) makes 10 % more EU from the same fuel. A cold engine has the rated values.
 The screen is an engine room monitor: exhaust temperature per cylinder, tachometer, coolant, fuel tank and a record of the load and exhaust temperature.
 
 ## Technical data
@@ -29,10 +29,10 @@ The screen is an engine room monitor: exhaust temperature per cylinder, tachomet
 
 | Item | Value |
 |---|---|
-| Fuel: Biogas | 0.5 mB/t → 16 EU/t (32 EU/mB) |
-| Fuel: Biomass | 1 mB/t → 8 EU/t (8 EU/mB) |
-| Fuel: Crude Oil | 0.5 mB/t → 8 EU/t (16 EU/mB) |
-| Fuel: Diesel Oil | 0.25 mB/t → 32 EU/t (128 EU/mB) |
+| Fuel: Biogas | 0.5 mB/t → 24 EU/t (48 EU/mB) |
+| Fuel: Biomass | 1 mB/t → 12 EU/t (12 EU/mB) |
+| Fuel: Crude Oil | 0.5 mB/t → 12 EU/t (24 EU/mB) |
+| Fuel: Diesel Oil | 0.25 mB/t → 48 EU/t (192 EU/mB) |
 
 With a generator output multiplier other than 1.0 (config GeneratorOutput), the EU values change. The fuel use stays the same.
 

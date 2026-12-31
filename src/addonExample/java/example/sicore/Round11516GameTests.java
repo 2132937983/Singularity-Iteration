@@ -61,18 +61,18 @@ public final class Round11516GameTests {
         h.succeed();
     }
 
-    /** Alone the turbine gives 5 EU per 10 mB of steam; with a condenser beside it 8, and its exhaust goes into the condenser. */
+    /** 0.1.11.455: alone the turbine gives 25 EU per 40 mB of steam (20 before); with a condenser beside it 40 (32), and its exhaust goes into the condenser. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void condenserRaisesTurbineOutput(GameTestHelper h) {
         BlockEntity turbine = place(h, new BlockPos(1, 2, 1), "generator/block_steam_turbine");
         var steam = BuiltInRegistries.FLUID.get(id("steam"));
         call(turbine, "beforeBurn");
         long alone = (long) call(call(turbine, "fuelValue", steam), "energyPerMb");
-        h.assertTrue(alone == 5, "vented: " + alone + " EU per 10 mB");
+        h.assertTrue(alone == 25, "vented: " + alone + " EU per 40 mB");
         place(h, new BlockPos(2, 2, 1), "producer/block_condenser");
         call(turbine, "beforeBurn");
         long condensed = (long) call(call(turbine, "fuelValue", steam), "energyPerMb");
-        h.assertTrue(condensed == 8, "condensed: " + condensed + " EU per 10 mB");
+        h.assertTrue(condensed == 40, "condensed: " + condensed + " EU per 40 mB");
         IFluidHandler tank;
         try {
             var f = turbine.getClass().getSuperclass().getDeclaredField("fuelTank");

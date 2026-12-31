@@ -37,7 +37,7 @@ Upgrades of one kind add up over all slots and stacks.
 
 | Upgrade | Effect of each one |
 |---|---|
-| <ItemLink id="mio_icif:upgrade/overclocker_upgrade" /> | Operation time × 0.7, energy use × 1.6, energy storage +1,000 EU |
+| <ItemLink id="mio_icif:upgrade/overclocker_upgrade" /> | Operation time × 0.7, energy use × 1.5, energy storage +1,000 EU |
 | <ItemLink id="mio_icif:upgrade/energy_storage_upgrade" /> | Energy storage +10,000 EU |
 | <ItemLink id="mio_icif:upgrade/transformer_upgrade" /> | Input voltage one tier higher |
 | <ItemLink id="mio_icif:upgrade/redstone_inv_upgrade" /> | Turns the meaning of the redstone signal around. One is enough |
@@ -51,14 +51,14 @@ The induction furnace also takes a <ItemLink id="mio_icif:upgrade/thermal_retent
 
 ## Several overclockers
 
-Overclockers multiply. Each one makes the machine faster, but an operation costs 12 % more energy.
+Overclockers multiply. Each one makes the machine faster, but an operation costs 5 % more energy.
 
 | Overclockers | Operation time | EU/t | EU per operation |
 |---|---|---|---|
-| 1 | 70 % | × 1.6 | × 1.12 |
-| 2 | 49 % | × 2.56 | × 1.25 |
-| 4 | 24 % | × 6.55 | × 1.57 |
-| 8 | 5.8 % | × 42.9 | × 2.48 |
+| 1 | 70 % | × 1.5 | × 1.05 |
+| 2 | 49 % | × 2.25 | × 1.10 |
+| 4 | 24 % | × 5.06 | × 1.22 |
+| 8 | 5.8 % | × 25.6 | × 1.48 |
 
 More power in each tick can need a higher voltage: add transformer upgrades and use the right cable.
 The page [Machines](../machines.md) explains the overclock slider and what happens when an operation is shorter than one tick.

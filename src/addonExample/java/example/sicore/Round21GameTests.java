@@ -47,7 +47,7 @@ public final class Round21GameTests {
         h.succeed();
     }
 
-    // 0.1.11.113: 500 ticks (the furnace first heats its chamber to 1,000 °C, about 100 ticks)
+    // 500 ticks: enough for two operations of 70 ticks (0.1.11.455; the furnace works while it heats up)
     @GameTest(batch = "round21", template = "empty", timeoutTicks = 500)
     public static void electricFurnaceXpGoesStraightToThePlayer(GameTestHelper h) {
         var pos = new BlockPos(2, 1, 2);

@@ -58,7 +58,7 @@ How rods work in the reactor is on the page [Reactor Parts](reactor_parts.md).
 | <ItemLink id="mio_icif:resource/item_uran" /> | Smelt <ItemLink id="mio_icif:resource/item_raw_uran_ore" />, or craft 6 <ItemLink id="mio_icif:resource/item_uran_238" /> and 3 <ItemLink id="mio_icif:resource/item_uran_235_small" /> |
 | <ItemLink id="mio_icif:resource/item_uran_238" /> | From crushed uranium ore in the <ItemLink id="mio_icif:producer/block_centrifuge_elc" /> |
 | <ItemLink id="mio_icif:resource/item_mox" /> | Craft 6 <ItemLink id="mio_icif:resource/item_uran_238" /> and 3 <ItemLink id="mio_icif:resource/item_plutonium" /> |
-| <ItemLink id="mio_icif:reactor/item_proton_shard" /> | <ItemLink id="mio_icif:resource/item_plutonium" /> in the <ItemLink id="mio_icif:producer/block_molecular_transformer" />, 15,500,000 EU |
+| <ItemLink id="mio_icif:reactor/item_proton_shard" /> | <ItemLink id="mio_icif:resource/item_plutonium" /> in the <ItemLink id="mio_icif:producer/block_molecular_transformer" />, 10,850,000 EU |
 | <ItemLink id="mio_icif:normal/item_fuel_rod" /> | Extrude an iron plate in the <ItemLink id="mio_icif:producer/block_metal_former" /> |
 
 Uranium ore gives the most when you wash it first: see [Ores and Materials](ores.md).

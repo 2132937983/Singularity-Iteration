@@ -23,10 +23,10 @@ The Compressor uses EU to compress items. Dusts become plates, ingots become blo
 
 | Recipe type | Time × power | Energy per operation |
 |---|---|---|
-| Soft materials (Snow Block etc.) | 100 tick × 5 EU/t | 500 EU |
-| Dense plates | 400 tick × 20 EU/t | 8,000 EU |
-| Industrial Diamond | 600 tick × 30 EU/t | 18,000 EU |
-| Recipes without values | 300 tick × 2 EU/t | 600 EU |
+| Soft materials (Snow Block etc.) | 65 tick × 5 EU/t | 325 EU |
+| Dense plates | 240 tick × 20 EU/t | 4,800 EU |
+| Industrial Diamond | 360 tick × 30 EU/t | 10,800 EU |
+| Recipes without values | 200 tick × 2 EU/t | 400 EU |
 
 The GUI draws a side view of the hydraulic press. The ram presses down and returns with the progress.
 
@@ -34,7 +34,7 @@ The GUI draws a side view of the hydraulic press. The ram presses down and retur
 
 <SiSpecs id="mio_icif:producer/block_compressor_elc" />
 
-The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
+The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.5. The GUI and JEI show the actual values for the current input.
 
 ## Procedure
 

@@ -115,7 +115,7 @@ public final class CropAudit181GameTests {
         h.getLevel().random.setSeed(4242);
         invoke(machine, "scanAndHarvest", new Class<?>[]{Level.class, BlockPos.class}, h.getLevel(), h.absolutePos(machinePos));
         int pending = (int) invoke(machine, "pendingCount", new Class<?>[0]);
-        long stacks = (5000 - machine.getEnergyStorageInternal().getAmount()) / 20;   // 20 EU per returned stack
+        long stacks = (5000 - machine.getEnergyStorageInternal().getAmount()) / 12;   // 12 EU per returned stack (20 before 0.1.11.455)
         var spilled = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(machinePos)).inflate(3));
         h.assertTrue(spilled.isEmpty(), "Harvester spilled drops into the world");
         h.assertTrue(stacks > 0 ? pending > 0 : pending == 0, "Harvest drops are not in the pending list");

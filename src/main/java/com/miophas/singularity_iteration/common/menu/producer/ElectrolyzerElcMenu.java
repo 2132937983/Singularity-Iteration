@@ -18,6 +18,6 @@ public class ElectrolyzerElcMenu extends ElectricMenu<mio_icif_electrolyzer_elc>
         super(mio_icif_menus.ELECTROLYZER_MENU_TYPE.get(), id, inventory, machine, 2);
         input(0, 54, 35);
         output(1, 112, 35);
-        player(inventory, 84, 142);
+        player(inventory, 126, 184);
     }
 }

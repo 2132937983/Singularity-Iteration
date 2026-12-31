@@ -222,7 +222,7 @@ public final class Round111255GameTests {
             if (before[0] >= 0 && spent[0] < 0 && h.getBlockState(ore).isAir()) spent[0] = before[0] - energy.getAmount();
         });
         h.succeedWhen(() -> {
-            h.assertTrue(spent[0] >= 2 * (415 + 165) && spent[0] <= 2 * (430 + 190) + 4, "EU for the far ore: " + spent[0]);
+            h.assertTrue(spent[0] >= 2 * (250 + 95) && spent[0] <= 2 * (260 + 115) + 4, "EU for the far ore: " + spent[0]);
             h.assertTrue(owed[0] == 1, "steps still owed: " + owed[0]);
             h.assertTrue(state(miner).equals("DONE") && miner.saveWithFullMetadata(h.getLevel().registryAccess()).getInt("scex_owed_steps") == 0, "state " + state(miner));
         });

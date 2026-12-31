@@ -199,15 +199,16 @@ public final class SteamRepressurizerGameTests {
         AbstractProcessingMachineBlockEntity source = h.getBlockEntity(sourcePos);
         for (int i=1; i<=10; i++) source.getItemHandler().insertItem(i,
             new ItemStack(BuiltInRegistries.ITEM.get(id("resource/item_coil"))), false);
-        ArmoryServiceGameTests.call(ArmoryServiceGameTests.call(source, "getEnergyStorageInternal"), "setEnergy", 1000L);
+        ArmoryServiceGameTests.call(ArmoryServiceGameTests.call(source, "getEnergyStorageInternal"), "setEnergy", 2000L);
         tank(m, "getInputTank").setFluid(steam("steam", 10000));
+        // 0.1.11.455: ten coils make 160 HU/t (100 before), and the repressurizer is no heat engine: 1 EU is 1 HU
         int[] last = {-1};
         for (int delay=2; delay<=5; delay++) {
             final int currentDelay = delay;
             h.runAfterDelay(delay, () -> {
                 int produced = tank(m, "getOutputTank").getFluidAmount();
-                check(h, produced >= 1000, "Real source did not supply 100 HU/t");
-                if (last[0] >= 0) check(h, produced - last[0] == 1000,
+                check(h, produced >= 1600, "Real source did not supply 160 HU/t");
+                if (last[0] >= 0) check(h, produced - last[0] == 1600,
                     "Continuous source stalled: output delta " + (produced-last[0]));
                 check(h, tank(m, "getInputTank").getFluidAmount() == 10000 - produced,
                     "Steam batch ratio drifted");

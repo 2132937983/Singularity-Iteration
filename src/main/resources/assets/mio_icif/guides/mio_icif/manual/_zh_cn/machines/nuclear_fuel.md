@@ -58,7 +58,7 @@ item_ids:
 | <ItemLink id="mio_icif:resource/item_uran" /> | 把<ItemLink id="mio_icif:resource/item_raw_uran_ore" />放进熔炉烧，或用 6 个<ItemLink id="mio_icif:resource/item_uran_238" />加 3 个<ItemLink id="mio_icif:resource/item_uran_235_small" />合成 |
 | <ItemLink id="mio_icif:resource/item_uran_238" /> | 粉碎铀矿石经<ItemLink id="mio_icif:producer/block_centrifuge_elc" /> |
 | <ItemLink id="mio_icif:resource/item_mox" /> | 6 个<ItemLink id="mio_icif:resource/item_uran_238" />加 3 个<ItemLink id="mio_icif:resource/item_plutonium" />合成 |
-| <ItemLink id="mio_icif:reactor/item_proton_shard" /> | <ItemLink id="mio_icif:resource/item_plutonium" />经<ItemLink id="mio_icif:producer/block_molecular_transformer" />，15,500,000 EU |
+| <ItemLink id="mio_icif:reactor/item_proton_shard" /> | <ItemLink id="mio_icif:resource/item_plutonium" />经<ItemLink id="mio_icif:producer/block_molecular_transformer" />，10,850,000 EU |
 | <ItemLink id="mio_icif:normal/item_fuel_rod" /> | 用<ItemLink id="mio_icif:producer/block_metal_former" />挤压铁板 |
 
 铀矿石先洗再离心，产出最多：见[矿石与材料](ores.md)。

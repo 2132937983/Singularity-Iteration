@@ -79,6 +79,12 @@ public abstract class CalmScreen<T extends AbstractContainerMenu> extends mio_ic
         arrow = new int[]{x, y, 22, 15};
     }
 
+    /** 0.1.11.455: the working part of a drawn machine, with the hover text and the recipe click of the furnace arrow. */
+    protected final void work(int x, int y, int w, int h, MachineMenu.Value done, MachineMenu.Value needed) {
+        hover(x, y, w, h, () -> withRecipes(List.of(Component.translatable("gui.mio_icif.gauge.progress", percent(share(done, needed))))));
+        arrow = new int[]{x, y, w, h};
+    }
+
     private int[] arrow;
     @Override protected final int[] recipeArea() { return arrow; }
 

@@ -28,6 +28,24 @@ All windows work in the same way.
 
 The strip above the window says why, the most important cause first, and the slot with the problem gets a frame. Point at the strip for all causes and what to do. Jade shows the same causes when you look at the block. Red needs your action, amber waits for something, blue works below its best, gray is switched off.
 
+## Short supply and running on
+
+- When a machine gets less power than it needs, it works slower. It does not stop. With 72 % of the power it does 72 % of the work, and each operation costs the same energy. The strip above the window then shows "Below full output".
+- A machine that works without a break does more work with the same power. After about 45 seconds it is close to its best, 25 % more. A cold machine works at its rated speed.
+- When the machine stands still, the bonus fades. Half of it is gone after about 83 seconds.
+- Five machines have a bonus of their own:
+
+| Machine | The bonus grows with | At most |
+|---|---|---|
+| <ItemLink id="mio_icif:producer/block_furnace_elc" /> | the heat of the lining | +35 % |
+| <ItemLink id="mio_icif:producer/block_powder_advanced_elc" /> | the rotor speed | +50 % |
+| <ItemLink id="mio_icif:producer/block_centrifuge_elc" /> | the rotor speed | +50 % |
+| <ItemLink id="mio_icif:producer/block_compressor_advanced_elc" /> | the oil pressure | +50 % |
+| <ItemLink id="mio_icif:producer/block_neutron_polymerizer" /> | the time it works | +50 % |
+
+- This applies to the macerators, compressors, metal formers, extractor, electric furnace, nano blast furnace, block cutter and ore washer. It also applies to the thermal centrifuge, canner, recycler, oil refinery, batch crafter and particle aggregator. The <ItemLink id="mio_icif:producer/block_induction_elc" /> follows its melt temperature. The Heat Vents of the <ItemLink id="mio_icif:producer/block_condenser" /> follow the supply, without a bonus.
+- Some machines, for example the electrolyzer and the pump, work only in the ticks that they can pay in full.
+
 ## Picked-up machines as materials
 
 A machine picked up with the wrench keeps its inventory, upgrades included. When such a machine is a crafting material (for example for the next tier), its items come back: one stack as it is, several stacks in a <ItemLink id="mio_icif:normal/item_recovered_parts" /> that unpacks itself in your inventory. This also works in a Crafter and in AE2 molecular assemblers.
@@ -42,9 +60,9 @@ A machine picked up with the wrench keeps its inventory, upgrades included. When
 ## Overclocked past one tick: parallel
 
 - When one operation is already shorter than a tick, the extra speed becomes more operations in the same tick: 1 ÷ (ticks of one operation) a tick, the fraction carried to the next tick, at most 64 a tick (1,280 a second). The screen shows "Parallel ×N/t · per second" on the right of the headline.
-- This applies to the processing machines: macerator, cyclone macerator, compressor, hydraulic compressor, extractor, electric furnace, recycler, metal formers, block cutter, ore washer, thermal centrifuge, canner and induction furnace. The electric furnace heats up first; the cyclone macerator and the thermal centrifuge scale with their rotor speed, the induction furnace with its temperature.
+- This applies to the processing machines: macerator, cyclone macerator, compressor, hydraulic compressor, extractor, electric furnace, recycler, metal formers, block cutter, ore washer, thermal centrifuge, canner and induction furnace. The bonus for running on adds operations too, and the induction furnace scales with its temperature.
 - Each operation pays its own energy, charged only for the operations done. Past one operation a tick the energy of an operation stops rising: it stays at the value of an operation exactly one tick long, and further overclockers only add operations, so 64 a tick use as much power as 64 machines at one a tick; past the cap of 64 more overclockers use no more energy. The buffer holds at least one tick of operations, so piling on overclockers never stops a machine for lack of storage; to run at full speed for good, the machine's voltage (transformer upgrades) and the grid must deliver that power.
-- Since 0.1.11.294 the energy buffer stops growing at the same point: past one operation a tick it holds the stock buffer, the storage upgrades, 1,000 EU for each overclocker and one tick of work (at most 64 operations at their energy), so more overclockers no longer make a buffer the grid can never fill. A tick that runs the normal way past that point (a cold furnace chamber or melt, a rotor still spinning up) pays one tick of work, not the overclock's EU/t. A machine from an older save that holds more than its new buffer keeps that energy, uses it up, and takes no more until it is below the buffer.
+- Since 0.1.11.294 the energy buffer stops growing at the same point: past one operation a tick it holds the stock buffer, the storage upgrades, 1,000 EU for each overclocker and one tick of work (at most 64 operations at their energy), so more overclockers no longer make a buffer the grid can never fill. An induction furnace with a cold melt runs the normal way past that point. It then pays one tick of work, not the overclock's EU/t. A machine from an older save that holds more than its new buffer keeps that energy, uses it up, and takes no more until it is below the buffer.
 - The overclock slider's tooltip shows the speed and power of the setting and the voltage tier and transformer upgrades that power needs; the line is red when too few are installed.
 - When the input, the output room, the energy or the water runs out within a tick, the machine stops there; operations it could not do are not saved up.
 - The ore washer draws an operation's net water at once; the block cutter wears its blade on every operation and stops at the one that breaks it.

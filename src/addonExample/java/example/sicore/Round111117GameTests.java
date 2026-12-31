@@ -17,9 +17,9 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
  * 0.1.11.117 (processing overhaul M10, the balance pass): the ore washer runs a recipe's own time and power (crushed
- * niobium 200 t × 10 EU/t; crushed iron keeps 400 t × 16 EU/t); the basic metal former's operation length follows the
- * recipe (iron plate to casing 300 t: 147 ticks with 2 overclockers, it showed 98 from the stale stock 200); the block
- * cutter cuts metal blocks in 150 t × hardness at 16 EU/t (iron 750 t). (The mod's common classes by reflection: addon
+ * niobium 125 t × 10 EU/t; crushed iron 250 t × 16 EU/t); the basic metal former's operation length follows the
+ * recipe (iron plate to casing 180 t: 89 ticks with 2 overclockers, not the 59 of the stock 120); the block
+ * cutter cuts metal blocks in 90 t × hardness at 16 EU/t (iron 450 t). (The times are those of 0.1.11.455.) (The mod's common classes by reflection: addon
  * examples do not compile against them.)
  */
 @GameTestHolder(CoreExampleMod.ID)
@@ -42,7 +42,7 @@ public final class Round111117GameTests {
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id)), n);
     }
 
-    /** Crushed niobium washes in 200 t at 10 EU/t (its recipe); crushed iron in the stock 400 t at 16 EU/t. */
+    /** Crushed niobium washes in 125 t at 10 EU/t (its recipe; done at 120 and 233 ticks with what running on adds); crushed iron in the stock 250 t at 16 EU/t. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void washerRunsTheRecipe(GameTestHelper h) {
         var niobium = place(h, new BlockPos(1, 2, 1), "producer/block_washer_elc");
@@ -55,19 +55,19 @@ public final class Round111117GameTests {
         items.setStackInSlot(0, item("resource/item_niobium_ore_crushed", 4));
         ((IItemHandlerModifiable) iron.getItemHandler()).setStackInSlot(0, item("resource/item_iron_ore_crushed", 4));
         h.runAfterDelay(3, () -> {
-            h.assertTrue(niobium.getMaxProgress() == 200 && niobium.getEffectiveEnergyPerTick() == 10,
+            h.assertTrue(niobium.getMaxProgress() == 125 && niobium.getEffectiveEnergyPerTick() == 10,
                 "niobium: " + niobium.getMaxProgress() + " t at " + niobium.getEffectiveEnergyPerTick() + " EU/t");
-            h.assertTrue(iron.getMaxProgress() == 400 && iron.getEffectiveEnergyPerTick() == 16,
+            h.assertTrue(iron.getMaxProgress() == 250 && iron.getEffectiveEnergyPerTick() == 16,
                 "iron: " + iron.getMaxProgress() + " t at " + iron.getEffectiveEnergyPerTick() + " EU/t");
-            h.runAfterDelay(205, () -> {
+            h.runAfterDelay(157, () -> {
                 int done = 4 - items.getStackInSlot(0).getCount();
-                h.assertTrue(done == 1, "niobium washings in 208 ticks: " + done);
+                h.assertTrue(done == 1, "niobium washings in 160 ticks: " + done);
                 h.succeed();
             });
         });
     }
 
-    /** Iron plate to casing (300 t) with 2 overclockers: ⌈300 × 0.49⌉ = 147 ticks per operation. */
+    /** Iron plate to casing (180 t) with 2 overclockers: ⌈180 × 0.49⌉ = 89 ticks per operation. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void metalFormerLengthFollowsTheRecipe(GameTestHelper h) {
         var m = place(h, new BlockPos(1, 2, 1), "producer/block_metal_former");
@@ -76,13 +76,13 @@ public final class Round111117GameTests {
         items.setStackInSlot(0, item("resource/item_iron_plate", 8));
         keepCharged(h, m);
         h.runAfterDelay(5, () -> {
-            h.assertTrue(m.getMaxProgress() == 300 && m.getTicksPerOperation() == 147,
+            h.assertTrue(m.getMaxProgress() == 180 && m.getTicksPerOperation() == 89,
                 "casing: length " + m.getMaxProgress() + ", " + m.getTicksPerOperation() + " ticks per operation with 2 overclockers");
             h.succeed();
         });
     }
 
-    /** An iron block cuts in 750 t at 16 EU/t (hardness 5), obsidian in 1,200 t. */
+    /** An iron block cuts in 450 t at 16 EU/t (hardness 5), obsidian in 720 t (0.1.11.455). */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void cutterTimesMetalBlocksByHardness(GameTestHelper h) {
         var iron = place(h, new BlockPos(1, 2, 1), "producer/block_block_cutter");
@@ -94,9 +94,9 @@ public final class Round111117GameTests {
         keepCharged(h, iron);
         keepCharged(h, obsidian);
         h.runAfterDelay(5, () -> {
-            h.assertTrue(iron.getMaxProgress() == 750 && iron.getEffectiveEnergyPerTick() == 16,
+            h.assertTrue(iron.getMaxProgress() == 450 && iron.getEffectiveEnergyPerTick() == 16,
                 "iron block: " + iron.getMaxProgress() + " t at " + iron.getEffectiveEnergyPerTick() + " EU/t");
-            h.assertTrue(obsidian.getMaxProgress() == 1200, "obsidian: " + obsidian.getMaxProgress() + " t");
+            h.assertTrue(obsidian.getMaxProgress() == 720, "obsidian: " + obsidian.getMaxProgress() + " t");
             h.succeed();
         });
     }

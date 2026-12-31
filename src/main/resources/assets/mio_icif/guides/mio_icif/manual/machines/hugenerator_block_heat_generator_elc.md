@@ -17,7 +17,7 @@ item_ids:
 ## Function
 
 The machine converts EU into heat (HU).
-Each coil in the coil slots increases the heat output.
+Each coil in the coil slots increases the heat output. 1 EU gives 1 HU. When the front face touches a Steam Generator, a Stirling Generator or a Stirling Kinetic Generator, 1 EU gives only 0.6 HU.
 The machine gives heat only through its front face.
 
 ## Technical data

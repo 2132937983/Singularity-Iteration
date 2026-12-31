@@ -17,9 +17,9 @@ final class ChartView {
     static void draw(GuiGraphics g, float x, float y, float w, float h, IntUnaryOperator sample, double max, int pen,
                      int[] markColours, Ref... refs) {
         float u = WindRoseView.u();
-        g.fill((int) x - 1, (int) y - 1, (int) (x + w) + 1, (int) (y + h) + 1, 0xFFB8C0C2);
-        g.fill((int) x, (int) y, (int) (x + w), (int) (y + h), 0xFFFBFCFC);
-        for (int k = 1; k < 4; k++) g.fill((int) (x + w * k / 4), (int) y, (int) (x + w * k / 4) + 1, (int) (y + h), 0xFFEDEFEF);
+        FcsDraw.fill(g, (int) x - 1, (int) y - 1, (int) (x + w) + 1, (int) (y + h) + 1, 0xFFB8C0C2);
+        FcsDraw.fill(g, (int) x, (int) y, (int) (x + w), (int) (y + h), 0xFFFBFCFC);
+        for (int k = 1; k < 4; k++) FcsDraw.fill(g, (int) (x + w * k / 4), (int) y, (int) (x + w * k / 4) + 1, (int) (y + h), 0xFFEDEFEF);
         for (Ref r : refs) {
             float ry = (float) (y + h - h * Math.min(1, r.value() / max));
             WindRoseView.dashed(g, x, ry, x + w, ry, r.argb());
@@ -31,7 +31,7 @@ final class ChartView {
             float nx = x + w * i / (Recorder.SAMPLES - 1F), ny = (float) (y + h - h * Math.min(1, Recorder.value(s) / max));
             if (i > 0) FcsDraw.line(g, px, py, nx, ny, 1.1F, pen);
             int m = Recorder.markOf(s);
-            if (m > 0 && m <= markColours.length) g.fill((int) nx - 1, (int) (y + h) - 4, (int) nx + 1, (int) (y + h) - 1, markColours[m - 1]);
+            if (m > 0 && m <= markColours.length) FcsDraw.fill(g, (int) nx - 1, (int) (y + h) - 4, (int) nx + 1, (int) (y + h) - 1, markColours[m - 1]);
             px = nx;
             py = ny;
         }

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.PowerRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.energy.GeomagPhysics;
 import com.miophas.singularity_iteration.common.menu.generator.GeomagneticGeneratorMenu;
-import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -26,9 +29,13 @@ public class MagnetogramScreen extends MimicScreen<GeomagneticGeneratorMenu> {
 
     public MagnetogramScreen(GeomagneticGeneratorMenu menu, Inventory inv, Component title) { super(menu, inv, title); }
 
+    @Override protected Bay.Era era() { return Bay.Era.AUTOMATION; }
+    @Override protected boolean working() { return menu.output.get() > 0; }
+    @Override protected void machine(Rig r, Motion m) { PowerRigs.magnetograph(r, m, menu.disturbance.get() / 1000.0); }
+
     @Override
-    protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        float cx = x + 10, cy = y + 18, cw = 124, ch = 36;
+    protected void instruments(GuiGraphics g) {
+        float cx = 10, cy = 18, cw = 124, ch = 36;
         FcsDraw.fill(g, (int) cx - 1, (int) cy - 1, (int) (cx + cw) + 1, (int) (cy + ch + 18) + 1, 0xFFB8C0C2);
         FcsDraw.fill(g, (int) cx, (int) cy, (int) (cx + cw), (int) (cy + ch + 18), 0xFFFBFCFC);
         // day boundaries: the trace ends now, three days long
@@ -52,17 +59,15 @@ public class MagnetogramScreen extends MimicScreen<GeomagneticGeneratorMenu> {
             WindRoseView.fill(g, bx + 1, cy + ch + 18 - bh, cw / GeomagneticGeneratorMenu.KP - 2, bh, c);
         }
         FcsDraw.fill(g, (int) (cx + cw) - 1, (int) cy, (int) (cx + cw), (int) (cy + ch + 18), SiGuiTheme.BAD);
-        double kp = menu.kp.get() / 10.0, dist = menu.disturbance.get() / 1000.0, site = menu.site.get() / 1000.0;
-        // 0.1.11.181: the pickup coil beside the record, the battery under it
-        MachineArt.iron(g, x + 140, y + 18, 26, 30);
-        MachineArt.sunk(g, x + 144, y + 22, 18, 22, MachineArt.WINDOW);
-        for (int k = 23; k < 43; k += 2) FcsDraw.fill(g, x + 145, y + k, x + 161, y + k + 1, MachineArt.COPPER);
-        MachineArt.euCable(g, menu.output.get() > 0, time, x + 153, y + 48, x + 153, y + GeomagneticGeneratorMenu.BATTERY_Y - 2);
+    }
 
+    @Override
+    protected void readings() {
+        double kp = menu.kp.get() / 10.0, dist = menu.disturbance.get() / 1000.0, site = menu.site.get() / 1000.0;
         boolean storm = kp >= 5;
-        line(g, x, y, 0, Component.translatable(K + "line_field", f("%.2f", dist), f("%.1f", kp),
+        line(0, Component.translatable(K + "line_field", f("%.2f", dist), f("%.1f", kp),
             Component.translatable(K + (storm ? "storm" : "quiet"))), SiGuiTheme.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_output", f("%,d", menu.output.get()), f("%.2f", site), f("%.2f", dist)), SiGuiTheme.DIM);
+        line(1, Component.translatable(K + "line_output", f("%,d", menu.output.get()), f("%.2f", site), f("%.2f", dist)), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (!menu.complete.on()) state = "state.structure";
         else if (menu.maxEnergy.get() > 0 && menu.energy.get() >= menu.maxEnergy.get()) state = "state.full";
@@ -77,17 +82,4 @@ public class MagnetogramScreen extends MimicScreen<GeomagneticGeneratorMenu> {
         energyBar(g, x, y, K + "stored", menu);
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        int rx = mouseX - leftPos, ry = mouseY - topPos;
-        // EXPLAIN_TIP_HIDDEN (0.1.11.182): the drawing's how-it-works text, hidden for now
-        // if (overMachine(rx, ry))
-        //     g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip1"), Component.translatable(K + "tip2"),
-        //         Component.translatable(K + "tip3")), mouseX, mouseY);
-    }
-
-    /** 0.1.11.119: the window is a chart: kept as it was (not pixel art). */
-    @Override
-    protected boolean pixelArt() { return false; }
 }

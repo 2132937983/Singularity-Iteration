@@ -64,7 +64,10 @@ public final class Round111286GameTests {
         return seen;
     }
 
-    /** A recycler between one and two operations a tick: over 40 ticks the count follows the exact speed (fraction carried). */
+    /**
+     * A recycler between two and three operations a tick: over 40 ticks the count follows the exact speed (fraction carried).
+     * 0.1.11.455: running on adds up to a quarter of the momentum it has reached (about 4 % after 50 ticks).
+     */
     @GameTest(template = "empty", timeoutTicks = 80)
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void fractionalSpeedIsCarried(GameTestHelper h) {
@@ -75,14 +78,19 @@ public final class Round111286GameTests {
             h.assertTrue(rate > 1 && rate < 64, "rate " + rate);
             List<Integer> tail = seen[0].subList(8, 48);
             int total = tail.stream().mapToInt(Integer::intValue).sum();
-            h.assertTrue(Math.abs(total - rate * 40) <= 1.0, "40 ticks at " + rate + "/t gave " + total + ": " + tail);
-            int lo = (int) Math.floor(rate), hi = (int) Math.ceil(rate);
+            double warm = 1 + 0.25 * m.getMomentum();
+            h.assertTrue(warm > 1.02 && warm < 1.06, "momentum after 50 ticks: x" + warm);
+            h.assertTrue(total >= rate * 40 - 1 && total <= rate * 40 * warm + 1, "40 ticks at " + rate + "/t, x" + warm + " at the end, gave " + total + ": " + tail);
+            int lo = (int) Math.floor(rate), hi = (int) Math.ceil(rate * warm);
             h.assertTrue(tail.stream().allMatch(n -> n == lo || n == hi), "each tick " + lo + " or " + hi + ": " + tail);
             h.succeed();
         });
     }
 
-    /** Each parallel operation pays its share of the tick's draw: one tick of 64 takes 64 times the energy of one. */
+    /**
+     * Each parallel operation pays its share of the tick's draw: one tick of 64 takes 64 times the energy of one. 0.1.11.455: at 64 a
+     * tick what running on adds shows in the price: one operation costs its energy over 1 + 25 % of the momentum.
+     */
     @GameTest(template = "empty", timeoutTicks = 40)
     @SuppressWarnings("deprecation")
     public static void eachOperationPaysItsShare(GameTestHelper h) {
@@ -96,10 +104,12 @@ public final class Round111286GameTests {
             fill(m);
             long before = m.getEnergyStorageInternal().getAmount();
             long perOperation = (long) call(m, "parallelEnergyPerOperation");
+            long price = (long) Math.ceil(perOperation / (1 + 0.25 * m.getMomentum()));
             h.runAfterDelay(1, () -> {
                 long used = before - m.getEnergyStorageInternal().getAmount();
                 h.assertTrue(m.getLastTickOperations() == 64, "operations " + m.getLastTickOperations());
-                h.assertTrue(used == 64 * perOperation, "used " + used + " EU, 64 x " + perOperation + " expected");
+                h.assertTrue(Math.abs(used - 64 * price) <= 64 && price <= perOperation && price > perOperation * 0.99,
+                    "used " + used + " EU, 64 x " + price + " expected (" + perOperation + " cold)");
                 h.assertTrue(perOperation < m.getEffectiveEnergyPerTick(), "one operation costs less than the tick's draw");
                 h.succeed();
             });
@@ -147,16 +157,20 @@ public final class Round111286GameTests {
         });
     }
 
-    /** An electric furnace with 32 overclockers heats first (one tick at a time), then smelts 64 a tick once hot. */
-    @GameTest(template = "empty", timeoutTicks = 260)
+    /**
+     * 0.1.11.455: an electric furnace with 32 overclockers smelts 64 a tick from cold on, and its lining heats meanwhile (it heated for
+     * 100 ticks first and smelted nothing in them).
+     */
+    @GameTest(template = "empty", timeoutTicks = 180)
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void coldFurnaceHeatsBeforeItRunsParallel(GameTestHelper h) {
+    public static void coldFurnaceRunsParallelAtOnce(GameTestHelper h) {
         var m = place(h, new BlockPos(1, 2, 1), "producer/block_furnace_elc", 32);
         List<Integer>[] seen = new List[1];
-        seen[0] = run(h, m, 2, 220, () -> {
+        seen[0] = run(h, m, 2, 130, () -> {
             List<Integer> s = seen[0];
-            h.assertTrue(s.get(2) == 0, "cold furnace smelted: " + s.subList(0, 10));
+            h.assertTrue(s.get(2) == 64, "cold furnace: " + s.subList(0, 10));
             h.assertTrue(s.get(s.size() - 1) == 64 && m.runsParallel(), "hot furnace: " + s.subList(s.size() - 10, s.size()));
+            h.assertTrue((double) call(m, "temperature") > 1000, "the lining after 130 ticks of work: " + call(m, "temperature") + " °C");
             h.succeed();
         });
     }

@@ -244,6 +244,9 @@ public final class Round1141FixGameTests {
         return exact.scale() <= 0 ? String.format(Locale.ROOT, "%,d", exact.longValueExact()) : exact.toPlainString();
     }
 
+    /** A rate as the technical data writes it: whole from 100 on, below that with at most two decimals. */
+    private static String shownUse(double value) { return n(value < 100 ? Math.round(value * 100) / 100.0 : Math.round(value)); }
+
     /** A row of the technical data as {@link #shown} writes it. */
     private static String spec(String row, String value) { return "spec.mio_icif." + row + " = " + value + "\n"; }
 
@@ -301,13 +304,18 @@ public final class Round1141FixGameTests {
         String water = "generator.mio_icif_water_generator";
         double tank = num(water, "ENERGY_PER_BUCKET") / num(water, "WATER_PER_BUCKET"), face = num(water, "WATER_FACE_GENERATION"),
             faceMax = num(water, "MAX_FACE_GENERATION");
-        // 0.1.11.18: the water in front gives 2 EU/t at an average current, up to 4 (WaterPhysics)
+        // 0.1.11.18: the water in front (WaterPhysics); 0.1.11.455: 4 EU/t, its most, at an average current (2 before)
         expected.put("generator_block_water_generator", List.of(spec("conversion", "1 mB → " + n(tank) + " EU"),
-            n(face) + " EU/t at an average current, up to " + n(faceMax) + " EU/t", spec("output", "up to " + n(tank + faceMax) + " EU/t")));
+            n(face) + " EU/t at an average current or faster", spec("output", "up to " + n(tank + faceMax) + " EU/t")));
         String turbine = "generator.mio_icif_steam_turbine";
-        double steamPerEu = num(turbine, "STEAM_PER_EU"), turbineEu = num(turbine, "MAX_OUTPUT");
-        expected.put("generator_block_steam_turbine", List.of(spec("output", n(turbineEu) + " EU/t"), spec("steam_use", "up to " + n(steamPerEu * turbineEu) + " mB/t"),
-            spec("steam_use_hot", "up to " + n(steamPerEu / 2 * turbineEu) + " mB/t")));   // 0.1.11.12: superheated
+        // 0.1.11.455: the use follows from what a unit of the steam gives (a quarter more than the enthalpy model of 0.1.11.16)
+        Block turbineBlock = BuiltInRegistries.BLOCK.get(id("generator/block_steam_turbine"));
+        Object turbineMachine = ((EntityBlock) turbineBlock).newBlockEntity(BlockPos.ZERO, turbineBlock.defaultBlockState());
+        double turbineEu = num(turbine, "MAX_OUTPUT"), units = turbineEu * num(turbine, "MB_PER_UNIT");
+        double steamUse = units / ((Number) call(call(turbineMachine, "fuelValue", BuiltInRegistries.FLUID.get(id("steam"))), "energyPerMb")).doubleValue();
+        double hotUse = units / ((Number) call(call(turbineMachine, "fuelValue", BuiltInRegistries.FLUID.get(id("superheatedsteam"))), "energyPerMb")).doubleValue();
+        expected.put("generator_block_steam_turbine", List.of(spec("output", n(turbineEu) + " EU/t"), spec("steam_use", "up to " + shownUse(steamUse) + " mB/t"),
+            spec("steam_use_hot", "up to " + shownUse(hotUse) + " mB/t")));   // 0.1.11.12: superheated
         String exchanger = "huentity.hugenerator.mio_icif_heat_source_fluid";
         double perConductor = num(exchanger, "HEAT_PER_CONDUCTOR"), maxHeat = num(exchanger, "MAX_HEAT_OUTPUT"), huPerMb = num(exchanger, "HU_PER_MB");
         expected.put("hugenerator_block_heat_source_fluid", List.of(n(huPerMb) + " HU per mB", spec("heat_per_exchanger", n(perConductor) + " HU/t"), spec("heat_out", "up to " + n(maxHeat) + " HU/t"),
@@ -336,7 +344,8 @@ public final class Round1141FixGameTests {
         expected.put("producer_block_steam_kinetic_generator", List.of(n(num(steamKu, "KU_PER_MB_STEAM")) + " KU per mB, per 1,000 mB: "
             + n(1_000 - 1_000 / num(steamKu, "CONDENSATION_DIVISOR")) + " mB of exhaust steam and " + n(1_000 / num(steamKu, "CONDENSATION_DIVISOR") / num(steamKu, "CONDENSATION_THRESHOLD"))
             + " mB of Distilled Water", n(num(steamKu, "KU_PER_MB_SUPERHEATED")) + " KU per mB"));
-        expected.put("generator_block_kinetic_generator", List.of(spec("conversion", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "euPerKu")) + " EU")));
+        expected.put("generator_block_kinetic_generator", List.of(spec("conversion", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "euPerKu")) + " EU"),
+            spec("conversion_other", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "otherEuPerKu")) + " EU")));   // 0.1.11.455
         for (String turbo : List.of("turbo_kinetic_generator", "twin_turbo_kinetic_generator")) {
             String model = turbo.startsWith("twin") ? "TWIN_TURBO" : "TURBO";
             var full = BigDecimal.valueOf(Round33GameTests.row("machine.generator.KineticGenerator", model, "euPerKu"));

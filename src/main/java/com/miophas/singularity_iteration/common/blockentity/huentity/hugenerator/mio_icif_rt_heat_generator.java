@@ -35,22 +35,22 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
  * - The generator outputs heat only from the front face.
  * - The generator outputs heat only when a machine that accepts heat is at the front face.
  * - The heat output depends on the number of pellets:
- *   1 pellet = 2 HU/t
- *   2 pellets = 4 HU/t
- *   3 pellets = 8 HU/t
- *   4 pellets = 16 HU/t
- *   5 pellets = 32 HU/t
- *   6 pellets = 64 HU/t
+ *   1 pellet = 3 HU/t (0.1.11.455: 2, 4, 8, 16, 32, 64 before)
+ *   2 pellets = 6 HU/t
+ *   3 pellets = 12 HU/t
+ *   4 pellets = 24 HU/t
+ *   5 pellets = 48 HU/t
+ *   6 pellets = 96 HU/t
  */
 @SuppressWarnings("null")
 public class mio_icif_rt_heat_generator extends AbstractHeatGeneratorBlockEntity implements BlockEntityCapabilities.ItemOwner, BlockEntityCapabilities.HeatOwner {
 
     // Number of slots: 6 pellet slots.
 public static final int SLOT_COUNT = 6;
-    // Heat capacity matches the original IC2. The heat buffer limit is the maximum heat output in one tick (6 pellets = 64 HU).
-    public static final int HEAT_CAPACITY = 64;
+    // Heat capacity matches the original IC2. The heat buffer limit is the maximum heat output in one tick (6 pellets = 96 HU).
+    public static final int HEAT_CAPACITY = 96;
     // 最大输出速率
-    public static final int MAX_EXTRACT = 64;
+    public static final int MAX_EXTRACT = 96;
     // 最高温
 public static final int MAX_TEMP = 200;
 

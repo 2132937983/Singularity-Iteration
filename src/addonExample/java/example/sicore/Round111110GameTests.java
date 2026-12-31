@@ -78,8 +78,8 @@ public final class Round111110GameTests {
             AbstractContainerMenu b = (AbstractContainerMenu) call(cyclone, "createMenu", 2, player.getInventory(), player);
             a.broadcastChanges();
             b.broadcastChanges();
-            h.assertTrue(numbers(a).equals("4, 1191, 252"), "macerator: status, EU, Wi x10: " + numbers(a));
-            h.assertTrue(numbers(b).equals("4, 480, 127"), "cyclone: status, EU, Wi x10: " + numbers(b));
+            h.assertTrue(numbers(a).equals("4, 794, 252"), "macerator: status, EU, Wi x10: " + numbers(a));
+            h.assertTrue(numbers(b).equals("4, 300, 127"), "cyclone: status, EU, Wi x10: " + numbers(b));
             int[][] hoppers = {{73, 19}, {71, 19}};   // 0.1.11.180: in the mill's hopper (MergedSlots.Mill, .Cyclone), 176 wide; 0.1.11.176 had 35,39
             for (int m = 0; m < 2; m++) {
                 AbstractContainerMenu menu = m == 0 ? a : b;

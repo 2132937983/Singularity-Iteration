@@ -73,7 +73,7 @@ public final class Round1124GameTests {
         h.assertTrue(heat.canReceiveHeat(), "a run can start: the fermenter takes heat");
         h.assertTrue(heat.receiveHeat(150, true) == 100 && heat.receiveHeat(150, false) == 100, "at most 100 HU in one tick");
         h.assertTrue(heat.receiveHeat(100, false) == 0 && !heat.canReceiveHeat(), "the 100 HU count over all calls of the tick");
-        h.assertTrue(((Number) call(be, "getRunHeat")).longValue() == 100 && ((Number) call(be, "getRunHeatRequired")).intValue() == 4000,
+        h.assertTrue(((Number) call(be, "getRunHeat")).longValue() == 100 && ((Number) call(be, "getRunHeatRequired")).intValue() == 3000   /* 4,000 before 0.1.11.455 */,
             "the heat bar shows the heat toward the run: " + call(be, "getRunHeat") + " / " + call(be, "getRunHeatRequired"));
         long start = h.getLevel().getGameTime();
         h.succeedWhen(() -> {

@@ -343,7 +343,7 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         long stored = energyStorage.getAmount(), cap = energyStorage.getCapacity();
         if (stored >= cap) out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
         if (isWorking) {
-            if (euPerFuelTick() == 0) out.add(MachineProblem.of(Cause.WARMING).amount(chamber, IncineratorPhysics.IGNITION, Unit.CELSIUS));
+            if (chamber < IncineratorPhysics.IGNITION) out.add(MachineProblem.of(Cause.WARMING).amount(chamber, IncineratorPhysics.DESIGN, Unit.CELSIUS));   // full rate, the bonus still to come
         } else if (!ashRoom(IncineratorPhysics.ASH_INERT)) {
             out.add(Explain.outputFull(ash, 0));
         } else if (fuel <= 0 && fuelLimit() > 0 && GeneratorOutput.multiplier(this) > 0) {

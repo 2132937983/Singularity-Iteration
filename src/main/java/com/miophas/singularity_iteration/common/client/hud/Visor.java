@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.hud;
 
+import com.miophas.singularity_iteration.common.client.suit.FlatInk;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.armory.BladeHud;
 import com.miophas.singularity_iteration.common.client.armory.CalloutHud;
@@ -38,7 +39,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -295,7 +295,7 @@ public final class Visor {
     }
 
     private static void plain(GuiGraphics g) {
-        VertexConsumer to = g.bufferSource().getBuffer(RenderType.gui());
+        VertexConsumer to = FlatInk.of(g);
         Matrix4f m = g.pose().last().pose();
         float k = 1 / INK.view.guiScale();
         HudFallback.draw(INK, (x0, y0, x1, y1, x2, y2, x3, y3, argb) -> {

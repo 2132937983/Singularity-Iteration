@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.PowerRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.WaterPhysics;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.WaterKineticGeneratorMenu;
-import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -37,39 +40,50 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
         };
     }
 
+    @Override protected Bay.Era era() { return Bay.Era.FIELD; }
+    @Override protected boolean working() { return menu.output.get() > 0; }
+    @Override protected double load() { return menu.meanOutput.get() > 0 ? Math.min(1, menu.output.get() / (double) menu.meanOutput.get()) : 1; }
+    @Override protected Component meterText() { return menu.meanOutput.get() > 0 ? Component.literal(f("%,d / %,d KU/t", menu.output.get(), menu.meanOutput.get())) : null; }
+    @Override protected void machine(Rig r, Motion m) { PowerRigs.waterwheel(r, m, DISC_X, DISC_Y); time = m.time * 20; }
+
+    /** The clock of the disc, in ticks. */
+    private double time;
+
+    private double share() { return menu.discCells.get() > 0 ? menu.waterCells.get() / (double) menu.discCells.get() : 0; }
+
     @Override
-    protected void drawMachine(GuiGraphics g, int x, int y, double time) {
+    protected void instruments(GuiGraphics g) {
         int d = menu.diameter.get(), source = menu.source.get(), ku = menu.output.get();
         double speed = menu.speed.get() / 1000.0;
         // 0.1.11.181: the disc in front (a cell a block), the rotor slot at its hub, the blades turning over it
         if (d > 0) {
-            int s = Math.max(2, 56 / d), gx = DISC_X - d * s / 2, gy = DISC_Y - d * s / 2;
+            int s = Math.max(2, 54 / d), gx = DISC_X - d * s / 2, gy = DISC_Y - d * s / 2;
             for (int i = 0; i < d * d; i++) {
                 int kind = WaterPhysics.unpack(menu.cells.get(i / 8), i % 8);
                 if (kind == WaterPhysics.OUTSIDE) continue;
                 int cx = gx + (i % d) * s, cy = gy + (i / d) * s;
                 int c = kind == WaterPhysics.MOVING ? MOVING : kind == WaterPhysics.STILL ? STILL : kind == WaterPhysics.AIR ? AIR : SOLID;
-                FcsDraw.fill(g, x + cx, y + cy, x + cx + s - 1, y + cy + s - 1, c);
+                FcsDraw.fill(g, cx, cy, cx + s - 1, cy + s - 1, c);
                 if (kind == WaterPhysics.MOVING && s >= 4) {
                     int dx = (int) ((time * Math.max(0.2, speed) * 0.5 + i) % (s - 2));
-                    FcsDraw.fill(g, x + cx + dx, y + cy + s / 2 - 1, x + cx + dx + 1, y + cy + s / 2, 0xC0FFFFFF);
+                    FcsDraw.fill(g, cx + dx, cy + s / 2 - 1, cx + dx + 1, cy + s / 2, 0xC0FFFFFF);
                 }
             }
             float r = d * s / 2F;
-            FcsDraw.circle(g, x + DISC_X, y + DISC_Y, r, 1F, MachineArt.IRON_DARK);
+            FcsDraw.circle(g, DISC_X, DISC_Y, r, 1F, MachineArt.IRON_DARK);
             double a = ku > 0 ? time * Math.min(1.5, speed) * 0.12 : 0;
             for (int k = 0; k < 3; k++) {
                 double b = a + k * 2 * Math.PI / 3;
-                FcsDraw.line(g, x + DISC_X, y + DISC_Y, x + DISC_X + (float) Math.cos(b) * (r - 2), y + DISC_Y + (float) Math.sin(b) * (r - 2), 2F,
-                    MachineArt.IRON);
+                FcsDraw.line(g, DISC_X, DISC_Y, DISC_X + (float) Math.cos(b) * (r - 1), DISC_Y + (float) Math.sin(b) * (r - 1), 3.4F, 0xFF3B2A18);
+                FcsDraw.line(g, DISC_X, DISC_Y, DISC_X + (float) Math.cos(b) * (r - 2), DISC_Y + (float) Math.sin(b) * (r - 2), 1.6F, 0xFFC4954A);
             }
         }
         // the flow and the share of the disc in water, the day of the current (the tide at sea, a flat line elsewhere)
-        int bx = x + 76, bw = 90;
-        gauge(g, bx, y + 18, bw, Component.translatable(K + "flow"), Math.min(1, speed / 1.6), null, MOVING, 1F);
-        double share = menu.discCells.get() > 0 ? menu.waterCells.get() / (double) menu.discCells.get() : 0;
-        gauge(g, bx, y + 28, bw, Component.translatable(K + "disc"), share, null, share < 0.8 ? 0xFFC0602A : SiGuiTheme.GOOD, 1F);
-        int tx = bx, ty = y + 46, tw = bw, th = 26;
+        int bx = 75, bw = 90;
+        gauge(g, bx, 18, bw, Component.translatable(K + "flow"), Math.min(1, speed / 1.6), null, MOVING, 1F);
+        double share = share();
+        gauge(g, bx, 28, bw, Component.translatable(K + "disc"), share, null, share < 0.8 ? 0xFFC0602A : SiGuiTheme.GOOD, 1F);
+        int tx = bx, ty = 46, tw = bw, th = 26;
         FcsDraw.fill(g, tx - 1, ty - 1, tx + tw + 1, ty + th + 1, 0xFFB8C0C2);
         FcsDraw.fill(g, tx, ty, tx + tw, ty + th, 0xFFFBFCFC);
         double spring = WaterPhysics.spring(menu.moonPhase.get());
@@ -86,12 +100,18 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
         FcsDraw.fill(g, (int) now, ty, (int) now + 1, ty + th, SiGuiTheme.BAD);
         if (source == 2) {
             Component tide = Component.translatable(spring >= 1.15 ? K + "spring" : spring <= 0.85 ? K + "neap" : K + "mid");
-            label(g, tide, tx + tw - PumpCrossSection.width(tide, 1F), y + 37, SiGuiTheme.DIM);
+            label(g, tide, tx + tw - PumpCrossSection.width(tide, 1F), 37, SiGuiTheme.DIM);
         }
+    }
 
-        line(g, x, y, 0, Component.translatable(K + "line_source", Component.translatable(K + sourceKey(source)), f("%.2f", speed), menu.waterCells.get(), menu.discCells.get(),
+    @Override
+    protected void readings() {
+        int d = menu.diameter.get(), source = menu.source.get(), ku = menu.output.get();
+        double speed = menu.speed.get() / 1000.0;
+        double share = share();
+        line(0, Component.translatable(K + "line_source", Component.translatable(K + sourceKey(source)), f("%.2f", speed), menu.waterCells.get(), menu.discCells.get(),
             Quantity.percent(share)), SiGuiTheme.INK);
-        line(g, x, y, 1, Component.translatable(K + "line_output", ku, Math.round(menu.meanOutput.get() * share), d, Math.round(menu.wake.get() / 10.0) + "%"), SiGuiTheme.DIM);
+        line(1, Component.translatable(K + "line_output", ku, Math.round(menu.meanOutput.get() * share), d, Math.round(menu.wake.get() / 10.0) + "%"), SiGuiTheme.DIM);
         String state; int colour = SiGuiTheme.WARN;
         if (d == 0) state = "state.no_rotor";
         else if (!menu.inWater.on()) state = "state.not_in_water";
@@ -124,13 +144,4 @@ public class WaterRotorScreen extends MimicScreen<WaterKineticGeneratorMenu> {
         bar(g, x, y, Component.translatable(K + "rotor"), life / 100.0, Component.literal(menu.maxDurability.get() > 0 ? life + "%" : "-"));
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        int rx = mouseX - leftPos, ry = mouseY - topPos;
-        // EXPLAIN_TIP_HIDDEN (0.1.11.182): the drawing's how-it-works text, hidden for now
-        // if (overMachine(rx, ry))
-        //     g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip1"), Component.translatable(K + "tip2"),
-        //         Component.translatable(K + "tip3"), Component.translatable(K + "tip4")), mouseX, mouseY);
-    }
 }

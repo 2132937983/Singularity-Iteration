@@ -79,7 +79,7 @@ public final class Round111213GameTests {
         h.succeed();
     }
 
-    /** Iron to iridium at 100,000 EU a tick: one item takes 90 ticks, so the chamber shows it item by item. */
+    /** Iron to iridium at 100,000 EU a tick: one item takes 63 ticks (0.1.11.455; 90 before), so the chamber shows it item by item. */
     @GameTest(template = "empty", batch = "round111213_mt_view", timeoutTicks = 60)
     public static void workingMachineSendsItsChamberView(GameTestHelper h) {
         BlockPos pos = new BlockPos(1, 2, 1);
@@ -94,8 +94,8 @@ public final class Round111213GameTests {
             h.assertTrue(((ItemStack) call(be, "viewResult")).is(item("resource/item_iridium").getItem()), "the view result is iridium");
             h.assertTrue("nuclear".equals(call(be, "viewKind")), "the view kind is nuclear");
             double tpi = (double) call(be, "viewTicksPerItem");
-            h.assertTrue(tpi > 60 && tpi < 130, "about 90 ticks an item, got " + tpi);
-            h.assertTrue(!(boolean) call(be, "viewStream"), "90 ticks an item is item by item");
+            h.assertTrue(tpi > 50 && tpi < 85, "about 63 ticks an item, got " + tpi);
+            h.assertTrue(!(boolean) call(be, "viewStream"), "63 ticks an item is item by item");
             double t = h.getLevel().getGameTime();
             double p0 = (double) call(be, "viewProgress", t), p1 = (double) call(be, "viewProgress", t + 9.0);
             h.assertTrue(p0 >= 0 && p0 < 1 && p1 >= 0 && p1 < 1, "progress stays in 0..1");
@@ -103,7 +103,7 @@ public final class Round111213GameTests {
             h.assertTrue(Math.abs(step - 9.0 / tpi) < 0.02, "progress runs on at the synced draw, step " + step);
 
             CompoundTag view = ((CompoundTag) call(be, "getUpdateTag", h.getLevel().registryAccess())).getCompound("mt_view");
-            h.assertTrue(view.getBoolean("work") && "nuclear".equals(view.getString("kind")) && view.getLong("cost") == 9_000_000L,
+            h.assertTrue(view.getBoolean("work") && "nuclear".equals(view.getString("kind")) && view.getLong("cost") == 6_300_000L,
                 "the update tag carries the view");
             h.assertTrue(view.contains("in") && view.contains("out"), "the update tag carries input and result");
             // a fresh client copy gets the same view from the tag
@@ -125,7 +125,7 @@ public final class Round111213GameTests {
         });
     }
 
-    /** Glowstone dust to sunnarium at 2,000,000 EU a tick: two items a tick, so the chamber shows a continuous stream. */
+    /** Glowstone dust to sunnarium at 2,000,000 EU a tick: nearly three items a tick, so the chamber shows a continuous stream. */
     @GameTest(template = "empty", batch = "round111213_mt_view", timeoutTicks = 40)
     public static void fastMachineShowsAStream(GameTestHelper h) {
         BlockPos pos = new BlockPos(1, 2, 1);

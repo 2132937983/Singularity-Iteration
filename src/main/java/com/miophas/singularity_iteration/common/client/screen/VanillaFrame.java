@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.suit.Desk;
+import com.miophas.singularity_iteration.common.client.suit.FlatInk;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -7,7 +9,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -42,7 +43,7 @@ public final class VanillaFrame {
 
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         rect(vc, m, x + 2, y, x + w - 2, y + 1, OUTLINE);
         rect(vc, m, x + 2, y + h - 1, x + w - 2, y + h, OUTLINE);
         rect(vc, m, x, y + 2, x + 1, y + h - 2, OUTLINE);
@@ -63,7 +64,7 @@ public final class VanillaFrame {
     /** A window sunk into the panel, filled with {@code fill}; (x, y, w, h) is its outer edge. */
     public static void inset(GuiGraphics g, int x, int y, int w, int h, int fill) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         rect(vc, m, x, y, x + w - 1, y + 1, SLOT_DARK);
         rect(vc, m, x, y, x + 1, y + h - 1, SLOT_DARK);
         rect(vc, m, x + 1, y + h - 1, x + w, y + h, LIGHT);
@@ -80,7 +81,7 @@ public final class VanillaFrame {
     /** 0.1.11.401: the frames of many slots in one batch; {@code at} holds the x, y of each item, relative to (x, y). */
     public static void slots(GuiGraphics g, int x, int y, int[] at, int count) {
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         for (int i = 0; i < count; i++) {
             int sx = x + at[2 * i] - 1, sy = y + at[2 * i + 1] - 1;
             rect(vc, m, sx, sy, sx + 17, sy + 1, SLOT_DARK);
@@ -96,7 +97,7 @@ public final class VanillaFrame {
     public static void arrow(GuiGraphics g, int x, int y, double fraction) {
         int fill = (int) Math.round(22 * Math.max(0, Math.min(1, fraction)));
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         for (int j = 0; j < 15; j++) {
             int d = Math.abs(j - 7);
             int x1 = 15 + 8 - d;                       // the head narrows to the tip
@@ -117,7 +118,7 @@ public final class VanillaFrame {
     public static void flame(GuiGraphics g, int x, int y, double fraction) {
         int dark = 14 - (int) Math.ceil(14 * Math.max(0, Math.min(1, fraction)));
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         for (int j = 0; j < 14; j++) {
             String row = FLAME_ROWS[j];
             for (int i = 0; i < row.length(); i++) {
@@ -138,7 +139,7 @@ public final class VanillaFrame {
     public static void bolt(GuiGraphics g, int x, int y, double fraction) {
         int h = BOLT_ROWS.length, filledFrom = h - (int) Math.round(h * Math.max(0, Math.min(1, fraction)));
         var m = g.pose().last().pose();
-        var vc = g.bufferSource().getBuffer(RenderType.gui());
+        var vc = FlatInk.of(g);
         for (int j = 0; j < h; j++) {
             String row = BOLT_ROWS[j];
             int c = j >= filledFrom ? BOLT : SLOT;
@@ -158,7 +159,7 @@ public final class VanillaFrame {
      */
     public static int[] labelledBar(GuiGraphics g, int x, int y, int w, Component label, double share,
                                    Component right) {
-        Font font = Minecraft.getInstance().font;
+        Font font = Desk.font();
         g.drawString(font, label, x, y + 2, TITLE, false);
         int rw = font.width(right);
         g.drawString(font, right, x + w - rw, y + 2, TITLE, false);
@@ -222,7 +223,7 @@ public final class VanillaFrame {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(2F, 2F, 1F);
-        g.drawString(Minecraft.getInstance().font, c, 0, 0, rgb, false);
+        g.drawString(Desk.font(), c, 0, 0, rgb, false);
         g.pose().popPose();
     }
 }

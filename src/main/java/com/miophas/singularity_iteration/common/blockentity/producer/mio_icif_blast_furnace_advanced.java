@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.processing.WarmRun;
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -69,7 +71,8 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
     public static final int BASE_OPERATION_TICKS = 6000;
     public static final int AIR_PER_OPERATION = 6000;
 
-    public static final int BLAST_PROCESS_SPEED = 3;
+    public static final int BLAST_PROCESS_SPEED = 7;   // 3 before 0.1.11.455: twice as fast, for half the air
+    private final WarmRun run = new WarmRun();
 
     protected final FluidTank airTank;
 
@@ -147,13 +150,14 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
 
         if (blockEntity.canWorkRedstone() && recipe != null && blockEntity.isHot() && blockEntity.canOperate(recipe, airPerTick)) {
             blockEntity.isWorking = true;
-            blockEntity.progress += blockEntity.progressPerTick();
+            blockEntity.progress += blockEntity.run.step(level.getGameTime(), blockEntity.progressPerTick());
             blockEntity.maxProgress = recipe.getDuration();
 
             blockEntity.airTank.drain(airPerTick, IFluidHandler.FluidAction.EXECUTE);
 
             if (blockEntity.progress >= recipe.getDuration()) {
                 blockEntity.progress = 0;
+                blockEntity.run.finished();
                 blockEntity.operate(recipe);
             }
         } else {
@@ -458,9 +462,16 @@ public class mio_icif_blast_furnace_advanced extends AbstractHeatBlockEntity imp
         }
     }
 
+    /** 0.1.11.455: the time left, the operations a minute and what running on adds. */
+    @Override
+    public RunReport runReport() {
+        return run.report(level == null ? 0 : level.getGameTime(), progress, maxProgress, isWorking ? progressPerTick() : 0);
+    }
+
     @Override
     protected void state(StateIO s) {
         super.state(s);
+        run.state(s);
         s.items("inventory", itemHandler);
         s.tank("airTank", airTank);
         progress = s.io("progress", progress, StateIO.PLACE);

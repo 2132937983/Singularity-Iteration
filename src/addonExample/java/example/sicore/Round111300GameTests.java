@@ -50,7 +50,7 @@ public final class Round111300GameTests {
         BlockPos at = new BlockPos(1, 2, 1);
         BlockEntity furnace = place(h, at, "producer/block_induction_elc");
         var hot = new net.minecraft.nbt.CompoundTag();
-        hot.putDouble("induction_temperature", 1600);   // at full heat each lane smelts an item every 12 ticks
+        hot.putDouble("induction_temperature", 1600);   // at full heat each lane smelts an item every 10 ticks (0.1.11.455)
         ((com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity) furnace).loadAdditional(hot, h.getLevel().registryAccess());
         var items = (IItemHandlerModifiable) call(furnace, "getItemHandler");
         items.setStackInSlot(0, new ItemStack(Items.RAW_IRON, 64));

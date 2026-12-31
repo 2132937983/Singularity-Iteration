@@ -1037,15 +1037,15 @@
     },
     "notes": {
       "en": [
-        "WARNING: When the system heat passes the limit, the Steam Generator explodes and destroys itself.",
+        "WARNING: Above 500 °C the Steam Generator explodes and destroys itself. The thermostat keeps the machine below this limit.",
         "WARNING: Steam that no neighbor accepts causes small explosions."
       ],
       "zh": [
-        "警告：系统热量超过上限时，蒸汽机爆炸并自毁。",
+        "警告：超过 500 °C 时，蒸汽机爆炸并自毁。恒温器会把温度保持在上限以下。",
         "警告：没有相邻方块接收的蒸汽会引起小型爆炸。"
       ],
       "ja": [
-        "警告：システム熱が上限を超えると、蒸気発生機は爆発して壊れる。",
+        "警告：500 °C を超えると、蒸気発生機は爆発して壊れる。サーモスタットが温度を上限より低く保つ。",
         "警告：隣のブロックが受け取らない蒸気は小さな爆発を起こす。"
       ]
     }

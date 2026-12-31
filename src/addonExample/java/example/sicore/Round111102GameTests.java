@@ -12,7 +12,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 0.1.11.102 (solar overhaul S2): route B is photon resonance. The three panels make 48 / 384 / 3072 EU/t by day and
+ * 0.1.11.102 (solar overhaul S2): route B is photon resonance. The three panels make 72 / 512 / 4608 EU/t by day (0.1.11.455; 48 / 384 / 3072 before) and
  * 15 / 25 / 35 % of it at night under open sky; they reach full output in weak light (600 / 450 / 350 W/m²), keep 30 / 45 /
  * 60 % of the sky light under cover, lose little to clouds, hardly mind heat, and rain halves the night output (a
  * thunderstorm leaves a quarter). (The mod's common classes by reflection: addon examples do not compile against them.)
@@ -34,9 +34,9 @@ public final class Round111102GameTests {
 
     /** id, profile, day EU/t, night EU/t, full-output level W/m², diffuse share under cover */
     private static final Object[][] PANELS = {
-        {"generator/block_mets_advanced_solar_generator", "METS", 48, 7, 600.0, 0.30},
-        {"generator/block_photon_resonance_solar_generator", "PHOTON", 384, 96, 450.0, 0.45},
-        {"generator/block_ultimate_photon_resonance_solar_generator", "ULTIMATE_PHOTON", 3072, 1075, 350.0, 0.60}};
+        {"generator/block_mets_advanced_solar_generator", "METS", 72, 11, 600.0, 0.30},
+        {"generator/block_photon_resonance_solar_generator", "PHOTON", 512, 128, 450.0, 0.45},
+        {"generator/block_ultimate_photon_resonance_solar_generator", "ULTIMATE_PHOTON", 4608, 1613, 350.0, 0.60}};
 
     /** Rated output, night output, the route's profile, one packet a tick. */
     @GameTest(template = "empty", timeoutTicks = 20)

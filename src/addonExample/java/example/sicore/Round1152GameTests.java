@@ -26,7 +26,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * GameTests of 0.1.11.2: the work cycle upgrade API (P5: {@code IWorkCycleUpgrade}, the machine work events) and the
  * suit core costs (P6: {@code SuitQuantumCore.trySpendCoherence}, {@code SuitNanoCore.trySpendReserve} / {@code addHeat}).
- * The machine is the macerator (0.1.11.1 timing: 300 ticks at 2 EU/t; the stone to gravel recipe).
+ * The machine is the macerator (the stone to gravel recipe: 200 ticks at 2 EU/t since 0.1.11.455, 300 before).
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -100,7 +100,8 @@ public final class Round1152GameTests {
         h.succeed();
     }
 
-    /** Test 1 and 5: proceed(2, 1) doubles the cycle of the macerator; the macerator without the upgrade keeps 300 ticks. */
+    /** Test 1 and 5: proceed(2, 1) doubles the cycle of the macerator; the macerator without the upgrade keeps 200 ticks (300 before
+     * 0.1.11.455). The heat bonus grows with every working tick, up to 25 %: 200 ticks of work are done in 188 ticks and 400 in 362. */
     @GameTest(template = "empty", batch = "round1152_cycle", timeoutTicks = 800)
     public static void durationFactorDoublesTheCycle(GameTestHelper h) {
         BlockPos plain = new BlockPos(1, 1, 1), slow = new BlockPos(3, 1, 1);
@@ -112,20 +113,20 @@ public final class Round1152GameTests {
             long now = h.getTick();
             if (now == 20) {
                 var m = machine(h, slow);
-                h.assertTrue(m.getMaxProgress() == 600 && m.getCycleDurationFactor() == 2F, "slow cycle length " + m.getMaxProgress());
+                h.assertTrue(m.getMaxProgress() == 400 && m.getCycleDurationFactor() == 2F, "slow cycle length " + m.getMaxProgress());
                 h.assertTrue(m.getEffectiveEnergyPerTick() == 2, "energy factor 1 changed the EU/t: " + m.getEffectiveEnergyPerTick());
-                h.assertTrue(machine(h, plain).getMaxProgress() == 300 && machine(h, plain).getCycleDurationFactor() == 1F,
+                h.assertTrue(machine(h, plain).getMaxProgress() == 200 && machine(h, plain).getCycleDurationFactor() == 1F,
                     "plain cycle length " + machine(h, plain).getMaxProgress());
             }
             if (done[0] < 0 && !machine(h, plain).getItemHandler().getStackInSlot(OUTPUT).isEmpty()) done[0] = now;
             if (done[1] < 0 && !machine(h, slow).getItemHandler().getStackInSlot(OUTPUT).isEmpty()) {
                 done[1] = now;
-                h.assertTrue(done[0] >= 295 && done[0] <= 305, "the plain macerator took " + done[0] + " ticks");
-                h.assertTrue(done[1] >= 2 * done[0] - 5 && done[1] <= 2 * done[0] + 5, "the slow macerator took " + done[1] + " ticks, plain " + done[0]);
+                h.assertTrue(done[0] >= 183 && done[0] <= 193, "the plain macerator took " + done[0] + " ticks");
+                h.assertTrue(done[1] >= 357 && done[1] <= 367 && done[1] < 2 * done[0], "the slow macerator took " + done[1] + " ticks, plain " + done[0]);
             }
             // the next cycle asks again and gets the factor again
             if (done[1] > 0 && now == done[1] + 3) {
-                h.assertTrue(machine(h, slow).getCycleDurationFactor() == 2F && machine(h, slow).getMaxProgress() == 600,
+                h.assertTrue(machine(h, slow).getCycleDurationFactor() == 2F && machine(h, slow).getMaxProgress() == 400,
                     "the next cycle did not ask again: " + machine(h, slow).getMaxProgress());
                 h.succeed();
             }
@@ -140,9 +141,9 @@ public final class Round1152GameTests {
         h.onEachTick(() -> power(h, at));
         h.runAfterDelay(5, () -> {
             var m = machine(h, at);
-            h.assertTrue(m.getEffectiveEnergyPerTick() == 6 && m.getMaxProgress() == 300, "EU/t " + m.getEffectiveEnergyPerTick() + ", ticks " + m.getMaxProgress());
+            h.assertTrue(m.getEffectiveEnergyPerTick() == 6 && m.getMaxProgress() == 200, "EU/t " + m.getEffectiveEnergyPerTick() + ", ticks " + m.getMaxProgress());
             var ctx = ExampleCycleUpgrade.LAST_START.get(h.absolutePos(at));
-            h.assertTrue(ctx != null && ctx.baseTicks() == 300 && ctx.baseEnergyPerTick() == 2, "context " + ctx);
+            h.assertTrue(ctx != null && ctx.baseTicks() == 200 && ctx.baseEnergyPerTick() == 2, "context " + ctx);
             h.succeed();
         });
     }

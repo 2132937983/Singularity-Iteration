@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.PowerRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
@@ -17,7 +21,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import java.util.ArrayList;
 import java.util.function.DoubleUnaryOperator;
 
 /**
@@ -32,35 +35,45 @@ import java.util.function.DoubleUnaryOperator;
  * mast; the rose and the power curve on paper beside it.
  */
 @OnlyIn(Dist.CLIENT)
-public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKineticGeneratorMenu> {
+public class mio_icif_gui_wind_kinetic_generator extends MimicScreen<WindKineticGeneratorMenu> {
 
-    private static final int STRIP_Y = 145, STORM_W = 88, STRIP_X = 8, READ_Y = 80, READ_H = 62, ROSE_X = 70, ROSE_Y = 46, CURVE_X = 103;   // 0.1.11.181
-    private List<Component> cutLines = List.of();
+    private static final int STORM_W = 88, STRIP_X = 8, ROSE_X = 73, ROSE_Y = 46, CURVE_X = 105;
     private static final String K = "gui.mio_icif.wind.";
 
     public mio_icif_gui_wind_kinetic_generator(WindKineticGeneratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 244;
+    }
+
+    @Override protected Bay.Era era() { return Bay.Era.FIELD; }
+    @Override protected boolean working() { return menu.output.get() > 0; }
+
+    /** The wind against the most that the rotor stands. */
+    @Override
+    protected double load() {
+        if (!menu.getSlot(0).hasItem()) return 0;
+        ItemStack rotor = menu.getSlot(0).getItem();
+        return rotor.getItem() instanceof IKineticRotor kind ? Math.min(1, menu.wind.get() / (double) Math.max(1, kind.getMaxWindStrength(rotor))) : 0;
     }
 
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        int x = leftPos, y = topPos;
-        VanillaFrame.panel(g, x, y, imageWidth, imageHeight);
-        turbine(g, x, y, PlantMimic.time(partialTick));
-        for (var slot : menu.slots) {
-            if (slot.x < 0 || slot.x > imageWidth) continue;
-            VanillaFrame.slot(g, x + slot.x - 1, y + slot.y - 1);
-        }
-        // 0.1.11.181: the rose and the power curve on paper beside the turbine
-        MachineArt.sunk(g, x + ROSE_X - 30, y + 16, 60, 60, SiGuiTheme.PAPER);
-        WindRoseView.rose(g, x + ROSE_X, y + ROSE_Y, 21, WindRoseView.bytes(menu.rose::get, 0), WindRoseView.bytes(menu.rose::get, 4), menu.facing.get(), menu.bearing.get());
-        ItemStack rotorStack = menu.getSlot(0).getItem();
-        MachineArt.sunk(g, x + CURVE_X, y + 16, 168 - CURVE_X, 60, SiGuiTheme.PAPER);
-        curve(g, x + CURVE_X + 5, y + 24, 56, 34, rotorStack);
-        // readings
-        ReadoutPanel.begin();   // 0.1.11.121: the reading lines in the vanilla font
+    protected void machine(Rig r, Motion m) {
+        int hx = WindKineticGeneratorMenu.SLOT_X + 8, hy = WindKineticGeneratorMenu.SLOT_Y + 8;
+        r.shadow(hx - 12, 74, 24);
+        PowerRigs.windmill(r, m, hx, hy, 19, 62, menu.getSlot(0).hasItem(), true);
+        r.casting(hx - 11, 60, 22, 14, 3, Rig.OCHRE);
+        r.disc(hx, 67, 4.6, Rig.HOLE); r.gear(hx, 67, 3, 8, m.angle(0.7), Rig.STEEL);
+        PowerRigs.recorder(r, m, ROSE_X - 27, 18, 54, 56);
+        PowerRigs.recorder(r, m, CURVE_X + 2, 18, 63, 56);
+    }
+
+    @Override
+    protected void instruments(GuiGraphics g) {
+        WindRoseView.rose(g, ROSE_X, ROSE_Y, 18, WindRoseView.bytes(menu.rose::get, 0), WindRoseView.bytes(menu.rose::get, 4), menu.facing.get(), menu.bearing.get());
+        curve(g, CURVE_X + 5, 26, 56, 34);
+    }
+
+    @Override
+    protected void readings() {
         ReadoutPanel.add(0, Component.translatable(K + "wind_line", menu.wind.get(), menu.worldWind.get()).append(" · ").append(WindRoseView.bearing(menu.bearing.get())), SiGuiTheme.INK);
         ReadoutPanel.add(1, Component.translatable(K + "factors", WindRoseView.factor(menu.facingFactor.get()), WindRoseView.factor(menu.wakeFactor.get()), WindRoseView.factor(menu.openFactor.get())),
             SiGuiTheme.DIM);
@@ -77,11 +90,15 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
             ? SiGuiTheme.BAD : status == mio_icif_Wind_Kinetic_Generator.STATUS_GENERATING ? SiGuiTheme.GOOD : SiGuiTheme.DIM;
         // 0.1.11.145: the output leads, the state beside it
         headline(Component.literal(Quantity.exact(menu.output.get()) + " KU/t"), Component.translatable(K + key), col);
+    }
 
-        cutLines = ReadoutPanel.end(g, x + 7, y + READ_Y, 162, READ_H);
+    private int[] mouse = {0, 0};
 
-        // strip: storm protection, rotor health (0.1.11.121: a vanilla button, vanilla font, furnace-style bar)
-        int sy = y + STRIP_Y, bx = x + STRIP_X;
+    /** The storm protection's button and the rotor's health. */
+    @Override
+    protected void drawStrip(GuiGraphics g, int x, int sy) {
+        int mouseX = mouse[0], mouseY = mouse[1];
+        int bx = x + STRIP_X;
         boolean hover = mouseX >= bx && mouseX < bx + STORM_W && mouseY >= sy && mouseY < sy + 12;
         boolean storm = menu.stormProtection.on();
         SiButton.draw(g, bx, sy, STORM_W, 12, Component.translatable(K + (storm ? "storm.on" : "storm.off")), storm, hover, true);
@@ -90,28 +107,13 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
             Component.literal(health + "%"));
     }
 
-    /**
-     * 0.1.11.181: the turbine on its mast with the rotor slot at the hub: the blades (drawn when a rotor is in) turn round it
-     * while it makes KU; the kinetic coupling at the foot of the mast.
-     */
-    private void turbine(GuiGraphics g, int x, int y, double time) {
-        int hx = WindKineticGeneratorMenu.SLOT_X + 8, hy = WindKineticGeneratorMenu.SLOT_Y + 8;
-        MachineArt.steel(g, x + hx - 2, y + hy + 10, 5, 62 - hy - 10);
-        MachineArt.coupling(g, x + hx - 10, y + 62, 20, 12);
-        if (menu.getSlot(0).getItem().isEmpty()) return;
-        double a = menu.output.get() > 0 ? time * 0.2 : 0.4;
-        for (int k = 0; k < 3; k++) {
-            double b = a + k * 2 * Math.PI / 3;
-            FcsDraw.line(g, x + hx, y + hy, x + hx + (float) Math.cos(b) * 16, y + hy + (float) Math.sin(b) * 16, 3F, MachineArt.STEEL_LIGHT);
-        }
-    }
-
     /** The rotor's power curve in (px, py, pw, ph) with the operating point. */
-    private void curve(GuiGraphics g, float px, float py, float pw, float ph, ItemStack rotorStack) {
+    private void curve(GuiGraphics g, float px, float py, float pw, float ph) {
         float u = WindRoseView.u();
         FcsDraw.line(g, px, py + ph, px + pw, py + ph, 0.5F, SiGuiTheme.DIM);
         FcsDraw.line(g, px, py, px, py + ph, 0.5F, SiGuiTheme.DIM);
-        if (!(rotorStack.getItem() instanceof IKineticRotor rotor)) {
+        ItemStack rotorStack = menu.getSlot(0).hasItem() ? menu.getSlot(0).getItem() : null;
+        if (rotorStack == null || !(rotorStack.getItem() instanceof IKineticRotor rotor)) {
             Component c = Component.translatable(K + "insert_rotor");
             if (PumpCrossSection.width(c, u) <= pw - 4)   // 0.1.11.183: only when it fits the narrow curve (the state says it too)
                 PumpCrossSection.text(g, c, px + pw / 2 - PumpCrossSection.width(c, u) / 2, py + ph / 2 - 4 * u, SiGuiTheme.DIM, u);
@@ -164,31 +166,12 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
     }
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        super.renderLabels(g, mouseX, mouseY);
-    }
-
-    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        mouse = new int[] {mouseX, mouseY};
         super.render(g, mouseX, mouseY, partialTick);
         int rx = mouseX - leftPos, ry = mouseY - topPos;
-        if (hoveredSlot != null) return;   // 0.1.11.181: a slot shows its own tooltip only
-        if (rx >= STRIP_X && rx < STRIP_X + STORM_W && ry >= STRIP_Y && ry < STRIP_Y + 12) {
+        if (hoveredSlot == null && rx >= STRIP_X && rx < STRIP_X + STORM_W && ry >= STRIP_Y && ry < STRIP_Y + 12)
             g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.storm"), Component.translatable(K + "tip.storm2")), mouseX, mouseY);
-        // EXPLAIN_TIP_HIDDEN (0.1.11.182): the rose's, the curve's and the readouts' how-it-works texts are hidden for now (the storm button keeps its own)
-        } else if (rx >= ROSE_X - 30 && rx < ROSE_X + 30 && ry >= 16 && ry < 76) {
-            // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.rose"), Component.translatable(K + "tip.facing")), mouseX, mouseY);
-        } else if (rx >= CURVE_X && rx < 168 && ry >= 16 && ry < 76) {
-            // g.renderComponentTooltip(this.font, List.of(Component.translatable(K + "tip.curve")), mouseX, mouseY);
-        } else if (rx >= 8 && rx < 168 && ry >= READ_Y && ry < READ_Y + READ_H) {
-            List<Component> lines = new ArrayList<>(cutLines);
-            // lines.add(Component.translatable(K + "tip.factors"));
-            // lines.add(Component.translatable(K + "tip.wake"));
-            if (!lines.isEmpty()) g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
-        }
     }
 
-    /** 0.1.11.144: the calm chrome (title on the left, no lamp or upgrade hint). */
-    @Override
-    protected boolean calmChrome() { return true; }
 }

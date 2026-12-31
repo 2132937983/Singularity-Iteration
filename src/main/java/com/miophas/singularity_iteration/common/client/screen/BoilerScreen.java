@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.client.rig.PowerRigs;
+import com.miophas.singularity_iteration.common.client.rig.Rig;
+import com.miophas.singularity_iteration.common.client.rig.Motion;
 import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.client.screen.control.Steps;
 import com.miophas.singularity_iteration.common.util.Quantity;
@@ -30,13 +33,9 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
     private static final String K = "gui.mio_icif.steam.";
     /** The setters: [−] at (x, y), the display, [+]; each 10 high. */
     static final int VALVE_X = 55, VALVE_Y = 21, FEED_X = 8, FEED_Y = 66, BUTTON = 10, DISPLAY = 27, SETTER_W = 2 * BUTTON + DISPLAY + 2;
-    private static final int TANK_X = 12, TANK_Y = 19, TANK_H = 40, DRUM_X = 50, DRUM_Y = 18, DRUM_W = 56, DRUM_H = 38,
-        GAUGE_X = 132, SCALE_X = 161, GAUGE_Y = 19, GAUGE_H = 42;
 
     public BoilerScreen(SteamGeneratorMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        wx = TANK_X - 2;
-        ww = SCALE_X + 6 - wx;
     }
 
     // ---- the setters --------------------------------------------------------------------------------------------------
@@ -98,13 +97,13 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
     }
 
     /** A setter: [−], the value on a dark display, [+] (vanilla buttons, lit while the mouse is on them). */
-    private void setter(GuiGraphics g, int x, int y, int sx, int sy, int value) {
-        int hover = lastMouse == null ? 2 : part(lastMouse[0] - x, lastMouse[1] - y, sx, sy);
-        button(g, x + sx, y + sy, false, hover == -1);
-        MachineArt.sunk(g, x + sx + BUTTON + 1, y + sy, DISPLAY, BUTTON, MachineArt.WINDOW);
+    private void setter(GuiGraphics g, int sx, int sy, int value) {
+        int hover = lastMouse == null ? 2 : part(lastMouse[0] - leftPos, lastMouse[1] - topPos, sx, sy);
+        button(g, sx, sy, false, hover == -1);
+        MachineArt.sunk(g, sx + BUTTON + 1, sy, DISPLAY, BUTTON, MachineArt.WINDOW);
         Component c = Component.literal(String.valueOf(value));
-        label(g, c, x + sx + BUTTON + 1 + (DISPLAY - font.width(c)) / 2F, y + sy + 1, MachineArt.LCD_TEXT & 0xFFFFFF);
-        button(g, x + sx + BUTTON + DISPLAY + 2, y + sy, true, hover == 1);
+        label(g, c, sx + BUTTON + 1 + (DISPLAY - font.width(c)) / 2F, sy + 1, MachineArt.LCD_TEXT & 0xFFFFFF);
+        button(g, sx + BUTTON + DISPLAY + 2, sy, true, hover == 1);
     }
 
     private static void button(GuiGraphics g, int bx, int by, boolean plus, boolean lit) {
@@ -124,47 +123,35 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
         super.renderBg(g, partialTick, mouseX, mouseY);
     }
 
+    @Override protected boolean working() { return menu.outputMB.get() > 0; }
+
+    private float heat() { return menu.heatTenths.get() / 10F; }
+    private float scale() { return menu.maxCalcification.get() > 0 ? (float) menu.calcification.get() / menu.maxCalcification.get() : 0; }
+
     @Override
-    protected void drawMachine(GuiGraphics g, int x, int y, double time) {
-        float heat = menu.heatTenths.get() / 10F;
+    protected void machine(Rig r, Motion m) {
+        String out = menu.getOutputFluidTranslationKey();
+        PowerRigs.boiler(r, m, menu.water.share(), heat(), menu.lastHeatInput.get() > 0,
+            menu.inputMB.get() > 0 && menu.outputMB.get() > 0, menu.outputMB.get() > 0, out.endsWith("water") ? 0 : out.endsWith("hotsteam") ? 2 : 1, scale());
+    }
+
+    @Override
+    protected void instruments(GuiGraphics g) {
+        setter(g, VALVE_X, VALVE_Y, menu.pressure.get());
+        setter(g, FEED_X, FEED_Y, menu.inputMB.get());
+        label(g, Component.literal("500"), 142, 18, SiGuiTheme.BAD);
+        label(g, Component.literal("374"), 142, 28, SiGuiTheme.ACCENT);
+        label(g, Component.literal("mB/t"), FEED_X + SETTER_W + 3, FEED_Y + 1, 0xE8ECEE);
+    }
+
+    @Override
+    protected void readings() {
+        float heat = heat(), calc = scale();
         String outKey = menu.getOutputFluidTranslationKey();
         boolean superheated = outKey.endsWith("hotsteam"), water = outKey.endsWith("water");
         Component outName = Component.translatable(outKey.isEmpty() ? K + "no_output" : outKey);
-        double feed = menu.inputMB.get() > 0 && menu.outputMB.get() > 0 ? Math.min(1.5, menu.inputMB.get() / 400.0) : 0;
-        double share = menu.water.capacity() > 0 ? menu.water.amount() / (double) menu.water.capacity() : 0;
-        // the feed water tank and its pipe into the drum
-        MachineArt.level(g, x + TANK_X, y + TANK_Y, 8, TANK_H, share, MachineArt.WATER);
-        MachineArt.pipe(g, x + TANK_X + 10, x + DRUM_X, y + 50, feed > 0 ? MachineArt.WATER : 0, MachineArt.phase(time, feed));
-        // the drum: the valve on top, the water behind the window, bubbling while it boils
-        MachineArt.iron(g, x + DRUM_X, y + DRUM_Y, DRUM_W, DRUM_H);
-        MachineArt.sunk(g, x + DRUM_X + 3, y + 33, DRUM_W - 6, 20, MachineArt.WINDOW);
-        FcsDraw.fill(g, x + DRUM_X + 4, y + 42, x + DRUM_X + DRUM_W - 4, y + 52, MachineArt.WATER);
-        if (menu.outputMB.get() > 0)
-            for (int k = 0; k < 6; k++) {
-                int by = 50 - (int) Math.floorMod((long) Math.floor(time / 2 + k * 3), 8L);
-                FcsDraw.fill(g, x + DRUM_X + 8 + k * 8, y + by, x + DRUM_X + 9 + k * 8, y + by + 1, MachineArt.WATER_LIGHT);
-            }
-        setter(g, x, y, VALVE_X, VALVE_Y, menu.pressure.get());
-        // the fire under it while heat comes in
-        MachineArt.iron(g, x + DRUM_X + 4, y + 57, DRUM_W - 8, 8);
-        MachineArt.sunk(g, x + DRUM_X + 6, y + 59, DRUM_W - 12, 5, MachineArt.WINDOW);
-        if (menu.lastHeatInput.get() > 0) MachineArt.flames(g, x + DRUM_X + 7, x + DRUM_X + DRUM_W - 7, y + 63, time, 6, 3);
-        // the steam out, the temperature gauge (the critical point and the limit) and the scale
-        int steam = water ? MachineArt.WATER : MachineArt.temperature(superheated ? 401 : Math.max(100, heat));
-        double out = menu.outputMB.get() > 0 ? Math.min(1.5, menu.outputMB.get() / 40000.0) : 0;
-        MachineArt.pipe(g, x + DRUM_X + DRUM_W, x + GAUGE_X - 4, y + 24, menu.outputMB.get() > 0 ? steam : 0, MachineArt.phase(time, out));
-        MachineArt.thermometer(g, x + GAUGE_X, y + GAUGE_Y, GAUGE_H, heat, 500);
-        MachineArt.mark(g, x + GAUGE_X, y + GAUGE_Y, 4, GAUGE_H, 374, 500, SiGuiTheme.ACCENT);
-        MachineArt.mark(g, x + GAUGE_X, y + GAUGE_Y, 4, GAUGE_H, 500, 500, MachineArt.RED);
-        label(g, Component.literal("500"), x + GAUGE_X + 8, y + GAUGE_Y - 2, SiGuiTheme.BAD);
-        label(g, Component.literal("374"), x + GAUGE_X + 8, y + GAUGE_Y + 8, SiGuiTheme.ACCENT);
-        float calc = menu.maxCalcification.get() > 0 ? (float) menu.calcification.get() / menu.maxCalcification.get() : 0;
-        MachineArt.level(g, x + SCALE_X, y + GAUGE_Y, 4, GAUGE_H, calc, MachineArt.SCALE);
-        setter(g, x, y, FEED_X, FEED_Y, menu.inputMB.get());
-        label(g, Component.literal("mB/t"), x + FEED_X + SETTER_W + 3, y + FEED_Y + 1, VanillaFrame.TITLE);
-
-        line(g, x, y, 0, Component.translatable(K + "boiler_line", menu.pressure.get(), f("%.1f", heat), menu.lastHeatInput.get()), SiGuiTheme.INK);
-        line(g, x, y, 1, Component.translatable(K + "boiler_flow", menu.inputMB.get(), f("%,d", menu.outputMB.get()))
+        line(0, Component.translatable(K + "boiler_line", menu.pressure.get(), f("%.1f", heat), menu.lastHeatInput.get()), SiGuiTheme.INK);
+        line(1, Component.translatable(K + "boiler_flow", menu.inputMB.get(), f("%,d", menu.outputMB.get()))
             .append(" · ").append(outName), SiGuiTheme.DIM);
         String state; int colour;
         if (calc >= 1) { state = "state.calcified"; colour = SiGuiTheme.BAD; }
@@ -179,7 +166,7 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
 
     @Override
     protected void drawStrip(GuiGraphics g, int x, int y) {
-        bar(g, x, y, Component.translatable(K + "water"), menu.water.capacity() > 0 ? menu.water.amount() / (double) menu.water.capacity() : 0,
+        bar(g, x, y, Component.translatable(K + "water"), menu.water.share(),
             Component.literal(f("%,d / %,d mB", menu.water.amount(), menu.water.capacity())));
     }
 

@@ -113,7 +113,7 @@ public final class CropScanner182GameTests {
         h.succeed();
     }
 
-    /** EN: Two overclockers: time ×0.7², power ×1.6². ZH: 两张超频：时间 ×0.7²，功率 ×1.6²。JA: オーバークロッカー 2 枚：時間 ×0.7²、電力 ×1.6²。 */
+    /** EN: Two overclockers: time ×0.7², power ×1.5² (0.1.11.455). ZH: 两张超频：时间 ×0.7²，功率 ×1.5²（0.1.11.455）。JA: オーバークロッカー 2 枚：時間 ×0.7²、電力 ×1.5²（0.1.11.455）。 */
     @GameTest(template = "reactor_loop", batch = "agriculture182", timeoutTicks = 100)
     public static void overclockersSpeedUpTheScanAndRaiseThePower(GameTestHelper h) {
         ItemStack scanner = item("normal/item_crop_analyzer", 1);
@@ -129,6 +129,7 @@ public final class CropScanner182GameTests {
         ticks(menu, need);
         h.assertTrue(scan(menu.getSlot(1).getItem()) == 4, "Overclocked scan did not finish in time");
         h.assertTrue(battery.getEnergy(scanner) == 100_000L - ScannerMath.analysisTotalEu(1, 2), "Overclocked cost incorrect");
+        h.assertTrue(ScannerMath.analysisTotalEu(1, 2) == 552, "one bag with two overclockers costs 500 x 1.05^2 EU, got " + ScannerMath.analysisTotalEu(1, 2));
         h.succeed();
     }
 

@@ -150,7 +150,7 @@ public final class Round33GameTests {
 
     // ------------------------------------------------------------------ station
 
-    /** The station installs a unit in 100 ticks for 64 EU/t, and the GUI button takes it out again. */
+    /** The station installs a unit in 20 ticks for 32 EU/t (64 before 0.1.11.455), and the GUI button takes it out again. */
     @GameTest(batch = "round33_station", template = "reactor_loop", timeoutTicks = 200)
     public static void stationInstallsAndRemovesUnits(GameTestHelper h) {
         var be = station(h);
@@ -167,7 +167,7 @@ public final class Round33GameTests {
             h.assertTrue(installed(piece).contains("entity_esp"), "ESP unit not installed: " + installed(piece));
             h.assertTrue(slots(be).getStackInSlot(2).getCount() == 1, "the station must use one unit, left " + slots(be).getStackInSlot(2).getCount());
             long used = start - ((AbstractEnergyBlockEntity) be).getEnergyStorageInternal().getAmount();
-            h.assertTrue(used >= 20 * 64 && used <= 20 * 64 + 64, "install cost " + used + " EU, expected 1280");
+            h.assertTrue(used >= 20 * 32 && used <= 20 * 32 + 32, "install cost " + used + " EU, expected 640");
             // the second ESP unit is refused: already installed
             h.assertTrue(String.valueOf(call(be, "evaluate")).equals("ALREADY_INSTALLED"), "duplicate unit: " + call(be, "evaluate"));
             h.assertTrue(ArmorFeatures.features(piece).stream().anyMatch(f -> f.featureKey().equals("fcs_entity_esp")),

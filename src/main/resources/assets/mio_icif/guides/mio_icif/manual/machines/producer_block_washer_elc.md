@@ -20,7 +20,7 @@ The Ore Washer uses EU and water to wash crushed ores into purified crushed ores
 
 **Principle:** Gravity separation needs a steady flow of water. Each wash passes the amount of water set by the recipe (crushed ore 1,000 mB). The settling tank recovers 80%, so the net use is one fifth of the flow (crushed ore 200 mB). The net water is taken tick by tick over the whole operation time. With too little water the machine slows down in proportion, and with an empty tank it shows "No water".
 
-**Time and power:** The default is 400 tick × 16 EU/t. When a recipe sets a time and a power, the machine uses the recipe: crushed niobium ore and crushed titanium ore 200 tick × 10 EU/t, with 200 mB water (net use 40 mB).
+**Time and power:** The default is 250 tick × 16 EU/t. When a recipe sets a time and a power, the machine uses the recipe: crushed niobium ore and crushed titanium ore 125 tick × 10 EU/t, with 200 mB water (net use 40 mB).
 
 The GUI draws the washing drum, the settling tank and the return pipe, and shows the tank content, the flow and the net use.
 
@@ -31,9 +31,9 @@ The GUI draws the washing drum, the settling tank and the return pipe, and shows
 | Item | Value |
 |---|---|
 | Water use | Flow by recipe (crushed ore 1,000 mB), 80% recovered |
-| Net water for crushed ore | 200 mB per operation (0.5 mB/t) |
+| Net water for crushed ore | 200 mB per operation (0.8 mB/t) |
 
-The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.6. The GUI and JEI show the actual values for the current input.
+The operation time and energy in the table are the values without overclocking. Each Overclocker Upgrade multiplies the operation time by 0.7 and the energy use by 1.5. The GUI and JEI show the actual values for the current input.
 
 ## Procedure
 

@@ -21,7 +21,7 @@ The machine uses the direct sunlight only: it needs open sky straight above it a
 A liquid loop carries three quarters of the heat away: the cells are about 11 °C above the air at 800 W/m². The output falls 0.4 % per °C above 25 °C, even at full output. At noon in a desert it is about 88 % of the rating.
 The machine makes no EU at night. For power at night, use energy storage or a photon resonance solar generator.
 The screen shows today's record: the sunlight on the panel, a clear day for comparison and the output, with the direct share, the cell temperature and the cooling.
-The machine sends its 768 EU/t as two HV packets (512 EU each) a tick, so HV cable is enough.
+The machine sends its 1,024 EU/t as two HV packets (512 EU each) a tick, so HV cable is enough.
 The machine charges items in four slots.
 
 ## Technical data

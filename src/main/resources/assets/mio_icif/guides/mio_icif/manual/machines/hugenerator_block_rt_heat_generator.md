@@ -26,7 +26,7 @@ The machine gives heat only through its front face.
 
 | Item | Value |
 |---|---|
-| Heat output | 2, 4, 8, 16, 32 or 64 HU/t for 1 to 6 pellets |
+| Heat output | 3, 6, 12, 24, 48 or 96 HU/t for 1 to 6 pellets |
 | Pellet use | none, the pellets do not wear out |
 
 This block uses no EU.

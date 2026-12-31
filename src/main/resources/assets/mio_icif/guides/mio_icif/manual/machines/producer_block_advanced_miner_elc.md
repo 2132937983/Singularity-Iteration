@@ -47,7 +47,7 @@ The machine puts the drops into adjacent inventories. When they are full, the ma
 ## Speed
 
 - Without Overclocker Upgrades, the machine mines 20 blocks a second. Each Overclocker Upgrade adds 20 blocks a second, up to 640.
-- Each block uses 256 EU. 20 blocks a second need 256 EU/t, 40 blocks a second need 512 EU/t.
+- Each block uses 160 EU. 20 blocks a second need 160 EU/t, 40 blocks a second need 320 EU/t.
 - The scanner uses 64 EU of its own charge for each layer of the scan. The machine charges it.
 - With too little power, the machine slows down. It shows its speed and the EU/t for full speed.
 

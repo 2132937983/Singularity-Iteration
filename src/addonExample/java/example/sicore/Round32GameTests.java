@@ -241,7 +241,7 @@ public final class Round32GameTests {
         h.runAfterDelay(4, () -> {
             var out = mt.getItemHandler().getStackInSlot(1);
             h.assertTrue(out.is(net.minecraft.world.item.Items.LAPIS_BLOCK) && out.getCount() == 10,
-                "10 x 1M EU recipes with 10M EU buffered should finish together, got " + out);
+                "10 recipes with 10M EU buffered should finish together, got " + out);
             h.succeed();
         });
     }

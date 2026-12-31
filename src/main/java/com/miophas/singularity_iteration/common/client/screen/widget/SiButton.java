@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen.widget;
 
+import com.miophas.singularity_iteration.common.client.suit.Desk;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.gui.screens.Screen;
 import java.util.Objects;
@@ -123,7 +124,7 @@ public class SiButton extends Button {
     }
 
     private static void label(GuiGraphics g, int x, int y, int w, int h, Component label, int color) {
-        var font = Minecraft.getInstance().font;
+        var font = Desk.font();
         int tw = font.width(label), room = w - 4, ty = y + (h - 8) / 2 + (h >= 11 ? 1 : 0);
         if (tw <= room) g.drawString(font, label, x + (w - tw) / 2, ty, color, false);
         else {

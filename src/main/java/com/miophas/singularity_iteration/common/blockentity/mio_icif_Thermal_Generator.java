@@ -115,6 +115,9 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     public double maxOutput() { return ratedOutputNow(1); }
 
     /** The output of a fire at a temperature (0..1). */
+    /** The output at {@code heat} as a share of the hot output. */
+    public static double share(double heat) { return (1 + HEAT_BONUS * heat) / (1 + HEAT_BONUS); }
+
     private double ratedOutputNow(double heat) { return energyGenerationRate * (1 + HEAT_BONUS * heat) * outputScale(); }
 
     /** 300 + 1000 x heat kelvin: a cold furnace at room temperature, a full one at 1300 K (a coal bed burns at 1200..1500 K). */

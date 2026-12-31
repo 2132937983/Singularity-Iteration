@@ -210,9 +210,9 @@ public final class UuPriceGameTests {
             if (value > 10 * goods.getBasePrice()) wrong.add(id(goods.getItem()) + " is worth " + value + " coins by its copy price and sells for " + goods.getBasePrice());
         }
         h.assertTrue(farm > 10 && wrong.isEmpty(), farm + " farm goods: " + wrong);
-        // one biochaff: 1,000 mB of biomass, 20,000 mB of biogas at 32 EU; the best Matter Generator takes 1,000,000 EU for 6 mB
+        // one biochaff: 1,000 mB of biomass, 20,000 mB of biogas at 60 EU (0.1.11.455, the advanced generator; 32 before); the best Matter Generator takes 1,000,000 EU for 6 mB
         double chaff = mb(h, "normal/item_biochaff") / 6 * 1e6;
-        h.assertTrue(chaff > 10 * 20_000 * 32, "biochaff of copies took only " + chaff + " EU");
+        h.assertTrue(chaff > 10 * 20_000 * 60, "biochaff of copies took only " + chaff + " EU");
         h.succeed();
     }
 
@@ -285,10 +285,10 @@ public final class UuPriceGameTests {
     public static void theProtonRodsCostWhatTheyAreMadeOf(GameTestHelper h) {
         double shard = mb(h, "reactor/item_proton_shard"), simple = mb(h, "reactor/item_reactor_proton_simple"), dual = mb(h, "reactor/item_reactor_proton_dual"),
             quad = mb(h, "reactor/item_reactor_proton_quad"), casing = mb(h, "reactor/item_proton_octuple_casing"), octuple = mb(h, "reactor/item_reactor_proton_octuple");
-        near(h, "shard", shard, mb(h, "resource/item_plutonium") + MACHINE + 15.5e6 * EU);
+        near(h, "shard", shard, mb(h, "resource/item_plutonium") + MACHINE + 10.85e6 * EU);
         near(h, "rod", simple, shard + mb(h, "normal/item_fuel_rod") + MACHINE);
         h.assertTrue(dual > 2 * simple && quad > 4 * simple && casing > 2 * quad, "rods cost less than their parts: " + simple + " " + dual + " " + quad + " " + casing);
-        near(h, "octuple rod", octuple, casing + MACHINE + 2.108e9 * EU);
+        near(h, "octuple rod", octuple, casing + MACHINE + 1.4756e9 * EU);
         h.succeed();
     }
 

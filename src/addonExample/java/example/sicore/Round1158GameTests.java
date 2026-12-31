@@ -61,17 +61,21 @@ public final class Round1158GameTests {
         return false;
     }
 
-    /** A cold machine draws 15 % of the recipe's 1536 EU/t and warms up while it works. */
+    /** 0.1.11.455: a cold machine runs at its rated speed and draws the recipe's 1536 EU/t (15 % before); warm it does up to 50 % more at the same draw. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void polymerizerWarmsUp(GameTestHelper h) {
         BlockEntity m = machine(h, new ItemStack(Items.IRON_INGOT, 4));
         long cold = (long) call(m, "getEnergyPerTick");
-        h.assertTrue(cold >= 220 && cold <= 240, "a cold start draws about 15 % of 1536 EU/t, got " + cold);
+        h.assertTrue(cold == 1536, "a cold start draws the rated 1536 EU/t, got " + cold);
         h.runAfterDelay(40, () -> {
             float ramp = (float) call(m, "getRamp");
             h.assertTrue(ramp > 0.1F && ramp < 0.5F, "40 ticks of work warm the accelerator a little, ramp " + ramp);
             long warm = (long) call(m, "getEnergyPerTick");
-            h.assertTrue(warm > cold, "the draw rises with the warm-up: " + cold + " -> " + warm);
+            h.assertTrue(warm == cold, "the draw changed with the warm-up: " + cold + " -> " + warm);
+            h.assertTrue(Math.abs((float) call(m, "speedFactor") - (1 + 0.5F * ramp)) < 1.0E-4F, "speed " + call(m, "speedFactor") + " at ramp " + ramp);
+            // one step of 1/200 a tick, each tick as fast as the beam was warm before it
+            double ticks = Math.round(ramp * 200), work = (double) call(m, "getJobProgress");
+            h.assertTrue(Math.abs(work - (ticks + ticks * (ticks - 1) / 800)) < 0.1, ticks + " ticks of work advanced the job by " + work);
             h.succeed();
         });
     }
@@ -85,7 +89,7 @@ public final class Round1158GameTests {
         h.assertTrue(target == item("resource/item_nano_living_metal").getItem(), "the first target is nano living metal, got " + target);
         setField(m, "ramp", 1F);
         h.runAfterDelay(3, () -> {
-            setField(m, "jobProgress", 2995.0);                // two steps of 1500 ticks: almost done
+            setField(m, "jobProgress", 1995.0);                // two steps of 1000 ticks: almost done
             h.runAfterDelay(10, () -> {
                 h.assertTrue(outputHas(m, item("resource/item_nano_living_metal").getItem()), "the chain made nano living metal");
                 h.assertTrue(!outputHas(m, item("resource/item_niobium_titanium_ingot").getItem()), "no niobium-titanium left the machine");

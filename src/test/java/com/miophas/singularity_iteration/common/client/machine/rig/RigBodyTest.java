@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.client.machine.rig;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/** 0.1.11.456: the motion of the machines, for every mechanism that ships. */
+class RigBodyTest {
+    private static final double FRAME = 1 / 60.0;
+    /** How often a part looks the same within one turn (the drawing tool uses it to find where the machine may stop). */
+    private static final Map<RigDef.Part, Integer> SAME = new java.util.IdentityHashMap<>();
+    private static final Map<String, RigDef> RIGS = rigs();
+
+    private static Map<String, RigDef> rigs() {
+        Map<String, RigDef> out = new LinkedHashMap<>();
+        Path root = Path.of("src/main/resources/assets/mio_icif/models/block");
+        try (var files = Files.walk(root)) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
+                String text = Files.readString(f);
+                if (!text.contains("\"rig\"")) continue;
+                JsonObject rig = JsonParser.parseString(text).getAsJsonObject().getAsJsonObject("rig");
+                RigDef def = RigDef.parse(rig);
+                out.put(root.relativize(f).toString(), def);
+                for (int i = 0; i < def.parts().size(); i++) {
+                    JsonObject part = rig.getAsJsonArray("parts").get(i).getAsJsonObject();
+                    int same = 1;
+                    if (part.has("moves")) for (var m : part.getAsJsonArray("moves"))
+                        if (m.getAsJsonObject().has("same")) same = m.getAsJsonObject().get("same").getAsInt();
+                        else if (m.getAsJsonObject().get("do").getAsString().equals("spin") && m.getAsJsonObject().has("amount"))
+                            same = (int) Math.round(1 / m.getAsJsonObject().get("amount").getAsDouble());      // a carousel: one place on at each beat
+                    SAME.put(def.parts().get(i), same);
+                }
+            }
+        } catch (IOException e) { throw new AssertionError(e); }
+        return out;
+    }
+
+    private static void run(RigBody body, double from, double seconds) {
+        for (double t = from; t < from + seconds; t += FRAME) body.advance(t);
+    }
+
+    private static List<float[]> places(RigBody body) {
+        List<float[]> out = new ArrayList<>();
+        for (RigDef.Part part : body.rig.parts()) {
+            float[] m = new float[12];
+            body.pose(part, m);
+            for (float v : m) assertTrue(Float.isFinite(v), part.name());
+            out.add(m);
+        }
+        return out;
+    }
+
+    /** The farthest that a corner of the block moves between two poses of a part. */
+    private static double apart(float[] a, float[] b) {
+        double most = 0;
+        for (int corner = 0; corner < 8; corner++) {
+            double sum = 0;
+            for (int r = 0; r < 3; r++) {
+                double d = a[r * 4 + 3] - b[r * 4 + 3];
+                for (int c = 0; c < 3; c++) d += (a[r * 4 + c] - b[r * 4 + c]) * (corner >> c & 1);
+                sum += d * d;
+            }
+            most = Math.max(most, Math.sqrt(sum));
+        }
+        return most;
+    }
+
+    /** The same for a part that looks alike after a share of a turn: the nearest of the places that look the same. */
+    private static double apart(float[] a, float[] b, RigDef.Part part) {
+        double least = apart(a, b);
+        for (int k = 1, n = SAME.get(part); k < n; k++) {
+            RigDef.Move spin = part.moves()[0];
+            RigDef.Move turned = new RigDef.Move(RigDef.Do.TILT, spin.axis(), spin.curve(), 0, 0, 360.0 * k / n, 0, 0, spin.by(), spin.at());
+            float[] m = new float[12];
+            RigBody.still(new RigDef(1, 1, 1, 1, 0, List.of(), List.of()), false)
+                .pose(new RigDef.Part("", 0, part.px(), part.py(), part.pz(), new RigDef.Move[] {turned}, null, RigDef.Show.ALWAYS, false, true, null), m);
+            least = Math.min(least, apart(a, m));
+        }
+        return least;
+    }
+
+    @Test
+    void theMechanismsAreThere() { assertTrue(RIGS.size() >= 80, "only " + RIGS.size()); }
+
+    /** A machine that stops comes to stand exactly as the chunk mesh shows it: no jump when the parts go back into it. */
+    @Test
+    void aStoppedMachineStandsAsInTheChunk() {
+        RIGS.forEach((name, rig) -> {
+            RigBody body = new RigBody(rig, name.hashCode());
+            body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+            body.advance(0);
+            body.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+            run(body, 0, 7.3);
+            assertTrue(body.running() && body.speed() > 0.2, name + ": does not start");
+            body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+            run(body, 7.3, 60 + 4 * rig.cool());
+            assertTrue(body.rests(), name + ": does not come to rest");
+            List<float[]> now = places(body), chunk = places(RigBody.still(rig, false));
+            for (int i = 0; i < now.size(); i++)
+                if (rig.parts().get(i).still() && rig.parts().get(i).show() != RigDef.Show.RUN)
+                    assertEquals(0, apart(now.get(i), chunk.get(i), rig.parts().get(i)), 0.006, name + ": " + rig.parts().get(i).name() + " stands elsewhere");
+        });
+    }
+
+    /** Whoever switches a machine off does not wait long for it to stand, also one that had hardly begun. */
+    @Test
+    void aMachineComesToRestSoon() {
+        RIGS.forEach((name, rig) -> {
+            for (double ran : new double[] {0.1, 0.3, 1, 5, 7.7, 20.3}) {
+                RigBody body = new RigBody(rig, name.hashCode());
+                body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+                body.advance(0);
+                body.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+                run(body, 0, ran);
+                body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+                double t = ran;
+                while (body.speed() > 0 && t < ran + 60) body.advance(t += FRAME);
+                assertTrue(t - ran < rig.down() + 2.5 * rig.period() + 0.1 && t - ran < 15.1, name + ": ran " + ran + " s, runs down for " + (t - ran));
+            }
+        });
+    }
+
+    /** One that the player saw standing gathers speed; one that he finds at work is at work. */
+    @Test
+    void aStartIsSeen() {
+        RIGS.forEach((name, rig) -> {
+            RigBody started = new RigBody(rig, 9), found = new RigBody(rig, 9);
+            started.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+            started.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+            found.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+            assertEquals(0, started.speed(), name);
+            assertEquals(0, started.clock(), name);
+            assertTrue(started.heat() < 0.01 && found.speed() == 1 && found.heat() == 1, name);
+            run(started, 0, 3 * rig.up());
+            assertTrue(started.speed() > 0.9, name);
+        });
+    }
+
+    /** After a day of work it still stops where the chunk shows it. */
+    @Test
+    void aDayOfWorkDoesNotMoveTheMarks() {
+        RIGS.forEach((name, rig) -> {
+            RigBody body = new RigBody(rig, 21);
+            body.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+            body.advance(0);
+            body.advance(86_400);
+            body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+            run(body, 86_400, 60 + 4 * rig.cool());
+            List<float[]> now = places(body), chunk = places(RigBody.still(rig, false));
+            for (int i = 0; i < now.size(); i++)
+                if (rig.parts().get(i).still() && rig.parts().get(i).show() != RigDef.Show.RUN)
+                    assertEquals(0, apart(now.get(i), chunk.get(i), rig.parts().get(i)), 0.01, name + ": " + rig.parts().get(i).name());
+        });
+    }
+
+    /** Power that comes and goes changes the speed, never the place: no part jumps while it can be seen moving slowly. */
+    @Test
+    void aChangeOfLoadDoesNotJump() {
+        RIGS.forEach((name, rig) -> {
+            RigBody steady = new RigBody(rig, 5), body = new RigBody(rig, 5);
+            for (RigBody b : List.of(steady, body)) {
+                b.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+                b.advance(0);
+                b.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+            }
+            run(steady, 0, 10);
+            run(body, 0, 10);
+            double clock = body.clock();
+            body.tell(true, RigBody.Fault.NONE, 0.2, 0.3, 0.2, 0.2, -1);
+            body.advance(10 + FRAME);
+            steady.advance(10 + FRAME);
+            assertTrue(body.clock() >= clock && body.clock() - clock <= steady.clock() - clock + 1e-9, name + ": the clock jumps");
+            run(body, 10 + FRAME, 8);
+            assertTrue(body.speed() < 0.4, name + ": does not slow down");
+        });
+    }
+
+    /** Without power nothing moves, whatever the last packet said about load. */
+    @Test
+    void whatDoesNotRunDoesNotMove() {
+        RIGS.forEach((name, rig) -> {
+            RigBody body = new RigBody(rig, 11);
+            body.tell(false, RigBody.Fault.NO_POWER, 1, 1, 0, 0, -1);
+            run(body, 0, 2);
+            assertEquals(0, body.clock(), name);
+            assertEquals(0, body.speed(), name);
+        });
+    }
+
+    /** A machine that was out of sight for an hour goes on, and one that stopped meanwhile stands. */
+    @Test
+    void aLongAbsenceIsOneStep() {
+        RIGS.forEach((name, rig) -> {
+            RigBody body = new RigBody(rig, 3);
+            body.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+            body.advance(0);
+            body.advance(3600);
+            places(body);
+            assertTrue(body.speed() > 0, name);
+            body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+            body.advance(7200);
+            assertTrue(body.rests(), name);
+        });
+    }
+
+    /** The clock is set back when the player changes the world: the machine waits, it does not run backwards. */
+    @Test
+    void theClockMayBeSetBack() {
+        RigBody body = new RigBody(RIGS.values().iterator().next(), 1);
+        body.tell(true, RigBody.Fault.NONE, 1, 1, 1, 1, -1);
+        run(body, 500, 1);
+        double clock = body.clock();
+        body.advance(2);
+        assertEquals(clock, body.clock());
+        body.advance(2.1);
+        assertTrue(body.clock() > clock);
+    }
+
+    @Test
+    void overclockingIsShownWithMeasure() {
+        double last = 0;
+        for (double load = 0; load <= 3; load += 0.1) {
+            assertTrue(RigBody.pace(load) > last);
+            last = RigBody.pace(load);
+        }
+        assertEquals(1, RigBody.pace(1), 1e-9);
+        assertTrue(RigBody.pace(3) < 1.9);
+    }
+
+    @Test
+    void partsAreWrittenWhereTheyStand() {
+        RigMesh mesh = new RigMesh(new float[] {0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0}, new float[8], new float[] {0, 0, -1});
+        float[] quarter = {0, 0, -1, 1, 0, 1, 0, 0, 1, 0, 0, 0};       // a quarter turn about y, as a block that looks east
+        float[] m = {1, 0, 0, 0.25f, 0, 1, 0, 0, 0, 0, 1, 0};
+        RigMesh.compose(quarter, m);
+        List<float[]> out = new ArrayList<>();
+        mesh.write(m, new float[] {1, 1, 1, 0}, (x, y, z, u, v, c, nx, ny, nz) -> out.add(new float[] {x, y, z, nx, ny, nz}));
+        assertEquals(4, out.size());
+        assertArrayEquals(new float[] {1, 0, 0.25f, 1, 0, 0}, out.get(0), 1e-6f);
+        assertArrayEquals(new float[] {1, 0, 1.25f, 1, 0, 0}, out.get(1), 1e-6f);
+    }
+}

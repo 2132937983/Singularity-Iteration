@@ -25,6 +25,21 @@ class MachineVitalsTest {
             }
     }
 
+    /** 0.1.11.456: a store tells how full it is, at rest too, and it does not disturb the other numbers. */
+    @Test
+    void howFullAStoreIs() {
+        for (int i = 0; i <= 30; i++) {
+            MachineVitals got = new MachineVitals().unpack(new MachineVitals().status(MachineStatus.OFF).flow(1).variant(7).level(i / 30.0).pack());
+            assertEquals(MachineStatus.OFF, got.status());
+            assertEquals(i / 30.0, got.level(), 0.001);
+            assertEquals(1, got.flow(), 0.001);
+            assertEquals(7, got.variant());
+        }
+        assertTrue(new MachineVitals().unpack(new MachineVitals().running(true).pack()).level() < 0);
+        assertTrue(new MachineVitals().level(Double.NaN).level() < 0);
+        assertEquals(1, new MachineVitals().level(9).level());
+    }
+
     @Test
     void theUnknownStaysUnknown() {
         MachineVitals got = new MachineVitals().unpack(new MachineVitals().running(true).speed(Double.NaN).load(0.0 / 0.0).pack());

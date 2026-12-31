@@ -181,7 +181,7 @@ public final class FcsClientConfig {
         MACHINE_ACOUSTICS = b.comment("Dynamic acoustics for all sounds of the mod: walls, doors, rooms and water change what is heard, what flies past",
                 "bends its pitch, load and faults of machines can be heard. Off: the game plays them, with a few simple loops.").define("machine_acoustics", true);
         MACHINE_MOTION = b.comment("Moving parts, glow and smoke of working machines. FULL: within 48 blocks. NEAR: within 20 blocks, fewer machines at",
-                "once. OFF: a working machine only shows its lamp and its window. Resting and distant machines cost nothing in any case.")
+                "once. OFF: a working machine glows, but nothing on it moves.")
             .defineEnum("machine_motion", MachineStage.Quality.FULL);
         b.pop();
         b.push("suit_visuals");

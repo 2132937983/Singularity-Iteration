@@ -62,6 +62,11 @@ public record RigDef(double up, double down, double warm, double cool, double pe
     /** What leaves the machine: puffs a second at full work from a box on it (pixels) in a direction, or one swarm on each beat. */
     public record Air(String kind, float[] from, float[] to, float[] way, double rate, By by, double beat, double at) {}
 
+    public boolean shows(Show what) {
+        for (Part part : parts) if (part.show() == what) return true;
+        return false;
+    }
+
     private static final RigDef EMPTY = new RigDef(1, 2, 5, 12, 0, List.of(), List.of());
 
     public static RigDef parse(JsonObject o) {

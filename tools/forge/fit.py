@@ -28,6 +28,8 @@ def corners(b):
 def beyond(p, side):
     """The farthest that the points stand out, each face with its own limit."""
     lim = {s: 0.011 for s in ('west', 'east', 'down', 'up', 'north', 'south')}
+    if side == 'none':      # lights that lie on the faces
+        lim = dict.fromkeys(lim, 0.1)
     lim[side] = PROUD
     lo, hi = p.min(0), p.max(0)
     out = {'west': -lo[0], 'east': hi[0] - 16, 'down': -lo[1], 'up': hi[1] - 16, 'north': -lo[2], 'south': hi[2] - 16}

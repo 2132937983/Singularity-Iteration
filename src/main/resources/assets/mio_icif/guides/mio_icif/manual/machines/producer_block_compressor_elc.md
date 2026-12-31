@@ -19,7 +19,7 @@ item_ids:
 
 The Compressor uses EU to compress items. Dusts become plates, ingots become blocks, and Empty Cells become Compressed Air Cells.
 
-**Principle:** The compaction work of a hydraulic press is W = ∫P dV. Harder materials need a higher pressure and a longer stroke. The power of a hydraulic press equals pressure times flow, so each recipe has its own operation time and power.
+**Principle:** The compaction work of a hydraulic press is W = ∫P dV. Each stroke sweeps the same volume V. The mean oil pressure is thus W ÷ V, and a harder material needs a higher pressure. The power of a hydraulic press equals pressure times flow, so each recipe has its own operation time and power. The GUI calculates the pressure in MPa from the energy of the operation.
 
 | Recipe type | Time × power | Energy per operation |
 |---|---|---|

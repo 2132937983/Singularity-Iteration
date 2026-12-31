@@ -89,7 +89,8 @@ public final class RigBody {
         stopFrom = clock;
         stopWay = way;
         stopTime = 0;
-        stopLong = way * EASE / v;
+        // One that had hardly begun goes on to where it may stop a little faster, not for minutes.
+        stopLong = Math.min(way * EASE / v, rig.down() + Math.max(0, p) * EASE);
     }
 
     private boolean atRest(double at) {

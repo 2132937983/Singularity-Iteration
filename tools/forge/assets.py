@@ -16,8 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 NS = 'mio_icif'
 ROOTS = [os.path.join(ROOT, 'src/main/resources/assets'), os.path.join(ROOT, 'src/generated/resources/assets')]
 #: another tree to read first (an older version of the mod, unpacked by git archive)
-if os.environ.get('ARGENT_BASE'):
-    b = os.environ['ARGENT_BASE']
+if os.environ.get('FORGE_BASE'):
+    b = os.environ['FORGE_BASE']
     ROOTS = [os.path.join(b, 'src/main/resources/assets'), os.path.join(b, 'src/generated/resources/assets')]
 
 

@@ -12,8 +12,10 @@ import org.jetbrains.annotations.Nullable;
  * 240 t × 20 EU/t, industrial diamond 360 t × 30 EU/t), and the compressors run them as written; a recipe without them
  * runs the stock 200 t at 2 EU/t.
  *
- * <p>The oil pressure shown on the screens is the work of the operation against the advanced compressor's accumulator:
- * {@code 32 MPa × energy ÷ 20,000 EU} (a dense plate about 7.7 MPa, the industrial diamond about 17.3 MPa).
+ * <p>The oil pressure shown on the screens is a mean value worked out from the energy, not the pressure of a moment: every stroke
+ * sweeps the same volume V, so the mean pressure W ÷ V is proportional to the work, and the scale is that of the advanced compressor's
+ * accumulator, {@code 32 MPa × energy ÷ 20,000 EU} (a dense plate about 7.7 MPa, the industrial diamond about 17.3 MPa). It says
+ * nothing about joules: EU has no fixed conversion.
  */
 public final class Pressing {
     private Pressing() {}
@@ -35,7 +37,7 @@ public final class Pressing {
         return ProcessCost.fixed(ticks, power);
     }
 
-    /** The oil pressure (MPa) the work of {@code energy} EU stands for. */
+    /** The mean oil pressure (MPa) over a stroke whose work is {@code energy} EU. */
     public static double pressureMpa(long energy) {
         return FULL_PRESSURE_MPA * energy / ACCUMULATOR_ENERGY;
     }

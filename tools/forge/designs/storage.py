@@ -29,12 +29,13 @@ def box(id, joint, m, cells, medium, glow, seat_m=None, pad=False, k=(3, 5), ext
         f.a[:] = skin(False, 15).a
         x0, y0, x1, y1 = min(c[0] for c in cells), min(c[1] for c in cells), max(c[0] + c[2] for c in cells), max(c[1] + c[3] for c in cells)
         if extra: extra(f)
+        d.inset(side, 1, 1, 15, 15)      # what is inside the rim is the same in every bank
+        deep = .7 if min(c[2] for c in cells) >= 3 else 0      # narrow cells lie flush: nobody would see how deep they sit
         for x, y, w, h, step in cells:
             slot_(f, int(x * 2), int(y * 2), int(w * 2), int(h * 2), seat_m or m, (medium, 0))
-            d.inset(side, x - .5, y - .5, x + w + .5, y + h + .5)
-            d.recess(side, x, y, x + w, y + h, .9)
-            d.fix(*on_side(side, [nbox(x, y, x + w, y + h, .6, .7, cell(int(w * 2), int(h * 2), medium, k[0]))]), side=side)
-            level[step] += on_side(side, [nbox(x, y, x + w, y + h, .5, .55, lit(int(w * 2), int(h * 2), medium, k[1]))])
+            f.paste(cell(int(w * 2), int(h * 2), medium, k[0]), int(x * 2), int(y * 2))
+            if deep: d.recess(side, x, y, x + w, y + h, deep)
+            level[step] += on_side(side, [nbox(x, y, x + w, y + h, deep - .08, deep, lit(int(w * 2), int(h * 2), medium, k[1]))])
         seat(d, side, 5.2 if side == 'north' else 3.6, seat_m or m, side == 'north')
     if not pad:     # the same faces flat, for the box's window: a side when empty, a side when full, the outlet
         flat = Sheet(96, 32)

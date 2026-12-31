@@ -1,4 +1,4 @@
-"""Pictures below textures/block that no model, no Java class, no manual page and no other resource names. usage: unused.py [--delete list.txt]"""
+"""Pictures below textures/block that no model, no Java class, no manual page and no other resource names. It only lists them. usage: unused.py"""
 import json
 import os
 import re

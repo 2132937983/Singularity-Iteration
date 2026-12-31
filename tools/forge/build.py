@@ -246,6 +246,8 @@ def period(dev):
     from fractions import Fraction
     whole = Fraction(0)
     for p in dev.parts:
+        if not p.still or p.show in ('run', 'fast', 'hot', 'fault', 'level'):
+            continue        # it is not there when the machine stands
         for m in p.moves:
             if m.get('rate') and m['do'] != 'shake':
                 one = 1 / Fraction(abs(m['rate'])).limit_denominator(1000) / m.get('same', 1)
@@ -255,7 +257,7 @@ def period(dev):
                     a, b = whole, one
                     whole = Fraction(np.lcm(a.numerator * b.denominator, b.numerator * a.denominator).item(), a.denominator * b.denominator)
     assert whole <= 40, (dev.id, 'comes to rest only after', float(whole), 's')
-    return round(float(whole), 6)
+    return round(float(whole), 12)       # a machine runs for hours: a small error adds up
 
 
 #: casings that banks share: name -> picture(top, edges)

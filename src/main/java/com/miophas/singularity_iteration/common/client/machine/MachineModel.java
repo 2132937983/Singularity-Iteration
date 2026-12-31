@@ -262,6 +262,8 @@ public final class MachineModel {
         /** The turn of the block, 3 x 4 rows, and the side each part looks out of (null: it stands free). */
         final float[] orient;
         final Direction[] sides;
+        /** It has parts that show what it holds, or what is wrong, while it stands. */
+        final boolean gauge, lamp;
         private final List<BakedQuad>[] outside, bare, inside, all;
         private final ItemTransforms transforms;
         private final ItemOverrides overrides;
@@ -275,6 +277,8 @@ public final class MachineModel {
             this.meshes = meshes;
             this.orient = orient;
             this.sides = sides;
+            gauge = rig.shows(RigDef.Show.LEVEL);
+            lamp = rig.shows(RigDef.Show.FAULT);
             this.joints = joints;
             this.outside = lists();
             this.bare = lists();

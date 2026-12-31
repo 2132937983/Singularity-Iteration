@@ -6200,7 +6200,7 @@
   "gui.mio_icif.steam.state.boiling": "沸騰 · 蒸気 · スケール %s",
   "gui.mio_icif.steam.water": "水",
   "gui.mio_icif.steam.tip.boiler1": "側面からの熱がドラム内の給水を沸かす。",
-  "gui.mio_icif.steam.tip.boiler2": "374 °C 未満で蒸気、以上で過熱蒸気。沸点より 20 °C 高いとサーモスタットが受熱を止める。500 °C を超えると爆発する。",
+  "gui.mio_icif.steam.tip.boiler2": "374 °C は水の臨界温度。それより低いと蒸気、圧力設定を上げてこれを超えると過熱蒸気が出る。沸点より 20 °C 高いとサーモスタットが受熱を止める。500 °C を超えると爆発する。",
   "gui.mio_icif.steam.tip.boiler3": "普通の水はスケールを残し、蒸留水は残さない。",
   "gui.mio_icif.steam.tip.controls": "ドラムの上：圧力弁。タンクの下：給水量 mB/t。",
   "gui.mio_icif.steam.tip.steps": "−/+ をクリックで 1 ずつ。Shift で 10、Ctrl で 100、両方で 1,000。上でマウスホイールを回しても変わります。",
@@ -6731,11 +6731,11 @@
   "gui.mio_icif.process.tip.hold.1": "オンにすると、待機中も 1 tick に 1 EU を使って回転を保つ。",
   "gui.mio_icif.process.tip.hold.2": "次の材料はすぐ全速の加算を受ける。レッドストーン停止中は保持しない。",
   "gui.mio_icif.process.pressing": "プレス中",
-  "gui.mio_icif.process.press_material": "%s · 必要油圧 %s MPa",
+  "gui.mio_icif.process.press_material": "%s · 平均油圧 %s MPa",
   "gui.mio_icif.process.accumulator": "油圧 %s MPa",
-  "gui.mio_icif.process.tip.press.1": "油圧プレスを横から見た図：シリンダーがラムを押し下げ、型の中の材料を圧縮する。仕事は圧力×押し込む体積で、硬い材料ほど高い圧力と長いストロークが要る。",
+  "gui.mio_icif.process.tip.press.1": "油圧プレスを横から見た図：シリンダーがラムを押し下げ、型の中の材料を圧縮する。1 行程の押しのけ容積は一定なので、平均油圧は仕事に比例する。MPa の値は 1 回の消費電力から求めたもので、その瞬間の圧力ではない。",
   "gui.mio_icif.process.tip.press.2": "時間と電力はレシピどおり：柔らかい材料 65 tick × 5 EU/t、高密度板 240 × 20、工業用ダイヤモンド 360 × 30。",
-  "gui.mio_icif.process.tip.accumulator.1": "右はアキュムレーター：ポンプが電力網から充圧し、満圧 32 MPa で約 20,000 EU を蓄える。赤線は1回のストロークで使うエネルギー。",
+  "gui.mio_icif.process.tip.accumulator.1": "右はアキュムレーター：ポンプが電力網から充圧する。表示は蓄えたエネルギーに比例し、約 20,000 EU で満圧 32 MPa。赤線は1回のストロークで使うエネルギー。",
   "gui.mio_icif.process.tip.accumulator.2": "材料を入れるとすぐプレスし、1回はレシピ時間の4分の1で、圧縮機の4倍速。満圧では同じ電力で 50 %% 多く処理する。",
   "gui.mio_icif.process.chamber": "炉壁 %s °C",
   "gui.mio_icif.process.collect_xp": "経験値 %s",
@@ -8289,5 +8289,7 @@
   "gui.mio_icif.grid_panel.idle_tip": "これらのケーブルは動作していないチャンクにあり、線路はそこで切れている。",
   "spec.mio_icif.conversion_boiler": "蒸気発生器に熱を送るときの変換比",
   "spec.mio_icif.conversion_motor": "電気運動エネルギー発生器の変換比",
-  "gui.mio_icif.why.about.electric_drive": "電気運動エネルギー発生器が動かしている"
+  "gui.mio_icif.why.about.electric_drive": "電気運動エネルギー発生器が動かしている",
+  "mio_icif.configuration.machine_motion": "機械の可動部",
+  "mio_icif.configuration.machine_motion.tooltip": "稼働中の機械の可動部、発光、煙。FULL：48 ブロック以内。NEAR：20 ブロック以内で、同時に動く機械も少ない。OFF：稼働中の機械は光るだけで、部品は動かない。"
 }

@@ -37,8 +37,11 @@ public final class ClientVitals {
 
     /** The same, and for what the server does not speak of (it is too far away, or the server is older) what the client sees itself. */
     public static MachineVitals read(BlockEntity machine, MachineVitals into) {
-        if (!read(machine.getBlockPos().asLong(), into) || into.status() == MachineStatus.OFF && Acoustics.runs(machine))
-            into.clear().running(Acoustics.runs(machine));
+        boolean known = read(machine.getBlockPos().asLong(), into);
+        if (!known || into.status() == MachineStatus.OFF && Acoustics.runs(machine)) {
+            float level = known ? into.level() : -1;
+            into.clear().running(Acoustics.runs(machine)).level(level < 0 ? Double.NaN : level);
+        }
         return into;
     }
 }

@@ -7,12 +7,13 @@ import com.miophas.singularity_iteration.common.client.machine.rig.RigDef;
 import com.miophas.singularity_iteration.common.client.machine.rig.RigMesh;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.common.machine.RunProperty;
 import com.miophas.singularity_iteration.common.machine.storage.StorageBoxBlock;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -21,13 +22,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -74,6 +78,8 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
     private static final double SLACK = 1.2;
     /** Ticks: how often distances are looked at, how long a machine stays after it came to rest, how long both draw the parts. */
     private static final int LOOK = 10, STAY = 100, OVERLAP = 14;
+    /** Ticks: a machine that was seen standing so shortly ago has just been started, and gathers speed. */
+    private static final int JUST = 20;
 
     private static final class Actor {
         final BlockPos at;
@@ -85,6 +91,8 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         /** Ticks since it came to rest; since the chunk was asked to take the parts back (-1: it was not). */
         int rested, leaving = -1;
         double distance;
+        /** The brightest light at the six sides, for cells that lie on all of them, and when it was looked up. */
+        int around, aroundAt = Integer.MIN_VALUE;
 
         Actor(BlockPos at) { this.at = at; }
     }
@@ -95,13 +103,17 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
     /** The model of a block state, {@link #NONE} when it has nothing to move. */
     private static final Map<BlockState, Object> MODELS = ClientState.perReload(new IdentityHashMap<>());
     private static final Object NONE = new Object();
+    /** When a machine was last seen standing. */
+    private static final Long2IntOpenHashMap STOOD = ClientState.perLevel(new Long2IntOpenHashMap());
     private static final MachineVitals SCRATCH = new MachineVitals();
 
     private static int ticks;
     /** The part of the reach that is used, less than 1 when there are too many machines. */
     private static double share = 1;
+    private static Quality last = Quality.FULL;
 
-    static { ClientState.onReload(ACTORS::clear); }
+    // The chunks are meshed again after a reload: with all their parts.
+    static { ClientState.onReload(() -> { ACTORS.clear(); MOVING.clear(); }); }
 
     /** Seconds on the clock of the machines. It stands while the game is paused. */
     private static double now() { return (ticks + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true)) / 20.0; }
@@ -137,7 +149,12 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         MachineModel.Baked model = model(machine.getBlockState());
         if (model == null) return null;
         MachineVitals now = ClientVitals.read(machine, SCRATCH);
-        if (now.status() == MachineStatus.OFF && now.level() < 0) return null;
+        boolean runs = now.status() == MachineStatus.RUNNING;
+        if (!runs) {
+            STOOD.put(at.asLong(), ticks);
+            // One that stands is whole in its chunk, unless it shows what it holds or what is wrong.
+            if (!(now.level() >= 0 && model.gauge) && !(now.status() != MachineStatus.OFF && model.lamp)) return null;
+        }
         Quality quality = FcsClientConfig.machineMotion();
         double reach = quality.reach * share, distance = distance(at);
         if (distance > reach || ACTORS.size() >= quality.most) return null;
@@ -146,6 +163,8 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         actor.model = model;
         actor.distance = distance;
         actor.body = new RigBody(model.rig, at.asLong());
+        if (runs && STOOD.containsKey(at.asLong()) && ticks - STOOD.get(at.asLong()) <= JUST) actor.body.tell(false, RigBody.Fault.NONE, 0, 0, 0, 0, -1);
+        STOOD.remove(at.asLong());
         tell(actor, machine);
         ACTORS.put(at.asLong(), actor);
         if (actor.body.running()) move(actor);
@@ -158,9 +177,9 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
     }
 
     private static void move(Actor actor) {
-        actor.leaving = -1;
         actor.rested = 0;
-        if (actor.moves) return;
+        if (actor.moves && actor.leaving < 0) return;
+        actor.leaving = -1;     // also one that was about to go: its chunk may have the parts already
         actor.moves = true;
         MOVING.add(actor.at.asLong());
         mesh(actor.at);
@@ -172,6 +191,11 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         actor.leaving = 0;
         MOVING.remove(actor.at.asLong());
         mesh(actor.at);
+    }
+
+    /** Another block may stand there already, and its chunk may be meshed without the parts. */
+    private static void gone(Actor actor) {
+        if (MOVING.remove(actor.at.asLong())) mesh(actor.at);
     }
 
     private static void mesh(BlockPos at) {
@@ -187,12 +211,14 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.isPaused()) return;
             ticks++;
-            if (!ACTORS.isEmpty()) MachineStage.tick(mc.level);
+            Quality quality = FcsClientConfig.machineMotion();
+            if (quality != last || ACTORS.isEmpty()) share = 1;
+            last = quality;
+            if (!ACTORS.isEmpty()) MachineStage.tick(mc.level, quality);
         }
     }
 
-    private static void tick(ClientLevel level) {
-        Quality quality = FcsClientConfig.machineMotion();
+    private static void tick(ClientLevel level, Quality quality) {
         boolean look = ticks % LOOK == 0;
         if (look) share = Math.clamp(share * (ACTORS.size() >= quality.most ? 0.9 : ACTORS.size() < quality.most * 0.7 ? 1.1 : 1), 0.2, 1);
         double reach = quality.reach * share * SLACK, now = now();
@@ -201,15 +227,15 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             Actor actor = all.next().getValue();
             BlockEntity machine = level.getBlockEntity(actor.at);
             BlockState state = machine == null ? null : machine.getBlockState();
-            if (state == null || state.getBlock() != actor.state.getBlock()) {   // It is gone: its chunk is meshed anyway.
-                MOVING.remove(actor.at.asLong());
+            if (state == null || state.getBlock() != actor.state.getBlock()) {
+                gone(actor);
                 all.remove();
                 continue;
             }
             if (state != actor.state) {
                 MachineModel.Baked model = model(state);
                 if (model == null) {
-                    MOVING.remove(actor.at.asLong());
+                    gone(actor);
                     all.remove();
                     continue;
                 }
@@ -273,6 +299,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
         boolean near = actor.distance < DETAIL;
         VertexConsumer to = null;
         int sideLight = -1;
+        Direction litSide = null;
         for (int i = 0; i < model.meshes.length; i++) {
             RigDef.Part part = model.rig.parts().get(i);
             if (!actor.moves && part.still() || !body.shows(part, near)) continue;
@@ -283,12 +310,27 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
             body.pose(part, PLACE);
             RigMesh.compose(model.orient, PLACE);
             body.light(part, LIGHT);
-            if (sideLight < 0 || i > 0 && model.sides[i] != model.sides[i - 1])
-                sideLight = LevelRenderer.getLightColor(machine.getLevel(), actor.state, model.sides[i] == null ? actor.at : actor.at.relative(model.sides[i]));
+            if (sideLight < 0 || model.sides[i] != litSide) {
+                litSide = model.sides[i];
+                sideLight = litSide == null ? around(actor, machine.getLevel()) : LevelRenderer.getLightColor(machine.getLevel(), actor.state, actor.at.relative(litSide));
+            }
             PEN.light = MachineModel.glow(sideLight, LIGHT[3]);
             model.meshes[i].write(PLACE, LIGHT, PEN);
         }
         PEN.to = null;
+    }
+
+    /** Inside a block it is dark: what lies on all its sides takes the brightest of them. */
+    private static int around(Actor actor, Level level) {
+        if (ticks - actor.aroundAt >= 0 && ticks - actor.aroundAt < LOOK) return actor.around;
+        int block = 0, sky = 0;
+        for (Direction d : Direction.values()) {
+            int light = LevelRenderer.getLightColor(level, actor.state, actor.at.relative(d));
+            block = Math.max(block, LightTexture.block(light));
+            sky = Math.max(sky, LightTexture.sky(light));
+        }
+        actor.aroundAt = ticks;
+        return actor.around = LightTexture.pack(block, sky);
     }
 
     /** Most machines stand still; they are turned away here. */

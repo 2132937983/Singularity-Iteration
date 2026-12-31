@@ -50,7 +50,7 @@ wheel_ = disc(16, lambda r, a, x, y: None if r > 1 else ('red', 5 if x + y < 15 
 rotor(d, 'handwheel', 8, 8, 4, -.45, lambda r, a, x, y: tuple(['red', 5 if x + y < 15 else 3]) if .76 < r <= 1 else ('steel', 6) if r < .22 else ('red', 4) if r <= 1 and abs((a * 4) % 1 - .5) < .1 else None, .15, 4, side='up')
 
 # ------------------------------------------------------------------------------------------------ goods
-d = machine('item_distributor_elc', 'advanced', ('facing4',), '')
+d = machine('item_distributor_elc', 'basic', ('facing4',), '')
 for s in FACES:
     if s in SIDES: d.draw(s).a[:] = HULLS['advanced']['front']().a
     m = 'red' if s == 'north' else 'yellow'
@@ -221,7 +221,7 @@ f = d.draw('south')
 drawer(f, 6, 8, 26, 24)
 
 d = machine('batch_crafter', 'advanced', ('lit',), up=.5, down=.9)
-for s in SIDES:
+for s in ('north', 'south'):
     d.draw(s).a[:] = HULLS['advanced']['front']().a
     view(d, 3, 3, 13, 13, 3, side=s)
     q = [(3.6 + i % 3 * 3.1, 3.6 + i // 3 * 3.1) for i in range(9)]
@@ -233,3 +233,27 @@ u = d.draw('up')
 for i in range(9):
     x, y = 8 + i % 3 * 6, 8 + i // 3 * 6
     u.rect(x, y, x + 4, y + 4, ('graphite', 2)).rect(x, y + 4, x + 4, y + 5, ('alloy', 8))
+
+# ------------------------------------------------------------------------------------------------ where a network of another kind takes hold; the builder
+for id, hull, m in (('material_interface', 'basic', 'cyan'), ('infinite_material_interface', 'advanced', 'violet')):
+    d = machine(id, hull, (), '')
+    plug = Sheet(18, 18, (m, 0))
+    for x0, y0, x1, y1 in ((2, 7, 7, 11), (6, 3, 8, 15), (11, 7, 16, 11), (10, 3, 12, 15)):      # two halves of a plug
+        plug.rect(x0, y0, x1, y1, (m, 4)).rect(x0, y0, x1, y0 + 1, (m, 6)).rect(x0, y1 - 1, x1, y1, (m, 2))
+    for s in FACES:
+        d.draw(s).a[:] = HULLS[hull]['front']().a
+        view(d, 3.5, 3.5, 12.5, 12.5, 1.2, side=s, rim=('graphite', 4, 2))
+        d.fix(*on_side(s, [nbox(3.5, 3.5, 12.5, 12.5, .8, .9, plug)]), side=s)
+
+d = machine('blueprint_builder', 'advanced', ('facing4',), '')
+view(d, 2.5, 2.5, 13.5, 13.5, 1.2, rim=('graphite', 4, 2))
+plan = Sheet(22, 22, ('blue', 1))
+for i in range(1, 22, 4): plan.rect(i, 0, i + 1, 22, ('blue', 3)).rect(0, i, 22, i + 1, ('blue', 3))
+for x0, y0, x1, y1 in ((3, 9, 19, 10), (3, 18, 19, 19), (3, 9, 4, 19), (18, 9, 19, 19), (3, 8, 11, 9), (10, 3, 12, 4), (6, 6, 8, 7), (8, 4, 10, 6), (14, 6, 16, 7), (12, 4, 14, 6), (16, 7, 19, 9), (3, 7, 6, 9), (9, 13, 13, 19)):
+    plan.rect(x0, y0, x1, y1, ('blue', 7))      # a house, drawn
+plan.rect(10, 14, 12, 19, ('blue', 1))
+d.fix(nbox(2.5, 2.5, 13.5, 13.5, .8, .9, plan))
+f = d.draw('up')      # where its drone lands
+f.rect(4, 4, 28, 28, ('graphite', 1)).plate(5, 5, 27, 27, 'graphite', 4, .3)
+for x0, y0, x1, y1 in ((11, 9, 14, 23), (18, 9, 21, 23), (14, 14, 18, 17)): f.rect(x0, y0, x1, y1, ('steel', 7)).rect(x0, y1 - 1, x1, y1, ('steel', 4))
+louvres(d)

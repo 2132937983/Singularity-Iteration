@@ -6200,7 +6200,7 @@
   "gui.mio_icif.steam.state.boiling": "Boiling · steam · scale %s",
   "gui.mio_icif.steam.water": "Water",
   "gui.mio_icif.steam.tip.boiler1": "Heat from the sides boils the feed water in the drum.",
-  "gui.mio_icif.steam.tip.boiler2": "Below 374 °C it makes steam, above it superheated steam. The thermostat stops the heat 20 °C above the boiling point; past 500 °C it would explode.",
+  "gui.mio_icif.steam.tip.boiler2": "374 °C is the critical point of water. Below it the drum gives steam; a higher pressure setting takes it past that point, and superheated steam comes out. The thermostat stops the heat 20 °C above the boiling point; past 500 °C it would explode.",
   "gui.mio_icif.steam.tip.boiler3": "Tap water leaves scale; distilled water does not.",
   "gui.mio_icif.steam.tip.controls": "On the drum: the pressure valve. Under the tank: the feed water, mB/t.",
   "gui.mio_icif.steam.tip.steps": "Click −/+ for a step of 1; with Shift 10, with Ctrl 100, with both 1,000. The mouse wheel over it works too.",
@@ -6731,11 +6731,11 @@
   "gui.mio_icif.process.tip.hold.1": "When on, the mill spends 1 EU a tick to keep its speed while idle.",
   "gui.mio_icif.process.tip.hold.2": "The next item then gets the full bonus at once. A redstone stop does not hold.",
   "gui.mio_icif.process.pressing": "Pressing",
-  "gui.mio_icif.process.press_material": "%s · needs %s MPa",
+  "gui.mio_icif.process.press_material": "%s · mean oil pressure %s MPa",
   "gui.mio_icif.process.accumulator": "Oil %s MPa",
-  "gui.mio_icif.process.tip.press.1": "A hydraulic press from the side: the cylinder drives the ram onto the charge in the die. The work is pressure times the volume pressed: harder material needs more pressure and a longer stroke.",
+  "gui.mio_icif.process.tip.press.1": "A hydraulic press from the side: the cylinder drives the ram onto the charge in the die. Every stroke sweeps the same volume, so the mean oil pressure follows the work: the value in MPa is worked out from the energy of the operation.",
   "gui.mio_icif.process.tip.press.2": "Time and power follow the recipe: soft blocks 65 ticks × 5 EU/t, dense plates 240 × 20, industrial diamond 360 × 30.",
-  "gui.mio_icif.process.tip.accumulator.1": "Right: the accumulator. The pump charges it from the grid; full pressure, 32 MPa, holds about 20,000 EU. The red line marks the energy of one stroke.",
+  "gui.mio_icif.process.tip.accumulator.1": "Right: the accumulator. The pump charges it from the grid. Its reading follows the energy inside: 32 MPa at about 20,000 EU. The red line marks the energy of one stroke.",
   "gui.mio_icif.process.tip.accumulator.2": "A stroke starts at once and takes a quarter of the recipe's time, four times the compressor's speed. At full pressure the same power does 50 %% more work.",
   "gui.mio_icif.process.chamber": "Lining %s °C",
   "gui.mio_icif.process.collect_xp": "XP %s",
@@ -8289,5 +8289,7 @@
   "gui.mio_icif.grid_panel.idle_tip": "These cables are in chunks that do not run: the line is cut there.",
   "spec.mio_icif.conversion_boiler": "Conversion for a Steam Generator",
   "spec.mio_icif.conversion_motor": "Conversion from an electric kinetic generator",
-  "gui.mio_icif.why.about.electric_drive": "an electric kinetic generator drives it"
+  "gui.mio_icif.why.about.electric_drive": "an electric kinetic generator drives it",
+  "mio_icif.configuration.machine_motion": "Moving parts of machines",
+  "mio_icif.configuration.machine_motion.tooltip": "Moving parts, glow and smoke of working machines. FULL: within 48 blocks. NEAR: within 20 blocks, fewer machines at once. OFF: a working machine glows, but nothing on it moves."
 }

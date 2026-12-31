@@ -32,6 +32,7 @@ for u in (3, 9): view(d, u, 3, u + 4, 12, 3.4)
 engine(d, (3, 9), 4, 3, 12, .9)
 pills(d, 'west', 'oil'); pills(d, 'east', 'oil')
 louvres(d)
+flue(d, 12, 1.5, 'graphite', 4, puff='soot', rate=3, plain=False)
 
 d = generator('advanced_semifluid_generator', 'advanced', up=.8, down=2)
 view(d, 2.5, 3, 13.5, 12.5, 3.6)
@@ -39,9 +40,10 @@ d.fix(nbar(2.5, 3, 13.5, 4, .4, 3.6, 'copper', 4, sides=('north', 'down')), *[nb
 engine(d, (2.6, 6.4, 9.9), 3.5, 4, 12.5, 1.1)
 pills(d, 'west', 'oil'); pills(d, 'east', 'oil')
 louvres(d, y=6)
+flue(d, 12, 1.5, 'graphite', 4, puff='soot', rate=4, plain=False)
 
 # ------------------------------------------------------------------------------------------------ diesel: three cylinders on one crankshaft
-d = generator('diesel_generator', up=.9, down=2.6)
+d = generator('diesel_generator', 'advanced', up=.9, down=2.6)
 view(d, 2.5, 2.5, 13.5, 13, 4)
 engine(d, (2.6, 6.25, 9.9), 3.5, 2.5, 9, 1.2, stroke=1.8, z=3.4)
 d.fix(*[nbar(u, 2.5, u + .5, 9.6, .5, 3.8, 'iron', 3, sides=('north', 'west', 'east')) for u in (5.9, 9.55)], nbar(2.5, 9.4, 13.5, 10.2, .4, 3.8, 'iron', 4, sides=('north', 'up')))
@@ -113,6 +115,7 @@ for id, hull in (('drop_generator', 'basic'), ('advanced_drop_generator', 'advan
     d.fix(nbar(3, 12.6, 13, 13.5, .3, 4.4, 'graphite', 3, sides=('north', 'up')), *[nbar(u, 6 if hull == 'basic' else 5, u + .5, 13, .4, .9, 'graphite', 5, sides=('north', 'west', 'east')) for u in ((5, 7.75, 10.5) if hull == 'basic' else (4.5, 6.6, 8.9, 11))])
     d.part('fire', [nbox(3, 6, 13, 13, 3.8, 3.9, blue_fire.cut(20, 14))] + ([nbox(4, 8, 12, 13, 2, 2.1, blue_fire.cut(16, 10, 8))] if hull == 'advanced' else []), show='run', light={'glow': 1})
     throat(d, r=4 if hull == 'basic' else 5)
+    d.puff('smoke', (6, 16.2, 6), (10, 16.2, 10), rate=2.5)       # what falls in burns openly: the smoke comes out where it went in
     louvres(d, y=5)
 
 for id, hull in (('experience_generator', 'basic'), ('advanced_experience_generator', 'advanced')):
@@ -185,7 +188,7 @@ for s in FACES:
     view(d, 3, 3, 13, 13, 1.2, round_(20), side=s)
     d.fix(*on_side(s, [nbox(3, 3, 13, 13, .8, .9, disc(20, lambda r, a, x, y: ('copper', 6 if int(r * 20) % 4 == 0 else 5 if int(r * 20) % 4 == 1 else 3) if .32 < r < .96 and int(r * 20) % 4 < 2 else ('steel', 6) if r < .22 else None)),
                        nbar(7.4, 3, 8.6, 13, .3, .7, 'steel', 6, sides=('north', 'west', 'east')), nbar(3, 7.4, 13, 8.6, .35, .7, 'steel', 6, sides=('north', 'up', 'down'))]), side=s)
-d = generator('geomagnetic_pedestal', 'basic', states=(), on='')
+d = generator('geomagnetic_pedestal', 'advanced', states=(), on='')
 for s in FACES:
     f = d.draw(s)
     f.rect(6, 6, 26, 26, ('graphite', 2)).plate(7, 7, 25, 25, 'graphite', 4, .3)
@@ -211,6 +214,7 @@ for u in (3, 9): view(d, u, 3, u + 4, 13, 2.5, capsule(8, 20), side='south')
 d.part('fuel', on_side('south', [nbox(u, 3, u + 4, 13, 1.6, 1.7, pool('oil', 8, 16)) for u in (3, 9)]), side='south', show='run')
 pills(d, 'west', 'oil'); pills(d, 'east', 'oil')
 heat_guard(d, 'up', 5, 5, 11, 11)
+d.puff('soot', (6, 16.2, 6), (10, 16.2, 10), rate=3)
 
 d = heater('rt_heat_generator', up=4, down=8, warm=6, cool=20)
 pellets(d, 'south')

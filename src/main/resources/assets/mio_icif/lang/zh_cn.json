@@ -6200,7 +6200,7 @@
   "gui.mio_icif.steam.state.boiling": "沸腾 · 产蒸汽 · 水垢 %s",
   "gui.mio_icif.steam.water": "水",
   "gui.mio_icif.steam.tip.boiler1": "侧面输入的热量把锅筒里的给水烧开。",
-  "gui.mio_icif.steam.tip.boiler2": "374 °C 以下产蒸汽，以上产过热蒸汽。比沸点高 20 °C 时恒温器停止取热；超过 500 °C 才会爆炸。",
+  "gui.mio_icif.steam.tip.boiler2": "374 °C 是水的临界温度：低于它出普通蒸汽，调高压力越过它，出来的就是过热蒸汽。比沸点高 20 °C 时恒温器停止取热；超过 500 °C 才会爆炸。",
   "gui.mio_icif.steam.tip.boiler3": "普通水会结水垢，蒸馏水不会。",
   "gui.mio_icif.steam.tip.controls": "锅筒上：压力阀。水箱下：给水量 mB/t。",
   "gui.mio_icif.steam.tip.steps": "点 −/+ 每次调 1；按住 Shift 调 10，按住 Ctrl 调 100，两个都按住调 1,000。也可以在上面滚动鼠标滚轮。",
@@ -6731,11 +6731,11 @@
   "gui.mio_icif.process.tip.hold.1": "打开后，空闲时每 tick 花 1 EU 保持当前转速。",
   "gui.mio_icif.process.tip.hold.2": "下一件立刻有满速加成；被红石关闭时不保持。",
   "gui.mio_icif.process.pressing": "冲压中",
-  "gui.mio_icif.process.press_material": "%s · 所需油压 %s MPa",
+  "gui.mio_icif.process.press_material": "%s · 平均油压 %s MPa",
   "gui.mio_icif.process.accumulator": "油压 %s MPa",
-  "gui.mio_icif.process.tip.press.1": "液压机侧视图：油缸推动压头压实模具里的物料。压实功等于压力乘以压下的体积，越硬的物料要越高的压力和越长的行程。",
+  "gui.mio_icif.process.tip.press.1": "液压机侧视图：油缸推动压头压实模具里的物料。每次冲程扫过的体积相同，所以平均油压与压实功成正比；这里的 MPa 由每件耗电折算，不是某一刻的压力表读数。",
   "gui.mio_icif.process.tip.press.2": "每件的时间和功率按配方：软料 65 tick × 5 EU/t，致密板 240 tick × 20 EU/t，工业钻石 360 tick × 30 EU/t。",
-  "gui.mio_icif.process.tip.accumulator.1": "右边是蓄能器：油泵从电网充压，满压 32 MPa 约存 20,000 EU。红线标出一次冲压要用的能量。",
+  "gui.mio_icif.process.tip.accumulator.1": "右边是蓄能器：油泵从电网充压，读数与存下的能量成正比，约 20,000 EU 时为满压 32 MPa。红线标出一次冲压要用的能量。",
   "gui.mio_icif.process.tip.accumulator.2": "放入物料就开始冲压，一次用配方时间的四分之一，是压缩机的 4 倍速。满压时同样的功率多做 50%%。",
   "gui.mio_icif.process.chamber": "炉衬 %s °C",
   "gui.mio_icif.process.collect_xp": "经验 %s",
@@ -8289,5 +8289,7 @@
   "gui.mio_icif.grid_panel.idle_tip": "这些导线所在的区块没有运行，线路在那里断开。",
   "spec.mio_icif.conversion_boiler": "给蒸汽机供热时的转换比",
   "spec.mio_icif.conversion_motor": "电力动能发生机的转换比",
-  "gui.mio_icif.why.about.electric_drive": "由电力动能发生机带动"
+  "gui.mio_icif.why.about.electric_drive": "由电力动能发生机带动",
+  "mio_icif.configuration.machine_motion": "机器的活动零件",
+  "mio_icif.configuration.machine_motion.tooltip": "机器工作时的活动零件、发光和冒烟。FULL：48 格以内。NEAR：20 格以内，同时活动的机器更少。OFF：工作的机器只发光，零件不动。"
 }

@@ -1,0 +1,55 @@
+---
+navigation:
+  title: "How machines are built"
+  icon: mio_icif:producer/block_machine_hull_basic
+  parent: index.md
+  position: 17
+---
+
+# How machines are built
+
+This page is optional. You can play without it. It explains what the outside of a machine shows, and what some numbers mean.
+
+## Hulls
+
+<Row>
+  <BlockImage id="mio_icif:producer/block_machine_hull_basic" scale="3" />
+  <BlockImage id="mio_icif:producer/block_machine_hull_advanced" scale="3" />
+  <BlockImage id="mio_icif:reactor/block_reactor_vessel" scale="3" />
+</Row>
+
+A Basic Machine Hull has iron plates with rivets. Four plates close each side.
+An Advanced Machine Hull has a steel body with advanced alloy. One cross-shaped cover holds each side.
+A reactor vessel has thick lead plates with bolts.
+The hull tells you the class of a machine. The front tells you its process.
+
+## What you can see
+
+| On the machine | Meaning |
+|---|---|
+| Orange or red glow behind bars | Heat |
+| Blue liquid in a window | Water or coolant |
+| Copper plate in a black frame | Heat goes in here |
+| Black flange | A shaft connects here |
+| Blue ring, green ring | Fluid goes in, fluid goes out |
+| Red frame, yellow frame | Items go in, items go out |
+| Brass knob in a black ring | EU goes out |
+| Black rings on the front of a transformer | One ring more for each voltage tier |
+| Cells that light up from below | Stored energy |
+
+Parts turn only while the machine works. A machine with less power turns more slowly.
+A closed machine does not blow dust out. Smoke comes only from a machine that burns fuel.
+
+## What some numbers mean
+
+**EU:** EU is the energy unit of this mod. There is no conversion to joules.
+
+**Work index:** The Macerator uses the law of Bond. Each ore goes from the same lump size to the same powder size. The energy thus follows only the work index of the material.
+
+**Oil pressure:** The Compressor shows a mean pressure in MPa. The mod calculates it from the energy of one operation and a fixed stroke volume. It is not the pressure at one moment.
+
+**Critical point:** Water has a critical temperature of 374 °C. Above it, water and steam are one phase. The Steam Generator gives superheated steam from that point.
+
+**Centrifuge:** The rotor has a radius of 10 cm and turns at 12,000 rpm. The force is about 16,000 times gravity.
+
+**No free energy:** A chain that makes EU from EU gives back less than it takes. This is true for all heat and shaft chains.

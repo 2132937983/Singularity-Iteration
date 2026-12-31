@@ -1,17 +1,22 @@
 package example.sicore;
 
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
+import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
+import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -26,7 +31,9 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -237,9 +244,28 @@ public final class Round1141FixGameTests {
         return exact.scale() <= 0 ? String.format(Locale.ROOT, "%,d", exact.longValueExact()) : exact.toPlainString();
     }
 
+    /** A row of the technical data as {@link #shown} writes it. */
+    private static String spec(String row, String value) { return "spec.mio_icif." + row + " = " + value + "\n"; }
+
+    /**
+     * {@code page} as the reader sees it: 0.1.11.446 no longer writes the figures of the machine itself, {@code <SiSpecs>} shows the
+     * rows of its {@link SpecSheet} there. Each row stands here as "key = value".
+     */
+    private static String shown(String page) {
+        Matcher tag = Pattern.compile("<SiSpecs id=\"([^\"]+)\" */>").matcher(page);
+        return tag.replaceAll(found -> {
+            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(found.group(1)));
+            if (!(block instanceof EntityBlock made) || !(made.newBlockEntity(BlockPos.ZERO, block.defaultBlockState()) instanceof StatefulBlockEntity machine)) return "";
+            StringBuilder rows = new StringBuilder();
+            for (SpecSheet.Row row : machine.specSheet().all())
+                rows.append(row.key()).append(" = ").append(((Component) call(Round33GameTests.common("client.tooltip.SpecText"), "value", row)).getString()).append("\n");
+            return Matcher.quoteReplacement(rows.toString());
+        });
+    }
+
     /**
      * The rates of the 0.1.10.41 guide rows (fuel, steam, water and heat use, HU, KU and EU per tick) are the ones in the code: the
-     * English pages hold the numbers read here from the block entities and the semifluid fuel table.
+     * English pages show ({@link #shown}) the numbers read here from the block entities and the semifluid fuel table.
      */
     @GameTest(batch = "round1141_guide", template = "empty", timeoutTicks = 20)
     public static void guidePagesShowTheMachineRates(GameTestHelper h) {
@@ -255,7 +281,7 @@ public final class Round1141FixGameTests {
             expected.computeIfAbsent("hugenerator_block_fluid_heat_generator", k -> new java.util.ArrayList<>())
                 .add(n(cycle / 20) + " mB/t → " + n(heat) + " HU/t (" + n(((Number) call(hu, "heatPerMb")).doubleValue()) + " HU/mB)");
         }
-        expected.get("hugenerator_block_fluid_heat_generator").add("| " + n(num("huentity.hugenerator.mio_icif_fluid_heat_generator", "FUEL_CAPACITY")) + " mB |");
+        expected.get("hugenerator_block_fluid_heat_generator").add(spec("fuel_tank", n(num("huentity.hugenerator.mio_icif_fluid_heat_generator", "FUEL_CAPACITY")) + " mB"));
         String adv = "generator.mio_icif_advanced_semifluid_generator";
         double advTick = num(adv, "ENERGY_GENERATION_RATE");
         for (String fluid : List.of("biogas", "biomass", "crudeoil", "dieseloil")) {   // 0.1.11.12: every semifluid fuel, 1.25 x the basic value
@@ -264,32 +290,33 @@ public final class Round1141FixGameTests {
                 .add(n(advTick / advPerMb) + " mB/t → " + n(advTick) + " EU/t (" + n(advPerMb) + " EU/mB)");
         }
         String geo = "generator.mio_icif_geo_generator";
-        expected.put("generator_block_geo_generator", List.of(n(num(geo, "LAVA_MB_PER_TICK")) + " mB/t → " + n(num(geo, "ENERGY_GENERATION_RATE"))
-            + " EU/t (" + n(num(geo, "EU_PER_MB")) + " EU/mB)",
+        expected.put("generator_block_geo_generator", List.of(spec("fuel_use", n(num(geo, "LAVA_MB_PER_TICK")) + " mB/t"),
+            spec("output", n(num(geo, "ENERGY_GENERATION_RATE")) + " EU/t"), spec("conversion", "1 mB → " + n(num(geo, "EU_PER_MB")) + " EU"),
             // 0.1.11.19: the lava around it (GeoPhysics)
             geoRates()));
         String diesel = "generator.mio_icif_diesel_generator";
         double dieselMb = num(diesel, "FUEL_CONSUME_PER_TICK"), dieselEu = num(diesel, "ENERGY_GENERATION_RATE");
-        expected.put("generator_block_diesel_generator", List.of(n(dieselMb) + " mB/t → " + n(dieselEu) + " EU/t (" + n(dieselEu / dieselMb) + " EU/mB)"));
+        expected.put("generator_block_diesel_generator", List.of(spec("fuel_use", n(dieselMb) + " mB/t"), spec("output", n(dieselEu) + " EU/t"),
+            spec("conversion", "1 mB → " + n(dieselEu / dieselMb) + " EU")));
         String water = "generator.mio_icif_water_generator";
         double tank = num(water, "ENERGY_PER_BUCKET") / num(water, "WATER_PER_BUCKET"), face = num(water, "WATER_FACE_GENERATION"),
             faceMax = num(water, "MAX_FACE_GENERATION");
         // 0.1.11.18: the water in front gives 2 EU/t at an average current, up to 4 (WaterPhysics)
-        expected.put("generator_block_water_generator", List.of("1 mB/t → " + n(tank) + " EU/t (" + n(tank) + " EU/mB)",
-            n(face) + " EU/t at an average current, up to " + n(faceMax) + " EU/t", "up to " + n(tank + faceMax) + " EU/t"));
+        expected.put("generator_block_water_generator", List.of(spec("conversion", "1 mB → " + n(tank) + " EU"),
+            n(face) + " EU/t at an average current, up to " + n(faceMax) + " EU/t", spec("output", "up to " + n(tank + faceMax) + " EU/t")));
         String turbine = "generator.mio_icif_steam_turbine";
         double steamPerEu = num(turbine, "STEAM_PER_EU"), turbineEu = num(turbine, "MAX_OUTPUT");
-        expected.put("generator_block_steam_turbine", List.of(n(steamPerEu * turbineEu) + " mB/t → " + n(turbineEu) + " EU/t (" + n(steamPerEu) + " mB per EU)",
-            n(steamPerEu / 2 * turbineEu) + " mB/t → " + n(turbineEu) + " EU/t (" + n(steamPerEu / 2) + " mB per EU)"));   // 0.1.11.12: superheated
+        expected.put("generator_block_steam_turbine", List.of(spec("output", n(turbineEu) + " EU/t"), spec("steam_use", "up to " + n(steamPerEu * turbineEu) + " mB/t"),
+            spec("steam_use_hot", "up to " + n(steamPerEu / 2 * turbineEu) + " mB/t")));   // 0.1.11.12: superheated
         String exchanger = "huentity.hugenerator.mio_icif_heat_source_fluid";
         double perConductor = num(exchanger, "HEAT_PER_CONDUCTOR"), maxHeat = num(exchanger, "MAX_HEAT_OUTPUT"), huPerMb = num(exchanger, "HU_PER_MB");
-        expected.put("hugenerator_block_heat_source_fluid", List.of(n(huPerMb) + " HU per mB", n(perConductor) + " HU/t per Heat Conductor, up to " + n(maxHeat) + " HU/t",
+        expected.put("hugenerator_block_heat_source_fluid", List.of(n(huPerMb) + " HU per mB", spec("heat_per_exchanger", n(perConductor) + " HU/t"), spec("heat_out", "up to " + n(maxHeat) + " HU/t"),
             n(perConductor / huPerMb) + " mB/t per Heat Conductor, up to " + n(maxHeat / huPerMb) + " mB/t"));
         String solid = "huentity.hugenerator.mio_icif_solid_heat_generator";
         double solidHeat = num(solid, "HEAT_GENERATION_RATE"), perUnit = num(solid, "VANILLA_TICKS_PER_FUEL_UNIT");
-        expected.put("hugenerator_block_solid_heat_generator", List.of(n(solidHeat) + " HU/t while the fuel burns", "furnace burn time ÷ " + n(perUnit)
+        expected.put("hugenerator_block_solid_heat_generator", List.of(spec("heat_out", n(solidHeat) + " HU/t"), "furnace burn time ÷ " + n(perUnit)
             + " (Coal: " + n(1_600 / perUnit) + " t, " + n(1_600 / perUnit * solidHeat) + " HU)"));
-        expected.put("hugenerator_block_heat_generator_elc", List.of("up to " + n(num("huentity.hugenerator.mio_icif_heat_generator_elc", "MAX_HEAT")) + " HU/t (10 coils)"));
+        expected.put("hugenerator_block_heat_generator_elc", List.of(spec("heat_out", "up to " + n(num("huentity.hugenerator.mio_icif_heat_generator_elc", "MAX_HEAT")) + " HU/t")));
         try {
             var rates = Round33GameTests.common("blockentity.huentity.hugenerator.mio_icif_rt_heat_generator").getDeclaredField("HEAT_RATES");
             rates.setAccessible(true);
@@ -299,35 +326,36 @@ public final class Round1141FixGameTests {
             throw new AssertionError("HEAT_RATES", e);
         }
         String advStirling = "generator.mio_icif_advanced_stirling_generator";
-        expected.put("generator_block_advanced_stirling_generator", List.of(n(num(advStirling, "HU_PER_CONVERSION")) + " HU → " + n(num(advStirling, "EU_PER_CONVERSION")) + " EU",
-            "up to " + n(num(advStirling, "MAX_HEAT_RECEIVE")) + " HU/t"));
+        expected.put("generator_block_advanced_stirling_generator", List.of(spec("conversion", n(num(advStirling, "HU_PER_CONVERSION")) + " HU → " + n(num(advStirling, "EU_PER_CONVERSION")) + " EU"),
+            spec("heat_in", "up to " + n(num(advStirling, "MAX_HEAT_RECEIVE")) + " HU/t")));
         String stirlingKu = "kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator";
-        expected.put("kugenerator_block_stirling_kinetic_generator", List.of(n(num(stirlingKu, "HU_PER_OPERATION")) + " HU + " + n(num(stirlingKu, "MB_PER_OPERATION"))
-            + " mB Water → " + n(num(stirlingKu, "KU_PER_OPERATION")) + " KU + " + n(num(stirlingKu, "MB_PER_OPERATION")) + " mB Hot Water",
-            n(num(stirlingKu, "MAX_KU_BUFFER")) + " KU", n(num(stirlingKu, "MAX_HEATBUFFER")) + " HU"));
+        expected.put("kugenerator_block_stirling_kinetic_generator", List.of(spec("conversion", n(num(stirlingKu, "HU_PER_OPERATION")) + " HU + " + n(num(stirlingKu, "MB_PER_OPERATION"))
+            + " mB Water → " + n(num(stirlingKu, "KU_PER_OPERATION")) + " KU"), n(num(stirlingKu, "MAX_KU_BUFFER")) + " KU",
+            spec("heat_in", "up to " + n(num(stirlingKu, "MAX_HEATBUFFER")) + " HU/t")));
         String steamKu = "kuentity.kugenerator.mio_icif_steam_kinetic_generator";
         expected.put("producer_block_steam_kinetic_generator", List.of(n(num(steamKu, "KU_PER_MB_STEAM")) + " KU per mB, per 1,000 mB: "
             + n(1_000 - 1_000 / num(steamKu, "CONDENSATION_DIVISOR")) + " mB of exhaust steam and " + n(1_000 / num(steamKu, "CONDENSATION_DIVISOR") / num(steamKu, "CONDENSATION_THRESHOLD"))
             + " mB of Distilled Water", n(num(steamKu, "KU_PER_MB_SUPERHEATED")) + " KU per mB"));
-        expected.put("generator_block_kinetic_generator", List.of("1 EU per " + n(1 / Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "euPerKu")) + " KU"));
+        expected.put("generator_block_kinetic_generator", List.of(spec("conversion", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", "BASIC", "euPerKu")) + " EU")));
         for (String turbo : List.of("turbo_kinetic_generator", "twin_turbo_kinetic_generator")) {
             String model = turbo.startsWith("twin") ? "TWIN_TURBO" : "TURBO";
             var full = BigDecimal.valueOf(Round33GameTests.row("machine.generator.KineticGenerator", model, "euPerKu"));
-            expected.put("generator_block_" + turbo, List.of(n(full.doubleValue()) + " EU per KU from wind or water kinetic generators, "
-                + n(Round33GameTests.row("machine.generator.KineticGenerator", model, "otherEuPerKu")) + " EU per KU from other sources"));   // 0.1.11.12
+            expected.put("generator_block_" + turbo, List.of(spec("conversion", "1 KU → " + n(full.doubleValue()) + " EU"),
+                spec("conversion_other", "1 KU → " + n(Round33GameTests.row("machine.generator.KineticGenerator", model, "otherEuPerKu")) + " EU")));   // 0.1.11.12
         }
         String boiler = "producer.mio_icif_steam_generator";
-        expected.put("producer_block_steam_generator", List.of("1 mB → " + n(num(boiler, "STEAM_EXPANSION")) + " mB", "up to " + n(num(boiler, "MAX_HU_PER_TICK")) + " HU/t",
-            "from " + n(num(boiler, "SUPERHEATED_PRESSURE")) + " bar (valve up to " + n(num(boiler, "MAX_PRESSURE")) + " bar)"));
+        expected.put("producer_block_steam_generator", List.of("1 mB → " + n(num(boiler, "STEAM_EXPANSION")) + " mB", spec("heat_in", "up to " + n(num(boiler, "MAX_HU_PER_TICK")) + " HU/t"),
+            spec("superheat_pressure", "from " + n(num(boiler, "SUPERHEATED_PRESSURE")) + " bar"), "setting.mio_icif.pressure_valve = up to " + n(num(boiler, "MAX_PRESSURE")) + " bar"));
         String repress = "producer.mio_icif_steam_repressurizer";
         String batch = n(num(repress, "INPUT_BATCH")) + " mB + " + n(num(repress, "HEAT_PER_BATCH")) + " HU → ";
-        expected.put("producer_block_steam_repressurizer", List.of(batch + n(num(repress, "NORMAL_OUTPUT_BATCH")) + " mB", batch + n(num(repress, "SUPERHEATED_OUTPUT_BATCH")) + " mB"));
+        expected.put("producer_block_steam_repressurizer", List.of(spec("conversion_steam", batch + n(num(repress, "NORMAL_OUTPUT_BATCH")) + " mB"),
+            spec("conversion_hot", batch + n(num(repress, "SUPERHEATED_OUTPUT_BATCH")) + " mB")));
         String condenser = "producer.mio_icif_condenser";
-        expected.put("producer_block_condenser", List.of(n(num(condenser, "MAX_PROGRESS")) + " mB → " + n(num(condenser, "PRODUCT_PER_BATCH")) + " mB",
+        expected.put("producer_block_condenser", List.of(spec("conversion", n(num(condenser, "MAX_PROGRESS")) + " mB → " + n(num(condenser, "PRODUCT_PER_BATCH")) + " mB"),
             n(num(condenser, "BASE_CONDENSE_RATE")) + " mB/t of steam, each Heat Vent +" + n(num(condenser, "VENT_BONUS")) + " mB/t for " + n(num(condenser, "VENT_EU_COST")) + " EU/t"));
         String washer = "producer.mio_icif_washer_elc";
         expected.put("producer_block_washer_elc", List.of(n(num(washer, "WATER_PER_OPERATION")) + " mB per operation (" + n(num(washer, "WATER_PER_OPERATION") / num(washer, "DEFAULT_WORK_TIME")) + " mB/t)"));
-        expected.put("producer_block_pump_elc", List.of(n(num("producer.mio_icif_pump_elc", "FLUID_PER_OPERATION")) + " mB (one source block)"));
+        expected.put("producer_block_pump_elc", List.of(spec("fluid_per_operation", n(num("producer.mio_icif_pump_elc", "FLUID_PER_OPERATION")) + " mB")));
         String electrolyzer = "producer.mio_icif_electrolyzer_elc";
         expected.put("producer_block_electrolyzer_elc", List.of(n(num(electrolyzer, "ENERGY_PER_WATER_CELL")) + " EU per Water Cell, sent to adjacent blocks at up to "
             + n(num(electrolyzer, "DEFAULT_MAX_EXTRACT")) + " EU/t"));
@@ -347,7 +375,8 @@ public final class Round1141FixGameTests {
         expected.forEach((page, lines) -> {
             String text = Round33GameTests.resource("/assets/mio_icif/guides/mio_icif/manual/machines/" + page + ".md");
             if (text == null) { missing.add(page + ": no page"); return; }
-            for (String line : lines) if (!text.contains(line)) missing.add(page + ": " + line);
+            String shown = shown(text);
+            for (String line : lines) if (!shown.contains(line)) missing.add(page + ": " + line.strip());
         });
         h.assertTrue(missing.isEmpty(), "guide pages miss the code's rates: " + missing);
         h.succeed();

@@ -274,9 +274,10 @@ public final class Round111260GameTests {
         // an EU cost of a replication list is spread over the steps, at most 8192 a step
         h.assertTrue((long) call(cost, "stepEu", 0.1, 1_000_000L) == 1000L && (long) call(cost, "stepEu", 0.1, 1_000_000_000L) == 8192L
             && (long) call(cost, "eu", 0.0, -1L) == 0L, "listed EU");
-        Object[][] mb = {{0.40176299, "401.8"}, {1.824, "1824"}, {0.00076303, "0.76"}, {80.98122, "80,981"}, {1e-9, "<0.01"}, {0.1, "100"}, {0.0158071, "15.8"}};
+        // 0.1.11.446: groups from 1,000 on, and one more figure in an EU price that players compare (Quantity.exact, Quantity.precise)
+        Object[][] mb = {{0.40176299, "401.8"}, {1.824, "1,824"}, {0.00076303, "0.76"}, {80.98122, "80,981"}, {1e-9, "<0.01"}, {0.1, "100"}, {0.0158071, "15.8"}};
         for (Object[] row : mb) h.assertTrue(call(format, "mb", row[0]).equals(row[1]), row[0] + " as " + call(format, "mb", row[0]));
-        Object[][] eu = {{2_057_216L, "2.06M"}, {844_800L, "844.8k"}, {2_108_000_000L, "2.11G"}, {800L, "800"}, {15_500_000L, "15.5M"}, {999_999L, "1M"}, {100_000L, "100k"}};
+        Object[][] eu = {{2_057_216L, "2.057M"}, {844_800L, "844.8k"}, {2_108_000_000L, "2.108G"}, {800L, "800"}, {15_500_000L, "15.5M"}, {999_999L, "1M"}, {100_000L, "100k"}};
         for (Object[] row : eu) h.assertTrue(call(format, "eu", row[0]).equals(row[1]), row[0] + " as " + call(format, "eu", row[0]));
         ItemStack crystal = si("resource/item_crystal_memory");
         h.assertTrue((Boolean) call(crystal.getItem(), "tryStoreData", crystal, new ItemStack(Items.GOLD_INGOT), 0.1, 844_800L), "the crystal refused the gold");

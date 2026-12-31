@@ -123,6 +123,7 @@ public final class Round111305GameTests {
         Skeleton s = EntityType.SKELETON.create(h.getLevel());
         z.moveTo(h.absoluteVec(new Vec3(1.5, 2, 3.5)));
         s.moveTo(h.absoluteVec(new Vec3(3.5, 2, 3.5)));
+        s.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));   // 0.1.11.445: a skeleton without a bow is no archer
         for (Mob m : new Mob[]{z, s}) { m.setNoAi(true); h.getLevel().addFreshEntity(m); }
         h.runAfterDelay(2, () -> {
             Class<?> tactics = Round33GameTests.common("armory.WingmanSquad");   // 0.1.11.445

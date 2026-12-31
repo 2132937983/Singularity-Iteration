@@ -114,8 +114,11 @@ class FlightTest {
         V3 v = new Avoid().steer(tunnel, new V3(6.5, 0, 5.5), V3.ZERO, new V3(0.8, 0.8, 0), l, 6, 0.45, 0);
         assertTrue(v.y() < 0.05 && v.x() > 0.2, "in the tunnel " + v);
         Boxes wall = new Boxes().box(-20, -1, -20, 60, 0, 30).box(9, 0, 1, 10, 3, 10);
-        v = new Avoid().steer(wall, new V3(6.5, 0, 5.5), V3.ZERO, new V3(0.9, 0, 0), l, 6, 0, 0);
-        assertTrue(v.y() > 0.2 && v.x() > 0, "before the wall " + v);
+        // with a short look the sides are as free as the way over it: it must not slide along the wall
+        for (double need : new double[] {6, 4}) {
+            v = new Avoid().steer(wall, new V3(6.5, 0, 5.5), V3.ZERO, new V3(0.9, 0, 0), l, need, 0, 0);
+            assertTrue(v.y() > 0.2 && v.x() > 0, "before the wall " + v);
+        }
         Boxes pocket = new Boxes().box(0, -1, 0, 12, 0, 12).box(0, 2, 0, 12, 4, 12).box(0, 0, 0, 6, 2, 12).box(7, 0, 0, 12, 2, 12).box(6, 0, 0, 7, 2, 5).box(6, 0, 6, 7, 2, 12);
         Avoid a = new Avoid();
         v = a.steer(pocket, new V3(6.5, 0, 5.5), V3.ZERO, new V3(0.9, 0.3, 0), l, 6, 0.45, 0);

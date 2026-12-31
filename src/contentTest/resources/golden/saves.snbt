@@ -23663,6 +23663,7 @@
     },
     sync: {
       ArmoryCareer: [I; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      ArmoryCondition: [B; 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B, 15B],
       ArmoryIcons: [
         {
           Item: {
@@ -23924,7 +23925,6 @@
         }
       ],
       ArmoryOwnerName: "",
-      ArmoryPods: [L; 9223372036854775807L, 9223372036854775807L, 9223372036854775807L, 9223372036854775807L, 9223372036854775807L, 9223372036854775807L],
       ArmoryReinforce: 1,
       ArmoryRepair: [L; 0L, 0L, 0L, 0L, 0L, 0L],
       ArmoryRepairOnItems: 1b,
@@ -39040,7 +39040,6 @@
       }
     },
     item: {
-      calcification: 1,
       heat: 3L,
       id: "mio_icif:steam_generator",
       inputMB: 1,

@@ -28,8 +28,9 @@ public final class Round11552GameTests {
     private static void setField(Object target, String name, Object value) { ArmoryServiceGameTests.set(target, name, value); }
 
     /** The full AI step keeps the head on the enemy's eyes (yaw and pitch); the first 6 ticks are a stare without a hit. */
-    @GameTest(template = "empty", batch = "round11552_gaze", timeoutTicks = 40)
+    @GameTest(template = "cave", batch = "round11552_gaze", timeoutTicks = 40)
     public static void headStaysOnTheEnemy(GameTestHelper h) {
+        Round111220GameTests.shell(h, false);   // 0.1.11.445: the squad fights only what it knows of, so the enemy stands in sight
         ServerPlayer owner = Round33GameTests.survivalPlayer(h);
         Mob w = (Mob) Round1102GameTests.wingman(h, owner, new Vec3(1.5, 2, 1.5));
         Zombie zombie = EntityType.ZOMBIE.create(h.getLevel());

@@ -167,7 +167,8 @@ public final class Round27GameTests {
     public static void unitsAndLanguageFilesAreComplete(GameTestHelper h) {
         for (String lang : List.of("en_us", "zh_cn", "ja_jp")) {
             String text = read("assets", "mio_icif", "lang", lang + ".json");
-            h.assertTrue(!text.matches("(?s).*EU/[pP]\\b.*"), lang + " no longer uses the EU/p unit");
+            // 0.1.11.446: a voltage is written in EU/p (docs/dev/nexus/units.md), never EU/P
+            h.assertTrue(text.contains("EU/p") && !text.matches("(?s).*EU/P\\b.*"), lang + " writes a voltage in EU/p");
             // 0.1.10.42: the Experimental style and its keys were removed in 0.1.10.24 (Round1124GameTests checks they are gone)
         }
         var en = com.google.gson.JsonParser.parseString(read("assets", "mio_icif", "lang", "en_us.json")).getAsJsonObject();

@@ -69,12 +69,18 @@ public final class WingmanNav {
      */
     public double remaining(Vec3 goal) {
         if (path == null || aimed < 0) return -1;
-        double d = w.position().distanceTo(path.get(aimed));
         // a turn at the waypoint: brake for the corner
         if (aimed < path.size() - 1) {
             Vec3 in = path.get(aimed).subtract(w.position()), out = path.get(aimed + 1).subtract(path.get(aimed));
-            if (in.lengthSqr() > 1.0E-4 && out.lengthSqr() > 1.0E-4 && in.normalize().dot(out.normalize()) < CORNER) return d;
+            if (in.lengthSqr() > 1.0E-4 && out.lengthSqr() > 1.0E-4 && in.normalize().dot(out.normalize()) < CORNER) return in.length();
         }
+        return way(goal);
+    }
+
+    /** Blocks of way left to {@code goal} along the current path, round every corner (no brake for them as in {@link #remaining}), or -1 when flying straight. */
+    double way(Vec3 goal) {
+        if (path == null || aimed < 0) return -1;
+        double d = w.position().distanceTo(path.get(aimed));
         for (int i = aimed; i < path.size() - 1; i++) d += path.get(i).distanceTo(path.get(i + 1));
         return d + path.get(path.size() - 1).distanceTo(goal);
     }

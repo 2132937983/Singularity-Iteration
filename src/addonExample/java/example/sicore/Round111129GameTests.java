@@ -10,7 +10,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 0.1.11.129 (armour and flight overhaul E6): the quantum chestplate's jetpack sound is the electromagnetic drive's field
  * hum (a new thruster profile, placeholder sound on the vanilla beacon hum) with its subtitle in every language; the manuals
- * describe the electromagnetic flight and the Wingmen's. (Items and sounds through the registries.)
+ * describe the electromagnetic flight and the Wingmen's. (Items and sounds through the registries.) 0.1.11.444: the arc net and
+ * its Mach numbers are gone; the page gives the stages of the flight by speed and what each looks like.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -29,9 +30,10 @@ public final class Round111129GameTests {
             String json = Round33GameTests.resource("/assets/mio_icif/lang/" + lang + ".json");
             h.assertTrue(json != null && json.contains("\"mio_icif.subtitle.suit.em_hum\""), lang + " has no subtitle for the hum");
         }
-        for (String page : new String[]{"", "_zh_cn/", "_ja_jp/"}) {
+        for (String[] look : new String[][]{{"", "## What the flight looks like"}, {"_zh_cn/", "## 飞行的样子"}, {"_ja_jp/", "## 飛行の見え方"}}) {
+            String page = look[0];
             String md = Round33GameTests.resource("/assets/mio_icif/guides/mio_icif/manual/" + page + "suit/maneuver_mode.md");
-            h.assertTrue(md != null && md.contains("Mach 0.95") && md.contains("Mach 1.3"), page + " maneuver page lacks the electromagnetic flight");
+            h.assertTrue(md != null && md.contains("230 ~ 324 km/h") && md.contains("634 km/h") && md.contains(look[1]), page + " maneuver page lacks the electromagnetic flight");
             String armory = Round33GameTests.resource("/assets/mio_icif/guides/mio_icif/manual/" + page + "machines/producer_block_armory.md");
             h.assertTrue(armory != null && armory.contains("wingman_fx"), page + " armory page lacks the Wingmen's flight");   // 0.1.11.321: the page has no version tags now
         }

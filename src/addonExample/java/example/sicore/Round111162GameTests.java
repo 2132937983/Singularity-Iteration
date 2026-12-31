@@ -25,7 +25,7 @@ public final class Round111162GameTests {
 
     private static final Set<String> TOOLS = Set.of("item_geomagnetic_detector", "item_rocket", "normal/item_crop_analyzer",
         "normal/item_weeding_trowel", "normal/item_armory_remote", "normal/item_freq", "normal/item_tesu_connector",
-        "normal/item_portable_futures_trader", "normal/item_contain_ment_box");
+        "normal/item_portable_futures_trader", "normal/item_contain_ment_box", "normal/item_settings_card");   // 0.1.11.446: the card that copies settings
 
     static boolean tool(String path) {
         return path.contains("tool") || path.startsWith("build/item_") || path.startsWith("item_electric_") || TOOLS.contains(path);

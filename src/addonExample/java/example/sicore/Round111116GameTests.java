@@ -1,5 +1,6 @@
 package example.sicore;
 
+import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -78,14 +79,15 @@ public final class Round111116GameTests {
         });
     }
 
-    /** An empty canner says it has no input; one with a can but no power says so. */
+    /** An empty canner says what it lacks first (0.1.11.446: the most urgent reason, a can); one with a can but no power says so. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void cannerReportsItsStatus(GameTestHelper h) {
         var empty = place(h, new BlockPos(1, 2, 1), "producer/block_canner_elc");
         var unpowered = place(h, new BlockPos(3, 2, 1), "producer/block_canner_elc");
         ((IItemHandlerModifiable) unpowered.getItemHandler()).setStackInSlot(0, item("normal/item_tin_empty_can", 4));
+        keepCharged(h, empty);   // 0.1.11.446: no power comes before what is missing in the slots
         h.runAfterDelay(3, () -> {
-            h.assertTrue((int) call(empty, "processStatus") == 1, "empty canner: " + call(empty, "processStatus"));
+            h.assertTrue((int) call(empty, "processStatus") == 100 + MachineProblem.Cause.NO_CONTAINER.ordinal(), "empty canner: " + call(empty, "processStatus"));
             h.assertTrue((int) call(unpowered, "processStatus") == 4, "canner without power: " + call(unpowered, "processStatus"));
             h.succeed();
         });

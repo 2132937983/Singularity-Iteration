@@ -647,6 +647,7 @@ outputtyp
         out.main("spec.mio_icif.steam_out", Math.floor(MAX_HU_PER_TICK / huPerMb(0)) * STEAM_EXPANSION, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
         out.detail("spec.mio_icif.steam_out_hot", Math.floor(MAX_HU_PER_TICK / huPerMb(SUPERHEATED_PRESSURE)) * STEAM_EXPANSION, SpecSheet.Unit.MILLIBUCKETS_PER_TICK, SpecSheet.Sense.UP_TO);
         out.detail("spec.mio_icif.superheat_pressure", SUPERHEATED_PRESSURE, SpecSheet.Unit.BAR, SpecSheet.Sense.FROM);
+        out.detail("setting.mio_icif.pressure_valve", MAX_PRESSURE, SpecSheet.Unit.BAR, SpecSheet.Sense.UP_TO);
         out.detail("spec.mio_icif.water_tank", WATER_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
         out.detail("spec.mio_icif.scale_limit", MAX_CALCIFICATION, SpecSheet.Unit.MILLIBUCKETS);
     }

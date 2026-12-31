@@ -95,7 +95,9 @@ final class WingmanWork {
         if (self.target != m || self.slots.waiting() || self.gaze.glareTicks > 0 || self.duty.order() == WingmanOrder.FOCUS) return;
         boolean close = a.arm().close(), seen = !self.perception.lost(m);
         Vec3 to = m.position().subtract(self.position());
-        double gap = close ? Math.max(0, to.horizontalDistance() - m.getBbWidth() / 2 - 2) : seen ? 0 : to.length();
+        // on a way round (up a shaft, through another tunnel) it comes nearer along that way while the straight line grows
+        double way = self.nav.way(m.position()), reach = m.getBbWidth() / 2 + 2;
+        double gap = close ? Math.max(0, (way >= 0 ? way : to.horizontalDistance()) - reach) : seen ? 0 : way >= 0 ? way : to.length();
         if (!chase.futile(m.getId(), gap, s.now()) && !(close && self.nav.unreachable(m.position()))) return;
         s.mind.failed(a, Job.Kind.STRIKE, m.getId(), 1.2, s.now());
         self.target = null;
@@ -133,7 +135,8 @@ final class WingmanWork {
         self.gaze.faceSmooth(there.add(0, 1, 0), 20);
         boolean lost = self.nav.unreachable(there);
         if (c != null && (lost || d < 4 && self.helm.land.sees(WingmanGround.v3(self.getEyePosition()), at.add(0, 1, 0)))) s.mind.picture.notThere(c.id, now);
-        if (chase.futile(on, Math.max(0.1, d - 3), now) || lost) s.mind.failed(a, Job.Kind.SEARCH, on, 1.5, now);
+        double way = self.nav.way(there);
+        if (chase.futile(on, Math.max(0.1, (way >= 0 ? way : d) - 3), now) || lost) s.mind.failed(a, Job.Kind.SEARCH, on, 1.5, now);
     }
 
     // ---- out of the way

@@ -198,8 +198,12 @@ public final class SuitModuleGameTests {
         long before = SuitModules.energy(legs);
         SuitModules.drain(p);
         if (before - SuitModules.energy(legs) != SuitModules.drainPerSecond(scanner, 2)) wrong.add("the scanner paid " + (before - SuitModules.energy(legs)));
+        // 0.1.11.447: the switch is the piece's; the unit that runs in the other piece takes over, however low its tier
         ArmorFeatureState.setEnabled(legs, scanner.featureKey(), false);
+        if (SuitModules.wornPieceWith(p, scanner) != boots || SuitModules.tier(p, scanner) != 1 || !SuitModules.isActive(p, scanner)) wrong.add("the second scanner does not take over");
+        ArmorFeatureState.setEnabled(boots, scanner.featureKey(), false);
         if (SuitModules.isActive(p, scanner)) wrong.add("the scanner works while switched off");
+        ArmorFeatureState.setEnabled(boots, scanner.featureKey(), true);
         ArmorFeatureState.setEnabled(legs, scanner.featureKey(), true);
         p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         if (SuitModules.isActive(p, scanner)) wrong.add("the scanner works without a visor");

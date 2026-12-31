@@ -10,7 +10,9 @@ public final class Avoid {
     /** Turns off the wanted way (degrees), and how many ways round it at each. */
     private static final double[] OFF = {18, 36, 58, 84, 115, 150};
     private static final int ROUND = 8;
-    private static final double LAST = 0.16, MARGIN = 0.3;
+    /** The ways round it as eighths of a turn from the right side, over it before the sides: of two as good, the one over it leads past a wall. */
+    private static final int[][] FIRST = {{2, 0, 4, 6}, {1, 3, 5, 7}};
+    private static final double LAST = 0.16, MARGIN = 0.3, SAME = 1.0E-9;
     /** Sweeps one call may use after the first. */
     public static final int SWEEPS = 18;
     /** A way worth less than this is none. */
@@ -70,21 +72,21 @@ public final class Avoid {
             double f = ground.sweep(feet, level, look), w = worth(level, dir, f / look, upCost) + (fresh ? LAST * Math.max(0, level.dot(took)) : 0);
             if (w > best) { best = w; bestDir = level; bestFree = f; }
         }
-        // to both sides, over and under it first; what lies between only when none of them is as good
+        // over it, to both sides and under it first; what lies between only when none of them is as good
         search:
         for (int pass = 0; pass < 2; pass++) for (double off : OFF) {
             double a = Math.toRadians(off), c = Math.cos(a), s = Math.sin(a);
-            if ((1 + c) * 0.5 + (fresh ? LAST : 0) <= best) break;             // nothing this far off can be better
-            for (int k = pass; k < ROUND; k += 2) {
+            if ((1 + c) * 0.5 + (fresh ? LAST : 0) <= best + SAME) break;      // nothing this far off can be better
+            for (int k : FIRST[pass]) {
                 double b = k * Math.PI * 2 / ROUND;
                 V3 d = dir.mul(c).mad(side, s * Math.cos(b)).mad(up, s * Math.sin(b));
                 double near = fresh ? LAST * Math.max(0, d.dot(took)) : 0;
-                if (worth(d, dir, 1, upCost) + near <= best) continue;
+                if (worth(d, dir, 1, upCost) + near <= best + SAME) continue;
                 if (sweeps > SWEEPS || pool != null && !pool.take(now, 1)) break search;
                 sweeps++;
                 double f = ground.sweep(feet, d, look);
                 double w = worth(d, dir, f / look, upCost) + near;
-                if (w > best) { best = w; bestDir = d; bestFree = f; }
+                if (w > best + SAME) { best = w; bestDir = d; bestFree = f; }
             }
         }
         if (bestDir == null) {

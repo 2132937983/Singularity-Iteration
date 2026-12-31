@@ -55,11 +55,11 @@ public final class WingmanActivityGameTests {
         h.assertTrue(w.activity() == expected, "doing " + w.activity() + " (after " + w.agenda().previous() + "), not " + expected);
     }
 
-    /** The order of the activities is their priority, as the chain of checks had it in 0.1.11.423. */
+    /** The order of the activities is their priority, as the chain of checks had it in 0.1.11.423; 0.1.11.445: and the passage of a sortie after the fall. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void prioritiesKeepTheirOrder(GameTestHelper h) {
         List<String> order = Arrays.stream(WingmanActivity.values()).map(Enum::name).toList();
-        h.assertTrue(order.equals(List.of("DOWNED", "HOMEWARD", "DEATH_GUARD", "SPECTATOR_WAIT", "OWNER_AWAY", "PILOTED", "CLEAN_SLATE", "RESCUE",
+        h.assertTrue(order.equals(List.of("DOWNED", "PASSAGE", "HOMEWARD", "DEATH_GUARD", "SPECTATOR_WAIT", "OWNER_AWAY", "PILOTED", "CLEAN_SLATE", "RESCUE",
             "SUIT_SWAP", "FINISHER", "RETREAT", "WITHDRAW", "ORDER", "ASSIST", "AUTO", "CLOSE", "NONE")), "order " + order);
         h.succeed();
     }

@@ -85,8 +85,6 @@ public final class ToolMotor {
             if (craft == null) continue;
             craft.variant = m.variant;
             craft.thrust = now - m.bit <= (p == mc.player ? 0 : ARM) ? 1 : 0;
-            // The stage takes a body that runs when it first sees it for one that has long been running: one tick at rest, then it starts.
-            if (!m.runs && Acoustics.wanted()) craft.running = false;
             m.runs = true;
         }
     }

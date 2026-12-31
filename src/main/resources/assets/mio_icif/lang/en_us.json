@@ -8183,5 +8183,20 @@
   "mio_icif.subtitle.terminal.isolate": "A device is cut off the grid",
   "mio_icif.subtitle.terminal.restore": "A device is back on the grid",
   "mio_icif.subtitle.terminal.priority": "Supply priority changes",
-  "mio_icif.subtitle.blueprint.finish": "Building is finished"
+  "mio_icif.subtitle.blueprint.finish": "Building is finished",
+  "mio_icif.subtitle.combat.shield_break": "Energy shield collapses",
+  "mio_icif.subtitle.combat.melee.swing": "Powered arm swings",
+  "mio_icif.subtitle.combat.melee.hit": "Powered blow lands",
+  "mio_icif.subtitle.combat.melee.heavy": "Heavy powered blow",
+  "mio_icif.subtitle.combat.blast.small": "Small blast",
+  "mio_icif.subtitle.combat.blast.large": "Blast",
+  "mio_icif.subtitle.combat.link": "Squad link builds up",
+  "mio_icif.subtitle.armory.showcase.place": "Armour piece settles on the stand",
+  "mio_icif.subtitle.armory.showcase.take": "Armour piece leaves the stand",
+  "mio_icif.subtitle.flight.water.enter": "Flight hits the water",
+  "mio_icif.subtitle.flight.water.leave": "Flight bursts out of the water",
+  "mio_icif.subtitle.flight.water.cavitation": "Thrusters churn the water",
+  "mio_icif.subtitle.suit.own.cooling": "Suit vents its heat",
+  "mio_icif.subtitle.suit.own.circulation": "Coolant circulates",
+  "mio_icif.subtitle.suit.own.valve": "Cooling valve closes"
 }

@@ -519,6 +519,107 @@
       "sounds": [
         "tac.*"
       ]
+    },
+    "swing": {
+      "group": "fight",
+      "level": 4,
+      "carry": 4,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.05,
+      "priority": 3,
+      "sounds": [
+        "combat.melee.swing"
+      ]
+    },
+    "blow": {
+      "group": "fight",
+      "level": 4,
+      "carry": 8,
+      "own": -2,
+      "alike": 3,
+      "gap": 0.04,
+      "duck": 1,
+      "priority": 5,
+      "sounds": [
+        "combat.melee.hit"
+      ]
+    },
+    "blow_heavy": {
+      "group": "fight",
+      "level": 7,
+      "carry": 18,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.06,
+      "duck": 3,
+      "priority": 7,
+      "sounds": [
+        "combat.melee.heavy"
+      ]
+    },
+    "shield_break": {
+      "group": "fight",
+      "level": 6,
+      "carry": 14,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.1,
+      "duck": 2,
+      "priority": 7,
+      "sounds": [
+        "combat.shield_break"
+      ]
+    },
+    "blast_small": {
+      "group": "fight",
+      "level": 6,
+      "carry": 40,
+      "own": -4,
+      "alike": 3,
+      "gap": 0.05,
+      "duck": 3,
+      "priority": 7,
+      "sounds": [
+        "combat.blast.small"
+      ]
+    },
+    "blast_large": {
+      "group": "fight",
+      "level": 8,
+      "carry": 80,
+      "own": -5,
+      "alike": 3,
+      "gap": 0.05,
+      "duck": 5,
+      "priority": 8,
+      "sounds": [
+        "combat.blast.large"
+      ]
+    },
+    "link": {
+      "group": "radio",
+      "level": -1,
+      "carry": 1.2,
+      "own": 0,
+      "alike": 1,
+      "gap": 0.1,
+      "priority": 5,
+      "sounds": [
+        "combat.link.*"
+      ]
+    },
+    "showcase": {
+      "group": "work",
+      "level": 5,
+      "carry": 2,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.05,
+      "priority": 3,
+      "sounds": [
+        "armory.showcase.*"
+      ]
     }
   },
   "plain": {

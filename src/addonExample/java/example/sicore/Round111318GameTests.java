@@ -51,10 +51,11 @@ public final class Round111318GameTests {
 
     @GameTest(template = "empty", batch = "round111318_heat", timeoutTicks = 20)
     public static void theChargeCuesOnceAndTheHeatCools(GameTestHelper h) {
-        h.assertTrue((Integer) t("chargeCue", 40, 55) == 1 && (Integer) t("chargeCue", 60, 80) == 2 && (Integer) t("chargeCue", 90, 100) == 3,
-            "the cues at 50, 75 and 100");
-        h.assertTrue((Integer) t("chargeCue", 40, 100) == 3, "a jump to full does not ring the chord");
-        h.assertTrue((Integer) t("chargeCue", 100, 100) == 0 && (Integer) t("chargeCue", 80, 10) == 0 && (Integer) t("chargeCue", 52, 60) == 0,
+        // 0.1.11.453: a note at every fifth of the charge, not at 50, 75 and 100
+        h.assertTrue((Integer) t("chargeCue", 40, 65) == 3 && (Integer) t("chargeCue", 60, 80) == 4 && (Integer) t("chargeCue", 90, 100) == 5,
+            "the cues at 60, 80 and 100");
+        h.assertTrue((Integer) t("chargeCue", 40, 100) == 5, "a jump to full does not sound the last note");
+        h.assertTrue((Integer) t("chargeCue", 100, 100) == 0 && (Integer) t("chargeCue", 80, 10) == 0 && (Integer) t("chargeCue", 42, 58) == 0,
             "a cue without crossing a step");
         h.assertTrue((Float) t("cool", 0.5F, 100) == 0.5F && (Float) t("cool", 0.5F, 101) < 0.5F && (Float) t("cool", 0F, 500) == 0F, "cooling");
         h.assertTrue((Float) t("heat", 0.95F, 0.12F) == 1F && (Float) t("glow", 0F) == 1F && Math.abs((Float) t("glow", 1F) - 1.7F) < 1.0E-4,

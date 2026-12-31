@@ -1,7 +1,43 @@
 file	role	events	seconds	kHz	kbit/s	KB before	LUFS	true peak	peak over loudness	half below Hz	up to Hz	seam dB	DC	most alike	alike	now	KB in the JAR
+armory/showcase/place1	once	armory.showcase.place	0.4	48.0	132	5.6	-17.6	-6.1	11.5	195	3125	0	-0.00017	armory/showcase/place2	0.47	the same samples	3.7
+armory/showcase/place2	once	armory.showcase.place	0.4	48.0	135	5.7	-19.1	-6.24	12.9	215	3155	0	-0.00037	armory/showcase/place1	0.47	the same samples	3.8
+armory/showcase/take1	once	armory.showcase.take	0.4	48.0	138	5.9	-17.8	-6.21	11.6	338	3428	0	-0.0	armory/showcase/take2	0.35	the same samples	4.0
+armory/showcase/take2	once	armory.showcase.take	0.4	48.0	136	5.8	-17.9	-6.93	10.9	362	3350	0	0.0	armory/showcase/take1	0.35	the same samples	3.9
+combat/blast/large1	once	combat.blast.large	1.22	48.0	76	10.3	-14.8	-5.89	8.9	275	3270	0	0.00037	combat/blast/large2	0.18	the same samples	8.4
+combat/blast/large2	once	combat.blast.large	1.39	48.0	71	11.2	-14.4	-5.83	8.6	247	3208	0	-0.00015	combat/blast/large1	0.18	the same samples	9.1
+combat/blast/large3	once	combat.blast.large	1.46	48.0	69	11.4	-14.6	-6.11	8.5	169	3149	0	-7e-05	combat/blast/large2	0.22	the same samples	9.3
+combat/blast/small1	once	combat.blast.small	0.56	48.0	109	6.6	-15.6	-5.65	10.0	221	3379	0	-0.00035	combat/blast/small2	0.34	the same samples	4.6
+combat/blast/small2	once	combat.blast.small	0.65	48.0	100	7.0	-15.3	-6.17	9.2	218	3363	0	0.00017	combat/blast/small3	0.34	the same samples	5.1
+combat/blast/small3	once	combat.blast.small	0.73	48.0	94	7.5	-15.4	-6.25	9.1	189	3366	0	0.00018	combat/blast/small2	0.34	the same samples	5.6
+combat/link1	once	combat.link.1	0.3	48.0	150	4.6	-19.6	-10.25	9.4	250	2733	0	-0.00046	combat/link2	0.82	the same samples	2.6
+combat/link2	once	combat.link.2	0.3	48.0	149	4.6	-19.5	-10.1	9.4	300	2503	0	-0.00033	combat/link3	0.8	the same samples	2.7
+combat/link3	once	combat.link.3	0.3	48.0	150	4.6	-19.8	-11.47	8.3	377	2730	0	-0.00038	combat/link4	0.8	the same samples	2.7
+combat/link4	once	combat.link.4	0.3	48.0	149	4.6	-19.6	-10.74	8.9	450	2537	0	-0.00033	combat/link5	0.58	the same samples	2.7
+combat/link5	once	combat.link.5	0.3	48.0	148	4.5	-19.8	-10.59	9.2	500	2683	0	-0.0003	combat/link4	0.58	the same samples	2.6
+combat/melee/heavy1	once	combat.melee.heavy	0.82	48.0	88	7.9	-15.0	-5.79	9.2	113	2484	0	-0.0	combat/melee/heavy3	0.36	the same samples	6.1
+combat/melee/heavy2	once	combat.melee.heavy	0.96	48.0	80	8.4	-16.0	-6.19	9.8	105	2541	0	-0.00033	combat/melee/heavy3	0.34	the same samples	6.5
+combat/melee/heavy3	once	combat.melee.heavy	0.89	48.0	84	8.2	-16.2	-6.43	9.8	107	2413	0	0.00021	combat/melee/heavy2	0.34	the same samples	6.3
+combat/melee/hit1	once	combat.melee.hit	0.29	48.0	151	4.5	-16.9	-5.61	11.3	176	3145	0	3e-05	combat/melee/hit4	0.46	the same samples	2.4
+combat/melee/hit2	once	combat.melee.hit	0.32	48.0	142	4.7	-16.2	-5.91	10.3	116	3347	0	0.00064	combat/melee/hit4	0.5	the same samples	2.6
+combat/melee/hit3	once	combat.melee.hit	0.27	48.0	163	4.5	-16.6	-6.1	10.5	189	3144	0	0.0001	combat/melee/hit1	0.65	the same samples	2.4
+combat/melee/hit4	once	combat.melee.hit	0.34	48.0	133	4.6	-17.1	-5.79	11.3	121	3338	0	-0.00034	combat/melee/hit1	0.46	the same samples	2.6
+combat/melee/swing1	once	combat.melee.swing	0.25	48.0	189	4.9	-20.4	-9.51	10.9	304	3400	0	-0.00026	combat/melee/swing2	0.52	the same samples	3.0
+combat/melee/swing2	once	combat.melee.swing	0.25	48.0	190	4.9	-20.4	-9.75	10.6	272	3392	0	-0.00024	combat/melee/swing4	0.5	the same samples	3.1
+combat/melee/swing3	once	combat.melee.swing	0.25	48.0	189	4.9	-20.6	-10.43	10.2	316	3404	0	0.0001	combat/melee/swing1	0.52	the same samples	2.9
+combat/melee/swing4	once	combat.melee.swing	0.25	48.0	188	4.9	-20.4	-10.69	9.7	284	3404	0	3e-05	combat/melee/swing2	0.5	the same samples	3.0
+combat/shield_break1	once	combat.shield_break	0.79	48.0	96	8.4	-14.7	-6.05	8.6	228	3578	0	-0.00016	combat/shield_break2	0.32	the same samples	6.6
+combat/shield_break2	once	combat.shield_break	0.92	48.0	88	9.1	-14.8	-5.91	8.8	272	3622	0	-0.00024	combat/shield_break1	0.32	the same samples	7.2
+combat/shield_break3	once	combat.shield_break	0.84	48.0	93	8.7	-14.6	-6.27	8.4	240	3475	0	-9e-05	combat/shield_break1	0.38	the same samples	6.9
 fcs_blast_beep	once	fcs.blast_beep	0.36	48.0	124	4.7	-15.2	-5.88	9.3	730	1923	0	4e-05	sfx_nano_overheat	0.67	the same samples	2.7
 fcs_echo	once	fcs.echo	0.42	48.0	111	4.8	-22.4	-12.94	9.5	793	2099	0	-0.0	fcs_lock	0.57	the same samples	2.9
 fcs_lock	once	fcs.lock	0.21	48.0	192	4.1	-16.8	-5.76	11.0	884	2288	0	2e-05	fcs_echo	0.57	the same samples	1.9
+flight/water/cavitation	loop	flight.water.cavitation	28.0	48.0	50	163.2	-30.1	-17.53	12.5	194	2282	-4.4	-0.0	sfx_loop_item_burner	0.39	score	0
+flight/water/enter1	once	flight.water.enter	1.36	48.0	76	11.6	-17.1	-9.14	7.9	503	2945	0	8e-05	flight/water/enter2	0.29	the same samples	9.5
+flight/water/enter2	once	flight.water.enter	1.51	48.0	73	12.6	-16.6	-8.54	8.0	474	2977	0	0.0	flight/water/enter1	0.29	the same samples	10.4
+flight/water/enter3	once	flight.water.enter	1.66	48.0	72	13.6	-17.7	-9.78	8.0	430	2860	0	0.00027	flight/water/enter2	0.31	the same samples	11.4
+flight/water/leave1	once	flight.water.leave	1.57	48.0	82	14.9	-19.0	-11.0	8.0	589	2990	0	-5e-05	flight/water/leave3	0.37	the same samples	12.7
+flight/water/leave2	once	flight.water.leave	1.73	48.0	80	16.1	-19.0	-11.04	8.0	557	2958	0	0.00018	flight/water/leave3	0.3	the same samples	13.9
+flight/water/leave3	once	flight.water.leave	1.89	48.0	77	16.7	-19.1	-11.4	7.7	567	2956	0	-8e-05	flight/water/leave2	0.3	the same samples	14.6
 machine/anchor/grid	loop	machine.anchor.grid	36.0	48.0	55	238.6	-26.1	-11.35	14.7	184	1179	-7.7	-0.0	machine/workshop/separate	0.34	score	0
 machine/blast/blower	loop	machine.blast.blower machine.loop.blast_furnace	36.0	48.0	59	255.7	-26.0	-9.02	17.0	205	1465	-4.4	1e-05	machine/power/wind	0.12	score	0
 machine/blast/hearth	loop	machine.blast.hearth	36.0	48.0	46	196.6	-26.0	-10.44	15.6	108	760	1.6	-8e-05	machine/power/water	0.38	score	0
@@ -122,7 +158,7 @@ maneuver_boom	once	maneuver.boom	1.35	48.0	56	8.3	-18.2	-9.56	8.7	96	1604	0	0.00
 maneuver_takeoff	once	maneuver.takeoff	0.82	48.0	77	6.9	-21.0	-11.38	9.7	324	2083	0	-1e-05	s5/wingman/boost_2	0.29	the same samples	4.7
 maneuver_wind	loop	maneuver.wind	28.0	48.0	65	220.1	-27.1	-11.22	15.8	213	2246	0.4	-1e-05	machine/fusion/jacket	0.12	score	0
 nuclear_explosion	once	nuclear.explosion	9.0	44.1	49	53.0	-8.0	-0.53	7.5	111	13136	0	3e-05	si8/spin2	1.27	the same samples	50.0
-s5/armor/break	once	armor.break wingman.part_fails	0.82	48.0	73	6.4	-19.1	-8.59	10.5	225	1821	0	7e-05	sfx_weapon_tachyon_hit	0.38	the same samples	4.4
+s5/armor/break	once	armor.break	0.82	48.0	73	6.4	-19.1	-8.59	10.5	225	1821	0	7e-05	sfx_weapon_tachyon_hit	0.38	the same samples	4.4
 s5/armor/charge	once	armor.charge	0.92	48.0	67	6.7	-23.6	-15.55	8.1	234	1650	0	-1e-05	sfx_suit_phase_off	0.47	the same samples	4.8
 s5/armor/servo	once	armor.servo	0.45	48.0	110	5.2	-22.9	-11.37	11.5	424	1919	0	2e-05	s5/suit/unit_out	0.71	the same samples	3.2
 s5/armor/step	once	armor.step	0.35	48.0	126	4.6	-16.2	-6.24	10.0	147	1824	0	-0.00026	s6/build/casing/break_1	0.57	the same samples	2.5
@@ -153,8 +189,8 @@ s5/nano/mesh_hit_3	once	nano.mesh_hit	0.35	48.0	134	4.9	-17.6	-5.63	11.9	332	190
 s5/nano/rebound_2	once	nano.rebound	0.51	48.0	100	5.4	-17.4	-7.65	9.8	204	1742	0	-3e-05	sfx_suit_decoherence	0.32	the same samples	3.5
 s5/nano/rebound_3	once	nano.rebound	0.52	48.0	93	5.1	-17.5	-6.86	10.6	174	1744	0	6e-05	sfx_suit_volley_impact	0.42	the same samples	3.0
 s5/suit/em_hum	loop	suit.em_hum	28.0	48.0	46	151.1	-27.0	-12.76	14.3	125	813	8.7	-0.0	sfx_loop_kinetic_gen	0.58	score	0
-s5/suit/field_catch_2	once	suit.field_catch wingman.catch	0.44	48.0	106	4.8	-21.2	-10.68	10.5	273	1854	0	1e-05	sfx_suit_field_catch	0.45	the same samples	2.9
-s5/suit/field_catch_3	once	suit.field_catch wingman.catch	0.43	48.0	108	4.8	-20.7	-11.0	9.7	205	1802	0	1e-05	sfx_suit_decoherence	0.46	the same samples	2.9
+s5/suit/field_catch_2	once	suit.field_catch	0.44	48.0	106	4.8	-21.2	-10.68	10.5	273	1854	0	1e-05	sfx_suit_field_catch	0.45	the same samples	2.9
+s5/suit/field_catch_3	once	suit.field_catch	0.43	48.0	108	4.8	-20.7	-11.0	9.7	205	1802	0	1e-05	sfx_suit_decoherence	0.46	the same samples	2.9
 s5/suit/quantum_blink_2	once	suit.quantum_blink	0.58	48.0	89	5.4	-21.8	-10.38	11.4	270	1806	0	-4e-05	s5/suit/quantum_blink_3	0.4	the same samples	3.4
 s5/suit/quantum_blink_3	once	suit.quantum_blink	0.63	48.0	84	5.6	-20.5	-9.6	10.9	221	1771	0	0.00016	sfx_suit_quantum_blink	0.36	the same samples	3.5
 s5/suit/scheme	once	suit.scheme	0.48	48.0	102	5.2	-22.0	-10.91	11.0	497	1925	0	2e-05	s7/data/begin	0.59	the same samples	3.3
@@ -284,7 +320,7 @@ s6/tool/drill/diamond	loop	tool.drill.diamond	30.0	48.0	31	105.2	-27.1	-14.47	12
 s6/tool/drill/iridium	loop	tool.drill.iridium	30.0	48.0	31	102.5	-27.0	-14.42	12.6	200	1330	-17.7	0.0	s6/tool/drill/diamond	0.79	score	0
 s6/tool/drill/iron	loop	tool.drill.iron	30.0	48.0	31	106.6	-27.1	-14.18	12.9	112	1319	10.7	-0.0	machine/extractor/motor	0.43	score	0
 s6/tool/drill/mode	once	tool.drill.mode	0.37	48.0	122	4.7	-20.2	-7.68	12.6	397	1765	0	-6e-05	s6/tool/wrench/grip	0.59	the same samples	2.7
-s6/tool/drill/ore	loop	tool.drill.ore	30.0	48.0	33	113.5	-27.1	-10.35	16.8	604	1783	-2.8	-0.0	machine/drill/ore	0.67	score	0
+s6/tool/drill/ore	loop	tool.drill.ore	30.0	48.0	33	113.5	-27.1	-10.35	16.8	604	1783	-2.8	-0.0	suit/own/circulation	0.65	score	0
 s6/tool/drill/soil	loop	tool.drill.soil	30.0	48.0	31	105.4	-27.1	-10.64	16.5	437	1477	-8.7	-0.0	s6/tool/chainsaw/cut	0.33	score	0
 s6/tool/drill/start	once	tool.drill.start	0.44	48.0	106	4.8	-23.6	-14.14	9.4	159	1523	0	-9e-05	sfx_machine_work	0.5	the same samples	2.8
 s6/tool/drill/stone	loop	tool.drill.stone	30.0	48.0	30	101.5	-27.0	-10.07	17.0	346	1253	5.0	-1e-05	machine/macerator/grind_coal	0.35	score	0
@@ -389,6 +425,11 @@ s7/ui/tab_3	once	ui.tab	0.14	48.0	269	3.7	-25.4	-11.18	14.3	416	2074	0	0.00028	s
 s7/ui/toggle_2	once	ui.toggle	0.2	48.0	198	3.9	-23.5	-11.16	12.4	345	1922	0	0.00013	s7/ui/slot_2	0.32	the same samples	1.9
 s7/ui/toggle_3	once	ui.toggle	0.21	48.0	191	4.0	-22.5	-11.05	11.5	389	1914	0	3e-05	sfx_ui_toggle	0.34	the same samples	2.0
 s7/ui/unlock	once	ui.unlock	0.51	48.0	97	5.2	-23.6	-14.29	9.4	400	1762	0	-6e-05	s7/data/begin	0.31	the same samples	3.3
+s95/catch1	once	wingman.catch	0.74	48.0	100	8.2	-18.0	-9.53	8.5	185	3428	0	0.00039	combat/shield_break1	0.71	the same samples	6.4
+s95/part_fails1	once	wingman.part_fails	0.67	48.0	105	7.7	-17.8	-10.87	7.0	673	3781	0	-0.00017	s95/part_fails2	0.83	the same samples	5.9
+s95/part_fails2	once	wingman.part_fails	0.67	48.0	104	7.6	-18.4	-10.79	7.6	646	3563	0	0.00022	s95/part_fails3	0.72	the same samples	5.8
+s95/part_fails3	once	wingman.part_fails	0.67	48.0	109	8.0	-18.2	-11.47	6.8	591	3578	0	0.00031	s95/part_fails2	0.72	the same samples	6.2
+s95/restart1	once	wingman.restart	1.53	48.0	72	12.5	-20.7	-13.48	7.2	145	2629	0	-9e-05	sfx_armory_hatch	1.07	the same samples	10.5
 sfx_armory_alarm	once	armory.alarm	0.68	48.0	81	5.8	-24.5	-17.15	7.3	451	1831	0	0.0	sfx_nano_overheat	0.68	the same samples	3.9
 sfx_armory_brake	once	armory.brake	0.54	48.0	95	5.5	-20.7	-11.52	9.2	195	1824	0	1e-05	s5/flight/brake	0.44	the same samples	3.5
 sfx_armory_complete	once	armory.complete	0.62	48.0	87	5.7	-20.3	-11.31	9.0	411	1917	0	-1e-05	sfx_suit_volley_order	0.51	the same samples	3.8
@@ -478,7 +519,7 @@ sfx_suit_combo	once	suit.combo	0.67	48.0	81	5.8	-21.9	-13.54	8.4	269	1771	0	-0.0
 sfx_suit_decoherence	once	suit.decoherence	1.45	48.0	56	8.9	-18.5	-8.72	9.8	180	1810	0	-4e-05	s5/suit/volley_impact_2	0.28	the same samples	7.0
 sfx_suit_dilation_off	once	suit.dilation_off	1.07	48.0	65	7.6	-23.1	-13.12	10.0	184	2009	0	-0.0	sfx_tower_charge	0.59	the same samples	5.5
 sfx_suit_dilation_on	once	suit.dilation_on	1.4	48.0	54	8.3	-21.6	-13.13	8.5	189	1627	0	3e-05	sfx_suit_field_off	0.49	the same samples	6.1
-sfx_suit_field_catch	once	suit.field_catch wingman.catch	0.43	48.0	109	4.9	-20.7	-11.36	9.4	218	1927	0	2e-05	s5/suit/field_catch_2	0.45	the same samples	3.0
+sfx_suit_field_catch	once	suit.field_catch	0.43	48.0	109	4.9	-20.7	-11.36	9.4	218	1927	0	2e-05	s5/suit/field_catch_2	0.45	the same samples	3.0
 sfx_suit_field_off	once	suit.field_off	0.83	48.0	71	6.3	-22.9	-14.31	8.6	193	1837	0	-0.0	sfx_suit_field_on	0.49	the same samples	4.2
 sfx_suit_field_on	once	suit.field_on	1.14	48.0	62	7.7	-23.6	-14.94	8.7	151	1851	0	3e-05	sfx_tower_charge	0.42	the same samples	5.6
 sfx_suit_link_on	once	suit.link_on	0.54	48.0	94	5.4	-23.6	-15.44	8.2	303	1904	0	1e-05	sfx_nano_camo_off	0.49	the same samples	3.4
@@ -543,9 +584,13 @@ si8/rescue1	once	tac.rescue	0.49	48.0	124	6.4	-28.2	-18.6	9.6	655	2801	0	0.0	si8
 si8/rescue2	once	tac.rescue	0.49	48.0	124	6.5	-28.2	-18.26	9.9	628	2809	0	0.0	si8/relief2	0.32	the same samples	4.7
 si8/reserve1	once	tac.reserve	0.49	48.0	126	6.5	-28.2	-18.36	9.8	456	2844	0	2e-05	si8/reserve2	0.28	the same samples	4.8
 si8/reserve2	once	tac.reserve	0.49	48.0	124	6.5	-28.2	-18.65	9.6	435	2727	0	1e-05	si8/reserve1	0.28	the same samples	4.8
-si8/spin1	once	power.spin wingman.restart	1.18	48.0	103	14.0	-23.9	-9.8	14.1	97	3908	0	0.00056	si8/spin2	0.15	the same samples	12.3
-si8/spin2	once	power.spin wingman.restart	1.18	48.0	103	13.9	-23.7	-10.71	13.0	93	3804	0	0.00056	si8/spin1	0.15	the same samples	12.2
+si8/spin1	once	power.spin	1.18	48.0	103	14.0	-23.9	-9.8	14.1	97	3908	0	0.00056	si8/spin2	0.15	the same samples	12.3
+si8/spin2	once	power.spin	1.18	48.0	103	13.9	-23.7	-10.71	13.0	93	3804	0	0.00056	si8/spin1	0.15	the same samples	12.2
 si8/warm1	once	power.warm	2.4	48.0	87	24.6	-23.9	-9.79	14.1	148	3598	0	0.00012	si8/warm2	0.22	the same samples	22.7
 si8/warm2	once	power.warm	2.4	48.0	87	24.6	-23.7	-10.45	13.2	142	3366	0	0.00012	si8/warm1	0.22	the same samples	22.8
 si8/withdraw1	once	tac.withdraw	0.49	48.0	124	6.5	-28.2	-18.22	10.0	429	2739	0	1e-05	si8/withdraw2	0.22	the same samples	4.8
 si8/withdraw2	once	tac.withdraw	0.49	48.0	123	6.4	-28.2	-18.1	10.1	413	2647	0	1e-05	si8/withdraw1	0.22	the same samples	4.7
+suit/own/circulation	loop	suit.own.circulation	28.0	48.0	46	149.9	-32.1	-19.25	12.8	246	1740	-6.2	-0.0	sfx_loop_replicator	0.4	score	0
+suit/own/cooling1	once	suit.own.cooling	1.15	48.0	79	10.2	-22.9	-13.63	9.3	552	2772	0	3e-05	suit/own/cooling2	0.31	the same samples	8.1
+suit/own/cooling2	once	suit.own.cooling	1.37	48.0	76	11.8	-22.0	-13.11	8.9	588	2839	0	-2e-05	suit/own/cooling1	0.31	the same samples	9.7
+suit/own/valve	once	suit.own.valve	0.58	48.0	102	6.3	-25.3	-14.32	11.0	591	2414	0	4e-05	s6/cable/break_3	0.76	the same samples	4.3

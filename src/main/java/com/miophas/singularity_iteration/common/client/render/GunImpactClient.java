@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.tools.GunImpact;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -120,7 +121,7 @@ public final class GunImpactClient {
                 heavy ? 1.15F : 1.5F, false);
             level.playLocalSound(at.x, at.y, at.z, SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.PLAYERS, heavy ? 1.0F : 0.5F,
                 (heavy ? 0.65F : 0.95F) - (hit.kill() ? 0.1F : 0F), false);
-            if (heavy) level.playLocalSound(at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.35F, 1.6F, false);
+            if (heavy) level.playLocalSound(at.x, at.y, at.z, mio_icif_sounds.COMBAT_BLAST_SMALL.get(), SoundSource.PLAYERS, 0.5F, 1.15F, false);
         }
         if (hold == 0) release(level, hit, normal);
     }

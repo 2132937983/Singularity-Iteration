@@ -3,17 +3,17 @@ package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.armory.WingmanTension;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * 0.1.11.318 (Wingman review 3, T6, demo choice A): the heat of a long fight, on the owner's own client only. Kills, combos,
  * hits and staggers of their Wingmen warm it ({@link WingmanTension}); after a quiet spell it cools. The lock marker and the
- * light trails of their Wingmen brighten with it, and the squad finisher's charge chimes at 50 % and 75 % and rings a chord
- * (with a gold strip on the squad HUD) when it is full.
+ * light trails of their Wingmen brighten with it, and the squad finisher's charge sounds a higher note at every fifth
+ * (0.1.11.453), the last one with a gold strip on the squad HUD.
  */
 @OnlyIn(Dist.CLIENT)
 public final class WingmanHeat {
@@ -46,18 +46,7 @@ public final class WingmanHeat {
         lastCharge = charge;
     }
 
-    private static void cue(Minecraft mc, int cue) {
-        var sounds = mc.getSoundManager();
-        switch (cue) {
-            case 1 -> sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.0F, 0.45F));
-            case 2 -> sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.19F, 0.5F));
-            case 3 -> {   // a major chord and a shimmer
-                sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.0F, 0.5F));
-                sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.26F, 0.45F));
-                sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.5F, 0.45F));
-                sounds.play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5F, 0.6F));
-            }
-            default -> { }
-        }
+    private static void cue(Minecraft mc, int step) {
+        if (step > 0) mc.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.COMBAT_LINK.get(step - 1).get(), 1.0F, step == WingmanTension.LINKS ? 1.0F : 0.7F));
     }
 }

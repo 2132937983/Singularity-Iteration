@@ -549,6 +549,68 @@ public final class Audition {
         return a.lasting(64);
     }
 
+    /** 0.1.11.453: two Wingmen beside the listener fight: cuts, a kick, a heavy blow, a slam, the notes of the squad link; a shield goes, one is lost, rockets hit. */
+    static Audition fight() throws IOException {
+        Audition a = new Audition(new Building().box(-120, -1, -120, 120, 0, 120, Substance.EARTH));
+        Studio s = a.studio;
+        for (int i = 0; i < 2; i++) {
+            int who = i;
+            a.during(0, 25, t -> { var c = s.craft(10 + who, who == 0 ? "wingman_nano" : "wingman_quantum", 6 + who * 2, 2.4, -2 + who * 5); c.variant = who + 1; c.thrust = 0.35f; c.running = who == 0 || t < 15.6; });
+        }
+        double[] blows = {1.5, 2.1, 2.7, 3.6, 4.2, 4.8, 9.2, 9.8, 10.4};
+        for (int i = 0; i < blows.length; i++) {
+            double x = 7, z = -2 + i % 2 * 5, tune = 0.94 + i % 2 * 0.04;
+            boolean blade = i % 2 == 1;
+            a.at(blows[i] - 0.25, () -> s.play("combat.melee.swing", x, 1.8, z, false, 0.8, 1.06 * tune));
+            a.at(blows[i], () -> s.play("combat.melee.hit", x + 1, 1.4, z, false, blade ? 0.8 : 1.2, tune));
+        }
+        a.at(6, () -> s.play("combat.melee.swing", 7, 2, -2, false, 0.8, 0.7)).at(6.35, () -> s.play("combat.melee.swing", 7, 2, -2, false, 1, 0.87)).at(6.55, () -> s.play("combat.melee.heavy", 8, 1.4, -2, false, 1.5, 0.94));
+        a.at(7.8, () -> { s.play("combat.melee.heavy", 9, 0.6, 1, false, 2.5, 0.92); s.play("combat.melee.hit", 9, 1.2, 1, false, 1.2, 0.98); });
+        for (int i = 1; i <= 5; i++) { int step = i; a.at(new double[] {2.2, 4.3, 6.6, 9.3, 10.5}[i - 1], () -> s.play("combat.link." + step, s.x, s.y, s.z, true, step == 5 ? 1 : 0.7, 1)); }
+        a.at(12.6, () -> s.play("combat.shield_break", 8, 1.6, 3, false, 1.5, 1));
+        a.at(15.5, () -> { s.play("wingman.part_fails", 8, 2.4, 3, false, 1, 0.85); s.play("combat.blast.small", 8, 2.4, 3, false, 3, 1); });
+        a.at(17.4, () -> s.play("combat.blast.large", 14, 0.5, 10, false, 4, 1));
+        a.at(20, () -> s.play("combat.blast.large", 45, 0.5, -20, false, 4, 1)).at(21, () -> s.play("combat.blast.large", 70, 0.5, 20, false, 4, 0.96)).at(22, () -> s.play("combat.blast.large", 24, 0.5, 8, false, 4, 1.04));
+        return a.walk(0, 0.5, EAR, 0.5, 0).walk(26, 0.5, EAR, 0.5, 0).lasting(26);
+    }
+
+    /** 0.1.11.453: the listener dives into a lake on the thrusters, pushes through it and comes out; then a Wingman does the same, seen from the shore. */
+    static Audition water() throws IOException {
+        Audition a = new Audition(new Building().box(-60, -14, -60, 60, -13, 60, Substance.EARTH).box(-60, -12, -60, 60, 0, 60, Substance.WATER).box(-60, -12, -4, 1, 1, 6, Substance.EARTH));
+        Studio s = a.studio;
+        double[][] way = {{0, -40, 16, 20}, {2, -30, 16, 20}, {3.6, -6, 4, 20}, {4.4, 6, -5, 20}, {8, 40, -6, 20}, {9, 34, -5, 24}, {10, 20, 6, 24}, {11.5, 0.5, 14, 14}, {14, 0.5, EAR + 0.4, 0.5}, {31, 0.5, EAR + 0.4, 0.5}};
+        for (double[] p : way) a.walk(p[0], p[1], p[2], p[3], 0);
+        a.during(0, 14, t -> {
+            double[] at = path(t, way);
+            var c = s.craft(1, "quantum_flight", at[0], at[1] - 0.7, at[2]);
+            c.own = true;
+            c.variant = 2;
+            c.wet = at[1] - 0.7 < 1;
+            c.running = t < 13.4;
+            c.thrust = t < 2 ? 0.4f : t < 10.5 ? 0.95f : 0.35f;
+            c.boost = t > 2.2 && t < 4 ? 1 : 0;
+        });
+        double[][] other = {{0, 30, 24, -10}, {2, 30, 24, -10}, {3.2, 16, -3, -8}, {6.4, 26, -4, 12}, {7.4, 18, 12, 14}, {10, 8, 5, 6}, {14, 8, 5, 6}};
+        a.during(17, 30.5, t -> {
+            double[] at = path(t, other);
+            var c = s.craft(2, "wingman_quantum", at[0], at[1], at[2]);
+            c.variant = 2;
+            c.wet = at[1] < 1;
+            c.thrust = t < 2 ? 0.3f : t < 8 ? 0.95f : 0.35f;
+            c.boost = t > 1.8 && t < 3 || t > 6.2 && t < 7.2 ? 1 : 0;
+        });
+        return a.lasting(31);
+    }
+
+    /** 0.1.11.453: the end of a totality, heard from the inside: the pressure goes, the coolant runs, the valve closes. */
+    static Audition cooling() throws IOException {
+        Audition a = new Audition(new Building().room(-7, 0, -6, 8, 6, 7, Substance.MASONRY));
+        Studio s = a.studio;
+        a.at(1, () -> s.play("suit.totality_on", s.x, s.y, s.z, true)).at(6, () -> s.play("suit.totality_off", s.x, s.y, s.z, true));
+        a.during(6.7, 18, t -> { var c = s.craft(3, "suit_cooling", s.x, s.y - 0.4, s.z); c.own = true; c.thrust = (float) (1 - t / 12); });
+        return a.walk(0, 0.5, EAR, 0.5, 0).walk(20, 0.5, EAR, 0.5, 0).lasting(20);
+    }
+
     /** 0.1.11.452: more than a base ever has: 300 machines, 24 bodies in flight, 14 shots a second. For the numbers, not for the ear. */
     static Audition stress() throws IOException {
         Audition a = crowd();
@@ -669,6 +731,9 @@ public final class Audition {
         scenes.put("hangar", Audition::hangar);
         scenes.put("suits", Audition::suits);
         scenes.put("squad", Audition::squad);
+        scenes.put("fight", Audition::fight);
+        scenes.put("water", Audition::water);
+        scenes.put("cooling", Audition::cooling);
         scenes.put("stress", Audition::stress);
         scenes.put("longer", Audition::longer);
         return scenes;

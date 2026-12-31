@@ -8183,5 +8183,20 @@
   "mio_icif.subtitle.terminal.isolate": "機器が系統から切り離される",
   "mio_icif.subtitle.terminal.restore": "機器が系統に復帰する",
   "mio_icif.subtitle.terminal.priority": "給電の優先度が変わる",
-  "mio_icif.subtitle.blueprint.finish": "建築が完了する"
+  "mio_icif.subtitle.blueprint.finish": "建築が完了する",
+  "mio_icif.subtitle.combat.shield_break": "エネルギーシールドが破れる",
+  "mio_icif.subtitle.combat.melee.swing": "動力アームが振られる",
+  "mio_icif.subtitle.combat.melee.hit": "動力の打撃が当たる",
+  "mio_icif.subtitle.combat.melee.heavy": "渾身の動力打撃",
+  "mio_icif.subtitle.combat.blast.small": "小さな爆発",
+  "mio_icif.subtitle.combat.blast.large": "爆発",
+  "mio_icif.subtitle.combat.link": "編隊の連携が高まる",
+  "mio_icif.subtitle.armory.showcase.place": "装甲がスタンドに収まる",
+  "mio_icif.subtitle.armory.showcase.take": "装甲がスタンドから外れる",
+  "mio_icif.subtitle.flight.water.enter": "高速で水に突入する",
+  "mio_icif.subtitle.flight.water.leave": "水面を突き破る",
+  "mio_icif.subtitle.flight.water.cavitation": "スラスターが水を泡立てる",
+  "mio_icif.subtitle.suit.own.cooling": "スーツが熱を逃がす",
+  "mio_icif.subtitle.suit.own.circulation": "冷却液が循環する",
+  "mio_icif.subtitle.suit.own.valve": "冷却弁が閉じる"
 }

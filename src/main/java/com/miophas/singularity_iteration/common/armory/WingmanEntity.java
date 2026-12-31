@@ -17,7 +17,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -40,6 +39,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_tool_elc;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.suit.core.LegacyArmor;
 import java.util.ArrayList;
 import java.util.Optional;
@@ -889,8 +889,7 @@ public class WingmanEntity extends Mob {
     private void shieldBroke() {
         Vec3 at = position().add(0, getBbHeight() * 0.6, 0);
         WingmanImpact.send(this, this, WingmanImpact.SHIELD_BREAK, 0, at);
-        sound(at, SoundEvents.GLASS_BREAK, 0.8F, 1.6F);
-        sound(at, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.7F, 1.8F);
+        sound(at, mio_icif_sounds.COMBAT_SHIELD_BREAK.get(), 1.5F, 1.0F);
     }
 
     /** Client: the shield left, 0 to 1 (0 without one). */

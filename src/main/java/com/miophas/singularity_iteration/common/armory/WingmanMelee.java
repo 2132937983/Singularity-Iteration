@@ -334,20 +334,24 @@ public final class WingmanMelee {
     }
 
     /**
-     * 0.1.11.302 (Wingman combat batch 1): the wind-up is heard: a quick swish before a cut, kick or shove, a low rising
-     * draw before a heavy blow (11 ticks of silence before). A dash has its boost.
+     * 0.1.11.302: the wind-up is heard. 0.1.11.453: a powered arm; a heavy blow draws back slowly and swings again when it comes down
+     * ({@link #tickStrike}). A dash has its boost.
      */
     private void windUpSound(WingmanStrikes.Action a) {
         switch (a) {
-            case MELEE_1, MELEE_2, MELEE_3 -> self.level().playSound(null, self.getX(), self.getY() + 1.2, self.getZ(), SoundEvents.TRIDENT_THROW.value(),
-                SoundSource.NEUTRAL, 0.3F, (1.55F + self.getRandom().nextFloat() * 0.2F) * voice());
-            case UPPER -> self.level().playSound(null, self.getX(), self.getY() + 0.6, self.getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.NEUTRAL, 0.4F, 0.95F * voice());
-            case KICK, SHOVE -> self.level().playSound(null, self.getX(), self.getY() + 0.8, self.getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.NEUTRAL,
-                0.3F, 1.2F);
-            case HEAVY -> self.level().playSound(null, self.getX(), self.getY() + 1.4, self.getZ(), SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.NEUTRAL,
-                0.55F, 0.75F);
+            case MELEE_1, MELEE_2, MELEE_3 -> swingSound(1.2, 0.8F, 1.02F + self.getRandom().nextFloat() * 0.1F);
+            case UPPER -> swingSound(0.6, 1.0F, 0.9F);
+            case KICK, SHOVE -> swingSound(0.8, 0.9F, 0.96F);
+            case HEAVY -> swingSound(1.4, 0.8F, 0.74F);
             default -> { }
         }
+    }
+
+    /** Ticks before a heavy blow at which the arm comes down. */
+    private static final int COMES_DOWN = 4;
+
+    private void swingSound(double up, float volume, float pitch) {
+        self.sound(self.position().add(0, up, 0), mio_icif_sounds.COMBAT_SWING.get(), volume, pitch * voice());
     }
 
     /** One tick of a strike: the wind-up holds the Wingman on the enemy (a dash keeps its speed); the blow lands on its impact tick. */
@@ -357,7 +361,8 @@ public final class WingmanMelee {
         boolean relay = pass != null, run = running && a == WingmanStrikes.Action.DASH && !relay;
         if (run && strikeTicks + 1 < a.impact) self.helm.close(enemy, gap(enemy), true, player);   // it flies on at it while it draws back
         if (a != WingmanStrikes.Action.DASH && !relay) self.setDeltaMovement(follow(enemy));
-        if (++strikeTicks < a.impact) return;
+        if (++strikeTicks == a.impact - COMES_DOWN && a == WingmanStrikes.Action.HEAVY) swingSound(1.4, 1.0F, 0.92F);
+        if (strikeTicks < a.impact) return;
         if (relay) enemy.invulnerableTime = 0;   // a shot in between does not break it
         strike = WingmanStrikes.Action.NONE;
         running = false;
@@ -365,7 +370,7 @@ public final class WingmanMelee {
         self.swing(InteractionHand.MAIN_HAND);
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = reach && land(enemy, relay && pass.last() ? a.damage * WingmanRelay.LAST : a.damage);
-        blowSound(enemy, hit, a == WingmanStrikes.Action.SHOVE);
+        if (hit) blowSound(enemy, a, a == WingmanStrikes.Action.SHOVE);
         Vec3 from = a == WingmanStrikes.Action.SHOVE && shoveFrom != null ? shoveFrom : self.position();
         boolean thrown = hit && impact(enemy, a, crit, from);   // 0.1.11.430
         if (hit && !thrown && a.knockback > 0) {
@@ -465,10 +470,10 @@ public final class WingmanMelee {
         self.swing(InteractionHand.MAIN_HAND);
         boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
         boolean hit = self.distanceTo(enemy) < 2.8 && land(enemy, WingmanStrikes.Action.SLAM_IMPACT.damage);
-        blowSound(enemy, hit, false);
+        if (hit) blowSound(enemy, WingmanStrikes.Action.SLAM_IMPACT, false);
         boolean thrown = hit && impact(enemy, WingmanStrikes.Action.SLAM_IMPACT, crit, self.position());
         if (self.level() instanceof ServerLevel world) {
-            self.sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.0F, 0.9F);
+            self.sound(mio_icif_sounds.COMBAT_HEAVY.get(), 2.5F, 0.94F * voice());
             // 0.1.11.445: who stands about in peace, or behind a wall, does not fly
             for (LivingEntity e : WingmanSkills.foes(self, self.position(), SLAM_RADIUS)) {
                 if (!(e instanceof Mob m)) continue;
@@ -495,13 +500,6 @@ public final class WingmanMelee {
     /** 0.1.11.61 (Q0): a dive into the target (sinking faster than this, blocks per tick) is a critical hit. */
     static final double CRIT_DIVE = 0.25;
 
-    /**
-     * 0.1.11.61 (Q0, decision one A): the sound and the sparks of a melee strike. A hit: the strike (a sweep for a blade, a
-     * low heavy blow for an axe or mace, a knock for the rest) under a deep thud, crit sparks and the crit sound in a dive,
-     * the sweep mark for a blade; a miss: the whiff. Before, a Wingman struck in silence.
-     */
-    void meleeImpact(@Nullable LivingEntity enemy, boolean hit) { blowSound(enemy, hit, true); }
-
     // 0.1.11.434: the cuts of an owner who flies it
 
     private WingmanStrikes.Action pilotAct = WingmanStrikes.Action.NONE;
@@ -518,30 +516,27 @@ public final class WingmanMelee {
     void pilotBlow(@Nullable LivingEntity enemy) {
         self.swing(InteractionHand.MAIN_HAND);
         boolean hit = enemy != null && self.doHurtTarget(enemy);
-        blowSound(enemy, hit, false);
+        if (hit) blowSound(enemy, pilotAct, false);
         if (hit) impact(enemy, pilotAct, self.getDeltaMovement().y < -CRIT_DIVE, self.position());
         freeze = 0;   // the owner keeps the controls
     }
 
-    /** {@code marks}: with the vanilla sweep and sparks; a strike of {@link WingmanMoves} leaves its own light (0.1.11.428). */
-    private void blowSound(@Nullable LivingEntity enemy, boolean hit, boolean marks) {
+    /**
+     * The blow {@code a} lands. {@code marks}: with the vanilla sweep and sparks; a strike of {@link WingmanMoves} leaves its own light
+     * (0.1.11.428). 0.1.11.453: the arm that struck is a machine, thus one recording for the fist and the foot and one for all that is
+     * heavy; a blade cuts first. A swing that meets nothing has been heard already.
+     */
+    private void blowSound(LivingEntity enemy, WingmanStrikes.Action a, boolean marks) {
         if (!(self.level() instanceof ServerLevel world)) return;
         WingmanCombat.Heft heft = WingmanCombat.heftOf(self.getMainHandItem());
-        Vec3 at = enemy != null ? enemy.position().add(0, enemy.getBbHeight() * 0.6, 0) : self.getEyePosition().add(self.getLookAngle().scale(2));
-        float pitch = (0.92F + self.getRandom().nextFloat() * 0.16F) * voice();   // 0.1.11.317 (T4): each Wingman its own pitch
-        if (!hit) {
-            self.sound(at, SoundEvents.PLAYER_ATTACK_NODAMAGE, 0.8F, pitch);
-            return;
-        }
-        boolean crit = self.getDeltaMovement().y < -CRIT_DIVE;
-        switch (heft) {
-            case HEAVY -> self.sound(at, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.1F, 0.62F);
-            case BLADE -> self.sound(at, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, pitch);
-            default -> self.sound(at, SoundEvents.PLAYER_ATTACK_STRONG, 0.9F, pitch);
-        }
-        // 0.1.11.317 (T4): the body layer is the drone's own metal knock (the player's attack sound made its hits sound like the
-        // player's), and only one Wingman of the squad sounds it every SQUAD_THUD_GAP ticks (four blades piled up 12-16 sounds a second)
-        if (squadThud()) self.sound(at, SoundEvents.IRON_GOLEM_ATTACK, 0.45F, 1.25F * voice());
+        Vec3 at = enemy.position().add(0, enemy.getBbHeight() * 0.6, 0);
+        float pitch = (0.95F + self.getRandom().nextFloat() * 0.1F) * voice();   // 0.1.11.317 (T4): each Wingman its own pitch
+        boolean crit = self.getDeltaMovement().y < -CRIT_DIVE, slam = a == WingmanStrikes.Action.SLAM_IMPACT;   // the ground sounds under a slam
+        boolean cuts = heft == WingmanCombat.Heft.BLADE && a != WingmanStrikes.Action.KICK && a != WingmanStrikes.Action.SHOVE && !slam;
+        if (cuts) self.sound(at, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, pitch);
+        if (!slam && !cuts && (heft == WingmanCombat.Heft.HEAVY || a == WingmanStrikes.Action.HEAVY)) self.sound(at, mio_icif_sounds.COMBAT_HEAVY.get(), 1.5F, pitch);
+        // 0.1.11.317 (T4): of blades only one of the squad sounds its body every SQUAD_THUD_GAP ticks (four piled up 12-16 sounds a second)
+        else if (!cuts || squadThud()) self.sound(at, mio_icif_sounds.COMBAT_HIT.get(), cuts ? 0.8F : 1.2F, pitch);
         if (marks && heft == WingmanCombat.Heft.BLADE) world.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0, 0, 0, 0);
         if (crit) {
             self.sound(at, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.0F);

@@ -11,7 +11,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -262,7 +261,7 @@ public final class WingmanHomeward {
         self.setDeltaMovement(self.getDeltaMovement().scale(0.4).add(away).add(0, 0.35, 0));
         if (self.level() instanceof ServerLevel world) {
             self.sound(mio_icif_sounds.WINGMAN_PART_FAILS.get(), 1.0F, 0.85F);
-            self.sound(SoundEvents.GENERIC_EXPLODE.value(), 0.45F, 1.7F);
+            self.sound(mio_icif_sounds.COMBAT_BLAST_SMALL.get(), 3.0F, 0.96F + self.getRandom().nextFloat() * 0.08F);
             world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 1, self.getZ(), 8, 0.3, 0.4, 0.3, 0.03);
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 16, 0.3, 0.4, 0.3, 0.25);
         }
@@ -324,7 +323,7 @@ public final class WingmanHomeward {
         world.sendParticles(ParticleTypes.EXPLOSION, self.getX(), self.getY() + 0.5, self.getZ(), 1, 0, 0, 0, 0);
         world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 0.5, self.getZ(), 14, 0.5, 0.3, 0.5, 0.04);
         world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 0.6, self.getZ(), 24, 0.3, 0.3, 0.3, 0.5);
-        self.sound(SoundEvents.GENERIC_EXPLODE.value(), 0.7F, 1.35F);
+        self.sound(mio_icif_sounds.COMBAT_BLAST_LARGE.get(), 4.0F, 0.96F + self.getRandom().nextFloat() * 0.08F);
         self.sound(mio_icif_sounds.ARMORY_LAUNCH.get(), 0.8F, 1.4F);
         secure();   // the gear to the Armory (the owner, the ground), the repair starts
         self.discard();

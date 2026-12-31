@@ -30,7 +30,7 @@ public final class Stage {
     public final Shots shots = new Shots();
     public final Plant plant;
     private final Map<Long, Craft> crafts = new HashMap<>();
-    private double now, px, py, pz, evx, evy, evz;
+    private double now, came, px, py, pz, evx, evy, evz;
     private boolean placed;
     private int voices;
 
@@ -129,6 +129,8 @@ public final class Stage {
 
     private final List<Part> parts = new ArrayList<>();
     private final Map<Sample, Frame.Slot> chorus = new HashMap<>();
+    /** Seconds after which what is new was not there before; metres within which it did not come from far away. */
+    private static final double SETTLED = 1, NEAR = 48;
     private final float[] level = new float[3];
 
     /**
@@ -138,8 +140,10 @@ public final class Stage {
     public void tick(double dt, double ex, double ey, double ez, double lx, double ly, double lz, long used, boolean inside, Frame frame) {
         now += dt;
         double dx = (ex - px) * 20, dy = (ey - py) * 20, dz = (ez - pz) * 20;
-        if (!placed || dx * dx + dy * dy + dz * dz > 280 * 280) evx = evy = evz = 0;
-        else {
+        if (!placed || dx * dx + dy * dy + dz * dz > 280 * 280) {   // the ear is somewhere else: what it finds there was there before
+            evx = evy = evz = 0;
+            came = now;
+        } else {
             evx += (dx - evx) * 0.4;
             evy += (dy - evy) * 0.4;
             evz += (dz - evz) * 0.4;
@@ -168,11 +172,13 @@ public final class Stage {
             craft.unseen += dt;
             if (craft.unseen > 0.4) craft.running = false;
             if (craft.unseen > 2 && !craft.sounds()) { all.remove(); continue; }
+            double dx = craft.x - ex, dy = craft.y - ey, dz = craft.z - ez, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
+            // 0.1.11.453: before, nothing that was new ever started: a pack lit in silence and was at full power at once.
+            craft.begins = craft.own ? now > SETTLED : now - came > SETTLED && d < NEAR;
             String event = craft.live(dt);
             craft.arrived = 0;
             if (!craft.sounds()) continue;
             if (event != null) cue(craft, event, inside);
-            double dx = craft.x - ex, dy = craft.y - ey, dz = craft.z - ez, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
             if (!craft.own && (!craft.routed || d > craft.kind.reach())) continue;
             // The last quarter of the reach fades, so nothing begins or ends out there.
             double side = craft.own ? 0 : craft.facing(dx / d, dy / d, dz / d) - 30 * Dsp.smooth((d / craft.kind.reach() - 0.75) / 0.25);
@@ -245,8 +251,16 @@ public final class Stage {
         if (layer == null || craft.volume <= 0) return;
         Sample sample = library.sample(layer.sound(0), Dsp.mix((long) (now * 1000)) >>> 3);
         if (sample == null) return;
-        Cue cue = new Cue(Cue.Group.CRAFT, craft.kind.level() + layer.gain(), craft.kind.carry(), 0, 3, 0.05f, 0, event.equals("cut") ? 7 : 4);
-        shots.play(layer.sound(0), sample, cue, craft, craft.own && inside ? null : craft, craft.own && inside, Dsp.db(craft.volume), layer.pitch());
+        boolean water = event.equals("enter") || event.equals("leave"), own = craft.own && inside;
+        Cue cue = new Cue(Cue.Group.CRAFT, craft.kind.level() + layer.gain(), craft.kind.carry(), 0, 3, 0.05f, water ? 2 : 0, event.equals("cut") ? 7 : water ? 6 : 4);
+        Emitter from = craft;
+        if (water) {   // it stays where the surface was broken, and is not drowned with the one who goes under
+            from = new Emitter();
+            from.x = craft.surface[0];
+            from.y = craft.surface[1];
+            from.z = craft.surface[2];
+        }
+        shots.play(layer.sound(0), sample, cue, from, own || water ? null : craft, own, Dsp.db(craft.volume) + (water ? craft.splash : 0), layer.pitch());
     }
 
     public String describe() { return plant.describe() + ", " + crafts.size() + " crafts in " + voices + " voices, " + shots.size() + String.format(java.util.Locale.ROOT, " single, dip %.1f dB", shots.dip()); }

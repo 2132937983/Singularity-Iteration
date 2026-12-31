@@ -48,7 +48,7 @@ A machine that runs for a long time without a change becomes quieter. Look at th
 
 Each drive has its own voice. You hear the thrust, the boost, the brake and a failed thruster.
 You hear your own suit from the inside. Other players hear it from the outside, with distance, walls and speed.
-Water lets only low sound through.
+Water lets only low sound through. A fast dive makes a splash at the surface, and thrusters churn the water.
 A full nano suit has a deep mechanical pulse. A full quantum suit has a clear, even tone. An eclipse suit has a very low tone. Wingmen in these suits sound the same.
 
 | You hear | It means |
@@ -57,6 +57,10 @@ A full nano suit has a deep mechanical pulse. A full quantum suit has a clear, e
 | Sparks and knocks from a drive | A thruster or the core has damage |
 | A drive that dies in the air | The suit or the Wingman has no power |
 | A sharp crack, then sparks | A part of a Wingman has failed |
+| A burst and a fall of small pieces | The shield of a Wingman is gone |
+| A swing, then a dull blow | A Wingman strikes with a fist or a weapon |
+| Five tones that go up | The finisher charges. Each tone is one fifth |
+| A release of pressure, a flow, then a valve | Your suit cools after an overheat or an eclipse. At the valve it is ready again |
 | A drill that becomes deeper | It cuts deepslate |
 | A drill that rings | It cuts ore |
 

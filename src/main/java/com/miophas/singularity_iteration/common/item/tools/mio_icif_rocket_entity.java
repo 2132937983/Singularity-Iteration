@@ -5,6 +5,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -17,7 +18,11 @@ import java.util.List;
 import java.util.Set;
 import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import java.util.Optional;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
@@ -195,9 +200,13 @@ public class mio_icif_rocket_entity extends ThrowableProjectile {
     private void explode(DamageSource source, LivingEntity owner) {
         if (this.explosionPower > 0.0F && owner != null) {
             // 0.1.11.197 (T4, D5): the blast alone (the extra ring of 2 × power damage is gone); D6: terrain by config
-            this.level().explode(owner, this.getX(), this.getY(), this.getZ(), this.explosionPower,
+            // 0.1.11.453: a blast of its own; the game would play it a third slower and as TNT
+            this.level().explode(owner, Explosion.getDefaultDamageSource(this.level(), owner), null, this.getX(), this.getY(), this.getZ(), this.explosionPower, false,
                 terrainDamage && Singularity_Iteration_Config.weaponsDamageTerrain()
-                    ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
+                    ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE,
+                ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, Holder.direct(SoundEvents.EMPTY));
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(), mio_icif_sounds.COMBAT_BLAST_LARGE.get(), SoundSource.BLOCKS, 4.0F,
+                0.95F + this.random.nextFloat() * 0.1F);
         }
 
         spawnImpactParticles();

@@ -11,6 +11,8 @@ public final class Craft extends Emitter {
     public static final double SOUND = 343;
     /** Metres in one tick from which on it was not flown but moved: no pitch may slide through that. */
     private static final double JUMP = 14;
+    /** The speed in m/s from which on the water is hit and not waded into, the one at which it is loudest, and the seconds between two such hits. */
+    private static final double SPLASH = 7, FLAT = 28, AGAIN = 0.8;
 
     public final long key;
     public final CraftKind kind;
@@ -22,6 +24,8 @@ public final class Craft extends Emitter {
     public boolean own;
     /** The drive died for want of power. */
     public boolean starved;
+    /** Its middle is under water. */
+    public boolean wet;
     public float thrust, boost, field, charge, wear;
     /** From the options, linear; and whether its starts and stops are heard. */
     public float volume = 1;
@@ -34,8 +38,13 @@ public final class Craft extends Emitter {
     public double speed = -1;
 
     double vx, vy, vz, motion;
-    private double px, py, pz, lastPush, lastRoute, since = 9;
-    private boolean placed, ran;
+    private double px, py, pz, lastPush, lastRoute, since = 9, dry = 9;
+    private boolean placed, ran, was;
+    /** It came to life here and now, and did not come in from far away: it starts, and does not run already. */
+    boolean begins;
+    /** Where it went through the water, on the side of the air, and how hard in dB. */
+    final double[] surface = new double[3];
+    double splash;
     private final double[] shown = new double[CraftKind.By.values().length];
     double steady, unseen, arrived, wobble;
 
@@ -62,13 +71,30 @@ public final class Craft extends Emitter {
                 vz += (dz * 20 - vz) * 0.4;
             }
         }
-        px = x; py = y; pz = z;
         String event = null;
-        if (!placed) {   // It flew before anybody listened.
+        if (!placed) {   // It flew before anybody listened, or it begins.
             placed = true;
-            ran = running;
-            motion = running ? 1 : 0;
+            ran = running && !begins;
+            motion = ran ? 1 : 0;
+            was = wet;
+            px = x; py = y; pz = z;
         }
+        double fast = speed >= 0 ? speed : velocity();
+        boolean through = false;
+        dry += dt;
+        if (wet != was) {
+            was = wet;
+            double hit = Math.max(fast, velocity());
+            through = hit >= SPLASH && dry > AGAIN;
+            if (through) {
+                dry = 0;
+                splash = Math.min(0, 20 * Math.log10(hit / FLAT));
+                surface[0] = wet ? px : x;
+                surface[1] = wet ? py : y;
+                surface[2] = wet ? pz : z;
+            }
+        }
+        px = x; py = y; pz = z;
         if (running != ran) {
             ran = running;
             steady = 0;
@@ -80,13 +106,14 @@ public final class Craft extends Emitter {
         double seconds = running ? kind.up() : starved ? Math.min(0.25, kind.down()) : kind.down();
         motion += ((running ? 1 : 0) - motion) * -Math.expm1(-3 * dt / Math.max(0.05, seconds));
         if (!running) motion = Math.max(0, motion - dt * 0.12 / Math.max(0.05, seconds));
-        double fast = (speed >= 0 ? speed : velocity()) / kind.fast();
+        fast /= kind.fast();
         follow(CraftKind.By.RUN, 1, dt, 0.1, 0.1);
         follow(CraftKind.By.THRUST, thrust, dt, 0.12, 0.28);
         boolean kick = boost > 0.5 && shown(CraftKind.By.BOOST) < 0.15;
         follow(CraftKind.By.BOOST, boost, dt, 0.08, 0.35);
         follow(CraftKind.By.SPEED, Math.min(1.2, fast), dt, 0.2, 0.3);
-        follow(CraftKind.By.WIND, Math.min(1.3, Math.pow(fast, 1.4)), dt, 0.15, 0.3);
+        follow(CraftKind.By.WIND, wet ? 0 : Math.min(1.3, Math.pow(fast, 1.4)), dt, 0.15, 0.3);
+        follow(CraftKind.By.WATER, wet ? Math.max(thrust, boost) : 0, dt, 0.25, 0.3);
         follow(CraftKind.By.FIELD, field, dt, 0.25, 0.4);
         follow(CraftKind.By.CHARGE, charge, dt, 0.15, 0.2);
         follow(CraftKind.By.WEAR, wear, dt, 0.5, 0.5);
@@ -98,6 +125,7 @@ public final class Craft extends Emitter {
         }
         steady += dt;
         if (!cues) event = null;
+        if (through) event = wet ? "enter" : "leave";   // the water asks nobody whether the drive may be heard
         wobble += dt * (5 + 3 * wear);
         return event;
     }

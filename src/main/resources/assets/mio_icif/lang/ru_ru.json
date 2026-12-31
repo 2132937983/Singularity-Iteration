@@ -8183,5 +8183,20 @@
   "mio_icif.subtitle.terminal.isolate": "Устройство отключено от сети",
   "mio_icif.subtitle.terminal.restore": "Устройство снова в сети",
   "mio_icif.subtitle.terminal.priority": "Приоритет питания изменён",
-  "mio_icif.subtitle.blueprint.finish": "Постройка завершена"
+  "mio_icif.subtitle.blueprint.finish": "Постройка завершена",
+  "mio_icif.subtitle.combat.shield_break": "Энергощит пробит",
+  "mio_icif.subtitle.combat.melee.swing": "Взмах силовой руки",
+  "mio_icif.subtitle.combat.melee.hit": "Силовой удар попадает",
+  "mio_icif.subtitle.combat.melee.heavy": "Тяжёлый силовой удар",
+  "mio_icif.subtitle.combat.blast.small": "Небольшой взрыв",
+  "mio_icif.subtitle.combat.blast.large": "Взрыв",
+  "mio_icif.subtitle.combat.link": "Связка звена крепнет",
+  "mio_icif.subtitle.armory.showcase.place": "Часть брони встаёт на стойку",
+  "mio_icif.subtitle.armory.showcase.take": "Часть брони снята со стойки",
+  "mio_icif.subtitle.flight.water.enter": "Влёт в воду",
+  "mio_icif.subtitle.flight.water.leave": "Вылет из воды",
+  "mio_icif.subtitle.flight.water.cavitation": "Двигатели вспенивают воду",
+  "mio_icif.subtitle.suit.own.cooling": "Костюм сбрасывает тепло",
+  "mio_icif.subtitle.suit.own.circulation": "Циркулирует охладитель",
+  "mio_icif.subtitle.suit.own.valve": "Клапан охлаждения закрыт"
 }

@@ -1,5 +1,121 @@
 {
 "files": {
+"armory/showcase/place1": [
+"once",
+"ee89fbc15511e6affd7c415f4a05ff604d57fe8c"
+],
+"armory/showcase/place2": [
+"once",
+"8e5541df68db63b84e68b387618a6a0845f667f2"
+],
+"armory/showcase/take1": [
+"once",
+"ede3fc055424639030c212c31de778433d98dea3"
+],
+"armory/showcase/take2": [
+"once",
+"b22add2c6c369824a8e9cb03e4c376aca11706ad"
+],
+"combat/blast/large1": [
+"once",
+"6818101def9cb75a68757056f905b6bc16e452ee"
+],
+"combat/blast/large2": [
+"once",
+"6e01c55269ef823c1663f2368861bf0c79b0f9d3"
+],
+"combat/blast/large3": [
+"once",
+"8f707e65340a60373442de4bee183a227451ec0e"
+],
+"combat/blast/small1": [
+"once",
+"883597121b534d094842c62ef384ec259490d302"
+],
+"combat/blast/small2": [
+"once",
+"5bb42f78430e38caff6132e8f8d2330d33332ab6"
+],
+"combat/blast/small3": [
+"once",
+"879718113fee60c86f1db7c6ea7e26aaf5dab567"
+],
+"combat/link1": [
+"once",
+"fb9ee5b9f00375a1b2e0be61ecc3ebeb73be2231"
+],
+"combat/link2": [
+"once",
+"c273c55fc5340f7fcefb167af68790c5a63ee494"
+],
+"combat/link3": [
+"once",
+"77d83db5929bf2f384da41949eb483d4629a28de"
+],
+"combat/link4": [
+"once",
+"d74c2ded058c002188c08174760579e7f92ddd31"
+],
+"combat/link5": [
+"once",
+"cbdc7cdd0eb52701383501035738daeb7e2dda78"
+],
+"combat/melee/heavy1": [
+"once",
+"c6b81c4ac18af59416668cc506f3115305589da7"
+],
+"combat/melee/heavy2": [
+"once",
+"1582df46eecbe4faf07ccfaf0dc6eb4aa9079ed5"
+],
+"combat/melee/heavy3": [
+"once",
+"fdbd63a976d5901623e4b21489475f12c3a8c644"
+],
+"combat/melee/hit1": [
+"once",
+"ead4e9cc3240f8e9a77c58ba9bd795df3eb55c56"
+],
+"combat/melee/hit2": [
+"once",
+"54be0762f63f82c0ddf5124d6c0c8f024166bf90"
+],
+"combat/melee/hit3": [
+"once",
+"9eb737c143f31998d1fca20d48bedd793450a0c2"
+],
+"combat/melee/hit4": [
+"once",
+"0701d9b6d22dc44ecbb1cd18c96411e076204cf4"
+],
+"combat/melee/swing1": [
+"once",
+"f8428b38b4bf99fac41ff07884d38f260062bd66"
+],
+"combat/melee/swing2": [
+"once",
+"7ab464f273ab84832efb3187ecd6b7bbd395ecdc"
+],
+"combat/melee/swing3": [
+"once",
+"d1cc6b7086c1748fd8f6aff7bbdf859fe73907bc"
+],
+"combat/melee/swing4": [
+"once",
+"63798df712f169f2389d1df8a9f031083a8b1924"
+],
+"combat/shield_break1": [
+"once",
+"40a31e18c06b65d8fbad28036e26dd4dd77cacaa"
+],
+"combat/shield_break2": [
+"once",
+"9bece3eb01d781543ab02dd4f26f459d2d09bf73"
+],
+"combat/shield_break3": [
+"once",
+"d9f49c49c8649535b2e9d76905fc3bda89eb613c"
+],
 "fcs_blast_beep": [
 "once",
 "4dbb05236dc42168caae75c4a049813e6c0eda2f"
@@ -11,6 +127,30 @@
 "fcs_lock": [
 "once",
 "c642fcc6eae4da9c2a0e57134fa9ddcc823ff6a4"
+],
+"flight/water/enter1": [
+"once",
+"8abf8feddc7de2be8d6b5c23c031c07eadc7d34b"
+],
+"flight/water/enter2": [
+"once",
+"1c4bc2b487f9370ce2defcf9cf5b2d82b6c3281d"
+],
+"flight/water/enter3": [
+"once",
+"90875a774d70b9bddab6c17d2665dcaddd7a3750"
+],
+"flight/water/leave1": [
+"once",
+"36b8e0bf6b6983f63a0919aff03d5b21f2897492"
+],
+"flight/water/leave2": [
+"once",
+"fd4b0aaf09c6126eed4b10d3ffd6eaeffc3396cf"
+],
+"flight/water/leave3": [
+"once",
+"16396fd6d731dcf61418ffc5dc1f81202cca795b"
 ],
 "machine/macerator/engage": [
 "once",
@@ -1184,6 +1324,26 @@
 "once",
 "a07493d84df046351b6e19b2239626ceaacfe7d9"
 ],
+"s95/catch1": [
+"once",
+"4e12599c3d8d3ed76b92b3964d44fcb9b365267a"
+],
+"s95/part_fails1": [
+"once",
+"24dac6c124d6a71c7e00e3555d648d9d1b3403e0"
+],
+"s95/part_fails2": [
+"once",
+"197568d7c5b78aabef8a82a0bc4374b8f2bc2216"
+],
+"s95/part_fails3": [
+"once",
+"bf86cd7826fa691be666ff1a2dbc3367c2d137b3"
+],
+"s95/restart1": [
+"once",
+"bc91bdf31eed40dda7ef33ac07055d073a3fcf71"
+],
 "sfx_armory_alarm": [
 "once",
 "fc7a5c7b3181f68ed9680b34801b55bea8c9597c"
@@ -1703,6 +1863,18 @@
 "si8/withdraw2": [
 "once",
 "09ff97936c3217b033cf4c70226f2b27450202ca"
+],
+"suit/own/cooling1": [
+"once",
+"3de830ca44fee48cac95bac3c6a0d475ce11bd36"
+],
+"suit/own/cooling2": [
+"once",
+"e14cc57b2eb5e2778a5bd95fff9a3d06ca58f918"
+],
+"suit/own/valve": [
+"once",
+"e7705e2b2541c5c8caa8473a55159e021bf8039f"
 ]
 },
 "tool": "1b661225299d"

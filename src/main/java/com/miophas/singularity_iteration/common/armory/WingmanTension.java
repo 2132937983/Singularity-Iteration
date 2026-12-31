@@ -13,7 +13,7 @@ package com.miophas.singularity_iteration.common.armory;
  *       once and its thrusters flicker; a heavy blow staggers it.</li>
  *   <li><b>T6, a long fight heats up.</b> The owner's own client keeps a heat from 0 to 1: kills, combos, hits and staggers of
  *       their Wingmen warm it, it cools after a quiet spell; the lock marker and the light trails brighten with it, and the
- *       finisher charge chimes at 50 % and 75 % and rings a chord when full.</li>
+ *       finisher charge sounds a higher note at every fifth (0.1.11.453).</li>
  * </ul>
  */
 public final class WingmanTension {
@@ -105,12 +105,12 @@ public final class WingmanTension {
     /** How much brighter the lock marker and the light trails are at {@code heat} (1 cold, up to 1.7). */
     public static float glow(float heat) { return 1 + 0.7F * Math.max(0, Math.min(1, heat)); }
 
-    /** The cue of the finisher charge going from {@code before} to {@code now} percent: 0 none, 1 at 50, 2 at 75, 3 full. */
+    /** Steps of the finisher charge that are heard (0.1.11.453: five, one note each; before, 50, 75 and 100 percent). */
+    public static final int LINKS = 5;
+
+    /** The step that the finisher charge reached on its way from {@code before} to {@code now} percent: 1 to {@link #LINKS}, 0 none. */
     public static int chargeCue(int before, int now) {
-        if (now <= before) return 0;
-        if (before < 100 && now >= 100) return 3;
-        if (before < 75 && now >= 75) return 2;
-        if (before < 50 && now >= 50) return 1;
-        return 0;
+        int step = Math.min(100, now) * LINKS / 100;
+        return step > Math.max(0, before) * LINKS / 100 ? step : 0;
     }
 }

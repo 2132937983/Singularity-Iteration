@@ -8183,5 +8183,20 @@
   "mio_icif.subtitle.terminal.isolate": "隔离支路",
   "mio_icif.subtitle.terminal.restore": "支路恢复送电",
   "mio_icif.subtitle.terminal.priority": "调整供电优先级",
-  "mio_icif.subtitle.blueprint.finish": "蓝图建造完成"
+  "mio_icif.subtitle.blueprint.finish": "蓝图建造完成",
+  "mio_icif.subtitle.combat.shield_break": "能量护盾击穿",
+  "mio_icif.subtitle.combat.melee.swing": "动力挥臂",
+  "mio_icif.subtitle.combat.melee.hit": "动力近战命中",
+  "mio_icif.subtitle.combat.melee.heavy": "蓄力重击",
+  "mio_icif.subtitle.combat.blast.small": "小型爆炸",
+  "mio_icif.subtitle.combat.blast.large": "爆炸",
+  "mio_icif.subtitle.combat.link": "小队连携增强",
+  "mio_icif.subtitle.armory.showcase.place": "装甲落座展示架",
+  "mio_icif.subtitle.armory.showcase.take": "装甲从展示架解锁",
+  "mio_icif.subtitle.flight.water.enter": "高速入水",
+  "mio_icif.subtitle.flight.water.leave": "高速破水而出",
+  "mio_icif.subtitle.flight.water.cavitation": "推进器空化",
+  "mio_icif.subtitle.suit.own.cooling": "战甲泄压散热",
+  "mio_icif.subtitle.suit.own.circulation": "冷却液循环",
+  "mio_icif.subtitle.suit.own.valve": "冷却阀关闭"
 }

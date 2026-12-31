@@ -160,8 +160,7 @@ import java.util.function.Supplier;
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_LOCK = sound("wingman.lock");
     /**
      * 0.1.11.450: the drive of a Wingman; a suit that falls, the line that carries it, charge that goes over (loops); hold taken, the core
-     * that starts anew, a part that fails, a word on the radio and an urgent one. Each stands on a recording that is there already until
-     * its own comes (sounds.json, docs/design/acoustics_assets.md).
+     * that starts anew, a part that fails. 0.1.11.453: the last three have recordings of their own.
      */
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_DRIVE = sound("wingman.drive");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_FALL = sound("wingman.fall");
@@ -170,6 +169,28 @@ import java.util.function.Supplier;
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_CATCH = sound("wingman.catch");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RESTART = sound("wingman.restart");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_PART_FAILS = sound("wingman.part_fails");
+    /**
+     * 0.1.11.453: the blows of a powered suit, the blast of a rocket and of a suit that is lost, a shield that gives way (they were sounds
+     * of the game); a piece on the pod and off it.
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMBAT_SWING = sound("combat.melee.swing");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMBAT_HIT = sound("combat.melee.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMBAT_HEAVY = sound("combat.melee.heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMBAT_BLAST_SMALL = sound("combat.blast.small");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMBAT_BLAST_LARGE = sound("combat.blast.large");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COMBAT_SHIELD_BREAK = sound("combat.shield_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHOWCASE_PLACE = sound("armory.showcase.place");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHOWCASE_TAKE = sound("armory.showcase.take");
+    /** 0.1.11.453: the charge of the squad finisher at a fifth, two fifths and so on to full; one timbre that climbs. */
+    public static final java.util.List<DeferredHolder<SoundEvent, SoundEvent>> COMBAT_LINK = java.util.List.of(sound("combat.link.1"), sound("combat.link.2"),
+        sound("combat.link.3"), sound("combat.link.4"), sound("combat.link.5"));
+    /** 0.1.11.453: a body in flight goes into the water and out of it, its thrusters under water (loop); what the wearer hears of the suit that cools. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WATER_ENTER = sound("flight.water.enter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WATER_LEAVE = sound("flight.water.leave");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WATER_CAVITATION = sound("flight.water.cavitation");
+    public static final DeferredHolder<SoundEvent, SoundEvent> OWN_COOLING = sound("suit.own.cooling");
+    public static final DeferredHolder<SoundEvent, SoundEvent> OWN_CIRCULATION = sound("suit.own.circulation");
+    public static final DeferredHolder<SoundEvent, SoundEvent> OWN_VALVE = sound("suit.own.valve");
     public static final DeferredHolder<SoundEvent, SoundEvent> PHOTON_BARRIER = sound("suit.photon_barrier");
     /** 0.1.10.0 quantum actions, decoherence and the visor boot (tools/sfx_1100.py). */
     public static final DeferredHolder<SoundEvent, SoundEvent> QUANTUM_BLINK = sound("suit.quantum_blink");

@@ -253,6 +253,105 @@ class StageTest {
         assertEquals(0, studio.mixer.playing());
     }
 
+    private static List<String> captions(Studio studio) {
+        List<String> heard = new ArrayList<>();
+        studio.stage.captions((sound, from) -> heard.add(sound.substring(9)));
+        return heard;
+    }
+
+    /** 0.1.11.453: a pack that is lit here says so and runs up; one that comes in from far away, or was there before the listener, has long been running. */
+    @Test
+    void whatBeginsHereIsHeardToBegin() throws IOException {
+        Studio studio = field();
+        List<String> heard = captions(studio);
+        fly(studio, "wingman", 10, 3, 0.5, 1);
+        studio.step(null);
+        studio.run(1.5, null);
+        assertFalse(heard.contains("power.spin"), "it was there before");
+        for (int i = 0; i < 20; i++) { studio.craft(20, "wingman_nano", 55 - i * 0.5, 4, 0.5).thrust = 1; studio.step(null); }
+        assertFalse(heard.contains("power.spin"), "it came from far away");
+        studio.stand(200, 3, 200, 0);
+        for (int i = 0; i < 40; i++) { studio.craft(21, "wingman", 206, 4, 200).thrust = 1; studio.step(null); }
+        assertFalse(heard.contains("power.spin"), "the listener came to it");
+        studio.stand(0.5, 3, 0.5, 0).step(null);
+        double first = 0;
+        for (int i = 0; i < 20; i++) {
+            Craft own = studio.craft(30, "jetpack_advanced", 0.5, 2, 0.5);
+            own.own = true;
+            own.thrust = 1;
+            studio.step(null);
+            if (i == 0) first = own.motion();
+        }
+        assertEquals(1, heard.stream().filter("jetpack.ignite"::equals).count(), heard.toString());
+        assertTrue(first < 0.6, "at full power at once: " + first);
+    }
+
+    /** 0.1.11.453: who shoots into the water is heard at the surface, once each way; who wades, or bobs in the waves, is not. */
+    @Test
+    void theWaterIsHitOnceAndOnlyHard() throws IOException {
+        Building lake = new Building().box(-40, -12, -40, 40, 0, 40, Substance.WATER).box(-8, -12, -8, 8, 1, 8, Substance.EARTH);
+        for (double speed : new double[] {30, 2}) {
+            Studio studio = new Studio(lake).stand(0.5, 3.6, 0.5, 0);
+            List<String> heard = captions(studio);
+            double y = 1 + speed * 0.8;
+            for (int i = 0; i < 64; i++) {
+                y += (i < 32 ? -1 : 1) * speed * Studio.STEP;
+                Craft craft = fly(studio, "wingman_quantum", 14, y, 0.5, 1);
+                craft.wet = y < 1;
+                studio.step(null);
+            }
+            studio.run(0.5, null);
+            List<String> water = heard.stream().filter(s -> s.startsWith("flight.water.")).toList();
+            assertEquals(speed > 7 ? List.of("flight.water.enter", "flight.water.leave") : List.of(), water, speed + " m/s");
+        }
+        Studio studio = new Studio(lake).stand(0.5, 3.6, 0.5, 0);
+        List<String> heard = captions(studio);
+        for (int i = 0; i < 30; i++) {   // skims the surface at 30 m/s, in and out with every tick
+            Craft craft = fly(studio, "wingman_quantum", -20 + i * 1.5, 1 + (i % 2 == 0 ? 0.1 : -0.1), 14, 1);
+            craft.wet = i % 2 != 0;
+            studio.step(null);
+        }
+        assertTrue(heard.stream().filter(s -> s.startsWith("flight.water.")).count() <= 2, heard.toString());
+    }
+
+    /** 0.1.11.453: the thrusters churn only water, and only when they push; no wind blows down there. */
+    @Test
+    void theThrustersChurnTheWater() throws IOException {
+        for (boolean wet : new boolean[] {false, true})
+            for (float push : new float[] {0, 1}) {
+                Studio studio = field();
+                for (int i = 0; i < 40; i++) {
+                    Craft craft = fly(studio, "quantum_flight", 0.5, 2, 0.5, push);
+                    craft.own = true;
+                    craft.wet = wet;
+                    craft.speed = 60;
+                    studio.step(null);
+                }
+                List<String> parts = studio.last().stream().map(slot -> slot.sample.name).toList();
+                assertEquals(wet && push > 0, parts.contains("mio_icif:flight.water.cavitation"), "wet " + wet + ", push " + push + ": " + parts);
+                assertEquals(!wet, parts.contains("mio_icif:maneuver.wind"), "wet " + wet + ": " + parts);
+            }
+    }
+
+    /** 0.1.11.453: the wearer hears the pressure go, the coolant run and the valve close, in this order. */
+    @Test
+    void theSuitCoolsInItsOrder() throws IOException {
+        Studio studio = field();
+        List<String> heard = captions(studio);
+        studio.run(2, null);
+        for (int i = 0; i < 80; i++) {
+            Craft craft = studio.craft(9, "suit_cooling", 0.5, 2.2, 0.5);
+            craft.own = true;
+            craft.thrust = 1 - i / 80f;
+            studio.step(null);
+            if (i == 60) assertTrue(studio.last().stream().anyMatch(slot -> slot.sample.name.equals("mio_icif:suit.own.circulation")), "the coolant stands still");
+        }
+        assertEquals(List.of("suit.own.cooling"), heard);
+        studio.run(4, null);
+        assertEquals(List.of("suit.own.cooling", "suit.own.valve"), heard);
+        assertTrue(studio.stage.crafts().isEmpty());
+    }
+
     /** Hours of flight: the same drive settles down, and a push brings it back. */
     @Test
     void longFlightBecomesACarpet() throws IOException {

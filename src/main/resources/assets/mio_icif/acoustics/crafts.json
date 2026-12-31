@@ -47,6 +47,17 @@
             1.15
           ],
           "outside": -14
+        },
+        {
+          "sound": "flight.water.cavitation",
+          "by": "water",
+          "gain": 0,
+          "idle": -60,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "outside": 2
         }
       ],
       "events": {
@@ -64,6 +75,14 @@
           "sound": "power.cut",
           "gain": -2,
           "pitch": 1.08
+        },
+        "enter": {
+          "sound": "flight.water.enter",
+          "gain": 3
+        },
+        "leave": {
+          "sound": "flight.water.leave",
+          "gain": 1
         }
       }
     },
@@ -114,6 +133,17 @@
             1.15
           ],
           "outside": -14
+        },
+        {
+          "sound": "flight.water.cavitation",
+          "by": "water",
+          "gain": 1,
+          "idle": -60,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "outside": 2
         }
       ],
       "events": {
@@ -131,6 +161,14 @@
           "sound": "power.cut",
           "gain": -2,
           "pitch": 0.92
+        },
+        "enter": {
+          "sound": "flight.water.enter",
+          "gain": 3
+        },
+        "leave": {
+          "sound": "flight.water.leave",
+          "gain": 1
         }
       }
     },
@@ -189,6 +227,17 @@
             1.15
           ],
           "outside": -14
+        },
+        {
+          "sound": "flight.water.cavitation",
+          "by": "water",
+          "gain": 1,
+          "idle": -60,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "outside": 2
         }
       ],
       "events": {
@@ -206,6 +255,14 @@
           "sound": "power.cut",
           "gain": -2,
           "pitch": 1.2
+        },
+        "enter": {
+          "sound": "flight.water.enter",
+          "gain": 3
+        },
+        "leave": {
+          "sound": "flight.water.leave",
+          "gain": 1
         }
       }
     },
@@ -263,6 +320,17 @@
             1.15
           ],
           "outside": -14
+        },
+        {
+          "sound": "flight.water.cavitation",
+          "by": "water",
+          "gain": 1,
+          "idle": -60,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "outside": 2
         }
       ],
       "events": {
@@ -277,6 +345,14 @@
         "cut": {
           "sound": "power.cut",
           "gain": -1
+        },
+        "enter": {
+          "sound": "flight.water.enter",
+          "gain": 3
+        },
+        "leave": {
+          "sound": "flight.water.leave",
+          "gain": 1
         }
       }
     },
@@ -372,6 +448,17 @@
             1.15
           ],
           "outside": -14
+        },
+        {
+          "sound": "flight.water.cavitation",
+          "by": "water",
+          "gain": 1,
+          "idle": -60,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "outside": 2
         }
       ],
       "events": {
@@ -393,6 +480,14 @@
         "load": {
           "sound": "power.load",
           "gain": -8
+        },
+        "enter": {
+          "sound": "flight.water.enter",
+          "gain": 3
+        },
+        "leave": {
+          "sound": "flight.water.leave",
+          "gain": 1
         }
       }
     },
@@ -454,6 +549,17 @@
           "by": "wear",
           "gain": 2,
           "idle": -40
+        },
+        {
+          "sound": "flight.water.cavitation",
+          "by": "water",
+          "gain": 1,
+          "idle": -60,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "outside": 2
         }
       ],
       "events": {
@@ -472,6 +578,14 @@
         "load": {
           "sound": "power.load",
           "gain": -9
+        },
+        "enter": {
+          "sound": "flight.water.enter",
+          "gain": 3
+        },
+        "leave": {
+          "sound": "flight.water.leave",
+          "gain": 1
         }
       }
     },
@@ -544,6 +658,17 @@
           "by": "wear",
           "gain": 2,
           "idle": -40
+        },
+        {
+          "sound": "flight.water.cavitation",
+          "by": "water",
+          "gain": 1,
+          "idle": -60,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "outside": 2
         }
       ],
       "events": {
@@ -563,6 +688,14 @@
         "load": {
           "sound": "power.load",
           "gain": -9
+        },
+        "enter": {
+          "sound": "flight.water.enter",
+          "gain": 3
+        },
+        "leave": {
+          "sound": "flight.water.leave",
+          "gain": 1
         }
       }
     },
@@ -634,6 +767,17 @@
           "by": "wear",
           "gain": 2,
           "idle": -40
+        },
+        {
+          "sound": "flight.water.cavitation",
+          "by": "water",
+          "gain": 1,
+          "idle": -60,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "outside": 2
         }
       ],
       "events": {
@@ -653,6 +797,14 @@
         "load": {
           "sound": "power.load",
           "gain": -9
+        },
+        "enter": {
+          "sound": "flight.water.enter",
+          "gain": 3
+        },
+        "leave": {
+          "sound": "flight.water.leave",
+          "gain": 1
         }
       }
     },
@@ -970,6 +1122,38 @@
         },
         "cut": {
           "sound": "tool.power.empty"
+        }
+      }
+    },
+    "suit_cooling": {
+      "level": -4,
+      "carry": 1.5,
+      "reach": 32,
+      "rear": 0,
+      "fast": 20,
+      "up": 1.6,
+      "down": 0.7,
+      "simple": "suit.own.circulation",
+      "layers": [
+        {
+          "sound": "suit.own.circulation",
+          "by": "thrust",
+          "gain": 2,
+          "idle": -5,
+          "pitch": [
+            0.98,
+            1.02
+          ]
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "suit.own.cooling",
+          "gain": 6
+        },
+        "stop": {
+          "sound": "suit.own.valve",
+          "gain": 6
         }
       }
     }

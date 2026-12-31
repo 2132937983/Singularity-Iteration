@@ -16,12 +16,12 @@ import java.util.Map;
  * @param up    seconds to run up
  * @param down  seconds to run down
  * @param simple the one loop that stands for it when this system is off
- * @param events {@code start}, {@code stop}, {@code cut} (no power), {@code boost}, {@code load}
+ * @param events {@code start}, {@code stop}, {@code cut} (no power), {@code boost}, {@code load}, {@code enter} and {@code leave} (water)
  */
 public record CraftKind(String name, float level, float carry, float reach, float rear, float fast, float up, float down, String simple, List<Layer> layers, Map<String, Kind.Layer> events) {
 
-    /** What a part follows; all are 0..1. */
-    public enum By { RUN, THRUST, BOOST, SPEED, WIND, FIELD, CHARGE, WEAR }
+    /** What a part follows; all are 0..1. WATER is the push of a drive that is under water. */
+    public enum By { RUN, THRUST, BOOST, SPEED, WIND, FIELD, CHARGE, WEAR, WATER }
 
     /**
      * One recording of a craft.

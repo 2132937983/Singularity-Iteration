@@ -389,7 +389,7 @@ public final class WingmanFinisher {
         target.invulnerableTime = 0;
         target.hurt(w.damageSources().mobAttack(w), damage);
         WingmanImpact.send(w, target, WingmanImpact.FINISH, stop, WingmanImpact.hitPoint(target, w.position()));
-        target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.9F, 1.35F);
+        target.level().playSound(null, target.getX(), target.getY(), target.getZ(), mio_icif_sounds.COMBAT_HEAVY.get(), SoundSource.NEUTRAL, 2.5F, stop >= 4 ? 0.88F : 1.0F);
         if (stop >= 4)   // 0.1.11.318 (T1): the closing blow ends on low thunder
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.NEUTRAL, 0.6F, 0.6F);
     }

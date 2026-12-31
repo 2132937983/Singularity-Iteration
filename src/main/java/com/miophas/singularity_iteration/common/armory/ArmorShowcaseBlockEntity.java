@@ -241,13 +241,17 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         return Vec3.atCenterOf(worldPosition).add(0, 1.55, 0);
     }
 
+    private long tookAt = -1;
+
     /** Server: takes the piece off the mannequin (to fly it to a player). */
     public ItemStack takePiece(ArmoryPiece piece) {
         if (link != null) return ItemStack.EMPTY;
         ItemStack stack = items.get(piece.column());
         if (stack.isEmpty()) return ItemStack.EMPTY;
         items.set(piece.column(), ItemStack.EMPTY);
-        changed(null);
+        // the pieces of a set let go in one tick: one sound for all
+        changed(level != null && level.getGameTime() != tookAt ? mio_icif_sounds.SHOWCASE_TAKE.get() : null);
+        if (level != null) tookAt = level.getGameTime();
         return stack;
     }
 
@@ -259,7 +263,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         items.set(piece.column(), stack.copyWithCount(1));
         ItemStack rest = stack.copy();
         rest.shrink(1);
-        changed(SoundEvents.ARMOR_EQUIP_NETHERITE.value());
+        changed(mio_icif_sounds.SHOWCASE_PLACE.get());
         return rest;
     }
 
@@ -288,7 +292,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         items.set(piece.column(), held.copyWithCount(1));
         held.shrink(1);
         ArmoryDispatch.hand(previous, player, player);
-        changed(SoundEvents.ARMOR_EQUIP_IRON.value());
+        changed(mio_icif_sounds.SHOWCASE_PLACE.get());
         return true;
     }
 
@@ -317,7 +321,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
                 player.setItemSlot(piece.slot, shown.copy());
                 items.set(piece.column(), worn.copy());
             }
-            changed(SoundEvents.ARMOR_EQUIP_NETHERITE.value());
+            changed(mio_icif_sounds.SHOWCASE_PLACE.get());
             return;
         }
         rotation = (rotation + 1) & 7;

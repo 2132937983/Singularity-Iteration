@@ -90,7 +90,7 @@ class SoundDataTest {
         for (var craft : kinds.crafts()) {
             String name = craft.name();
             assertTrue(craft.level() >= -6 && craft.level() <= 8 && craft.carry() > 0 && craft.reach() >= 32 && craft.reach() <= 256 && craft.up() > 0 && craft.down() > 0, name);
-            assertTrue(Set.of("start", "stop", "cut", "boost", "load").containsAll(craft.events().keySet()), name + " " + craft.events().keySet());
+            assertTrue(Set.of("start", "stop", "cut", "boost", "load", "enter", "leave").containsAll(craft.events().keySet()), name + " " + craft.events().keySet());
             for (var layer : craft.layers()) assertTrue(layer.slow() > 0.6 && layer.quick() < 1.5 && layer.gain() <= 3 && layer.idle() <= 0, name + " " + layer.sounds());
         }
         for (String event : json("sounds.json").keySet()) {

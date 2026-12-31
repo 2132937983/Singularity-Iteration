@@ -11,6 +11,7 @@ import com.miophas.singularity_iteration.common.client.armory.ArmoryClientEffect
 import com.miophas.singularity_iteration.common.client.armory.WingmanDrive;
 import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
+import com.miophas.singularity_iteration.common.client.suit.SuitCooling;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightSound;
 import com.miophas.singularity_iteration.common.client.tool.ToolMotor;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
@@ -19,9 +20,11 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
@@ -63,6 +66,7 @@ public final class Fleet {
         ArmoryClientEffects.report(mc, roll);
         ResonanceFieldClient.report(mc, roll);
         ToolMotor.report(mc, roll);
+        SuitCooling.report(mc, roll);
     }
 
     static void report(Minecraft mc, Stage stage) {
@@ -98,6 +102,7 @@ public final class Fleet {
         craft.boost = craft.field = craft.charge = craft.wear = 0;
         craft.running = true;
         craft.starved = false;
+        craft.wet = mc.level.getFluidState(BlockPos.containing(body.getX(), body.getY() + body.getBbHeight() * 0.5, body.getZ())).is(FluidTags.WATER);
         craft.variant = suit(body);
         return craft;
     }

@@ -131,10 +131,12 @@ final class Studio implements Plant.Library {
     }
 
     /** A sound of the game that plays once. */
-    boolean play(String sound, double x, double y, double z, boolean own) {
+    boolean play(String sound, double x, double y, double z, boolean own) { return play(sound, x, y, z, own, 1, 1); }
+
+    boolean play(String sound, double x, double y, double z, boolean own, double volume, double pitch) {
         Cue cue = kinds.cue("mio_icif:" + sound);
         if (cue == null) throw new IllegalArgumentException("no cue for " + sound);
-        return stage.play("mio_icif:" + sound, cue, x, y, z, 1, 1, own);
+        return stage.play("mio_icif:" + sound, cue, x, y, z, volume, pitch, own);
     }
 
     Studio stand(double x, double y, double z, double yaw) {

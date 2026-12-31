@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.machine;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.world.level.block.Block;
@@ -19,21 +20,23 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 public final class RunProperty {
     private RunProperty() {}
 
-    private static final BooleanProperty NONE = BooleanProperty.create("none");
-    private static final Map<Block, BooleanProperty> FOUND = new ConcurrentHashMap<>();
+    /** 0.1.11.456: the electrolyzer works in two directions and has a flag for each; it runs when one of them is set. */
+    private static final Map<Block, List<BooleanProperty>> FOUND = new ConcurrentHashMap<>();
 
     public static boolean isOn(BlockState state) {
-        BooleanProperty property = of(state);
-        return property != NONE && state.getValue(property);
+        for (BooleanProperty property : of(state)) if (state.getValue(property)) return true;
+        return false;
     }
 
-    public static boolean exists(BlockState state) { return of(state) != NONE; }
+    public static boolean exists(BlockState state) { return !of(state).isEmpty(); }
 
-    private static BooleanProperty of(BlockState state) { return FOUND.computeIfAbsent(state.getBlock(), RunProperty::find); }
+    private static List<BooleanProperty> of(BlockState state) { return FOUND.computeIfAbsent(state.getBlock(), RunProperty::find); }
 
-    private static BooleanProperty find(Block block) {
+    private static List<BooleanProperty> find(Block block) {
         for (String name : new String[] {"active", "lit", "working", "running"})
-            if (block.getStateDefinition().getProperty(name) instanceof BooleanProperty found) return found;
-        return NONE;
+            if (block.getStateDefinition().getProperty(name) instanceof BooleanProperty found) return List.of(found);
+        if (block.getStateDefinition().getProperty("charging") instanceof BooleanProperty in
+            && block.getStateDefinition().getProperty("discharging") instanceof BooleanProperty out) return List.of(in, out);
+        return List.of();
     }
 }

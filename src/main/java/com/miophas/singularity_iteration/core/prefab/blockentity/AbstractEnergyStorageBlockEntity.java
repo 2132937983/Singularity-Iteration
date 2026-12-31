@@ -825,7 +825,9 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         var passed = EnergyNetGlobal.getNodeStats(level, worldPosition);
         double eu = passed == null ? 0 : passed.energyIn() + passed.energyOut();
         if (together != null) eu = Math.max(eu, (together.inLast() + together.outLast()) / (double) Math.max(1, together.size()));
-        out.running(eu > 0);
+        // Boxes of one bank fill as one, and show it.
+        long held = together != null ? together.stored() : apiGetStoredEnergy(), room = together != null ? together.capacity() : apiGetMaxEnergy();
+        out.running(eu > 0).level(room > 0 ? held / (double) room : 0);
         if (getPacketSize() > 0) out.load(eu / (2.0 * getPacketSize()));
     }
 }

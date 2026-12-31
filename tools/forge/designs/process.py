@@ -1,0 +1,291 @@
+"""Processing. Each machine has one window, and in it the thing that does the work (docs/design/industry.md, chapter 6)."""
+from stock import *
+
+
+def teeth(s, k, step=5):
+    """The knives of a shredder shaft."""
+    for x in range(s.w):
+        on = (x // step * 2 + k) % 4
+        if x % step == step - 1:
+            s.rect(x, 0, x + 1, s.h, ('graphite', 0))
+        else:
+            s.rect(x, 0, x + 1, s.h, ('steel', 7 if on == 0 else 3 if on == 1 else 2)).put(x, s.h - 1, ('steel', 4 if on == 0 else 1))
+
+
+# ------------------------------------------------------------------------------------------------ extractor: a screw press
+d = machine('extractor_elc', up=1.2, down=2)
+view(d, 5, 2, 11, 9.5, 4, arch(12, 15, 5))
+
+
+def worm(s, k):
+    for y in range(s.h):
+        q = (y / s.h * 3 + k / 8) % 1
+        s.rect(0, y, s.w, y + 1, ('steel', 7 if q < .3 else 5 if q < .42 else 2 if q < .55 else 1))
+
+
+d.turn('worm', roller(6.6, 14, (8, 2.3), 1.9, axis='y', paint=worm), (8, 10, 2.3), 'y', .7)
+d.fix(nbar(5, 8.6, 11, 9.5, .4, 3.8, 'iron', 4, sides=('north', 'up')))
+view(d, 3.5, 11, 12.5, 13.5, 3)
+d.fix(nbar(7, 9.6, 9, 11.8, 1.4, 3, 'iron', 4, sides=('north', 'down')))
+d.fix(nbar(3.5, 12.6, 12.5, 13.5, 1.6, 3, 'iron', 3, sides=('north',)))
+d.part('juice', [nbox(3.5, 12.1, 12.5, 13.5, 1.0, 1.1, {'north': Sheet(18, 3, ('green', 5)).rect(0, 0, 18, 1, ('green', 7))})], show='run')
+d.part('drop', [nbox(7.75, 11.6, 8.25, 12.4, 1.8, 2.2, {'north': solid(('green', 6))})], show='run', still=False, moves=[slide('y', 'saw', -1.0, 1.2)])
+pills(d, 'west', 'green'); pills(d, 'east', 'green')
+louvres(d)
+
+# ------------------------------------------------------------------------------------------------ recycler: two shafts full of knives
+d = machine('recycler_elc', up=1, down=2.2)
+view(d, 2.5, 2.5, 13.5, 8.5, 5)
+for name, v, z, way in (('upper', 4.0, 3.2, 1), ('lower', 7.0, 2.4, -1)):
+    d.turn(name, roller(2.6, 13.4, (16 - v, z), 1.75, paint=lambda s, k, w=way: teeth(s, k * w)), (8, 16 - v, z), 'x', .5 * way, same=2)
+heat_guard(d, 'north', 3, 11, 13, 13.5, ramp_=None)
+d.fix(nbar(3, 12.4, 13, 13.5, .5, 1.1, 'oak', 3, sides=('north', 'up')))
+throat(d)
+louvres(d)
+
+# ------------------------------------------------------------------------------------------------ canning machine: tins go round below a nozzle
+d = machine('canner_elc', states=('facing4', 'lit'), up=.8, down=1.2)
+view(d, 2.5, 2.5, 13.5, 11.5, 9)
+tin = Sheet(5, 6).plate(0, 0, 5, 6, 'steel', 6).rect(0, 2, 5, 4, ('red', 4)).rect(0, 2, 1, 4, ('red', 6)).rect(4, 2, 5, 4, ('red', 2))
+lid_ = Sheet(5, 5, ('steel', 4)).rect(1, 1, 4, 4, ('steel', 7))
+d.part('tins', [nbox(8 + x - 1.25, 7.5, 8 + x + 1.25, 10.5, z - 1.25, z + 1.25, {**{s: tin for s in SIDES}, 'up': lid_}) for x, z in ((0, 1.7), (2.9, 4.6), (0, 7.5), (-2.9, 4.6))],
+       pivot=(8, 7, 4.6), moves=[{'do': 'spin', 'axis': 'y', 'curve': 'index', 'amount': .25, 'rate': .6}])
+d.fix(nbar(2.5, 10.5, 13.5, 11.5, .3, 8.9, 'graphite', 4, sides=('north', 'up')), nbar(6.4, 2.5, 9.6, 4, .5, 2.9, 'iron', 5, sides=('north', 'down', 'west', 'east')))
+d.part('nozzle', [nbar(7.25, 3, 8.75, 5.2, .9, 2.5, 'brass', 5, sides=('north', 'west', 'east')), nbar(7.5, 5.2, 8.5, 6, 1.2, 2.2, 'brass', 3, sides=('north', 'down', 'west', 'east'))], moves=[slide('y', 'dip', -1.4, .6)])
+pills(d, 'west', 'water', (7,)); pills(d, 'east', 'steel', (7,), b=5)
+
+# ------------------------------------------------------------------------------------------------ metal former: a sheet between two rolls
+d = machine('metal_former', states=('facing4', 'lit'), up=1, down=1.8)
+view(d, 2.5, 2.5, 13.5, 11.5, 5)
+
+
+def polished(s, k):
+    s.rect(0, 0, 1, s.h, ('graphite', 3)).rect(s.w - 1, 0, s.w, s.h, ('graphite', 3)).rect(1, 0, 2, s.h, ('steel', 2)).rect(s.w - 2, 0, s.w - 1, s.h, ('steel', 2))
+
+
+def mill(d, rows, z, rate, m='steel', x0=2.7, x1=13.3):
+    for i, (v, r, way) in enumerate(rows):
+        d.turn(f'roll_{i}', roller(x0, x1, (16 - v, z), r, m, paint=polished), (8, 16 - v, z), 'x', rate * way, same=2)
+
+
+mill(d, ((4.7, 2.0, -1), (9.3, 2.0, 1)), 2.9, .6)
+d.part('sheet', [nbar(4, 6.7, 12, 7.3, .2, 5, 'copper', 5, sides=('north', 'up', 'down'))], show='run', still=False)
+louvres(d)
+
+# ------------------------------------------------------------------------------------------------ ore washing plant: a drum half in water
+d = machine('washer_elc', up=1.4, down=2.6)
+view(d, 2.5, 2.5, 13.5, 12, 4.5, oct_(22, 19, 5))
+sieve = disc(17, lambda r, a, x, y: None if r > 1 else ('steel', 6 if x + y < 16 else 4) if r > .84 else ('graphite', 1) if x % 3 == 1 and y % 3 == 1 and r > .3 else ('steel', 5) if abs((a * 3) % 1 - .5) < .08 else ('steel', 3) if r > .24 else ('brass', 5))
+d.turn('drum', [nbox(3.75, 3, 12.25, 11.5, 3.6, 3.7, sieve)], (8, 8.75, 3.6), 'z', .5, same=3)
+wave = Sheet(30, 10)
+for x in range(30):
+    t = (1, 0, 0, 1, 2, 2)[x % 6]
+    for y in range(t, 10):
+        wave.put(x, y, ('water', 7 if y == t else 6 if y == t + 1 else 5 if (x + y * 3) % 9 else 4))
+d.part('water', [nbox(.5, 7.2, 15.5, 12.2, 2.0, 2.1, wave)], show='run', moves=[slide('x', 'wave', 1.5, .55), slide('y', 'sine', .6, 1.1)])
+pills(d, 'west', 'water'); pills(d, 'east', 'water')
+
+# ------------------------------------------------------------------------------------------------ thermal centrifuge: six tubes behind armoured glass
+d = machine('centrifuge_elc', 'advanced', up=3.5, down=6, warm=8, cool=16)
+view(d, 2.5, 2.5, 13.5, 13.5, 4, port(22))
+
+
+def tubes(r, a, x, y):
+    k = (a * 6) % 1
+    if r > .97: return None
+    if r < .16: return ('steel', 7)
+    if r < .3: return ('brass', 5 if x + y < 20 else 3)
+    if abs(k - .5) < (.2 if r > .56 else .1):
+        return ('copper', 6 if r > .84 else 5 if r > .7 else 3) if r > .56 else ('steel', 6)
+    return ('graphite', 3) if r < .48 else None
+
+
+tb = disc(20, tubes)
+d.turn('rotor', [nbox(3, 3, 13, 13, 1.8, 1.9, tb)], (8, 8, 1.8), 'z', 2.6, same=6, blur=[nbox(3, 3, 13, 13, 1.8, 1.9, smear(tb))], flat=True)
+d.part('heat', [nbox(2.5, 2.5, 13.5, 13.5, 3.8, 3.9, disc(22, lambda r, a, x, y: 'ffffff' if r < .4 else 'c0c0c0' if r < .8 else '808080'))], show='hot', light={'by': 'heat', 'ramp': GRATE})
+heat_guard(d, 'west', 5, 5, 11, 11); heat_guard(d, 'east', 5, 5, 11, 11)
+throat(d, hot=True, r=3)
+
+# ------------------------------------------------------------------------------------------------ fermenter: a kettle with a stirrer
+d = machine('fermenter_elc', up=2, down=3)
+view(d, 4, 2, 12, 12.5, 4.5, arch(16, 21, 7.6))
+d.fix(nbox(4, 5.5, 12, 12.5, 3.0, 3.1, pool('green', 16, 14)))
+d.turn('paddle', [nbar(7.6, 2, 8.4, 12, 1.8, 2.4, 'steel', 6, sides=('north', 'west', 'east')), nbar(5.2, 7.4, 10.8, 8.6, 1.9, 2.3, 'steel', 5), nbar(5.2, 10, 10.8, 11.2, 1.9, 2.3, 'steel', 5)], (8, 8, 2.1), 'y', .35, same=2)
+heat_guard(d, 'west', 5, 5, 11, 11); heat_guard(d, 'east', 5, 5, 11, 11)
+view(d, 5, 5, 11, 11, 2, port(12), side='up')
+
+# ------------------------------------------------------------------------------------------------ electrolyzer: two cells, two poles
+d = machine('electrolyzer_elc', states=('facing4', 'charging', 'discharging'), up=.5, down=.8)
+for u, m in ((3, 'copper'), (9.5, 'steel')):
+    view(d, u, 2.5, u + 3.5, 13, 3.5, arch(7, 21, 3.4))
+    d.fix(nbox(u, 5.5, u + 3.5, 13, 2.2, 2.3, pool('water', 7, 15)), nbar(u + 1.25, 2.5, u + 2.25, 11.5, 1.4, 2, m, 5, sides=('north', 'west', 'east')))
+d.part('gas', [nbox(u + .5, 5, u + 3, 11.5, 1.9, 1.95, text(5, 13, 'w...w\n.....\n.w...\n...w.\nw....\n....w\n..w..\nw...w\n.....\n.w.w.\n....w\nw....\n..w..', w=('water', 8))) for u in (3, 9.5)], show='run', still=False,
+       moves=[slide('y', 'saw', 1.4, 1.1)], light={'by': 'run', 'glow': .5})
+pills(d, 'west', 'water', (7,)); pills(d, 'east', 'water', (7,))
+
+# ------------------------------------------------------------------------------------------------ pump: an impeller behind the suction grille
+d = machine('pump_elc', up=.8, down=2)
+view(d, 3, 3, 13, 13, 4.5, port(20))
+d.part('water', [nbox(3, 3, 13, 13, 3.6, 3.7, pool('water', 20, 16))], show='run')
+imp = disc(18, lambda r, a, x, y: None if r > 1 else ('brass', 6 if x + y < 17 else 4) if r < .26 else ('brass', 5) if (a * 5 + r * .7) % 1 < .3 else ('brass', 3) if (a * 5 + r * .7) % 1 < .42 else None)
+d.turn('impeller', [nbox(3.5, 3.5, 12.5, 12.5, 2.4, 2.5, imp)], (8, 8, 2.4), 'z', 1.4, same=5, blur=[nbox(3.5, 3.5, 12.5, 12.5, 2.4, 2.5, smear(imp, ('water', 4)))], flat=True)
+d.fix(*[nbar(3, v, 13, v + .8, .3, .8, 'graphite', 4, sides=('north', 'up')) for v in (5.1, 7.6, 10.1)], *[nbar(u, 3, u + .8, 13, .25, .3, 'graphite', 4, sides=('north',)) for u in (5.1, 7.6, 10.1)])
+pills(d, 'west', 'water'); pills(d, 'east', 'water')
+view(d, 4.5, 4.5, 11.5, 11.5, 3, port(14), side='up')
+louvres(d)
+
+# ------------------------------------------------------------------------------------------------ condenser: a fan above cold fins
+d = machine('condenser', up=1, down=2.4)
+view(d, 4, 1.5, 12, 9.5, 3, port(16))
+blades = disc(15, lambda r, a, x, y: None if r > 1 else ('steel', 6) if r < .24 else ('steel', 5) if (a * 5 + r * .5) % 1 < .42 else ('steel', 3) if (a * 5 + r * .5) % 1 < .56 else None)
+d.turn('fan', [nbox(4.25, 1.75, 11.75, 9.25, 1.5, 1.6, blades)], (8, 10.5, 1.5), 'z', 2, same=5, blur=[nbox(4.25, 1.75, 11.75, 9.25, 1.5, 1.6, smear(blades))], flat=True)
+view(d, 2.5, 11, 13.5, 14, 2.5)
+d.fix(*[nbar(u, 11, u + .5, 14, .2, 2.4, 'copper', 5, sides=('north', 'west', 'east')) for u in np.arange(3, 13.4, 1.25)])
+d.puff('drip', (4, 2.4, -.2), (12, 2.4, -.2), way=(0, -1, 0), rate=2)
+pills(d, 'west', 'water', (7,)); pills(d, 'east', 'water', (7,))
+slits(d.draw('up'), 9, 23, (11, 14, 17, 20))
+
+
+# ------------------------------------------------------------------------------------------------ block cutting machine: half a blade above the table
+def saw(r, a, x, y):
+    k = (a * 16) % 1
+    if r > (1 if k < .5 else .88): return None
+    if r < .14: return ('graphite', 1)
+    if r < .3: return ('brass', 5 if x + y < 17 else 3)
+    if r > .8: return ('steel', 8 if k < .5 else 4)
+    return ('steel', 5 if (a * 4) % 1 < .5 else 6)
+
+
+d = machine('block_cutter', 'advanced', up=.7, down=2.2)
+view(d, 2.5, 2.5, 13.5, 12, 5)
+blade = disc(18, saw)
+d.turn('blade', [nbox(3.5, 3.4, 12.5, 12.4, 2.4, 2.5, blade)], (8, 8.1, 2.4), 'z', 2.2, same=4, blur=[nbox(3.5, 3.4, 12.5, 12.4, 2.4, 2.5, smear(blade))], flat=True)
+d.fix(nbar(2.5, 9, 13.5, 12, .4, 2.1, 'iron', 4, sides=('north', 'up')), nbar(2.5, 9, 13.5, 12, 2.9, 5, 'iron', 4, sides=('up',)))
+d.part('work', [nbar(4.5, 7, 11.5, 9, .6, 2.0, 'copper', 5, sides=('north', 'up', 'west', 'east'))], show='run', still=False, moves=[slide('x', 'cut', 1.4, .4)])
+d.puff('spark', (6, 7.6, 0), (10, 8, 0), way=(0, 0, -1), rate=2, by='speed', beat=.4, at=.35)
+louvres(d, y=4)
+
+# ------------------------------------------------------------------------------------------------ lathe: chuck, work, tool
+d = machine('lathe', up=.9, down=1.8)
+view(d, 1.5, 3, 14.5, 11.5, 5)
+d.fix(nbar(1.5, 3, 4.5, 11.5, .8, 5, 'iron', 4, sides=('north', 'west', 'east')), nbar(1.5, 10.4, 14.5, 11.5, .4, 4.9, 'graphite', 4, sides=('north', 'up')))
+
+
+def jaws(s, k):
+    if k % 2 == 0: s.rect(0, 0, s.w, s.h, ('steel', 7)).rect(0, 0, 1, s.h, ('steel', 3))
+
+
+d.turn('chuck', roller(9.7, 11.5, (9.2, 2.9), 2.5, ks=(3, 2, 3, 2, 3, 2, 3, 2), paint=jaws), (8, 9.2, 2.9), 'x', 1.5, same=2)
+d.turn('bar', roller(3, 9.7, (9.2, 2.9), 1.1, 'copper'), (8, 9.2, 2.9), 'x', 1.5, same=2)
+d.part('tool', [nbar(11, 8.1, 13.2, 10.4, .8, 2.8, 'steel', 4, sides=('north', 'up', 'west')), nbar(11, 7.3, 11.8, 8.3, 1.2, 2.4, 'brass', 6, sides=('north', 'up', 'west'))], moves=[slide('x', 'cut', 3.6, .3)])
+d.puff('spark', (5, 8.2, .8), (9, 8.6, .8), way=(0, 0, -1), rate=1.5, by='speed', beat=.3, at=.3)
+louvres(d)
+
+# ------------------------------------------------------------------------------------------------ advanced compressor: four rams on one die
+d = machine('compressor_advanced_elc', 'advanced', up=.6, down=1.2)
+view(d, 2.5, 2.5, 13.5, 13.5, 4.5, oct_(22, 22, 5))
+for name, b, axis, amount, side in (('top', (6, 2.5, 10, 5.4), 'y', -1.3, 'down'), ('low', (6, 10.6, 10, 13.5), 'y', 1.3, 'up'), ('left', (2.5, 6, 5.4, 10), 'x', -1.3, 'west'), ('right', (10.6, 6, 13.5, 10), 'x', 1.3, 'east')):
+    u0, v0, u1, v1 = b
+    out = {'top': (0, -2), 'low': (0, 2), 'left': (-2, 0), 'right': (2, 0)}[name]
+    c = {'top': (6.6, 5.4, 9.4, 6.1), 'low': (6.6, 9.9, 9.4, 10.6), 'left': (5.4, 6.6, 6.1, 9.4), 'right': (9.9, 6.6, 10.6, 9.4)}[name]
+    d.part('ram_' + name, [nbar(min(u0, u0 + out[0]), min(v0, v0 + out[1]), max(u1, u1 + out[0]), max(v1, v1 + out[1]), 1.2, 3.6, 'steel', 5, gloss=.6, sides=('north', side)),
+                           nbar(*c, 1.4, 3.4, 'steel', 7, sides=('north', side))], moves=[slide(axis, 'press', amount, .6)])
+d.part('core', [nbar(7, 7, 9, 9, 1.6, 3.2, 'copper', 5, sides=('north',))], show='run', still=False, light={'by': 'speed', 'glow': .8, 'beat': .6, 'curve': 'press', 'floor': .2, 'ramp': ['d58a5a', 'f58a2c', 'fff0c0']})
+louvres(d, y=6)
+
+# ------------------------------------------------------------------------------------------------ advanced metal former: four rolls, hot strip
+d = machine('metal_former_advanced', 'advanced', states=('facing4', 'lit'), up=1, down=2.2)
+view(d, 2.5, 2, 13.5, 13, 5)
+for name, v, r, way, m in (('big_a', 3.7, 1.7, 1, 'steel'), ('fine_a', 6.3, .9, -1, 'brass'), ('fine_b', 8.7, .9, 1, 'brass'), ('big_b', 11.3, 1.7, -1, 'steel')):
+    d.turn(name, roller(2.7, 13.3, (16 - v, 2.8), r, m, paint=polished), (8, 16 - v, 2.8), 'x', .5 * way * (2 if r < 1 else 1), same=2)
+d.part('sheet', [nbox(3, 7.2, 13, 7.8, .2, 5, {'north': solid(W), 'up': solid(W), 'down': solid(W)})], show='run', still=False, light={'by': 'speed', 'ramp': ['8a4a2a', 'ffb648', 'ffe9b0'], 'glow': .9})
+louvres(d, y=6)
+
+# ------------------------------------------------------------------------------------------------ induction furnace: a billet in a copper coil
+d = machine('induction_elc', 'advanced', up=.6, down=1, warm=4, cool=12)
+view(d, 3, 2, 13, 13.5, 5, arch(20, 23, 7))
+d.part('billet', [nbox(6, 3.4, 10, 12.4, 2.4, 4, {'north': Sheet(8, 18, 'e8e8e8').rect(1, 0, 3, 18, W).rect(6, 0, 8, 18, 'b4b4b4'), 'up': solid('f4f4f4')})], light={'by': 'heat', 'ramp': BILLET, 'glow': .9})
+d.part('halo', [nbox(3, 2, 13, 13.5, 4.8, 4.9, disc(23, lambda r, a, x, y: 'ffffff' if r < .45 else 'c0c0c0' if r < .75 else '808080').sub(1, 0, 21, 23))], show='hot', light={'by': 'heat', 'ramp': GRATE})
+d.fix(*[nbar(4, v, 12, v + 1.1, .9, 1.9, 'copper', 5, sides=('north', 'up', 'down')) for v in (4, 6.1, 8.2, 10.3)], *[nbar(u, 2, u + 1, 13.5, 1.9, 2.9, 'copper', 3, sides=('north',)) for u in (3.6, 11.4)])
+heat_guard(d, 'west', 5, 5, 11, 11); heat_guard(d, 'east', 5, 5, 11, 11)
+
+
+# ------------------------------------------------------------------------------------------------ blast furnaces
+def iron_bath(d, u0, u1, v, z0=.6, z1=4.4):
+    n = int((u1 - u0) * 2)
+    s, t = Sheet(n, 2, W), Sheet(n, 6, W)
+    for x in range(n):
+        s.put(x, 1, 'dcdcdc' if x % 3 else 'ffffff')
+        for y in range(6):
+            t.put(x, y, 'ffffff' if (x * 2 + y * 3) % 7 < 4 else 'd8d8d8')
+    d.part('iron', [nbox(u0, v, u1, v + 1, z0, z1, {'north': s, 'up': t})], show='hot', light={'by': 'heat', 'ramp': ['2b1211', '8e1d12', 'f0701e', 'ffc655', 'fff0b8'], 'glow': 1})
+
+
+d = machine('blast_furnace', up=2.5, down=5, warm=9, cool=20)
+view(d, 3, 2, 13, 14, 5, arch(20, 24, 9.6), bricks(20, 24, 2), ('graphite', 3, 2))
+d.fix(nbar(3, 13, 13, 14, .3, 4.9, 'graphite', 3, sides=('north', 'up')))
+d.part('fire', [nbox(3, 6, 13, 13.4, 4.4, 4.5, fire_back.cut(20, 15)), nbox(4, 8, 12, 13.2, 2.8, 2.9, fire.cut(16, 10, 8))], show='run', light={'glow': 1})
+iron_bath(d, 3.6, 12.4, 12)
+flue(d, 8, 4, plain=False, puff='smoke', rate=5)
+heat_guard(d, 'west', 5, 5, 11, 11); heat_guard(d, 'east', 5, 5, 11, 11)
+
+d = machine('blast_furnace_advanced', 'advanced', up=2, down=4.5, warm=7, cool=18)
+view(d, 3, 2, 13, 13.5, 5, port(20) if False else arch(20, 23, 9.6), bricks(20, 23, 2), ('graphite', 3, 2))
+for u0, u1 in ((3, 5.4), (10.6, 13)):       # the hot blast comes in from both sides
+    d.fix(nbar(u0, 7, u1, 8.6, 1.4, 3, 'copper', 5, sides=('north', 'up', 'west', 'east')))
+d.fix(nbar(3, 12.6, 13, 13.5, .3, 4.9, 'graphite', 3, sides=('north', 'up')))
+d.part('fire', [nbox(3, 4.5, 13, 13, 4.4, 4.5, fire_back.cut(20, 16)), nbox(4, 7, 12, 12.8, 3.2, 3.3, fire.cut(16, 11, 8))], show='run', light={'glow': 1})
+iron_bath(d, 3.6, 12.4, 11.6)
+flue(d, 8, 4, plain=False, puff='smoke', rate=3)
+heat_guard(d, 'west', 5, 5, 11, 11); heat_guard(d, 'east', 5, 5, 11, 11)
+
+d = machine('blast_furnace_elc', 'advanced', up=.8, down=1.4, warm=4, cool=14)
+view(d, 2.5, 2, 13.5, 13.5, 5, None, bricks(22, 23, 1))
+for i, u in enumerate((4, 7.25, 10.5)):
+    d.part(f'pole_{i}', [nbar(u, 1, u + 1.5, 8, 1.8, 3.3, 'graphite', 4, sides=('north', 'down', 'west', 'east')), nbox(u, 7.4, u + 1.5, 8, 1.78, 1.79, Sheet(3, 1, ('heat', 7)))], moves=[{**slide('y', 'sine', -.5, .5), 'phase': i / 3}])
+    d.part(f'arc_{i}', [nbox(u + .25, 8, u + 1.25, 10.4, 2.4, 2.5, text(2, 5, 'a.\n.a\na.\nb.\n.b', a='ffffff', b='a8e0ff'))], show='run', still=False, light={'glow': 1, 'beat': 2 + i * .5, 'floor': .15})
+d.fix(nbar(2.5, 2, 13.5, 3.2, .8, 4.6, 'copper', 4, sides=('north', 'down')), nbar(2.5, 10.2, 3.6, 13.5, .6, 4.8, 'graphite', 4, sides=('north', 'up', 'west', 'east')), nbar(12.4, 10.2, 13.5, 13.5, .6, 4.8, 'graphite', 4, sides=('north', 'up', 'west', 'east')),
+      nbar(3.6, 11.6, 12.4, 13.5, .6, 4.8, 'graphite', 3, sides=('north',)))
+iron_bath(d, 3.6, 12.4, 10.6, .8, 4.8)
+d.puff('spark', (5, 6, 1), (11, 6, 1), way=(0, .6, -1), rate=2, by='speed')
+heat_guard(d, 'west', 5, 5, 11, 11); heat_guard(d, 'east', 5, 5, 11, 11)
+
+# ------------------------------------------------------------------------------------------------ oil refinery: a column and its fractions
+d = machine('oil_refinery_elc', up=2, down=3, warm=6)
+view(d, 3, 2, 8, 14, 3.5, arch(10, 24, 4.8))
+col = Sheet(10, 24)
+for y in range(24):
+    m, b = (('oil', 7), ('oil', 5), ('oil', 3), ('oil', 1))[y // 6]
+    for x in range(10):
+        col.put(x, y, (m, b + (1 if x < 2 else -1 if x > 7 else 0)))
+d.part('fractions', [nbox(3, 3, 8, 14, 2.4, 2.5, col.sub(0, 2, 10, 24))], show='run')
+d.fix(*[nbar(3, v, 8, v + .6, .8, 2.4, 'steel', 5, sides=('north', 'up', 'down')) for v in (4.9, 7.9, 10.9)])
+for i, v in enumerate((4.2, 7.2, 10.2)):     # the taps of the three fractions
+    d.fix(nbar(8.8, v, 12, v + 1, -.5, 0, 'copper', 5, sides=('north', 'up', 'down')), nbar(12, v - .5, 13.2, v + 1.5, -.7, 0, 'brass', 5))
+flue(d, 11, 2, 'copper', 4, puff='steam', rate=2)
+pills(d, 'west', 'oil'); pills(d, 'east', 'oil')
+
+# ------------------------------------------------------------------------------------------------ steam: boiler, engine, repressurizer
+d = machine('steam_generator', up=2, down=4, warm=6)
+view(d, 2.5, 3.5, 11.5, 12.5, 3.5, port(18), rim=('copper', 4, 2))
+d.fix(nbox(2.5, 7, 11.5, 12.5, 2.4, 2.5, pool('water', 18, 11)))
+d.part('boil', [nbox(3, 6.4, 11, 7.6, 2.2, 2.3, text(16, 3, '..w...ww...w..ww\nw.ww.w..www.ww..\n.w..w.ww..w..w.w', w=('water', 8)))], show='run', still=False, moves=[slide('y', 'sine', .5, 1.6)])
+dial(d, 11.75, 2, 3, 'heat')
+flue(d, 11, 2.5, 'copper', 4, puff='steam', rate=5)
+heat_guard(d, 'west', 5, 9, 11, 13); heat_guard(d, 'east', 5, 9, 11, 13)
+
+wheel = disc(18, lambda r, a, x, y: None if r > 1 else ('steel', 6 if x + y < 17 else 4) if r > .82 else ('steel', 2) if r > .74 else ('brass', 5) if r < .2 else ('iron', 5) if r < .3 else ('iron', 4) if abs((a * 5) % 1 - .5) < .14 else None)
+d = machine('steam_kinetic_generator', up=2.2, down=5)
+view(d, 1.5, 2.5, 14.5, 12.5, 5)
+d.turn('wheel', [nbox(5.3, 3, 14.3, 12, 2.6, 2.7, wheel), nbar(9.3, 4.3, 10.3, 5.3, 1.6, 2.6, 'steel', 7)], (6.2, 8.5, 2.6), 'z', .75)
+d.fix(nbar(1.5, 5.9, 5, 9.1, 1, 4, 'brass', 5, sides=('north', 'up', 'down', 'west', 'east')), nbar(1.5, 5.3, 2.5, 9.7, .8, 4.2, 'brass', 4, sides=('north', 'up', 'down', 'west', 'east')))
+d.part('rod', [nbar(4, 7, 9.4, 8, 1.7, 2.3, 'steel', 7, sides=('north', 'up', 'down'))], pivot=(12, 8.5, 2), moves=[{**slide('x', 'sine', 1.4, .75), 'phase': .25}])
+flue(d, 11, 2.5, 'copper', 4, puff='steam', rate=4)
+
+d = machine('steam_repressurizer', up=1, down=2)
+view(d, 2.5, 7.5, 13.5, 13, 4.5)
+dial(d, 5.5, 1.75, 5)
+for i, u in enumerate((3, 6.5, 10)):
+    d.fix(nbar(u, 10.4, u + 3, 13, .8, 4, 'brass', 5, sides=('north', 'up', 'west', 'east')))
+    d.part(f'piston_{i}', [nbar(u + .4, 8.6, u + 2.6, 9.6, 1.2, 3.6, 'steel', 6, sides=('north', 'up', 'west', 'east')), nbar(u + 1, 9.6, u + 2, 12, 1.8, 3, 'steel', 7, sides=('north', 'west', 'east'))], moves=[{**slide('y', 'sine', -.7, .9), 'phase': i / 3}])
+flue(d, 11, 2.5, 'copper', 4, puff='steam', rate=3)

@@ -2020,6 +2020,7 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachineVit
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals clear();
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals flow(double);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals heat(double);
+  public com.miophas.singularity_iteration.core.api.machine.MachineVitals level(double);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals load(double);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals running(boolean);
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals speed(double);
@@ -2029,6 +2030,7 @@ public final class com.miophas.singularity_iteration.core.api.machine.MachineVit
   public com.miophas.singularity_iteration.core.api.machine.MachineVitals();
   public float flow();
   public float heat();
+  public float level();
   public float load();
   public float speed();
   public int pack();

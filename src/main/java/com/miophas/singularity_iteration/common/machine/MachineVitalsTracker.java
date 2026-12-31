@@ -88,8 +88,8 @@ public final class MachineVitalsTracker {
                     long at = machine.getBlockPos().asLong();
                     int packed = read.pack();
                     boolean known = told.sent.containsKey(at);
-                    // Nothing to tell about a machine that has not run while the player was here.
-                    if (!known && read.status() == MachineStatus.OFF) continue;
+                    // Nothing to tell about a machine that has not run while the player was here, and that shows nothing it holds.
+                    if (!known && read.status() == MachineStatus.OFF && read.level() < 0) continue;
                     now.put(at, packed);
                     if (known && told.sent.get(at) == packed) continue;
                     positions.add(at);
@@ -99,7 +99,7 @@ public final class MachineVitalsTracker {
         // What is out of reach counts as silent there; coming back, the player is told again.
         int off = SCRATCH.clear().status(MachineStatus.OFF).pack();
         for (var before : told.sent.long2IntEntrySet())
-            if (!now.containsKey(before.getLongKey()) && SCRATCH.unpack(before.getIntValue()).status() != MachineStatus.OFF) {
+            if (!now.containsKey(before.getLongKey()) && before.getIntValue() != off) {
                 positions.add(before.getLongKey());
                 vitals.add(off);
             }

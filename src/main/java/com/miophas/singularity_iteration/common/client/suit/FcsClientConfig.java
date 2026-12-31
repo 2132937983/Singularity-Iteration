@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.machine.MachineStage;
 import com.miophas.singularity_iteration.common.client.field.FieldQuality;
 import com.miophas.singularity_iteration.common.client.hud.HudFocus;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
@@ -102,6 +103,8 @@ public final class FcsClientConfig {
     /** 0.1.11.448: loudness of the machines, and whether walls, doors and rooms shape their sound. */
     public static final ModConfigSpec.DoubleValue MACHINE_VOLUME;
     public static final ModConfigSpec.BooleanValue MACHINE_ACOUSTICS;
+    /** 0.1.11.456: how far away the mechanisms of the machines move. */
+    public static final ModConfigSpec.EnumValue<MachineStage.Quality> MACHINE_MOTION;
     /** 0.1.8.5: nano suit HUD and effects. */
     public static final ModConfigSpec.BooleanValue NANO_HUD;
     public static final ModConfigSpec.BooleanValue NANO_REFRACTION;
@@ -177,6 +180,9 @@ public final class FcsClientConfig {
         MACHINE_VOLUME = b.comment("Volume of the working sounds of machines (1.0 = default).").defineInRange("machine_volume", 1.0, 0.0, 1.5);
         MACHINE_ACOUSTICS = b.comment("Dynamic acoustics for all sounds of the mod: walls, doors, rooms and water change what is heard, what flies past",
                 "bends its pitch, load and faults of machines can be heard. Off: the game plays them, with a few simple loops.").define("machine_acoustics", true);
+        MACHINE_MOTION = b.comment("Moving parts, glow and smoke of working machines. FULL: within 48 blocks. NEAR: within 20 blocks, fewer machines at",
+                "once. OFF: a working machine only shows its lamp and its window. Resting and distant machines cost nothing in any case.")
+            .defineEnum("machine_motion", MachineStage.Quality.FULL);
         b.pop();
         b.push("suit_visuals");
         HAND_ARMOR_FIRST_PERSON = b.comment("Nano and quantum chestplates show their arm armor and hand cover on your first-person arm.")
@@ -336,6 +342,7 @@ public final class FcsClientConfig {
     public static boolean jetpackCues() { return !loaded() || JETPACK_CUES.get(); }
     public static float machineVolume() { return loaded() ? MACHINE_VOLUME.get().floatValue() : 1.0F; }
     public static boolean machineAcoustics() { return !loaded() || MACHINE_ACOUSTICS.get(); }
+    public static MachineStage.Quality machineMotion() { return loaded() ? MACHINE_MOTION.get() : MachineStage.Quality.FULL; }
     public static boolean machineSounds() { return !loaded() || MACHINE_SOUNDS.get(); }
 
     public static boolean nanoHud() { return !loaded() || NANO_HUD.get(); }

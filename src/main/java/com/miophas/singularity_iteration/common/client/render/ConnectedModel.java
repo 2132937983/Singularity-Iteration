@@ -122,7 +122,7 @@ public final class ConnectedModel {
     }
 
     /** Per face: the neighbours above, below, left and right of its texture with the default UVs. */
-    static final Direction[][] AROUND = new Direction[6][];
+    public static final Direction[][] AROUND = new Direction[6][];
 
     static {
         AROUND[Direction.DOWN.ordinal()] = new Direction[] {Direction.SOUTH, Direction.NORTH, Direction.WEST, Direction.EAST};

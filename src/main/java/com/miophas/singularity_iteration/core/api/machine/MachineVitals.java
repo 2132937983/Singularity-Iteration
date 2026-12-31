@@ -14,7 +14,7 @@ public final class MachineVitals {
     private static final int LOAD_UNKNOWN = 63, UNKNOWN = 31;
 
     private MachineStatus status;
-    private int load, speed, heat, flow, variant;
+    private int load, speed, heat, flow, variant, level;
 
     public MachineVitals() { clear(); }
 
@@ -25,7 +25,7 @@ public final class MachineVitals {
         status = null;
         load = LOAD_UNKNOWN;
         speed = heat = flow = UNKNOWN;
-        variant = 0;
+        variant = level = 0;
         return this;
     }
 
@@ -79,6 +79,16 @@ public final class MachineVitals {
         return this;
     }
 
+    /**
+     * <b>EN:</b> How full it is, 0..1: energy or fluid that the block shows on its outside (0.1.11.456). It is sent for a machine at rest too.
+     * <p><b>ZH:</b> 储量，0..1：方块外观上显示的能量或流体（0.1.11.456）。机器静止时也会发送。
+     * <p><b>JA:</b> 残量、0..1。ブロックの外側に表示する電力や液体（0.1.11.456）。止まっている機械でも送られる。
+     */
+    public MachineVitals level(double share) {
+        level = Double.isFinite(share) ? 1 + (int) Math.round(Math.clamp(share, 0, 1) * 30) : 0;
+        return this;
+    }
+
     private static int step(double share) { return Double.isFinite(share) ? (int) Math.round(Math.clamp(share, 0, 1) * 30) : UNKNOWN; }
 
     /**
@@ -95,6 +105,7 @@ public final class MachineVitals {
     public float heat() { return share(heat); }
     public float flow() { return share(flow); }
     public int variant() { return variant; }
+    public float level() { return level == 0 ? -1 : (level - 1) / 30f; }
 
     private static float share(int step) { return step == UNKNOWN ? -1 : step / 30f; }
 
@@ -102,7 +113,7 @@ public final class MachineVitals {
      * <b>EN:</b> All values in one number, as it is sent. <b>ZH:</b> 全部数值合成一个数，用于发送。<b>JA:</b> 送信用に全値を一つの数にする。
      */
     public int pack() {
-        return (status == null ? 0 : status.ordinal()) | variant << 2 | load << 5 | speed << 11 | heat << 16 | flow << 21;
+        return (status == null ? 0 : status.ordinal()) | variant << 2 | load << 5 | speed << 11 | heat << 16 | flow << 21 | level << 26;
     }
 
     /**
@@ -115,6 +126,7 @@ public final class MachineVitals {
         speed = packed >>> 11 & 31;
         heat = packed >>> 16 & 31;
         flow = packed >>> 21 & 31;
+        level = packed >>> 26 & 31;
         return this;
     }
 }

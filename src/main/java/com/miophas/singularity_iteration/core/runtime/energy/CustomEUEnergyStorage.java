@@ -218,6 +218,10 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         if (!NetworkCell.commit(cellWrites, dissipated, () -> true)) return false;
         // Mirror the completed owned-state transaction without invoking setters
         // or callbacks; existing save and local machine readers still use energy.
+        for (var write : writes) {
+            var flow = write.storage().flow;
+            if (flow != null) flow.moved(write.storage().level.getGameTime(), write.next().toDouble() - write.expected().exactAmount().toDouble());
+        }
         for (var write : writes) { write.storage().energy = write.next().whole(); write.storage().scexFraction = write.next().fraction(); }
         for (var write : writes) {
             var storage = write.storage();
@@ -228,6 +232,13 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         }
         return true;
     }
+
+    /** 0.1.11.455: what this source makes, gives and takes; null for a store that only feeds its own machine. */
+    private EnergyFlow flow;
+    public final EnergyFlow scexFlow() { return flow; }
+    /** Starts the meter of a source or a storage block. */
+    public final void scexMetered() { if (flow == null) flow = new EnergyFlow(); }
+    private void made(double eu) { if (flow != null && level != null) flow.made(level.getGameTime(), eu, powerOutput); }
 
     private static boolean holds(LevelChunk chunk, CustomEUEnergyStorage storage) {
         return chunk != null && chunk.getLevel() == storage.level
@@ -271,6 +282,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     }
 
     public void setAsPowerSource(long powerOutput) {
+        scexMetered();
         this.isPowerSource = true;
         this.powerOutput = powerOutput;
     }
@@ -459,7 +471,10 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         scexRequireOwnedStorage();
         if (!scexNetworkControlled) throw new IllegalStateException("Fractional generation requires independent ownership");
         var generated = amount.min(scexExactAmount().roomBelow(getCapacity()));
-        if (!simulate && !generated.isZero()) scexReplaceEnergy(scexExactAmount().add(generated));
+        if (!simulate && !generated.isZero()) {
+            scexReplaceEnergy(scexExactAmount().add(generated));
+            made(generated.toDouble());
+        }
         return generated;
     }
     /** Exact owned machine-fuel debit; no external callback is performed between quotation and commit. */
@@ -542,6 +557,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         long energyGenerated = Math.min(scexWholeRoom(), amount);
         if (!simulate) {
             scexSetWholePreservingFraction(this.energy + energyGenerated);
+            made(energyGenerated);
         }
         return energyGenerated;
     }

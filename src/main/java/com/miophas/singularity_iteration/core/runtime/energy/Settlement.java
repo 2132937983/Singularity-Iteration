@@ -217,9 +217,10 @@ final class Settlement {
                 // 0.1.11.399: a network at rest: the last pass moved nothing and no offer, room, route or mode changed since.
                 // A probe ("why no power") needs the windows, so a probed network always runs them. So does a network whose
                 // rules can change without a change of a port: a grid-tie interface, or economic dispatch (the generators' classes).
-                var rest = new RestState(grid.conductors.snapshot(), grid.endpointEdits, IndependentEnergyMode.lineLoss(), IndependentEnergyMode.dispatchMode());
+                var rest = new RestState(grid.conductors.snapshot(), grid.endpointEdits, IndependentEnergyMode.lineLoss(), IndependentEnergyMode.dispatchMode(),
+                    grid.dispatchRules.revision());
                 if (table.unchanged && rest.equals(table.settled) && grid.probes.isEmpty() && !table.live
-                        && rest.dispatch() != IndependentEnergyMode.DispatchMode.ECONOMIC) { restingPasses++; return; }
+                        && !grid.dispatchRules.restless()) { restingPasses++; return; }
                 table.settled = null;
                 started = rest; outcomesBefore = outcomes();
                 for (var port : table.ports) if (port.outputs() != 0)

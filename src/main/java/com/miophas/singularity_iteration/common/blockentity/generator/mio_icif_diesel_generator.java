@@ -278,4 +278,6 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity imple
         super.vitals(out);
         engine.vitals(out);
     }
+
+    @Override protected double fuelSeconds() { return EngineMachine.secondsLeft(this); }
 }

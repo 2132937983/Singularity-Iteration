@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.energy.StirlingMachine;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -454,5 +455,10 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         out.load(head.share()).heat((head.hot() - 20) / 630);
+    }
+
+    /** 0.1.11.455: rated at the design point of the heater. */
+    @Override public RunReport runReport() {
+        return level == null ? null : energyStorage.scexFlow().maker(level.getGameTime(), head.rated() * EU_PER_CONVERSION / HU_PER_CONVERSION * GeneratorOutput.multiplier(this), -1);
     }
 }

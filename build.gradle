@@ -936,4 +936,15 @@ tasks.register('acousticLab', JavaExec) {
     args findProperty('port') ?: ''
 }
 
+// 0.1.11.455: the industrial lab: the same player tasks on the old and the new numbers, without the game (tools/industrial_lab/README.md).
+tasks.register('industrialLab', JavaExec) {
+    group = 'verification'
+    description = 'Writes the comparison of 0.1.11.454 with this version to build/industrial-lab (index.html, results.csv, results.json).'
+    dependsOn 'testClasses'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'sitest.lab.IndustrialLab'
+    maxHeapSize = '700m'
+    args layout.buildDirectory.dir('industrial-lab').get().asFile.absolutePath, file('tools/industrial_lab').absolutePath
+}
+
 apply from: 'gradle/jar-report.gradle'

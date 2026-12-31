@@ -1203,6 +1203,24 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
             || server.getTickCount() - grid.sampleTick > 1 ? null : GridSamples.read(grid, at);
     }
 
+    /** 0.1.11.455: the terminal at {@code owner} sets the dispatch order of the networks of {@code conductors}; the newest {@code stamp} counts. */
+    public void setDispatch(ServerLevel level, BlockPos owner, List<BlockPos> conductors, DispatchRules.Order order) {
+        var grid = worlds.get(level);
+        if (grid != null) grid.dispatchRules.set(owner, conductors, order);
+    }
+
+    /** 0.1.11.455: the terminal at {@code owner} is gone. */
+    public void clearDispatch(ServerLevel level, BlockPos owner) {
+        var grid = worlds.get(level);
+        if (grid != null) grid.dispatchRules.remove(owner);
+    }
+
+    /** 0.1.11.455: the order that counts on the network of the conductor {@code at}, or {@code null} when no terminal set one. */
+    public DispatchRules.Order dispatchOrder(ServerLevel level, BlockPos at) {
+        var grid = worlds.get(level);
+        return grid == null ? null : grid.dispatchRules.at(grid.conductors.snapshot(), at);
+    }
+
     /**
      * 0.1.10.22 (G7): the nanoseconds that the engine spent on the windows that start at the source {@code at}, summed
      * since the grid started (0 for none). The monitoring panel reads the change per second.

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.energy;
 
+import com.miophas.singularity_iteration.core.runtime.machine.RunMeter;
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.core.api.energy.IEnergyEmissionSource;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
@@ -35,10 +37,10 @@ public final class MachineDiagnosis {
 
     /**
      * The answer: the problems, the most urgent first, the supply (null for a block that takes no EU from a grid), and how many
-     * settings of the machine a player may copy.
+     * settings of the machine a player may copy. 0.1.11.455: with what the machine does in numbers ({@link RunReport}, null for a block that has none).
      */
-    public record Answer(@Nullable PowerDiagnosis.Result power, List<MachineProblem> problems, int settings) {
-        public static final Answer NOTHING = new Answer(null, List.of(), 0);
+    public record Answer(@Nullable PowerDiagnosis.Result power, List<MachineProblem> problems, int settings, @Nullable RunReport run) {
+        public static final Answer NOTHING = new Answer(null, List.of(), 0, null);
 
         private static final StreamCodec<ByteBuf, Cause> CAUSE = ByteBufCodecs.VAR_INT.map(i -> Cause.values()[Math.floorMod(i, Cause.values().length)], Cause::ordinal);
         private static final StreamCodec<ByteBuf, MachineProblem.Unit> UNIT =
@@ -48,10 +50,25 @@ public final class MachineDiagnosis {
             ByteBufCodecs.DOUBLE, MachineProblem::need, UNIT, MachineProblem::unit, ByteBufCodecs.VAR_INT, MachineProblem::slot, MachineProblem::new);
         private static final StreamCodec<RegistryFriendlyByteBuf, MachineProblem> PROBLEM = StreamCodec.composite(
             PLAIN, p -> p, ByteBufCodecs.optional(BlockPos.STREAM_CODEC), p -> Optional.ofNullable(p.place()), (p, at) -> at.map(p::where).orElse(p));
+        private static final StreamCodec<ByteBuf, RunReport> RUN = StreamCodec.of((buf, r) -> {
+            buf.writeByte(r.kind().ordinal());
+            for (double v : new double[] {r.rated(), r.power(), r.load(), r.progress(), r.secondsLeft(), r.perOperation(), r.perMinute(), r.momentum(),
+                    r.bonus(), r.total(), r.delivered()}) buf.writeFloat((float) v);
+            ByteBufCodecs.VAR_LONG.encode(buf, r.operations());
+            ByteBufCodecs.byteArray(RunMeter.HISTORY).encode(buf, r.history());
+        }, buf -> {
+            var kind = RunReport.Kind.values()[Math.floorMod(buf.readByte(), RunReport.Kind.values().length)];
+            float[] v = new float[11];
+            for (int i = 0; i < v.length; i++) v[i] = buf.readFloat();
+            long operations = ByteBufCodecs.VAR_LONG.decode(buf);
+            return new RunReport(kind, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], operations, v[9], v[10],
+                ByteBufCodecs.byteArray(RunMeter.HISTORY).decode(buf));
+        });
         public static final StreamCodec<RegistryFriendlyByteBuf, Answer> CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(PowerDiagnosis.Result.CODEC), a -> Optional.ofNullable(a.power),
             PROBLEM.apply(ByteBufCodecs.list(MOST)), Answer::problems, ByteBufCodecs.VAR_INT, Answer::settings,
-            (power, problems, settings) -> new Answer(power.orElse(null), problems, settings));
+            ByteBufCodecs.optional(RUN), a -> Optional.ofNullable(a.run),
+            (power, problems, settings, run) -> new Answer(power.orElse(null), problems, settings, run.orElse(null)));
 
         public boolean has(Cause cause) { return problems.stream().anyMatch(p -> p.cause() == cause); }
     }
@@ -69,10 +86,12 @@ public final class MachineDiagnosis {
         PowerDiagnosis.Result power = be == null ? null : PowerDiagnosis.diagnose(level, pos);
         List<MachineProblem> problems = new ArrayList<>();
         int settings = 0;
+        RunReport run = null;
         if (be instanceof StatefulBlockEntity machine) {
             try {
                 problems.addAll(machine.problems());
                 settings = machine.settingSheet().all().size();
+                run = machine.runReport();
             } catch (RuntimeException e) {   // an explanation must never cost the machine or the connection
                 if (FAILED.add(be.getClass())) Singularity_Iteration.LOGGER.error("{} at {} cannot say why it stands", be.getClass().getSimpleName(), pos, e);
             }
@@ -83,6 +102,6 @@ public final class MachineDiagnosis {
             if (p.cause() == Cause.STORE_FULL && power == null && !connected(level, be))
                 problems.set(i, new MachineProblem(Cause.NOT_CONNECTED, p.about(), p.have(), p.need(), p.unit(), p.slot()));
         }
-        return new Answer(power, List.copyOf(problems.size() > MOST ? problems.subList(0, MOST) : problems), settings);
+        return new Answer(power, List.copyOf(problems.size() > MOST ? problems.subList(0, MOST) : problems), settings, run);
     }
 }

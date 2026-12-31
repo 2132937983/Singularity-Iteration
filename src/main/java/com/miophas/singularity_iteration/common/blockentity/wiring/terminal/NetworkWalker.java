@@ -110,6 +110,8 @@ public final class NetworkWalker {
         public int conductors;
         /** Highest packet the sub-network's cables are rated for (EU/t per packet), 0 if unknown. */
         public long ratedPacket;
+        /** 0.1.11.455: one conductor of this sub-network, or null when it has none. */
+        @Nullable public BlockPos conductor;
         Subnet(int index) { this.index = index; }
     }
 
@@ -450,6 +452,7 @@ public final class NetworkWalker {
         queue.add(start.immutable());
         BlockEntity startBe = level.getBlockEntity(start);
         subnet.conductors++; r.conductors++;
+        subnet.conductor = start.immutable();
         if (!level.shouldTickBlocksAt(ChunkPos.asLong(start))) r.idleConductors++;
         subnet.ratedPacket = Math.max(subnet.ratedPacket, rating(startBe));
         r.include(start);

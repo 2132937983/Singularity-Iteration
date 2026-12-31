@@ -78,6 +78,19 @@ public abstract class AbstractGeneratorBlockEntity extends AbstractEnergyBlockEn
         return Math.round(energyGenerationRate * outputScale());
     }
 
+    @Override protected double reportedRating() { return ratedOutput(); }
+
+    /**
+     * 0.1.11.455: the EU/t this generator could send now, for the energy terminal: a source that needs no fuel gives what its
+     * sun, wind or drive allows, one with fuel its rated output, one without fuel nothing. By default measured.
+     */
+    public double availableOutput() {
+        double fuel = fuelSeconds();
+        if (fuel > 0) return ratedOutput();
+        var flow = energyStorage.scexFlow();
+        return flow == null || level == null ? 0 : flow.able(level.getGameTime(), energyStorage.getAmount() >= energyStorage.getCapacity());
+    }
+
     @Override
     protected void specs(SpecSheet out) {
         super.specs(out);

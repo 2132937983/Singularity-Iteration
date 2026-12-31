@@ -330,6 +330,8 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     /**
       * 获取当前发电量
      */
+    @Override public double availableOutput() { return currentEnergyOutput * outputScale(); }
+
     public long getCurrentEnergyOutput() {
         return currentEnergyOutput;
     }

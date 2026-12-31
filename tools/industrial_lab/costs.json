@@ -1,0 +1,162 @@
+[
+ {
+  "name": "量子头盔",
+  "item": "mio_icif:armor/item_armor_quantum_helmet",
+  "euBefore": 471195,
+  "euAfter": 303344,
+  "hoursBefore": 1.938,
+  "hoursAfter": 1.29
+ },
+ {
+  "name": "量子胸甲",
+  "item": "mio_icif:armor/item_armor_quantum_chestplate",
+  "euBefore": 828400,
+  "euAfter": 531040,
+  "hoursBefore": 3.374,
+  "hoursAfter": 2.24
+ },
+ {
+  "name": "量子护腿",
+  "item": "mio_icif:armor/item_armor_quantum_leggings",
+  "euBefore": 419933,
+  "euAfter": 268902,
+  "hoursBefore": 1.708,
+  "hoursAfter": 1.133
+ },
+ {
+  "name": "量子靴子",
+  "item": "mio_icif:armor/item_armor_quantum_boots",
+  "euBefore": 423867,
+  "euAfter": 271651,
+  "hoursBefore": 1.726,
+  "hoursAfter": 1.146
+ },
+ {
+  "name": "纳米头盔",
+  "item": "mio_icif:armor/item_armor_nano_helmet",
+  "euBefore": 58576,
+  "euAfter": 38813,
+  "hoursBefore": 0.251,
+  "hoursAfter": 0.17
+ },
+ {
+  "name": "纳米胸甲",
+  "item": "mio_icif:armor/item_armor_nano_chestplate",
+  "euBefore": 15933,
+  "euAfter": 10089,
+  "hoursBefore": 0.061,
+  "hoursAfter": 0.04
+ },
+ {
+  "name": "纳米护腿",
+  "item": "mio_icif:armor/item_armor_nano_leggings",
+  "euBefore": 14800,
+  "euAfter": 9333,
+  "hoursBefore": 0.053,
+  "hoursAfter": 0.035
+ },
+ {
+  "name": "纳米靴子",
+  "item": "mio_icif:armor/item_armor_nano_boots",
+  "euBefore": 12533,
+  "euAfter": 7822,
+  "hoursBefore": 0.037,
+  "hoursAfter": 0.024
+ },
+ {
+  "name": "高级太阳能板",
+  "item": "mio_icif:generator/block_advanced_solar_panel",
+  "euBefore": 32200,
+  "euAfter": 20297,
+  "hoursBefore": 0.059,
+  "hoursAfter": 0.039
+ },
+ {
+  "name": "混合太阳能板",
+  "item": "mio_icif:generator/block_hybrid_solar_panel",
+  "euBefore": 10519800,
+  "euAfter": 7253084,
+  "hoursBefore": 0.886,
+  "hoursAfter": 0.587
+ },
+ {
+  "name": "终极混合太阳能板",
+  "item": "mio_icif:generator/block_ultimate_hybrid_solar_panel",
+  "euBefore": 31495000,
+  "euAfter": 21718660,
+  "hoursBefore": 2.539,
+  "hoursAfter": 1.683
+ },
+ {
+  "name": "量子太阳能板",
+  "item": "mio_icif:generator/block_quantum_solar_panel",
+  "euBefore": 434161600,
+  "euAfter": 301122080,
+  "hoursBefore": 26.725,
+  "hoursAfter": 17.679
+ },
+ {
+  "name": "MFSU",
+  "item": "mio_icif:wiring/block_mfsu",
+  "euBefore": 1413400,
+  "euAfter": 883264,
+  "hoursBefore": 0.32,
+  "hoursAfter": 0.21
+ },
+ {
+  "name": "分子重组仪",
+  "item": "mio_icif:producer/block_molecular_transformer",
+  "euBefore": 5281510,
+  "euAfter": 3303693,
+  "hoursBefore": 0.468,
+  "hoursAfter": 0.312
+ },
+ {
+  "name": "核反应堆",
+  "item": "mio_icif:generator/block_nuclear_reactor_generator",
+  "euBefore": 49100,
+  "euAfter": 31123,
+  "hoursBefore": 0.105,
+  "hoursAfter": 0.071
+ },
+ {
+  "name": "武装机库核心",
+  "item": "mio_icif:producer/block_armory_hangar",
+  "euBefore": 1323600,
+  "euAfter": 828031,
+  "hoursBefore": 0.095,
+  "hoursAfter": 0.063
+ },
+ {
+  "name": "超级电路",
+  "item": "mio_icif:normal/item_super_circuit",
+  "euBefore": 2305800,
+  "euAfter": 1537220,
+  "hoursBefore": 0.032,
+  "hoursAfter": 0.021
+ },
+ {
+  "name": "活体电路",
+  "item": "mio_icif:normal/item_living_circuit",
+  "euBefore": 23857167,
+  "euAfter": 15207868,
+  "hoursBefore": 3.645,
+  "hoursAfter": 2.413
+ },
+ {
+  "name": "量子核心",
+  "item": "mio_icif:resource/item_quantum_core",
+  "euBefore": 182201600,
+  "euAfter": 127372800,
+  "hoursBefore": 6.41,
+  "hoursAfter": 4.213
+ },
+ {
+  "name": "量子发电机",
+  "item": "mio_icif:generator/block_quantum_generator",
+  "euBefore": 1491579367,
+  "euAfter": 1000033037,
+  "hoursBefore": 167.483,
+  "hoursAfter": 110.867
+ }
+]

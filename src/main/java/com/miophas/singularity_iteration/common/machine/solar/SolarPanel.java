@@ -28,7 +28,7 @@ import static com.miophas.singularity_iteration.common.machine.solar.SolarFootpr
  */
 public enum SolarPanel {
     /** The basic panel: 3 EU/t (1 before 0.1.11.455). The tilted panel stands into the cell above; it ties on all four sides (0.1.11.155). */
-    BASIC("block_solar_generator", "active", 3, 0, 1_000L, CableTier.LV, 1, 1, SolarProfile.STANDARD,
+    BASIC("block_solar_generator", "active", 3, 0, 100_000L, CableTier.LV, 1, 1, SolarProfile.STANDARD,
         () -> mio_icif_block_entities.SOLAR_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.SOLAR_GENERATOR_MENU_TYPE.get(),
         Tie.ALL, air(0, 1, 0)),
     /** A flat panel over the front cell, the tilted one up and to the back. */

@@ -377,6 +377,7 @@ public class SolarPanelBlockEntity extends AbstractGeneratorBlockEntity {
     public int getChargeSlots() { return panel.chargeSlots; }
     public double getIrradiance() { return irradiance; }
     public double getOutput() { return output; }
+    @Override public double availableOutput() { return output; }
     public int getExposure() { return exposure; }
     public double getClearSky() { return clearSky; }
     public double getCloud() { return cloud; }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -198,6 +199,7 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         this.itemHandler = createItemHandler();
         this.baseExtract = energyStorage.getMaxExtract();
         this.baseReceive = energyStorage.getMaxReceive();
+        energyStorage.scexMetered();
         this.chargepadDetectionBox = createChargepadDetectionBox(pos);
     }
 
@@ -209,12 +211,19 @@ public class AbstractEnergyStorageBlockEntity extends AbstractEnergyBlockEntity 
         this.itemHandler = createItemHandler();
         this.baseExtract = energyStorage.getMaxExtract();
         this.baseReceive = energyStorage.getMaxReceive();
+        energyStorage.scexMetered();
         this.chargepadDetectionBox = createChargepadDetectionBox(pos);
     }
 
     private static AABB createChargepadDetectionBox(BlockPos pos) {
         return new AABB(pos.getX(), pos.getY(), pos.getZ(),
             pos.getX() + 1, pos.getY() + 2.5, pos.getZ() + 1);
+    }
+
+    /** 0.1.11.455: what goes in and out, and how long until it is full or empty. */
+    @Override
+    public @Nullable RunReport runReport() {
+        return level == null ? null : energyStorage.scexFlow().store(level.getGameTime(), energyStorage.getMaxExtract(), energyStorage.getAmount(), energyStorage.getCapacity());
     }
 
     /** Reused spatial query bounds for chargepad ticks. */

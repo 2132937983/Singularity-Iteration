@@ -68,6 +68,11 @@ public class EnergyTerminalMenu extends MachineMenu<EnergyTerminalBlockEntity> {
         if (mayChange(device)) answer(blockEntity.setPriority(device, priority));
     }
 
+    /** 0.1.11.455: server side: the dispatch order of this terminal's networks (-1: the server's) and the storage reserve in percent. */
+    public void setDispatch(int mode, int reserve) {
+        if (blockEntity != null && mayChange(blockEntity.getBlockPos())) answer(blockEntity.setDispatch(mode, reserve));
+    }
+
     /** 0.1.10.22 (G5): server side: closes an open breaker of this network. */
     public void resetProtection(BlockPos device) {
         if (mayChange(device)) answer(blockEntity.resetProtection(device));

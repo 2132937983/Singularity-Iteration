@@ -63,6 +63,9 @@ public final class RunMeter {
     /** EU a tick, the mean of the last full second; in the first second of a run the mean since it began. */
     public double power(long now) { roll(now); return meanShare == 0 && working > 0 ? energy / (now - start + 1) : meanEnergy; }
 
+    /** EU a tick, the mean of the last full second, for a flow without a load. */
+    public double mean(long now) { roll(now); return meanEnergy; }
+
     /** The load (1 = rated), the mean of the same time. */
     public double load(long now) { roll(now); return meanShare == 0 && working > 0 ? share / (now - start + 1) : meanShare; }
 

@@ -333,6 +333,8 @@ final class WorldGrid implements AutoCloseable {
     /** 0.1.11.399: the cable run that a storage block or a bank both gives to and takes from ({@link FairInputs#bus}), for one routing view. */
     IdentityHashMap<Object, Integer> buses = new IdentityHashMap<>();
     Object busView;
+    /** 0.1.11.455: the dispatch orders that terminals of this level set for their networks. */
+    final DispatchRules dispatchRules = new DispatchRules();
     /** Anchor positions for foreign discovery: conductors, then endpoints. */
     List<BlockPos> scanAnchors = List.of();
     /** Positions whose balances the latest native commit wrote (its window's ports). */

@@ -358,4 +358,7 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         if (getProduction() > 0) out.load((double) getLastEu() / getProduction());
         out.heat((getChamber() - 20) / 830);
     }
+
+    @Override protected double reportedRating() { return Math.round(profile.production() * (1 + IncineratorPhysics.HOT_BONUS)); }
+    @Override protected double fuelSeconds() { return fuel / 20.0; }
 }

@@ -301,6 +301,8 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
     /**
      * 获取当前发电量
      */
+    @Override public double availableOutput() { return currentEnergyOutput * outputScale(); }
+
     public long getCurrentEnergyOutput() {
         return currentEnergyOutput;
     }

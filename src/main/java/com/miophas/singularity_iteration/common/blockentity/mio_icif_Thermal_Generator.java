@@ -120,6 +120,8 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     /** 300 + 1000 x heat kelvin: a cold furnace at room temperature, a full one at 1300 K (a coal bed burns at 1200..1500 K). */
     public static int kelvin(double heat) { return (int) Math.round(300 + 1000 * heat); }
 
+    @Override protected double fuelSeconds() { return fuelTicksLeft() / 20; }
+
     /** Fuel ticks left: the current lump plus the fuel slot. */
     public double fuelTicksLeft() {
         ItemStack fuel = itemHandler != null ? itemHandler.getStackInSlot(FUEL_SLOT) : ItemStack.EMPTY;

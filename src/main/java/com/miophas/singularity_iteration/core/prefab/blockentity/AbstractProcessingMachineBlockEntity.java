@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import net.minecraft.network.chat.Component;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
@@ -647,6 +648,17 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     /** 0.1.11.455: the meter: the energy that went through this machine, its load, its operations. */
     @ApiStatus.Internal
     public final RunMeter runMeter() { return drive.meter; }
+
+    /** 0.1.11.455: power, load, time left and output, all from the meter and the rules that the ticks use. */
+    @Override
+    public RunReport runReport() {
+        long now = drive.now();
+        double momentum = momentumBonus() > 0 ? getMomentum() : -1, bonus = drive.bonus();
+        double ops = maxProgress <= 0 ? 0 : runsParallel() ? Math.min(MAX_OPERATIONS_PER_TICK, operationsPerTick()) : progressRate() * (1 + bonus) / maxProgress;
+        boolean one = isWorking && maxProgress > 0 && !runsParallel();
+        return RunReport.user(getDisplayedEnergyPerTick(), drive.meter.power(now), drive.meter.load(now), one ? (double) progress / maxProgress : -1,
+            ops, momentum, bonus, drive.meter, now);
+    }
 
     /** 0.1.11.455: the part of this tick's full power that was paid, 0 .. 1 (0 when it did not work). */
     protected final double paidShare() { return drive.paidNow(); }

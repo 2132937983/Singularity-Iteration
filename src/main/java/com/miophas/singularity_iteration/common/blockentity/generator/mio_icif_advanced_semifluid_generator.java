@@ -360,4 +360,6 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
         super.vitals(out);
         engine.vitals(out);
     }
+
+    @Override protected double fuelSeconds() { return EngineMachine.secondsLeft(this); }
 }

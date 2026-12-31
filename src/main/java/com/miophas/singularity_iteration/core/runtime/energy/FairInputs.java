@@ -65,34 +65,30 @@ final class FairInputs {
      * The sources of a fair round: the window budget, the packet size, the class (1 for storage) and, since 0.1.10.22
      * (G3), the dispatch rank and whether the source charges storage ({@link IndependentEnergyMode#dispatchMode()}):
      * merit order = must-run and relays, fuel, storage; economic = must-run and relays, storage, fuel (no charging);
-     * rotation = the order before (generators and relays, storage).
+     * rotation = the order before (generators and relays, storage). 0.1.11.455: a terminal can set the order of its own
+     * networks ({@link DispatchRules}); the arithmetic is in {@link com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule}.
      */
     static List<FairShareDistributor.Source> fairSources(WorldGrid grid, List<Port> sources, List<EnergyAmount> budgets) {
-        var mode = IndependentEnergyMode.dispatchMode();
+        var server = IndependentEnergyMode.dispatchRule();
         var fairSources = new ArrayList<FairShareDistributor.Source>(sources.size());
         for (int i = 0; i < sources.size(); i++) {
             var source = sources.get(i);
+            var rule = grid.dispatchRules.of(grid, source, server);
             // 0.1.11.1: a foreign battery and a bidirectional grid-tie interface supply loads only (storage rank, no
             // storage charging); a foreign block that only extracts and an importing grid-tie interface are generators
             if (source.foreign() != null || source.tile() instanceof GridExchangePort) {
                 boolean loadsOnly = source.foreign() != null ? source.foreign().role != null
                     : ((GridExchangePort) source.tile()).exchangeLoadsOnly();
-                int storageRank = mode == IndependentEnergyMode.DispatchMode.MERIT ? 2 : 1;
                 fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), loadsOnly ? 1 : 0,
-                    loadsOnly ? storageRank : 0, !loadsOnly));
+                    loadsOnly ? rule.rank(true, false, fill(source)) : 0, !loadsOnly));
                 continue;
             }
             boolean storage = isStorage(source);
             boolean fuel = !storage && source.transformer() == null && source.tile() instanceof IGridDispatch dispatch
                 && dispatch.dispatchClass() == DispatchClass.DISPATCHABLE;
-            int rank = switch (mode) {
-                case MERIT -> storage ? 2 : fuel ? 1 : 0;
-                case ECONOMIC -> storage ? 1 : fuel ? 2 : 0;
-                case ROTATION -> storage ? 1 : 0;
-            };
-            boolean charges = !(mode == IndependentEnergyMode.DispatchMode.ECONOMIC && fuel);
-            fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), storage ? 1 : 0, rank, charges, bankGroup(source),
-                storage ? bus(grid, source) : -1, storage ? fill(source) : 0));
+            int fill = storage ? fill(source) : 0;
+            fairSources.add(new FairShareDistributor.Source(budgets.get(i), source.packet(), storage ? 1 : 0, rule.rank(storage, fuel, fill),
+                rule.charges(fuel), bankGroup(source), storage ? bus(grid, source) : -1, fill, rule.chargeLimit(fuel)));
         }
         return List.copyOf(fairSources);
     }

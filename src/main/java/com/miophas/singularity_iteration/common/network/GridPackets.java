@@ -39,7 +39,7 @@ public final class GridPackets {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    public static final int SET_PRIORITY = 1, RESET_PROTECTION = 2;
+    public static final int SET_PRIORITY = 1, RESET_PROTECTION = 2, SET_DISPATCH = 3;
 
     public record TerminalAction(int containerId, int kind, BlockPos device, int value) implements CustomPacketPayload {
         public static final Type<TerminalAction> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("mio_icif", "energy_terminal_action"));
@@ -77,6 +77,7 @@ public final class GridPackets {
             switch (p.kind) {
                 case SET_PRIORITY -> menu.setPriority(p.device, p.value);
                 case RESET_PROTECTION -> menu.resetProtection(p.device);
+                case SET_DISPATCH -> menu.setDispatch((p.value & 0xFF) - 1, p.value >> 8 & 0xFF);
                 default -> { }
             }
         });

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_steam_tunnel;
@@ -393,5 +394,11 @@ public class SteamTunnelBlockEntity extends StatefulBlockEntity implements IFlui
         super.vitals(out);
         out.running(running());
         if (maxEuPerTick() > 0) out.load((double) euPerTick() / maxEuPerTick()).flow((double) euPerTick() / maxEuPerTick());
+    }
+
+    /** 0.1.11.455: the tunnel's own second-long counters. */
+    @Override public RunReport runReport() {
+        return formed ? new RunReport(RunReport.Kind.MAKES, maxEuPerTick(), euPerTick(), maxEuPerTick() > 0 ? (double) euPerTick() / maxEuPerTick() : 0,
+            -1, -1, 0, 0, -1, 0, 0, 0, euPerTick(), new byte[0]) : null;
     }
 }

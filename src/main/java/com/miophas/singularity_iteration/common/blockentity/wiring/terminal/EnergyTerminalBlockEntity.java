@@ -11,6 +11,8 @@ import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyB
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.IndependentSiEnergy;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import com.miophas.singularity_iteration.core.runtime.energy.DispatchRules;
+import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -70,6 +72,10 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
     /** Global mode: the walk crosses transformers and reports the whole multi-voltage system. */
     private boolean globalMode = true;
     private int conductors;
+    /** 0.1.11.455: the dispatch order this terminal chose for its networks (null: the server's) and when. */
+    @Nullable private DispatchRule chosen;
+    private long chosenAt;
+    private boolean unloading;
     private boolean truncated;
     private int windowTick, windowCount;
     private boolean needsRescan = true;
@@ -161,12 +167,56 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         accV = new double[devicePos.size()];
         links = r.links;
         lastWalk = r;
+        sendDispatch(level);
         lastNanos = new long[devicePos.size()];
         IndependentSiEnergy engine = IndependentSiEnergy.current(level.getServer());
         if (engine != null) for (int i = 0; i < devicePos.size(); i++) lastNanos[i] = engine.settleNanos(level, devicePos.get(i));
     }
 
     public boolean globalMode() { return globalMode; }
+
+    /** GUI request: the dispatch order of the networks this terminal watches; mode -1 is the server's. */
+    public boolean setDispatch(int mode, int reserve) {
+        if (!(level instanceof ServerLevel server) || mode < -1 || mode >= IndependentEnergyMode.DispatchMode.values().length) return false;
+        chosen = mode < 0 ? null : new DispatchRule(IndependentEnergyMode.DispatchMode.values()[mode], reserve);
+        chosenAt = Math.max(server.getGameTime(), chosenAt + 1);
+        sendDispatch(server);
+        windowTick = WINDOW - 1;
+        setChanged();
+        sound(server, mio_icif_sounds.TERMINAL_PRIORITY);
+        return true;
+    }
+
+    private void sendDispatch(ServerLevel level) {
+        var engine = IndependentSiEnergy.current(level.getServer());
+        if (engine == null || lastWalk == null) return;
+        var at = conductorsOf(lastWalk);
+        // a newer order of another terminal on this network counts, and this one takes it over
+        for (var place : at) {
+            var other = engine.dispatchOrder(level, place);
+            if (other != null && other.stamp() > chosenAt) { chosen = other.rule(); chosenAt = other.stamp(); setChanged(); }
+        }
+        if (chosenAt > 0) engine.setDispatch(level, worldPosition, at, new DispatchRules.Order(chosen, chosenAt));
+    }
+
+    private static List<BlockPos> conductorsOf(NetworkWalker.Result walk) {
+        var out = new ArrayList<BlockPos>();
+        for (var net : walk.subnets) if (net.conductor != null) out.add(net.conductor);
+        return out;
+    }
+
+    /** The chunk goes: the order stays in force until the server stops. */
+    @Override
+    public void onChunkUnloaded() { unloading = true; super.onChunkUnloaded(); }
+
+    @Override
+    public void setRemoved() {
+        if (!unloading && level instanceof ServerLevel server) {
+            var engine = IndependentSiEnergy.current(server.getServer());
+            if (engine != null) engine.clearDispatch(server, worldPosition);
+        }
+        super.setRemoved();
+    }
 
     /** GUI request: switch between this sub-network and the whole system across transformers. */
     public void setGlobalMode(boolean global) {
@@ -226,6 +276,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
                     && g.dispatchClass() == DispatchClass.DISPATCHABLE;
                 dispatch = fuel ? 1 : 0;
                 if (fuel) s.generationFuel += out; else s.generationMustRun += out;
+                if (!disabled) s.available += Math.max(out, available(be, rated));
             }
             if ((cat == EnergyNetworkSnapshot.Category.CONSUMER || cat == EnergyNetworkSnapshot.Category.STORAGE)
                     && be instanceof ILoadPriority p) {
@@ -296,7 +347,11 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         shift(costHistory, s.costMicros);
         System.arraycopy(costHistory, 0, s.costHistory, 0, costHistory.length);
         s.gameTime = level.getGameTime();
-        s.dispatchMode = IndependentEnergyMode.dispatchMode().ordinal();
+        sendDispatch(level);
+        var rule = chosen != null ? chosen : IndependentEnergyMode.dispatchRule();
+        s.dispatchMode = rule.mode().ordinal();
+        s.dispatchChosen = chosen != null;
+        s.reserve = rule.reserve();
         Arrays.fill(accIn, 0);
         Arrays.fill(accOut, 0);
         Arrays.fill(accV, 0);
@@ -344,6 +399,15 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
             // telemetry must never break the terminal
         }
         return Math.max(in, out);
+    }
+
+    /** 0.1.11.455: what a generator could send now; one that does not say is taken at its rated output. */
+    private static float available(BlockEntity be, float rated) {
+        try {
+            return be instanceof AbstractGeneratorBlockEntity gen ? (float) gen.availableOutput() : rated;
+        } catch (RuntimeException ignored) {
+            return rated;
+        }
     }
 
     private static void shift(float[] history, float value) {
@@ -418,6 +482,11 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
     protected void state(StateIO s) {
         super.state(s);
         globalMode = s.io("Global", globalMode);
+        int mode = s.opt("Dispatch", chosen == null ? -1 : chosen.mode().ordinal(), -1);
+        int reserve = s.opt("Reserve", chosen == null ? DispatchRule.DEFAULT_RESERVE : chosen.reserve(), DispatchRule.DEFAULT_RESERVE);
+        chosenAt = s.opt("DispatchAt", chosenAt, 0L);
+        if (s.loading()) chosen = mode < 0 || mode >= IndependentEnergyMode.DispatchMode.values().length ? null
+            : new DispatchRule(IndependentEnergyMode.DispatchMode.values()[mode], reserve);
         if (s.loading()) needsRescan = true;
     }
 

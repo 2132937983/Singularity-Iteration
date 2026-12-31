@@ -445,8 +445,10 @@ public static final ModConfigSpec.IntValue TERRA_RANGE = TERRA_BUILDER
                     "merit = merit order: must-run sources (solar, wind, water, nuclear...) first, then fuel generators, storage last; fuel still charges storage. Default.",
                     "economic = 经济调度：必须运行的电源 → 储能 → 燃料发电机；燃料不为储能充电（储能只由盈余充电）。",
                     "economic = economic dispatch: must-run sources, then storage, then fuel; fuel never charges storage (storage charges from surplus only).",
-                    "rotation = 0.1.10.21 之前：所有发电机轮流，储能最后 / before 0.1.10.22: all generators take turns, storage last")
-            .define("dispatchMode", "merit", value -> "merit".equals(value) || "economic".equals(value) || "rotation".equals(value));
+                    "rotation = 0.1.10.21 之前：所有发电机轮流，储能最后 / before 0.1.10.22: all generators take turns, storage last",
+                    "smart = 智能（0.1.11.455）：必须运行的电源 → 高于 50% 的储能 → 燃料 → 剩下的储能；燃料只把储能充到 50%，其余留给太阳能与风力。电能终端可以给自己的电网单独选次序与保留线。",
+                    "smart = 0.1.11.455: must-run sources, storage above 50 %, fuel, the rest of the storage; fuel charges storage to 50 % only and leaves the rest to the sun and the wind. An energy terminal can choose the order and the reserve of its own network.")
+            .define("dispatchMode", "merit", value -> "merit".equals(value) || "economic".equals(value) || "rotation".equals(value) || "smart".equals(value));
 
     // 0.1.10.38: EU a wireless power node moves per tick (it was a fixed 32768)
     public static final ModConfigSpec.LongValue WIRELESS_NODE_TRANSFER = ENERGY_NET_BUILDER

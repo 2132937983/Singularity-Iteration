@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.core.prefab.blockentity;
 
+import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
@@ -73,6 +75,15 @@ public abstract class StatefulBlockEntity extends BlockEntity {
      * 呼ばれるので、すでに分かっている値だけを読む。{@link MachineVitals} を参照。
      */
     protected void vitals(MachineVitals out) {}
+
+    /**
+     * 0.1.11.455: server: what this machine does now, in numbers: power, load, time left, output. Null when it has nothing to tell.
+     * Only while a player looks; it reads and changes nothing.
+     * <p><b>ZH:</b> 服务端：这台机器此刻的运行数据，包括功率、负载、剩余时间和产能；没有可说的返回 null。只在有人查看时调用，只读不改。
+     * <p><b>JA:</b> サーバー：この機械の現在の運転データ（電力・負荷・残り時間・生産量）。何もなければ null。誰かが見ている間だけ呼ばれ、読むだけ。
+     */
+    @ApiStatus.Internal
+    public @Nullable RunReport runReport() { return null; }
 
     /** {@link #vitals(MachineVitals)} into {@code out}. */
     @ApiStatus.Internal

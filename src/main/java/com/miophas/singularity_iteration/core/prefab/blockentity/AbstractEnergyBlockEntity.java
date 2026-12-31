@@ -2,6 +2,8 @@ package com.miophas.singularity_iteration.core.prefab.blockentity;
 
 
 
+import com.miophas.singularity_iteration.core.runtime.energy.EnergyFlow;
+import com.miophas.singularity_iteration.core.runtime.machine.RunReport;
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.miophas.singularity_iteration.core.api.energy.EnergyNodeRegistry;
 import java.util.List;
@@ -327,6 +329,19 @@ public abstract class AbstractEnergyBlockEntity extends StatefulBlockEntity impl
         this.powerOutput = 0;
     }
     
+    /** 0.1.11.455: a source reports what it makes and sends; {@link #reportedRating} and {@link #fuelSeconds} say the rest. */
+    @Override
+    public @Nullable RunReport runReport() {
+        EnergyFlow flow = energyStorage.scexFlow();
+        return flow == null || level == null || !isPowerSource ? null : flow.maker(level.getGameTime(), reportedRating(), fuelSeconds());
+    }
+
+    /** 0.1.11.455: the full output of this source in EU/t, for {@link #runReport}. */
+    protected double reportedRating() { return powerOutput; }
+
+    /** 0.1.11.455: how long the fuel of this source lasts as it burns now, in seconds; -1 for a source without fuel. */
+    protected double fuelSeconds() { return -1; }
+
     public boolean isPowerSource() {
         return isPowerSource;
     }

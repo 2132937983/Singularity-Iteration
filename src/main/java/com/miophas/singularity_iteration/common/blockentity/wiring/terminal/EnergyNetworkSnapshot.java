@@ -71,9 +71,14 @@ public final class EnergyNetworkSnapshot {
     /** 0.1.10.22: engine time of the windows of this network's sources (microseconds per tick), and its history. */
     public float costMicros;
     public final float[] costHistory = new float[HISTORY];
-    /** 0.1.10.22: game time of the snapshot (alarm ages) and the dispatch mode (0 merit, 1 economic, 2 rotation). */
+    /** 0.1.10.22: game time of the snapshot (alarm ages) and the dispatch mode (0 merit, 1 economic, 2 rotation, 3 smart). */
     public long gameTime;
     public int dispatchMode;
+    /** 0.1.11.455: false when the mode is the server's; the storage reserve of the smart order in percent. */
+    public boolean dispatchChosen;
+    public int reserve;
+    /** 0.1.11.455: what the generators could send now (EU/t): installed output less what has no sun, wind, fuel or is switched off. */
+    public float available;
 
     /** Global mode: the walk crossed transformers and {@link #subnets} breaks the system down. */
     public boolean global;
@@ -149,7 +154,7 @@ public final class EnergyNetworkSnapshot {
         buf.writeFloat(generationMustRun); buf.writeFloat(generationFuel); buf.writeFloat(criticalDemand); buf.writeFloat(criticalShortfall);
         buf.writeFloat(costMicros);
         for (int i = 0; i < HISTORY; i++) buf.writeFloat(costHistory[i]);
-        buf.writeVarLong(gameTime); buf.writeByte(dispatchMode);
+        buf.writeVarLong(gameTime); buf.writeByte(dispatchMode); buf.writeBoolean(dispatchChosen); buf.writeByte(reserve); buf.writeFloat(available);
         int reasons = Math.min(power.size(), MAX_DEVICES);
         buf.writeVarInt(reasons);
         int written = 0;
@@ -223,6 +228,7 @@ public final class EnergyNetworkSnapshot {
         s.costMicros = buf.readFloat();
         for (int i = 0; i < HISTORY; i++) s.costHistory[i] = buf.readFloat();
         s.gameTime = buf.readVarLong(); s.dispatchMode = buf.readUnsignedByte();
+        s.dispatchChosen = buf.readBoolean(); s.reserve = buf.readUnsignedByte(); s.available = buf.readFloat();
         int reasons = buf.readVarInt();
         if (reasons < 0 || reasons > MAX_DEVICES) throw new IllegalArgumentException("Bad reason count " + reasons);
         for (int i = 0; i < reasons; i++) {

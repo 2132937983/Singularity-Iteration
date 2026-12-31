@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工业模拟实验室 · 0.1.11.454 → 0.1.11.455</title>
+<style>
+:root{--ground:#f3f1ec;--panel:#fbfaf7;--ink:#23211d;--soft:#6d675d;--rule:#d8d2c6;--before:#9a9284;--after:#b4501e;--good:#2c6e49;--bad:#a3222b}
+@media (prefers-color-scheme:dark){:root{--ground:#191815;--panel:#211f1b;--ink:#ece7dc;--soft:#a39b8c;--rule:#3a362f;--before:#7d766a;--after:#e2773c;--good:#7fc397;--bad:#ef7d78}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.55 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:.01em;text-wrap:balance}
+h2{font-size:19px;margin:44px 0 4px;padding-top:14px;border-top:3px solid var(--ink)}
+p{max-width:72ch;color:var(--soft);margin:6px 0}
+.key{display:flex;gap:22px;margin:18px 0 0;font-size:13px;color:var(--soft)}
+.key i{display:inline-block;width:22px;height:8px;margin-right:7px;vertical-align:middle}
+.tools{display:flex;gap:8px;margin:18px 0 0;flex-wrap:wrap}
+button{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible{outline:2px solid var(--after);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(240px,1.6fr) 190px 66px;gap:16px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.row small{display:block;color:var(--soft);font-size:12px}
+.bars{display:grid;gap:3px}.bars i{display:block;height:8px;min-width:2px}
+.b{background:var(--before)}.a{background:var(--after)}
+.num{font-variant-numeric:tabular-nums;font-size:13px;text-align:right;white-space:nowrap}
+.gain{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;color:var(--good)}.gain.w{color:var(--bad)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;margin-top:16px}
+figure{margin:0;background:var(--panel);border:1px solid var(--rule);padding:14px 14px 8px;position:relative}
+figcaption{font-size:14px;font-weight:600}figure svg{width:100%;height:auto;display:block}
+figure output{position:absolute;right:14px;top:14px;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px}
+th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--soft);font-weight:500}
+li{margin:6px 0;max-width:76ch}
+@media(max-width:760px){.row{grid-template-columns:1fr auto;gap:4px 12px}.row .bars{grid-column:1/-1;order:3}.row .num{display:none}.charts{grid-template-columns:1fr}}
+</style>
+<main>
+<h1>同一件事，新旧两版各要多久、多少电</h1>
+<p>左边是任务，条形越短的那一项越省（产量、发电类则越长越好）。新版直接使用模组自己的常量、配方文件、太阳能公式、运行模型和电网分配器逐刻模拟；旧版数值取自 0.1.11.454。全程没有启动 Minecraft。</p>
+<div class="key"><span><i class="b"></i>0.1.11.454</span><span><i class="a"></i>0.1.11.455</span></div>
+<div class="tools"><button id="csv">导出 CSV</button><button id="json">导出 JSON</button></div>
+<div id="out"></div>
+</main>
+<script>
+const DATA=/*DATA*/null;
+const $=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
+const fmt=v=>{const a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(2)+' G':a>=1e6?(v/1e6).toFixed(2)+' M':a>=1e4?(v/1e3).toFixed(1)+' k':a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2)};
+const out=document.getElementById('out');
+const intro={A:'一台火力发电机、一个 BatBox 和基础机器。加工、发电和电炉预热三处的改动叠加在一起。',B:'晴天的日产能，以及三天里储能怎样和燃料配合。',C:'自动矿物线、连续作业的热态，以及超频升级的代价。',D:'一块煤经过不同路线能换多少电。',F:'几百台设备挤在一段线上，看公平、守恒和耗时。'};
+const scenes=[...new Set(DATA.lines.map(l=>l.scene))];
+for(const s of scenes){
+  out.append($('h2','',s));if(intro[s[0]])out.append($('p','',intro[s[0]]));
+  for(const l of DATA.lines.filter(l=>l.scene===s)){
+    const r=$('div','row'),n=$('div','',l.what);if(l.note)n.append($('small','',l.note));
+    const b=$('div','bars'),m=Math.max(l.before,l.after)||1;
+    for(const [k,v] of [['b',l.before],['a',l.after]]){const i=$('i',k);i.style.width=100*v/m+'%';b.append(i)}
+    const g=l.before?(l.more?l.after/l.before-1:l.before/l.after-1):0,gx=$('div','gain'+(g<-1e-9?' w':''),g>9?'×'+(g+1).toFixed(0):(g>=0?'+':'')+(100*g).toFixed(0)+' %');
+    r.append(n,b,$('div','num',fmt(l.before)+' → '+fmt(l.after)+' '+l.unit),gx);out.append(r)}
+  const cs=DATA.series.filter(c=>c.scene===s);if(cs.length){const w=$('div','charts');cs.forEach(c=>w.append(chart(c)));out.append(w)}
+}
+function chart(c){
+  const f=$('figure'),W=440,H=190,L=42,B=22,T=14,m=Math.max(...c.before,...c.after)*1.05||1,n=c.before.length,ns='http://www.w3.org/2000/svg';
+  f.append($('figcaption','',c.title+'（'+c.unit+'）'));const o=$('output');f.append(o);
+  const s=document.createElementNS(ns,'svg');s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const add=(t,a,x)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;s.append(e);return e};
+  const X=i=>L+(W-L-8)*i/(n-1),Y=v=>H-B-(H-B-T)*v/m;
+  for(let k=0;k<=3;k++){const v=m*k/3;add('line',{x1:L,x2:W-8,y1:Y(v),y2:Y(v),stroke:'var(--rule)'});add('text',{x:L-6,y:Y(v)+4,'text-anchor':'end','font-size':10,fill:'var(--soft)'},fmt(v))}
+  for(const [d,col] of [[c.before,'var(--before)'],[c.after,'var(--after)']])add('path',{d:d.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(''),fill:'none',stroke:col,'stroke-width':2,'stroke-linejoin':'round'});
+  const u=c.unit==='%'?h=>'第 '+(h/24+1).toFixed(1)+' 天':h=>h.toFixed(1)+' 千刻';
+  add('text',{x:L,y:H-6,'font-size':10,fill:'var(--before)'},c.nameBefore);add('text',{x:L+70,y:H-6,'font-size':10,fill:'var(--after)'},c.nameAfter);
+  const bar=add('line',{y1:T,y2:H-B,stroke:'var(--ink)','stroke-width':1,opacity:0});
+  s.onmousemove=e=>{const q=s.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-q.left)/q.width*W-L)/(W-L-8)*(n-1))));bar.setAttribute('x1',X(i));bar.setAttribute('x2',X(i));bar.setAttribute('opacity',.5);o.textContent=u(i*c.step)+'：'+fmt(c.before[i])+' → '+fmt(c.after[i])};
+  s.onmouseleave=()=>{bar.setAttribute('opacity',0);o.textContent=''};
+  f.append(s);return f}
+if(DATA.costs){out.append($('h2','','E 大目标的造价'));out.append($('p','','按配方文件从原料一路算到成品，每一步取最省电的做法。机器不装升级、冷态起步，所以实际只会更省。原版物品和流体不计电。'));
+  const w=$('div','table'),t=$('table'),h=$('tr');['目标','旧版耗电','新版耗电','省下','旧版机时','新版机时'].forEach(x=>h.append($('th','',x)));t.append(h);
+  for(const c of DATA.costs){const r=$('tr');[c.name,fmt(c.euBefore)+' EU',fmt(c.euAfter)+' EU',(100-100*c.euAfter/c.euBefore).toFixed(0)+' %',c.hoursBefore.toFixed(2)+' 小时',c.hoursAfter.toFixed(2)+' 小时'].forEach(x=>r.append($('td','',x)));t.append(r)}
+  w.append(t);out.append(w)}
+out.append($('h2','','检查与说明'));const ul=$('ul');
+[...DATA.notes,'这是离线模型：没有区块加载、线缆额定、爆炸和结算分窗；所有端口之间线损相同。实机表现仍需在游戏里验收。'].forEach(x=>ul.append($('li','',x)));out.append(ul);
+const save=(n,t,x)=>{const a=$('a');a.href=URL.createObjectURL(new Blob([x],{type:t}));a.download=n;a.click()};
+document.getElementById('json').onclick=()=>save('industrial-lab.json','application/json',JSON.stringify(DATA,null,1));
+document.getElementById('csv').onclick=()=>save('industrial-lab.csv','text/csv','\uFEFF场景,任务,单位,旧版,新版\n'+DATA.lines.map(l=>[l.scene,l.what,l.unit,l.before,l.after].map(x=>'"'+x+'"').join()).join('\n'));
+</script>
+</html>

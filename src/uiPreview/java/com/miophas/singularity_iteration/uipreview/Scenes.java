@@ -163,7 +163,7 @@ final class Scenes {
                 p.has("unit") ? MachineProblem.Unit.valueOf(p.get("unit").getAsString()) : MachineProblem.Unit.NONE, p.has("slot") ? p.get("slot").getAsInt() : -1,
                 p.has("place") ? AT.offset(2, 1, 0) : null));
         }
-        DiagnosisPacket.remember(AT, new MachineDiagnosis.Answer(null, problems, values.has("_settings") ? values.get("_settings").getAsInt() : 0));
+        DiagnosisPacket.remember(AT, new MachineDiagnosis.Answer(null, problems, values.has("_settings") ? values.get("_settings").getAsInt() : 0, null));
     }
 
     /** "id", "id*count", or for a suit piece "id+tier": with every unit that fits it. */

@@ -520,4 +520,11 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
             out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
         }
     }
+
+    /** 0.1.11.455: the lava in the tank and what is left of the bucket that burns. */
+    @Override
+    protected double fuelSeconds() {
+        double eu = (lavaTank.getFluidAmount() + currentLavaBurning) * (double) EU_PER_MB - currentLavaEnergyGenerated;
+        return eu <= 0 ? -1 : eu / ENERGY_GENERATION_RATE / 20;
+    }
 }

@@ -157,5 +157,5 @@ final class PortTable {
     }
 
     /** 0.1.11.399: what besides the ports decides that a pass moves nothing ({@link PortTable#settled}). */
-    record RestState(ConductorRegistry.Snapshot graph, long edits, FairShareDistributor.LineLoss lineLoss, IndependentEnergyMode.DispatchMode dispatch) { }
+    record RestState(ConductorRegistry.Snapshot graph, long edits, FairShareDistributor.LineLoss lineLoss, IndependentEnergyMode.DispatchMode dispatch, int rules) { }
 }

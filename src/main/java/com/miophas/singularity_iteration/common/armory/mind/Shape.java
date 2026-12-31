@@ -59,6 +59,12 @@ public final class Shape {
      * @param lee     0 to 1: closed up into pairs in line behind the breach
      */
     public static V3 flight(V3 owner, V3 axis, double open, double bank, int i, double tight, double scatter, double lee) {
+        V3 o = offset(open, i, tight, scatter, lee);
+        return aside(axis, bank, o.x(), o.y()).add(owner).mad(axis, o.z());
+    }
+
+    /** The same as right, up and forward of the owner. */
+    static V3 offset(double open, int i, double tight, double scatter, double lee) {
         double[] a = rest(i), b = wedge(i);
         double spread = Math.min(1, open), slip = Math.max(0, open - 1);
         double x = (a[0] + (b[0] - a[0]) * spread) * tight * (1 - 0.14 * slip), y = (a[1] + (b[1] - a[1]) * spread) * (1 - 0.18 * slip);
@@ -74,12 +80,19 @@ public final class Shape {
             y += 0.45 * scatter;
             z += 3.8 * scatter;
         }
+        return new V3(x, y, z);
+    }
+
+    /** {@code x} to the right of one who flies along {@code axis} rolled by {@code bank} degrees, and {@code y} up. */
+    static V3 aside(V3 axis, double bank, double x, double y) {
         V3 ref = Math.abs(axis.y()) < 0.96 ? V3.UP : new V3(1, 0, 0), right = axis.cross(ref).unit(), up = right.cross(axis).unit();
         double roll = Math.toRadians(Math.max(-60, Math.min(60, bank)));
         double c = Math.cos(roll), s = Math.sin(roll);
-        V3 r = right.mul(c).mad(up, s), u = up.mul(c).mad(right, -s);
-        return owner.mad(r, x).mad(u, y).mad(axis, z);
+        return right.mul(c).mad(up, s).mul(x).mad(up.mul(c).mad(right, -s), y);
     }
+
+    /** Blocks back that place {@code i} has in a row, one behind the other. */
+    static double row(int i) { return 2.0 + 1.7 * i; }
 
     /** Radians to each side of the owner's look that a ring round them leaves free. */
     static final double SIGHT = 0.62;
@@ -126,7 +139,7 @@ public final class Shape {
     }
 
     /** Place {@code i} on the owner's way through a tunnel: the first two blocks back, then one after the other. */
-    public static V3 column(Trail trail, V3 owner, int i) { return trail.back(owner, 2.0 + 1.7 * i); }
+    public static V3 column(Trail trail, V3 owner, int i) { return trail.back(owner, row(i)); }
 
     /**
      * Who takes which of {@code places}: the least sum of squared ways, and a new order only when it saves clearly more than the

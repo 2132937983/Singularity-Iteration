@@ -37,7 +37,8 @@ final class Sim {
     long clearedAt = -1, thinkNs;
     final List<Long> tickNs = new ArrayList<>();
     final List<Integer> answer = new ArrayList<>();
-    final List<Double> form = new ArrayList<>();
+    /** How far those who follow are from their places, and from the owner. */
+    final List<Double> form = new ArrayList<>(), away = new ArrayList<>();
     long bytes, sweeps, rays, fitsSum, worst;
     Trace trace;
 
@@ -224,7 +225,7 @@ final class Sim {
             }
             V3 o = a.pos.sub(ownerPos);
             if (o.flatLen() < 0.55 && Math.abs(o.y()) < 1.7) ownerIn++;
-            if (a.on == Drone.REST && a.goal != null && !a.withdrawn && a.retreat == 0 && now > 40 && FORM.contains(a.act)) form.add(a.pos.dist(a.goal.add(ownerVel)));
+            if (a.on == Drone.REST && a.goal != null && !a.withdrawn && a.retreat == 0 && now > 40 && FORM.contains(a.act)) { form.add(a.pos.dist(a.goal.add(ownerVel))); away.add(a.pos.dist(ownerPos)); }
         }
         for (Mob m : mobs) {
             int blades = 0, all = 0;

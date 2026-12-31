@@ -136,8 +136,11 @@ public final class WingmanFormation {
             }
         }
         WingmanSquad squad = WingmanSquad.of(player).think(player);
+        ownPace = null;
         if (column != null && (!ownerAirborne || squad.shaft())) return column.add(0, 0.1, 0);
-        Vec3 post = squad.seat(self, player, seat >= 0 ? seat : self.slot);
+        int n = seat >= 0 ? seat : self.slot;
+        Vec3 post = squad.seat(self, player, n);
+        if (ownerAirborne) ownPace = squad.pace(n);
         // Low-ceiling / doorway crouch: if the shoulder-height post hits a roof, drop to the owner's level. 0.1.11.322 (S11): the
         // change waits a few ticks and eases over half a second (the squad bobbed under every tree and door frame)
         double floor = Double.isNaN(ownerFloor) ? player.getY() : ownerFloor;
@@ -148,7 +151,16 @@ public final class WingmanFormation {
             if (crouchVote >= CROUCH_VOTE || want && !WingmanTactics.free(self.level(), post.lerp(low, crouchMix))) { crouchWant = want; crouchVote = 0; }
             crouchMix = (float) Mth.clamp(crouchMix + (crouchWant ? CROUCH_EASE : -CROUCH_EASE), 0, 1);
         }
-        return crouchMix <= 0 ? post : post.lerp(low, crouchMix);
+        return given = crouchMix <= 0 ? post : post.lerp(low, crouchMix);
+    }
+
+    /** The place it was given last, and how that moves; null: as the owner does. */
+    @Nullable private Vec3 given, ownPace;
+
+    /** 0.1.11.450: the velocity to have at {@code post}: that of its place in the formation, else the owner's. */
+    Vec3 pace(Vec3 post) {
+        if (post == given && ownPace != null) return ownPace;
+        return ownerAirborne ? ownerVelocity : new Vec3(ownerVelocity.x, 0, ownerVelocity.z);   // 0.1.11.322 (S5)
     }
 
     /** 0.1.11.322 (S4): ticks the owner stands before the formation holds its heading; view offset and time that re-anchor it. */

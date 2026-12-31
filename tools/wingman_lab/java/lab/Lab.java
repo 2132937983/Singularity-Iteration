@@ -110,7 +110,7 @@ public final class Lab {
         int fell, caught, saved, darkHits;
         double fed, lostDark;
         double ownerLost, clear, idle, spent, bytes, sweeps, rays, ticks, drones, doubled;
-        final List<Double> form = new ArrayList<>(), answer = new ArrayList<>(), first = new ArrayList<>();
+        final List<Double> form = new ArrayList<>(), away = new ArrayList<>(), answer = new ArrayList<>(), first = new ArrayList<>();
         final List<Long> ns = new ArrayList<>();
         long worst;
 
@@ -124,6 +124,7 @@ public final class Lab {
             bytes += s.bytes; sweeps += s.sweeps; rays += s.rays; ticks += s.now; drones += (double) s.now * s.squad.size();
             worst = Math.max(worst, s.worst);
             form.addAll(s.form);
+            away.addAll(s.away);
             for (int i : s.answer) answer.add((double) i);
             if (!s.answer.isEmpty()) first.add((double) s.answer.get(0));
             ns.addAll(s.tickNs.subList(Math.min(60, s.tickNs.size()), s.tickNs.size()));
@@ -140,8 +141,8 @@ public final class Lab {
         String[] with = ps;
         if (scenes.isEmpty()) scenes.addAll(Scene.ALL.keySet());
         for (String p : ps) for (int i = 0; i < 3; i++) one("horde", p, 99 + i, false);          // warm up
-        System.out.printf("%-8s %-4s | %5s %5s %5s %5s | %5s %5s %5s | %6s %6s | %5s %6s %5s %5s | %4s %4s %5s %5s | %5s %5s %5s | %6s %6s %6s %7s | %5s %5s %5s | %6s | %4s %4s %4s %4s | %5s %4s%n", "scene", "", "switc", "flips", "doubl", "idle",
-            "bump", "near", "stuck", "formav", "form95", "kill%", "clear", "ownHP", "taken", "down", "frnd", "stop", "dodge", "first", "answ", "an95", "us50", "us95", "us99", "usmax", "swp/d", "ray/d", "worst", "kB/t", "fell", "cght", "home", "fed", "dark", "hits");
+        System.out.printf("%-8s %-4s | %5s %5s %5s %5s | %5s %5s %5s | %6s %6s %6s | %5s %6s %5s %5s | %4s %4s %5s %5s | %5s %5s %5s | %6s %6s %6s %7s | %5s %5s %5s | %6s | %4s %4s %4s %4s | %5s %4s%n", "scene", "", "switc", "flips", "doubl", "idle",
+            "bump", "near", "stuck", "formav", "form95", "away95", "kill%", "clear", "ownHP", "taken", "down", "frnd", "stop", "dodge", "first", "answ", "an95", "us50", "us95", "us99", "usmax", "swp/d", "ray/d", "worst", "kB/t", "fell", "cght", "home", "fed", "dark", "hits");
         Row[] all = new Row[ps.length];
         for (int i = 0; i < all.length; i++) all[i] = new Row();
         List<java.util.concurrent.Callable<Sim>> work = new ArrayList<>();
@@ -161,8 +162,8 @@ public final class Lab {
         List<Double> us = new ArrayList<>();
         for (long l : r.ns) us.add(l / 1000.0);
         double n = r.n;
-        System.out.printf(Locale.ROOT, "%-8s %-4s | %5.1f %5.1f %5.1f %5.0f | %5.1f %5.1f %5.1f | %6.2f %6.2f | %5.0f %6.0f %5.1f %5.1f | %4.1f %4.1f %5.1f %5.1f | %5.0f %5.0f %5.0f | %6.0f %6.0f %6.0f %7.0f | %5.2f %5.2f %5d | %6.1f | %4.1f %4.1f %4.1f %4.1f | %5.1f %4.1f%n", name, p,
-            r.switches / n, r.flips / n, r.doubled / n, r.idle / n, r.bumps / n, r.near / n, r.stuck / n, r.form.stream().mapToDouble(x -> x).average().orElse(Double.NaN), at(r.form, 0.95),
+        System.out.printf(Locale.ROOT, "%-8s %-4s | %5.1f %5.1f %5.1f %5.0f | %5.1f %5.1f %5.1f | %6.2f %6.2f %6.1f | %5.0f %6.0f %5.1f %5.1f | %4.1f %4.1f %5.1f %5.1f | %5.0f %5.0f %5.0f | %6.0f %6.0f %6.0f %7.0f | %5.2f %5.2f %5d | %6.1f | %4.1f %4.1f %4.1f %4.1f | %5.1f %4.1f%n", name, p,
+            r.switches / n, r.flips / n, r.doubled / n, r.idle / n, r.bumps / n, r.near / n, r.stuck / n, r.form.stream().mapToDouble(x -> x).average().orElse(Double.NaN), at(r.form, 0.95), at(r.away, 0.95),
             r.spawned == 0 ? 100 : 100.0 * r.killed / r.spawned, r.clear / n, r.ownerLost / n, r.taken / n, r.down / n, r.friendly / n, r.stopped / n, r.dodges / n, at(r.first, 0.5), at(r.answer, 0.5), at(r.answer, 0.95),
             at(us, 0.5), at(us, 0.95), at(us, 0.99), at(us, 1), r.sweeps / r.drones, r.rays / r.drones, r.worst, r.bytes / r.ticks / 1024, r.fell / n, r.caught / n, r.saved / n, r.fed / n, r.lostDark / n, r.darkHits / n);
     }

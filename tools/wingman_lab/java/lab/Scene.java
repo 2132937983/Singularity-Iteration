@@ -205,9 +205,13 @@ abstract class Scene {
                     for (int y = 0; y < 34; y++) { int k = (int) (wide + y * 0.18); w.fill((int) p.x() - k, y, (int) p.z() - k, (int) p.x() + k, y, (int) p.z() + k, y == 0 ? 1 : 0); }
                 }
                 for (int i = 0; i < 26; i++) {
-                    V3 p = along(24 + i * 11, way);
-                    int side = i % 2 == 0 ? 1 : -1, x = (int) p.x() + r.nextInt(3), z = (int) p.z() + side * (3 + r.nextInt(3));
-                    w.fill(x, 0, z, x + 1, 16 + r.nextInt(8), z + 1, 1);
+                    // beside the owner's way, across it: never on it
+                    V3 p = along(24 + i * 11, way), on = along(25 + i * 11, way).sub(p).flat().unit();
+                    double out = (i % 2 == 0 ? 1 : -1) * (3.2 + r.nextInt(3));
+                    int x = (int) Math.floor(p.x() - on.z() * out), z = (int) Math.floor(p.z() + on.x() * out), high = 16 + r.nextInt(8);
+                    boolean clear = true;
+                    for (double q = 0; q < 330 && clear; q += 0.5) { V3 o = along(q, way); clear = Math.max(Math.abs(o.x() - x - 1), Math.abs(o.z() - z - 1)) > 1.7; }
+                    if (clear) w.fill(x, 0, z, x + 1, high, z + 1, 1);
                     if (i % 5 == 2) w.fill(x, 14, (int) p.z() - 12, x + 2, 16, (int) p.z() + 12, 1);
                 }
                 return w;

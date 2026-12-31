@@ -120,11 +120,14 @@ final class WingmanSquad {
         return WingmanGround.vec(wing.place(i));
     }
 
+    /** How that place moves ({@link Wing#pace}): round a bend not as the owner does. */
+    Vec3 pace(int i) { return WingmanGround.vec(wing.pace(i)); }
+
     /** One tick of the formation, the first time in it that anybody needs it. */
     private void fly(WingmanEntity w, ServerPlayer player, int many) {
         if (flown == at) return;
         flown = at;
-        wing.step(w.formation.moves(player), wearer.last(), many);
+        wing.step(w.formation.moves(player), wearer.last(), many, w.helm.land);
     }
 
     private long flown = Long.MIN_VALUE / 2;
@@ -199,10 +202,21 @@ final class WingmanSquad {
             if (out == null) out = new ArrayList<>();
             V3 at = WingmanGround.v3(w.position());
             Errand.Stray.State doing = w.state() == WingmanEntity.RETURNING ? Errand.Stray.State.HOMEWARD : w.tow.hangs() ? Errand.Stray.State.HANGS : Errand.Stray.State.FALLS;
-            double floor = doing == Errand.Stray.State.FALLS ? at.y() - w.helm.land.below(at, 72) : at.y();
+            double floor = doing == Errand.Stray.State.FALLS ? floor(w, at) : at.y();
             out.add(new Errand.Stray(w.getId(), at, WingmanGround.v3(w.getDeltaMovement()), doing, floor, w.tow.holder()));
         }
         return out == null ? List.of() : out;
+    }
+
+    /** The height of the ground under {@code at}, looked for 64 blocks down. */
+    private static double floor(WingmanEntity w, V3 at) {
+        double y = at.y();
+        for (int i = 0; i < 8; i++) {
+            double gap = w.helm.land.below(new V3(at.x(), y, at.z()), WingmanSpace.FLOOR_SCAN);
+            y -= gap;
+            if (gap < WingmanSpace.FLOOR_SCAN) break;
+        }
+        return y;
     }
 
     /** What the owner calls the squad on: what they struck, shook or hold in sight, or a boss whose stance is broken. */

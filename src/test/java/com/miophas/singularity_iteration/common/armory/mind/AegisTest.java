@@ -298,6 +298,59 @@ class AegisTest {
         }
     }
 
+    /** Open air, and from x = 60 to 140 a cleft {@code half} blocks to each side of z = 0, {@code high} blocks over y = 60. */
+    private static Terrain cleft(double half, double high) {
+        return new Terrain() {
+            private boolean free(V3 p) { return p.x() < 60 || p.x() > 140 || Math.abs(p.z()) < half - 0.3 && p.y() < 60 + high - 1.8 && p.y() >= 59.9; }
+            @Override public double sweep(V3 feet, V3 dir, double far) { double d = 0; while (d < far && free(feet.mad(dir, Math.min(far, d + 0.1)))) d += 0.1; return Math.min(far, d); }
+            @Override public boolean sees(V3 a, V3 b) { return true; }
+            @Override public boolean fits(V3 feet) { return free(feet); }
+            @Override public double above(V3 feet, double far) { return feet.x() < 60 || feet.x() > 140 ? far : Math.max(0, Math.min(far, 60 + high - 1.8 - feet.y())); }
+            @Override public double below(V3 feet, double far) { return far; }
+        };
+    }
+
+    @Test void betweenWallsTheFormationFoldsAndOpensAgain() {
+        for (double high : new double[] {30, 2.6}) {
+            Terrain ground = cleft(1.6, high);
+            Wing w = new Wing();
+            V3 v = new V3(1.4, 0, 0);
+            double out = 0;
+            for (int t = 0; t < 180; t++) {
+                V3 at = new V3(t * 1.4, 60, 0);
+                w.step(new Wing.Moves(at, v, v.unit(), 0, false, false, false, 1), Wearer.PLAIN, 6, ground);
+                for (int i = 0; i < 6; i++) {
+                    V3 p = w.place(i);
+                    if (p.x() > (high < 3 ? 68 : 62) && p.x() < 138) assertTrue(ground.fits(p), "place " + i + " is in the wall at " + p + " under " + high);
+                    for (int j = 0; j < i; j++) assertTrue(t < 30 || p.dist(w.place(j)) > 1.2, "places " + i + " and " + j + " are one at tick " + t + " under " + high);
+                    if (t == 170) out = Math.max(out, Math.abs(p.z()));
+                }
+            }
+            assertTrue(out > 3, "it opens again behind them: " + out);
+        }
+    }
+
+    @Test void roundABendTheyFlyTheBend() {
+        Wing w = new Wing();
+        java.util.List<V3> way = new java.util.ArrayList<>();
+        V3 at = new V3(0, 60, 0);
+        double worst = 0;
+        for (int t = 0; t < 200; t++) {
+            double a = Math.max(0, Math.min(Math.PI / 2, (t - 80) * 0.04));
+            V3 v = new V3(Math.cos(a), 0, Math.sin(a)).mul(1.5);
+            at = at.add(v);
+            way.add(at);
+            w.step(moves(at, v, v.unit()), Wearer.PLAIN, 6);
+            if (t < 60) continue;
+            for (int i = 0; i < 6; i++) {
+                double near = 1e9;
+                for (V3 p : way) near = Math.min(near, p.dist(w.place(i)));
+                worst = Math.max(worst, near);
+            }
+        }
+        assertTrue(worst < 5.8, "blocks off the way the owner flew: " + worst);
+    }
+
     @Test void nothingIsLostToNumbersThatAreNone() {
         Wing w = new Wing();
         for (int t = 0; t < 50; t++) w.step(moves(V3.ZERO, t % 2 == 0 ? new V3(0, 3.9, 0) : new V3(0, -3.9, 0), new V3(0, 1, 0)), Wearer.PLAIN, 6);

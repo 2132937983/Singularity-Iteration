@@ -118,7 +118,7 @@ final class Fresh implements Policy {
         if (forward == null) forward = view;
         for (Ally a : mind.squad()) if (a.job().kind() == Job.Kind.ESCORT) following.add(a);
         if (aegis) {
-            wing.step(new Wing.Moves(o, ownerVel, view, 0, ownerVel.flatLen() < 0.05, false, false, s.ownerHp < 8 ? 0.6 : 1), s.wearer, following.size());
+            wing.step(new Wing.Moves(o, ownerVel, view, 0, ownerVel.flatLen() < 0.05, false, false, s.ownerHp < 8 ? 0.6 : 1), s.wearer, following.size(), s.world);
             forward = view;
         }
         double speed = ownerVel.flatLen(), w = Math.max(0, Math.min(1, (speed - 0.4) / 0.5));
@@ -179,7 +179,9 @@ final class Fresh implements Policy {
             case ESCORT -> {
                 int r = mind.rank(d.id, following, places);
                 d.act = "follow";
+                carry = aegis && !tunnel ? wing.pace(Math.max(0, r)) : null;
                 post(s, d, m, owner, others, places.get(Math.max(0, r)), up);
+                carry = null;
             }
             case GUARD -> {
                 if (near != null) { fight(s, d, a, m, near, owner, l, others, up); return; }
@@ -253,11 +255,13 @@ final class Fresh implements Policy {
     }
 
     /** To a place that moves with the owner, at the owner's speed. */
+    private V3 carry;
+
     private void post(Sim s, Drone d, Mem m, Owner owner, List<Deconflict.Other> others, V3 at, double up) {
         d.goal = at;
         double v = ownerVel.len(), top = Math.max(0.95 * d.trait.verve(), Math.min(6, v * 1.25 + 0.5)), a = Math.min(0.9, d.kit.thrust() + v * 0.15);
         FlightLaw.Limits l = new FlightLaw.Limits(top, a, Math.max(d.kit.brake(), Math.max(a, 0.2 * d.vel.len())), Math.max(d.kit.side(), a));
-        V3 carry = s.ownerFlies ? ownerVel : ownerVel.flat(), aim = d.nav.aim(d.pos, at, s.now);
+        V3 carry = this.carry != null ? this.carry : s.ownerFlies ? ownerVel : ownerVel.flat(), aim = d.nav.aim(d.pos, at, s.now);
         if (aim != at) { go(s, d, m, at, l, others, up, false); return; }
         V3 want = FlightLaw.want(d.pos, d.vel, FlightLaw.Goal.with(at, carry), l);
         d.vel = m.flier.fly(s.world, d.pos, d.vel, want, l, d.pos.dist(at) + v * 4 + 0.3, others, up, s.now);

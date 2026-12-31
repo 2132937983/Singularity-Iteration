@@ -213,8 +213,8 @@ public final class WingmanHelm {
             trackStuck(spot.distanceTo(self.position()), player);
             return;
         }
-        Vec3 carry = self.upkeep.speedStarved ? Vec3.ZERO : self.formation.ownerAirborne ? self.formation.ownerVelocity : new Vec3(self.formation.ownerVelocity.x, 0, self.formation.ownerVelocity.z);   // 0.1.11.322 (S5)
-        double ownerSpeed = carry.length();
+        Vec3 carry = self.upkeep.speedStarved ? Vec3.ZERO : self.formation.pace(post);
+        double ownerSpeed = self.upkeep.speedStarved ? 0 : self.formation.ownerAirborne ? self.formation.ownerVelocity.length() : carry.length();
         boolean specialAir = self.formation.ownerAirborne && ManeuverMode.isArmed(player);
         boolean inWake = specialAir && ManeuverMode.inPhaseWake(player);
         Kit k = self.work.kit();

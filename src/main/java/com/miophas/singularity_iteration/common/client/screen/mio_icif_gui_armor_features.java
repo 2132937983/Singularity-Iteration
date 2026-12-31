@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
+import com.miophas.singularity_iteration.common.armory.WingmanLog;
 import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.client.screen.control.Recall;
 import java.util.Locale;
@@ -1408,8 +1410,12 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
                     int set = r.index();
                     // 0.1.11.312 (audit P7, P12): the card of a suit on its name and state
                     if (in(mouseX, mouseY, cardX(), yy, 94, CARD_H - 2)) {
-                        g.renderComponentTooltip(font, WingmanStatCard.lines(snap.names().get(set), snap.suits().get(set),
-                            snap.career(set, WingmanRank.KILL), snap.career(set, WingmanRank.SORTIE), snap.career(set, WingmanRank.DOWN)), mouseX, mouseY);
+                        var out = snap.deployed(set) ? wingmanOf(data, set) : null;
+                        List<ItemStack> suit = out != null && !out.items().isEmpty() ? out.items() : snap.suits().get(set);
+                        List<Component> card = WingmanStatCard.lines(snap.names().get(set), suit, snap.career(set, WingmanRank.KILL), snap.career(set, WingmanRank.SORTIE), snap.career(set, WingmanRank.DOWN));
+                        // 0.1.11.450: what it has been through
+                        WingmanStatCard.service(card, WingmanLog.read(suit.get(ArmoryPiece.CHEST.column())), hasShiftDown(), minecraft.level == null ? 0 : minecraft.level.getGameTime());
+                        g.renderComponentTooltip(font, card, mouseX, mouseY);
                         return;
                     }
                     var wing = snap.deployed(set) ? wingmanOf(data, set) : null;

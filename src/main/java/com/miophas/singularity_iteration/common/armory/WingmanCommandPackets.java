@@ -73,6 +73,8 @@ public final class WingmanCommandPackets {
      */
     /** 0.1.11.309: where a Wingman of the squad view is: with the owner, another dimension, unloaded here (audit U5), shot down under repair (U4). */
     public static final byte WHERE_HERE = 0, WHERE_OTHER_DIM = 1, WHERE_UNLOADED = 2, WHERE_REPAIR = 3;
+    /** 0.1.11.450: on its way from its Armory ({@link WingmanDispatch}); its endurance field carries the seconds until it is there. */
+    public static final byte WHERE_COMING = 4;
 
     public record Unit(UUID id, int entityId, byte set, byte mode, byte stance, byte order, float ox, float oy, float oz, int focus,
                        float health, float energy, byte state, byte where, float x, float y, float z, int endurance, int kills, byte shield, byte role,

@@ -38,11 +38,29 @@ public final class WingmanSorties extends SavedData {
     static final int MAX_CLOSED = 4096;
 
     /** What the ledger says about the token of a Wingman that enters a level. */
-    public enum Status { OPEN, CLOSED, UNKNOWN }
+    public enum Status {
+        OPEN, CLOSED, UNKNOWN,
+        /** 0.1.11.450: open, but its Wingman was looked for and not found: its row is free. It may still turn up, and then brings its gear home. */
+        LOST
+    }
 
     /** Open sorties: token to the entity id of the Wingman that flies it. */
     private final Map<UUID, UUID> open = new LinkedHashMap<>();
     private final Set<UUID> closed = new LinkedHashSet<>();
+    /** 0.1.11.450: those of {@link #open} that were not found; the last number a suit got. */
+    private final Set<UUID> lost = new LinkedHashSet<>();
+    private int numbers;
+
+    /** The number of a suit that flies for the first time: one after the other, over the whole world. */
+    int number() {
+        setDirty();
+        return ++numbers;
+    }
+
+    /** {@code wingman} was looked for and is not there. */
+    public void lose(UUID wingman) {
+        for (Map.Entry<UUID, UUID> e : open.entrySet()) if (e.getValue().equals(wingman) && lost.add(e.getKey())) setDirty();
+    }
 
     @Nullable
     public static WingmanSorties get(@Nullable MinecraftServer server) {
@@ -51,7 +69,7 @@ public final class WingmanSorties extends SavedData {
     }
 
     /** Opens a new sortie for the Wingman {@code wingman} and returns its token. */
-    UUID open(UUID wingman) {
+    public UUID open(UUID wingman) {
         UUID token = UUID.randomUUID();
         open.put(token, wingman);
         setDirty();
@@ -65,9 +83,10 @@ public final class WingmanSorties extends SavedData {
     }
 
     /** The suit of the sortie went home: a later copy of this Wingman is turned away. */
-    void close(@Nullable UUID token) {
+    public void close(@Nullable UUID token) {
         if (token == null) return;
         boolean changed = open.remove(token) != null;
+        lost.remove(token);
         if (closed.add(token)) {
             changed = true;
             for (Iterator<UUID> it = closed.iterator(); closed.size() > MAX_CLOSED && it.hasNext(); ) {
@@ -79,7 +98,7 @@ public final class WingmanSorties extends SavedData {
     }
 
     public Status status(UUID token) {
-        if (open.containsKey(token)) return Status.OPEN;
+        if (open.containsKey(token)) return lost.contains(token) ? Status.LOST : Status.OPEN;
         return closed.contains(token) ? Status.CLOSED : Status.UNKNOWN;
     }
 
@@ -90,8 +109,9 @@ public final class WingmanSorties extends SavedData {
     }
 
     /** The sortie is flown by a different entity now (a capture tool released it with a new id). */
-    void rebind(UUID token, UUID wingman) {
+    public void rebind(UUID token, UUID wingman) {
         UUID old = open.get(token);
+        if (lost.remove(token)) setDirty();
         if (old != null && !old.equals(wingman)) {
             open.put(token, wingman);
             setDirty();
@@ -111,23 +131,32 @@ public final class WingmanSorties extends SavedData {
             list.add(t);
         }
         tag.put("Open", list);
-        long[] bits = new long[closed.size() * 2];
-        int i = 0;
-        for (UUID token : closed) {
-            bits[i++] = token.getMostSignificantBits();
-            bits[i++] = token.getLeastSignificantBits();
-        }
-        tag.put("Closed", new LongArrayTag(bits));
+        tag.put("Closed", new LongArrayTag(bits(closed)));
+        if (!lost.isEmpty()) tag.put("Lost", new LongArrayTag(bits(lost)));
+        tag.putInt("Numbers", numbers);
         return tag;
     }
 
-    static WingmanSorties load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static long[] bits(Set<UUID> tokens) {
+        long[] bits = new long[tokens.size() * 2];
+        int i = 0;
+        for (UUID token : tokens) {
+            bits[i++] = token.getMostSignificantBits();
+            bits[i++] = token.getLeastSignificantBits();
+        }
+        return bits;
+    }
+
+    public static WingmanSorties load(CompoundTag tag, HolderLookup.Provider registries) {
         WingmanSorties ledger = new WingmanSorties();
         for (Tag raw : tag.getList("Open", Tag.TAG_COMPOUND)) {
             if (raw instanceof CompoundTag t && t.hasUUID("T") && t.hasUUID("W")) ledger.open.put(t.getUUID("T"), t.getUUID("W"));
         }
         long[] bits = tag.getLongArray("Closed");
         for (int i = 0; i + 1 < bits.length; i += 2) ledger.closed.add(new UUID(bits[i], bits[i + 1]));
+        bits = tag.getLongArray("Lost");
+        for (int i = 0; i + 1 < bits.length; i += 2) ledger.lost.add(new UUID(bits[i], bits[i + 1]));
+        ledger.numbers = Math.max(0, tag.getInt("Numbers"));
         return ledger;
     }
 }

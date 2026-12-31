@@ -151,7 +151,16 @@ public final class Frame {
         return f;
     }
 
-    /** Damage from {@code seconds} at home: about a minute and a half from broken to whole. */
+    /** Worn worse than this at home, a suit is not sent out yet. */
+    public static final double FIT = 0.45;
+
+    /** Ticks at home ({@link #rested}) until the worst part is fit to fly. */
+    public static int untilFit(int packed) {
+        double w = of(packed).most();
+        return w <= FIT ? 0 : (int) Math.ceil((w - FIT) * 1800);
+    }
+
+    /** After {@code ticks} at home: about a minute and a half from broken to whole. */
     public static int rested(int packed, long ticks) {
         if (packed == 0 || ticks <= 0) return packed;
         Frame f = of(packed);

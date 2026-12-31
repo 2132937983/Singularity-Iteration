@@ -93,6 +93,37 @@ put('suit.mio_icif.reflex.', {
     'descent.said': ('Out of power, letting you down on the reserve', '电量耗尽，正用储备电力缓降', '電力切れ、予備電力で降下中', 'Энергия кончилась, спуск на резерве'),
 })
 
+# ---------------------------------------------------------------- the service of a suit, and those on their way
+put('gui.mio_icif.wingman.log.', {
+    'number': ('No. %s · in service since day %s · %s in the air', '%s 号 · 第 %s 天服役 · 飞行 %s', '%s 号機 · %s 日目に就役 · 飛行 %s', '№ %s · в строю с %s-го дня · в воздухе %s'),
+    'saves': ('Brought home: %s squadmates, you %s times · was caught %s times', '接住队友 %s 次 · 接住你 %s 次 · 被接住 %s 次', '僚機を %s 回、あなたを %s 回受け止めた · 受け止められた %s 回', 'Поймал: ведомых %s, вас %s · был пойман %s'),
+    'worn': ('Still being mended: %s', '还在修：%s', '修理中：%s', 'Ещё чинится: %s'),
+    'worn_part': ('%s %s%%', '%s %s%%', '%s %s%%', '%s %s%%'),
+    'mark': ('Day %s: %s', '第 %s 天：%s', '%s 日目：%s', 'День %s: %s'),
+    'more': ('Hold Shift for more', '按住 Shift 看更多', 'Shift で続きを表示', 'Удерживайте Shift, чтобы увидеть больше'),
+})
+put('gui.mio_icif.wingman.log.mark.', {
+    'commissioned': ('first flight', '首次出动', '初出撃', 'первый вылет'),
+    'ranked': ('promoted to %s', '晋升%s', '%sに昇進', 'повышен до: %s'),
+    'downed': ('shot down', '被击落', '撃墜された', 'сбит'),
+    'caught_by': ('shot down and caught by No. %s', '坠落时被 %s 号接住', '墜落中に %s 号機に受け止められた', 'пойман в падении: № %s'),
+    'caught_by.unknown': ('shot down and caught by a squadmate', '坠落时被队友接住', '墜落中に僚機に受け止められた', 'пойман в падении ведомым'),
+    'caught': ('caught No. %s in its fall', '接住了坠落的 %s 号', '墜落する %s 号機を受け止めた', 'поймал в падении № %s'),
+    'caught.unknown': ('caught a squadmate in its fall', '接住了坠落的队友', '墜落する僚機を受け止めた', 'поймал падавшего ведомого'),
+    'saved_owner': ('caught you in a fall', '接住了坠落的你', '落下するあなたを受け止めた', 'поймал вас в падении'),
+    'felled': ('ended a boss', '终结了一个首领', 'ボスにとどめを刺した', 'добил босса'),
+    'limped_home': ('came home with a failed part: %s', '带伤返航：%s失效', '損傷したまま帰投：%sが故障', 'вернулся с отказом: %s'),
+})
+put('gui.mio_icif.command.where.', {
+    'coming': ('ON ITS WAY %ss', '在路上 %s 秒', '移動中 %s 秒', 'В ПУТИ %s с'),
+})
+put('message.mio_icif.', {
+    'wingman.coming': ('%s is on its way, about %s s', '%s 已出动，约 %s 秒后到', '%s が出動、約 %s 秒で到着', '%s в пути, примерно %s с'),
+    'wingman.fill_waits': ('Fill: no reserve suit can fly yet (%s). The first that can will come.', '补位：后备战甲暂时飞不了（%s），能飞时自动过来。', '補充：予備スーツはまだ飛べない（%s）。飛べるようになり次第向かう。', 'Замена: резервный костюм пока не может лететь (%s). Первый готовый прилетит сам.'),
+    'wingman.fill_waits.charge': ('%s is still charging', '%s 还在充电', '%s は充電中', '%s ещё заряжается'),
+    'command.recall_given_up': ('Recall: %s was not found. Its row is free again; if it turns up, it brings its gear home.', '召回：没有找到 %s，它的栏位已空出。如果它再出现，会带着装备自己回来。', '呼び戻し：%s は見つからなかった。枠は空いた。再び現れれば装備ごと帰投する。', 'Отзыв: %s не найден. Его ряд снова свободен; если он объявится, то сам принесёт снаряжение домой.'),
+})
+
 
 def main():
     bad = 0

@@ -1,5 +1,11 @@
 package sitest.content;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import com.miophas.singularity_iteration.common.armory.mind.Logbook;
+import com.miophas.singularity_iteration.common.armory.mind.Frame;
+import com.miophas.singularity_iteration.common.armory.WingmanSorties;
+import com.miophas.singularity_iteration.common.armory.WingmanRank;
+import com.miophas.singularity_iteration.common.armory.WingmanLog;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
@@ -102,7 +108,61 @@ public final class WingmanPartsGameTests {
                 h.assertTrue(!Modifier.isStatic(s.getModifiers()) || Modifier.isFinal(s.getModifiers())
                     || s.getType() == BooleanSupplier.class, s + " is one for all Wingmen");
         }
-        h.assertTrue(parts == 16, parts + " parts");   // 0.1.11.425: + the attack slots
+        h.assertTrue(parts == 19, parts + " parts");   // 0.1.11.425: + the attack slots; 0.1.11.450: + its worn parts, its line, its service
+        h.succeed();
+    }
+
+    /** 0.1.11.450: the service of a suit is on its chest piece: whoever flies in that suit next has it, and nobody else. */
+    @GameTest(template = "empty")
+    public static void theServiceGoesWithTheSuit(GameTestHelper h) {
+        ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE), other = new ItemStack(Items.IRON_CHESTPLATE);
+        WingmanEntity a = wingman(h), b = wingman(h), c = wingman(h);
+        a.setItemSlot(EquipmentSlot.CHEST, chest);
+        int number = a.log.number();
+        h.assertTrue(number > 0, "a suit that flies has no number");
+        a.frame.parts().worn(Frame.Part.LEFT, 0.8);
+        a.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        Logbook kept = WingmanLog.read(chest);
+        h.assertTrue(kept != null && kept.number() == number, "the chest piece does not have it");
+        h.assertTrue(kept.rest() != null && Frame.of(kept.rest().wear()).failed(Frame.Part.LEFT), "it forgot that a part is broken");
+        c.setItemSlot(EquipmentSlot.CHEST, other);
+        b.setItemSlot(EquipmentSlot.CHEST, chest);
+        h.assertTrue(b.log.number() == number && c.log.number() != number, "the wrong suit has it: " + b.log.number() + ", " + c.log.number());
+        h.succeed();
+    }
+
+    /** What a flight did is saved with the Wingman, and one that was out before there were numbers gets one with its kills. */
+    @GameTest(template = "empty")
+    public static void theServiceIsSavedInFlight(GameTestHelper h) {
+        WingmanEntity w = wingman(h);
+        w.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        CompoundTag tag = new CompoundTag();
+        w.addAdditionalSaveData(tag);
+        h.assertTrue(tag.contains("Service"), "not saved");
+        WingmanEntity again = wingman(h);
+        again.readAdditionalSaveData(tag);
+        h.assertTrue(again.log.number() == w.log.number(), "another number after a load");
+        tag.remove("Service");
+        tag.putInt("CareerKills", 60);
+        WingmanEntity old = wingman(h);
+        old.readAdditionalSaveData(tag);
+        h.assertTrue(old.log.number() > 0 && old.rank() == WingmanRank.of(60), "an older Wingman lost its rank: " + old.rank());
+        h.succeed();
+    }
+
+    /** An open sortie whose Wingman was looked for in vain frees its row; the Wingman is still no copy when it turns up. */
+    @GameTest(template = "empty")
+    public static void aLostSortieIsStillItsOwn(GameTestHelper h) {
+        WingmanSorties ledger = WingmanSorties.get(h.getLevel().getServer());
+        UUID wingman = UUID.randomUUID(), token = ledger.open(wingman);
+        ledger.lose(wingman);
+        h.assertTrue(ledger.status(token) == WingmanSorties.Status.LOST, "it is " + ledger.status(token));
+        WingmanSorties loaded = WingmanSorties.load(ledger.save(new CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        h.assertTrue(loaded.status(token) == WingmanSorties.Status.LOST, "forgotten over a restart");
+        ledger.rebind(token, wingman);
+        h.assertTrue(ledger.status(token) == WingmanSorties.Status.OPEN, "found again, it is " + ledger.status(token));
+        ledger.close(token);
+        h.assertTrue(ledger.status(token) == WingmanSorties.Status.CLOSED, "closed, it is " + ledger.status(token));
         h.succeed();
     }
 }

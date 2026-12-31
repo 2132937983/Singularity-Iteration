@@ -356,4 +356,132 @@ class AegisTest {
         for (int t = 0; t < 50; t++) w.step(moves(V3.ZERO, t % 2 == 0 ? new V3(0, 3.9, 0) : new V3(0, -3.9, 0), new V3(0, 1, 0)), Wearer.PLAIN, 6);
         for (int i = 0; i < 6; i++) { V3 p = w.place(i); assertTrue(Double.isFinite(p.x() + p.y() + p.z())); }
     }
+
+    // ---- the service of a suit
+
+    private static Logbook flown() {
+        Logbook b = new Logbook(17, 42, -99L);
+        b.add(Logbook.Count.SORTIES, 3);
+        b.add(Logbook.Count.KILLS, 31);
+        b.mark(Logbook.Kind.COMMISSIONED, 0, 42);
+        b.mark(Logbook.Kind.CAUGHT, 9, 50);
+        b.rest(new Logbook.Rest(1234L, new Frame().worn(Frame.Part.LEFT, 0.8).pack(), 0.4, new long[] {Long.MIN_VALUE / 2, 7, 0, 99}));
+        return b;
+    }
+
+    @Test void aServiceIsReadAsItWasWritten() {
+        Logbook a = flown(), b = Logbook.unpack(a.pack());
+        assertEquals(17, b.number());
+        assertEquals(42, b.day());
+        assertEquals(-99L, b.temper());
+        for (Logbook.Count c : Logbook.Count.values()) assertEquals(a.get(c), b.get(c));
+        assertEquals(a.marks(), b.marks());
+        assertEquals(new Logbook.Mark(Logbook.Kind.CAUGHT, 9, 50), b.marks().get(0));
+        assertEquals(a.rest().at(), b.rest().at());
+        assertEquals(a.rest().wear(), b.rest().wear());
+        assertEquals(0.4, b.rest().health(), 1.0E-3);
+        assertArrayEquals(a.rest().clocks(), b.rest().clocks());
+        assertArrayEquals(a.pack(), b.pack());
+    }
+
+    /** Whatever a world or another version has there: no number of it throws, and what is known is read. */
+    @Test void aServiceThatIsCutOffOrStrangeDoesNoHarm() {
+        long[] whole = flown().pack();
+        for (int n = 0; n <= whole.length; n++) {
+            Logbook b = Logbook.unpack(java.util.Arrays.copyOf(whole, n));
+            if (n >= 5) assertEquals(17, b.number());
+            else assertNull(b);
+        }
+        assertNull(Logbook.unpack(null));
+        Random r = new Random(3);
+        for (int i = 0; i < 20_000; i++) {
+            long[] v = whole.clone();
+            for (int k = 0; k < 3; k++) v[r.nextInt(v.length)] = r.nextInt(4) == 0 ? r.nextLong() : r.nextInt(64) - 8;
+            Logbook b = Logbook.unpack(v);
+            if (b == null) continue;
+            assertTrue(b.marks().size() <= Logbook.MARKS && b.get(Logbook.Count.KILLS) >= 0);
+            assertNotNull(Logbook.unpack(b.pack()));
+        }
+    }
+
+    /** A version that counts more: what this one knows of it is in its place. */
+    @Test void aServiceOfALaterVersionIsStillRead() {
+        long[] v = flown().pack();
+        int n = Logbook.Count.values().length;
+        long[] later = new long[v.length + 2];
+        System.arraycopy(v, 0, later, 0, 5 + n);
+        later[0] = Logbook.VERSION + 1;
+        later[4] = n + 2;
+        System.arraycopy(v, 5 + n, later, 7 + n, v.length - 5 - n);
+        Logbook b = Logbook.unpack(later);
+        assertEquals(31, b.get(Logbook.Count.KILLS));
+        assertEquals(2, b.marks().size());
+        assertEquals(1234L, b.rest().at());
+    }
+
+    @Test void itsFirstDayStaysWhenOldThingsAreForgotten() {
+        Logbook b = flown();
+        for (int i = 0; i < 40; i++) b.mark(Logbook.Kind.DOWNED, 0, 100 + i);
+        assertEquals(Logbook.MARKS, b.marks().size());
+        assertEquals(Logbook.Kind.COMMISSIONED, b.marks().get(Logbook.MARKS - 1).kind());
+        assertEquals(139, b.marks().get(0).day());
+        assertTrue(b.pack().length < 60, "numbers a suit carries: " + b.pack().length);
+    }
+
+    @Test void aLifeLeansASuitALittleAndNoMore() {
+        Trait born = Trait.of(Kit.Suit.NANO, Kit.Core.SOLAR, 5);
+        assertEquals(born, born.grown(null));
+        assertEquals(born, born.grown(new Logbook(1, 0, 5)));
+        Logbook often = new Logbook(1, 0, 5), saver = new Logbook(2, 0, 5), all = new Logbook(3, 0, 5);
+        often.add(Logbook.Count.DOWNS, 12);
+        saver.add(Logbook.Count.MATES, 12);
+        for (Logbook.Count c : Logbook.Count.values()) all.add(c, Integer.MAX_VALUE);
+        assertTrue(born.grown(often).boldness() < born.boldness() && born.grown(often).guile() > born.guile());
+        assertTrue(born.grown(saver).loyalty() > born.loyalty());
+        for (Logbook b : List.of(often, saver, all)) {
+            Trait t = born.grown(b);
+            assertTrue(Math.abs(t.boldness() - born.boldness()) <= Trait.GROWN + 1.0E-9 && Math.abs(t.loyalty() - born.loyalty()) <= Trait.GROWN + 1.0E-9
+                && Math.abs(t.patience() - born.patience()) <= Trait.GROWN + 1.0E-9 && Math.abs(t.guile() - born.guile()) <= Trait.GROWN + 1.0E-9
+                && Math.abs(t.verve() - born.verve()) <= Trait.GROWN + 1.0E-9, t + " from " + born);
+        }
+    }
+
+    @Test void aSuitIsFitWhenItSaysSo() {
+        for (double w = 0; w <= 1; w += 0.05) {
+            int packed = new Frame().worn(Frame.Part.CORE, w).worn(Frame.Part.EYES, w / 2).pack(), wait = Frame.untilFit(packed);
+            assertTrue(Frame.of(Frame.rested(packed, wait)).most() <= Frame.FIT + 0.02, w + " after " + wait);
+            if (wait > 60) assertTrue(Frame.of(Frame.rested(packed, wait - 60)).most() > Frame.FIT - 0.02, "it waits too long for " + w);
+        }
+        assertEquals(0, Frame.untilFit(0));
+    }
+
+    // ---- a person who falls
+
+    private static final FlightLaw.Limits RUSH = Tow.rush(new FlightLaw.Limits(Kit.PLAIN.top(), Kit.PLAIN.thrust(), Kit.PLAIN.brake(), Kit.PLAIN.side()));
+
+    /** From where a Wingman flies with its owner, it is there before the ground of every fall that kills. */
+    @Test void fromItsPlaceItReachesAFallThatWouldKill() {
+        for (int height = 24; height <= 200; height += 8) for (double off = 2; off <= 12; off += 2) {
+            V3 at = new V3(0, height, 0), fall = new V3(0.2, -0.5, 0);
+            Fall.Meet m = Fall.meet(new V3(off, height + 1, off / 2), V3.ZERO, RUSH, at, fall, Fall.Law.PLAYER, 0, 1.8, Fall.AHEAD);
+            assertNotNull(m, height + " blocks, from " + off);
+            // and the two stop before the ground: the speed when it has hold, slowed tick by tick
+            double vy = m.vel().y() , y = m.at().y();
+            while (vy < 0 && y > 0) { vy = Tow.slowed(vy); y += vy; }
+            assertTrue(Tow.height(vy) < 8, height + " blocks, from " + off + ": what is left is a fall of " + Tow.height(vy));
+        }
+    }
+
+    @Test void oneThatIsTooFarIsNotSaidToMeet() {
+        assertNull(Fall.meet(new V3(60, 5, 0), V3.ZERO, RUSH, new V3(0, 24, 0), new V3(0, -1.5, 0), Fall.Law.PLAYER, 0, 1.8, Fall.AHEAD));
+    }
+
+    @Test void aHeldFallIsSlowedNotSwitchedOff() {
+        double vy = -3, y = 0;
+        int ticks = 0;
+        while (vy < 0) { vy = Tow.slowed(vy); y += vy; ticks++; }
+        assertTrue(ticks >= 6 && ticks <= 9 && y < -6 && y > -14, ticks + " ticks, " + y);
+        assertEquals(0, Tow.height(0.02));
+        assertTrue(Tow.height(-3) > 40);
+    }
 }

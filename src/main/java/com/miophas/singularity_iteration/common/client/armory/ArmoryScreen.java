@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.WingmanLog;
+import com.miophas.singularity_iteration.common.armory.WingmanStatCard;
 import com.miophas.singularity_iteration.common.suit.SuitSchemes;
 import com.miophas.singularity_iteration.common.suit.SuitModuleItem;
 import com.miophas.singularity_iteration.common.suit.FitPreview;
@@ -322,6 +324,8 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
     private String state(Work work, int set, ArmoryPanel.Suit s, int repair) {
         int eta = menu.suitEta.get(set);
         String time = eta > 0 ? " · " + ArmoryAdvice.clock(eta) : "";
+        WingmanCommandPackets.Unit way = work == Work.EMPTY ? null : unit(set);
+        if (way != null && way.where() == WingmanCommandPackets.WHERE_COMING) return SquadClient.whereText(way);
         return switch (work) {
             case DARK -> I18n.get(HALL + "dark");
             case EMPTY -> I18n.get(HALL + "empty");
@@ -645,6 +649,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         lines.add(Component.translatable(GUI + "pieces", Integer.bitCount(s.there)).withStyle(ChatFormatting.GRAY));
         for (int c = 0; c < mio_icif_armory.PIECES; c++)
             if ((s.worn >> c & 1) != 0 && s.wear[c] > 0) lines.add(Component.translatable(GUI + "worn", pieceName(c), Math.round(100 - s.wear[c] * 100)).withStyle(ChatFormatting.GOLD));
+        WingmanStatCard.service(lines, WingmanLog.read(stack(set, ArmoryPiece.CHEST.column())), hasShiftDown(), minecraft == null || minecraft.level == null ? 0 : minecraft.level.getGameTime());
         tip(lines, GUI + (menu.getCarried().isEmpty() ? "bay.tip" : "bay.drop"));
     }
 

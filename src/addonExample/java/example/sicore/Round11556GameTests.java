@@ -79,7 +79,8 @@ public final class Round11556GameTests {
         h.assertTrue(Round33GameTests.call(RESCUE, "check", owner) == null && !(Boolean) Round33GameTests.call(far, "rescuing"),
             "a second Wingman was sent");
         Round33GameTests.call(near, "tickRescue", owner, true);   // within reach: the catch
-        h.assertTrue(owner.hasEffect(MobEffects.SLOW_FALLING) && owner.fallDistance == 0 && owner.getDeltaMovement().y > -0.1,
+        // 0.1.11.450: the fall is slowed within a few blocks (it was switched off in one tick)
+        h.assertTrue(owner.hasEffect(MobEffects.SLOW_FALLING) && owner.fallDistance == 0 && owner.getDeltaMovement().y > -0.5,
             "not caught: " + owner.getDeltaMovement() + ", fall " + owner.fallDistance);
         for (int i = 0; i < 20 && (Boolean) Round33GameTests.call(near, "rescuing"); i++) Round33GameTests.call(near, "tickRescue", owner, true);
         h.assertTrue(!(Boolean) Round33GameTests.call(near, "rescuing"), "the rescue did not end");

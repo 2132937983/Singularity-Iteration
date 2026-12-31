@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.network.chat.MutableComponent;
+import com.miophas.singularity_iteration.common.armory.mind.Logbook;
+import com.miophas.singularity_iteration.common.armory.mind.Frame;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.suit.SuitModuleType;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
@@ -90,6 +94,47 @@ public final class WingmanStatCard {
         if (next > 0) out.add(Component.translatable("gui.mio_icif.wingman.card.next", next,
             Component.translatable(WingmanRank.key(rank + 1))).withStyle(ChatFormatting.DARK_GRAY));
         return out;
+    }
+
+    /** So many of the last things that happened are on the card at once. */
+    private static final int SHOWN = 3;
+
+    /**
+     * 0.1.11.450: what {@code b} tells of a suit: its number, since when and how long it flies, whom it brought home, its ways, which
+     * parts are still being mended, and what happened last ({@code all}: as far back as it goes).
+     */
+    public static void service(List<Component> out, @Nullable Logbook b, boolean all, long now) {
+        if (b == null) return;
+        String k = "gui.mio_icif.wingman.log.";
+        out.add(Component.translatable(k + "number", b.number(), b.day(), Quantity.duration(b.get(Logbook.Count.FLOWN))).withStyle(ChatFormatting.AQUA));
+        int mates = b.get(Logbook.Count.MATES), owner = b.get(Logbook.Count.OWNER), caught = b.get(Logbook.Count.CAUGHT);
+        if (mates + owner + caught > 0) out.add(Component.translatable(k + "saves", mates, owner, caught).withStyle(ChatFormatting.GRAY));
+        Logbook.Rest rest = b.rest();
+        if (rest != null && now > 0 && now >= rest.at()) {
+            Frame parts = Frame.of(Frame.rested(rest.wear(), now - rest.at()));
+            MutableComponent worn = null;
+            for (Frame.Part p : Frame.Part.values()) if (parts.wear(p) >= 0.1) {
+                Component one = Component.translatable(k + "worn_part", Component.translatable(WingmanCallouts.partKey(p)), Math.round(100 - parts.wear(p) * 100));
+                worn = worn == null ? Component.empty().append(one) : worn.append(", ").append(one);
+            }
+            if (worn != null) out.add(Component.translatable(k + "worn", worn).withStyle(ChatFormatting.GOLD));
+        }
+        int left = all ? Logbook.MARKS : SHOWN;
+        for (Logbook.Mark m : b.marks()) {
+            if (left-- <= 0) break;
+            out.add(Component.translatable(k + "mark", m.day(), said(m)).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (!all && b.marks().size() > SHOWN) out.add(Component.translatable(k + "more").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    private static Component said(Logbook.Mark m) {
+        String k = "gui.mio_icif.wingman.log.mark." + m.kind().name().toLowerCase(Locale.ROOT);
+        return switch (m.kind()) {
+            case RANKED -> Component.translatable(k, Component.translatable(WingmanRank.key(m.with())));
+            case CAUGHT, CAUGHT_BY -> m.with() == 0 ? Component.translatable(k + ".unknown") : Component.translatable(k, m.with());
+            case LIMPED_HOME -> Component.translatable(k, Component.translatable(WingmanCallouts.partKey(Frame.Part.values()[Math.min(m.with(), Frame.Part.values().length - 1)])));
+            default -> Component.translatable(k);
+        };
     }
 
     private static String fmt(float v) {

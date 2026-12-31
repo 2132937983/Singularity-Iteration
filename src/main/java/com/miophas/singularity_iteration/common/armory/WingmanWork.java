@@ -48,8 +48,8 @@ final class WingmanWork {
             held = weapon;
             kitAt = self.tickCount;
             kit = self.frame.parts().limit(WingmanKit.of(self));      // 0.1.11.450: with what its worn parts leave of it
-            // the same stored suit has the same temper on every sortie
-            trait = Trait.of(kit.suit(), kit.core(), self.set() * 7919L + (self.owner() == null ? 0 : self.owner().getLeastSignificantBits()));
+            // the same suit has the same temper on every sortie; 0.1.11.450: whatever row it stands in, and with what it has been through
+            trait = Trait.of(kit.suit(), kit.core(), self.log.temper()).grown(self.log.book());
             charge = Math.min(1, (self.upkeep.suitStored() + self.upkeep.reserve()) / 100_000.0);
         }
         return kit;

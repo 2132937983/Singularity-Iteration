@@ -156,7 +156,7 @@ public final class SquadHud {
         c.health = shownHealth(u, t);
         if (c.away) {
             c.order = tx.where();
-            c.orderRgb = repair ? HudInk.RED : HudInk.AMBER;
+            c.orderRgb = repair ? HudInk.RED : u.where() == WingmanCommandPackets.WHERE_COMING ? HudInk.BLUE : HudInk.AMBER;
             c.down = repair;
             return c;
         }

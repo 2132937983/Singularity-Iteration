@@ -40,6 +40,17 @@ public final class Tow {
     /** It is near enough and falls with it. */
     public static boolean holds(V3 pos, V3 vel, V3 at, V3 fall) { return pos.dist(at) <= Errand.GRASP && vel.dist(fall) <= SLIPS; }
 
+    // ---- a person who falls: held in its arms, not on the line
+
+    /** Speed it takes off the fall of the person it holds in a tick, and the speed at which that person can be let go of. */
+    public static final double ARMS = 0.42, EASY = 0.5;
+
+    /** How the two fall the tick after they fell with {@code vy}. */
+    public static double slowed(double vy) { return Math.min(0.02, vy + ARMS); }
+
+    /** The height somebody who comes down with {@code vy} fell from: what is left of the fall when the ground is there first. */
+    public static double height(double vy) { return vy > -EASY ? 0 : vy * vy / (2 * Fall.Law.PLAYER.pull()); }
+
     /** The speed of both the moment it has hold: they share what they have. */
     public static V3 together(V3 a, V3 b) { return a.add(b).mul(0.5); }
 

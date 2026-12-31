@@ -112,6 +112,7 @@ final class WingmanPassage {
 
     /** Leaves the way where it is (the hall broke, it was shot down). */
     void end() {
+        if (pad != null && !home) self.helm.inbound();      // 0.1.11.450: its way to its owner begins here
         pad = null;
         self.noPhysics = false;
         self.show(WingmanEntity.DATA_PASSAGE, 0);

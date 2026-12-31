@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Logbook;
 import com.miophas.singularity_iteration.common.armory.mind.Ally;
 import com.miophas.singularity_iteration.common.armory.mind.Contact;
 import com.miophas.singularity_iteration.common.armory.mind.Errand;
@@ -33,6 +34,8 @@ public final class WingmanTow {
     private final WingmanEntity self;
     /** Who hangs on its line; who has hold of it. */
     @Nullable private WingmanEntity load, holder;
+    /** Who caught it, until its core runs again. */
+    @Nullable private WingmanEntity by;
     private int held;
     private double line;
 
@@ -65,7 +68,7 @@ public final class WingmanTow {
 
     private void grab(WingmanEntity v) {
         load = v;
-        v.tow.holder = self;
+        v.tow.holder = v.tow.by = self;
         v.tow.held = 0;
         v.tow.line = Math.min(Tow.LINE, Math.max(0.4, self.getY() - v.getY()));
         Vec3 both = WingmanGround.vec(Tow.together(WingmanGround.v3(self.getDeltaMovement()), WingmanGround.v3(v.getDeltaMovement())));
@@ -150,6 +153,8 @@ public final class WingmanTow {
     /** Its core runs again: it flies home by itself, badly. {@code down}: it lies on the ground. */
     void wake(boolean down) {
         held = 0;
+        if (by != null) by.log.caught(self);
+        by = null;
         self.homeward.wake();
         if (down) self.setDeltaMovement(self.getDeltaMovement().add(0, 0.25, 0));
     }
@@ -180,6 +185,7 @@ public final class WingmanTow {
         if (!near) { feeding = 0; return; }
         if (++feeding % 5 != 0) return;
         long gave = owner ? WingmanCharge.toOwner(self, player, FEED_OWNER * 5, KEEPS) : WingmanCharge.toMate(self, mate, FEED_MATE * 5, KEEPS);
+        if (feeding == 5 && gave > 0) self.log.count(Logbook.Count.FED, 1);
         if (feeding == 5 && gave > 0 && owner) WingmanCallouts.say(self, WingmanCallouts.Kind.FEED_YOU);
         if (gave <= 0) s.mind.failed(a, Job.Kind.FEED, on, 3, s.now());
     }

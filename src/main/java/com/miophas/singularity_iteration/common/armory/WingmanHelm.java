@@ -66,6 +66,9 @@ public final class WingmanHelm {
     /** 0.1.11.450: to one that falls, with all it has ({@link Tow#rush}); {@code there}: where that is, for the way round what is between them. */
     void rush(FlightLaw.Goal goal, Vec3 there, ServerPlayer player) { drive(goal, Tow.rush(own()), there, player); }
 
+    /** What it can give for a few seconds. */
+    FlightLaw.Limits rushing() { return Tow.rush(own()); }
+
     /** 0.1.11.450: with another suit on its line ({@link Tow#limits}). */
     void tow(FlightLaw.Goal goal, Vec3 there, ServerPlayer player) { drive(goal, Tow.limits(own()), there, player); }
 

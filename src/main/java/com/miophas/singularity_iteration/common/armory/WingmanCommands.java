@@ -367,13 +367,14 @@ public final class WingmanCommands {
         mio_icif_armory armory = ArmoryRemoteService.armory(player, ArmoryRemoteService.target(player));
         if (armory == null) { refuse(player, "message.mio_icif.command.no_armory"); return; }
         int sent = 0;
-        Component last = null;
-        for (int set = 0; set < mio_icif_armory.SETS; set++) {
+        Component last = null, way = null;
+        for (int set : WingmanDispatch.rows(armory)) {      // 0.1.11.450: the readiest first
             if (armory.deployed(set) || !hasArmor(armory, set)) continue;
             int before = WingmanService.count(player);
-            Component result = WingmanService.deploy(player, armory, set, WingmanMode.AUTO);
+            Component result = WingmanService.call(player, armory, set);
             if (WingmanService.count(player) > before) {
                 sent++;
+                if (!armory.deployed(set)) way = result;      // 0.1.11.450: from far away: how long it takes
                 if (!all) break;
             } else {
                 last = result;
@@ -381,7 +382,7 @@ public final class WingmanCommands {
             }
         }
         if (sent > 0) {
-            player.displayClientMessage(Component.translatable("message.mio_icif.command.deployed", sent), true);
+            player.displayClientMessage(sent == 1 && way != null ? way : Component.translatable("message.mio_icif.command.deployed", sent), true);
             player.playNotifySound(mio_icif_sounds.ORDER_ACK.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
         } else {
             player.displayClientMessage(last != null ? last : Component.translatable("message.mio_icif.command.none_ready"), true);
@@ -462,7 +463,7 @@ public final class WingmanCommands {
         int requested = 0;
         for (WingmanRoster.Entry e : far) {
             ServerLevel level = server.getLevel(e.dimension());
-            if (level == null) continue;
+            if (level == null) { lost(server, owner, e); continue; }      // 0.1.11.450: the dimension is gone
             ChunkPos chunk = new ChunkPos(BlockPos.containing(e.pos()));
             level.getChunkSource().addRegionTicket(RECALL_TICKET, chunk, 2, chunk);
             // 0.1.11.307 (audit S9): the whole ticket (15 s) for slow chunk loading; it was half of it
@@ -470,6 +471,20 @@ public final class WingmanCommands {
             requested++;
         }
         return requested;
+    }
+
+    /**
+     * 0.1.11.450: it was looked for and is not there. Its row is free again and it holds no place in the squad; before, the row was taken
+     * for ever. Should it turn up after all, it has its gear and brings it home ({@link WingmanSorties.Status#LOST}).
+     */
+    private static void lost(MinecraftServer server, UUID owner, WingmanRoster.Entry e) {
+        FAILED.remove(e.wingman());
+        WingmanRoster roster = WingmanRoster.get(server);
+        if (roster != null) roster.remove(e.wingman());
+        WingmanSorties ledger = WingmanSorties.get(server);
+        if (ledger != null) ledger.lose(e.wingman());
+        ServerPlayer player = server.getPlayerList().getPlayer(owner);
+        if (player != null) player.displayClientMessage(Component.translatable("message.mio_icif.command.recall_given_up", "W" + (e.set() + 1)), false);
     }
 
     /** The suit of {@code w} folds into the Armory: the effect for the players near, then the items go home. */
@@ -505,10 +520,8 @@ public final class WingmanCommands {
                     p.dimension().location().toString()), false);
                 int tries = FAILED.merge(e.getKey(), 1, Integer::sum);
                 WingmanRoster roster = WingmanRoster.get(server);
-                if (roster != null && entity == null && (level == null || tries >= RECALL_TRIES)) {
-                    roster.remove(e.getKey());
-                    FAILED.remove(e.getKey());
-                }
+                WingmanRoster.Entry gone = roster == null ? null : roster.get(e.getKey());
+                if (gone != null && entity == null && (level == null || tries >= RECALL_TRIES)) lost(server, p.owner(), gone);
             }
         }
     }
@@ -609,8 +622,15 @@ public final class WingmanCommands {
                     WingmanEntity.ACTIVE, where, (float) e.pos().x, (float) e.pos().y, (float) e.pos().z, -3, 0, (byte) 0, (byte) -1, (byte) 0, (byte) 0, -1, (byte) 0));
             }
         }
-        // 0.1.11.309 (audit U4): a shot-down Wingman keeps a dark card; its endurance field carries the repair seconds left
+        // 0.1.11.450: the suits on their way, with the seconds until they are there
         long now = player.server.overworld().getGameTime();
+        for (WingmanDispatch.Order o : WingmanDispatch.to(player)) {
+            if (units.size() >= WingmanCommandPackets.Squad.MAX_UNITS) break;
+            UUID id = UUID.nameUUIDFromBytes(("coming|" + o.armory().dimension().location() + "|" + o.armory().pos().asLong() + "|" + o.set()).getBytes(StandardCharsets.UTF_8));
+            units.add(new WingmanCommandPackets.Unit(id, -1, (byte) o.set(), (byte) -1, (byte) 0, (byte) 0, 0, 0, 0, -1, 1, -1,
+                WingmanEntity.ACTIVE, WingmanCommandPackets.WHERE_COMING, 0, 0, 0, (int) Math.max(1, (o.due() - now + 19) / 20), 0, (byte) 0, (byte) -1, (byte) 0, (byte) 0, -1, (byte) 0));
+        }
+        // 0.1.11.309 (audit U4): a shot-down Wingman keeps a dark card; its endurance field carries the repair seconds left
         for (Down d : down(player, flying)) {
             if (units.size() >= WingmanCommandPackets.Squad.MAX_UNITS) break;
             units.add(new WingmanCommandPackets.Unit(d.wingman(), -1, (byte) d.set(), (byte) -1, (byte) 0, (byte) 0, 0, 0, 0, -1, 0, -1,

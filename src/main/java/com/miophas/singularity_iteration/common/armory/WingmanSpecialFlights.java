@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.V3;
+import com.miophas.singularity_iteration.common.armory.mind.Tow;
+import com.miophas.singularity_iteration.common.armory.mind.Fall;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.List;
 import java.util.UUID;
@@ -175,10 +178,28 @@ public final class WingmanSpecialFlights {
     static final double CATCH_REACH = 1.8;
     private WingmanRescue.Danger rescue = WingmanRescue.Danger.NONE;
     private int rescueTicks, holdTicks;
+    /** 0.1.11.450: how fast the two still come down. */
+    private double sinks;
+
+    /** Where it could catch {@code player}, who falls towards the ground at {@code floor}; null: not before that ground. */
+    @Nullable
+    Fall.Meet meets(ServerPlayer player, double floor) {
+        return Fall.meet(WingmanGround.v3(self.position()), WingmanGround.v3(self.getDeltaMovement()), self.helm.rushing(), WingmanGround.v3(player.position()), falls(player),
+            Fall.Law.PLAYER, floor, CATCH_REACH, Fall.AHEAD);
+    }
+
+    private static V3 falls(ServerPlayer player) {
+        Vec3 v = player.getDeltaMovement();
+        return new V3(v.x, WingmanRescue.sinkSpeed(player), v.z);
+    }
     private long lastRescue = Long.MIN_VALUE / 2;
 
     /** 0.1.11.56: true while this Wingman flies a rescue. */
     public boolean rescuing() { return rescue != WingmanRescue.Danger.NONE; }
+
+    /** 0.1.11.450: the game time it may fly another rescue at. */
+    long rescueReady() { return Math.max(0, lastRescue + WingmanRescue.COOLDOWN); }
+    void rescueReady(long at) { lastRescue = at - WingmanRescue.COOLDOWN; }
 
     /** 0.1.11.445: it goes home or was shot down: another may rescue the owner. */
     void endRescue() { rescue = WingmanRescue.Danger.NONE; }
@@ -216,37 +237,49 @@ public final class WingmanSpecialFlights {
     void tickRescue(@Nullable ServerPlayer player, boolean ownerHere) {
         if (!ownerHere || ++rescueTicks > RESCUE_TICKS || holdTicks == 0 && player.onGround()) { rescue = WingmanRescue.Danger.NONE; return; }
         self.gaze.face(player.getEyePosition());
-        Vec3 pv = player.getDeltaMovement();
         if (holdTicks == 0) {
-            Vec3 to = player.position().add(pv).add(0, -0.4, 0).subtract(self.position());
-            double cap = Math.max(3.0, pv.length() + 1.5);
-            Vec3 want = pv.add(to.scale(0.6));
-            if (want.length() > cap) want = want.normalize().scale(cap);
-            self.setDeltaMovement(WingmanFlight.accelerate(self.getDeltaMovement(), want, 0.9));
-            if (self.distanceTo(player) <= CATCH_REACH) {
+            // 0.1.11.450: by the law it flies by, with what it can give for a few seconds: it was moved at whatever speed it took, and
+            // came through anything; it has to fall with them before it can hold them
+            V3 at = WingmanGround.v3(player.position()), fall = falls(player);
+            boolean there = self.distanceTo(player) <= CATCH_REACH;
+            if (!there || WingmanGround.v3(self.getDeltaMovement()).dist(fall) > Tow.SLIPS * 1.4) {
+                self.helm.rush(Tow.after(at.add(0, -0.4, 0), fall, Fall.Law.PLAYER), player.position(), player);
+                self.gaze.face(player.getEyePosition());
+            } else {
                 holdTicks = CATCH_HOLD;
-                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
+                sinks = Math.min(0, (fall.y() + self.getDeltaMovement().y) / 2);
+                self.log.savedOwner();
                 WingmanCallouts.say(self, WingmanCallouts.Kind.CAUGHT);
                 self.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.ARMORY_SEAL.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
                 holdOwner(player);
             }
             return;
         }
+        if (player.onGround() && sinks < 0) {      // the ground was there first: what is left of the fall is what it is
+            rescue = WingmanRescue.Danger.NONE;
+            return;
+        }
         holdOwner(player);
-        if (--holdTicks > 0) return;
+        if (sinks < 0 || --holdTicks > 0) return;
         rescue = WingmanRescue.Danger.NONE;
         // caught: the owner gets the suit when they wear less armour than the Wingman
         if (WingmanRescue.armourPieces(player) < armourPieces() && armourPieces() >= 2 && self.swap.suitUp(player) == null)
             WingmanCallouts.say(self, WingmanCallouts.Kind.RESCUE_SUIT);
     }
 
-    /** Holds the caught owner: no fall, no fall distance; the Wingman under them. */
+    /**
+     * Holds the caught owner, the Wingman under them. 0.1.11.450: their fall is slowed, not switched off: the two stop a few blocks
+     * farther down, and a catch right above the ground leaves some of the fall.
+     */
     private void holdOwner(ServerPlayer player) {
-        player.setDeltaMovement(player.getDeltaMovement().multiply(0.3, 0, 0.3).add(0, 0.02, 0));
+        sinks = Tow.slowed(sinks);
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x * 0.7, sinks, v.z * 0.7);
         player.hurtMarked = true;
-        player.resetFallDistance();
+        player.fallDistance = (float) Tow.height(sinks);
+        if (sinks > -Tow.EASY && !player.hasEffect(MobEffects.SLOW_FALLING)) player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
         Vec3 under = player.position().add(0, -1.2, 0).subtract(self.position());
-        self.setDeltaMovement(under.scale(0.5));
+        self.setDeltaMovement(under.scale(0.5).add(0, sinks, 0));
     }
 
     // ---- 0.1.11.311 (P8): the squad finisher moves the Wingman

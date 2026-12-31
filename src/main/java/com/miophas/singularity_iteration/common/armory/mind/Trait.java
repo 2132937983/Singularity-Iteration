@@ -36,6 +36,35 @@ public record Trait(double boldness, double loyalty, double patience, double gui
             at(v + own(seed, 5) * 0.6, 0.8, 1.25));
     }
 
+    /** The most that what it has been through leans it, either way. */
+    public static final double GROWN = 0.1;
+
+    /**
+     * 0.1.11.450: the same suit after what {@code b} tells: one that was shot down often keeps a little farther off and comes from the
+     * side, one that brought others home looks after them sooner, one with many hours is in less of a hurry.
+     */
+    public Trait grown(Logbook b) {
+        if (b == null) return this;
+        double kills = much(b.get(Logbook.Count.KILLS), 120), downs = much(b.get(Logbook.Count.DOWNS), 6), hours = much(b.get(Logbook.Count.FLOWN) / 3600.0, 8);
+        double saved = much(b.get(Logbook.Count.MATES) + b.get(Logbook.Count.OWNER) + 0.25 * b.get(Logbook.Count.FED), 4), caught = much(b.get(Logbook.Count.CAUGHT), 3);
+        return new Trait(at(boldness + lean(0.09 * kills - 0.13 * downs), 0.7, 1.3), at(loyalty + lean(0.11 * saved + 0.04 * caught), 0.8, 1.3),
+            at(patience + lean(0.1 * hours), 0.7, 1.4), at(guile + lean(0.1 * downs), 0.6, 1.4), at(verve + lean(0.07 * hours - 0.06 * downs), 0.8, 1.25));
+    }
+
+    /** 0 to 1: how much {@code n} is; half of it at {@code half}. */
+    private static double much(double n, double half) { return n <= 0 ? 0 : n / (n + half); }
+    private static double lean(double x) { return at(x, -GROWN, GROWN); }
+
+    /** What one notices of it first. */
+    public enum Leaning { EVEN, BOLD, CAREFUL, LOYAL, FREE, PATIENT, RESTLESS, SLY, DIRECT, SWIFT, STEADY }
+
+    public Leaning leaning() {
+        double[] off = {(boldness - 1) / 0.3, (loyalty - 1) / 0.25, (patience - 1) / 0.35, (guile - 1) / 0.4, (verve - 1) / 0.22};
+        int most = 0;
+        for (int i = 1; i < off.length; i++) if (Math.abs(off[i]) > Math.abs(off[most])) most = i;
+        return Math.abs(off[most]) < 0.2 ? Leaning.EVEN : Leaning.values()[1 + 2 * most + (off[most] < 0 ? 1 : 0)];
+    }
+
     /** The suit's own part, -0.12 to 0.12. */
     private static double own(long seed, int n) { return ((mix(seed * 31 + n) >>> 11) * 0x1.0p-53 - 0.5) * 0.24; }
 

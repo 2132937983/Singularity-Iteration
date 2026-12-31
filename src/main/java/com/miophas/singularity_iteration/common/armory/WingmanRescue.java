@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Fall;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,8 +27,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li><b>Near death</b>: health at most {@link #LOW_HEALTH} of the maximum while wearing fewer than two armour
  *       pieces.</li>
  * </ul>
- * On a danger the nearest Wingman that can help (active, not swapping or rescuing, out of its {@link #COOLDOWN}) is sent:
- * in a fall it races to catch the owner (stops the fall, Slow Falling as a safety net) and then swaps suits when the owner
+ * On a danger the Wingman that gets there first of those that can help (active, not swapping or rescuing, out of its {@link #COOLDOWN}) is sent:
+ * in a fall it races to catch the owner (it slows the fall within a few blocks, Slow Falling as a safety net) and then swaps suits when the owner
  * wears less armour than it; near death it comes to swap suits at once. Config {@code Wingmen.emergencyRescue}.
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
@@ -74,6 +75,13 @@ public final class WingmanRescue {
         return Math.min(MOVED_Y.getOrDefault(p, 0.0), p.getDeltaMovement().y);
     }
 
+    /** Where the ground is that they fall towards; far down when there is none. */
+    private static double floor(ServerPlayer p) {
+        Vec3 from = p.position();
+        BlockHitResult hit = p.level().clip(new ClipContext(from, from.add(0, -PROBE, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
+        return hit.getType() == HitResult.Type.MISS ? from.y - 4 * PROBE : hit.getLocation().y;
+    }
+
     static boolean lethalFall(ServerPlayer p) {
         Vec3 from = p.position();
         BlockHitResult hit = p.level().clip(new ClipContext(from, from.add(0, -PROBE, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
@@ -104,13 +112,18 @@ public final class WingmanRescue {
         Danger danger = danger(p);
         if (danger == Danger.NONE) return null;
         WingmanEntity best = null;
-        double bestD = RANGE * RANGE;
+        double least = Double.MAX_VALUE, floor = danger == Danger.FALL ? floor(p) : 0;
         long now = p.level().getGameTime();
         for (WingmanEntity w : WingmanService.of(p)) {
             if (w.special.rescuing() || w.swap.swapPhase() != WingmanSuitSwap.SWAP_NONE) return null;   // one is on the way (or swapping suits)
             if (!w.special.canRescue(now, danger) || w.level() != p.level()) continue;
-            double d = w.distanceToSqr(p);
-            if (d < bestD) { bestD = d; best = w; }
+            // 0.1.11.450: the one that is there first, which need not be the nearest: it may be flying the other way, or have a weak
+            // thruster. When none would be there before the ground, the nearest tries.
+            double d = w.distanceTo(p);
+            if (d > RANGE) continue;
+            Fall.Meet meet = danger == Danger.FALL ? w.special.meets(p, floor) : null;
+            double score = danger != Danger.FALL ? d : meet != null ? meet.in() + d / 1000 : 10_000 + d;
+            if (score < least) { least = score; best = w; }
         }
         if (best != null) best.special.startRescue(danger, p);
         return best;

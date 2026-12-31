@@ -21,19 +21,21 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Roster of the Wingmen that sit in unloaded chunks (0.1.10.2), saved with the world
+ * Roster of the Wingmen that are out and where each was last seen (0.1.10.2), saved with the world
  * ({@code data/mio_icif_wingman_roster.dat} of the overworld).
  *
  * <p>A Wingman whose chunk unloads stops; the loaded-entity registry of {@link WingmanService}
  * then forgets it. The roster keeps where it is, so the command wheel can show it ("unloaded")
  * and the quantum recall can reach it: the recall loads its chunk for a moment with a ticket and
- * sends the suit home when the entity appears. An entry is removed when the Wingman loads again
- * or leaves the world for good (recall, return, removal).
+ * sends the suit home when the entity appears. An entry is removed when the Wingman leaves the world
+ * for good (recall, return, removal). 0.1.11.450: one that is loaded is on it too, where it was a few
+ * seconds ago: it used to be written only when its chunk unloaded, so after a crash nobody knew of a
+ * Wingman until somebody came by. {@link #of} gives only those that are not loaded.
  */
 public final class WingmanRoster extends SavedData {
     static final String NAME = "mio_icif_wingman_roster";
     /** Entries kept per owner (more than a squad: a stale entry costs nothing but must not grow without end). */
-    static final int MAX_PER_OWNER = 8;
+    static final int MAX_PER_OWNER = 24;
 
     /** One unloaded Wingman: its id, its owner, the dimension, the last position and the Armory suit set. */
     public record Entry(UUID wingman, UUID owner, ResourceKey<Level> dimension, Vec3 pos, int set) { }
@@ -58,6 +60,15 @@ public final class WingmanRoster extends SavedData {
         setDirty();
     }
 
+    /** Where {@code w} is now; nothing is written while it stays about where it was. */
+    void seen(WingmanEntity w) {
+        Entry e = entries.get(w.getUUID());
+        if (e != null && e.set() == w.set() && e.dimension() == w.level().dimension() && e.pos().distanceToSqr(w.position()) < 24 * 24) return;
+        put(new Entry(w.getUUID(), w.owner(), w.level().dimension(), w.position(), w.set()));
+    }
+
+    @Nullable Entry get(UUID wingman) { return entries.get(wingman); }
+
     void remove(UUID wingman) {
         if (entries.remove(wingman) != null) setDirty();
     }
@@ -65,7 +76,7 @@ public final class WingmanRoster extends SavedData {
     /** The unloaded Wingmen of {@code owner}, oldest first (a copy). */
     public List<Entry> of(UUID owner) {
         List<Entry> out = new ArrayList<>();
-        for (Entry e : entries.values()) if (e.owner().equals(owner)) out.add(e);
+        for (Entry e : entries.values()) if (e.owner().equals(owner) && !WingmanService.loaded(owner, e.wingman())) out.add(e);
         return out;
     }
 

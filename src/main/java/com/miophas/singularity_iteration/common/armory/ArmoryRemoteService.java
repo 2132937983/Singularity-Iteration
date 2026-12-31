@@ -170,7 +170,7 @@ public final class ArmoryRemoteService {
             case RETURN -> message = armory == null ? Component.translatable("message.mio_icif.armory.missing")
                 : returnSuit(player, armory);
             case WINGMAN_DEPLOY -> message = armory == null ? Component.translatable("message.mio_icif.armory.missing")
-                : WingmanService.deploy(player, armory, index & 0xFF, WingmanMode.AUTO);
+                : WingmanService.call(player, armory, index & 0xFF);
             case WINGMAN_RECALL -> message = WingmanService.recall(player, index == ALL ? -1 : index);
             case COMPANION_EQUIP -> message = CompanionEquip.equip(player, armory, index);
             case WINGMAN_RECALL_ID -> message = WingmanService.recallById(player, index);

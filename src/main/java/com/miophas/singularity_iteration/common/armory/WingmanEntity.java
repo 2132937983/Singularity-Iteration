@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import net.minecraft.world.damagesource.DamageTypes;
+import com.miophas.singularity_iteration.common.armory.mind.Logbook;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -149,6 +151,8 @@ public class WingmanEntity extends Mob {
     /** 0.1.11.450: the parts of its suit; the line on which it flies another out, or hangs itself. */
     public final WingmanFrame frame = new WingmanFrame(this);
     public final WingmanTow tow = new WingmanTow(this);
+    /** 0.1.11.450: the service of the suit it flies in. */
+    public final WingmanLog log = new WingmanLog(this);
 
     public WingmanEntity(EntityType<? extends WingmanEntity> type, Level level) {
         super(type, level);
@@ -339,7 +343,9 @@ public class WingmanEntity extends Mob {
         int before = rank();
         kills++;
         WingmanCallouts.sayKill(this, victim.getName());
+        log.killed(victim);
         if (rank() > before) {   // 0.1.11.312 (P12): promoted
+            log.ranked(rank());
             WingmanCallouts.say(this, WingmanCallouts.Kind.RANK_UP, Component.translatable(WingmanRank.key(rank())));
             if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, getX(), getY() + 1, getZ(), 30, 0.4, 0.6, 0.4, 0.3);
         }
@@ -455,6 +461,8 @@ public class WingmanEntity extends Mob {
             WingmanSuitSynergy.tickSecond(this, world, outOfCombatTicks);
             upkeep.checkBroken();   // 0.1.11.450
         }
+        if (tickCount % 100 == 0) WingmanService.seen(this);
+        if (tickCount % 20 == 0) log.count(Logbook.Count.FLOWN, 1);
         com.miophas.singularity_iteration.common.suit.core.GravityWell.tick(this);   // 0.1.11.447: the well it opened
         if (tickCount % 10 == 5 && state() == ACTIVE && ownerHere && special.pilot == null) WingmanSkills.tick(this, target);   // 0.1.11.311 (P10)
         if (tickCount % 5 == 2) syncVitals(tickCount % 20 == 2);   // 0.1.11.318 (T3)
@@ -634,6 +642,8 @@ public class WingmanEntity extends Mob {
             homeward.shootDown(source);
             return;
         }
+        // 0.1.11.450: lost in the void it was lost like any other; an administrator's /kill is not a loss
+        if (!level().isClientSide && !homeward.secured && source.is(DamageTypes.FELL_OUT_OF_WORLD)) homeward.lost();
         homeward.secure();
         super.die(source);
     }
@@ -752,6 +762,7 @@ public class WingmanEntity extends Mob {
         // 0.1.11.320 (review 4): this sortie's kills, a retreat and a Clean Slate climb survive an unload or a restart
         if (kills > 0) tag.putInt("Kills", kills);
         if (special.cleanSlate >= 0) tag.putInt("CleanSlate", special.cleanSlate);
+        log.save(tag);
     }
 
     @Override
@@ -773,6 +784,7 @@ public class WingmanEntity extends Mob {
         careerKills = Math.max(0, tag.getInt("CareerKills"));
         kills = Math.max(0, tag.getInt("Kills"));   // 0.1.11.320
         if (tag.contains("CleanSlate")) special.cleanSlate = Math.max(1, tag.getInt("CleanSlate"));   // it climbs straight up and bursts
+        log.load(tag, getItemBySlot(EquipmentSlot.CHEST), careerKills);
         setNoGravity(true);
     }
 
@@ -857,5 +869,14 @@ public class WingmanEntity extends Mob {
     void setCareerKills(int k) { careerKills = Math.max(0, k); }
 
     /** The veteran rank of the suit: its kills in all, this flight's too. */
-    public int rank() { return WingmanRank.of(careerKills + kills); }
+    public int rank() { return WingmanRank.of(log.kills(careerKills)); }
+
+    /** 0.1.11.450: the service of a suit is on its chest piece: read when it is put on, written when it comes off ({@link WingmanLog}). */
+    @Override
+    public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
+        boolean chest = slot == EquipmentSlot.CHEST && log != null && !level().isClientSide;
+        if (chest) log.off(getItemBySlot(slot));
+        super.setItemSlot(slot, stack);
+        if (chest) log.on(stack);
+    }
 }

@@ -97,7 +97,7 @@ public record ArmoryActionPacket(int containerId, int action, int index, String 
                     }
                     case MOD_REMOVE_UNIT -> armory.removeModUnit(player, packet.index >>> 8, packet.index & 0xFF);
                     case MOD_REMOVE_CORE -> armory.removeModCore(player, packet.index);
-                    case SORTIE -> player.displayClientMessage(WingmanService.deploy(player, armory, packet.index, WingmanMode.AUTO), true);
+                    case SORTIE -> player.displayClientMessage(WingmanService.call(player, armory, packet.index), true);
                     case RECALL -> player.displayClientMessage(armory.isOwner(player) ? WingmanService.recallSuit(player, armory, packet.index)
                         : Component.translatable("message.mio_icif.armory.not_owner"), true);
                     case TAKE_IN -> {

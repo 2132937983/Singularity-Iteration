@@ -213,6 +213,7 @@ public final class SquadClient {
         // 0.1.11.309 (audit U4): a shot-down Wingman's card shows its repair time left (its endurance field carries it)
         if (u.where() == WingmanCommandPackets.WHERE_REPAIR)
             return Component.translatable("gui.mio_icif.command.where.repair", Quantity.duration(Math.max(0, u.endurance()))).getString();
+        if (u.where() == WingmanCommandPackets.WHERE_COMING) return Component.translatable("gui.mio_icif.command.where.coming", Math.max(1, u.endurance())).getString();
         return Component.translatable(u.where() == WingmanCommandPackets.WHERE_UNLOADED ? "gui.mio_icif.command.where.unloaded"
             : "gui.mio_icif.command.where.other_dim").getString();
     }

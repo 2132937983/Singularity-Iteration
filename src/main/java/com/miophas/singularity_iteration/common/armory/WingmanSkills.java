@@ -61,6 +61,27 @@ public final class WingmanSkills {
         long after(long now, int ticks) { return now + (totality.running(now) ? Totality.cooldown(ticks) : ticks); }
     }
 
+    /** 0.1.11.450: how many times {@link #clocks(WingmanEntity)} gives. */
+    static final int CLOCKED = 6;
+
+    /** When each skill may go again, and the last totality: what its suit takes home, so a recall does not make them ready. */
+    static long[] clocks(WingmanEntity w) {
+        Clock c = CLOCKS.get(w);
+        return c == null ? new long[CLOCKED] : new long[] {c.arc, c.well, c.burst, c.field, c.totality.start(), c.totality.end()};
+    }
+
+    /** The clocks of the suit it has put on. */
+    static void clocks(WingmanEntity w, long[] at, long now) {
+        Clock c = clock(w);
+        c.arc = at[0];
+        c.well = at[1];
+        c.burst = at[2];
+        c.field = at[3];
+        c.totality.restore(at[4], at[5]);
+        c.totality.check(now);
+        c.totality.stop(now);      // it does not go on over a landing: the dark after it does
+    }
+
     private static final EntityState<Clock> CLOCKS = EntityState.perLife();
 
     private static Clock clock(WingmanEntity w) { return CLOCKS.getOrCreate(w, Clock::new); }

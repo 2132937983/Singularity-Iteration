@@ -142,8 +142,8 @@ public final class WingmanSuitSwap {
             swapTake[i] = (swapOnly == null || p == swapOnly) && !bound(theirs, player) && (!mine.isEmpty() || givesToWingman(theirs, p));
             if (!swapTake[i]) continue;
             any = true;
+            self.setItemSlot(p.slot, ItemStack.EMPTY);      // 0.1.11.450: first: its service is written on the piece as it comes off
             swapOut[i] = mine.copy();
-            self.setItemSlot(p.slot, ItemStack.EMPTY);
             if (swapOut[i].isEmpty()) continue;
             Vec3 from = ArmoryFlight.dockPoint(self, 1.0F, p), to = ArmoryFlight.dockPoint(player, 1.0F, p);
             ArmoryPieceEntity echo = ArmoryPieceEntity.echo(level, self, swapOut[i].copy(), p, from, to);

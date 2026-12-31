@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Logbook;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.common.advancement.SiAdvancements;
@@ -337,6 +338,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             }
         }
         legacyRepair = false;
+        changed |= refreshCareer();
         // 0.1.11.320 (review 4): the squad view's shot-down cards were kept in memory only; after a restart they come back
         // from the suits under repair here
         if (owner != null && level != null)
@@ -858,7 +860,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         for (int set = 0; set < SETS; set++) {
             for (ArmoryPiece p : ArmoryPiece.COLUMNS) h = h * 31 + look(piece(set, p));
         }
-        return h;
+        return h * 31 + Arrays.deepHashCode(career);
     }
 
     private void writeIcons(CompoundTag tag, HolderLookup.Provider registries) {
@@ -942,10 +944,67 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         reinforceMask = tag.getInt("ArmoryReinforce") & ((1 << SETS) - 1);
         int[] c = tag.getIntArray("ArmoryCareer");
         for (int i = 0; i < SETS * WingmanRank.COLUMNS; i++) career[i / WingmanRank.COLUMNS][i % WingmanRank.COLUMNS] = i < c.length ? Math.max(0, c[i]) : 0;
+        careerRows = tag.contains("ArmoryCareerRows") ? tag.getInt("ArmoryCareerRows") : (1 << SETS) - 1;
     }
 
     // ---- 0.1.11.312 (Wingman audit P12): the service record of each suit (kills, sorties, times shot down)
+    /**
+     * 0.1.11.450: the numbers of the suit that stands (or belongs) in each row. The suit has them itself ({@link WingmanLog}); this is
+     * what the screens read, and what a suit without a chest piece has instead.
+     */
     private final int[][] career = new int[SETS][WingmanRank.COLUMNS];
+    /** Bit {@code set}: nobody but the row has its numbers: a suit without a chest piece, or one an older version counted for. */
+    private int careerRows;
+
+    /** The suit in row {@code set} has a number and its service from here on; what the row counted for it goes with it. */
+    void enlist(int set) {
+        ItemStack chest = piece(set, ArmoryPiece.CHEST);
+        if (chest.isEmpty() || !(level instanceof ServerLevel server)) return;
+        Logbook book = WingmanLog.read(chest);
+        if (book == null) {
+            boolean flew = (careerRows >>> set & 1) != 0 && career[set][WingmanRank.SORTIE] > 0;
+            book = WingmanLog.commission(server, flew ? WingmanLog.rowTemper(set, owner) : server.getRandom().nextLong());
+            if (flew) {
+                book.add(Logbook.Count.KILLS, career[set][WingmanRank.KILL]);
+                book.add(Logbook.Count.SORTIES, career[set][WingmanRank.SORTIE]);
+                book.add(Logbook.Count.DOWNS, career[set][WingmanRank.DOWN]);
+            }
+            WingmanLog.write(chest, book);
+            setChanged();
+        }
+        careerFrom(set, book);
+    }
+
+    /** What the screens show for row {@code set}: the numbers of {@code book}. */
+    void careerFrom(int set, Logbook book) {
+        if (set < 0 || set >= SETS) return;
+        career[set][WingmanRank.KILL] = book.get(Logbook.Count.KILLS);
+        career[set][WingmanRank.SORTIE] = book.get(Logbook.Count.SORTIES);
+        career[set][WingmanRank.DOWN] = book.get(Logbook.Count.DOWNS);
+        careerTaken(set);
+    }
+
+    /** The numbers of row {@code set} are with the suit now. */
+    void careerTaken(int set) {
+        careerRows &= ~(1 << set);
+        setChanged();
+    }
+
+    /** The rows follow the suits in them: one that was moved shows its service in its new row, an empty row shows none. */
+    private boolean refreshCareer() {
+        boolean changed = false;
+        for (int set = 0; set < SETS; set++) {
+            if (deployed(set)) continue;
+            ItemStack chest = piece(set, ArmoryPiece.CHEST);
+            int[] before = career[set].clone();
+            if (!chest.isEmpty() && (careerRows >>> set & 1) != 0 && career[set][WingmanRank.SORTIE] > 0) enlist(set);
+            Logbook book = WingmanLog.read(chest);
+            if (book != null) careerFrom(set, book);
+            else if ((careerRows >>> set & 1) == 0) Arrays.fill(career[set], 0);
+            changed |= !Arrays.equals(before, career[set]);
+        }
+        return changed;
+    }
 
     public int career(int set, int column) { return set >= 0 && set < SETS ? career[set][column] : 0; }
 
@@ -955,16 +1014,18 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         return out;
     }
 
-    /** Suit {@code set} flies out. */
+    /** Suit {@code set}, which has no chest piece to keep its service, flies out. */
     void recordSortie(int set) {
         if (set < 0 || set >= SETS) return;
+        careerRows |= 1 << set;
         career[set][WingmanRank.SORTIE]++;
         setChanged();
     }
 
-    /** Suit {@code set} came home with {@code kills} kills, shot down or not. */
+    /** Suit {@code set} (as above) came home with {@code kills} kills, shot down or not. */
     void recordReturn(int set, int kills, boolean down) {
         if (set < 0 || set >= SETS) return;
+        careerRows |= 1 << set;
         career[set][WingmanRank.KILL] += Math.max(0, kills);
         if (down) career[set][WingmanRank.DOWN]++;
         setChanged();
@@ -1367,6 +1428,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             tag.putBoolean("ArmoryRepairOnItems", true);   // 0.1.11.307 (audit S5)
             tag.putInt("ArmoryReinforce", reinforceMask);   // 0.1.11.311 (audit P5)
             tag.putIntArray("ArmoryCareer", careerArray());   // 0.1.11.312 (audit P12)
+            tag.putInt("ArmoryCareerRows", careerRows);   // 0.1.11.450
         }
         if (s.loading()) {
             readShared(tag);

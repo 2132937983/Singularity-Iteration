@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Logbook;
 import com.miophas.singularity_iteration.common.armory.mind.Tow;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import net.minecraft.nbt.CompoundTag;
@@ -46,6 +47,8 @@ public final class WingmanHomeward {
         self.duty.clearOrder();
         self.special.endRescue();
         self.setState(WingmanEntity.RETURNING);
+        // 0.1.11.450: it goes because it must: a suit with Fill on takes over
+        if (self.owner != null && (why == WingmanReason.POWER || why == WingmanReason.WORN || why == WingmanReason.BROKEN)) WingmanReinforce.schedule(self.owner, self.armory);
         if (message != null && self.level() instanceof ServerLevel world && self.owner != null) {
             ServerPlayer player = world.getServer().getPlayerList().getPlayer(self.owner);
             if (player != null) player.displayClientMessage(message, true);
@@ -121,9 +124,12 @@ public final class WingmanHomeward {
             Singularity_Iteration.LOGGER.error("Wingman {}: the Armory at {} cannot be reached", self.getUUID(), self.armory, e);
         }
         ServerPlayer player = self.owner == null ? null : world.getServer().getPlayerList().getPlayer(self.owner);
-        long repairUntil = shotDown ? world.getGameTime() + repairTicks() : 0;
+        // 0.1.11.450: one that comes home with a part that has failed is repaired too, until that part is fit to fly
+        int wait = shotDown ? repairTicks() : self.log.untilFit();
+        long repairUntil = wait > 0 ? world.getGameTime() + wait : 0;
+        Logbook service = self.log.close(home, shotDown);
         // 0.1.11.309 (audit U4): the owner's squad view keeps a card of the shot-down Wingman with its repair time
-        if (shotDown && self.owner != null && repairUntil > world.getGameTime()) WingmanCommands.noteDown(self.owner, self.getUUID(), self.set, self.armory, repairUntil);
+        if (self.owner != null && repairUntil > 0) WingmanCommands.noteDown(self.owner, self.getUUID(), self.set, self.armory, repairUntil);
         // 0.1.11.311 (P5) Fill; 0.1.11.321: also with the repair turned off in the config (it was scheduled with the card)
         if (shotDown && self.owner != null) WingmanReinforce.schedule(self.owner, self.armory);
         int toArmory = 0, toPlayer = 0, toGround = 0;
@@ -144,8 +150,9 @@ public final class WingmanHomeward {
             home.getEnergyStorage().generateEnergy(self.upkeep.reserve, false);
         }
         self.upkeep.reserve = 0;
-        if (home != null) home.recordReturn(self.set, self.kills, shotDown);   // 0.1.11.312 (P12)
-        if (home != null && shotDown) home.startRepair(self.set, repairTicks());   // 0.1.11.304 (C1): the row shows it at once (the pieces carry it)
+        if (home != null && service != null) home.careerFrom(self.set, service);      // 0.1.11.450: its suit has it; the row shows it
+        else if (home != null) home.recordReturn(self.set, self.kills, shotDown);   // 0.1.11.312 (P12)
+        if (home != null && wait > 0) home.startRepair(self.set, wait);   // 0.1.11.304 (C1): the row shows it at once (the pieces carry it)
         if (home != null) {
             home.releaseDeployed(self.set, self.sortie);   // 0.1.11.39 (G-1)
             home.markStorageChanged();
@@ -214,6 +221,13 @@ public final class WingmanHomeward {
     /** C1: true once this Wingman was shot down. */
     public boolean shotDown() { return shotDown; }
 
+    /** 0.1.11.450: it fell out of the world: a loss as any other, with its repair and whoever takes its place. */
+    void lost() {
+        shotDown = true;
+        self.frame.broke();
+        self.log.downed();
+    }
+
     /** C1: a fatal hit. The Wingman spins away from the blow and falls smoking; the owner is told at once. */
     void shootDown(DamageSource source) {
         self.setHealth(1.0F);
@@ -239,6 +253,7 @@ public final class WingmanHomeward {
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 16, 0.3, 0.4, 0.3, 0.25);
         }
         self.frame.broke();
+        self.log.downed();
         self.tow.letGo();
         String time = Quantity.duration(WingmanConfig.repairTicks() / 20);
         WingmanCallouts.say(self, WingmanCallouts.Kind.DOWN, Component.literal(time));

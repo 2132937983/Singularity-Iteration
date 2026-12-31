@@ -116,6 +116,28 @@ class SoundDataTest {
         }
     }
 
+    /** 0.1.11.452: the decoder of the game reads every file of the JAR, and a single sound is, sample for sample, its recording. */
+    @Test
+    void singleSoundsLostNothing() throws IOException {
+        Set<String> loops = everything().loops(), singles = new java.util.TreeSet<>(), textures = new HashSet<>(Set.of("modelled"));
+        for (var event : json("sounds.json").entrySet())
+            for (var file : event.getValue().getAsJsonObject().getAsJsonArray("sounds"))
+                (loops.contains("mio_icif:" + event.getKey()) ? textures : singles).add((file.isJsonObject() ? file.getAsJsonObject().get("name") : file).getAsString().substring(9));
+        singles.removeAll(textures);
+        List<String> wrong = new ArrayList<>();
+        for (String name : textures) if (decoded(Studio.ASSETS.resolve("sounds/" + name + ".ogg")).length == 0) wrong.add(name + " is empty");
+        for (String name : singles)
+            if (!java.util.Arrays.equals(decoded(Studio.ASSETS.resolve("sounds/" + name + ".ogg")), decoded(Path.of("src/studio/resources/assets/mio_icif/sounds/" + name + ".ogg")))) wrong.add(name);
+        assertEquals(List.of(), wrong);
+        assertTrue(singles.size() > 390, singles.size() + " single sounds");
+    }
+
+    private static float[] decoded(Path file) throws IOException {
+        var out = new it.unimi.dsi.fastutil.floats.FloatArrayList();
+        try (var in = Files.newInputStream(file); var stream = new net.minecraft.client.sounds.JOrbisAudioStream(in)) { while (stream.readChunk(out::add)); }
+        return out.toFloatArray();
+    }
+
     @Test
     void everyBlockExists() throws IOException {
         for (String block : kinds().blocks().keySet())

@@ -121,7 +121,7 @@ public final class Fleet {
             if (what == null || body.distanceToSqr(mc.player) > 48 * 48) return null;
             Loop loop = LOOPS.get(key(body, part));
             if (loop == null || loop.craft.kind != what) {
-                if (option <= 0) return null;
+                if (option <= 0 || !LoopSounds.audible(source)) return null;
                 if (loop != null) loop.craft.running = false;
                 LOOPS.put(key(body, part), loop = new Loop(new Craft(key(body, part), what), body, up, source));
                 mc.getSoundManager().play(loop);
@@ -148,12 +148,6 @@ public final class Fleet {
             volume = 0.01F;
             relative = body == Minecraft.getInstance().player;
             if (!relative) follow();
-        }
-
-        @Override
-        public java.util.concurrent.CompletableFuture<net.minecraft.client.sounds.AudioStream> getStream(net.minecraft.client.sounds.SoundBufferLibrary buffers, net.minecraft.client.resources.sounds.Sound sound, boolean looping) {
-            var made = Acoustics.stream(getLocation(), sound);
-            return made != null ? made : super.getStream(buffers, sound, looping);
         }
 
         private void follow() { x = body.getX(); y = body.getY() + up; z = body.getZ(); }

@@ -2,6 +2,7 @@
 
 设计见 [acoustics.md](acoustics.md)。Claude 负责系统，Codex 负责全部录音。
 0.1.11.451 已接入 S1–S8 的交付，原来的 A–F 批全部完成，尖锐和过短的旧循环都已换掉。
+0.1.11.452 起录音放在 `src/studio/resources/assets/mio_icif/sounds/`，JAR 里的文件由工具生成。**需要的录音少了很多：新机器可以只写乐谱，持续的声音不再是必需品。**
 下面第 1–4 节是一直有效的要求，第 5 节是现在真正还缺的。缺的都不影响运行，任何一项都能单独交付。
 
 ## 1. 系统已经会做的，录音里不要做
@@ -57,10 +58,11 @@
 飞行、武器、动作类录音同样要干声、单声道、不带远近分层和多普勒：距离、方向、墙、水、多普勒和混响都由系统计算。
 唯一的例外是“掠过”，它本身就是一次经过，要自带音高变化。新事件还要在 `acoustics/cues.json` 里写归属，漏了 `SoundDataTest` 会报出来。
 
-1. 从最新主线切分支 `art/acoustics-<批次>`，例如 `art/acoustics-g`。
+1. 从最新主线切分支 `art/acoustics-<批次>`，例如 `art/acoustics-g`。所有 ogg 都放进 `src/studio/resources/assets/mio_icif/`，不要放进 `src/main`。
 2. 替换类：直接覆盖同名 ogg，其他都不用改。
 3. 新增类：ogg 放到事件名对应的路径。事件 `machine.steam.rotor` 对应 `sounds/machine/steam/rotor.ogg`。在 `sounds.json` 加条目，字幕键沿用表里写的已有键。写着“N 个文件”的是一个事件配多个文件，每次随机选一个，照 `machine.workshop.expand` 的写法。
 4. 可以改 `assets/mio_icif/acoustics/machines.json` 里对应机器的 `layers` 和 `gain`，在报告里写明改了哪些。不改 `blocks`、`body`、`reach`。
+   交付以后由 Claude 运行 `fit.py`（循环）和 `pack.py`（全部），生成 JAR 里的版本；用法见 `tools/acoustic_lab/README.md`。
 5. 自查，不需要启动游戏：
 
 ```bash
@@ -73,7 +75,7 @@
 ./gradlew auditionAcoustics -Pscene=morning
 ```
 
-输出双耳 WAV，戴耳机听自己的声音在厂房里的样子。场景名：`morning`、`evening`、`door`、`macerator`、`materials`、`crowd`、`day`、`flyby`、`radio`。
+输出双耳 WAV，戴耳机听自己的声音在厂房里的样子。场景名：`morning`、`evening`、`door`、`macerator`、`materials`、`crowd`、`day`、`flyby`、`radio`，以及 452 新增的 `turbine`、`reactor`、`failure`、`hangar`、`suits`、`squad`、`longer`。也可以用 `./gradlew acousticLab` 边调边听。
 
 6. 报告写三件事：交了什么；和本清单不同的地方；自己不满意的地方。
 
@@ -95,7 +97,7 @@
 
 ### H 批：把和弦对齐
 
-第 2 节要求持续声的基音落在 50 Hz 的简单比例上。155 个在用循环里有 8 个不在，和别的机器放在一起会缓慢地“拍”。同名替换即可，其他都不用改。
+**0.1.11.452 已不再需要新录音。** 第 2 节要求持续声的基音落在 50 Hz 的简单比例上，155 个循环里有 8 个不在。现在把偏得明显的五个对齐：打粉机转子、压缩机、柴油机的燃烧和主循环用 `machines.json` 里的 `pitch`，成型机直接改乐谱的音（三种模式共用一层，`pitch` 会把另外两种也带偏）；离心机的两个以噪声为主，没有突出的音；风扇是 187 Hz，正好是 100 的 15/8。下表留作记录。
 
 | 事件 | 现在 | 目标 |
 |---|---:|---:|

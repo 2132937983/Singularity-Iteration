@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.common.client.acoustics.dsp;
 /** One recording being played or one score being performed: speed, colour of the machine, three bands, a gain per loudspeaker and band. */
 final class Voice {
     long id;
+    /** What makes its performance its own: the same each time it begins again. */
+    private long seed;
     boolean busy, wanted;
     int bus;
     /** Only its answer from the rooms is played here. */
@@ -23,17 +25,18 @@ final class Voice {
 
     void start(Frame.Slot slot) {
         id = slot.id;
+        seed = slot.id ^ slot.identity;
         busy = true;
         sample = slot.sample;
         bus = slot.bus;
         wet = false;
-        head.start(sample, slot.phase, slot.id ^ slot.identity);
+        head.start(sample, slot.phase, seed);
         rate = slot.rate;
         turn = slot.turn;
         work = slot.work;
         bend = slot.bend;
         share = synth != null ? 1 : 0;
-        if (synth != null) synth.start(sample.score, slot.phase, slot.id ^ slot.identity);
+        if (synth != null) synth.start(sample.score, slot.phase, seed);
         low1 = low2 = top1 = top2 = 0;
         java.util.Arrays.fill(gain, 0);
         long own = slot.identity;
@@ -61,7 +64,7 @@ final class Voice {
     /** From the loop to the performance, while it plays. */
     void perform(Synth synth) {
         this.synth = synth;
-        synth.start(sample.score, head.phase(), id);
+        synth.start(sample.score, head.phase(), seed);
     }
 
     void release() {
@@ -90,7 +93,7 @@ final class Voice {
             synth.read(x, turn, work, bend);
             if (!(Math.abs(x[Dsp.BLOCK - 1]) < 1000)) {   // never seen, but one broken number would silence the rooms for good
                 java.util.Arrays.fill(x, 0, Dsp.BLOCK, 0);
-                synth.start(sample.score, 0, id);
+                synth.start(sample.score, 0, seed);
             }
             float full = sample.model;
             if (before == 1 && share == 1) for (int i = 0; i < Dsp.BLOCK; i++) x[i] *= full;

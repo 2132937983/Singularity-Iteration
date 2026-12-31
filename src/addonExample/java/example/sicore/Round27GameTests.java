@@ -186,7 +186,7 @@ public final class Round27GameTests {
         String baseItem = read("assets", "mio_icif", "models", "item", "producer", "block_compressor_elc.json");
         h.assertTrue(baseItem.contains("\"mio_icif:block/producer/block_compressor_elc\"") && !baseItem.contains("item/icon"),
             "Default machine item renders its block model: " + baseItem);
-        h.assertTrue(read("assets", "mio_icif", "si_status_lamps.json").contains("\"blocks\": []"), "Default look has no status lamps");
+        h.assertTrue(read("assets", "mio_icif", "si_status_lamps.json").replace(" ", "").contains("\"blocks\":[]"), "Default look has no status lamps");
         h.assertTrue(!read("assets", "mio_icif", "models", "block", "producer", "block_compressor_elc.json").contains("panels_ns"),
             "Default compressor is the classic full cube");
         h.assertTrue(!Files.exists(file.findResource("resourcepacks", "si_classic", "pack.mcmeta")), "The old classic pack is gone");

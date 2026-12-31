@@ -1,4 +1,4 @@
-# 动态声音：需要在游戏里和用耳朵确认的项目（0.1.11.451）
+# 动态声音：需要在游戏里和用耳朵确认的项目（0.1.11.452）
 
 离线已经验证的内容见 [设计文档](../design/acoustics.md) 第 14、15 节。下面这些只能实机确认。
 
@@ -75,6 +75,28 @@
 - [ ] `wingman_voice` 打开后，朗读的语言和音量是否合适
 - [ ] 点击、单次声有没有可感的延迟
 
+### 程序化声学（0.1.11.452，全部未在游戏里验证）
+
+先在电脑上做，不需要游戏：`./gradlew auditionAcoustics -Pcompare`，再 `./gradlew acousticLab`，进“盲听对照”。
+
+- [ ] 盲听 `morning`、`turbine`、`crowd`、`suits`：更喜欢哪一份；乐谱有没有电子味、发虚或发硬
+- [ ] 28 段短纹理（打粉、煮沸、水流）：听三分钟，能否认出重复
+- [ ] 汽轮机从 12% 加到满载：不看界面能否听出来
+- [ ] 打粉机换成金属锭、骨头和作物：声音是否像那种材料
+- [ ] 墨脉、白弧、日蚀：闭上眼能否分清；日蚀的低频在小音箱上还剩多少
+- [ ] 受损的僚机：能否从六架里听出是哪一架
+
+然后在游戏里：
+
+- [ ] 启动日志没有 `mio_icif` 声音文件的警告；`/si_acoustics` 没有 `failed`
+- [ ] 关掉 `machine_acoustics`：机器和僚机仍有声音，响度和其他机器一致，音乐照常播放（这条路用到 `ModelledSoundMixin`）
+- [ ] `/playsound mio_icif:machine.loop.saw block @s`：响一遍就结束
+- [ ] 关掉 `machine_acoustics`，把“方块”音量调到 0 再调回来：机器声恢复，来回几次以后音乐仍能播放
+- [ ] 装上、卸下、重载 Studio Audio Pack：声音不断、不重叠、不残留
+- [ ] 装一个只含一个录音的资源包：只有那一种声音改变
+- [ ] 与 Sound Physics Remastered、Sodium 一起启动，mixin 没有冲突
+- [ ] 慢电脑上走进大工厂：`/si_acoustics` 的混音耗时能否稳在 25% 以下，减少实时声部时有没有可闻的变化
+
 ## 4. 可以直接调的数
 
 | 感觉 | 改哪里 |
@@ -90,4 +112,6 @@
 | 某个动作太响或太轻 | `cues.json` 里的 `level`；自己听时另有 `own` |
 | 某种机体太响或太轻 | `crafts.json` 里的 `level`；驾驶者和旁观者分别用 `inside`、`outside` |
 | 通讯太响或太轻 | `cues.json` 里 `radio` 的 `level`；随环境的幅度在 `Shots` |
+| 某个乐谱不像或不好听 | `acoustics/composed.json`；从录音拟合的在 `scores.json`，改完重新拟合会覆盖，不满意就从 `scores.json` 删掉它再运行 `pack.py`，会退回短纹理 |
+| 实时演算太费 CPU | `Mixer.LIVE_SCORES`，以及 `measure` 里的 25% 和 20% |
 | 通讯话太多 | `Radio` 里的间隔和加倍次数；`WingmanCallouts.Kind` 里每一句的分量 |

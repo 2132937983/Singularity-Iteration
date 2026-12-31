@@ -154,6 +154,23 @@ public final class AcousticsGameTests {
         h.succeed();
     }
 
+    /** 0.1.11.452: with the tags of the game: each material has a name, and each name has a sound in the layer that grinds. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void everyMaterialIsHeard(GameTestHelper h) {
+        var expected = java.util.Map.of(Items.COBBLESTONE, GrindingMaterial.STONE, Items.COAL_ORE, GrindingMaterial.COAL, Items.RAW_IRON, GrindingMaterial.IRON, Items.COPPER_ORE, GrindingMaterial.COPPER,
+            Items.QUARTZ, GrindingMaterial.CRYSTAL, Items.OBSIDIAN, GrindingMaterial.DENSE, Items.IRON_INGOT, GrindingMaterial.METAL, Items.GOLD_NUGGET, GrindingMaterial.METAL,
+            Items.BONE, GrindingMaterial.SOFT, Items.WHEAT, GrindingMaterial.SOFT);
+        List<String> wrong = new ArrayList<>();
+        expected.forEach((item, material) -> {
+            var is = GrindingMaterial.of(new ItemStack(item));
+            if (is != material) wrong.add(item + " sounds like " + is);
+        });
+        h.assertTrue(wrong.isEmpty(), String.join(", ", wrong));
+        var grinds = kinds().of("mio_icif:producer/block_powder_elc").layers().stream().filter(l -> l.sounds().size() > 1).findFirst().orElseThrow();
+        h.assertTrue(grinds.sounds().size() == GrindingMaterial.values().length, grinds.sounds().size() + " sounds for " + GrindingMaterial.values().length + " materials");
+        h.succeed();
+    }
+
     /** As much goes in as out: nothing stays in the box, yet it works. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aBoxThatPassesEnergyOnWorks(GameTestHelper h) {

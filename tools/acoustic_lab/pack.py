@@ -48,7 +48,10 @@ def texture(name):
 
 def one(job):
     kind,name=job; data=open(os.path.join(STUDIO,'sounds',name+'.ogg'),'rb').read()
-    return name,texture(name) if kind=='loop' else shrink(data)
+    if kind=='loop': return name,texture(name)
+    small=shrink(data); a,b=(sf.read(io.BytesIO(x),dtype='float32')[0] for x in (data,small))       # libvorbis is stricter than the game
+    if a.tobytes()!=b.tobytes(): raise ValueError(name+' does not sound the same')
+    return name,small
 
 def main(args):
     from multiprocessing import Pool
@@ -62,7 +65,7 @@ def main(args):
     have={os.path.relpath(os.path.join(d,f),OUT)[:-4].replace(os.sep,'/') for d,_,fs in os.walk(OUT) for f in fs}; extra=have-set(key)-{'modelled'}
     path=ASSETS+'/sounds.json'; raw=open(path,encoding='utf-8',newline='').read(); sounds=json.loads(raw); change=[]
     for e in scores:
-        s=sounds[e]['sounds'][0]; want=dict(s if isinstance(s,dict) else {},name='mio_icif:modelled',stream=True)
+        s=sounds[e]['sounds'][0]; want=dict(s if isinstance(s,dict) else {},name='mio_icif:modelled'); want.pop('stream',0); want=want if len(want)>1 else want['name']
         if s!=want or len(sounds[e]['sounds'])>1: change.append(e); sounds[e]['sounds']=[want]
     if '--check' in args:
         for what,l in (('to be made',[j[1] for j in stale]),('not needed',sorted(extra)),('sounds.json',change)): 

@@ -169,7 +169,9 @@ final class Synth {
             for (int i = 0; i < q.length; i++) lid[i].run(out, Dsp.BLOCK);
         }
         if (score.base() > 0) {
-            if (Math.abs(bend - groundAt) > 0.004) ground.highPass(score.base() * (groundAt = bend), 0.7071, Dsp.RATE);
+            // What runs down takes its deepest tone with it.
+            double base = score.base() * bend * Math.clamp(shaft, 0.25, 1);
+            if (Math.abs(base - groundAt) > 0.01 * base) ground.highPass(groundAt = base, 0.7071, Dsp.RATE);
             ground.run(out, Dsp.BLOCK);
         }
         fresh = false;

@@ -19,7 +19,7 @@ import com.google.gson.JsonParseException;
  * @param rough  how all of the noise swells and falls together, or null
  * @param grains what strikes, rattles and grinds
  * @param top    Hz above which nothing is left (two poles each time {@code steep}), 0 for no limit
- * @param base   Hz below which nothing is left (two poles), 0 for no limit
+ * @param base   Hz below which nothing is left (two poles) at full speed, 0 for no limit
  * @param casing how strongly the resonances of the {@code bands} colour a tone that passes them on its way up, 0..1
  */
 public record Score(double wander, Tone[] tones, Band[] bands, Cycle cycle, Rough rough, Grain[] grains, double top, int steep, double base, double casing) {

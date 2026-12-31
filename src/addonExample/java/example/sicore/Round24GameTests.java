@@ -81,7 +81,7 @@ public final class Round24GameTests {
     public static void lampModelsAndBlockListShip(GameTestHelper h) {
         // 0.1.10.24: the lamp list of the refined machines came with the experimental resource pack, which is gone; the base
         // list stays empty (no lamps on the classic full-cube machines), the lamp models stay for resource packs
-        h.assertTrue(read("assets", "mio_icif", "si_status_lamps.json").contains("\"blocks\": []"), "The base look lists no status lamps");
+        h.assertTrue(read("assets", "mio_icif", "si_status_lamps.json").replace(" ", "").contains("\"blocks\":[]"), "The base look lists no status lamps");
         for (String lamp : List.of("off", "run", "nopower", "blocked")) {
             String model = read("assets", "mio_icif", "models", "block", "status", "lamp_" + lamp + ".json");
             h.assertTrue(model.contains("status_slit"), "lamp_" + lamp);

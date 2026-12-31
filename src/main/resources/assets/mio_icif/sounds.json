@@ -176,8 +176,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -186,8 +185,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -205,8 +203,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -215,8 +212,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -225,8 +221,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -235,8 +230,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -245,8 +239,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -273,8 +266,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -283,8 +275,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -302,8 +293,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -312,8 +302,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -322,8 +311,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -332,8 +320,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -342,8 +329,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -352,8 +338,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -380,8 +365,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -399,8 +383,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -418,8 +401,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -455,8 +437,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -465,8 +446,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -475,8 +455,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -485,8 +464,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -504,8 +482,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -532,8 +509,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -542,8 +518,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -552,8 +527,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -562,8 +536,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -581,8 +554,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -591,8 +563,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -601,8 +572,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -611,8 +581,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -621,8 +590,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -631,8 +599,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -641,8 +608,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -651,8 +617,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -661,8 +626,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -671,8 +635,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -681,8 +644,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -691,8 +653,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -701,8 +662,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -711,8 +671,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -721,8 +680,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -740,8 +698,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1093,8 +1050,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1103,8 +1059,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1113,8 +1068,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1123,8 +1077,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1133,8 +1086,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1161,8 +1113,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1216,8 +1167,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1226,8 +1176,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1236,8 +1185,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 28,
-        "stream": true
+        "attenuation_distance": 28
       }
     ]
   },
@@ -1444,8 +1392,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -1454,8 +1401,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1464,8 +1410,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1474,8 +1419,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1832,8 +1776,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1842,8 +1785,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1852,8 +1794,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1934,8 +1875,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1944,8 +1884,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -1972,8 +1911,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2000,8 +1938,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2010,8 +1947,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2029,8 +1965,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2039,8 +1974,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2058,8 +1992,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2068,8 +2001,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2078,8 +2010,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2088,8 +2019,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 32,
-        "stream": true
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2098,8 +2028,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2108,8 +2037,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2118,8 +2046,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2128,8 +2055,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2138,8 +2064,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2148,8 +2073,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2158,8 +2082,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2168,8 +2091,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2178,8 +2100,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2188,8 +2109,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2198,8 +2118,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2208,8 +2127,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2218,8 +2136,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2228,8 +2145,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2238,8 +2154,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2248,8 +2163,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2258,8 +2172,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2268,8 +2181,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2278,8 +2190,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2288,8 +2199,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2298,8 +2208,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2308,8 +2217,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2318,8 +2226,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2328,8 +2235,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2338,8 +2244,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2348,8 +2253,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2358,8 +2262,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2368,8 +2271,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2378,8 +2280,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2388,8 +2289,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2398,8 +2298,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2408,8 +2307,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2418,8 +2316,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2428,8 +2325,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2438,8 +2334,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2448,8 +2343,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2458,8 +2352,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2468,8 +2361,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2478,8 +2370,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2488,8 +2379,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2498,8 +2388,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2508,8 +2397,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2518,8 +2406,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2528,8 +2415,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2538,8 +2424,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2548,8 +2433,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2558,8 +2442,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2568,8 +2451,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2578,8 +2460,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2588,8 +2469,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2598,8 +2478,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2608,8 +2487,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2618,8 +2496,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2628,8 +2505,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2638,8 +2514,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2648,8 +2523,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2658,8 +2532,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2668,8 +2541,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2678,8 +2550,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2688,8 +2559,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 24,
-        "stream": true
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2698,8 +2568,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2734,8 +2603,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2744,8 +2612,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2754,8 +2621,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2764,8 +2630,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2774,8 +2639,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2784,8 +2648,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2865,8 +2728,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2875,8 +2737,7 @@
     "sounds": [
       {
         "name": "mio_icif:modelled",
-        "attenuation_distance": 16,
-        "stream": true
+        "attenuation_distance": 16
       }
     ]
   },
@@ -2945,8 +2806,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -2955,8 +2815,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -2965,8 +2824,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -2975,8 +2833,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -2985,8 +2842,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -2995,8 +2851,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -3005,8 +2860,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -3024,8 +2878,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -3034,8 +2887,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -4243,8 +4095,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -4253,8 +4104,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },
@@ -4263,8 +4113,7 @@
     "sounds": [
       {
         "attenuation_distance": 16,
-        "name": "mio_icif:modelled",
-        "stream": true
+        "name": "mio_icif:modelled"
       }
     ]
   },

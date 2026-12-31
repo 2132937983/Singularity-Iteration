@@ -70,6 +70,7 @@ processResources {
                     else if (b == (byte) 34) text = false
                 } else if (b == (byte) 32 || b == (byte) 10 || b == (byte) 13 || b == (byte) 9) continue
                 else if (b == (byte) 34) text = true
+                else if (b == (byte) 47) throw new GradleException("${f}: a comment in a JSON file ends where its line ends, and the lines go")
                 to[n++] = b
             }
             if (n < from.length) f.bytes = Arrays.copyOf(to, n)

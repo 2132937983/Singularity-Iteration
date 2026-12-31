@@ -22,6 +22,9 @@ The sound of a machine follows its real state. You can hear load, speed, materia
 | A brighter sound | The machine is overclocked |
 | Single ticks from hot metal | A furnace, a boiler or a turbine changes its temperature |
 | Flow in a pipe or a tank | Fluid moves in it now |
+| Single drops in a pipe or a tank | The flow is very small |
+| A generator or a turbine that hums more | It has a higher load |
+| A different sound from a macerator | It grinds a different material: stone, coal, ore, crystal, metal or soft items |
 
 A machine that runs for a long time without a change becomes quieter. Look at the machine to hear it in full again.
 
@@ -46,10 +49,12 @@ A machine that runs for a long time without a change becomes quieter. Look at th
 Each drive has its own voice. You hear the thrust, the boost, the brake and a failed thruster.
 You hear your own suit from the inside. Other players hear it from the outside, with distance, walls and speed.
 Water lets only low sound through.
+A full nano suit has a deep mechanical pulse. A full quantum suit has a clear, even tone. An eclipse suit has a very low tone. Wingmen in these suits sound the same.
 
 | You hear | It means |
 |---|---|
 | A drive that becomes uneven | A thruster has damage |
+| Sparks and knocks from a drive | A thruster or the core has damage |
 | A drive that dies in the air | The suit or the Wingman has no power |
 | A sharp crack, then sparks | A part of a Wingman has failed |
 | A drill that becomes deeper | It cuts deepslate |

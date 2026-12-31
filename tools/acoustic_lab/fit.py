@@ -187,14 +187,31 @@ def refine(sc,x,rd,rounds=3):
     for L in ('tones','bands'):
         for r in sc[L]:
             k=int(np.clip(np.log2(r[0]/50),0,7)); r[3]=round(float(min(4,ex[k]*(1.3 if L=='bands' else 1.0))),1)
-    # what it is heard as against what it should be, in thirds of an octave
-    c=np.sqrt(EDGES[:-1]*EDGES[1:]); want=third(x)
+    return heard(sc,third(x,DEEPER),rd,rounds)
+
+DEEPER=50*2**(np.arange(-4,25)/3.)     # down to 20 Hz, or a resonance down there is set by what is missing at 50
+def heard(sc,want,rd,rounds,only=1e9):
+    """What it is heard as against what it should be, in thirds of an octave: moves the levels of all below `only` Hz."""
+    c=np.sqrt(DEEPER[:-1]*DEEPER[1:])
     for i in range(rounds):
-        y=rd(sc,30,seed=11+i); d=np.clip(want-third(y),-9,9); d=np.convolve(np.pad(d,1,'edge'),[.2,.6,.2],'valid')
+        y=rd(sc,30,seed=11+i); d=np.clip(want-third(y,DEEPER),-9,9); d=np.convolve(np.pad(d,1,'edge'),[.2,.6,.2],'valid')
         for L in ('tones','bands'):
-            for r in sc[L]:
-                j=1 if L=='tones' else 2; r[j]=round(r[j]+float(np.interp(np.log(r[0]),np.log(c),d))*(0.5 if L=='tones' else 0.9),1)
+            for r in sc.get(L,[]):
+                j=1 if L=='tones' else 2
+                if r[0]<only: r[j]=round(r[j]+float(np.interp(np.log(r[0]),np.log(c),d))*(0.5 if L=='tones' else 0.9),1)
     return sc
+def grounded(sc,x,rd):
+    """Every recording ends steeply towards the bottom, the skirts of wide resonances do not: the `base` that ends them where it ends."""
+    x=x/np.sqrt(np.mean(x*x)); want=third(x,DEEPER); st=stats(x); best=None; now=sc.get('base',0); at=lambda h,b:10*np.log10(max(1e-4,ground(np.array([float(h)]),b)[0])) if b else 0
+    for base in [now]+[b for b in (0,30,36,43,51,61,73,87,104,124) if abs(b-now)>4]:
+        t=json.loads(json.dumps(sc)); t.pop('base',None)
+        if base: t['base']=base
+        for L,j in (('tones',1),('bands',2)):
+            for r in t.get(L,[]): r[j]=round(r[j]+float(np.clip(at(r[0],now)-at(r[0],base),-9,9)),1)
+        heard(t,want,rd,3,90); y=rd(t,30); have=third(y,DEEPER); w=np.clip((np.maximum(want,have)-want.max()+50)/25,.05,1)[:7]
+        e=float((abs(want-have)[:7]*w).sum()/w.sum())+total(distance(st,stats(y)))
+        if best is None or e<best[0]-.1: best=(e,t)
+    return best[1]
 
 def total(d): return float(d[0]/1.5+d[1]/1.5+d[2]/.4+d[3]/2+d[4]/.1)
 
@@ -219,7 +236,7 @@ def one(name):
         for merge in (0,7):
             sc,x=fit(raw,cyc,merge); key=('cycle' in sc,len(sc['tones']))
             if key in seen: continue
-            seen.add(key); sc=refine(sc,x,rd); d=distance(st,stats(rd(sc,30)))
+            seen.add(key); sc=grounded(refine(sc,x,rd),x,rd); d=distance(st,stats(rd(sc,30)))
             if best is None or total(d)<total(best[1]): best=(sc,d)
     return name,best[0],best[1].tolist(),base.tolist()
 
@@ -232,6 +249,9 @@ def bodies():
             for l in k['layers']:
                 for s in ([l['sound']] if isinstance(l['sound'],str) else l['sound']): out.setdefault(s,('craft' if craft else k['body'],l.get('by','run')))
     return out
+
+# Tones moved onto the chord of the halls (docs/design/acoustics_assets.md, batch H), where a "pitch" in machines.json would move other sounds as well.
+CHORD={'machine/workshop/roll':75/78.45}
 
 def annotate(sc,body,by):
     turns=body in ('turbine','mill','engine','press','field','flow','craft'); air=by in ('wind','speed') and body=='craft'
@@ -276,6 +296,7 @@ def main(args):
             done[name]=sc; print('%-36s %5.2f (halves %4.2f)  spectrum %.2f dB, unsteady %.2f dB, tails %.2f, rhythm %.2f dB, together %.2f'%(name,total(d),total(base),*d),flush=True)
             first=next((e for e in of.get(name,[]) if e in at),None)
             if first is None: print('  no machine and no craft uses it'); continue
+            for t in sc['tones']: t[0]=round(t[0]*CHORD.get(name,1),2)
             scores[first]=dict(recording=name,**annotate(sc,*at[first]))
             for e in of[name]:
                 if e!=first: scores[e]=first

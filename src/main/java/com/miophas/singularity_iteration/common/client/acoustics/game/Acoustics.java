@@ -154,9 +154,11 @@ public final class Acoustics {
         session = null;
     }
 
-    /** 0.1.11.452: the endless stream of a loop that is worked out, for the sound engine of the game; null for a recording. */
-    public static java.util.concurrent.CompletableFuture<net.minecraft.client.sounds.AudioStream> stream(net.minecraft.resources.ResourceLocation sound, net.minecraft.client.resources.sounds.Sound file) {
-        return Recordings.stream(sound, file.getPath());
+    /** 0.1.11.452: a loop that is worked out, for the sound engine of the game; null for a recording. */
+    public static java.util.concurrent.CompletableFuture<com.mojang.blaze3d.audio.SoundBuffer> buffer(
+        java.util.Map<net.minecraft.resources.ResourceLocation, java.util.concurrent.CompletableFuture<com.mojang.blaze3d.audio.SoundBuffer>> buffers,
+        net.minecraft.resources.ResourceLocation sound, net.minecraft.resources.ResourceLocation file) {
+        return Recordings.buffer(buffers, sound, file);
     }
 
     static void failed(String what, Throwable why) {

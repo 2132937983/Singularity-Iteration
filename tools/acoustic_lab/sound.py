@@ -58,10 +58,10 @@ def total(d):
     """One number out of the five of `distance`; 1.0 to 2.9 between the two halves of one recording."""
     return float(d[0]/1.5+d[1]/1.5+d[2]/.4+d[3]/2+d[4]/.1)
 
-def third(x):
+def third(x,edges=EDGES):
     """dB in each third of an octave."""
     P=psd(x,16384); f=np.arange(8193)*FS/16384
-    return np.array([10*np.log10(P[(f>=a)&(f<b)].sum()+1e-14) for a,b in zip(EDGES[:-1],EDGES[1:])])
+    return np.array([10*np.log10(P[(f>=a)&(f<b)].sum()+1e-14) for a,b in zip(edges[:-1],edges[1:])])
 
 def lufs(x,rate=FS,once=False):
     """ITU-R BS.1770 without the gate; of a single sound its loudest tenth of a second."""

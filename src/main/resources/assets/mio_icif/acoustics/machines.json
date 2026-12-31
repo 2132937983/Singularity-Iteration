@@ -8,7 +8,8 @@
         {
           "sound": "machine.macerator.rotor",
           "by": "speed",
-          "gain": -4
+          "gain": -4,
+          "pitch": 0.976
         },
         {
           "sound": [
@@ -55,7 +56,8 @@
         {
           "sound": "machine.workshop.pump",
           "by": "speed",
-          "gain": -3
+          "gain": -3,
+          "pitch": 1.052
         },
         {
           "sound": "machine.workshop.press",
@@ -1156,12 +1158,14 @@
       "layers": [
         {
           "sound": "machine.loop.diesel",
-          "by": "speed"
+          "by": "speed",
+          "pitch": 0.991
         },
         {
           "sound": "machine.workshop.combustion",
           "by": "load",
-          "gain": -4
+          "gain": -4,
+          "pitch": 0.988
         },
         {
           "sound": "machine.workshop.fan",

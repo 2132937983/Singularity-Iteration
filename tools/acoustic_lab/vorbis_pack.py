@@ -161,6 +161,8 @@ class Residue:
         for _ in range(n): low=r.bits(3); c.append(low|(r.bits(5)<<3 if r.bits(1) else 0))
         s.books=[[r.bits(8) if x>>j&1 else None for j in range(8)] for x in c]
     def write(s,o,book):
+        if s.master not in book:        # nobody reads it: one class of nothing, or libvorbis misses the entries of the other classes
+            o.bits(s.type,16); o.bits(0,24); o.bits(0,24); o.bits(0,24); o.bits(0,6); o.bits(0,8); o.bits(0,4); return
         o.bits(s.type,16); o.bits(s.begin,24); o.bits(s.end,24); o.bits(s.size-1,24); o.bits(len(s.books)-1,6); o.bits(book.get(s.master,0),8)
         left=[[b if b in book else None for b in row] for row in s.books]
         for row in left:

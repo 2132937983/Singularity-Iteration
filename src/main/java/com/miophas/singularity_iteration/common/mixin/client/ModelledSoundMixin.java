@@ -3,13 +3,14 @@ package com.miophas.singularity_iteration.common.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.miophas.singularity_iteration.common.client.acoustics.game.Acoustics;
+import com.mojang.blaze3d.audio.SoundBuffer;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -17,9 +18,9 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(SoundEngine.class)
 abstract class ModelledSoundMixin {
     @WrapOperation(method = "play", require = 0, at = @At(value = "INVOKE", remap = false,
-        target = "Lnet/minecraft/client/resources/sounds/SoundInstance;getStream(Lnet/minecraft/client/sounds/SoundBufferLibrary;Lnet/minecraft/client/resources/sounds/Sound;Z)Ljava/util/concurrent/CompletableFuture;"))
-    private CompletableFuture<AudioStream> mio_icif$modelled(SoundInstance instance, SoundBufferLibrary buffers, Sound sound, boolean looping, Operation<CompletableFuture<AudioStream>> original) {
-        CompletableFuture<AudioStream> made = Acoustics.stream(instance.getLocation(), sound);
-        return made != null ? made : original.call(instance, buffers, sound, looping);
+        target = "Lnet/minecraft/client/sounds/SoundBufferLibrary;getCompleteBuffer(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/concurrent/CompletableFuture;"))
+    private CompletableFuture<SoundBuffer> mio_icif$modelled(SoundBufferLibrary buffers, ResourceLocation file, Operation<CompletableFuture<SoundBuffer>> original, @Local(argsOnly = true) SoundInstance instance) {
+        CompletableFuture<SoundBuffer> made = Acoustics.buffer(((SoundBuffersAccessor) buffers).mio_icif$cache(), instance.getLocation(), file);
+        return made != null ? made : original.call(buffers, file);
     }
 }

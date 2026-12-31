@@ -17,8 +17,15 @@ public final class LoopSounds {
      */
     public static boolean playing(@Nullable TickableSoundInstance loop) {
         if (loop == null || loop.isStopped()) return false;
-        Minecraft mc = Minecraft.getInstance();
-        return mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0 || mc.options.getSoundSourceVolume(loop.getSource()) <= 0
-            || mc.getSoundManager().soundEngine.instanceToChannel.containsKey(loop);
+        return !audible(loop.getSource()) || Minecraft.getInstance().getSoundManager().soundEngine.instanceToChannel.containsKey(loop);
+    }
+
+    /**
+     * 0.1.11.452: whether the volume of a category lets anything through. A loop that starts without is dropped before its buffer
+     * has arrived; the buffer starts all the same, and its channel is lost until the world changes.
+     */
+    public static boolean audible(SoundSource source) {
+        var options = Minecraft.getInstance().options;
+        return options.getSoundSourceVolume(SoundSource.MASTER) > 0 && options.getSoundSourceVolume(source) > 0;
     }
 }

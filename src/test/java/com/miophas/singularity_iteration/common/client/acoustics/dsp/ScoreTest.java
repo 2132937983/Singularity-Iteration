@@ -197,6 +197,42 @@ class ScoreTest {
         assertEquals(0, Dsp.powerDb(level[2] / level[0]), 1.5);
     }
 
+    /** Without the dynamic acoustics the game plays the loop as it is: as loud as the recordings of the mod are. */
+    @Test
+    void theGameGetsTheLevelOfARecording() {
+        for (String json : new String[] {"{\"tones\":[[100,0,1],[200,-6,1]],\"bands\":[[700,1,-9]]}", "{\"bands\":[[400,1,0],[2500,1,-8]],\"cycle\":{\"hz\":2,\"even\":1,\"curves\":[[1,0.2,0.1,0.1,0.1,0.1,0.1,0.2]]}}"}) {
+            Sample sample = Sample.of("test", of(json));
+            var pcm = java.nio.ShortBuffer.allocate(sample.length);
+            sample.copy(pcm);
+            assertEquals(0, pcm.remaining());
+            float[] signal = new float[sample.length];
+            for (int i = 0; i < signal.length; i++) signal[i] = pcm.get(i) / 32767f;
+            assertEquals(-26, SampleAnalysis.of(signal, sample.rate, true).loudness(), 0.3);
+        }
+    }
+
+    /** A moment of trouble, a chunk that loads for example, leaves nothing behind, though the mixer is never idle. */
+    @Test
+    void performancesComeBack() {
+        Mixer mixer = new Mixer();
+        int most = mixer.allowed(), fewest = most;
+        for (int i = 0; i < 12000; i++) {
+            mixer.measure(i > 2000 && i < 2400 ? 1.5 : 0.10 + 0.003 * mixer.allowed());
+            if (i > 2000) fewest = Math.min(fewest, mixer.allowed());
+        }
+        assertTrue(fewest < most, "nothing happened");
+        assertEquals(most, mixer.allowed());
+        // On a slow processor it finds its place and stays there.
+        int changes = 0, before = -1;
+        for (int i = 0; i < 20000; i++) {
+            mixer.measure(0.08 + 0.012 * mixer.allowed());
+            if (i > 10000 && before >= 0 && mixer.allowed() != before) changes++;
+            before = mixer.allowed();
+        }
+        assertEquals(0, changes);
+        assertTrue(before > 4 && before < most, before + " performances");
+    }
+
     @Test
     void aMistakeInTheDataIsFound() {
         assertThrows(RuntimeException.class, () -> of("{\"tones\":[[\"loud\"]]}"));

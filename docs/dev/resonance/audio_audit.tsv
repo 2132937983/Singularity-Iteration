@@ -72,7 +72,7 @@ machine/replica/deposit	loop	machine.replica.deposit	36.0	48.0	65	284.8	-26.1	-1
 machine/saw/blade	loop	machine.loop.saw machine.saw.blade	36.0	48.0	64	278.9	-26.0	-12.22	13.8	300	2191	5.1	-0.0	sfx_loop_crop_matron	0.25	score	0
 machine/saw/cut	loop	machine.saw.cut	36.0	48.0	65	284.8	-26.2	-9.89	16.3	593	2140	6.8	0.0	machine/drill/ore	0.3	score	0
 machine/scan/head	loop	machine.scan.head	36.0	48.0	65	285.9	-26.1	-10.33	15.8	469	2441	-43.3	-0.0	machine/pattern/read	0.25	score	0
-machine/start/contactor1	once	machine.start.contactor	0.34	48.0	118	4.0	-18.2	-5.88	12.4	241	1276	0	2e-05	machine/start/contactor2	0.41	the same samples	2.0
+machine/start/contactor1	once	machine.start.contactor	0.34	48.0	118	4.0	-18.2	-5.88	12.4	241	1276	0	2e-05	machine/start/contactor2	0.41	the same samples	1.9
 machine/start/contactor2	once	machine.start.contactor	0.34	48.0	120	4.1	-18.5	-6.04	12.5	235	1456	0	0.0001	machine/start/contactor1	0.41	the same samples	2.0
 machine/start/contactor3	once	machine.start.contactor	0.34	48.0	119	4.1	-19.4	-5.89	13.5	226	1321	0	4e-05	machine/start/contactor2	0.53	the same samples	2.0
 machine/start/resume	once	machine.start.resume	0.69	48.0	77	5.6	-20.8	-7.28	13.5	406	1671	0	2e-05	machine/stop/coast	0.69	the same samples	3.7

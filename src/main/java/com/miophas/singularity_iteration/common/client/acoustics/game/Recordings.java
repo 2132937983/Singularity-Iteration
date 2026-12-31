@@ -4,6 +4,7 @@ package com.miophas.singularity_iteration.common.client.acoustics.game;
 import com.miophas.singularity_iteration.common.client.acoustics.dsp.Sample;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Kinds;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Plant;
+import com.mojang.blaze3d.audio.SoundBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -17,7 +18,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
-import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
@@ -96,7 +96,11 @@ final class Recordings implements Plant.Library {
     /** Null while a file is still being read. */
     private Sample[] gather(String sound) {
         List<ResourceLocation> wanted = files.computeIfAbsent(sound, Recordings::files);
-        if (wanted.contains(MODELLED)) return modelled(sound);
+        // A pack that adds its own file wants to hear that one.
+        if (wanted.contains(MODELLED)) {
+            if (wanted.size() == 1) return modelled(sound);
+            files.put(sound, wanted = wanted.stream().filter(file -> !file.equals(MODELLED)).toList());
+        }
         boolean loop = loops.contains(sound);
         List<Sample> out = new ArrayList<>();
         boolean waits = false;
@@ -143,40 +147,24 @@ final class Recordings implements Plant.Library {
     }
 
     /**
-     * For the sound engine of the game: the endless stream of a loop that is worked out, null when {@code sound} is an ordinary one.
+     * For the sound engine of the game: a loop that is worked out as a buffer like any other, null when {@code file} is an ordinary
+     * one. It lies with the buffers of the game, so it is made once, repeats or ends as the game says and goes when the game reloads.
      */
-    static CompletableFuture<AudioStream> stream(ResourceLocation sound, ResourceLocation file) {
-        if (!file.equals(MODELLED)) return null;
+    static CompletableFuture<SoundBuffer> buffer(Map<ResourceLocation, CompletableFuture<SoundBuffer>> buffers, ResourceLocation sound, ResourceLocation file) {
+        Kinds.Modelled what = file.equals(MODELLED) ? Acoustics.kinds().modelled(sound.toString()) : null;
+        if (what == null) return null;
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
-        Kinds.Modelled what = Acoustics.kinds().modelled(sound.toString());
-        return CompletableFuture.supplyAsync(() -> {
+        return buffers.computeIfAbsent(ResourceLocation.fromNamespaceAndPath("mio_icif", "modelled/" + sound.getNamespace() + "/" + sound.getPath()), key -> CompletableFuture.supplyAsync(() -> {
+            Sample made = SILENCE;
             try {
-                return new Endless(make(resources, sound.toString(), what));
-            } catch (java.io.IOException broken) {
-                throw new java.util.concurrent.CompletionException(broken);
+                made = make(resources, sound.toString(), what);
+            } catch (Exception broken) {   // a channel that never gets its buffer would be lost
+                Acoustics.failed("score " + sound, broken);
             }
-        }, net.minecraft.Util.backgroundExecutor());
-    }
-
-    /** A loop as the game wants to have it. */
-    private static final class Endless implements AudioStream {
-        private final Sample sample;
-        private int at;
-
-        Endless(Sample sample) { this.sample = sample; }
-
-        @Override
-        public javax.sound.sampled.AudioFormat getFormat() { return new javax.sound.sampled.AudioFormat(sample.rate, 16, 1, true, false); }
-
-        @Override
-        public java.nio.ByteBuffer read(int size) {
-            var out = org.lwjgl.BufferUtils.createByteBuffer(size & ~1);
-            at = sample.copy(out.asShortBuffer(), at, size / 2);
-            return out;
-        }
-
-        @Override
-        public void close() {}
+            var pcm = org.lwjgl.BufferUtils.createByteBuffer(made.length * 2);
+            made.copy(pcm.asShortBuffer());
+            return new SoundBuffer(pcm, new javax.sound.sampled.AudioFormat(made.rate, 16, 1, true, false));
+        }, net.minecraft.Util.backgroundExecutor()));
     }
 
     private static List<ResourceLocation> files(String sound) {

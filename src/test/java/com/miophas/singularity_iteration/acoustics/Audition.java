@@ -332,18 +332,18 @@ public final class Audition {
         return w.a.lasting(46);
     }
 
-    /** One macerator, six metres away at first, then close: ores, overclocking, a full output, a power cut. */
+    /** One macerator, six metres away at first, then close: ores, 0.1.11.452: metal and soft things, overclocking, a full output, a power cut. */
     static Audition macerator() throws IOException {
         Audition a = new Audition(new Building().room(0, 0, 0, 14, 6, 12, Substance.MASONRY));
         Machine m = a.studio.machine("producer/block_powder_elc", 7, 1, 3, false);
         a.walk(0, 7.5, EAR, 6, 270);
         a.at(1, () -> set(m, true, Machine.Cause.NONE));
-        for (int i = 1; i < 6; i++) { int ore = i; a.at(1 + i * 4, () -> m.variant = ore); }
-        a.at(25, () -> { m.variant = 2; m.load = 2; });
-        a.at(30, () -> set(m, false, Machine.Cause.BLOCKED));
-        a.at(34, () -> set(m, true, Machine.Cause.NONE));
-        a.at(39, () -> set(m, false, Machine.Cause.NO_POWER));
-        return a.lasting(45);
+        for (int i = 1; i < 8; i++) { int ore = i; a.at(1 + i * 4, () -> m.variant = ore); }
+        a.at(33, () -> { m.variant = 2; m.load = 2; });
+        a.at(38, () -> set(m, false, Machine.Cause.BLOCKED));
+        a.at(42, () -> set(m, true, Machine.Cause.NONE));
+        a.at(47, () -> set(m, false, Machine.Cause.NO_POWER));
+        return a.lasting(53);
     }
 
     /** The same eight machines in a room of stone, of wood, of iron and one lined with wool, five seconds each. */

@@ -23,6 +23,7 @@ public final class Sample {
     private static final double PIECE = 6;
 
     public static final double REFERENCE_LUFS = -23;
+    private static final double FILE_LUFS = -26;
 
     public Sample(String name, float[] signal, int rate, boolean loop) { this(name, signal, rate, loop, null, 0); }
 
@@ -103,13 +104,13 @@ public final class Sample {
     /** Whether it is worked out, not recorded. */
     public boolean modelled() { return score != null; }
 
-    /** The next {@code count} samples of the loop from {@code at} on, for the sound engine of the game. Returns the new place. */
-    public int copy(java.nio.ShortBuffer out, int at, int count) {
-        for (int i = 0; i < count; i++) {
-            out.put(data[at + 1]);
-            if (++at == length) at = 0;
-        }
-        return at;
+    /**
+     * The whole of it for the sound engine of the game, which knows no {@link #level}: a score as loud as the loops of the mod are
+     * recorded, a recording as it is.
+     */
+    public void copy(java.nio.ShortBuffer out) {
+        float gain = score == null ? 1 : Math.min(1, Dsp.gain(FILE_LUFS - info.loudness()));
+        for (int i = 1; i <= length; i++) out.put((short) Math.round(data[i] * gain));
     }
 
     public int bytes() { return data.length * 2; }

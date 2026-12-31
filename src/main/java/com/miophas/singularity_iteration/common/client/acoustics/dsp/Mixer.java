@@ -171,12 +171,17 @@ public final class Mixer {
         if (adaptive) measure((System.nanoTime() - from) * 1e-9 * Dsp.RATE / Dsp.BLOCK);
     }
 
-    /** Keeps the whole mixer below a quarter of one processor: whoever loses his performance goes on as a loop. */
+    /**
+     * Keeps the whole mixer below a quarter of one processor: whoever loses his performance goes on as a loop. It takes four away
+     * and gives them back one by one while there is room, so a moment of trouble leaves nothing behind.
+     */
     void measure(double now) {
         cost += (Math.min(now, 2) - cost) * 0.01;
         if ((since += Dsp.BLOCK / (double) Dsp.RATE) < 1) return;
-        if (cost > 0.25 && allowed > FEWEST) allowed = Math.max(FEWEST, Math.min(allowed, performing()) - 4);
-        else if (cost < 0.12 && allowed < LIVE_SCORES) allowed++;
+        if (cost > 0.25 && allowed > FEWEST) {
+            if (since < 3) return;      // the last step has to show first
+            allowed = Math.max(FEWEST, Math.min(allowed, performing()) - 4);
+        } else if (cost < 0.2 && allowed < LIVE_SCORES) allowed++;
         else return;
         since = 0;
         if (performing() <= allowed) return;

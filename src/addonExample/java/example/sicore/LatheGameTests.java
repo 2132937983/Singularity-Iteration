@@ -120,7 +120,7 @@ public final class LatheGameTests {
     public static void blanksShowTheirState(GameTestHelper h) {
         for (String name : new String[]{"item_iron_turning_blanks", "item_wooden_turning_blanks"}) {
             String json = Round33GameTests.resource("/assets/mio_icif/models/item/normal/" + name + ".json");
-            h.assertTrue(json != null && json.contains("minecraft:builtin/entity") && json.contains("\"gui_light\": \"front\""),
+            h.assertTrue(json != null && json.contains("minecraft:builtin/entity") && json.replace(" ", "").contains("\"gui_light\":\"front\""),
                 name + " is not drawn by its profile");
         }
 

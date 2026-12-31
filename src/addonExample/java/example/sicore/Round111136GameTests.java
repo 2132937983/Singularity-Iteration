@@ -103,7 +103,7 @@ public final class Round111136GameTests {
         for (String[] n : names) {
             String json = Round33GameTests.resource("/assets/mio_icif/lang/" + n[0] + ".json");
             h.assertTrue(json != null && json.contains(n[1]) && json.contains("\"gui.mio_icif.fusion.balance.fuel_cycle\""), n[0] + " lacks heavy water or the fuel cycle");
-            h.assertTrue(!json.contains("\"item.mio_icif.cell.item_cell_unstable_hotwater\": \"Unstable") && !json.contains("不稳定的热水单元"), n[0] + " still says unstable hot water");
+            h.assertTrue(!json.replace(": ", ":").contains("\"item.mio_icif.cell.item_cell_unstable_hotwater\":\"Unstable") && !json.contains("不稳定的热水单元"), n[0] + " still says unstable hot water");
         }
         String[][] pages = {{"", "3%"}, {"_zh_cn/", "3%"}, {"_ja_jp/", "3%"}};
         for (String[] p : pages) {

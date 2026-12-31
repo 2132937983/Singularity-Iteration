@@ -27,6 +27,7 @@
     "client.HumanoidArmorLayerGlintMixin",
     "client.EntitySplitHideMixin",
     "client.ModelledSoundMixin",
+    "client.SoundBuffersAccessor",
     "client.SoundLibraryMixin",
     "client.ClientLevelBlocksMixin"
   ]

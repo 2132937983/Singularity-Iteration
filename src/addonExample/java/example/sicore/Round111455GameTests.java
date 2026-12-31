@@ -3,6 +3,7 @@ package example.sicore;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
 import com.miophas.singularity_iteration.core.api.crop.IPlanter;
+import com.miophas.singularity_iteration.core.api.kinetic.IKineticStorage;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractProcessingMachineBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -161,7 +162,10 @@ public final class Round111455GameTests {
         h.succeed();
     }
 
-    /** EU to motion and back: the best kinetic generator behind an electric one gives 0.96 of the EU back; it gave 1.8 times before. */
+    /**
+     * EU to motion and back: the best kinetic generator behind an electric one gives 0.96 of the EU back; it gave 1.8 times before. The
+     * two stand side by side, so what the generator makes goes back into the motor: a closed loop, which must run down.
+     */
     @GameTest(template = "empty", batch = "round111455", timeoutTicks = 100)
     public static void aMotorAndAGeneratorLoseEnergy(GameTestHelper h) {
         BlockPos at = new BlockPos(1, 2, 2);
@@ -172,18 +176,22 @@ public final class Round111455GameTests {
             h.assertTrue(slots.insertItem(slot, item("resource/item_motor"), false).isEmpty(), "motor " + slot + " was refused");
         setEnergy(motor, 40_000);
         h.runAfterDelay(60, () -> {
-            double in = 40_000 - energy(motor) - (long) call(motor, "scexStoredKinetic") / 4.0;   // 4 KU of an EU
-            long out = energy(generator);
-            h.assertTrue(in > 5_000, "the motor used " + in + " EU in 60 ticks");
-            h.assertTrue(out < in, "EU from nothing: " + in + " EU in, " + out + " EU out");
-            h.assertTrue(out > 0.9 * in, "the way back lost too much: " + in + " EU in, " + out + " EU out");
+            double ku = (long) call(motor, "scexStoredKinetic") + ((IKineticStorage) call(generator, "getKineticStorage")).getKineticStored();
+            double made = ((AbstractEnergyBlockEntity) generator).runReport().total();
+            // the motor paid what it had and what came back to it; 4 KU of an EU are still on the way
+            double paid = 40_000 - energy(motor) + made - energy(generator) - ku / 4;
+            double left = energy(motor) + energy(generator) + ku / 4;
+            h.assertTrue(paid > 5_000, "the motor used " + paid + " EU in 60 ticks");
+            h.assertTrue(left < 40_000, "EU from nothing: 40000 EU became " + left);
+            h.assertTrue(Math.abs(made / paid - 0.96) < 0.005, "the way back gave " + made + " EU of " + paid);
             h.succeed();
         });
     }
 
     /** What one tick of an electric heater with ten coils pays and makes with {@code consumer} in front: {EU, HU}. */
     private static double[] heaterTick(GameTestHelper h, BlockPos at, String consumer, ItemStack input) {
-        BlockEntity user = place(h, at, consumer, Direction.SOUTH);
+        // a boiler takes heat on every side but its front
+        BlockEntity user = place(h, at, consumer, consumer.endsWith("steam_generator") ? Direction.NORTH : Direction.SOUTH);
         if (!input.isEmpty()) call(call(user, "getItemHandler"), "setStackInSlot", 0, input);
         BlockEntity heater = place(h, at.south(), "hugenerator/block_heat_generator_elc", Direction.NORTH);
         var coils = ((AbstractProcessingMachineBlockEntity) heater).getItemHandler();

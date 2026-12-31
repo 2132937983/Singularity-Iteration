@@ -1,17 +1,11 @@
 # 待实机验证（0.1.11.455）
 
-整个任务期间没有启动过 Minecraft。下面都还没有在游戏里确认。
+GameTest 已经通过（2027-01-01：主套件 1,895 项，AE2 联动 13 项）。客户端从未打开过，下面都还没有在游戏里确认。
 
-## 一、先跑自动测试
+## 一、还没跑的自动检查
 
-按顺序，一次一个：
-
-1. `./gradlew runAddonGameTestServer`（主套件，含新的 `Round111455GameTests`，以及改过预期值的旧测试）。
-2. `./gradlew runAe2GameTestServer`。
-3. `./gradlew checkGeneratedResources`（会启动数据生成）。
-4. 金样若只因新数值不同：看过差异后用 `SI_GOLDEN=write` 重写 `saves.snbt`、`menus.snbt`、`canner.txt`。
-
-最可能需要改预期值的：高炉和发酵机的时间（`Round1119`、`Round1142`、`Round111361`、`BlastFurnaceOutput`），沼气塔和热工综合体的产量门槛（`BiogasTowerBuilder`、`BiogasSteamTowerBuilder`、`IntegratedHeatTowerBuilder`）。
+- `./gradlew checkGeneratedResources`（会启动数据生成）。
+- 沼气塔和热工综合体的建造测试（`BiogasTowerBuilder`、`BiogasSteamTowerBuilder`、`IntegratedHeatTowerBuilder`）：不在主套件里，产量门槛可能要跟着新数值改。
 
 ## 二、老存档
 

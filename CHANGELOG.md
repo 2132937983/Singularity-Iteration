@@ -7,7 +7,7 @@
 **工业大修：机器更快更省电，供电不足时降速而不是停机；机器窗口全部重画；终端一句话说清电网缺什么**
 
 操作方法、槽位、按钮、接线、配方材料、升级和存档都不变，旧生产线直接变好。工程记录、设备覆盖和新旧对照见 `docs/dev/dynamo/README.md`，验收清单见 `docs/dev/dynamo/verify.md`。
-**这一版没有打开过游戏，也没有跑 GameTest。** 下面的时间和电量来自机器自己的常量、配方文件和离线模拟（`./gradlew industrialLab`）。
+**GameTest 全部通过（主套件 1,895 项，AE2 联动 13 项），但没有打开过客户端**：画面、手感和声音都还没有人确认。下面的时间和电量来自机器自己的常量、配方文件和离线模拟（`./gradlew industrialLab`）。
 
 ### 机器怎样运转
 
@@ -81,7 +81,7 @@
 - `./gradlew industrialLab`：不启动游戏，用生产代码逐刻对照新旧版，输出网页、CSV 和 JSON（`build/industrial-lab/`）。包括 8 种加工机、192 种旧配置的“老存档迁移”对照。
 - `./gradlew guiLab`：离线画出机器窗口和电网面板，说明见 `tools/gui_lab/README.md`。
 - 新增 JUnit：运行模型、能量闭环（18 条路线）、锅炉热量、动能发电机电压、运行数据、电网结论、超频公式、存档读取和工业实验室。全部 390 项通过。
-- 新增 GameTest `Round111455GameTests` 10 项，**只编译过，没有运行**。
+- 新增 GameTest `Round111455GameTests` 10 项。存档、窗口、装罐机和方块接口的快照按新数值重写，差异逐条核对过。
 - 手册三语、`docs/energy_values.md` 和 `docs/SI机器数值说明.xlsx` 已更新。
 
 ## 0.1.11.454

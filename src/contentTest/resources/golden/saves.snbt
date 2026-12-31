@@ -8493,7 +8493,7 @@
       cable_tier: "ev",
       energy: 0L,
       is_power_source: 1b,
-      power_output: 320L,
+      power_output: 400L,
       scex_energy_fraction: 0L,
       scex_fuel_credit_eu: 0L
     },
@@ -8504,7 +8504,7 @@
       cable_tier: "ev",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 323L,
+      power_output: 403L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -8524,7 +8524,7 @@
       cable_tier: "ev",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 323L,
+      power_output: 403L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -8534,7 +8534,7 @@
       cable_tier: "ev",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 323L,
+      power_output: 403L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     }
@@ -8581,7 +8581,7 @@
       cable_tier: "mv",
       energy: 0L,
       is_power_source: 1b,
-      power_output: 36L,
+      power_output: 54L,
       scex_energy_fraction: 0L,
       scex_fuel_credit_eu: 0L
     },
@@ -8630,7 +8630,7 @@
       cable_tier: "mv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 39L,
+      power_output: 57L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -8735,7 +8735,7 @@
       cable_tier: "mv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 39L,
+      power_output: 57L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -8753,7 +8753,7 @@
       cable_tier: "mv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 39L,
+      power_output: 57L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     }
@@ -9084,7 +9084,7 @@
       cable_tier: "ev",
       energy: 0L,
       is_power_source: 1b,
-      power_output: 120L,
+      power_output: 180L,
       scex_energy_fraction: 0L,
       scex_fuel_credit_eu: 0L
     },
@@ -9131,7 +9131,7 @@
       cable_tier: "ev",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 123L,
+      power_output: 183L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -9232,7 +9232,7 @@
       cable_tier: "ev",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 123L,
+      power_output: 183L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -9248,7 +9248,7 @@
       cable_tier: "ev",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 123L,
+      power_output: 183L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     }
@@ -9361,7 +9361,7 @@
       cable_tier: "hv",
       energy: 0L,
       is_power_source: 1b,
-      power_output: 160L,
+      power_output: 200L,
       scex_energy_fraction: 0L,
       scex_fuel_credit_eu: 0L
     },
@@ -9372,7 +9372,7 @@
       cable_tier: "hv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 163L,
+      power_output: 203L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -9392,7 +9392,7 @@
       cable_tier: "hv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 163L,
+      power_output: 203L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -9402,7 +9402,7 @@
       cable_tier: "hv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 163L,
+      power_output: 203L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     }
@@ -9427,7 +9427,7 @@
       cable_tier: "lv",
       energy: 0L,
       is_power_source: 1b,
-      power_output: 20L,
+      power_output: 30L,
       scex_energy_fraction: 0L
     },
     in: {
@@ -9464,7 +9464,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 23L,
+      power_output: 33L,
       scex_energy_fraction: 3L
     },
     item: {
@@ -9548,7 +9548,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 23L,
+      power_output: 33L,
       scex_energy_fraction: 3L
     },
     sync: {
@@ -9565,7 +9565,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 23L,
+      power_output: 33L,
       scex_energy_fraction: 3L
     }
   },
@@ -9842,6 +9842,7 @@
     empty: {
       BurnDuration: 0,
       BurnTime: 0,
+      EffectivePercent: 1.0d,
       Items: {
         Items: [],
         Size: 2
@@ -9856,6 +9857,7 @@
     in: {
       BurnDuration: 1,
       BurnTime: 1,
+      EffectivePercent: 1.5d,
       Items: {
         Items: [
           {
@@ -9881,6 +9883,7 @@
     item: {
       BurnDuration: 1,
       BurnTime: 1,
+      EffectivePercent: 1.5d,
       Items: {
         Items: [
           {
@@ -9908,6 +9911,7 @@
     out: {
       BurnDuration: 1,
       BurnTime: 1,
+      EffectivePercent: 1.5d,
       Items: {
         Items: [
           {
@@ -9937,6 +9941,7 @@
     sync: {
       BurnDuration: 1,
       BurnTime: 1,
+      EffectivePercent: 1.5d,
       KineticStored: 3L,
       cable_tier: "mv",
       energy: 3L,
@@ -13835,7 +13840,7 @@
       cable_tier: "lv",
       energy: 0L,
       is_power_source: 1b,
-      power_output: 16L,
+      power_output: 24L,
       scex_energy_fraction: 0L,
       scex_fuel_credit_eu: 0L
     },
@@ -13884,7 +13889,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 19L,
+      power_output: 27L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -13989,7 +13994,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 19L,
+      power_output: 27L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -14007,7 +14012,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 19L,
+      power_output: 27L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     }
@@ -17468,7 +17473,7 @@
       cable_tier: "mv",
       energy: 0L,
       is_power_source: 1b,
-      power_output: 64L,
+      power_output: 96L,
       scex_energy_fraction: 0L,
       scex_fuel_credit_eu: 0L
     },
@@ -17517,7 +17522,7 @@
       cable_tier: "mv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 67L,
+      power_output: 99L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -17622,7 +17627,7 @@
       cable_tier: "mv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 67L,
+      power_output: 99L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     },
@@ -17640,7 +17645,7 @@
       cable_tier: "mv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 67L,
+      power_output: 99L,
       scex_energy_fraction: 3L,
       scex_fuel_credit_eu: 3L
     }
@@ -17755,7 +17760,7 @@
       cable_tier: "lv",
       energy: 0L,
       is_power_source: 1b,
-      power_output: 10L,
+      power_output: 16L,
       scex_energy_fraction: 0L
     },
     in: {
@@ -17785,7 +17790,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 13L,
+      power_output: 19L,
       scex_energy_fraction: 3L
     },
     item: {
@@ -17848,7 +17853,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 13L,
+      power_output: 19L,
       scex_energy_fraction: 3L
     },
     sync: {
@@ -17857,7 +17862,7 @@
       cable_tier: "lv",
       energy: 3L,
       is_power_source: 0b,
-      power_output: 13L,
+      power_output: 19L,
       scex_energy_fraction: 3L
     }
   },
@@ -24122,7 +24127,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 40
+      scex_operation_ticks: 20
     },
     in: {
       cable_tier: "mv",
@@ -24270,7 +24275,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 41
+      scex_operation_ticks: 21
     },
     item: {
       energy: 3L,
@@ -24644,7 +24649,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 40
+      scex_operation_ticks: 20
     },
     sync: {
       cable_tier: "mv",
@@ -27019,7 +27024,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 75
+      scex_operation_ticks: 50
     },
     in: {
       cable_tier: "mv",
@@ -27081,7 +27086,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 76
+      scex_operation_ticks: 51
     },
     item: {
       energy: 3L,
@@ -27216,7 +27221,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 75
+      scex_operation_ticks: 50
     },
     sync: {
       cable_tier: "mv",
@@ -27226,7 +27231,7 @@
       power_output: 3L,
       progress: 0,
       scex_energy_fraction: 3L,
-      scex_operation_ticks: 75
+      scex_operation_ticks: 50
     }
   },
   "producer/block_compressor_elc": {
@@ -27260,7 +27265,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     },
     in: {
       cable_tier: "lv",
@@ -27327,7 +27332,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 301
+      scex_operation_ticks: 201
     },
     item: {
       energy: 3L,
@@ -27476,7 +27481,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     },
     sync: {
       cable_tier: "lv",
@@ -27486,7 +27491,7 @@
       power_output: 3L,
       progress: 0,
       scex_energy_fraction: 3L,
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     }
   },
   "producer/block_condenser": {
@@ -27967,7 +27972,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     },
     in: {
       cable_tier: "lv",
@@ -28029,7 +28034,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 301
+      scex_operation_ticks: 201
     },
     item: {
       energy: 3L,
@@ -28164,7 +28169,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     },
     sync: {
       cable_tier: "lv",
@@ -28174,7 +28179,7 @@
       power_output: 3L,
       progress: 0,
       scex_energy_fraction: 3L,
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     }
   },
   "producer/block_fermenter_elc": {
@@ -28801,7 +28806,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 100
+      scex_operation_ticks: 70
     },
     in: {
       RecipesUsed: {},
@@ -28867,7 +28872,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 101
+      scex_operation_ticks: 71
     },
     item: {
       StoredXp: 0.5f,
@@ -29009,7 +29014,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 100
+      scex_operation_ticks: 70
     },
     sync: {
       cable_tier: "lv",
@@ -29019,7 +29024,7 @@
       power_output: 3L,
       progress: 0,
       scex_energy_fraction: 3L,
-      scex_operation_ticks: 100
+      scex_operation_ticks: 70
     }
   },
   "producer/block_future_elc": {
@@ -35505,7 +35510,6 @@
   },
   "producer/block_powder_advanced_elc": {
     client: {
-      cyclone_carry: 0.0d,
       cyclone_hold: 0b,
       cyclone_speed: 0.0d,
       inventory: {
@@ -35515,7 +35519,6 @@
     },
     empty: {
       cable_tier: "mv",
-      cyclone_carry: 0.0d,
       cyclone_hold: 0b,
       cyclone_speed: 0.0d,
       energy: 0L,
@@ -35540,11 +35543,10 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 40
+      scex_operation_ticks: 25
     },
     in: {
       cable_tier: "mv",
-      cyclone_carry: 0.5d,
       cyclone_hold: 1b,
       cyclone_speed: 0.5d,
       energy: 3L,
@@ -35605,10 +35607,9 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 41
+      scex_operation_ticks: 26
     },
     item: {
-      cyclone_carry: 0.5d,
       cyclone_hold: 1b,
       cyclone_speed: 0.5d,
       energy: 3L,
@@ -35671,7 +35672,6 @@
     },
     out: {
       cable_tier: "mv",
-      cyclone_carry: 0.5d,
       cyclone_hold: 1b,
       cyclone_speed: 0.5d,
       energy: 3L,
@@ -35746,7 +35746,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 40
+      scex_operation_ticks: 25
     },
     sync: {
       cable_tier: "mv",
@@ -35756,7 +35756,7 @@
       power_output: 3L,
       progress: 0,
       scex_energy_fraction: 3L,
-      scex_operation_ticks: 40
+      scex_operation_ticks: 25
     }
   },
   "producer/block_powder_elc": {
@@ -35790,7 +35790,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     },
     in: {
       cable_tier: "lv",
@@ -35852,7 +35852,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 301
+      scex_operation_ticks: 201
     },
     item: {
       energy: 3L,
@@ -35987,7 +35987,7 @@
         TransferVersion: 2,
         Uncertain: {}
       },
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     },
     sync: {
       cable_tier: "lv",
@@ -35997,7 +35997,7 @@
       power_output: 3L,
       progress: 0,
       scex_energy_fraction: 3L,
-      scex_operation_ticks: 300
+      scex_operation_ticks: 200
     }
   },
   "producer/block_pump_elc": {
@@ -36018,7 +36018,8 @@
         PaidWork: 0,
         Tank: {},
         Target: 0,
-        Waterlogged: 1b
+        Waterlogged: 1b,
+        WorkTime: 12
       }
     },
     empty: {
@@ -36057,7 +36058,8 @@
         PaidWork: 0,
         Tank: {},
         Target: 0,
-        Waterlogged: 1b
+        Waterlogged: 1b,
+        WorkTime: 12
       }
     },
     in: {
@@ -36137,7 +36139,8 @@
           }
         },
         Target: 1,
-        Waterlogged: 0b
+        Waterlogged: 0b,
+        WorkTime: 13
       }
     },
     item: {
@@ -36201,7 +36204,7 @@
       scex_pump_v1: {
         Keep: 1,
         Mode: 1,
-        PaidWork: 1,
+        PaidWork: 0,
         Tank: {
           Fluid: {
             amount: 123,
@@ -36209,7 +36212,8 @@
           }
         },
         Target: 1,
-        Waterlogged: 0b
+        Waterlogged: 0b,
+        WorkTime: 12
       }
     },
     out: {
@@ -36272,7 +36276,7 @@
       is_power_source: 1b,
       is_working: 0b,
       power_output: 3L,
-      progress: 1,
+      progress: 0,
       scex_energy_fraction: 3L,
       scex_fluid_input_pending: {
         Pending: {},
@@ -36295,7 +36299,7 @@
         },
         Keep: 1,
         Mode: 1,
-        PaidWork: 1,
+        PaidWork: 0,
         Tank: {
           Fluid: {
             amount: 123,
@@ -36303,7 +36307,8 @@
           }
         },
         Target: 1,
-        Waterlogged: 0b
+        Waterlogged: 0b,
+        WorkTime: 12
       }
     },
     sync: {
@@ -36312,7 +36317,7 @@
       is_power_source: 1b,
       is_working: 0b,
       power_output: 3L,
-      progress: 1,
+      progress: 0,
       scex_energy_fraction: 3L
     }
   },
@@ -37867,7 +37872,7 @@
           progress: 0,
           scex_scan_version: 3,
           state: 0,
-          total_ticks: 3300,
+          total_ticks: 1650,
           uu_buckets: 0.0d
         },
         version: 1
@@ -37926,7 +37931,7 @@
           progress: 1,
           scex_scan_version: 3,
           state: 1,
-          total_ticks: 3301,
+          total_ticks: 1651,
           uu_buckets: 0.5d
         },
         version: 1
@@ -38022,7 +38027,7 @@
           progress: 0,
           scex_scan_version: 3,
           state: 0,
-          total_ticks: 3300,
+          total_ticks: 1650,
           uu_buckets: 0.0d
         },
         version: 1

@@ -259,7 +259,12 @@ public final class ManeuverMode {
         }
         // 0.1.10.3: no bill while riding (a mount moves the player, not the thrusters)
         if (!activeFlight || before == null) {
-            bill.remove(player);
+            // 0.1.11.450: what the last ticks of the flight cost is paid when it ends, not forgotten
+            Double left = bill.get(player);
+            if (left != null) {
+                if (left > 0 && !creative) SuitModules.extract(player, player.getItemBySlot(EquipmentSlot.CHEST), (long) Math.ceil(left));
+                bill.remove(player);
+            }
             return;
         }
         if (st == null) serverStates.put(player, st = new ServerFlight());

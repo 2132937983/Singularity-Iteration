@@ -275,9 +275,11 @@ public final class NanoSuit {
         boolean start = !s.repairing;
         if (start) {
             s.repairing = true;
-            s.repairSince = now;
+            s.repairSince = Math.max(now, s.repairedAt > now ? now : s.repairedAt + REPAIR_PERIOD);   // 0.1.11.450: not at once again after a restart
         }
-        if ((now - s.repairSince) % REPAIR_PERIOD != 0) return;
+        if (now < s.repairSince || (now - s.repairSince) % REPAIR_PERIOD != 0) return;
+        start = now == s.repairSince;
+        s.repairedAt = now;
         if (cost > 0) SuitModules.extract(player, piece, cost);
         player.heal(Figure.REPAIR_HEAL.f(repair));
         boolean full = player.getHealth() >= player.getMaxHealth();
@@ -542,6 +544,7 @@ public final class NanoSuit {
         // nothing left to do without units once the core is cold, idle and the client knows it is offline
         if (!units && !s.modifiersOn && !s.camoActive() && s.meshTicks <= 0 && s.heat <= 0 && s.cooldown.isEmpty()
             && s.dashTicks <= 0 && s.sentOffline) return;
+        s.check(player.level().getGameTime());
         // cooldowns and timers
         if (!s.cooldown.isEmpty()) {
             s.cooldown.replaceAll((k, v) -> v - 1);

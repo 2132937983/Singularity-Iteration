@@ -51,6 +51,9 @@ public final class SuitProfile {
     public int reflexes = Reflex.defaults();
     /** The eclipse form: when it last began. */
     public final Totality totality = new Totality();
+    /** 0.1.11.450: the pool of the deflector as it was left ({@link SuitShield}; below 0: never charged), and the game time of the last hit. */
+    float shieldPoints = -1;
+    long shieldHit = Long.MIN_VALUE / 2;
 
     // ---------------------------------------------------------------- of the session
     public final Overdraft overdraft = new Overdraft();
@@ -64,7 +67,7 @@ public final class SuitProfile {
     private long resonanceTick = Long.MIN_VALUE;
     /** Units that unfold after a change of the scheme, and the game time at which they are ready. */
     private final Map<String, Long> deploying = new HashMap<>();
-    /** Game time from which the scheme or the focus may change again. */
+    /** Game time from which the scheme or the focus may change again (0.1.11.450: saved, a relog is no way round the pause). */
     public long readyAt = Long.MIN_VALUE / 2;
     /** Client: a copy arrived from the server. */
     boolean synced;
@@ -92,8 +95,12 @@ public final class SuitProfile {
             return out;
         }),
         Codec.INT.optionalFieldOf("reflexes", Reflex.defaults()).forGetter(p -> p.reflexes),
-        Codec.LONG.optionalFieldOf("totality", Long.MIN_VALUE / 2).forGetter(p -> p.totality.start())
-    ).apply(i, (scheme, setups, reflexes, totality) -> {
+        Codec.LONG.optionalFieldOf("totality", Long.MIN_VALUE / 2).forGetter(p -> p.totality.start()),
+        Codec.LONG.optionalFieldOf("totality_end", Long.MIN_VALUE).forGetter(p -> p.totality.end()),  // 0.1.11.450, like the rest: absent in older saves
+        Codec.FLOAT.optionalFieldOf("shield", -1F).forGetter(p -> p.shieldPoints),
+        Codec.LONG.optionalFieldOf("shield_hit", Long.MIN_VALUE / 2).forGetter(p -> p.shieldHit),
+        Codec.LONG.optionalFieldOf("ready_at", Long.MIN_VALUE / 2).forGetter(p -> p.readyAt)
+    ).apply(i, (scheme, setups, reflexes, totality, ended, shield, shieldHit, readyAt) -> {
         SuitProfile p = new SuitProfile();
         for (Scheme s : Scheme.VALUES) {
             if (s.id.equals(scheme)) p.scheme = s;
@@ -101,7 +108,10 @@ public final class SuitProfile {
             if (setup != null) p.setups[s.ordinal()] = setup;
         }
         p.reflexes = reflexes;
-        p.totality.restore(totality, Long.MAX_VALUE);
+        p.totality.restore(totality, ended);
+        p.shieldPoints = Float.isFinite(shield) ? shield : -1;
+        p.shieldHit = shieldHit;
+        p.readyAt = readyAt;
         return p;
     }));
 
@@ -185,6 +195,13 @@ public final class SuitProfile {
 
     int cacheLevel(int ordinal, int level) { return levels[ordinal] = level; }
 
+    /** 0.1.11.450: times that lie ahead of the clock come from another world, or from one whose clock was set back: they are over. */
+    void check(long now) {
+        totality.check(now);
+        if (shieldHit > now) shieldHit = now;
+        if (readyAt > now + SuitSchemes.SWITCH_GAP) readyAt = now;
+    }
+
     /** The suit changed within the tick: what was read before does not count any more. */
     public void changed() {
         levelsTick = Long.MIN_VALUE;
@@ -234,7 +251,6 @@ public final class SuitProfile {
         readyAt = now + sync.ready();
         deploying.clear();
         sync.deploying().forEach((k, left) -> deploying.put(k, now + left));
-        totality.restore(sync.totalityLeft() > 0 ? now - (Totality.LENGTH - sync.totalityLeft())
-            : now - (Totality.RECHARGE - sync.totalityWait()), Long.MAX_VALUE);
+        totality.show(sync.totalityLeft(), sync.totalityDark(), sync.totalityWait(), now);
     }
 }

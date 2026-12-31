@@ -92,11 +92,18 @@ public final class QuantumCoreState {
 
     public static final Codec<QuantumCoreState> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.FLOAT.optionalFieldOf("coherence", 100F).forGetter(s -> s.coherence),
-        Codec.INT.optionalFieldOf("decoherent", 0).forGetter(s -> s.decoherentTicks)       // 0.1.11.447: a relog does not end it
-    ).apply(i, (coherence, decoherent) -> {
+        Codec.INT.optionalFieldOf("decoherent", 0).forGetter(s -> s.decoherentTicks),      // 0.1.11.447: a relog does not end it
+        // 0.1.11.450: nor does it fill up the jump drive or skip the pause after an action
+        Codec.INT.optionalFieldOf("blinks", -1).forGetter(s -> s.blinkCharges),
+        Codec.INT.optionalFieldOf("blink_recharge", 0).forGetter(s -> s.blinkRecharge),
+        Codec.LONG.optionalFieldOf("last_action", -1000L).forGetter(s -> s.lastAction)
+    ).apply(i, (coherence, decoherent, blinks, recharge, last) -> {
         QuantumCoreState s = new QuantumCoreState();
         s.coherence = Math.max(0, Math.min(1000, coherence));
         s.decoherentTicks = s.decoherentMax = Math.max(0, Math.min(1200, decoherent));
+        s.blinkCharges = Math.max(-1, Math.min(64, blinks));
+        s.blinkRecharge = Math.max(0, Math.min(20 * 600, recharge));
+        s.lastAction = last;
         return s;
     }));
 
@@ -111,7 +118,7 @@ public final class QuantumCoreState {
 
     /** Nothing runs and nothing waits: the core may sleep without units. */
     boolean idle() {
-        return !fieldOn && !slipstreamOn && phaseTicks <= 0 && dilationTicks <= 0 && decoherentTicks <= 0 && addonKey.isEmpty() && blinkSafeTicks <= 0
+        return !totality && !fieldOn && !slipstreamOn && phaseTicks <= 0 && dilationTicks <= 0 && decoherentTicks <= 0 && addonKey.isEmpty() && blinkSafeTicks <= 0
             && frozen.isEmpty() && slowed.isEmpty() && projectileSpeed.isEmpty() && !realSlow && decoyTicks <= 0 && decoyed.isEmpty();
     }
 }

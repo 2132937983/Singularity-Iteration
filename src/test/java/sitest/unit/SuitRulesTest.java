@@ -277,8 +277,71 @@ class SuitRulesTest {
         assertEquals(1000, t.untilReady(5200));
         assertTrue(t.begin(6200));
         t.stop(6210);
-        assertFalse(t.running(6211));
-        assertFalse(t.begin(6400), "taking the suit apart does not shorten the wait by much");
+        assertFalse(t.running(6210));
+        assertFalse(t.begin(7399), "taking the suit apart does not shorten the wait");
+        assertTrue(t.begin(7400));
+    }
+
+    /** 0.1.11.450: the next totality came 159 ticks early when the suit came apart on the first tick of one. */
+    @Test
+    void anEarlyEndNeverBringsTheNextTotalityForward() {
+        for (int at = 0; at <= Totality.LENGTH + 5; at++) {
+            Totality t = new Totality();
+            assertTrue(t.begin(1000));
+            t.stop(1000 + at);
+            int ran = Math.min(at, Totality.LENGTH), end = 1000 + ran;
+            assertEquals(1000, t.start());
+            assertEquals(end, t.end(), "ended at " + at);
+            for (int now = 1000 + at; now < 1000 + Totality.RECHARGE; now++) {
+                assertEquals(now < end + Totality.DARK && now >= end, t.dark(now), at + " / " + now);
+                assertFalse(t.ready(now), "stopped at " + at + ", ready at " + (now - 1000));
+            }
+            assertTrue(t.ready(1000 + Totality.RECHARGE));
+        }
+    }
+
+    @Test
+    void theTotalityKeepsItsPhasesThroughASaveAndASync() {
+        Totality t = new Totality();
+        t.begin(500);
+        assertEquals(Totality.Phase.RUNS, t.phase(500));
+        assertEquals(Totality.Phase.WANES, t.phase(500 + Totality.LENGTH - Totality.WANING));
+        t.stop(560);
+        assertEquals(Totality.Phase.DARK, t.phase(560));
+        assertEquals(Totality.Phase.SPENT, t.phase(560 + Totality.DARK));
+        assertEquals(Totality.Phase.READY, t.phase(500 + Totality.RECHARGE));
+        for (int now = 500; now < 1800; now++) {
+            Totality saved = new Totality(), shown = new Totality();
+            saved.restore(t.start(), t.end());
+            shown.show(t.left(now), t.darkLeft(now), t.untilReady(now), now);
+            assertEquals(t.phase(now), saved.phase(now));
+            assertEquals(t.phase(now), shown.phase(now), "a client at " + now);
+            assertEquals(t.darkLeft(now), shown.darkLeft(now));
+        }
+        Totality old = new Totality();
+        old.restore(500, Long.MIN_VALUE);                      // saved before 0.1.11.450
+        assertEquals(500 + Totality.LENGTH, old.end());
+        old.check(400);                                         // the world's clock is behind it
+        assertTrue(old.ready(400));
+        Totality never = new Totality();
+        never.restore(never.start(), never.end());
+        assertEquals(Totality.Phase.READY, never.phase(0));
+    }
+
+    /** 0.1.11.450: the switch, another chest piece or a relog after a hit gives no more than waiting would have. */
+    @Test
+    void theShieldComesBackNoFasterForASwitch() {
+        int max = 20, delay = 60;
+        float perTick = 4 / 20F;
+        for (float left : new float[] {0, 3.5F, 19}) {
+            float waited = left;
+            for (int since = 0; since < 400; since++) {
+                float quick = ShieldPool.quick(left, max, since, delay, perTick);
+                assertEquals(waited, quick, 1e-2, left + " points, " + since + " ticks");
+                if (since >= delay) waited = Math.min(max, waited + perTick);
+            }
+        }
+        assertEquals(max, ShieldPool.quick(0, max, Long.MAX_VALUE / 4, delay, perTick), "nobody hit it yet: it is full at once");
     }
 
     @Test

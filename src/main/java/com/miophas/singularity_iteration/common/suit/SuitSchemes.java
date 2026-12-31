@@ -305,7 +305,7 @@ public final class SuitSchemes {
             return;
         }
         if (look) {
-            if (p.totality.start() > now) p.totality.restore(p.totality.start(), now);
+            p.check(now);
             adopt(player, p);
             int asked = 0;
             for (SuitModuleType type : SuitModuleType.VALUES)

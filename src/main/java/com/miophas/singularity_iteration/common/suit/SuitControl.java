@@ -62,18 +62,19 @@ public final class SuitControl {
      * @param setups      focus, second focus, primary and secondary key of each scheme, in a row
      * @param ready       ticks until the scheme may change again
      * @param deploying   units that unfold, with the ticks left
+     * @param totalityDark ticks the suit stays dark after it (0.1.11.450)
      * @param totalityWait ticks until the eclipse form may begin again (0 while it runs)
      */
     public record Sync(int scheme, List<String> setups, int reflexes, int scene, boolean shed, int resonance, int ready, Map<String, Integer> deploying,
-                       int totalityLeft, int totalityWait) implements CustomPacketPayload {
+                       int totalityLeft, int totalityDark, int totalityWait) implements CustomPacketPayload {
         public static final Type<Sync> TYPE = new Type<>(id("suit_profile"));
         private static final StreamCodec<ByteBuf, List<String>> TEXTS = ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(32));
         private static final StreamCodec<ByteBuf, Map<String, Integer>> UNITS = ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT, 64);
         public static final StreamCodec<FriendlyByteBuf, Sync> CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.scheme); TEXTS.encode(b, p.setups); b.writeVarInt(p.reflexes); b.writeVarInt(p.scene & 0xFFFF); b.writeBoolean(p.shed);
-            b.writeVarInt(p.resonance); b.writeVarInt(p.ready); UNITS.encode(b, p.deploying); b.writeVarInt(p.totalityLeft); b.writeVarInt(p.totalityWait);
+            b.writeVarInt(p.resonance); b.writeVarInt(p.ready); UNITS.encode(b, p.deploying); b.writeVarInt(p.totalityLeft); b.writeVarInt(p.totalityDark); b.writeVarInt(p.totalityWait);
         }, b -> new Sync(b.readVarInt(), TEXTS.decode(b), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), UNITS.decode(b),
-            b.readVarInt(), b.readVarInt()));
+            b.readVarInt(), b.readVarInt(), b.readVarInt()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -114,8 +115,7 @@ public final class SuitControl {
         hash = SyncHash.add(hash, p.shed);
         hash = SyncHash.add(hash, p.resonance(player));
         hash = SyncHash.add(hash, deploying.size());
-        hash = SyncHash.add(hash, p.totality.running(now));
-        hash = SyncHash.add(hash, p.totality.ready(now));
+        hash = SyncHash.add(hash, p.totality.phase(now).ordinal());
         if (hash == p.sentHash && p.syncTimer < 40) return;
         p.syncTimer = 0;
         p.sentHash = hash;
@@ -128,6 +128,6 @@ public final class SuitControl {
             setups.add(setup.secondary);
         }
         SuitPackets.send(player, new Sync(p.scheme.ordinal(), setups, p.reflexes, p.scene, p.shed, p.resonance(player),
-            (int) Math.max(0, Math.min(1200, p.readyAt - now)), deploying, p.totality.left(now), p.totality.running(now) ? 0 : p.totality.untilReady(now)));
+            (int) Math.max(0, Math.min(1200, p.readyAt - now)), deploying, p.totality.left(now), p.totality.darkLeft(now), p.totality.running(now) ? 0 : p.totality.untilReady(now)));
     }
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit;
 
+import com.miophas.singularity_iteration.common.suit.rule.ShieldPool;
 import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +20,9 @@ import com.miophas.singularity_iteration.common.suit.nano.NanoPackets;
  * <p>When the deflector comes online (the chest piece goes on, a login, the unit switch) the pool charges to full in
  * {@link #BOOT_TICKS} ticks at the same price per point: the first-person suit-up shows this fill. 0.1.11.447: a pool that was
  * stowed keeps its points, and after a hit in the last {@link #DELAY_TICKS} ticks, also one that it did not see, it refills at the
- * usual pace. The pool is not saved: a login charges it again.
+ * usual pace. 0.1.11.450: the quick charge only makes up for what the pool would have regained by itself since the last hit
+ * ({@link #quick}), and the pool with its last hit is saved in the {@link SuitProfile}: neither the switch, nor another chest piece,
+ * nor a relog is a refill any more.
  *
  * <p>The wearer gets {@link SuitPackets.ShieldState} whenever the shown value changes (the shield row above the
  * armour bar, the break and recharge effects).
@@ -41,6 +44,8 @@ public final class SuitShield {
         long lastHit = Long.MIN_VALUE / 2;
         /** True while the first charge after coming online runs (no delay, {@link #BOOT_TICKS} to full). */
         boolean booting = true;
+        /** 0.1.11.450: the points at which that charge ends. */
+        float bootTo = Float.MAX_VALUE;
         /** 0.1.11.447: false while the deflector is stowed or off. The points stay, so that a switch is no refill. */
         boolean online = true;
         /** Last value sent: points × 10 rounded, and the max. */
@@ -69,6 +74,11 @@ public final class SuitShield {
         if (points >= max) return 0F;
         float step = booting ? max / (float) BOOT_TICKS : sinceHit >= DELAY_TICKS ? REGEN_PER_SECOND / 20F : 0F;
         return Math.min(step, max - points);
+    }
+
+    /** 0.1.11.450: how far a pool with {@code points} left charges at once when it comes online, {@code sinceHit} ticks after the last hit. */
+    static float quick(float points, int max, long sinceHit) {
+        return ShieldPool.quick(points, max, sinceHit, DELAY_TICKS, REGEN_PER_SECOND / 20F);
     }
 
     /** Current shield points of {@code player} (0 without an online deflector). Server side. */
@@ -109,6 +119,13 @@ public final class SuitShield {
         if (s == null) {
             s = new State();
             s.max = max;
+            SuitProfile saved = SuitProfile.of(player);
+            if (saved.shieldPoints >= 0) {                                     // 0.1.11.450: as it was left
+                s.points = Math.min(max, saved.shieldPoints);
+                s.lastHit = Math.min(player.serverLevel().getGameTime(), saved.shieldHit);
+                s.bootTo = quick(s.points, max, player.serverLevel().getGameTime() - s.lastHit);
+                s.booting = s.points < s.bootTo;
+            }
             STATES.put(player, s);
         }
         if (s.max != max) {
@@ -118,7 +135,8 @@ public final class SuitShield {
         long now = player.serverLevel().getGameTime();
         if (!s.online) {
             s.online = true;
-            s.booting = now - s.lastHit >= DELAY_TICKS;
+            s.bootTo = quick(s.points, max, now - s.lastHit);
+            s.booting = s.points < s.bootTo;
             s.sentPoints = s.sentMax = -1;
         }
         float step = regenStep(s.points, s.max, s.booting, now - s.lastHit);
@@ -133,7 +151,8 @@ public final class SuitShield {
             SuitModules.extract(player, piece, s.owed);
             s.owed = 0;
         }
-        if (s.points >= s.max) s.booting = false;
+        if (s.points >= s.max || s.points >= s.bootTo) s.booting = false;
+        keep(player, s);
         sync(player, s, false);
     }
 
@@ -146,6 +165,7 @@ public final class SuitShield {
         if (s == null || damage <= 0) return 0F;
         if (!s.online) {                                  // stowed or off: nothing is taken, but a restart after this hit is no quick one
             s.lastHit = player.serverLevel().getGameTime();
+            keep(player, s);
             return 0F;
         }
         float taken = Math.min(damage, s.points);
@@ -156,14 +176,24 @@ public final class SuitShield {
         if (had && s.points <= 0F) broken(player);
         s.lastHit = player.serverLevel().getGameTime();
         s.booting = false;
+        keep(player, s);
         sync(player, s, true);
         return taken;
+    }
+
+    /** 0.1.11.450: what a save of the player takes along. */
+    private static void keep(ServerPlayer player, State s) {
+        SuitProfile p = SuitProfile.of(player);
+        p.shieldPoints = s.points;
+        p.shieldHit = s.lastHit;
     }
 
     /** A hit that the deflector had no part in, because it is stowed: a restart right after it is no quick refill. */
     static void missed(ServerPlayer player) {
         State s = STATES.get(player);
-        if (s != null) s.lastHit = player.serverLevel().getGameTime();
+        if (s == null) return;
+        s.lastHit = player.serverLevel().getGameTime();
+        keep(player, s);
     }
 
     /** 0.1.11.333: tells the players near (the wearer too) that the shield of {@code player} broke. */

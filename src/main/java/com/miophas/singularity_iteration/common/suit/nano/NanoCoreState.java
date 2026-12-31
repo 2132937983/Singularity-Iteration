@@ -65,6 +65,8 @@ public final class NanoCoreState {
     /** 0.1.11.330: the self-repair is under way (not saved), and the game time it started (its steps count from there). */
     public boolean repairing;
     public long repairSince;
+    /** 0.1.11.450: game time of its last step: a unit switched off and on again keeps the time between two steps. */
+    long repairedAt = Long.MIN_VALUE / 2;
     /** 0.1.11.331: game time of the last toxin filter event sent (not saved). */
     public long filterFxAt = -1000;
     /** 0.1.11.344: game time of the last thermoregulator heat / frost event sent (not saved). */
@@ -97,16 +99,27 @@ public final class NanoCoreState {
         Codec.BOOL.optionalFieldOf("overheated", false).forGetter(s -> s.overheated),
         Codec.STRING.optionalFieldOf("primary", "").forGetter(s -> s.primary),
         Codec.STRING.optionalFieldOf("secondary", "").forGetter(s -> s.secondary),
-        Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("cooldown", Map.of()).forGetter(s -> Map.copyOf(s.cooldown))
-    ).apply(i, (heat, overheated, primary, secondary, cooldown) -> {
+        Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("cooldown", Map.of()).forGetter(s -> Map.copyOf(s.cooldown)),
+        // 0.1.11.450: a relog is no way round the quiet that the self-repair waits for, nor out of a scrambled guidance
+        Codec.LONG.optionalFieldOf("last_hit", 0L).forGetter(s -> s.lastHit),
+        Codec.LONG.optionalFieldOf("scrambled", 0L).forGetter(s -> s.guidanceJamUntil)
+    ).apply(i, (heat, overheated, primary, secondary, cooldown, lastHit, scrambled) -> {
         NanoCoreState s = new NanoCoreState();
         s.heat = Math.max(0, heat);
         s.overheated = overheated;
         s.primary = primary;
         s.secondary = secondary;
+        s.lastHit = lastHit;
+        s.guidanceJamUntil = scrambled;
         cooldown.forEach((k, v) -> { if (v > 0 && k.length() <= 128) s.cooldown.put(k, Math.min(v, 20 * 600)); });
         return s;
     }));
+
+    /** 0.1.11.450: times ahead of the clock come from a world with another one. */
+    void check(long now) {
+        if (lastHit > now) lastHit = now;
+        if (guidanceJamUntil > now + 1200) guidanceJamUntil = 0;
+    }
 
     /** 0.1.10.0: the next sync goes out at once (the quantum actions change the keys from another package). */
     public void dirty() {

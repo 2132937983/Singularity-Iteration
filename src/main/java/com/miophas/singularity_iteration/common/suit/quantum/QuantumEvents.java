@@ -149,13 +149,25 @@ public final class QuantumEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             settle(player);
+            leave(player);
             QuantumVolley.forget(player.getUUID());
         }
     }
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) settle(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            settle(player);
+            leave(player);
+        }
+    }
+
+    /** 0.1.11.450: what a relog or a death must not wipe out: the price of a totality, the cooldown of a running camouflage. */
+    private static void leave(ServerPlayer player) {
+        QuantumCoreState s = player.getExistingDataOrNull(SuitRegistry.QUANTUM_CORE);
+        if (s != null) QuantumCore.leave(player, s);
+        var nano = player.getExistingDataOrNull(SuitRegistry.NANO_CORE);
+        if (nano != null) com.miophas.singularity_iteration.common.suit.nano.NanoBursts.endCamo(player, nano, 2);
     }
 
     /**

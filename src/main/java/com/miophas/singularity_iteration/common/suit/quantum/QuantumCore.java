@@ -134,6 +134,22 @@ public final class QuantumCore {
     }
 
     /** The eclipse form runs its time, ends early when the suit comes apart, and leaves the core dark, also across a relog. */
+    /**
+     * 0.1.11.450: the wearer leaves, or dies, in the middle of the totality: it ends here, and what it owes is owed at once. Before, the
+     * clock of the world ran on without them, and whoever came back late enough found the dark over and the coherence untouched.
+     */
+    static void leave(ServerPlayer player, QuantumCoreState s) {
+        SuitProfile p = player.getExistingDataOrNull(SuitRegistry.SUIT_PROFILE);
+        if (p == null) return;
+        long now = player.level().getGameTime();
+        if (!s.totality && !p.totality.running(now)) return;
+        p.totality.stop(now);
+        s.totality = false;
+        s.coherence = 0;
+        s.decoherentTicks = s.decoherentMax = Math.max(s.decoherentTicks, p.totality.darkLeft(now));
+        s.sentHash = 0;
+    }
+
     private static void totality(ServerPlayer player, QuantumCoreState s) {
         SuitProfile p = player.getExistingDataOrNull(SuitRegistry.SUIT_PROFILE);
         if (p == null) return;
@@ -148,8 +164,8 @@ public final class QuantumCore {
                 player.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.TOTALITY_OFF.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         }
-        long since = now - p.totality.start();
-        if (!runs && since >= 0 && since < Totality.LENGTH + Totality.DARK && s.decoherentTicks <= 0) decohere(player, s, (int) (Totality.LENGTH + Totality.DARK - since));
+        // 0.1.11.450: from its real end, however early that was
+        if (p.totality.dark(now) && s.decoherentTicks <= 0) decohere(player, s, p.totality.darkLeft(now));
     }
 
     /**
@@ -213,6 +229,7 @@ public final class QuantumCore {
         QuantumCoreState s = existing != null ? existing : state(player);
         boolean online = core != null;
         if (!online && s.idle() && s.sentOffline) return;
+        if (s.lastAction > player.level().getGameTime()) s.lastAction = -1000;   // 0.1.11.450: from a world with another clock
         totality(player, s);
         float max = max(player);
         if (s.coherence > max) s.coherence = max;               // a capacitor came off

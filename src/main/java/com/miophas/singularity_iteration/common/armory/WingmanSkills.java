@@ -59,9 +59,6 @@ public final class WingmanSkills {
 
         /** The wait after a skill; in the totality every skill comes back in half the time. */
         long after(long now, int ticks) { return now + (totality.running(now) ? Totality.cooldown(ticks) : ticks); }
-
-        /** The suit is dark after its totality. */
-        boolean dark(long now) { return now >= totality.start() + Totality.LENGTH && now < totality.start() + Totality.LENGTH + Totality.DARK; }
     }
 
     private static final EntityState<Clock> CLOCKS = EntityState.perLife();
@@ -86,7 +83,7 @@ public final class WingmanSkills {
         long now = level.getGameTime();
         Clock c = clock(w);
         if (c.totality.running(now) && !FrameCores.eclipse(w)) c.totality.stop(now);
-        if (c.dark(now)) return;
+        if (c.totality.dark(now)) return;
         // the force field: a deflector Mk II or better, low health
         if (now >= c.field && w.getHealth() < w.getMaxHealth() * FIELD_BELOW && WingmanSuitSynergy.deflectorTier(w) >= 2
             && WingmanSuitSynergy.paySuitOrReserve(w, FIELD_EU)) {

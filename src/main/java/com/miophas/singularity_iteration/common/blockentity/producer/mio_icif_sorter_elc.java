@@ -62,7 +62,7 @@ public class mio_icif_sorter_elc extends AbstractProcessingMachineBlockEntity {
     public static final long DEFAULT_MAX_EXTRACT = 0L;
     public static final int DEFAULT_COOK_TIME = 20;
     public static final long DEFAULT_ENERGY_PER_TICK = 0L;
-    public static final long ENERGY_PER_ITEM = 20L;
+    public static final long ENERGY_PER_ITEM = 8L;   // 20 before 0.1.11.455
 
     private final ItemStack[] filterStacks = new ItemStack[FILTER_SLOT_COUNT];
     private Direction defaultOutputDirection = Direction.DOWN;

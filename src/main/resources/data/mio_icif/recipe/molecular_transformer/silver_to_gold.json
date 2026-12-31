@@ -7,7 +7,7 @@
     "count": 1,
     "id": "minecraft:gold_ingot"
   },
-  "eu_cost": 500000,
+  "eu_cost": 350000,
   "duration": 1,
   "process": {
     "kind": "nuclear",

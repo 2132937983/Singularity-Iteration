@@ -7,7 +7,7 @@
     "count": 1,
     "id": "minecraft:redstone_block"
   },
-  "eu_cost": 1000000,
+  "eu_cost": 700000,
   "duration": 1,
   "process": {
     "kind": "molecular"

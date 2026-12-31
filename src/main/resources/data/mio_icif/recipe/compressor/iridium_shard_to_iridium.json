@@ -5,7 +5,7 @@
   "ingredient": {
     "item": "mio_icif:resource/item_shard_iridium"
   },
-  "processingtime": 500,
+  "processingtime": 300,
   "result": {
     "count": 1,
     "id": "mio_icif:resource/item_iridium"

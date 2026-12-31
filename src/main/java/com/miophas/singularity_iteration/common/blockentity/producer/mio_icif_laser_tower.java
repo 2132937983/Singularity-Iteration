@@ -82,10 +82,10 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
 
     /** Sky Patrol Laser Defense Station: Tier 3 (HV), 500 000 EU, up to 10 targets, 2 500 EU each. */
     public static final Spec SKY_PATROL = new Spec("sky_patrol_laser_tower", 500_000L, 512L, CableTier.HV,
-        10, 2_500L, 20.0F, 15, 32, 32, 64, 64, LaserTowerBeamPacket.STYLE_SKY);
+        10, 1_600L, 20.0F, 15, 32, 32, 64, 64, LaserTowerBeamPacket.STYLE_SKY);
     /** Laser Defense Tower: half of the Sky Patrol station. Tier 2 (MV). */
     public static final Spec GROUND = new Spec("laser_defense_tower", 250_000L, 128L, CableTier.MV,
-        5, 1_250L, 10.0F, 15, 16, 16, 32, 32, LaserTowerBeamPacket.STYLE_GROUND);
+        5, 800L, 10.0F, 15, 16, 16, 32, 32, LaserTowerBeamPacket.STYLE_GROUND);
 
     /** Delay between lock-on and the first volley (turret slew + charge-up). */
     public static final int CHARGE_TICKS = 10;
@@ -258,7 +258,7 @@ public class mio_icif_laser_tower extends AbstractProcessingMachineBlockEntity i
         return Math.min(MAX_EFFECTIVE_OVERCLOCKERS, getUpgradeStats().getOverclockerCount());
     }
 
-    /** EU per target: IC2 overclocker rule, x1.6 per overclocker. */
+    /** EU per target: x1.5 per overclocker, as in the machines. */
     public long energyPerTarget() {
         double factor = Math.pow(MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER,
             effectiveOverclockers());

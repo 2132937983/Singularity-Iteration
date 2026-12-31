@@ -59,7 +59,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
     public static final long ENERGY_CAPACITY = 43200;
     public static final long MAX_RECEIVE = 128; // MV 级
     public static final long ENERGY_PER_TICK = 48;
-    public static final int MAX_PROGRESS = 900;
+    public static final int MAX_PROGRESS = 540;
 
     public mio_icif_block_cutter(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.BLOCK_CUTTER_ENTITY_TYPE.get(), ENERGY_CAPACITY, MAX_RECEIVE, 0, MAX_PROGRESS, LAYOUT, ENERGY_PER_TICK, CableTier.MV);
@@ -135,9 +135,9 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
     // ---- 0.1.11.115 (processing overhaul M8): the recipe's time and power, and blade wear ----
 
     /**
-     * A recipe that writes its own time and EU/t runs them (logs to planks and planks to sticks 100 t × 2 EU/t; since
-     * 0.1.11.117 the metal blocks and obsidian 150 t × hardness at 16 EU/t: copper 150 t, iron 750 t, obsidian 1,200 t);
-     * a recipe without them runs the cutter's 900 t at 48 EU/t.
+     * A recipe that writes its own time and EU/t runs them (logs to planks and planks to sticks 60 t × 2 EU/t;
+     * the metal blocks and obsidian 90 t × hardness at 16 EU/t: copper 90 t, iron 450 t, obsidian 720 t); a recipe without
+     * them runs the cutter's 540 t at 48 EU/t.
      */
     public int recipeTicks() {
         var recipe = getCurrentRecipe();
@@ -252,7 +252,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         if (prepareOperation().isEmpty()) { stopWork(); return; }
         if (progress < maxProgress) {
             if (getEffectiveEnergyPerTick() <= 0 || !hasEnoughEnergy() || !consumeEnergy()) { stopWork(); return; }
-            progress = (int) Math.min(maxProgress, (long) progress + takeProgressStep());   // 0.1.11.111: exact 0.7^n
+            advanceProgress();
         }
         isWorking = true;
         if (progress >= maxProgress) finishCutting();
@@ -352,4 +352,7 @@ public class mio_icif_block_cutter extends AbstractProcessingMachineBlockEntity 
         }
     }
 
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

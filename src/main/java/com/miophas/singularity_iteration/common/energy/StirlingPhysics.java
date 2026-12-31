@@ -27,7 +27,7 @@ public final class StirlingPhysics {
     private StirlingPhysics() {}
 
     public static final double DESIGN_HOT = 650, DESIGN_COLD = 40, HOT_RISE = 610;
-    public static final double MIN_RELATIVE = 0.4, MAX_RELATIVE = 1.1;
+    public static final double MIN_RELATIVE = 0.9, MAX_RELATIVE = 1.1;   // 0.1.11.455: at least 0.9 (0.4 before: a cold engine wasted over half of its heat)
     public static final double HEATER_TAU = 100, FLOW_TAU = 20;
     public static final double AIR_RISE = 22, WATER_TEMPERATURE = 15, WATER_RISE = 8;
 

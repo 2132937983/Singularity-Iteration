@@ -44,7 +44,7 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
     public static final long DEFAULT_CAPACITY = 1000L;
     public static final long DEFAULT_MAX_RECEIVE = 128L;
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 20;
+    public static final int DEFAULT_WORK_TIME = 24;
     public static final long DEFAULT_ENERGY_PER_TICK = 50L;
 
     private static IMachineBuilderAPI.MachineConfiguration CACHED_CONFIGURATION;
@@ -188,10 +188,10 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
 
     // ---- 0.1.11.115 (processing overhaul M8): the recipe's time, five times faster ----
 
-    /** The advanced former runs a recipe in a fifth of its time at its own 50 EU/t (it was a fixed 20 ticks for every recipe). */
+    /** The advanced former runs a recipe in a fifth of its time at its own 50 EU/t (120 ticks: 24). */
     public static final int SPEED_FACTOR = 5;
 
-    /** Ticks of the current recipe: ⌈recipe time ÷ 5⌉ (20 without a recipe). */
+    /** Ticks of the current recipe: ⌈recipe time ÷ 5⌉ (24 without a recipe). */
     public int recipeTicks() {
         return findRecipeForMode().isEmpty() ? DEFAULT_WORK_TIME : Math.max(1, (getRecipeProcessingTime() + SPEED_FACTOR - 1) / SPEED_FACTOR);
     }
@@ -249,7 +249,7 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
         if (prepareOperation().isEmpty()) { stopWork(); return; }
         if (progress < maxProgress) {
             if (getEffectiveEnergyPerTick() <= 0 || !hasEnoughEnergy() || !consumeEnergy()) { stopWork(); return; }
-            progress = (int) Math.min(maxProgress, (long) progress + takeProgressStep());   // 0.1.11.111: exact 0.7^n
+            advanceProgress();
         }
         isWorking = true;
         if (progress >= maxProgress) finishProcessing();
@@ -370,4 +370,8 @@ public class mio_icif_metal_former_advanced extends GenericMachineBlockEntity im
         super.vitals(out);
         out.variant(getMode().ordinal());
     }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

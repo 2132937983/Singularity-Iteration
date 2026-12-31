@@ -112,7 +112,7 @@ public class AdvancedMinerBlockEntity extends AbstractMinerBlockEntity {
      * 0.1.11.252 (miner overhaul K2): 256 EU from the machine for each block and nothing from the scanner (it was 512 and
      * 64). Without overclockers 1 block a tick; each overclocker adds another, up to {@link #MAX_BLOCKS_PER_TICK}.
      */
-    public static final int BASE_ENERGY_COST = 256;
+    public static final int BASE_ENERGY_COST = 160;   // 256 before 0.1.11.455
     public static final int MAX_BLOCKS_PER_TICK = 32;
     /** 0.1.11.252: the scanner pays this for each layer it looks through before the mining. */
     public static final int SCAN_LAYER_COST = 64;

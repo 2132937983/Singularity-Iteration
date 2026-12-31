@@ -3,7 +3,7 @@
   "ingredient": {
     "item": "mio_icif:block_bronze"
   },
-  "processingtime": 400,
+  "processingtime": 240,
   "result": {
     "count": 1,
     "id": "mio_icif:resource/item_bronze_shaft"

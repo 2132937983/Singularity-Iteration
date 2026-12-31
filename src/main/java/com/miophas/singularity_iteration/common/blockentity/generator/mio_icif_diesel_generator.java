@@ -49,15 +49,15 @@ public class mio_icif_diesel_generator extends GenericGeneratorBlockEntity imple
 
     public static final int FUEL_ENERGY_PER_MB = 5;
     public static final int FUEL_ENERGY_PER_TICK_BASE = 80;
-    public static final double PRODUCTION_MULTIPLIER = 1.5;
+    public static final double PRODUCTION_MULTIPLIER = 2.25;   // 1.5 before 0.1.11.455
 
     public static final long ENERGY_GENERATION_RATE = (long) (FUEL_ENERGY_PER_TICK_BASE * PRODUCTION_MULTIPLIER);
     /**
      * 0.1.11.12: 160 EU per mB of diesel (was 7.5, while the LV semifluid generator got 128 from the same diesel).
      * 0.1.11.77: 240 EU per mB (1.5 x): the advanced semifluid generator also gets 160 from diesel, so the dedicated engine
-     * is now the more efficient one. Fuel is drawn 3 mB (720 EU) at a time on the old grid: 0.5 mB/t at 120 EU/t.
+     * is now the more efficient one. 0.1.11.455: 360 EU per mB, 180 EU/t (0.5 mB/t as before).
      */
-    public static final int EU_PER_MB = 240, MB_PER_UNIT = 3;
+    public static final int EU_PER_MB = 360, MB_PER_UNIT = 3;
     public static final long ENERGY_PER_UNIT = (long) EU_PER_MB * MB_PER_UNIT;
     /** mB a tick at full output (for the manual). */
     public static final double FUEL_CONSUME_PER_TICK = (double) ENERGY_GENERATION_RATE / EU_PER_MB;

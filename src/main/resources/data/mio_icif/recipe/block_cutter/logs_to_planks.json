@@ -13,7 +13,7 @@
       "tag": "c:stripped_logs"
     }
   ],
-  "processingtime": 100,
+  "processingtime": 60,
   "result": {
     "count": 6,
     "id": "minecraft:oak_planks"

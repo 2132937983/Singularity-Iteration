@@ -34,14 +34,17 @@ import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
+import com.miophas.singularity_iteration.common.energy.StirlingMachine;
 
-/** Independent R106 adapter. R102 normal fixed-binary observations specify 1 EU/HU and 10 HU/coil/tick.
+/** Independent R106 adapter: 1 EU/HU and 16 HU/coil/tick (10 before 0.1.11.455).
  * R104 public SI ABI specifies inventory/menu integration. The predecessor body was never opened. */
 public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockEntity
         implements IHeatGeneratorBlock, IMioIcifCapabilities.IHeatStorage, BlockEntityCapabilities.HeatOwner {
     public static final int BATTERY_SLOT=0, COIL_SLOT_START=1, COIL_SLOT_COUNT=10, TOTAL_SLOTS=11;
-    /** IC2 getMaxHeatEmittedPerTick() 的绝对上限：10 枚线圈 × 10 HU/t。 */
-    private static final int MAX_HEAT=100;
+    /** IC2 getMaxHeatEmittedPerTick() 的绝对上限：10 枚线圈 × 16 HU/t。 */
+    private static final int MAX_HEAT=160;
     /** IC2 的放电槽是 InvSlotDischarge(tier = 4 = EV)，只接受不超过 EV 的电池。 */
     private static final int BATTERY_MAX_TIER=4;
     private long heat,uncertainHeat;
@@ -119,11 +122,12 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         int made=0;
         if(m.uncertainHeat==0) {
             // IC2 TileEntityHeatSourceInventory#updateEntityServer + fillHeatBuffer：缓冲上限就是本 tick
-            // 的产热能力（线圈数 × 10），差多少补多少；换算为 1 EU → 1 HU（配置 outputMultiplier = 1.0）。
-            long budget=Math.min(m.getEnergyStorage().getAmount(),Math.max(0,(long)generation-m.heat));
+            // 的产热能力（线圈数 × 16），差多少补多少；换算为 1 EU → 1 HU，正面是热机时见 euPerHu()。
+            double price=m.euPerHu();
+            long budget=(long)Math.min(m.getEnergyStorage().getAmount(),Math.ceil(Math.max(0,(long)generation-m.heat)*price));
             if(budget>0) {
                 long paid=m.getEnergyStorage().useEnergy(budget,false);
-                m.heat+=paid;made=(int)paid;m.dirty();
+                made=(int)Math.floor(paid/price+1e-9);m.heat+=made;m.dirty();
             }
             m.pushFront();
         }
@@ -134,6 +138,18 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         var actual=m.getBlockState();
         if(actual.getValue(StandardMachineBlock.ACTIVE)!=m.isWorking)
             level.setBlock(pos,actual.setValue(StandardMachineBlock.ACTIVE,m.isWorking),3);
+    }
+    /**
+     * EU for a HU. 0.1.11.455: a heat engine in front (boiler, Stirling engines) takes {@link #ENGINE_EU_PER_HU}: electric heat into
+     * an engine and back into EU gave up to 1.9 times what went in. Every other use of the heat costs 1 EU a HU, as before.
+     */
+    public static final double ENGINE_EU_PER_HU=5/3.0;
+    public double euPerHu() {
+        if(level==null)return 1;
+        var at=worldPosition.relative(front());
+        if(!level.isLoaded(at))return 1;
+        var there=level.getBlockEntity(at);
+        return there instanceof StirlingMachine||there instanceof mio_icif_steam_generator||there instanceof mio_icif_Stirling_Kinetic_Generator?ENGINE_EU_PER_HU:1;
     }
     /** One reserved transfer. After an invalid receipt the amount is written off and the front rests (LostReceipt). */
     private void pushFront() {
@@ -168,7 +184,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         }
         return count;
     }
-    /** IC2 getMaxHeatEmittedPerTick()：线圈数 × 10（10 枚封顶 100），也是正面唯一的输出带宽。 */
+    /** IC2 getMaxHeatEmittedPerTick()：线圈数 × 16（10 枚封顶 160），也是正面唯一的输出带宽。 */
     public int getMaxHeatEmittedPerTick(){return getHeatGeneration();}
     /** 每 tick 允许取走的 HU 上限，等同 IC2 getConnectionBandwidth() 对正面的返回值。 */
     private long bandwidth(){return Math.min(MAX_HEAT,getHeatGeneration());}
@@ -214,7 +230,7 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         if(!simulate && accepted>0){heat+=accepted;dirty();}return accepted;
     }
     public int getHeatGeneration(){return getCoilCount()*getHeatPerCoil();}
-    public static int getHeatPerCoil(){return 10;}
+    public static int getHeatPerCoil(){return 16;}
     public float getEfficiency(){return getCoilCount()/10.0f;}
     public long getHeatCapacity(){return getMaxHeatStored();}
     public float getHeatProgress(){long max=getMaxHeatStored();return max<=0?0:(float)Math.min(1.0,(double)heat/max);}

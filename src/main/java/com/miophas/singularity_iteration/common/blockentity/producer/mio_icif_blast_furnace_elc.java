@@ -29,7 +29,7 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
     public static final long DEFAULT_CAPACITY = 320000L;
     public static final long DEFAULT_MAX_RECEIVE = 8192L;
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 40;
+    public static final int DEFAULT_WORK_TIME = 25;   // 40 before 0.1.11.455
     public static final long DEFAULT_ENERGY_PER_TICK = 8000L;
 
     private static IMachineBuilderAPI.MachineConfiguration CACHED_CONFIGURATION;
@@ -252,4 +252,7 @@ public class mio_icif_blast_furnace_elc extends GenericMachineBlockEntity {
         if (blockEntity.scexLiveWorkOwner()) blockEntity.syncLit();   // 0.1.11.361: off 20 ticks after the work
     }
 
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

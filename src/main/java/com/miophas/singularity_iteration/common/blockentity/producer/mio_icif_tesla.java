@@ -66,9 +66,9 @@ public class mio_icif_tesla extends AbstractProcessingMachineBlockEntity impleme
     public static final long DEFAULT_MAX_RECEIVE = 128L; // 最大输入128EU/t (MV等级)
     public static final long DEFAULT_MAX_EXTRACT = 0L;
     // 每次攻击消耗的能量
-    public static final long ENERGY_PER_ATTACK = 500L;
+    public static final long ENERGY_PER_ATTACK = 300L;   // 0.1.11.455 前为 500
     // 最小工作能量
-    public static final long MIN_WORKING_ENERGY = 5000L;
+    public static final long MIN_WORKING_ENERGY = 1500L;   // 0.1.11.455 前为 5000
     // 攻击范围半径
     public static final double ATTACK_RANGE = 9.0;
     // 首次攻击伤害

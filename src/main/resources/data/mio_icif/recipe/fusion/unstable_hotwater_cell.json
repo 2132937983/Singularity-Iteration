@@ -5,7 +5,7 @@
     "fluid": "mio_icif:hotwater"
   },
   "minheat": 4000,
-  "processingtime": 1200,
+  "processingtime": 720,
   "primaryResult": {
     "id": "mio_icif:cell/item_cell_unstable_hotwater",
     "count": 1

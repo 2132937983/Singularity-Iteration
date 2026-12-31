@@ -96,7 +96,8 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
         if (!advanceThisTick()) { isWorking = true; return; }
         if (!consumeEnergy()) { stopWork(); return; }
         isWorking = true;
-        if (++progress < maxProgress) return;
+        advanceProgress();   // 0.1.11.455: as much as this tick paid for
+        if (progress < maxProgress) return;
         // Pay once per active world tick. Each operation still rechecks the real recipe,
         // input quantity and output space through the existing machine implementation.
         paidForThisTick = true;
@@ -124,6 +125,14 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
     protected boolean advanceThisTick() {
         return true;
     }
+
+    /** 0.1.11.455: a machine built on this base pays and advances here only, so its work follows its supply. */
+    @Override
+    protected boolean followsSupply() { return true; }
+
+    /** 0.1.11.455: the length of an operation has the overclock in it already. */
+    @Override
+    protected double progressRate() { return 1; }
 
     /** 0.1.11.286: the standard machines all run several operations a tick past one tick. */
     @Override
@@ -179,7 +188,7 @@ public abstract class AbstractStandardMachineBlockEntity extends AbstractProcess
     @Override
     protected long getProcessingCapacity() {
         if (timing == null) return baseCapacity;
-        if (pastOneTick()) return parallelCapacity();   // 0.1.11.294: one tick of operations, not the 1.6^n EU/t of the overclock
+        if (pastOneTick()) return parallelCapacity();   // 0.1.11.294: one tick of operations, not the 1.5^n EU/t of the overclock
         return timing.bufferWithStorage(baseCapacity, upgradeStats.getEnergyStorageCount());
     }
 

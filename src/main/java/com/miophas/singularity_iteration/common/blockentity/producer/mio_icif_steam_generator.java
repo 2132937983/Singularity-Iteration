@@ -81,10 +81,13 @@ public static final int TOTAL_SLOTS = 4;
     public static final int STEAM_TANK_CAPACITY = 0; // 蒸汽
 
     // 工作参数（原
-public static final float HEAT_PER_HU = 5.0E-4F;   // 
+/** °C per HU. 0.1.11.455: 4 times as fast (0.0005 before): 40,000 HU to boiling, not 160,000; what it stores comes back as steam at the same rate. */
+public static final float HEAT_PER_HU = 2.0E-3F;
     public static final float COOLING_PER_TICK = 0.01F; // 不工作时
     public static final float MAX_SYSTEM_HEAT = 500.0F; // 系统热量上限（超过爆炸）
     public static final int MAX_HU_PER_TICK = 1200;     // 
+    /** °C above the boiling point at which it stops taking heat. */
+    public static final float THERMOSTAT = 20.0F;
     public static final int STEAM_EXPANSION = 100;      // 1mB
     public static final int MAX_PRESSURE = 300;         // 压力阀上限（bar）
     public static final int MAX_INPUT_MB = 1000;        // 给水量上限（mB/t）
@@ -210,6 +213,9 @@ IC2 风格
         if (level == null || level.isClientSide()) return;
 
         lastHeatInput = 0;
+        // 0.1.11.455: the thermostat. Above what it needs it takes no more heat: a boiler that ran out of water, or whose pressure was
+        // turned down, heated on until it blew up.
+        if (systemHeat > targetTemperature() + THERMOSTAT) return;
         long heatNeeded = HEAT_CAPACITY - heatStorage.getHeatStored();
         if (heatNeeded <= 0) return;
 

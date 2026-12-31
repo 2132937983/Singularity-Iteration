@@ -105,14 +105,12 @@ public class ElectricFurnaceScreen extends ProcessInstrumentScreen<ElectricFurna
     protected float headlineBar() { return (float) (menu.temperature.get() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE); }
 
     @Override
-    protected float headlineBarMarker() { return (float) (menu.requiredTemperature.get() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE); }
-
-    @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
         ItemStack input = menu.getSlot(ElectricFurnaceBlockEntity.INPUT_SLOT).getItem();
         if (input.isEmpty()) lines.add(Component.translatable(K + "no_material"));
-        else lines.add(Component.translatable(K + "needs_temperature", input.getHoverName(), menu.requiredTemperature.get()));
+        else lines.add(Component.translatable(K + "lining_bonus",
+            f1(100 * ElectricFurnaceBlockEntity.LINING_BONUS * menu.temperature.get() / ElectricFurnaceBlockEntity.MAX_TEMPERATURE)));
         lines.add(energyLine(ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK * ElectricFurnaceBlockEntity.DEFAULT_COOK_TIME,
             ElectricFurnaceBlockEntity.DEFAULT_ENERGY_PER_TICK, menu.maxProgress.get()));
         return lines;

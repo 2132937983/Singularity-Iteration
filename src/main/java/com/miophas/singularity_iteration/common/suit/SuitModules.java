@@ -57,7 +57,7 @@ public final class SuitModules {
 
     /** Station work per unit: 1 second (20 ticks) at 64 EU/t for snappy loadout swaps. */
     public static final int INSTALL_TICKS = 20;
-    public static final long INSTALL_EU_PER_TICK = 64;
+    public static final long INSTALL_EU_PER_TICK = 32;   // 64 before 0.1.11.455
     /** Drain is collected once a second so the piece is not re-synced every tick. */
     public static final int DRAIN_INTERVAL = 20;
 

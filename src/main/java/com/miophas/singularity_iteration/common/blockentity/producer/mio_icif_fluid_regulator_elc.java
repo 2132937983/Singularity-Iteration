@@ -48,7 +48,7 @@ public class mio_icif_fluid_regulator_elc extends AbstractProcessingMachineBlock
     public static final long DEFAULT_ENERGY_PER_TICK = 0L;
     public static final int FLUID_TANK_CAPACITY = 10000;
     public static final int MAX_FLOW_RATE = 1000;
-    public static final int ENERGY_PER_OPERATION = 10;
+    public static final int ENERGY_PER_OPERATION = 5;   // 10 before 0.1.11.455
     public static final int TICK_RATE = 20;
 
     private int outputmb = 0;

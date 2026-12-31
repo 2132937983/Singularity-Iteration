@@ -16,16 +16,17 @@ import net.minecraft.nbt.CompoundTag;
  *       10 % (idle).</li>
  *   <li><b>Stop and start.</b> It stops when the storage is full (98 %) and starts again below 60 %, so a full storage no
  *       longer burns fuel.</li>
- *   <li><b>Part-load efficiency.</b> The fuel used per EU is lowest near 80 % load (5 % better than full load) and rises
- *       at part load (friction and pumping are a larger share): at full load the fuel value is the machine's stock one.</li>
- *   <li><b>Warm-up.</b> The coolant warms from 20 °C to about 85 °C with the load; a cold engine has 80 % of its
- *       efficiency, a warm one (80 °C) all of it.</li>
+ *   <li><b>Part-load efficiency.</b> The fuel used per EU is lowest near 80 % load (8 % better). 0.1.11.455: it is never above
+ *       the machine's stock value; an engine at idle used 1.8 times the fuel before.</li>
+ *   <li><b>Warm-up.</b> The coolant warms from 20 °C to about 85 °C with the load; 0.1.11.455: a warm one (80 °C) gets 10 % more out of the
+ *       fuel; a cold one gets its stock value (80 % before).</li>
  *   <li><b>Fuel.</b> Fuel is taken from the tank by the millibucket into an energy credit, so no part of a millibucket is
  *       lost.</li>
  * </ul>
  */
 public final class EngineGovernor {
     public static final double START_BELOW = 0.6, STOP_AT = 0.98, IDLE = 0.1, LAG = 0.05;
+    public static final double BEST_LOAD_BONUS = 0.08, WARM_BONUS = 0.1;
     public static final int SAMPLE = 10, SAMPLES = 96;
     /** States for the screen. */
     public static final int STOPPED_FULL = 0, STOPPED_FUEL = 1, WARMING = 2, LOW_LOAD = 3, RUNNING = 4;
@@ -42,16 +43,16 @@ public final class EngineGovernor {
         this.cylinders = cylinders;
     }
 
-    /** Relative efficiency by load (1 at full load, 1.05 at 80 %, lower below). */
+    /** Relative efficiency by load: 1 at idle and at full load, {@link #BEST_LOAD_BONUS} more at 80 %. */
     public static double loadEfficiency(double load) {
         if (load <= 0) return 0;
-        if (load < 0.8) return 1.05 - 0.6 * Math.pow((0.8 - load) / 0.8, 1.6);
-        return 1.05 - 0.05 * Math.pow((load - 0.8) / 0.2, 2);
+        double off = load < 0.8 ? Math.pow((0.8 - load) / 0.8, 1.6) : Math.pow((load - 0.8) / 0.2, 2);
+        return 1 + BEST_LOAD_BONUS * (1 - Math.min(1, off));
     }
 
-    /** Efficiency factor of the coolant temperature (0.8 cold .. 1 at 80 °C). */
+    /** Efficiency factor of the coolant temperature (1 cold, {@link #WARM_BONUS} more at 80 °C). */
     public static double warmth(double coolant) {
-        return 0.8 + 0.2 * Math.max(0, Math.min(1, (coolant - 20) / 60.0));
+        return 1 + WARM_BONUS * Math.max(0, Math.min(1, (coolant - 20) / 60.0));
     }
 
     /** Exhaust gas temperature (°C) of a load and coolant temperature, for the screen. */

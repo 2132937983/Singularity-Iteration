@@ -48,7 +48,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     public static final long DEFAULT_CAPACITY = 2304000L;
     public static final long DEFAULT_MAX_RECEIVE = 2048L;
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 1500;
+    public static final int DEFAULT_WORK_TIME = 1000;   // 1,500 before 0.1.11.455
     public static final long DEFAULT_ENERGY_PER_TICK = 1536L;
 
     private static IMachineBuilderAPI.MachineConfiguration CACHED_CONFIGURATION;
@@ -157,8 +157,11 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
 
     /** Warm-up: the accelerator reaches full power after this many ticks of work and cools in twice as many. */
     public static final int WARMUP_TICKS = 200;
-    /** Speed (and draw) at a cold start; full speed when warm. */
-    public static final float COLD_SPEED = 0.15F;
+    /**
+     * 0.1.11.455: a warm accelerator does this much more at the same power; a cold one runs at its rated speed. Before, a cold
+     * one ran at 15 % and paid the full power for it.
+     */
+    public static final float BEAM_BONUS = 0.5F;
     /** Radiation reach in blocks around an unshielded machine; each adjacent lead block takes one away. */
     public static final int RADIATION_RANGE = 6;
     private static final TagKey<Block> LEAD_BLOCKS =
@@ -182,10 +185,14 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         return b.toString();
     }
 
-    /** Speed of the job relative to a warm machine (the draw follows it, so an item always costs the same energy). */
-    public float speedFactor() {
-        return COLD_SPEED + (1 - COLD_SPEED) * ramp;
-    }
+    /** Speed of the job against the rated one: 1 cold, 1.5 warm. */
+    public float speedFactor() { return 1 + BEAM_BONUS * ramp; }
+
+    @Override
+    protected double momentumBonus() { return BEAM_BONUS; }
+
+    @Override
+    protected double momentumLevel() { return ramp; }
 
     /** The stage the job is in at {@code ticks}, and the ticks before it. */
     private int stageAt(List<PolymerizerChain.Stage> job, double ticks, int[] start) {
@@ -198,14 +205,13 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         return 0;
     }
 
-    /** The current stage's draw, scaled by the warm-up (the upgrades and work cycles scale it further). */
+    /** The current stage's draw (the upgrades and work cycles scale it further). */
     @Override
     public long getEnergyPerTick() {
         if (itemHandler == null || level == null) return DEFAULT_ENERGY_PER_TICK;
         var job = job();
         if (job.isEmpty()) return DEFAULT_ENERGY_PER_TICK;
-        int eut = job.get(stageAt(job, jobProgress, null)).eut();
-        return Math.max(1, Math.round(eut * (double) speedFactor()));
+        return Math.max(1, job.get(stageAt(job, jobProgress, null)).eut());
     }
 
     private Optional<RecipeSlots.Prepared> plan(
@@ -273,8 +279,8 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         float speed = speedFactor();
         if (!consumeEnergy()) { stopWork(); return; }
         isWorking = true;
-        jobProgress += getProgressPerTick() * (double) speed;
-        ramp = Math.min(1F, ramp + 1F / WARMUP_TICKS);
+        jobProgress += getProgressPerTick() * paidShare() * speed;
+        ramp = Math.min(1F, ramp + (float) paidShare() / WARMUP_TICKS);
         int total = PolymerizerChain.totalTicks(job);
         maxProgress = total;
         progress = (int) Math.min(total, Math.floor(jobProgress));
@@ -389,6 +395,10 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
     @Override
     protected void vitals(MachineVitals out) {
         super.vitals(out);
-        out.speed(getRamp()).load(getRamp());
+        out.speed(getRamp());
     }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

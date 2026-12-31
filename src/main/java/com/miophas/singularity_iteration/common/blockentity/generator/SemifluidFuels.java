@@ -25,7 +25,7 @@ import java.util.Set;
  * {@code ic2biogas ≈ biogas}、{@code biomass = biomass}、
  * {@code oil ≈ crudeoil}、{@code fuel ≈ dieseloil}。
  * 因此半流质发电机与流体加热机同时支持沼气、生物质、原油与柴油四种半流质燃料，
- * 对应的燃烧值完全取自 IC2 的燃料表。
+ * 燃料之间的比例取自 IC2 的燃料表；0.1.11.455 起发电值是它的 1.5 倍，加热机燃烧快 1.5 倍（每 mB 的热量不变）。
  */
 public final class SemifluidFuels {
 
@@ -60,18 +60,18 @@ public final class SemifluidFuels {
                 return table;
             }
             Map<Fluid, Fuel> map = new LinkedHashMap<>();
-            // ic2biogas：半流质发电机 32 EU/mB · 16 EU/t；流体加热机 10 mB/20t · 32 HU/t
+            // ic2biogas：半流质发电机 48 EU/mB · 24 EU/t；流体加热机 15 mB/20t · 48 HU/t
             map.put(mio_icif_fluids.BIOGAS.get(),
-                new Fuel(new GeneratorValue(32, 16), new HeatValue(10, 32)));
-            // biomass：8 EU/mB · 8 EU/t；20 mB/20t · 16 HU/t
+                new Fuel(new GeneratorValue(48, 24), new HeatValue(15, 48)));
+            // biomass：12 EU/mB · 12 EU/t；30 mB/20t · 24 HU/t
             map.put(mio_icif_fluids.BIOMASS.get(),
-                new Fuel(new GeneratorValue(8, 8), new HeatValue(20, 16)));
-            // oil ≈ crudeoil：16 EU/mB · 8 EU/t；10 mB/20t · 32 HU/t
+                new Fuel(new GeneratorValue(12, 12), new HeatValue(30, 24)));
+            // oil ≈ crudeoil：24 EU/mB · 12 EU/t；15 mB/20t · 48 HU/t
             map.put(mio_icif_fluids.CRUDEOIL.get(),
-                new Fuel(new GeneratorValue(16, 8), new HeatValue(10, 32)));
-            // fuel ≈ dieseloil：128 EU/mB · 32 EU/t；5 mB/20t · 768 HU/t
+                new Fuel(new GeneratorValue(24, 12), new HeatValue(15, 48)));
+            // fuel ≈ dieseloil：192 EU/mB · 48 EU/t；5 mB/20t · 768 HU/t
             map.put(mio_icif_fluids.DIESELOIL.get(),
-                new Fuel(new GeneratorValue(128, 32), new HeatValue(5, 768)));
+                new Fuel(new GeneratorValue(192, 48), new HeatValue(5, 768)));
             table = Map.copyOf(map);
             return table;
         }

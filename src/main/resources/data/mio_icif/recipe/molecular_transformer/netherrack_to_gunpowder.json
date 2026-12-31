@@ -7,7 +7,7 @@
     "count": 1,
     "id": "minecraft:gunpowder"
   },
-  "eu_cost": 70000,
+  "eu_cost": 49000,
   "duration": 1,
   "process": {
     "kind": "molecular"

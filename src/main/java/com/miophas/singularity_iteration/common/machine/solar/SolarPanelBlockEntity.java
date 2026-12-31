@@ -85,8 +85,7 @@ public class SolarPanelBlockEntity extends AbstractGeneratorBlockEntity {
     double gridAfter, gridMade;
 
     public SolarPanelBlockEntity(SolarPanel panel, BlockPos pos, BlockState state) {
-        // the basic panel keeps the independent network's 2 EU buffer (its fractional output is taken every tick)
-        this(panel, panel == SolarPanel.BASIC && IndependentSiEnergy.controls(state) ? 2L : panel.capacity, pos, state);
+        this(panel, panel.capacity, pos, state);
     }
 
     private SolarPanelBlockEntity(SolarPanel panel, long capacity, BlockPos pos, BlockState state) {

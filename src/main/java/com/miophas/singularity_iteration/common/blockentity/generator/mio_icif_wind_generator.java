@@ -48,14 +48,14 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     // 电能容量（LV 级）
     public static final long ENERGY_CAPACITY = 64000L;
     public static final long MAX_RECEIVE = 0L; // 风力发电机不接受外部能量输入
-    public static final long MAX_EXTRACT = 32L; // LV 级最大输出速率 32 EU/tick
+    public static final long MAX_EXTRACT = 64L; // 两个 LV 包，64 EU/tick
 
     // 刷新间隔：6.4秒 = 128刻
     public static final int UPDATE_INTERVAL = 128;
 
-    // 风力强度范围：0~30
+    // 风力强度范围：0~40（风场的实际上限）
     public static final int MIN_WIND_STRENGTH = 0;
-    public static final int MAX_WIND_STRENGTH = 30;
+    public static final int MAX_WIND_STRENGTH = 40;
 
     // 障碍检测范围：向下2格、向上4格、向四周延伸4格（9x9x7空间）
     public static final int OBSTACLE_RANGE_HORIZONTAL = 4;
@@ -65,7 +65,7 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     // 高度阈值
     public static final int MIN_Y_FOR_GENERATION = 64;
 
-    // 当前风力强度 (0-30)
+    // 当前风力强度 (0-40)
     private int windStrength = 15;
     // 距离下次刷新的刻数
     private int ticksUntilUpdate = UPDATE_INTERVAL;
@@ -160,7 +160,7 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
 
     /**
      * 计算发电量
-      * 公式：p = w * s * (h - 64) / 750
+      * 公式：p = w * s * (h - 64) / 300
       * 其中
       * - w为天气因素系数：晴天时w=1，雨天时w=1.2，雷雨天时w=1.5
       * - s为风力强度
@@ -190,7 +190,7 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
         // 获取天气系数
         double weatherFactor = weather();   // 0.1.11.9: rain 1.25 like the wind field (was 1.2)
         
-        // 计算发电量：p = w * s * (h - 64) / 750
+        // 计算发电量：p = w * s * (h - 64) / 300
         double output = weatherFactor * windStrength * (effectiveHeight - base) / WIND_HEIGHT_PER_EU;
         
         // 返回整数发电量，负数视为0
@@ -399,7 +399,7 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     // ---- 0.1.11.446: why it makes nothing, or less than its height allows ---------------------------------------------
 
     /** Wind x height for 1 EU/t. */
-    private static final double WIND_HEIGHT_PER_EU = 750;
+    private static final double WIND_HEIGHT_PER_EU = 300;   // 750 before 0.1.11.455
     /** Wind x height that makes the first EU: the output is their product over {@link #WIND_HEIGHT_PER_EU}, rounded. */
     private static final double FIRST_EU = WIND_HEIGHT_PER_EU / 2;
     /** Blocks above {@link #baseHeight()} that the strongest wind needs in clear weather. */

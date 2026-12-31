@@ -51,11 +51,11 @@ public class mio_icif_solid_heat_generator extends AbstractHeatBlockEntity imple
     public static final int TOTAL_SLOTS = 2;
 
     // 热能产生速率 (HU/tick)
-    private static final int HEAT_GENERATION_RATE = 20;
+    private static final int HEAT_GENERATION_RATE = 28;   // 20 before 0.1.11.455
 
     // 对齐原版 IC2 固体加热机：每份燃料的可燃烧时长 = 原版熔炉燃烧时间 / 4，
     // 燃烧期间每 tick 消耗 1 点 fuel 并产出 HEAT_GENERATION_RATE HU
-    // （即 1 个煤炭 = 1600/4 = 400 tick × 20 HU = 8000 HU）
+    // （即 1 个煤炭 = 1600/4 = 400 tick × 28 HU = 11200 HU）
     private static final int VANILLA_TICKS_PER_FUEL_UNIT = 4;
 
     private static final SlotLayout LAYOUT = SlotLayout.builder()

@@ -30,8 +30,8 @@ public class MaceratorBlockEntity extends SingleInputMachineBlockEntity<ItemReci
     public static final int INPUT_SLOT = 0, BATTERY_SLOT = 1, OUTPUT_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).battery().output(1).upgrade(4).build();
 
-    /** The stock operation, as in IC2: 300 ticks at 2 EU/t. */
-    public static final int DEFAULT_WORK_TIME = 300;
+    /** The stock operation: 200 ticks at 2 EU/t (300 before 0.1.11.455). */
+    public static final int DEFAULT_WORK_TIME = 200;
     public static final long DEFAULT_ENERGY_PER_TICK = 2L;
     public static final long DEFAULT_CAPACITY = 600L, DEFAULT_MAX_RECEIVE = 32L;
 
@@ -49,8 +49,8 @@ public class MaceratorBlockEntity extends SingleInputMachineBlockEntity<ItemReci
 
     /**
      * 0.1.11.108 (processing overhaul M1): the cost of one operation follows the material's Bond work index at a fixed
-     * 2 EU/t: 47.2 EU per unit of work index (iron ore 600 EU, 300 ticks as before; glass 146 EU; gravel 1,191 EU). A
-     * recipe that sets its own time keeps it. Without input it is the old 600 EU.
+     * 2 EU/t: 31.5 EU per unit of work index (iron ore 400 EU, 200 ticks; glass 97 EU; gravel 794 EU). A
+     * recipe that sets its own time keeps it. Without input it is the 400 EU of iron ore.
      */
     @Override
     public ProcessCost processCost() {
@@ -66,7 +66,7 @@ public class MaceratorBlockEntity extends SingleInputMachineBlockEntity<ItemReci
         return input.isEmpty() ? 0 : (int) Math.round(SiMaterials.workIndexOrDefault(input) * 10);
     }
 
-    /** 0.1.11.108: the energy of the hardest common operation (gravel, about 1,191 EU) sizes the buffer. */
+    /** 0.1.11.108: the energy of the hardest common operation (gravel, about 794 EU) fits the buffer, which did not shrink with it. */
     public static final long MAX_OPERATION_ENERGY = 1200L;
 
     /**

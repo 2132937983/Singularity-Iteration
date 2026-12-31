@@ -28,8 +28,8 @@ public class CompressorBlockEntity extends SingleInputMachineBlockEntity<ItemRec
     public static final int INPUT_SLOT = 0, BATTERY_SLOT = 1, OUTPUT_SLOT = 2, EXTRA_SLOT = 3, UPGRADE_SLOT_START = 4, SLOT_COUNT = 8;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).battery().output(1).extra(1).upgrade(4).build();
 
-    /** The stock operation, as in IC2: 300 ticks at 2 EU/t. */
-    public static final int DEFAULT_WORK_TIME = 300;
+    /** The stock operation: 200 ticks at 2 EU/t (300 before 0.1.11.455). */
+    public static final int DEFAULT_WORK_TIME = Pressing.STOCK_TICKS;
     public static final long DEFAULT_ENERGY_PER_TICK = 2L;
     public static final long DEFAULT_CAPACITY = 600L, DEFAULT_MAX_RECEIVE = 32L;
 
@@ -40,8 +40,8 @@ public class CompressorBlockEntity extends SingleInputMachineBlockEntity<ItemRec
 
     /**
      * 0.1.11.112 (processing overhaul M5): one pressing runs as the recipe writes it (time and EU/t: soft blocks
-     * 100 t × 5 EU/t, dense plates 400 t × 20 EU/t, industrial diamond 600 t × 30 EU/t); a recipe without them, or no
-     * input, the stock 300 t at 2 EU/t.
+     * 65 t × 5 EU/t, dense plates 240 t × 20 EU/t, industrial diamond 360 t × 30 EU/t); a recipe without them, or no
+     * input, the stock 200 t at 2 EU/t.
      */
     @Override
     public ProcessCost processCost() {
@@ -49,7 +49,7 @@ public class CompressorBlockEntity extends SingleInputMachineBlockEntity<ItemRec
     }
 
     /**
-     * 0.1.11.112: the buffer holds the stock 600 EU plus the hardest pressing (18,000 EU) at the current overclock, so it
+     * 0.1.11.112: the buffer holds the stock 600 EU plus 18,000 EU at the current overclock, so it
      * does not change (and lose stored energy) with the input.
      */
     @Override

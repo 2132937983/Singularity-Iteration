@@ -5,7 +5,7 @@
   "ingredient": {
     "item": "minecraft:blaze_powder"
   },
-  "processingtime": 150,
+  "processingtime": 100,
   "result": {
     "count": 1,
     "id": "minecraft:blaze_rod"

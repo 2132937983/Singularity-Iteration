@@ -4,7 +4,7 @@
   "ingredient": {
     "item": "minecraft:bamboo"
   },
-  "processingtime": 100,
+  "processingtime": 60,
   "result": {
     "count": 1,
     "id": "minecraft:stick"

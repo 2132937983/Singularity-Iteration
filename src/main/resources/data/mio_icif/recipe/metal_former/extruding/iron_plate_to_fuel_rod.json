@@ -3,7 +3,7 @@
   "ingredient": {
     "tag": "c:plates/iron"
   },
-  "processingtime": 300,
+  "processingtime": 180,
   "result": {
     "count": 1,
     "id": "mio_icif:normal/item_fuel_rod"

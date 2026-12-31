@@ -69,17 +69,17 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     public static final int UPGRADE_SLOT_START = 5;
 
     // Default energy settings. The values match the IC2 centrifuge.
-    public static final long DEFAULT_CAPACITY = 24000L; // 48 EU/t x 500 ticks = 24000 EU
+    public static final long DEFAULT_CAPACITY = 24000L;
     public static final long DEFAULT_MAX_RECEIVE = 128L; // MV tier input limit
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 500; // 25 seconds = 500 ticks
+    public static final int DEFAULT_WORK_TIME = 300; // 15 seconds (500 ticks before 0.1.11.455)
     public static final long DEFAULT_ENERGY_PER_TICK = 48L; // 48 EU/t, the same as the IC2 centrifuge
 
     // Heat system settings.
     public static final int MAX_HEAT = 5000; // Maximum heat: 5000 HU
     public static final int HEAT_PER_EU = 1; // 1 EU makes 1 HU
-    public static final int HEAT_GENERATION_RATE = 4; // Heat made per tick (HU)
-    public static final int HEAT_COOLING_RATE = 2; // Heat lost per tick when the machine has no power (HU)
+    public static final int HEAT_GENERATION_RATE = 40; // Heat made per tick (HU); 4 before 0.1.11.455: a hot recipe waited 50 seconds
+    public static final int HEAT_COOLING_RATE = 1; // Heat lost per tick when there is nothing to do (HU)
     public static final int MIN_HEAT_FOR_WORK = 5000; // Minimum heat to start processing (HU)
 
     // Current stored heat in HU.
@@ -193,13 +193,6 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
 
     @Override
     protected void doWork() {
-        // 0.1.11.114: below full rotor speed the centrifuge runs that share of the ticks (no energy, no progress otherwise)
-        if (!inParallelBatch()) {   // 0.1.11.286: a parallel batch already took the rotor speed into its count
-            rotorCarry += rotorSpeed;
-            advancedThisTick = rotorCarry >= 1;
-            if (!advancedThisTick) { isWorking = true; return; }
-            rotorCarry -= 1;
-        }
         // Use energy. Stop if the machine does not have sufficient energy.
         if (!consumeEnergy()) {
             stopWork();
@@ -276,18 +269,20 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     /**
      * A thermal centrifuge heats the charge so its minerals separate, then spins it so they settle by density. Each
      * recipe says how hot (clay 250 HU, cobblestone 100, the crushed ores 500 to 4,000; 5,000 when it says nothing): the
-     * centrifuge starts once that heat is reached instead of always waiting for the full 5,000 HU (about a minute). The
-     * rotor has inertia like the cyclone macerator's: +10 % a second while it works, −5 % a second otherwise; below full
-     * speed it runs that share of the ticks, so the energy per operation stays the same. At full speed it turns 12,000 rpm
+     * centrifuge starts once that heat is reached. The
+     * rotor has inertia like the cyclone macerator's: +10 % a second while it works, −5 % a second otherwise. 0.1.11.455:
+     * it runs at its rated speed from the start and a fast rotor adds up to {@link #ROTOR_BONUS} more work at the same
+     * power; before, a slow rotor took work away. At full speed it turns 12,000 rpm
      * at a 10 cm radius, about 16,000 g.
      */
     public static final double SPIN_UP_PER_TICK = 0.10 / 20, COAST_PER_TICK = 0.05 / 20, FULL_RPM = 12_000, RADIUS_M = 0.10;
+    public static final double ROTOR_BONUS = 0.5;
 
     /** The recipe time that the present length of an operation stands for. */
     private int timedFor;
 
     /**
-     * 0.1.11.446: the time that the recipe of the input asks for, 500 ticks where it names none. Every recipe ran in 500 ticks, also Heavy
+     * 0.1.11.446: the time that the recipe of the input asks for, the stock time where it names none. Every recipe ran in 500 ticks, also Heavy
      * Water, for which the recipe, its recipe page and the handbook say 1,200.
      */
     private int recipeTicks() {
@@ -301,8 +296,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         if (level != null) progress = Math.min(progress, maxProgress);   // before the level is there, the recipe is not known
     }
 
-    private double rotorSpeed, rotorCarry;
-    private boolean advancedThisTick;
+    private double rotorSpeed;
 
     /** The heat the current input needs (HU): the recipe's minimum, 5,000 without input. */
     public int requiredHeat() {
@@ -319,7 +313,7 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
 
     public double getRotorSpeed() { return rotorSpeed; }
 
-    /** 0.1.11.286: past one operation a tick it runs several in the same tick, as many as the rotor speed allows. */
+    /** 0.1.11.286: past one operation a tick it runs several in the same tick, more with a fast rotor. */
     @Override
     protected boolean parallelCapable() {
         return true;
@@ -336,9 +330,10 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
     }
 
     @Override
-    protected double speedShare() {
-        return rotorSpeed;
-    }
+    protected double momentumBonus() { return ROTOR_BONUS; }
+
+    @Override
+    protected double momentumLevel() { return rotorSpeed; }
 
     /** Rotor speed (rpm). */
     public double rpm() { return FULL_RPM * rotorSpeed; }
@@ -349,18 +344,10 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         return omega * omega * RADIUS_M / 9.81;
     }
 
-    /** The progress moves only on the ticks the rotor ran. */
-    @Override
-    protected void updateProgress() {
-        if (advancedThisTick) super.updateProgress();
-        advancedThisTick = false;
-    }
-
     /** Once a tick after production: the rotor speeds up while the centrifuge works, coasts down otherwise. */
     private void turnRotor() {
         double before = rotorSpeed;
         rotorSpeed = isWorking() ? Math.min(1, rotorSpeed + SPIN_UP_PER_TICK) : Math.max(0, rotorSpeed - COAST_PER_TICK);
-        if (rotorSpeed == 0) rotorCarry = 0;
         if (rotorSpeed != before && (rotorSpeed == 0 || rotorSpeed == 1)) setChanged();
     }
 
@@ -484,4 +471,8 @@ public class mio_icif_centrifuge_elc extends AbstractProcessingMachineBlockEntit
         out.speed(getRotorSpeed());
         if (getMaxHeat() > 0) out.heat((double) getHeatStorage() / getMaxHeat());
     }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

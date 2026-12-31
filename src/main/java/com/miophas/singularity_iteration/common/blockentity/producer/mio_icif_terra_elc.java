@@ -55,7 +55,7 @@ public class mio_icif_terra_elc extends AbstractProcessingMachineBlockEntity imp
     public static final long DEFAULT_MAX_RECEIVE = 512L;  // HV级最大输入512 EU/t
     public static final long DEFAULT_MAX_EXTRACT = 0L;    // 不输出电力
     public static final int DEFAULT_WORK_TIME = 1;        // 工作时间极短，每tick都尝试执行一次
-    public static final long DEFAULT_ENERGY_PER_TICK = 100L; // 每tick消耗100 EU
+    public static final long DEFAULT_ENERGY_PER_TICK = 60L; // 每 tick 消耗 60 EU（0.1.11.455 前为 100）
     public static final int DEFAULT_WORK_INTERVAL = 1;    // 每tick工作一次
     // 从配置文件读取参数
     public static int getRange() {

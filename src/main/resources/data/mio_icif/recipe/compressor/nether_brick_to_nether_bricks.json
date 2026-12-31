@@ -5,7 +5,7 @@
   "ingredient": {
     "item": "minecraft:nether_brick"
   },
-  "processingtime": 100,
+  "processingtime": 65,
   "result": {
     "count": 1,
     "id": "minecraft:nether_bricks"

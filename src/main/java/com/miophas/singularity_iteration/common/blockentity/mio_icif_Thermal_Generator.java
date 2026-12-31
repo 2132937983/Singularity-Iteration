@@ -27,23 +27,30 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
  * Thermal generator block entity (LV tier).
  * It burns coal and other fuels to make energy.
  * It uses the EU (Energy Unit) energy system.
- * LV tier settings: 128 EU/tick output, 4000 EU capacity, generation rate 10 EU/tick.
+ * LV tier settings: 32 EU/tick output, 6000 EU capacity, generation rate 16 EU/tick.
  * 
  * This generator sends energy through the power grid (PowerGrid). It does not send energy directly to adjacent blocks.
  * The grid uses extractPowerForConsumer to take energy from the energyStorage of the generator.
  */
 @SuppressWarnings("null")
 public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
+    /** EU/t from the first tick of a fire on. */
+    public static final long RATED_OUTPUT = 16;
+    /**
+     * 0.1.11.455: what a furnace at full temperature gives on top, for the same fuel: up to 20 EU/t, a lump of coal 6,400 EU cold
+     * and 8,000 EU hot (4,000 before). A cold furnace made next to nothing for its first seconds before.
+     */
+    public static final double HEAT_BONUS = 0.25;
     
-    // LV tier: matches original IC2. Capacity is 4000 EU. Generation rate is 10 EU/tick. Maximum output is 32 EU/tick.
+    // LV tier: matches original IC2. Capacity is 6000 EU. Generation rate is 16 EU/tick (10 before 0.1.11.455). Maximum output is 32 EU/tick.
     public mio_icif_Thermal_Generator(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.THERMAL_GENERATOR_ENTITY_TYPE.get(),
-            SlotLayout.builder().input(1).battery().build(), 10L, 4000L, 0L, 32L, CableTier.LV);
+            SlotLayout.builder().input(1).battery().build(), RATED_OUTPUT, 6000L, 0L, 32L, CableTier.LV);
     }
 
     public mio_icif_Thermal_Generator(BlockPos pos, BlockState state, BlockEntityType<?> type) {
         super(pos, state, type,
-            SlotLayout.builder().input(1).battery().build(), 10L, 4000L, 0L, 32L, CableTier.LV);
+            SlotLayout.builder().input(1).battery().build(), RATED_OUTPUT, 6000L, 0L, 32L, CableTier.LV);
     }
     
 
@@ -85,9 +92,9 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     public static final int REVOLUTION = 24000, SAMPLE = 300, SAMPLES = REVOLUTION / SAMPLE;
 
 
-    /** Furnace temperature 0..1 (0 cold, 1 full output). */
+    /** Furnace temperature 0..1 (0 cold; 1 gives all of {@link #HEAT_BONUS}). */
     private double heat;
-    /** Burn time left of the current lump; it goes down by {@link #heat} a tick, so a lump gives the same EU at any temperature. */
+    /** Burn time left of the current lump, in ticks. */
     private double burnLeft;
     private boolean banked;
     private double lastOutput;
@@ -104,13 +111,16 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     public double getBurnLeft() { return burnLeft; }
     public double getLastOutput() { return lastOutput; }
 
-    /** Full output in EU/t (the configured output multiplier included). */
-    public double maxOutput() { return energyGenerationRate * outputScale(); }
+    /** The output at full temperature in EU/t (the configured output multiplier included). */
+    public double maxOutput() { return ratedOutputNow(1); }
+
+    /** The output of a fire at a temperature (0..1). */
+    private double ratedOutputNow(double heat) { return energyGenerationRate * (1 + HEAT_BONUS * heat) * outputScale(); }
 
     /** 300 + 1000 x heat kelvin: a cold furnace at room temperature, a full one at 1300 K (a coal bed burns at 1200..1500 K). */
     public static int kelvin(double heat) { return (int) Math.round(300 + 1000 * heat); }
 
-    /** Fuel ticks left at full temperature: the current lump plus the fuel slot. */
+    /** Fuel ticks left: the current lump plus the fuel slot. */
     public double fuelTicksLeft() {
         ItemStack fuel = itemHandler != null ? itemHandler.getStackInSlot(FUEL_SLOT) : ItemStack.EMPTY;
         int per = getFuelBurnTime(fuel);
@@ -154,9 +164,9 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
         boolean firing = burnLeft > 0 && !banked;
         if (firing) {
             heat = Math.min(1, heat + 1.0 / WARM_UP);
-            lastOutput = maxOutput() * heat;
+            lastOutput = ratedOutputNow(heat);
             produce(lastOutput);   // 0.1.11.13: the framework's sink for both energy modes
-            burnLeft = Math.max(0, burnLeft - heat);
+            burnLeft = Math.max(0, burnLeft - 1);
         } else {
             lastOutput = 0;
             double floor = burnLeft > 0 ? BANKED_HEAT : 0;

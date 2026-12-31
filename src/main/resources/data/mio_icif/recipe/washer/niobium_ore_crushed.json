@@ -15,7 +15,7 @@
     "id": "mio_icif:resource/item_iron_dust_small"
   },
   "tertiaryCount": 1,
-  "processingtime": 200,
+  "processingtime": 125,
   "energypertick": 10,
   "wateramount": 200
 }

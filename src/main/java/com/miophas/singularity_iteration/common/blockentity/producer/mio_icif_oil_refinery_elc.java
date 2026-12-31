@@ -45,7 +45,7 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
     public static final long DEFAULT_CAPACITY = 2000L;
     public static final long DEFAULT_MAX_RECEIVE = 128L;
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 10;
+    public static final int DEFAULT_WORK_TIME = 6;   // 10 before 0.1.11.455
     public static final long DEFAULT_ENERGY_PER_TICK = 8L;
 
     public static final int INPUT_TANK_CAPACITY = 10000;
@@ -341,8 +341,8 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
         if (prepareOperation().isEmpty()) { stopWork(); return; }
         if (progress < maxProgress) {
             // a recipe with energypertick 0 runs without power
-            if (getEffectiveEnergyPerTick() > 0 && (!hasEnoughEnergy() || !consumeEnergy())) { stopWork(); return; }
-            progress = (int) Math.min(maxProgress, (long) progress + getProgressPerTick());
+            if (!consumeEnergy()) { stopWork(); return; }
+            advanceProgress();
         }
         isWorking = true;
         if (progress >= maxProgress) finishRefining();
@@ -468,4 +468,8 @@ public class mio_icif_oil_refinery_elc extends GenericMachineBlockEntity impleme
     protected double exactProgressPerTick() {
         return Math.max(1, getProgressPerTick());
     }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

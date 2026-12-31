@@ -7,7 +7,7 @@
     "id": "mio_icif:normal/item_super_circuit",
     "count": 1
   },
-  "processingtime": 1500,
+  "processingtime": 1000,
   "energyPerTick": 1536,
   "process": {
     "kind": "structure",

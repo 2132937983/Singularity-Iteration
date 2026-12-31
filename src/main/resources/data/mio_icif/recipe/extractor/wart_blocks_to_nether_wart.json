@@ -4,7 +4,7 @@
   "ingredient": {
     "tag": "minecraft:wart_blocks"
   },
-  "processingtime": 100,
+  "processingtime": 60,
   "result": {
     "count": 9,
     "id": "minecraft:nether_wart"

@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class mio_icif_advanced_experience_generator extends mio_icif_experience_generator {
 
     /** 0.1.11.13: the same machine with bigger numbers (it was a full copy of the basic class). */
-    private static final Profile ADVANCED = new Profile(4000000L, 2048L, CableTier.EV, 320L, 7, 1);
+    private static final Profile ADVANCED = new Profile(4000000L, 2048L, CableTier.EV, 400L, 7, 1);
 
     public mio_icif_advanced_experience_generator(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.ADVANCED_EXPERIENCE_GENERATOR_ENTITY_TYPE.get(), ADVANCED);

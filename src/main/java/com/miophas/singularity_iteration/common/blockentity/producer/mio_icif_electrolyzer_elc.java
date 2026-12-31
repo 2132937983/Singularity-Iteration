@@ -50,11 +50,11 @@ public class mio_icif_electrolyzer_elc extends AbstractProcessingMachineBlockEnt
     public static final int INPUT_SLOT = 0; // Input: water cells
     public static final int OUTPUT_SLOT = 1; // Output: empty cells
     // Default energy settings. The values match the IC2 electrolyzer.
-    public static final long DEFAULT_CAPACITY = 400L; // 10 EU/t x 20 ticks = 200 EU for one cell. The buffer holds 2 cells.
+    public static final long DEFAULT_CAPACITY = 400L; // 200 EU for one cell. The buffer holds 2 cells.
     public static final long DEFAULT_MAX_RECEIVE = 32L; // Maximum input: 32 EU/t
     public static final long DEFAULT_MAX_EXTRACT = 32L; // Maximum output: 32 EU/t
     public static final long ENERGY_PER_WATER_CELL = 200L; // One water cell uses 200 EU
-    public static final long DEFAULT_ENERGY_PER_TICK = 10L; // Uses 10 EU per tick, the same as IC2
+    public static final long DEFAULT_ENERGY_PER_TICK = 20L; // 10 before 0.1.11.455
 
     // Stored chemical energy in EU.
     protected long chemicalEnergy = 0;

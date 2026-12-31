@@ -4,7 +4,7 @@
   "ingredient": {
     "item": "mio_icif:resource/item_coal_chunk"
   },
-  "processingtime": 600,
+  "processingtime": 360,
   "result": {
     "count": 1,
     "id": "mio_icif:normal/item_industrial_diamond"

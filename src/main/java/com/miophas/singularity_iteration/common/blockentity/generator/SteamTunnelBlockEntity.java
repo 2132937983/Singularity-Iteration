@@ -50,15 +50,15 @@ import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif
  * does not fit its 2,000 mB tank is lost, and the fluid ports push it into pipes. Steam enters through the controller or a fluid
  * port. No menu: Jade and a right-click show the state. Formed, its front shows one big fan: the controller is the hub, the 8
  * casings around it the blades ({@link #showFan}); it spins and blows steam while the tunnel runs.
- * <p>0.1.10.41: up to three Steam Turbine Rotors in the hollow inside each add their tier's EU to every step (+32 bronze to +160
+ * <p>0.1.10.41: up to three Steam Turbine Rotors in the hollow inside each add their tier's EU to every step (+40 bronze to +200
  * netherite, {@link mio_icif_block_steam_turbine_rotor.Tier}); the steam and water per step stay the same. Without rotors a step
- * makes 512 EU as before, with three netherite rotors 992 EU (3,968 EU/t).
+ * makes 640 EU, with three netherite rotors 1,240 EU (4,960 EU/t).
  */
 public class SteamTunnelBlockEntity extends StatefulBlockEntity implements IFluidHandler {
     public static final int STEAM_CAPACITY = 16_000, WATER_CAPACITY = 2_000;
     public static final int STEAM_PER_STEP = 1_024, MAX_STEPS = 4, CHECK_TICKS = 20;
     /** EU of a step without rotors; {@link #MAX_STEP_EU} with three netherite rotors. */
-    public static final long EU_PER_STEP = mio_icif_block_steam_turbine_rotor.BASE_STEP_EU, ENERGY_CAPACITY = 10_000L;
+    public static final long EU_PER_STEP = mio_icif_block_steam_turbine_rotor.BASE_STEP_EU, ENERGY_CAPACITY = 12_500L;
     public static final int MAX_ROTORS = 3;
     public static final long MAX_STEP_EU = EU_PER_STEP + MAX_ROTORS * (long) mio_icif_block_steam_turbine_rotor.Tier.NETHERITE.bonusEu();
     /** The most the buffer can hold: room for one step lets all 4 run (IC2 Classic), with the largest step there is. */

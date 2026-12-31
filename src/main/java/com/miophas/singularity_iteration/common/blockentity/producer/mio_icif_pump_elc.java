@@ -71,9 +71,9 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
     public static final int SLOT_BATTERY = 0, SLOT_UPGRADE_START = 1, SLOT_UPGRADE_COUNT = 4,
         SLOT_UPGRADE_END = 5, SLOT_EMPTY_CONTAINER = 5, SLOT_OUTPUT = 6, TOTAL_SLOTS = 7;
     public static final long DEFAULT_CAPACITY = 20, DEFAULT_MAX_RECEIVE = 32, DEFAULT_MAX_EXTRACT = 0,
-        DEFAULT_ENERGY_PER_TICK = 1, ENERGY_PER_1000MB = 20;
+        DEFAULT_ENERGY_PER_TICK = 1, ENERGY_PER_1000MB = 12;
     // 对齐原版 IC2 TileEntityPump：addTankExtract("fluid", 8000) → 8000 mB（8 桶）
-    public static final int DEFAULT_WORK_TIME = 20, FLUID_CAPACITY = 8000, FLUID_PER_OPERATION = 1000;
+    public static final int DEFAULT_WORK_TIME = 12, FLUID_CAPACITY = 8000, FLUID_PER_OPERATION = 1000;
     public static final int IDLE_RETRY_TICKS = 20;
     /**
      * 抽取范围的长宽半宽：水平朝向时是垂直于朝向的横向 ±R，垂直朝向时是水平面的长宽 ±R。
@@ -406,7 +406,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         changing = true;
         try {
             if (energyStorage.consumeEnergyInternal(cost, false) != cost) return;
-            paidWork += Math.min(DEFAULT_WORK_TIME - paidWork, Math.max(1, getProgressPerTick()));
+            paidWork += Math.min(DEFAULT_WORK_TIME - paidWork, takeProgressStep());   // 0.1.11.455: the exact step, 12 ticks (20 before)
             progress = paidWork; isWorking = true; ContainerToTank.markUnsaved(this);
         } finally { changing = false; }
     }

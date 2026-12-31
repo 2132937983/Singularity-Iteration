@@ -91,12 +91,12 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
     public static final long DEFAULT_MAX_EXTRACT = 0L;
     public static final int DEFAULT_WORK_TIME = 10;
     public static final long DEFAULT_ENERGY_PER_TICK = 1L;
-    // 对齐 IC2 2.8：每次扫描 1 EU，每个返回的物品堆 20 EU；需 21 EU 才能工作。
-    public static final long ENERGY_PER_HARVEST = 20L;
+    // 对齐 IC2 2.8：每次扫描 1 EU，每个返回的物品堆 12 EU（0.1.11.455 前为 20）。
+    public static final long ENERGY_PER_HARVEST = 12L;
     // SI 扩展：装有作物分析仪时每个物品堆额外消耗（原版 2.8 收割机无分析仪槽）。
-    public static final long ENERGY_PER_ANALYZER = 100L;
-    // 1（扫描）+ 20（一个物品堆）
-    public static final long MIN_START_ENERGY = 21L;
+    public static final long ENERGY_PER_ANALYZER = 40L;   // 0.1.11.455 前为 100
+    // 1（扫描）+ 12（一个物品堆）
+    public static final long MIN_START_ENERGY = 13L;
     public static final int SCAN_RADIUS = CropScanCursor.RADIUS;
     public static final int SCAN_VOLUME = CropScanCursor.VOLUME;
 
@@ -291,7 +291,8 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
             return false;
         }
         boolean optimal = hasCropAnalyzer();
-        if (energyStorage.getAmount() < ENERGY_PER_HARVEST) {
+        payOwed();
+        if (owed > 0 || energyStorage.getAmount() < ENERGY_PER_HARVEST) {
             return false;
         }
         if (isStorageFull()) {
@@ -303,10 +304,7 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
         }
         for (ItemStack drop : drops) {
             if (drop == null || drop.isEmpty()) continue;
-            apiUseEnergy(ENERGY_PER_HARVEST, false);
-            if (optimal) {
-                apiUseEnergy(ENERGY_PER_ANALYZER, false);
-            }
+            owed += ENERGY_PER_HARVEST + (optimal ? ENERGY_PER_ANALYZER : 0);
             ItemStack rest = drop.copy();
             if (!addItemToStorage(rest) && !rest.isEmpty()) {
                 // EN: 0.1.8.1: keep the rest in the machine; never spill it into the world.
@@ -315,8 +313,16 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
                 pendingDrops.add(rest);
             }
         }
+        payOwed();
         setChanged();
         return true;
+    }
+
+    /** 0.1.11.455: EU of a harvest that the store could not pay at once. It is paid before the next one; it was given away before. */
+    private long owed;
+
+    private void payOwed() {
+        if (owed > 0) owed -= apiUseEnergy(Math.min(owed, energyStorage.getAmount()), false);
     }
 
     /**
@@ -419,6 +425,7 @@ public class mio_icif_harvest_elc extends AbstractProcessingMachineBlockEntity i
         super.state(s);
         scanIndex = s.io("CropScanIndex", scanIndex, StateIO.READING);
         s.stacks("PendingDrops", pendingDrops);
+        owed = Math.max(0, s.opt("HarvestOwed", owed, 0L));
         if (s.loading()) scanIndex = CropScanCursor.restore(scanIndex);
     }
 

@@ -64,7 +64,7 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
     public static final int SLOT_COUNT = 13;
     public static final long CAPACITY = 48_000L;
     public static final long MAX_RECEIVE = 128L;
-    public static final long ENERGY_PER_OPERATION = 1_000L;
+    public static final long ENERGY_PER_OPERATION = 600L;   // 1,000 before 0.1.11.455
     /** A condensator is refilled when its heat is above this share of its capacity (IC2 durability > 0.85). */
     public static final double REFILL_ABOVE = 0.85D;
 
@@ -149,15 +149,15 @@ public abstract class AbstractReactorCoolantInjector extends AbstractProcessingM
             && (double) cell.getStoredHeat(part) / cell.getMaxHeatStorage() > REFILL_ABOVE;
     }
 
-    /** Each condensator that needs it takes 1 coolant and 1,000 EU (coolant first, as in IC2) and is emptied. */
+    /** Each condensator that needs it takes 1 coolant and {@link #ENERGY_PER_OPERATION} and is emptied. 0.1.11.455: without the EU it keeps the coolant. */
     private void refill(int size, IntFunction<ItemStack> get, BiConsumer<Integer, ItemStack> set) {
         boolean changed = false;
         for (int i = 0; i < size; i++) {
             ItemStack part = get.apply(i);
             if (!needsRefill(part)) continue;
-            if (!consumeCoolant()) break;
+            if (apiUseEnergy(ENERGY_PER_OPERATION, true) < ENERGY_PER_OPERATION || !consumeCoolant()) break;
             changed = true;
-            if (apiUseEnergy(ENERGY_PER_OPERATION, true) < ENERGY_PER_OPERATION || !apiConsumeEnergy(ENERGY_PER_OPERATION)) continue;
+            if (!apiConsumeEnergy(ENERGY_PER_OPERATION)) continue;
             ItemStack refilled = part.copy();
             ((mio_icif_condensator) refilled.getItem()).setStoredHeat(refilled, 0);
             set.accept(i, refilled);

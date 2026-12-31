@@ -63,12 +63,25 @@ final class Overclock {
 
     // ------------------------------------------------------------------ speed
 
-    /** The whole progress of this tick; the fraction goes to the next one. */
-    int takeProgressStep() {
-        double v = machine.exactProgressPerTick() + progressCarry;
-        int step = Math.max(1, (int) Math.floor(v));
+    /**
+     * The whole progress of this tick at {@code rate} a tick; the fraction goes to the next one. 0.1.11.455: when it follows
+     * the payment, it is the share of the tick that was paid, with what running on adds, and may be 0.
+     */
+    int takeProgressStep(double rate, boolean paid) {
+        double v = (paid ? rate * machine.drive.worth() : rate) + progressCarry;
+        int step = Math.max(paid ? 0 : 1, (int) Math.floor(v + 1e-9));
         progressCarry = Math.max(0, v - step);
         return step;
+    }
+
+    /** 0.1.11.455: work past the end of an operation, for the next one; never more than a tick of it. */
+    void keep(int steps) { progressCarry = Math.min(progressCarry + steps, machine.progressRate() * 2); }
+
+    /** 0.1.11.455: what one parallel operation costs now: a machine that has run on needs less for it. */
+    long operationPrice() {
+        long price = machine.parallelEnergyPerOperation();
+        double bonus = machine.drive.bonus();
+        return bonus <= 0 ? price : Math.max(Math.min(1, price), (long) Math.ceil(price / (1 + bonus)));
     }
 
     double operationsPerTick() { return machine.overclockOperationsPerTick() * machine.speedShare(); }
@@ -108,7 +121,7 @@ final class Overclock {
         return times(machine.parallelEnergyPerOperation(), atLeastOne(machine.overclockOperationsPerTick()), Long.MAX_VALUE / 2);
     }
 
-    /** What a working tick with less than one operation pays (a rotor that spins up, past one tick: not 1.6^n EU/t). */
+    /** What a working tick with less than one operation pays (a rotor that spins up, past one tick: not 1.5^n EU/t). */
     long normalTickEnergy() { return pastOneTick() ? fullTickEnergy() : machine.getEffectiveEnergyPerTick(); }
 
     /** The draw that the screens show: in parallel mode that of the operations. */
@@ -154,11 +167,17 @@ final class Overclock {
      */
     void tick() {
         WorkCycle cycle = machine.cycle;
-        long perOperation = machine.parallelEnergyPerOperation();
+        long perOperation = operationPrice();
         machine.fitBuffer();
         boolean ready;
         batch = true;
         try { ready = machine.canWork(); } finally { batch = false; }
+        // 0.1.11.455: with a supply below one operation a tick it gathers the energy of one and works on, slower
+        if (ready && machine.followsSupply() && machine.apiGetStoredEnergy() < perOperation && machine.isWorking
+                && machine.drive.filling(machine.apiGetStoredEnergy())) {
+            lastOperations = 0;
+            return;
+        }
         if (!ready || machine.apiGetStoredEnergy() < perOperation) {
             boolean changed = machine.isWorking || machine.progress != 0;
             rest();
@@ -168,9 +187,10 @@ final class Overclock {
             return;
         }
         if (!cycle.open && !cycle.begin()) { machine.stopWork(); return; }
-        double v = operationsPerTick() + operationCarry;
+        double v = operationsPerTick() * (1 + machine.drive.bonus()) + operationCarry;
         int wanted = (int) Math.min(MOST, Math.floor(v + 1e-9));
         operationCarry = wanted >= MOST ? 0 : Math.max(0, v - wanted);
+        machine.drive.parallel(machine.apiGetStoredEnergy(), (double) perOperation * wanted);
         int before = cycle.finished, done;
         batch = true;
         machine.holdChanges();   // also for a machine with a tick of its own
@@ -181,6 +201,7 @@ final class Overclock {
         if (done < wanted) operationCarry = 0;
         lastOperations = done;
         machine.isWorking = done > 0;
+        if (done > 0) machine.drive.worked(Math.min(1, done / Math.max(1.0, wanted)));
         if (done > 0) cycle.noteTime();
         cycle.complete(cycle.finished - before);
     }

@@ -21,11 +21,11 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 /**
  * 0.1.10.39: a power port of the Steam Tunnel. While its tunnel is formed it takes EU from the controller's buffer and sends it
  * as HV packets of 512 EU; otherwise it takes and sends nothing. IC2 Classic sent from the casings themselves; SI's energy network
- * needs a block entity to send from. 0.1.10.41: it sends as many packets a tick as the tunnel can fill (4 without rotors, up to 8
- * with three netherite rotors: 3,968 EU/t), so one port carries the full output. 0.1.11.446: also that of superheated steam (up to 16).
+ * needs a block entity to send from. 0.1.10.41: it sends as many packets a tick as the tunnel can fill (5 without rotors, up to 10
+ * with three netherite rotors: 4,960 EU/t), so one port carries the full output. 0.1.11.446: also that of superheated steam (up to 20).
  */
 public class SteamTunnelPowerPortBlockEntity extends AbstractEnergyBlockEntity implements SteamTunnelBlockEntity.SteamTunnelPart {
-    public static final long PACKET = 512L, PACKETS = 4L, RATE = PACKET * PACKETS;
+    public static final long PACKET = 512L, PACKETS = 5L, RATE = PACKET * PACKETS;
     /** The most packets a tick, for a tunnel with three netherite rotors and superheated steam. */
     public static final long MAX_PACKETS = (SteamTunnelBlockEntity.MAX_STEPS * Math.round(SteamTunnelBlockEntity.MAX_STEP_EU * SteamTunnelBlockEntity.SUPERHEATED) + PACKET - 1) / PACKET;
     public static final long CAPACITY = 2 * PACKET * MAX_PACKETS;

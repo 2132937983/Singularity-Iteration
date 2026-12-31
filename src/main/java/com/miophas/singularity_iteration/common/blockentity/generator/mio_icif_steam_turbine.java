@@ -30,17 +30,19 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 
 /**
  * 0.1.10.36: the steam turbine, the EU end of the steam reactor (IC2 Classic's steam turbine: at most 128 mB of steam a tick,
- * 64 EU/t, about 2 mB of steam per EU). It is the semifluid generator with steam for fuel: the same tank, cell slots, battery
+ * 64 EU/t, about 2 mB of steam per EU). 0.1.11.455: 96 EU/t, {@link #YIELD} times the EU of each mB. It is the semifluid generator with steam for fuel: the same tank, cell slots, battery
  * slot, screen and grid behaviour (it turns steam into EU only while its buffer has room), at MV.
  */
 public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     public static final int STEAM_CAPACITY = 16_000;
     /** mB of steam per EU. */
     public static final int STEAM_PER_EU = 2;
-    public static final long MAX_OUTPUT = 64L;
+    public static final long MAX_OUTPUT = 96L;
+    /** EU of a mB of steam against what the enthalpy model gave before 0.1.11.455. */
+    public static final double YIELD = 1.25;
     public static final long ENERGY_CAPACITY = 32_000L;
-    /** 0.1.11.16: fuel is planned in units of 10 mB (EU per unit from the enthalpy drop). */
-    public static final int MB_PER_UNIT = 10;
+    /** 0.1.11.16: fuel is planned in units of 40 mB (EU per unit from the enthalpy drop, a whole number; 10 mB rounded it by up to 10 %). */
+    public static final int MB_PER_UNIT = 40;
 
     // ---- 0.1.11.16: the enthalpy model (SteamPhysics) -----------------------------------------------------------------
     /** The exhaust goes to a working condenser beside it this tick (back pressure 0.1 bar) instead of the air (1 bar). */
@@ -66,7 +68,7 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
         return condensing ? SteamPhysics.VACUUM : SteamPhysics.ATMOSPHERE;
     }
 
-    /** EU per mB of the steam in the tank now, as paid (the fuel value per 10 mB, rounded). */
+    /** EU per mB of the steam in the tank now, as paid. */
     public double euPerMb() {
         if (fuelTank.isEmpty()) return 0;
         var value = fuelValue(fuelTank.getFluid().getFluid());
@@ -76,10 +78,18 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     @Override
     protected void beforeBurn() {
         burnCondenser = condenser();
-        condensing = burnCondenser != null;
+        vacuumShare = 0;
+        if (burnCondenser != null) {
+            // 0.1.11.455: only the exhaust that the condenser has room for expands to its vacuum (room for 1 mB counted for all of it)
+            int flow = (int) Math.clamp(fuelTank.getFluidAmount(), 1, 4L * MB_PER_UNIT);
+            vacuumShare = burnCondenser.fill(new FluidStack(mio_icif_fluids.STEAM.get(), flow), IFluidHandler.FluidAction.SIMULATE) / (double) flow;
+        }
+        condensing = vacuumShare > 0;
         lastCondensed = lastVented = 0;
     }
 
+    /** The share of the exhaust that the condenser takes this tick. */
+    private double vacuumShare;
     /** 0.1.11.22: the condenser found this tick (afterBurn reuses it) and the side it was last on. */
     @Nullable private IFluidHandler burnCondenser;
     @Nullable private Direction condenserSide;
@@ -139,12 +149,13 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     }
 
     @Override protected boolean acceptsFuel(@Nullable Fluid fluid) { return steam(fluid) || superheated(fluid); }
-    /** 0.1.11.16: EU per 10 mB from the enthalpy drop to the back pressure (5 for steam into the air, as before). */
+    /** 0.1.11.16: EU per unit from the enthalpy drop to the back pressure. */
     @Override protected @Nullable SemifluidFuels.GeneratorValue fuelValue(Fluid fluid) {
         var state = stateOf(fluid);
         if (state == null) return null;
-        double perMb = SteamPhysics.euPerMb(state, backPressure(),
-            SteamPhysics.TURBINE_EFFICIENCY);
+        double vented = SteamPhysics.euPerMb(state, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY),
+            condensed = SteamPhysics.euPerMb(state, SteamPhysics.VACUUM, SteamPhysics.TURBINE_EFFICIENCY);
+        double perMb = (vented + (condensed - vented) * vacuumShare) * YIELD;
         return new SemifluidFuels.GeneratorValue(Math.max(1, Math.round(perMb * MB_PER_UNIT)), MAX_OUTPUT);
     }
     @Override protected int millibucketsPerUnit() { return MB_PER_UNIT; }

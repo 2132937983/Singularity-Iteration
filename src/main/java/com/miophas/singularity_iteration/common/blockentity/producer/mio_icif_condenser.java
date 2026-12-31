@@ -169,13 +169,13 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
                 if (distilledTank.fill(new FluidStack(distilledFluid(), PRODUCT_PER_BATCH), IFluidHandler.FluidAction.EXECUTE) != PRODUCT_PER_BATCH) {
                     steamCredit += MAX_PROGRESS; distilledTank.setFluid(before); stopWork(); return;
                 }
-                // R50 publishes the completed batch on the step after the final steam debit.
-                isWorking = false;
+                isWorking = true;
             } else {
                 int vents = ventCount();
-                // IC2：只有散热片耗电（每个 2 EU/t；无散热片则完全不耗电），电量不足时整 tick 不冷凝。
-                if (vents > 0 && !consumeEnergy()) { stopWork(); return; }
-                int drain = BASE_CONDENSE_RATE + vents * VENT_BONUS;
+                // 只有散热片耗电（每个 2 EU/t）。0.1.11.455：没电时散热片停转，机器仍以无散热片的速度冷凝；超频按倍率提高冷凝量
+                // （以前没电就整刻不冷凝，超频只多耗电）。
+                double fans = vents > 0 && consumeEnergy() ? vents * paidShare() : 0;
+                int drain = (int) Math.min(MAX_PROGRESS, Math.round((BASE_CONDENSE_RATE + fans * VENT_BONUS) * exactProgressPerTick()));
                 int debit = (int) Math.min(MAX_PROGRESS - steamCredit, Math.min(drain, steamTank.getFluidAmount()));
                 var before = steamTank.getFluid().copy();
                 steamCredit += debit;
@@ -279,4 +279,12 @@ public class mio_icif_condenser extends AbstractProcessingMachineBlockEntity imp
         out.detail("spec.mio_icif.steam_tank", STEAM_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
         out.detail("spec.mio_icif.distilled_tank", DISTILLED_TANK_CAPACITY, SpecSheet.Unit.MILLIBUCKETS);
     }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
+
+    /** It condenses by its fans alone; there is nothing that runs up. */
+    @Override
+    protected double momentumBonus() { return 0; }
 }

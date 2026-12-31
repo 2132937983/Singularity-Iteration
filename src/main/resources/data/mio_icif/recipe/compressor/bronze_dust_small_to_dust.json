@@ -5,7 +5,7 @@
   "ingredient": {
     "tag": "c:dusts/small_bronze"
   },
-  "processingtime": 100,
+  "processingtime": 65,
   "result": {
     "count": 1,
     "id": "mio_icif:resource/item_bronze_dust"

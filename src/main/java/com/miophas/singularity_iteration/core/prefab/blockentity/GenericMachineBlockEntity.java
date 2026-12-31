@@ -188,11 +188,11 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
     /**
      * 0.1.11.361: the buffer holds at least one working tick.
      *
-     * <p><b>EN:</b> Each overclocker multiplies the power by 1.6. Once one tick cost more than the stock buffer (an electric
+     * <p><b>EN:</b> Each overclocker multiplies the power by 1.5. Once one tick cost more than the stock buffer (an electric
      * blast furnace at 8,000 EU/t from 8 overclockers), the machine could never store enough and stood still for good.
-     * <p><b>ZH:</b> 每个超频升级把功率乘以 1.6。一刻的耗电超过原有缓存后（电力高炉 8,000 EU/t 装 8 个超频就会这样），
+     * <p><b>ZH:</b> 每个超频升级把功率乘以 1.5。一刻的耗电超过原有缓存后（电力高炉 8,000 EU/t 装 8 个超频就会这样），
      * 机器永远存不够电，一直停着。现在缓存至少装得下一刻的工作。
-     * <p><b>JA:</b> オーバークロッカー 1 個ごとに電力は 1.6 倍になる。1 tick の消費が元のバッファを超えると（電気高炉
+     * <p><b>JA:</b> オーバークロッカー 1 個ごとに電力は 1.5 倍になる。1 tick の消費が元のバッファを超えると（電気高炉
      * 8,000 EU/t にオーバークロッカー 8 個）、機械は電力を貯めきれず止まったままだった。今はバッファが少なくとも 1 tick 分を持つ。
      */
     @Override
@@ -359,17 +359,21 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
 
         // Machine work is an internal debit, independent of the external output limit.
         // 0.1.11.361: inside a parallel batch the batch has paid this operation already.
-        long energyCost = inParallelBatch() ? 0 : getEffectiveEnergyPerTick();
-        if (energyCost < 0) { stopWork(); return; }
-        if (energyCost > 0) {
-            var payment = getEnergyStorageInternal().scexReserveInternal(energyCost);
-            if (payment == null) { stopWork(); return; }
-            payment.commit();
+        // 0.1.11.455: a machine that follows its supply takes what there is and does that much of the work.
+        if (followsSupply()) {
+            if (!consumeEnergy()) { stopWork(); return; }
+            advanceProgress();
+        } else {
+            long energyCost = inParallelBatch() ? 0 : getEffectiveEnergyPerTick();
+            if (energyCost < 0) { stopWork(); return; }
+            if (energyCost > 0) {
+                var payment = getEnergyStorageInternal().scexReserveInternal(energyCost);
+                if (payment == null) { stopWork(); return; }
+                payment.commit();
+                notePaid(energyCost);
+            }
+            progress += takeProgressStep();   // 0.1.11.111: exact 0.7^n
         }
-
-        // Increase the progress.
-        int progressPerTick = takeProgressStep();   // 0.1.11.111: exact 0.7^n
-        progress += progressPerTick;
 
         // Check whether the work is complete.
         if (progress >= maxProgress) {

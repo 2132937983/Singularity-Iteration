@@ -3,7 +3,7 @@
   "ingredient": {
     "item": "minecraft:iron_block"
   },
-  "processingtime": 400,
+  "processingtime": 240,
   "result": {
     "count": 1,
     "id": "mio_icif:resource/item_iron_shaft"

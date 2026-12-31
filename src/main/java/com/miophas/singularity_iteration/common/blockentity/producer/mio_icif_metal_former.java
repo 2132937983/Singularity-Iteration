@@ -70,10 +70,10 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
     public static final int PLUGIN_SLOT_COUNT = 4;
 
     // 默认配置（对应 IC2 原版）
-    public static final long DEFAULT_CAPACITY = 2000L;   // 10 EU/t × 200 ticks = 2000 EU
+    public static final long DEFAULT_CAPACITY = 2000L;
     public static final long DEFAULT_MAX_RECEIVE = 32L;  // LV级最大输入
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 200; // 10秒（200 ticks）
+    public static final int DEFAULT_WORK_TIME = 120;   // 200 before 0.1.11.455
     public static final long DEFAULT_ENERGY_PER_TICK = 10L; // 每tick耗电（10 EU），对应 IC2 原版
 
     // 加工模式枚举
@@ -181,9 +181,12 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
     @Override
     protected void doWork() {
         updateProcessingParameters();   // 0.1.11.117: the length follows the current recipe and mode
-        if (progress < maxProgress && !consumeEnergy()) { stopWork(); return; }
+        if (progress < maxProgress) {
+            if (!consumeEnergy()) { stopWork(); return; }
+            advanceProgress();
+        }
         isWorking = true;
-        if (inParallelBatch() && progress >= maxProgress) finishProcessing();   // 0.1.11.286: one whole operation
+        if (progress >= maxProgress) finishProcessing();
     }
 
     /** 0.1.11.286: past one operation a tick it runs several in the same tick (overclock parallel). */
@@ -203,23 +206,9 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
         return settleBatch(operations, energyPerOperation, INPUT_SLOT, recipe.getIngredientCount(), getOutputSlots(), List.of(recipe.getResult()));
     }
 
-    /**
-     * 更新工作进度 - 覆盖父类以使用配方相关的时间（超频时减少时间/增加频率）
-     */
+    /** {@link #doWork} owns the paid increment. 0.1.11.455: it finished here, too late for the work cycle to hear of it. */
     @Override
-    protected void updateProgress() {
-        if (isWorking) {
-            int recipeMaxProgress = maxProgress;   // 0.1.11.117: the field (was the recipe time beside a stale field)
-            int progressPerTick = takeProgressStep();   // 0.1.11.111: exact 0.7^n
-            if (progress < recipeMaxProgress) {
-                progress = (int) Math.min(recipeMaxProgress, (long) progress + progressPerTick);
-            }
-            // 检查是否完成
-            if (progress >= recipeMaxProgress) {
-                finishProcessing();
-            }
-        }
-    }
+    protected void updateProgress() { }
 
     /**
      * 完成加工
@@ -416,4 +405,8 @@ public class mio_icif_metal_former extends AbstractProcessingMachineBlockEntity 
         super.vitals(out);
         out.variant(getMode().ordinal());
     }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

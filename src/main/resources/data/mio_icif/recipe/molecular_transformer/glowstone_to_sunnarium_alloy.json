@@ -7,7 +7,7 @@
     "count": 1,
     "id": "mio_icif:resource/item_sunnarium"
   },
-  "eu_cost": 9000000,
+  "eu_cost": 6300000,
   "duration": 1,
   "process": {
     "kind": "exotic"

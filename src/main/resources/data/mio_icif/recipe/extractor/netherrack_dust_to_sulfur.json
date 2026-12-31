@@ -2,7 +2,7 @@
   "type": "mio_icif:extractor",
   "energypertick": 12,
   "ingredient": {"tag": "c:dusts/netherrack"},
-  "processingtime": 150,
+  "processingtime": 90,
   "result": {
     "count": 1,
     "id": "mio_icif:resource/item_sulfur_dust_small"

@@ -27,36 +27,36 @@ import static com.miophas.singularity_iteration.common.machine.solar.SolarFootpr
  * share of it, see {@link SolarRoutes}. A panel sends {@link SolarProfile#packets} packets of its voltage a tick.
  */
 public enum SolarPanel {
-    /** The basic panel: 1 EU/t. The tilted panel stands into the cell above; it ties on all four sides (0.1.11.155). */
-    BASIC("block_solar_generator", "active", 1, 0, 100_000L, CableTier.LV, 1, 1, SolarProfile.STANDARD,
+    /** The basic panel: 3 EU/t (1 before 0.1.11.455). The tilted panel stands into the cell above; it ties on all four sides (0.1.11.155). */
+    BASIC("block_solar_generator", "active", 3, 0, 1_000L, CableTier.LV, 1, 1, SolarProfile.STANDARD,
         () -> mio_icif_block_entities.SOLAR_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.SOLAR_GENERATOR_MENU_TYPE.get(),
         Tie.ALL, air(0, 1, 0)),
     /** A flat panel over the front cell, the tilted one up and to the back. */
-    ADVANCED("block_advanced_solar_panel", "active", 12, 0, 32_000L, CableTier.LV, 4, 4, SolarRoutes.ADVANCED,
+    ADVANCED("block_advanced_solar_panel", "active", 18, 0, 32_000L, CableTier.LV, 4, 4, SolarRoutes.ADVANCED,
         () -> mio_icif_block_entities.ADVANCED_SOLAR_PANEL_ENTITY_TYPE.get(), () -> mio_icif_menus.ADVANCED_SOLAR_PANEL_MENU_TYPE.get(),
         Tie.SIDES, cable(0, 0, -1), air(0, 1, 0), air(0, 1, 1)),
-    HYBRID("block_hybrid_solar_panel", "active", 96, 0, 100_000L, CableTier.MV, 4, 4, SolarRoutes.HYBRID,
+    HYBRID("block_hybrid_solar_panel", "active", 128, 0, 100_000L, CableTier.MV, 4, 4, SolarRoutes.HYBRID,
         () -> mio_icif_block_entities.HYBRID_SOLAR_PANEL_ENTITY_TYPE.get(), () -> mio_icif_menus.HYBRID_SOLAR_PANEL_MENU_TYPE.get(),
         Tie.SIDES, cable(0, 0, -1), air(0, 1, 0), air(0, 1, 1)),
     /** The flat panel lies one cell higher, the tilted one reaches two cells up at the back. */
-    ULTIMATE_HYBRID("block_ultimate_hybrid_solar_panel", "active", 768, 0, 1_000_000L, CableTier.HV, 4, 4, SolarRoutes.ULTIMATE_HYBRID,
+    ULTIMATE_HYBRID("block_ultimate_hybrid_solar_panel", "active", 1024, 0, 1_000_000L, CableTier.HV, 4, 4, SolarRoutes.ULTIMATE_HYBRID,
         () -> mio_icif_block_entities.ULTIMATE_HYBRID_SOLAR_PANEL_ENTITY_TYPE.get(), () -> mio_icif_menus.ULTIMATE_HYBRID_SOLAR_PANEL_MENU_TYPE.get(),
         Tie.SIDES, air(0, 1, -1), air(0, 1, 0), air(0, 1, 1), air(0, 2, 1)),
-    /** 7168 EU/t since 0.1.11.106. Wings on all four sides: it ties to no neighbour. */
-    QUANTUM("block_quantum_solar_panel", "active", 7168, 0, 10_000_000L, CableTier.IV, 4, 4, SolarRoutes.QUANTUM,
+    /** 8192 EU/t since 0.1.11.455 (7168 before). Wings on all four sides: it ties to no neighbour. */
+    QUANTUM("block_quantum_solar_panel", "active", 8192, 0, 10_000_000L, CableTier.IV, 4, 4, SolarRoutes.QUANTUM,
         () -> mio_icif_block_entities.QUANTUM_SOLAR_PANEL_ENTITY_TYPE.get(), () -> mio_icif_menus.QUANTUM_SOLAR_PANEL_MENU_TYPE.get(),
         Tie.NONE, cable(-1, 0, 0), cable(1, 0, 0), cable(0, 0, -1), cable(0, 0, 1),
         air(0, 1, 0), air(-1, 1, 0), air(1, 1, 0), air(0, 1, -1), air(0, 1, 1)),
     /** Wings to the left and right. The three METS panels keep the four slots of old saves and charge from the first. */
-    METS_ADVANCED("block_mets_advanced_solar_generator", "lit", 48, SolarRoutes.METS_NIGHT, 200_000L, CableTier.MV, 4, 1, SolarRoutes.METS,
+    METS_ADVANCED("block_mets_advanced_solar_generator", "lit", 72, SolarRoutes.METS_NIGHT, 200_000L, CableTier.MV, 4, 1, SolarRoutes.METS,
         () -> mio_icif_block_entities.METS_ADVANCED_SOLAR_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.METS_ADVANCED_SOLAR_GENERATOR_MENU_TYPE.get(),
         Tie.FRONT_BACK, cable(-1, 0, 0), cable(1, 0, 0), air(0, 1, 0), air(-1, 1, 0), air(1, 1, 0)),
     /** HV packets since 0.1.11.103 (it was EV). */
-    PHOTON_RESONANCE("block_photon_resonance_solar_generator", "lit", 384, SolarRoutes.PHOTON_NIGHT, 40_000_000L, CableTier.HV, 4, 1, SolarRoutes.PHOTON,
+    PHOTON_RESONANCE("block_photon_resonance_solar_generator", "lit", 512, SolarRoutes.PHOTON_NIGHT, 40_000_000L, CableTier.HV, 4, 1, SolarRoutes.PHOTON,
         () -> mio_icif_block_entities.PHOTON_RESONANCE_SOLAR_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE.get(),
         Tie.FRONT_BACK, cable(-1, 0, 0), cable(1, 0, 0), air(0, 1, 0), air(-1, 1, 0), air(1, 1, 0)),
     /** Its wings sit higher: the cells beside it are free. */
-    ULTIMATE_PHOTON_RESONANCE("block_ultimate_photon_resonance_solar_generator", "lit", 3072, SolarRoutes.ULTIMATE_PHOTON_NIGHT, 400_000_000L, CableTier.IV, 4, 1, SolarRoutes.ULTIMATE_PHOTON,
+    ULTIMATE_PHOTON_RESONANCE("block_ultimate_photon_resonance_solar_generator", "lit", 4608, SolarRoutes.ULTIMATE_PHOTON_NIGHT, 400_000_000L, CableTier.IV, 4, 1, SolarRoutes.ULTIMATE_PHOTON,
         () -> mio_icif_block_entities.ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.ULTIMATE_PHOTON_RESONANCE_SOLAR_GENERATOR_MENU_TYPE.get(),
         Tie.FRONT_BACK, air(0, 1, 0), air(-1, 1, 0), air(1, 1, 0));
 

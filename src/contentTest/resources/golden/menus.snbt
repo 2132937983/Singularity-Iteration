@@ -3161,7 +3161,6 @@
       parallelLastTick: "0",
       parallelPerSecond: "0",
       progress: "0",
-      requiredTemperature: "1000",
       status: "2",
       storedXpTenths: "5",
       temperature: "21",

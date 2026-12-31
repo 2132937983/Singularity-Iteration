@@ -3,7 +3,7 @@
   "ingredient": {
     "item": "mio_icif:block_rub_wood"
   },
-  "processingtime": 300,
+  "processingtime": 190,
   "result": {
     "count": 1,
     "id": "mio_icif:resource/item_rubber"

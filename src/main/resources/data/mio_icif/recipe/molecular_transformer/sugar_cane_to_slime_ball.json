@@ -7,7 +7,7 @@
     "count": 1,
     "id": "minecraft:slime_ball"
   },
-  "eu_cost": 90000,
+  "eu_cost": 63000,
   "duration": 1,
   "process": {
     "kind": "molecular"

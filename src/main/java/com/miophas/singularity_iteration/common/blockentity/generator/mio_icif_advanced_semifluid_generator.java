@@ -53,7 +53,7 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
     public static final int FUEL_PER_BUCKET = 1000;
     public static final long ENERGY_PER_BUCKET = 24000L;
 
-    public static final long ENERGY_GENERATION_RATE = 36L;
+    public static final long ENERGY_GENERATION_RATE = 54L;   // 36 before 0.1.11.455
 
     public static final long ENERGY_CAPACITY = 100000L;
     public static final long MAX_RECEIVE = 0L;
@@ -97,8 +97,8 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
     }
 
     /**
-     * 0.1.11.12: EU per mB of a fuel: the basic semifluid generator's value x 1.25 (biogas 40, diesel 160, crude oil 20,
-     * biomass 10). It burnt biogas only, at 24 EU/mB, less than the basic generator's 32.
+     * 0.1.11.12: EU per mB of a fuel: the basic semifluid generator's value x 1.25 (biogas 60, diesel 240, crude oil 30,
+     * biomass 15). It burnt biogas only, at 24 EU/mB, less than the basic generator's 32.
      */
     public static long euPerMb(Fluid fluid) {
         var value = SemifluidFuels.generatorValue(fluid);

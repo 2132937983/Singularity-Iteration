@@ -60,7 +60,7 @@ private int cachedPelletCount = -1;
 private int currentHeatRate = 0;
 
     // 产热量表 - 根据靶丸数量对应的产热量 (HU/t)
-    private static final int[] HEAT_RATES = {0, 2, 4, 8, 16, 32, 64};
+    private static final int[] HEAT_RATES = {0, 3, 6, 12, 24, 48, 96};
 
     private static final SlotLayout RTG_LAYOUT = SlotLayout.builder()
         .rtgPellet(SLOT_COUNT)

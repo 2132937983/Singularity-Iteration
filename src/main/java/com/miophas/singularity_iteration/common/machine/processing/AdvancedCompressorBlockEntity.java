@@ -1,11 +1,9 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
-import java.util.List;
-import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipe;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.processing.Pressing;
-import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.api.energy.storage.CableTier;
 import com.miophas.singularity_iteration.core.api.machine.ProcessCost;
@@ -21,11 +19,10 @@ import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStat
  *       energy buffer is that accumulator, 20,000 EU at a full 32 MPa (more with overclockers and storage upgrades). The
  *       oil pressure shown is the stored share of it.</li>
  *   <li><b>Stroke.</b> A pressing does the recipe's work (its time × EU/t, as the compressor does) in a quarter of the
- *       recipe's time, drawn from the accumulator at four times the recipe's power. A stroke starts only when the
- *       accumulator holds the whole stroke (the pressure of the operation, e.g. a dense plate 12.8 MPa, the industrial
- *       diamond 28.8 MPa); until then the press waits and the screen says it is charging.</li>
- *   <li><b>Rate.</b> With a strong supply the pump keeps up and the press runs every stroke back to back: four times the
- *       compressor's speed. With a weak one it runs as fast as the pump refills the accumulator.</li>
+ *       recipe's time at four times the recipe's power.</li>
+ *   <li><b>Pressure.</b> 0.1.11.455: the pressure drives the ram: with a full accumulator the same power does
+ *       {@link #PRESSURE_BONUS} more work, and a weak supply slows the stroke down. A stroke used to wait until the
+ *       accumulator held all of it.</li>
  * </ul>
  * It used to be a {@code GenericMachineBlockEntity} (25 EU/t × 70 ticks for everything, registered through the machine
  * builder from its constructor). The slots keep their order (input, output, battery, four upgrades) and the stored energy
@@ -39,7 +36,7 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
     public static final long DEFAULT_MAX_RECEIVE = 128L;
     /** The stroke takes this share of the recipe's time (and four times its power). */
     public static final int STROKE_SPEED = 4;
-    /** Stock stroke (a recipe without its own time): 300 / 4 = 75 ticks at 8 EU/t. */
+    /** Stock stroke (a recipe without its own time): 200 / 4 = 50 ticks at 8 EU/t. */
     public static final int DEFAULT_WORK_TIME = Pressing.STOCK_TICKS / STROKE_SPEED;
     public static final long DEFAULT_ENERGY_PER_TICK = Pressing.STOCK_POWER * STROKE_SPEED;
 
@@ -50,8 +47,8 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
         return recipeLogic;
     }
 
-    /** The press is waiting for the accumulator this tick (for the screen). */
-    private boolean charging;
+    /** 0.1.11.455: a full accumulator drives the ram this much faster at the same power; an empty one at the rated speed. */
+    public static final double PRESSURE_BONUS = 0.5;
 
     public AdvancedCompressorBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state, mio_icif_block_entities.COMPRESSOR_ADVANCED_ELC_ENTITY_TYPE.get(), Pressing.ACCUMULATOR_ENERGY, DEFAULT_MAX_RECEIVE, DEFAULT_WORK_TIME, LAYOUT,
@@ -83,41 +80,15 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
         return getEffectiveEnergyPerTick() * Math.max(1, getMaxProgress());
     }
 
-    /** 0.1.11.286: in parallel mode each stroke pays for itself; the accumulator does not wait for a whole one. */
+    /**
+     * 0.1.11.455: the pressure of the accumulator drives the ram. A stroke no longer waits for the whole energy of itself: from
+     * empty it starts at once and goes on as the supply allows.
+     */
     @Override
-    protected int runParallelOperations(int operations, long energyPerOperation) {
-        charging = false;
-        return super.runParallelOperations(operations, energyPerOperation);
-    }
-
-    /** The accumulator pays for a whole stroke at once, thus "not enough power" is the wait for its pressure. */
-    @Override
-    protected void explain(List<MachineProblem> out) {
-        super.explain(out);
-        if (!charging) return;
-        out.removeIf(p -> p.cause() == MachineProblem.Cause.NO_POWER);
-        out.add(MachineProblem.of(MachineProblem.Cause.CHARGING).amount(apiGetStoredEnergy(), strokeEnergy(), MachineProblem.Unit.EU));
-    }
-
-    /** Waiting for the accumulator to hold one stroke. */
-    @Override
-    protected int readyStatus() {
-        return charging ? ProcessStatus.CHARGING : super.readyStatus();
-    }
+    protected double momentumBonus() { return PRESSURE_BONUS; }
 
     @Override
-    protected boolean beforeParallelOperation() {
-        charging = false;
-        return true;
-    }
-
-    /** A stroke starts only when the accumulator holds all of it; once started it runs to the end. */
-    @Override
-    protected boolean advanceThisTick() {
-        if (progress > 0) { charging = false; return true; }
-        charging = apiGetStoredEnergy() < strokeEnergy();
-        return !charging;
-    }
+    protected double momentumLevel() { return (double) apiGetStoredEnergy() / Math.max(1, getEffectiveCapacity()); }
 
     /** Oil pressure now (MPa): the stored share of the accumulator. */
     public double pressureMpa() {
@@ -131,9 +102,11 @@ public class AdvancedCompressorBlockEntity extends SingleInputMachineBlockEntity
         return Pressing.FULL_PRESSURE_MPA * Math.min(1.0, (double) strokeEnergy() / cap);
     }
 
+    /** 0.1.11.455: the accumulator pressure, for the sound. */
     @Override
-    protected void afterWork() {
-        if (!isWorking()) charging = false;
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.flow(getMomentum());
     }
 
 }

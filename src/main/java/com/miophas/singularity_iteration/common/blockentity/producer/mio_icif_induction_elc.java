@@ -238,17 +238,18 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
 
     /**
      * An induction furnace heats the charge itself (eddy currents in the crucible). Temperature, not a heat counter:
-     * the 64 EU/t heater brings the crucible from 20 °C to 1,600 °C in about 30 seconds (heat capacity 24.3 EU/K); the
-     * furnace loses heat in proportion to how hot it is (8 EU/t at 1,600 °C; a quarter with a Thermal Retention Unit),
+     * the 96 EU/t heater brings the crucible from 20 °C to 1,600 °C in about 20 seconds (heat capacity 24.3 EU/K); the
+     * furnace loses heat in proportion to how hot it is (6 EU/t at 1,600 °C; a quarter with a Thermal Retention Unit),
      * so at temperature the thermostat only replaces that loss, and a furnace left alone cools with a time constant of
-     * about 4 minutes. Smelting starts at 600 °C and runs at full speed at 1,600 °C (an item every 12 ticks per lane, as
-     * the full heat did), with 15 EU/t for the melt on top.
+     * about 5 minutes. 0.1.11.455: it smelts from the first tick on, at {@link #COLD_RATE} of the full speed in a cold crucible and
+     * at all of it at 1,600 °C (an item every 10 ticks per lane), and the 15 EU/t for the melt follow the speed, so a smelting
+     * costs the same at every temperature. Before, it began at 600 °C, 11 seconds after the start.
      */
-    public static final double AMBIENT = 20, MAX_TEMPERATURE = 1600, SMELT_START = 600;
-    public static final long HEATER_EU = 64;
-    public static final double HEAT_CAPACITY_EU_PER_K = 24.3, LOSS_AT_MAX_EU = 8, RETENTION_LOSS_SHARE = 0.25;
-    /** Progress per tick at full temperature: an operation in 12 ticks. */
-    public static final double FULL_SPEED_PROGRESS = PROGRESS_TARGET / 12.0;
+    public static final double AMBIENT = 20, MAX_TEMPERATURE = 1600, COLD_RATE = 0.4;
+    public static final long HEATER_EU = 96;
+    public static final double HEAT_CAPACITY_EU_PER_K = 24.3, LOSS_AT_MAX_EU = 6, RETENTION_LOSS_SHARE = 0.25;
+    /** Progress per tick at full temperature: an operation in 10 ticks. */
+    public static final double FULL_SPEED_PROGRESS = PROGRESS_TARGET / 10.0;
 
     private double temperature = AMBIENT;
     /** EU the heater drew in the last tick (for the screen). */
@@ -263,9 +264,9 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     public double temperature() { return temperature; }
     public long heaterDraw() { return heaterDraw; }
 
-    /** Share of full smelting speed at the current temperature: 0 below 600 °C, 1 at 1,600 °C. */
+    /** Share of full smelting speed at the current temperature: {@link #COLD_RATE} cold, 1 at 1,600 °C. */
     public double smeltRate() {
-        return Math.max(0, Math.min(1, (temperature - SMELT_START) / (MAX_TEMPERATURE - SMELT_START)));
+        return COLD_RATE + (1 - COLD_RATE) * Math.clamp((temperature - AMBIENT) / (MAX_TEMPERATURE - AMBIENT), 0.0, 1.0);
     }
 
     @Override
@@ -304,7 +305,6 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         out.main("spec.mio_icif.time", ticks, SpecSheet.Unit.TICKS, SpecSheet.Sense.FROM);
         out.main("spec.mio_icif.heater", HEATER_EU, SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
         out.detail("spec.mio_icif.per_operation", WORK_ENERGY_COST * ticks, SpecSheet.Unit.EU, SpecSheet.Sense.FROM);
-        out.detail("spec.mio_icif.start_temperature", SMELT_START, SpecSheet.Unit.CELSIUS);
         out.detail("spec.mio_icif.full_temperature", MAX_TEMPERATURE, SpecSheet.Unit.CELSIUS);
     }
 
@@ -322,7 +322,6 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         boolean one = first && findRecipe(INPUT_SLOT_1).isPresent(), two = second && findRecipe(INPUT_SLOT_2).isPresent();
         if (!one && !two) out.add(Explain.item(MachineProblem.Cause.NO_RECIPE, itemHandler, first ? INPUT_SLOT_1 : INPUT_SLOT_2));
         else if (!canWork()) out.add(Explain.outputFull(itemHandler, one && two ? getOutputSlots() : one ? OUT_1 : OUT_2));
-        else if (temperature <= SMELT_START) out.add(MachineProblem.of(MachineProblem.Cause.WARMING).amount(temperature, SMELT_START, MachineProblem.Unit.CELSIUS));
     }
 
     /** 0.1.11.113: why the furnace runs, heats or stands (a {@link com.miophas.singularity_iteration.common.processing.ProcessStatus} code). */
@@ -334,8 +333,7 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         if (findRecipe(INPUT_SLOT_1).isEmpty() && findRecipe(INPUT_SLOT_2).isEmpty())
             return ProcessStatus.NO_RECIPE;
         if (!canWork()) return ProcessStatus.OUTPUT_FULL;
-        if (isWorking()) return smeltRate() <= 0
-            ? ProcessStatus.HEATING : ProcessStatus.RUNNING;
+        if (isWorking()) return ProcessStatus.RUNNING;
         // 0.1.11.174: idle with everything ready means it starts on the next tick; "not enough power" only when it is short
         return hasEnoughEnergy() ? ProcessStatus.RUNNING : ProcessStatus.NO_POWER;
     }
@@ -376,10 +374,12 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         if (progress < PROGRESS_TARGET) {
             // 0.1.11.294: past one smelting a tick (a cold melt) a tick pays one smelting at its frozen energy, not 15 x 1.6^n
             long workCost = pastOneTick() ? parallelEnergyPerOperation() : scaledCost(WORK_ENERGY_COST);
-            if (apiGetStoredEnergy() < workCost || apiUseEnergy(workCost, false) != workCost) {
-                stopWork(); return;
-            }
-            long gain = progressGain(FULL_SPEED_PROGRESS * smeltRate() * overclockSpeed());   // 0.1.11.113: by temperature
+            // 0.1.11.455: the melt energy follows the speed, and a short supply gives a slower melt
+            long need = Math.max(1L, (long) Math.ceil(workCost * smeltRate())), paid = apiUseEnergy(Math.min(need, apiGetStoredEnergy()), false);
+            if (paid <= 0) { stopWork(); return; }
+            double share = (double) paid / need;
+            noteWork(share);
+            long gain = progressGain(FULL_SPEED_PROGRESS * smeltRate() * overclockSpeed() * share);   // 0.1.11.113: by temperature
             progress = (int) Math.min(PROGRESS_TARGET, (long) progress + gain);
         }
         isWorking = true;

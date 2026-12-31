@@ -47,8 +47,8 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public class mio_icif_scanner_elc extends AbstractProcessingMachineBlockEntity {
     public static final int SLOT_COUNT=3,SCANNER_SLOT=0,BATTERY_SLOT=1,MEMORY_SLOT=2;
     public static final long DEFAULT_CAPACITY=512000,DEFAULT_MAX_RECEIVE=512,DEFAULT_MAX_EXTRACT=0;
-    public static final int DEFAULT_SCAN_TIME=3300;
-    public static final long DEFAULT_ENERGY_PER_TICK=256,TOTAL_ENERGY_COST=844800;
+    public static final int DEFAULT_SCAN_TIME=1650;   // 3,300 before 0.1.11.455
+    public static final long DEFAULT_ENERGY_PER_TICK=256,TOTAL_ENERGY_COST=DEFAULT_SCAN_TIME*DEFAULT_ENERGY_PER_TICK;
     /**
      * What the screen says. The pattern has no place: NO_STORAGE (neither a crystal nor a pattern storage), CRYSTAL_USED (another
      * pattern is on the crystal), STORAGE_FULL. COMPLETED: a finished pattern waits for a place.

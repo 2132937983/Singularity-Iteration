@@ -47,7 +47,7 @@ public class mio_icif_experience_generator extends AbstractEnergyBlockEntity imp
      * advanced one now extends this one with its own profile.
      */
     protected record Profile(long capacity, long maxExtract, CableTier tier, long production, int scanRange, int valueScale) {}
-    protected static final Profile BASIC = new Profile(1000000L, 512L, CableTier.HV, 160L, 5, 1);
+    protected static final Profile BASIC = new Profile(1000000L, 512L, CableTier.HV, 200L, 5, 1);
     protected static final long MAX_ENERGY_RECEIVE = 0L;
     protected final Profile profile;
 

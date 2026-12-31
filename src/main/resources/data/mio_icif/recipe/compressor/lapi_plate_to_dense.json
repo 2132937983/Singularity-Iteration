@@ -5,7 +5,7 @@
   "ingredient": {
     "tag": "c:plates/lapis"
   },
-  "processingtime": 400,
+  "processingtime": 240,
   "result": {
     "count": 1,
     "id": "mio_icif:resource/item_lapi_denseplate"

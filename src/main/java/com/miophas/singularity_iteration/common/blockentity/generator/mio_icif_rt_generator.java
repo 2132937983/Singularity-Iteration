@@ -64,10 +64,10 @@ public class mio_icif_rt_generator extends AbstractGeneratorBlockEntity {
     // 当前发电量
     private long currentGenerationRate = 0;
 
-    /** The old grid's rates, the IC2 table (0.1.11.271: unused since the old grid went; kept for the test that compares them). */
-    private static final long[] GENERATION_RATES = {0L, 1L, 2L, 4L, 8L, 16L, 32L};
-    // R29 ordinary placement/inventory/save observations, 0..6 occupied fuel slots.
-    private static final long[] INDEPENDENT_GENERATION_RATES = {0L, 1L, 2L, 4L, 8L, 16L, 32L};
+    /** The old grid's rates, 1.5 times the IC2 table (0.1.11.271: unused since the old grid went; kept for the test that compares them). */
+    private static final long[] GENERATION_RATES = {0L, 2L, 3L, 6L, 12L, 24L, 48L};
+    // 0..6 occupied fuel slots; 0.1.11.455: 1.5 times what they gave before.
+    private static final long[] INDEPENDENT_GENERATION_RATES = {0L, 2L, 3L, 6L, 12L, 24L, 48L};
     private static final long INDEPENDENT_CAPACITY = 20000L;
 
     /**

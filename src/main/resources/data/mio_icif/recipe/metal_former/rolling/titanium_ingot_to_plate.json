@@ -7,6 +7,6 @@
     "id": "mio_icif:resource/item_titanium_plate"
   },
   "count": 1,
-  "processingtime": 100,
+  "processingtime": 60,
   "energypertick": 10
 }

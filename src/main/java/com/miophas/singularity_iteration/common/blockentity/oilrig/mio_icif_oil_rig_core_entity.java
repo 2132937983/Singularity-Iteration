@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** The Oil Rig: 45 columns, nine directions at five growing distances, then it is done. */
 public class mio_icif_oil_rig_core_entity extends OilRigCoreBlockEntity {
-    public static final Numbers NUMBERS = new Numbers(50_000L, "hv", 1_000L, 500L, 100, 45);
+    public static final Numbers NUMBERS = new Numbers(50_000L, "hv", 600L, 300L, 100, 30);
     private static final int COLUMNS = 45;
     private static final int[][] DIRECTIONS = {
         {0, 0}, {1, 0}, {-1, 0},

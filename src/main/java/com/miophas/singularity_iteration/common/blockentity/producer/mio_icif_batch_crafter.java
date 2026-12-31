@@ -67,7 +67,7 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
     public static final long DEFAULT_CAPACITY = 20000L;
     public static final long DEFAULT_MAX_RECEIVE = 128L;
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_OPERATION_LENGTH = 40;
+    public static final int DEFAULT_OPERATION_LENGTH = 20;   // 40 before 0.1.11.455
     public static final long DEFAULT_ENERGY_PER_TICK = 2L;
 
     private final ItemStack[] craftingGrid = new ItemStack[CRAFTING_GRID_SIZE];
@@ -533,7 +533,8 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
             return;
         }
         isWorking = true;
-        if (++progress < maxProgress) return;
+        advanceProgress();
+        if (progress < maxProgress) return;
         paidForThisTick = true;
         try {
             for (int i = 0; i < batchOperations() && canWork() && canOutput(); i++) {
@@ -761,4 +762,12 @@ public class mio_icif_batch_crafter extends AbstractProcessingMachineBlockEntity
             return remaining;
         }
     }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
+
+    /** The length of an operation has the overclock in it already. */
+    @Override
+    protected double progressRate() { return 1; }
 }

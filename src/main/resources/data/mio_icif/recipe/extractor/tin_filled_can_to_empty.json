@@ -4,7 +4,7 @@
   "ingredient": {
     "item": "mio_icif:normal/item_tin_filled_can"
   },
-  "processingtime": 50,
+  "processingtime": 30,
   "result": {
     "count": 1,
     "id": "mio_icif:normal/item_tin_empty_can"

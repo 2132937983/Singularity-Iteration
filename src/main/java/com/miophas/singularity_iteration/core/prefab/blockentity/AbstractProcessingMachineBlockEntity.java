@@ -33,6 +33,8 @@ import com.miophas.singularity_iteration.core.runtime.energy.FeMachineBridge;
 import com.miophas.singularity_iteration.core.runtime.processing.ItemMoves;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineSleep;
 import com.miophas.singularity_iteration.core.runtime.processing.RecipeSlots;
+import com.miophas.singularity_iteration.core.runtime.machine.Momentum;
+import com.miophas.singularity_iteration.core.runtime.machine.RunMeter;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -117,6 +119,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     final WorkCycle cycle = new WorkCycle(this);
     final IdleSleep sleep = new IdleSleep(this);
     private final Overclock overclock = new Overclock(this);
+    final Drive drive = new Drive(this);
     private final RedstoneInput redstone = new RedstoneInput();
     private final LitLamp lamp = new LitLamp();
 
@@ -182,7 +185,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         onTick();
         boolean allowed = canWorkRedstone();
         if (allowed) tickProduction();
-        else stopWork();
+        else { stopWork(); drive.rest(); }
         handleBatterySlot();
         handleAutomationUpgrades();   // also while redstone stops the machine
         tickWorkSound(level, pos);
@@ -275,7 +278,17 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /** Adds the progress of this tick while the machine works; else the progress stays where it is. */
     protected void updateProgress() {
-        if (isWorking) progress = Math.min(maxProgress, progress + takeProgressStep());
+        if (isWorking) advanceProgress();
+    }
+
+    /**
+     * 0.1.11.455: adds the work of this tick to the progress. What goes past the end of the operation is kept for the next
+     * one, so a fast machine no longer loses a part of a tick with every operation.
+     */
+    protected final void advanceProgress() {
+        int step = takeProgressStep(), room = Math.max(0, maxProgress - progress);
+        if (step > room && followsSupply()) overclock.keep(step - room);
+        progress += Math.min(step, room);
     }
 
     /**
@@ -404,7 +417,10 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * {@link #finishWork()} (it sets the progress back itself). The default scheduler then calls the work cycle
      * upgrades' {@code onCycleComplete} and posts MachineWorkCompleteEvent, as for {@code finishWork()}.
      */
-    protected final void countFinishedOperation() { cycle.finished++; }
+    protected final void countFinishedOperation() {
+        cycle.finished++;
+        drive.meter.operations(1);
+    }
 
     /**
      * 0.1.11.3: takes the recipe the machine uses now as the recipe of the open cycle, when a work cycle upgrade asked
@@ -585,7 +601,77 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      * 0.1.11.111: the whole progress for this tick at the exact speed: the fraction is carried, so over an operation the
      * steps add up to {@code base × 0.7^n} ticks. Call it once per working tick.
      */
-    protected final int takeProgressStep() { return overclock.takeProgressStep(); }
+    protected final int takeProgressStep() { return overclock.takeProgressStep(progressRate(), followsSupply()); }
+
+    /** 0.1.11.455: the progress of a full tick: {@link #exactProgressPerTick()}, or 1 when the length has the overclock in it. */
+    protected double progressRate() { return exactProgressPerTick(); }
+
+    // ------------------------------------------------------------------ the drive (0.1.11.455): supply, running on, meter
+
+    /**
+     * 0.1.11.455: whether the work of this machine follows the energy that was paid.
+     *
+     * <p><b>EN:</b> Return true when the progress comes only from {@link #advanceProgress()} (or {@link #takeProgressStep()})
+     * and the energy goes through {@link #consumeEnergy()}. Then a short supply slows the machine down instead of stopping
+     * it: a tick that pays 72 % does 72 % of the work, and an operation costs the same energy at every speed. The default is
+     * false: a tick is paid in full or not done, as before.
+     * <p><b>ZH:</b> 进度只来自 {@link #advanceProgress()}（或 {@link #takeProgressStep()}），且能量经 {@link #consumeEnergy()}
+     * 支付时返回 true。此时供电不足会让机器降速而不是停机：付了 72 % 的一刻就做 72 % 的工作，每次操作在任何速度下耗电相同。
+     * 默认 false：与以前一样，一刻要么付全额，要么不工作。
+     * <p><b>JA:</b> 進捗が {@link #advanceProgress()}（または {@link #takeProgressStep()}）だけで進み、エネルギーを
+     * {@link #consumeEnergy()} で支払う機械は true を返す。供給が足りないとき停止せず減速する：72 % を支払った tick は 72 %
+     * の仕事をし、一回の加工に使うエネルギーはどの速度でも同じ。既定は false で、従来どおり全額支払うか動かないか。
+     */
+    protected boolean followsSupply() { return false; }
+
+    /**
+     * 0.1.11.455: how much more work the machine does at the same power once it has run for a while, 0 = none.
+     *
+     * <p><b>EN:</b> A machine that starts cold runs at its rated speed; the bonus comes on top while it works on and fades
+     * slowly while it stands. Never give one to a machine that turns EU into another energy.
+     * <p><b>ZH:</b> 冷态的机器以额定速度运行；连续工作时在此之上增加，停下后慢慢消退。把 EU 转成其他能量的机器不得有此加成。
+     * <p><b>JA:</b> 冷えた機械は定格速度で動く。稼働を続けるとその上に加わり、止まるとゆっくり消える。EU を別のエネルギーに
+     * 変える機械には与えないこと。
+     */
+    protected double momentumBonus() { return followsSupply() ? Momentum.MAX_BONUS : 0; }
+
+    /**
+     * 0.1.11.455: how far the machine has run up, 0 .. 1: the share of {@link #momentumBonus()} that it has now. By default the
+     * time it has worked; a machine with a rotor, a hot chamber or an accumulator of its own answers with that.
+     */
+    protected double momentumLevel() { return drive.momentum.at(drive.now()); }
+
+    /** 0.1.11.455: {@link #momentumLevel()} for screens and other code. */
+    public final double getMomentum() { return momentumBonus() <= 0 ? 0 : Math.clamp(momentumLevel(), 0.0, 1.0); }
+
+    /** 0.1.11.455: the meter: the energy that went through this machine, its load, its operations. */
+    @ApiStatus.Internal
+    public final RunMeter runMeter() { return drive.meter; }
+
+    /** 0.1.11.455: the part of this tick's full power that was paid, 0 .. 1 (0 when it did not work). */
+    protected final double paidShare() { return drive.paidNow(); }
+
+    /** 0.1.11.455: true while the supply, and nothing else, holds this machine below its rated speed. */
+    public final boolean isSupplyLimited() { return isWorking && drive.scarce(); }
+
+    /**
+     * 0.1.11.455: a machine that pays by its own rules reports a tick of work here ({@code share} of its rated power, 0 .. 1),
+     * so its window, its sound and the terminal show the load.
+     */
+    protected final void noteWork(double share) { drive.worked(share); }
+
+    /** 0.1.11.455: a full tick was paid past {@link #apiUseEnergy}: for the meter. */
+    final void notePaid(long energy) {
+        drive.meter.energy(drive.now(), energy);
+        drive.worked(1);
+    }
+
+    @Override
+    protected long apiUseEnergy(long amount, boolean simulate) {
+        long used = super.apiUseEnergy(amount, simulate);
+        if (!simulate && used > 0) drive.meter.energy(drive.now(), used);
+        return used;
+    }
 
     /** Progress per tick for the GUI (with the throttle). */
     public int getDisplayProgressPerTick() {
@@ -617,9 +703,9 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
 
     /**
      * 0.1.11.287: past one operation a tick the energy of an operation stops rising. Each overclocker multiplies the time by
-     * 0.7 and the power by 1.6, so one operation costs 1.12 times more per overclocker; beyond the overclock that makes an
+     * 0.7 and the power by 1.5, so one operation costs 1.05 times more per overclocker; beyond the overclock that makes an
      * operation exactly one tick long, further overclockers only add operations at that energy. In closed form: the tick's
-     * power divided by {@code ops^(1 + ln(1.6 x 0.7) / -ln 0.7)}, ops being the overclock's operations a tick.
+     * power divided by {@code ops^(1 + ln(1.5 x 0.7) / -ln 0.7)}, ops being the overclock's operations a tick.
      */
     public static final double PARALLEL_ENERGY_EXPONENT = 1 + Math.log(
         MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER
@@ -712,6 +798,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     protected final void countFinishedOperations(int n) {
         if (n <= 0) return;
         cycle.finished += n;
+        drive.meter.operations(n);
         playCompletionCue();
     }
 
@@ -738,7 +825,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     protected final long parallelEnergyFor(long power, double unclocked) { return overclock.energyFor(power, unclocked); }
 
     /**
-     * 0.1.11.294: the energy of one operation {@code raw} (at the current overclock, 1.12 times more per overclocker) as at
+     * 0.1.11.294: the energy of one operation {@code raw} (at the current overclock, 1.05 times more per overclocker) as at
      * the overclock that makes it one tick: past that point it does not grow any more ({@link #PARALLEL_ENERGY_EXPONENT}).
      * Buffers sized from it stop growing there, so more overclockers no longer make a buffer the grid can never fill.
      */
@@ -781,13 +868,21 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         return overclock.inBatch() || apiGetStoredEnergy() >= energyToStart();   // 0.1.11.286: a batch pays each operation itself
     }
 
-    private long energyToStart() { return runsParallel() ? parallelEnergyPerOperation() : normalTickEnergy(); }
+    /** 0.1.11.455: any energy starts a machine that follows its supply; the others need a full tick. */
+    private long energyToStart() {
+        if (runsParallel()) return overclock.operationPrice();
+        long tick = normalTickEnergy();
+        return followsSupply() ? Math.min(1, tick) : tick;
+    }
 
-    /** Pays for a working tick; false when the energy did not suffice. */
+    /** Pays for a working tick; false when the energy did not suffice. 0.1.11.455: see {@link #followsSupply()}. */
     protected boolean consumeEnergy() {
         if (overclock.inBatch()) return true;
         long energy = normalTickEnergy();
-        return getEnergyAPI().useEnergy(energy, false) >= energy;
+        if (followsSupply()) return drive.pay(energy);
+        if (getEnergyAPI().useEnergy(energy, false) < energy) return false;
+        drive.worked(1);
+        return true;
     }
 
     protected long getProcessingCapacity() {
@@ -943,6 +1038,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         if (cycle.held) out.add(MachineProblem.of(MachineProblem.Cause.HELD));
         long stored = apiGetStoredEnergy(), need = Math.max(1, energyToStart());
         if (!isWorking && stored < need) out.add(MachineProblem.of(MachineProblem.Cause.NO_POWER).amount(stored, need, MachineProblem.Unit.EU));
+        else if (isSupplyLimited()) out.add(MachineProblem.of(MachineProblem.Cause.DERATED).about(Component.translatable("problem.mio_icif.about.supply"))
+            .amount(Math.round(runMeter().power(drive.now()) * 10) / 10.0, getDisplayedEnergyPerTick(), MachineProblem.Unit.EU_PER_TICK));
     }
 
     /** The draw while it works, and one operation; a machine whose cost follows the recipe says so. */
@@ -1342,6 +1439,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
         isWorking = s.io("is_working", isWorking, StateIO.SYNC, StateIO.PLACE);
         overclock.state(s);
         cycle.state(s);
+        drive.state(s);
         if (s.loading()) afterLoad(s);
     }
 
@@ -1442,6 +1540,8 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     protected void vitals(MachineVitals out) {
         super.vitals(out);
         double nominal = baseEnergyPerTick();
-        if (isWorking() && nominal > 0) out.load(getDisplayedEnergyPerTick() / nominal);
+        if (!isWorking() || nominal <= 0) return;
+        double load = drive.meter.load(drive.now());
+        out.load(getDisplayedEnergyPerTick() / nominal * (load > 0 ? Math.min(1, load) : 1));   // 0.1.11.455: a slow machine sounds slow
     }
 }

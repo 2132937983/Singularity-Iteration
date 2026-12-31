@@ -5,7 +5,7 @@
   "ingredient": {
     "item": "minecraft:glowstone_dust"
   },
-  "processingtime": 100,
+  "processingtime": 65,
   "result": {
     "count": 1,
     "id": "minecraft:glowstone"

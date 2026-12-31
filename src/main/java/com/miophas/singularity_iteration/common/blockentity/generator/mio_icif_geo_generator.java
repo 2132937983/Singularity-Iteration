@@ -38,12 +38,12 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
  * 通过燃烧岩浆发电，每桶岩浆（1000mb）发电量10,000EU（10 EU/mB）
  * 槽位结构：1岩浆桶输入槽 + 1空桶输出槽 + 1电池充电槽 = 3
  * 岩浆槽容量：8000mb
- * 输出等级：LV，20 EU/t（32 EU/packet）
+ * 输出等级：LV，30 EU/t（每刻最多两个 32 EU 包）
  * 周围岩浆方块额外发电：1 EU/t/面（SI 自有扩展，IC2 原版无此机制）
  *
  * <p>与原版 IC2 1.12.2 {@code TileEntityGeoGenerator}（{@code super(20.0D, 1, 2400)}、
  * 8000 mB 储罐、{@code fluidPerTick = 2}）的对应关系：2 mB/tick × 20 EU/t = 10 EU/mB，
- * 即每桶 1000 mB = 10,000 EU、持续 500 tick；管网输出上限 LV = 32 EU/packet。
+ * 即每桶 1000 mB = 15,000 EU、持续 500 tick；管网每刻最多取两个 LV 包。
  */
 @SuppressWarnings("null")
 public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
@@ -60,20 +60,20 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
     // 流体配置
     public static final int LAVA_CAPACITY = 8000; // 8000 mb = 8桶岩浆
     public static final int LAVA_PER_BUCKET = 1000; // 每桶岩浆1000mb
-    public static final int ENERGY_PER_BUCKET = 10000; // 每桶岩浆发电10000EU
+    public static final int ENERGY_PER_BUCKET = 15000; // 每桶岩浆发电 15000 EU（0.1.11.455 前为 10000）
 
-    // 发电速率 (EU/tick) - LV 级 20 EU/t
-    public static final long ENERGY_GENERATION_RATE = 20L; // 20 EU/tick
+    // 发电速率 (EU/tick)
+    public static final long ENERGY_GENERATION_RATE = 30L; // 30 EU/tick
 
-    // 单位换算：10 EU/mB，等价于原版 2 mB/tick × 20 EU/t
+    // 单位换算：15 EU/mB
     public static final int EU_PER_MB = ENERGY_PER_BUCKET / LAVA_PER_BUCKET;
-    // 满速发电时每 tick 消耗的岩浆：20 EU/t ÷ 10 EU/mB = 2 mB/t，对应原版 fluidPerTick = 2
+    // 满速发电时每 tick 消耗的岩浆：30 EU/t ÷ 15 EU/mB = 2 mB/t，对应原版 fluidPerTick = 2
     public static final int LAVA_MB_PER_TICK = (int) (ENERGY_GENERATION_RATE / EU_PER_MB);
 
  // 电能容量 - LV 级
-    public static final long ENERGY_CAPACITY = 2400L; // 2,400 EU
+    public static final long ENERGY_CAPACITY = 4800L; // 4,800 EU
     public static final long MAX_RECEIVE = 0L; // 发电机不接受外部能量输入
-    public static final long MAX_EXTRACT = 32L; // LV 级最大输出速率 32 EU/tick
+    public static final long MAX_EXTRACT = 64L; // 两个 LV 包，64 EU/tick
 
     // 流体存储
     protected final FluidTank lavaTank;
@@ -378,7 +378,7 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
     /**
      * 0.1.11.19: the lava around the generator. Every 20 ticks the lava within 2 blocks is weighed (GeoPhysics): touching a
      * face 1 EU/t, further 0.5, flowing lava half, times the depth (1 at Y 64 and above, 2 at Y -64) or 1.5 in the Nether,
-     * at most 12 EU/t. Each tick hands out the whole EU of that rate (the fraction carried) as {@code nearbyLavaBlocks},
+     * at most 18 EU/t. Each tick hands out the whole EU of that rate (the fraction carried) as {@code nearbyLavaBlocks},
      * which both energy paths already turn into EU at 1 EU each. It was 1 EU/t per lava block touching a face.
      */
     private void checkNearbyLavaBlocks(Level level, BlockPos pos) {

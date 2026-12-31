@@ -5,7 +5,7 @@
     "type": "mio_icif:fluid_cell",
     "fluid": "minecraft:water"
   },
-  "processingtime": 100,
+  "processingtime": 65,
   "result": {
     "count": 1,
     "id": "minecraft:snow_block"

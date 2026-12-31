@@ -90,9 +90,9 @@ public class mio_icif_matron_elc extends AbstractProcessingMachineBlockEntity im
     // 对齐 IC2 2.8 自动施用 applyWeedEx：一次补到 150（手动施用上限为 100）
     public static final int WEED_CONTROL_LIMIT = 150;
     public static final int HERBICIDE_VALUE = 50;
-    public static final long MIN_START_ENERGY = 31L;
+    public static final long MIN_START_ENERGY = 19L;
     /** Fertilizer, water or Weed-EX for one crop or one farmland. */
-    private static final long ENERGY_PER_SUPPLY = 10L;
+    private static final long ENERGY_PER_SUPPLY = 6L;   // 10 before 0.1.11.455
     public static final int SCAN_RADIUS = CropScanCursor.RADIUS;
     public static final int SCAN_VOLUME = CropScanCursor.VOLUME;
     protected final FluidTank waterTank;

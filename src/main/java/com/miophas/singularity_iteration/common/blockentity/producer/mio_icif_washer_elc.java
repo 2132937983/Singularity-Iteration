@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.blockentity.producer;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.recipe.ItemRecipes;
 import com.miophas.singularity_iteration.common.recipe.SeparationRecipe;
 import com.miophas.singularity_iteration.common.recipe.mio_icif_SingleItemRecipeInput;
@@ -75,10 +76,10 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     public static final int UPGRADE_SLOT_START = 7;
 
     // 默认配置（对比IC2原版）
-    public static final long DEFAULT_CAPACITY = 8000L;   // 16 EU/t x 500 ticks = 8000 EU
+    public static final long DEFAULT_CAPACITY = 8000L;
     public static final long DEFAULT_MAX_RECEIVE = 128L; // MV级输入
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 400;
+    public static final int DEFAULT_WORK_TIME = 250;   // 400 before 0.1.11.455
     public static final long DEFAULT_ENERGY_PER_TICK = 16L; // 每tick消耗16 EU）对比IC2原版
 
     // 流体配置（mb = 毫桶）
@@ -240,17 +241,22 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     /** The last tick waited for water (for the status). */
     private boolean waterShort;
 
-    /** Draws this tick's share of the net water; false (and nothing drawn) when the tank cannot give it. */
-    private boolean drawWater() {
-        double need = netWaterPerOperation() / (double) Math.max(1, getMaxProgress()) + waterCarry;
+    /** The net water of a full tick, with what is left over from the last one. */
+    private double waterOfTick() { return netWaterPerOperation() / (double) Math.max(1, getMaxProgress()); }
+
+    /** Whether the tank can give the water of this tick. */
+    private boolean waterReady() {
+        int whole = (int) Math.floor(waterOfTick() + waterCarry);
+        waterShort = whole > 0 && (fluidTank.getFluidAmount() < whole || fluidTank.getFluid().getFluid() != Fluids.WATER);
+        return !waterShort;
+    }
+
+    /** Draws it, as much as this tick was paid for: a washer on a weak supply uses its water as slowly as it works. */
+    private void drawWater() {
+        double need = waterOfTick() * paidShare() + waterCarry;
         int whole = (int) Math.floor(need);
-        if (whole > 0) {
-            if (fluidTank.getFluidAmount() < whole || fluidTank.getFluid().getFluid() != Fluids.WATER) { waterShort = true; return false; }
-            fluidTank.drain(whole, IFluidHandler.FluidAction.EXECUTE);
-        }
+        if (whole > 0) fluidTank.drain(whole, IFluidHandler.FluidAction.EXECUTE);
         waterCarry = need - whole;
-        waterShort = false;
-        return true;
     }
 
     /** 0.1.11.286: past one operation a tick it runs several in the same tick (overclock parallel). */
@@ -389,7 +395,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
 
     // ---- 0.1.11.117 (processing overhaul M10): the recipe's own time and power ----
 
-    /** The recipe's time if it writes one (niobium and titanium 200 t), else the stock 400 t. */
+    /** The recipe's time if it writes one (niobium and titanium 125 t), else the stock 250 t. */
     public static int ticksOf(@org.jetbrains.annotations.Nullable SeparationRecipe recipe) {
         return recipe != null ? recipe.processingTimeOverride().orElse(DEFAULT_WORK_TIME) : DEFAULT_WORK_TIME;
     }
@@ -423,7 +429,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
     protected void doWork() {
         updateProcessingParameters();   // 0.1.11.117: the length follows the recipe
         // 0.1.11.114: this tick's water first; without it the washer waits (no energy, no progress)
-        if (progress < maxProgress && !drawWater()) {
+        if (progress < maxProgress && !waterReady()) {
             stopWork();
             return;
         }
@@ -434,6 +440,7 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         }
 
         isWorking = true;
+        drawWater();
 
         // 进度完成执行洗矿
         if (progress >= maxProgress) {
@@ -552,4 +559,14 @@ public class mio_icif_washer_elc extends AbstractProcessingMachineBlockEntity im
         s.tank("fluid", fluidTank);
     }
 
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
+
+    /** 0.1.11.455: the water that goes through it. */
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.flow(isWorking() ? Math.max(0.1, paidShare()) : 0);
+    }
 }

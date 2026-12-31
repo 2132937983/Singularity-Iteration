@@ -77,15 +77,15 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity i
     // 流体配置（对齐原版 IC2 半流质发电机）
     public static final int FUEL_CAPACITY = 10000; // 燃料槽 10000 mB（10 桶）
     public static final int FUEL_PER_BUCKET = 1000; // 每桶 1000 mB
-    public static final long ENERGY_PER_BUCKET = 32000L; // 沼气 32 EU/mB → 每桶 32000 EU
+    public static final long ENERGY_PER_BUCKET = 48000L; // 沼气 48 EU/mB → 每桶 48000 EU
 
-    // 发电速率 (EU/tick) - 与原版 IC2 沼气一致 16 EU/t
-    public static final long ENERGY_GENERATION_RATE = 16L; // 16 EU/tick
+    // 发电速率 (EU/tick)，沼气
+    public static final long ENERGY_GENERATION_RATE = 24L;
 
     // 电能容量 - 对齐原版 IC2 半流质发电机内部储能 32000 EU
     public static final long ENERGY_CAPACITY = 32000L;
     public static final long MAX_RECEIVE = 0L; // 发电机不接受外部能量输入
-    public static final long MAX_EXTRACT = 32L; // 输出等级 LV，原版电网上限 32 EU/tick
+    public static final long MAX_EXTRACT = 64L; // 两个 LV 包
 
     // 流体存储
     protected final FluidTank fuelTank;

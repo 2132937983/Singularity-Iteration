@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** The Dimension Oil Rig: twice the oil and twice as often; its columns go round the first one in a square spiral, without end. */
 public class mio_icif_dimension_oil_rig_core_entity extends OilRigCoreBlockEntity {
-    public static final Numbers NUMBERS = new Numbers(200_000L, "ev", 2_000L, 1_000L, 200, 20);
+    public static final Numbers NUMBERS = new Numbers(200_000L, "ev", 1_200L, 600L, 200, 14);
 
     private int offsetX = 0;
     private int offsetZ = 0;

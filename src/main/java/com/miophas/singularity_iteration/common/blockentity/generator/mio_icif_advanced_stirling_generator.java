@@ -55,22 +55,22 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     private static final float LOSS_FACTOR = 0.005f;
 
     private static final long ENERGY_CAPACITY = 1000000;
-    private static final long MAX_ENERGY_EXTRACT = 128;
+    private static final long MAX_ENERGY_EXTRACT = 256;   // two MV packets a tick
     private static final long MAX_ENERGY_RECEIVE = 0;
 
-    private static final int HU_PER_CONVERSION = 100;
-    private static final int EU_PER_CONVERSION = 85;
+    public static final int HU_PER_CONVERSION = 100;
+    public static final int EU_PER_CONVERSION = 100;   // 85 before 0.1.11.455
 
     private long heatBuffer = 0;
-    /** 0.1.11.17: the heater and cooler (StirlingPhysics); rated flow 150 HU/t (about 128 EU/t at the design point). */
+    /** 0.1.11.17: the heater and cooler (StirlingPhysics); rated flow 150 HU/t (about 150 EU/t at the design point). */
     public static final double RATED_HU = 150;
     private final StirlingPhysics.Head head = new StirlingPhysics.Head(RATED_HU);
     private double euCarry;
     private long lastHu;
     public StirlingPhysics.Head head() { return head; }
     public long getLastHu() { return lastHu; }
-    /** EU per HU now: 0.85 at the design point, times the heater factor and the output multiplier. */
-    public double ratio() { return 0.85 * head.factor() * GeneratorOutput.multiplier(this); }
+    /** EU per HU now: 1 at the design point, times the heater factor and the output multiplier. */
+    public double ratio() { return (double) EU_PER_CONVERSION / HU_PER_CONVERSION * head.factor() * GeneratorOutput.multiplier(this); }
     /** EU made by the last tick's conversion (shown as EU/t; was the EU value of all the buffered heat). */
     private long lastEu;
     private boolean isWorking = false;
@@ -195,7 +195,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
             long conversions = Math.min(heatBuffer / HU_PER_CONVERSION, energySpace / EU_PER_CONVERSION);
             heatBuffer -= conversions * HU_PER_CONVERSION;
             lastHu = conversions * HU_PER_CONVERSION;
-            // 0.1.11.17: 85 EU per 100 HU at the design point, times the heater factor (the fraction carried)
+            // 0.1.11.17: 100 EU per 100 HU at the design point, times the heater factor (the fraction carried)
             double made = conversions * EU_PER_CONVERSION * head.factor() + euCarry;
             long whole = (long) Math.floor(made);
             euCarry = made - whole;
@@ -251,7 +251,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
     }
 
     public long extractPowerForConsumer(long amount, boolean simulate) {
-        long request = Math.min(amount, CABLE_TIER.powerRating);
+        long request = Math.min(amount, MAX_ENERGY_EXTRACT);
         return energyStorage.extract(request, simulate);
     }
 
@@ -318,7 +318,7 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
 
     @Override
     public long getPowerOutput() {
-        return (long) getOfferedEnergy();
+        return getEnergyOutput();   // it said 0 always
     }
 
     @Override

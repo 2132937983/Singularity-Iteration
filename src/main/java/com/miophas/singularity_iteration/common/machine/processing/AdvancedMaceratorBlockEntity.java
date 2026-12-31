@@ -22,14 +22,13 @@ import com.miophas.singularity_iteration.common.processing.SiMaterials;
  * classifier, in closed circuit.
  * <ul>
  *   <li><b>Closed circuit.</b> The cyclone takes the fines away and returns the coarse particles to the mill, so nothing
- *       is ground twice: the energy per operation is 80 % of the macerator's (Bond's law at 47.2 EU per unit of work
- *       index, {@link Comminution}). Iron ore 480 EU (was 750).</li>
- *   <li><b>Rotor.</b> At full speed it draws 12 EU/t (MV): iron ore in 40 ticks. The rotor and fan have inertia: they
- *       speed up 10 % a second while the mill has work and power, and coast down 5 % a second otherwise. Below full
- *       speed the mill runs that share of the ticks, so its mean power and its speed fall together and the energy per
- *       operation stays the same.</li>
+ *       is ground twice: the energy per operation is 75 % of the macerator's (Bond's law, {@link Comminution}): iron ore 300 EU.</li>
+ *   <li><b>Rotor.</b> It draws 12 EU/t (MV): iron ore in 25 ticks from the first item on. The rotor and fan have inertia:
+ *       they speed up 10 % a second while the mill has work and power, and coast down 5 % a second otherwise. 0.1.11.455:
+ *       a fast rotor adds up to {@link #ROTOR_BONUS} more work at the same power (17 ticks at full speed); before, a slow
+ *       one took work away.</li>
  *   <li><b>Hold speed.</b> A switch on the machine (menu button {@link AdvancedMaceratorMenu#BUTTON_HOLD_SPEED}) keeps the
- *       rotor turning while the mill is idle for {@link #HOLD_EU_PER_TICK} EU/t, so the next item runs at full speed.</li>
+ *       rotor turning while the mill is idle for {@link #HOLD_EU_PER_TICK} EU/t, so the next item keeps the bonus.</li>
  *   <li><b>Cyclone.</b> At full speed the cut size d50 is about 75 μm with a circulating load of about 250 %
  *       ({@link #cutSizeMicrons()}, {@link #circulatingLoadPercent()}; the screen shows them).</li>
  * </ul>
@@ -48,9 +47,11 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
     /** Power at full rotor speed (EU/t). */
     public static final long DEFAULT_ENERGY_PER_TICK = 12L;
     /** Closed-circuit energy factor: the cyclone returns the coarse part, nothing is overground. */
-    public static final double EFFICIENCY = 0.8;
+    public static final double EFFICIENCY = 0.75;
     /** Ticks per operation for iron ore at full speed (the reference; the material decides). */
-    public static final int DEFAULT_WORK_TIME = 40;
+    public static final int DEFAULT_WORK_TIME = 25;
+    /** 0.1.11.455: with the rotor at full speed it grinds this much more at the same power; at rest it runs at its rated speed. */
+    public static final double ROTOR_BONUS = 0.5;
     /** The hardest common operation (gravel, about 952 EU) sizes the buffer. */
     public static final long MAX_OPERATION_ENERGY = 960L;
     /** Rotor speed change per tick: +10 % a second spinning up, −5 % a second coasting. */
@@ -69,8 +70,6 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
 
     /** Rotor speed, 0..1 (saved). */
     private double speed;
-    /** Fraction of a run tick carried to the next tick (saved). */
-    private double carry;
     /** Keep the rotor turning while idle (saved). */
     private boolean holdSpeed;
     /** The rotor is held this tick (for the screen). */
@@ -83,7 +82,7 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
 
     // ---- cost --------------------------------------------------------------------------------------------------------
 
-    /** The energy of one operation: 80 % of the macerator's for the material, at 12 EU/t. */
+    /** The energy of one operation: 75 % of the macerator's for the material, at 12 EU/t. */
     @Override
     public ProcessCost processCost() {
         ItemStack input = itemHandler.getStackInSlot(INPUT_SLOT);
@@ -99,19 +98,12 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
 
     // ---- rotor -------------------------------------------------------------------------------------------------------
 
-    /** 0.1.11.286: past one operation a tick, the operations follow the rotor speed too. */
+    /** 0.1.11.455: the rotor adds to the rated speed. It used to begin at nothing, so the first ten seconds were half lost. */
     @Override
-    protected double speedShare() {
-        return speed;
-    }
+    protected double momentumBonus() { return ROTOR_BONUS; }
 
-    /** Runs on the share of the ticks equal to the rotor speed (none at rest). */
     @Override
-    protected boolean advanceThisTick() {
-        carry += speed;
-        if (carry >= 1) { carry -= 1; return true; }
-        return false;
-    }
+    protected double momentumLevel() { return speed; }
 
     /** The rotor speeds up while the mill works, is held, or coasts down. */
     @Override
@@ -125,7 +117,6 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
             holding = true;
         } else {
             speed = Math.max(0, speed - COAST_PER_TICK);
-            if (speed == 0) carry = 0;
         }
         if (speed != before) setChanged();
     }
@@ -169,18 +160,15 @@ public class AdvancedMaceratorBlockEntity extends SingleInputMachineBlockEntity<
     protected void state(StateIO s) {
         super.state(s);
         speed = s.io("cyclone_speed", speed);
-        carry = s.io("cyclone_carry", carry);
         holdSpeed = s.io("cyclone_hold", holdSpeed);
-        if (s.loading()) {
-            speed = Math.max(0, Math.min(1, speed));
-            carry = Math.max(0, Math.min(1, carry));
-        }
+        if (s.loading()) speed = Math.clamp(speed, 0.0, 1.0);
     }
 
     /** 0.1.11.448: what it grinds, too. */
     @Override
     protected void vitals(MachineVitals out) {
         super.vitals(out);
+        out.speed(speed);
         out.variant(GrindingMaterial.of(itemHandler.getStackInSlot(INPUT_SLOT)).ordinal());
     }
 }

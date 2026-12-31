@@ -7,7 +7,7 @@
     "count": 1,
     "id": "minecraft:nether_star"
   },
-  "eu_cost": 120000000,
+  "eu_cost": 84000000,
   "duration": 1,
   "process": {
     "kind": "exotic"

@@ -22,7 +22,12 @@ public class MachineUpgradeStats implements IMachineUpgradeStats {
 
     public static final double OVERCLOCKER_SPEED_MULTIPLIER = 0.7;
     // SCEX alignment: user selected original Experimental behavior over the author's 1.3 design.
-    public static final double OVERCLOCKER_ENERGY_MULTIPLIER = 1.6;
+    /**
+     * EN: 0.1.11.455: 1.5 (1.6 before). An operation costs 1.05 times more for each overclocker (1.12 before).
+     * ZH: 0.1.11.455：1.5（以前是 1.6）。每个超频升级让单次耗电变成 1.05 倍（以前是 1.12 倍）。
+     * JA: 0.1.11.455：1.5（以前は 1.6）。1 個ごとに 1 回の消費電力量は 1.05 倍（以前は 1.12 倍）。
+     */
+    public static final double OVERCLOCKER_ENERGY_MULTIPLIER = 1.5;
     public static final long ENERGY_STORAGE_BONUS = 10000L;
     public static final long OVERCLOCKER_ENERGY_BONUS = 1000L;
 

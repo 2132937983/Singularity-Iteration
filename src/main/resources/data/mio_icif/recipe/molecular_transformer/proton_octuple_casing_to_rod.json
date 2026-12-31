@@ -7,7 +7,7 @@
     "count": 1,
     "id": "mio_icif:reactor/item_reactor_proton_octuple"
   },
-  "eu_cost": 2108000000,
+  "eu_cost": 1475600000,
   "duration": 1,
   "process": {
     "kind": "exotic"

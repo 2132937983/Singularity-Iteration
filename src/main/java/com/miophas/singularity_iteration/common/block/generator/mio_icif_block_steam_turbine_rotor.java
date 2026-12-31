@@ -26,15 +26,15 @@ import com.miophas.singularity_iteration.common.blockentity.generator.SteamTunne
 
 /**
  * 0.1.10.41: a Steam Turbine Rotor, in six tiers (bronze, iron, refined iron, titanium, iridium, netherite). Up to three go into the hollow inside of a Steam Tunnel; each adds its
- * {@link Tier#bonusEu} to every step of the tunnel (1,024 mB of steam), on top of the 512 EU it makes without rotors. Hidden in the
+ * {@link Tier#bonusEu} to every step of the tunnel (1,024 mB of steam), on top of the 640 EU it makes without rotors. Hidden in the
  * tunnel, it has no animation. It faces the player who places it, in any of the six directions (its model is the same front and
  * back, so it shows the axis); the tunnel counts it in any direction.
  */
 @SuppressWarnings("null")
 public class mio_icif_block_steam_turbine_rotor extends Block {
-    /** The tiers and the EU each rotor adds to a step: iron is the standard one (+64 EU, +12.5%). */
+    /** The tiers and the EU each rotor adds to a step: iron is the standard one (+80 EU, +12.5%). */
     public enum Tier {
-        BRONZE(32), IRON(64), ADVIRON(80), TITANIUM(96), IRIDIUM(128), NETHERITE(160);
+        BRONZE(40), IRON(80), ADVIRON(100), TITANIUM(120), IRIDIUM(160), NETHERITE(200);   // 0.1.11.455: 1.25 times
 
         private final int bonusEu;
 
@@ -48,7 +48,7 @@ public class mio_icif_block_steam_turbine_rotor extends Block {
     }
 
     /** The EU of a step without rotors, the base the bonus is a share of. */
-    public static final int BASE_STEP_EU = 512;
+    public static final int BASE_STEP_EU = 640;
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     private static final VoxelShape SHAPE_Z = Block.box(1, 1, 0, 15, 15, 16), SHAPE_X = Block.box(0, 1, 1, 16, 15, 15),
         SHAPE_Y = Block.box(1, 0, 1, 15, 16, 15);

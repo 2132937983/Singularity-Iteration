@@ -13,8 +13,8 @@ public class ElectricFurnaceMenu extends ProcessingMenu<ElectricFurnaceBlockEnti
     public static final int BUTTON_COLLECT_XP = 0;
 
     public final Value storedXpTenths = value(m -> (long) (m.getStoredExperience() * 10));
-    /** The chamber's temperature and the one the item needs, °C. */
-    public final Value temperature = value(m -> Math.round(m.temperature())), requiredTemperature = value(m -> Math.round(m.requiredTemperature()));
+    /** The temperature of the lining, °C. */
+    public final Value temperature = value(m -> Math.round(m.temperature()));
 
     public ElectricFurnaceMenu(int id, Inventory inventory) { this(id, inventory, null); }
 

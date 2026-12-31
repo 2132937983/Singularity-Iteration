@@ -100,16 +100,16 @@ public class MinerBlockEntity extends AbstractMinerBlockEntity {
 
     // Default energy costs. The live values come from SiTuningValues.MINER_* (datapack file
     // si_tuning/miner.json). These constants stay for addons and tests that read them.
-    public static final int ENERGY_IRON_DRILL_MIN = 265;
-    public static final int ENERGY_IRON_DRILL_MAX = 280;
-    public static final int ENERGY_DIAMOND_DRILL_MIN = 315;
-    public static final int ENERGY_DIAMOND_DRILL_MAX = 330;
-    public static final int ENERGY_IRIDIUM_DRILL_MIN = 415;
-    public static final int ENERGY_IRIDIUM_DRILL_MAX = 430;
-    public static final int ENERGY_OD_SCANNER_MIN = 45;
-    public static final int ENERGY_OD_SCANNER_MAX = 75;
-    public static final int ENERGY_OV_SCANNER_MIN = 165;
-    public static final int ENERGY_OV_SCANNER_MAX = 190;
+    public static final int ENERGY_IRON_DRILL_MIN = 160;
+    public static final int ENERGY_IRON_DRILL_MAX = 170;
+    public static final int ENERGY_DIAMOND_DRILL_MIN = 190;
+    public static final int ENERGY_DIAMOND_DRILL_MAX = 200;
+    public static final int ENERGY_IRIDIUM_DRILL_MIN = 250;
+    public static final int ENERGY_IRIDIUM_DRILL_MAX = 260;
+    public static final int ENERGY_OD_SCANNER_MIN = 25;
+    public static final int ENERGY_OD_SCANNER_MAX = 45;
+    public static final int ENERGY_OV_SCANNER_MIN = 95;
+    public static final int ENERGY_OV_SCANNER_MAX = 115;
 
     /** 0.1.11.255: the largest radius (3 and 6 before); the slider chooses up to it. */
     public static final int SCAN_RADIUS_OD = 5;
@@ -124,7 +124,7 @@ public class MinerBlockEntity extends AbstractMinerBlockEntity {
      * 0.1.11.252: steps a second (an ore, or a pipe down) by what is in the drill slot, before overclockers (0.7^n of the
      * time). All drills made 1 step a second before and the laser 5, so a better drill only cost more.
      */
-    public static final int SPEED_IRON = 1, SPEED_DIAMOND = 2, SPEED_IRIDIUM = 4, SPEED_LASER = 5;
+    public static final int SPEED_IRON = 2, SPEED_DIAMOND = 4, SPEED_IRIDIUM = 7, SPEED_LASER = 8;   // 0.1.11.455: 1, 2, 4 and 5 before
     /** Most steps in one tick. */
     private static final int MAX_STEPS = 8;
     /** 0.1.10.36 pipe retraction (IC2C): one pipe every {@link #RETRACT_INTERVAL} ticks for {@link #RETRACT_ENERGY} EU. */

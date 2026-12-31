@@ -398,7 +398,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
         if (liquidRoom < use) {
             use = Math.max(0, liquidRoom);
         }
-        int kuRoom = (int) ((FLYWHEEL_CAPACITY - kuBuffer) / PARTS_KU);
+        int kuRoom = (int) ((FLYWHEEL_CAPACITY - kuBuffer) / (PARTS_KU * PARTS_TOTAL * head.factor()));   // 0.1.11.455: what a unit really makes (12 KU, not 3): the rest was cut off
         if (kuRoom < use) {
             use = Math.max(0, kuRoom);
         }
@@ -947,7 +947,7 @@ public class mio_icif_Stirling_Kinetic_Generator extends AbstractKineticBlockEnt
         super.explain(out);
         if (active) {
             mio_icif_stirling_generator.explainHeater(out, head);
-        } else if (FLYWHEEL_CAPACITY - kuBuffer < PARTS_KU) {
+        } else if (FLYWHEEL_CAPACITY - kuBuffer < PARTS_KU * PARTS_TOTAL * head.factor()) {
             boolean machine = KineticOutput.front(this) != null;
             out.add(MachineProblem.of(Cause.NO_TAKER).about(Explain.about(machine ? "flywheel_full" : "front_no_kinetic_machine"))
                 .amount(kuBuffer, FLYWHEEL_CAPACITY, Unit.KU));

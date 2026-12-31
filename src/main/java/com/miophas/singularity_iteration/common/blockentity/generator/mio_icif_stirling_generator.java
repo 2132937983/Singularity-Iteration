@@ -51,7 +51,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Independently authored from normal R102 HU/EU receipts. No predecessor implementation was inspected. */
 public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         implements StirlingMachine, IComparatorSource, IGridDispatch, IEnergySource, IGeneratorBlock, DemandEnergySource, BlockEntityCapabilities.HeatOwner, BlockEntityCapabilities.EnergyOwner {
-    private final CustomEUEnergyStorage energy=new CustomEUEnergyStorage(200000,0,128,CableTier.MV);
+    private final CustomEUEnergyStorage energy=new CustomEUEnergyStorage(200000,0,MAX_OUTPUT,CableTier.MV);
+    /** Two MV packets a tick. */
+    private static final long MAX_OUTPUT=256;
     private long lastFrame=Long.MIN_VALUE,frameHu,generatedFrame,uncertainHu;
     private long generatedAt=Long.MIN_VALUE,lastOutput;
     private boolean acquiring;
@@ -60,7 +62,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     private final LostReceipt lost=new LostReceipt("stirling-heat-receipt","Stirling generator heat from a neighbour");   // 0.1.11.384
     public mio_icif_stirling_generator(BlockPos pos,BlockState state){
         super(mio_icif_block_entities.STIRLING_GENERATOR_ENTITY_TYPE.get(),pos,state,20000,1000,0,20,1000,0);
-        energy.scexSetNetworkControlled(IndependentSiEnergy.controls(state));energy.setAsPowerSource(128);
+        energy.scexSetNetworkControlled(IndependentSiEnergy.controls(state));energy.setAsPowerSource(MAX_OUTPUT);
     }
     private void dirty(){setChanged();if(level!=null && !level.isClientSide)ContainerToTank.markUnsaved(this);}
     private boolean live(){
@@ -69,15 +71,14 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         return chunk!=null && chunk.getBlockEntity(worldPosition,LevelChunk.EntityCreationType.CHECK)==this;
     }
     private void frame(){long now=level==null?0:level.getGameTime();if(lastFrame!=now){prevFrameHu=lastFrame==now-1?generatedFrame:0;lastFrame=now;frameHu=0;generatedFrame=0;}}
-    /** 0.1.11.17: the heater and cooler (StirlingPhysics); rated flow 256 HU/t (128 EU/t at the design point). */
+    /** 0.1.11.17: the heater and cooler (StirlingPhysics); rated flow 256 HU/t (about 154 EU/t at the design point). */
     public static final double RATED_HU=256;
     private final StirlingPhysics.Head head=new StirlingPhysics.Head(RATED_HU);
     private long prevFrameHu;
     public StirlingPhysics.Head head(){return head;}
-    private static final double EU_PER_HU=0.5;
-    /** EU per HU now: 0.5 at the design point, times the heater factor and the output multiplier. */
+    public static final double EU_PER_HU=0.6;   // 0.5 before 0.1.11.455
+    /** EU per HU now: {@link #EU_PER_HU} at the design point, times the heater factor and the output multiplier. */
     public double ratio(){return EU_PER_HU*GeneratorOutput.multiplier(this)*head.factor();}
-    private boolean exact(){return ratio()==EU_PER_HU;}
     /** The back face: a heat input face, and the only face without EU output (as before 0.1.10.9). */
     private Direction input(){return getBlockState().getValue(BlockStateProperties.FACING).getOpposite();}
     /** 0.1.10.9: the front face (the copper plate, toward the player at placement) takes heat too; it still outputs EU. */
@@ -93,12 +94,10 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     }
     /** EU for {@code hu} heat: 2 HU = 1 EU, times the output multiplier (0.1.8.4, config GeneratorOutput). */
     private EnergyAmount eu(long hu){
-        if(exact())return new EnergyAmount(hu/2,(hu%2)*(EnergyAmount.UNITS/2));
         return EnergyAmount.fromDouble(hu*ratio());
     }
     /** Whole HU whose EU fits into {@code room} at the current ratio (0.1.8.4). */
     private long huFor(EnergyAmount room){
-        if(exact())return room.whole()*2+(room.fraction()>=EnergyAmount.UNITS/2?1:0);
         double r=ratio();
         return r<=0?0:(long)Math.floor(room.toDouble()/r);
     }
@@ -128,10 +127,9 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
         if(!live() || acquiring || uncertainHu!=0 || !legacyHold.isEmpty())return;
         var balance=energy.scexExactAmount();if(requested.compareTo(balance)<=0)return;
         frame();var need=requested.subtract(balance).min(balance.roomBelow(energy.getCapacity()));
-        // At most 1000 integer HU per frame. A sub-half-EU route can leave a paid fractional remainder.
+        // At most 1000 integer HU per frame.
         double ratio=ratio();
-        long count=exact()?(need.whole()>=500?1000:need.whole()*2+(need.fraction()==0?0:need.fraction()<=EnergyAmount.UNITS/2?1:2))
-            :ratio<=0?0:(long)Math.min(1000,Math.ceil(need.toDouble()/ratio));
+        long count=ratio<=0?0:(long)Math.min(1000,Math.ceil(need.toDouble()/ratio));
         count=Math.min(count,Math.max(0,1000-frameHu));
         count=Math.min(count,huFor(balance.roomBelow(energy.getCapacity())));
         if(count==0)return;
@@ -157,14 +155,11 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     }
     private void credit(long hu){
         var value=eu(hu);
-        boolean exact=exact();
-        var got=energy.scexGenerateEnergy(value,false);
-        // a scaled ratio rounds the last EU fraction: only the stock 2 HU = 1 EU ratio is exact
-        if(!got.equals(value)&&exact)throw new IllegalStateException("Owned HU exceeds reserved EU capacity");
+        energy.scexGenerateEnergy(value,false);   // room was reserved (huFor); only the last fraction of an EU can be rounded
         frameHu+=hu;generatedFrame+=hu;if(hu>0){generatedAt=level.getGameTime();lastOutput=Math.round(generatedFrame*ratio());}dirty();
     }
     /**
-     * 把自身 HU 缓冲里的热量转成 EU（2 HU = 1 EU），上限同时受本帧预算、内部 EU 剩余空间与缓冲实有量约束。
+     * 把自身 HU 缓冲里的热量转成 EU（见 {@link #ratio}），上限同时受本帧预算、内部 EU 剩余空间与缓冲实有量约束。
      * @return 实际消耗的 HU
      */
     private long convertOwnedHeat(long maxHu){
@@ -226,7 +221,7 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     @Override public boolean isBurning(){return isWorking();}
     @Override public int getBurnTime(){return 0;}
     @Override public int getMaxBurnTime(){return 0;}
-    @Override public long getPowerOutput(){return isWorking()?128:0;}
+    @Override public long getPowerOutput(){return getEnergyOutput();}   // the real output; it said 128 whenever it ran
     @Override public ItemStack getFuelSlotItem(){return ItemStack.EMPTY;}
     @Override public ItemStack getChargeSlotItem(){return ItemStack.EMPTY;}
     @Override public int getDefaultBurnTime(){return 0;}

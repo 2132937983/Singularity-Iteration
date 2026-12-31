@@ -4,7 +4,7 @@
   "ingredient": {
     "item": "minecraft:water_bucket"
   },
-  "processingtime": 100,
+  "processingtime": 65,
   "result": {
     "count": 1,
     "id": "minecraft:snow_block"

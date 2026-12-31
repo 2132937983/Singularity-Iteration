@@ -5,7 +5,7 @@
   "ingredient": {
     "tag": "c:ingots/silver"
   },
-  "processingtime": 400,
+  "processingtime": 240,
   "result": {
     "count": 1,
     "id": "mio_icif:block_silver"

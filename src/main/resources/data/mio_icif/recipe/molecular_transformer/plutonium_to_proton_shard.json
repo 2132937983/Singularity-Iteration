@@ -7,7 +7,7 @@
     "count": 1,
     "id": "mio_icif:reactor/item_proton_shard"
   },
-  "eu_cost": 15500000,
+  "eu_cost": 10850000,
   "duration": 1,
   "process": {
     "kind": "exotic"

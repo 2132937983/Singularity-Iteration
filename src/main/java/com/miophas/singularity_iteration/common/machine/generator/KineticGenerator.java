@@ -22,13 +22,18 @@ import net.minecraft.world.level.block.state.BlockState;
  * it, so a smaller value held the generator below the voltage it declares and left its buffer full.
  */
 public enum KineticGenerator {
-    BASIC(0.25, 0.25, 100_000L, 4096L, CableTier.MV, 1000, "block.mio_icif.generator.block_kinetic_generator",
+    BASIC(0.35, 0.25, 100_000L, 4096L, CableTier.MV, 1000, "block.mio_icif.generator.block_kinetic_generator",
         () -> mio_icif_block_entities.KINETIC_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.KINETIC_GENERATOR_MENU_TYPE.get()),
     TURBO(0.85, 0.35, 200_000L, 2048L, CableTier.HV, 2000, "container.mio_icif.turbo_kinetic_generator",
         () -> mio_icif_block_entities.TURBO_KINETIC_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.TURBO_KINETIC_GENERATOR_MENU_TYPE.get()),
     TWIN_TURBO(1.2, 0.45, 400_000L, 8192L, CableTier.EV, 4000, "container.mio_icif.twin_turbo_kinetic_generator",
         () -> mio_icif_block_entities.TWIN_TURBO_KINETIC_GENERATOR_ENTITY_TYPE.get(), () -> mio_icif_menus.TWIN_TURBO_KINETIC_GENERATOR_MENU_TYPE.get());
 
+    /**
+     * 0.1.11.455: the most EU per KU from an electric kinetic generator, which makes 4 KU of an EU: 0.96 of the EU come back.
+     * It was 1.0 with the basic generator, 1.4 with the turbo and 1.8 with the twin turbo: energy out of nothing.
+     */
+    public static final double MOTOR_EU_PER_KU = 0.24;
     /** EU per KU from a wind or water kinetic generator, and from any other source. */
     public final double euPerKu, otherEuPerKu;
     public final long capacity, maxExtract;

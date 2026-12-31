@@ -5,8 +5,8 @@ package com.miophas.singularity_iteration.core.runtime.crop;
  * <p><b>EN:</b> Cost and time rules of the Advanced Crop Scanner (0.1.8.2). Pure functions; no Minecraft
  * dependency, so a standalone test checks them.
  * <ul>
- *   <li>Overclocker (IC2 rule): each card multiplies the time by 0.7 and the power by 1.6. The
- *       energy of one job thus rises by 1.12 for each card. At most {@link #MAX_OVERCLOCKERS} count.</li>
+ *   <li>Overclocker (IC2 rule): each card multiplies the time by 0.7 and the power by 1.5. The
+ *       energy of one job thus rises by 1.05 for each card. At most {@link #MAX_OVERCLOCKERS} count.</li>
  *   <li>Analysis: a full scan (level 0 to 4) of one slot takes {@link #ANALYSIS_TICKS} ticks and
  *       {@link #ANALYSIS_EU_PER_BAG} EU for each bag in the stack. All slots scan in parallel.</li>
  *   <li>Breeding research: {@code 40,000 × tier^1.6 × (1 + 3 × (1 − share))} EU at 1,024 EU/t, where
@@ -17,14 +17,14 @@ package com.miophas.singularity_iteration.core.runtime.crop;
  * </ul>
  * <p><b>ZH:</b> 次世代作物扫描仪（0.1.8.2）的成本与时间规则。纯函数，不依赖 Minecraft，可由独立测试检查。
  * <ul>
- *   <li>超频升级（IC2 规则）：每张使时间 ×0.7、功率 ×1.6，因此每个任务的能量每张 ×1.12。最多计入 {@link #MAX_OVERCLOCKERS} 张。</li>
+ *   <li>超频升级（IC2 规则）：每张使时间 ×0.7、功率 ×1.5，因此每个任务的能量每张 ×1.05。最多计入 {@link #MAX_OVERCLOCKERS} 张。</li>
  *   <li>分析：一个槽位的完整扫描（等级 0 到 4）耗时 {@link #ANALYSIS_TICKS} tick，堆中每个种子袋消耗 {@link #ANALYSIS_EU_PER_BAG} EU。所有槽位并行扫描。</li>
  *   <li>交配研究：{@code 40,000 × 等级^1.6 × (1 + 3 × (1 − 占比))} EU，功率 1,024 EU/t；占比为目标在自然杂交中的概率，稀有目标最多贵 4 倍。</li>
  *   <li>基因编辑：把属性提升到 v 的每一步耗 {@code 1,000 × 1.25^v} EU；降低每一步 {@link #GENE_LOWER_EU} EU。功率 2,048 EU/t。每提升 3 点需要 1 个 UU 物质（催化剂）。</li>
  * </ul>
  * <p><b>JA:</b> 次世代型作物スキャナー（0.1.8.2）のコストと時間の規則。純粋関数で Minecraft に依存しないので、単体テストで検査できる。
  * <ul>
- *   <li>オーバークロッカー（IC2 の規則）：1 枚ごとに時間 ×0.7、電力 ×1.6。1 件の作業のエネルギーは 1 枚ごとに ×1.12 になる。最大 {@link #MAX_OVERCLOCKERS} 枚まで数える。</li>
+ *   <li>オーバークロッカー（IC2 の規則）：1 枚ごとに時間 ×0.7、電力 ×1.5。1 件の作業のエネルギーは 1 枚ごとに ×1.05 になる。最大 {@link #MAX_OVERCLOCKERS} 枚まで数える。</li>
  *   <li>分析：1 スロットの完全スキャン（段階 0 から 4）は {@link #ANALYSIS_TICKS} tick、スタック内の種子袋 1 個につき {@link #ANALYSIS_EU_PER_BAG} EU。全スロットが並行して走査する。</li>
  *   <li>交配研究：{@code 40,000 × ティア^1.6 × (1 + 3 × (1 − 割合))} EU、電力 1,024 EU/t。割合は目標の自然交配での確率で、稀な目標は最大 4 倍のコスト。</li>
  *   <li>遺伝子改変：特性値を v へ上げる 1 段ごとに {@code 1,000 × 1.25^v} EU、下げる 1 段ごとに {@link #GENE_LOWER_EU} EU。電力 2,048 EU/t。
@@ -59,9 +59,9 @@ public final class ScannerMath {
         return Math.pow(0.7, overclockers(cards));
     }
 
-    /** EN: Power factor 1.6^n. ZH: 功率系数 1.6^n。JA: 電力係数 1.6^n。 */
+    /** EN: Power factor 1.5^n. ZH: 功率系数 1.5^n。JA: 電力係数 1.5^n。 */
     public static double powerFactor(int cards) {
-        return Math.pow(1.6, overclockers(cards));
+        return Math.pow(1.5, overclockers(cards));
     }
 
     /** EN: Ticks of a full scan with n overclockers (at least 1). ZH: n 张超频时完整扫描的 tick 数（至少 1）。JA: n 枚時の完全スキャンの tick 数（最低 1）。 */
@@ -95,17 +95,17 @@ public final class ScannerMath {
     }
 
     /**
-     * <p><b>EN:</b> Total EU of a research job with n overclockers: {@code ceil(cost × 1.6^n × 0.7^n)} (cost × 1.12^n).
+     * <p><b>EN:</b> Total EU of a research job with n overclockers: {@code ceil(cost × 1.5^n × 0.7^n)} (cost × 1.05^n).
      * The last tick takes only the rest ({@link #tickCharge}), so a short job does not pay for a full last tick.
-     * <p><b>ZH:</b> n 张超频时研究任务的总 EU：{@code ceil(cost × 1.6^n × 0.7^n)}（cost × 1.12^n）。最后一个 tick 只扣剩余部分（{@link #tickCharge}），短任务不会为完整的最后一个 tick 付费。
-     * <p><b>JA:</b> n 枚時の研究作業の総 EU：{@code ceil(cost × 1.6^n × 0.7^n)}（cost × 1.12^n）。最後の tick は残りだけを取る（{@link #tickCharge}）ので、短い作業が最後の 1 tick 分を丸ごと払うことはない。
+     * <p><b>ZH:</b> n 张超频时研究任务的总 EU：{@code ceil(cost × 1.5^n × 0.7^n)}（cost × 1.05^n）。最后一个 tick 只扣剩余部分（{@link #tickCharge}），短任务不会为完整的最后一个 tick 付费。
+     * <p><b>JA:</b> n 枚時の研究作業の総 EU：{@code ceil(cost × 1.5^n × 0.7^n)}（cost × 1.05^n）。最後の tick は残りだけを取る（{@link #tickCharge}）ので、短い作業が最後の 1 tick 分を丸ごと払うことはない。
      */
     public static long researchTotalEu(long cost, long power, int cards) {
         if (cost <= 0) return 0;
         return jobTotal((long) Math.ceil(cost * powerFactor(cards) * timeFactor(cards)), researchEuPerTick(power, cards), researchTicks(cost, power, cards));
     }
 
-    /** EN: Total EU of analyzing a stack of {@code count} bags with n overclockers (500 × count × 1.12^n). ZH: n 张超频时分析 {@code count} 个种子袋的总 EU（500 × count × 1.12^n）。JA: n 枚時に {@code count} 個の種子袋を分析する総 EU（500 × count × 1.12^n）。 */
+    /** EN: Total EU of analyzing a stack of {@code count} bags with n overclockers (500 × count × 1.05^n). ZH: n 张超频时分析 {@code count} 个种子袋的总 EU（500 × count × 1.05^n）。JA: n 枚時に {@code count} 個の種子袋を分析する総 EU（500 × count × 1.05^n）。 */
     public static long analysisTotalEu(int count, int cards) {
         long ideal = (long) Math.ceil(ANALYSIS_EU_PER_BAG * Math.max(1, count) * powerFactor(cards) * timeFactor(cards));
         return jobTotal(ideal, analysisEuPerTick(count, cards), analysisTicks(cards));

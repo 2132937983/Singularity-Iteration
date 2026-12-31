@@ -4,7 +4,7 @@
     "fluid": "mio_icif:biomass",
     "amount": 20
   },
-  "heat": 4000,
+  "heat": 3000,
   "output": {
     "id": "mio_icif:biogas",
     "amount": 400

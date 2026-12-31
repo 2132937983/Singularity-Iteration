@@ -452,7 +452,7 @@ public class mio_icif_Wind_Kinetic_Generator extends AbstractKineticGeneratorBlo
         blockEntity.ticksUntilRotorDamage--;
         if (blockEntity.ticksUntilRotorDamage <= 0) {
             blockEntity.ticksUntilRotorDamage = ROTOR_DAMAGE_INTERVAL;
-            if (blockEntity.currentKineticOutput > 0) {
+            if (blockEntity.currentKineticOutput > 0 && blockEntity.untaken <= 1) {   // 0.1.11.455: no wear while nothing takes the KU
                 blockEntity.damageRotor();
             }
         }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SCEX: independent model from public 0.7/1.6 upgrade factors and recorded game observations.
+// SCEX: independent model from public 0.7/1.5 upgrade factors and recorded game observations.
 // See the clean-room dossier, ic2-overclock-03; no IC2 code or API is used.
 package com.miophas.singularity_iteration.core.runtime.upgrade;
 

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import org.jetbrains.annotations.Nullable;
 import java.util.function.BooleanSupplier;
@@ -527,13 +528,13 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         boolean estimate = k != info.active();
         int percent = (int) Math.round(k * 100.0 / info.installed());
         int perTick = info.progressPerTick(), ticks = info.ticksPerOperation(), eu = info.energyPerTick();
-        double energyFactor = Math.pow(1.6, k);
+        double energyFactor = Math.pow(MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER, k);
         if (estimate) {
-            // same rules as the machine: progress per tick = ceil(1 / 0.7^k), EU x 1.6^k
+            // same rules as the machine: progress per tick = ceil(1 / 0.7^k), EU x 1.5^k
             int maxProgress = Math.max(1, ticks * Math.max(1, perTick));
             perTick = Math.max(1, (int) Math.ceil(1.0 / Math.pow(0.7, k)));
             ticks = Math.max(1, (maxProgress + perTick - 1) / perTick);
-            eu = (int) Math.min(Integer.MAX_VALUE, Math.max(1, Math.round(eu * Math.pow(1.6, k - info.active()))));
+            eu = (int) Math.min(Integer.MAX_VALUE, Math.max(1, Math.round(eu * Math.pow(MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER, k - info.active()))));
         }
         String approx = estimate ? "~" : "";
         List<Component> lines = new ArrayList<>();
@@ -551,13 +552,13 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
 
     /**
      * 0.1.11.287: speed, power and the voltage they need with {@code k} overclockers, from the machine's operation at no
-     * overclock: an operation takes base x 0.7^k ticks at base x 1.6^k EU/t; shorter than a tick, the machine runs that many
+     * overclock: an operation takes base x 0.7^k ticks at base x 1.5^k EU/t; shorter than a tick, the machine runs that many
      * operations a tick (at most 64), each at the energy of one tick-long operation.
      */
     private List<Component> overclockPlan(OverclockInfo info, int k, String approx) {
         List<Component> lines = new ArrayList<>();
         double baseTicks = info.baseMilliTicks() / 1000.0, basePower = info.baseEnergyPerTick();
-        double opTicks = baseTicks * Math.pow(0.7, k), rate = basePower * Math.pow(1.6, k), power;
+        double opTicks = baseTicks * Math.pow(0.7, k), rate = basePower * Math.pow(MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER, k), power;
         Locale root = Locale.ROOT;
         if (opTicks >= 1) {
             power = rate;

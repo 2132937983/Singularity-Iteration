@@ -33,8 +33,8 @@ public class ExtractorBlockEntity extends SingleInputMachineBlockEntity<ItemReci
     /** The output before the battery: this machine's own order for hoppers. */
     private static final int[] SIDE_SLOTS = {INPUT_SLOT, OUTPUT_SLOT, BATTERY_SLOT};
 
-    /** The stock operation, as in IC2: 300 ticks at 2 EU/t. */
-    public static final int DEFAULT_WORK_TIME = 300;
+    /** The stock operation: 200 ticks at 2 EU/t (300 before 0.1.11.455). */
+    public static final int DEFAULT_WORK_TIME = 200;
     public static final long DEFAULT_ENERGY_PER_TICK = 2L;
     public static final long DEFAULT_CAPACITY = 600L, DEFAULT_MAX_RECEIVE = 32L;
 
@@ -51,8 +51,8 @@ public class ExtractorBlockEntity extends SingleInputMachineBlockEntity<ItemReci
     // ---- 0.1.11.116 (processing overhaul M9): the recipe's own time and power ----
 
     /**
-     * One extraction runs as the recipe writes it (most 100 t × 10 EU/t; gravel, gunpowder and the sulfur ones
-     * 150 t × 12 EU/t; tin cans 50 t × 5 EU/t); what it leaves out, the stock 300 t at 2 EU/t.
+     * One extraction runs as the recipe writes it (most 60 t × 10 EU/t; gravel, gunpowder and the sulfur ones
+     * 90 t × 12 EU/t; tin cans 30 t × 5 EU/t); what it leaves out, the stock 200 t at 2 EU/t.
      */
     public static ProcessCost costOf(@Nullable ItemRecipe recipe) {
         if (recipe == null) return ProcessCost.fixed(DEFAULT_WORK_TIME, DEFAULT_ENERGY_PER_TICK);

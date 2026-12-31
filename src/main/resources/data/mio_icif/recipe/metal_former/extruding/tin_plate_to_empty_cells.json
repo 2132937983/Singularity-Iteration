@@ -3,7 +3,7 @@
   "ingredient": {
     "tag": "c:plates/tin"
   },
-  "processingtime": 300,
+  "processingtime": 180,
   "result": {
     "count": 3,
     "id": "mio_icif:cell/item_cell_empty"

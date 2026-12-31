@@ -57,13 +57,13 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
     // 水槽容量：25000 mb
     public static final int WATER_CAPACITY = 25000;
     // 每个水桶的发电量
-    public static final long ENERGY_PER_BUCKET = 4000L;
+    public static final long ENERGY_PER_BUCKET = 6000L;   // 4000 before 0.1.11.455
     // 每个水桶的水量
     public static final int WATER_PER_BUCKET = 1000;
     // 面前有水时的微量发电量(EU/tick)
-    public static final long WATER_FACE_GENERATION = 2L;
+    public static final long WATER_FACE_GENERATION = 4L;   // 2 before 0.1.11.455
     /** EU/t while there is water in the tank. */
-    private static final int TANK_GENERATION = 4;
+    private static final int TANK_GENERATION = 6;
 
     // 当前水槽中的水量 (mb)
     private int waterAmount = 0;
@@ -165,8 +165,8 @@ public class mio_icif_water_generator extends AbstractGeneratorBlockEntity {
 
         // 如果有水在水槽中，根据水量发电
         if (waterAmount > 0 || scexBufferedWaterEnergy > 0) {
-            // 计算可以发多少电（每1000mb水发4000EU）
-            // 每tick消耗1mb水，产生4EU
+            // 计算可以发多少电（每1000mb水发6000EU）
+            // 每tick消耗1mb水，产生6EU
             output += TANK_GENERATION;
         }
 

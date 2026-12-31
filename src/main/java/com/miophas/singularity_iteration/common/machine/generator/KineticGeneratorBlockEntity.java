@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Kinetic_Generator_elc;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Water_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
@@ -102,7 +103,8 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
         Direction facing = state.getValue(BlockStateProperties.FACING);
         BlockEntity adjacentBe = level.getBlockEntity(pos.relative(facing));
         if (adjacentBe == null) return;
-        effectivePercent = isNaturalKineticSource(adjacentBe) ? 1 : model.otherEuPerKu / model.euPerKu;
+        effectivePercent = isNaturalKineticSource(adjacentBe) ? 1
+            : (adjacentBe instanceof mio_icif_Kinetic_Generator_elc ? Math.min(KineticGenerator.MOTOR_EU_PER_KU, model.otherEuPerKu) : model.otherEuPerKu) / model.euPerKu;
     }
 
     private boolean isNaturalKineticSource(BlockEntity be) {
@@ -146,7 +148,10 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
 
         double actualEuPerKu = model.euPerKu * effectivePercent;
         long maxEuFromKinetic = (long) (kineticStored * actualEuPerKu);
-        long euToGenerate = Math.min(maxEuFromKinetic, energySpace);
+        // 0.1.11.455: the room for what comes in after the multiplier (it burnt KU for EU that did not fit)
+        double scale = GeneratorOutput.multiplier(this);
+        if (scale <= 0) return;
+        long euToGenerate = Math.min(maxEuFromKinetic, scale == 1 ? energySpace : (long) Math.floor(energySpace / scale));
 
         if (euToGenerate > 0) {
             long kuToConsume = (long) Math.ceil(euToGenerate / actualEuPerKu);

@@ -48,8 +48,8 @@ public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntit
     private static final int[] INPUT_SLOTS = {INPUT_SLOT, MATERIAL_SLOT}, OUTPUT_SLOTS = {OUTPUT_SLOT}, TOP_SLOTS = {INPUT_SLOT},
         SIDE_SLOTS = {INPUT_SLOT, OUTPUT_SLOT, MATERIAL_SLOT, BATTERY_SLOT};
 
-    /** The stock operation, as in IC2: 200 ticks at 4 EU/t. */
-    public static final int DEFAULT_WORK_TIME = 200;
+    /** The stock operation: 100 ticks at 4 EU/t (200 before 0.1.11.455). */
+    public static final int DEFAULT_WORK_TIME = 100;
     public static final long DEFAULT_ENERGY_PER_TICK = 4L;
     public static final long DEFAULT_CAPACITY = 800L, DEFAULT_MAX_RECEIVE = 32L;
     public static final int FLUID_CAPACITY = 8000;
@@ -345,4 +345,8 @@ public final class CannerBlockEntity extends AbstractProcessingMachineBlockEntit
 
     @Override
     public IFluidHandler getFluidHandlerCapability(@Nullable Direction side) { return tanks; }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

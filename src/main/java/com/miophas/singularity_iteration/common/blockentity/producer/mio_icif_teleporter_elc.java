@@ -488,11 +488,11 @@ public class mio_icif_teleporter_elc extends AbstractProcessingMachineBlockEntit
 
     /**
      * 计算传送能量消耗
-     * 计算公式 y = x * (l + 10)^0.7 * 5
+     * 计算公式 y = x * (l + 10)^0.7 * 3（0.1.11.455 前为 5）
      * x = 重量, l = 距离
      */
     private int calculateEnergyCost(int weight, double distance) {
-        return (int) (weight * Math.pow(distance + 10.0, 0.7) * 5.0);
+        return (int) (weight * Math.pow(distance + 10.0, 0.7) * 3.0);
     }
 
     /**

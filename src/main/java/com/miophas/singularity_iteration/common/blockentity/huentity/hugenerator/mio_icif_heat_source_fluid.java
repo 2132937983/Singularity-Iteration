@@ -96,8 +96,8 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
     public static final int TOTAL_SLOTS = 17;               // 槽位总数
 
     // 热量设置（对齐原版 IC2 液体热交换机）
-    public static final int HEAT_PER_CONDUCTOR = 10;        // 每个热交换器提供 10 HU/t
-    public static final int MAX_HEAT_OUTPUT = 100;          // 最大输出 100 HU/t（10 个热传导器）
+    public static final int HEAT_PER_CONDUCTOR = 16;        // 每个热交换器提供 16 HU/t（0.1.11.455 前为 10）
+    public static final int MAX_HEAT_OUTPUT = 160;          // 最大输出 160 HU/t（10 个热传导器）
     /**
      * 存储上限（纯粹是天花板，防止旧存档里的值无限增长）。
      * IC2 真正用的是"每 tick 补满到 {@code getMaxHeatEmittedPerTick()} = 热传导器数 × 10"，

@@ -6,7 +6,7 @@
   "ingredient": {
     "tag": "minecraft:planks"
   },
-  "processingtime": 100,
+  "processingtime": 60,
   "result": {
     "count": 6,
     "id": "minecraft:stick"

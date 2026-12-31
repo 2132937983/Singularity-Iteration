@@ -1,7 +1,6 @@
 package com.miophas.singularity_iteration.common.machine.processing;
 
-import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
-import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotLayout;
@@ -18,11 +17,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.miophas.singularity_iteration.common.processing.ProcessStatus;
 import com.miophas.singularity_iteration.common.processing.StoredExperience;
 import com.miophas.singularity_iteration.common.recipe.generic.ElectricSmelting;
 import com.miophas.singularity_iteration.common.util.RecipeResults;
-import net.minecraft.core.component.DataComponents;
 
 /**
  * 电方块实体
@@ -45,8 +42,8 @@ public class ElectricFurnaceBlockEntity extends SingleInputMachineBlockEntity<Sm
     public static final int INPUT_SLOT = 0, BATTERY_SLOT = 1, OUTPUT_SLOT = 2, UPGRADE_SLOT_START = 3, SLOT_COUNT = 7;
     private static final SlotLayout LAYOUT = SlotLayout.builder().input(1).battery().output(1).upgrade(4).build();
 
-    /** As in IC2: 100 ticks at 3 EU/t. */
-    public static final int DEFAULT_COOK_TIME = 100;
+    /** 70 ticks at 3 EU/t (100 before 0.1.11.455, and only in a hot chamber). */
+    public static final int DEFAULT_COOK_TIME = 70;
     public static final long DEFAULT_ENERGY_PER_TICK = 3L;
     public static final long DEFAULT_CAPACITY = 300L, DEFAULT_MAX_RECEIVE = 32L;
 
@@ -62,13 +59,6 @@ public class ElectricFurnaceBlockEntity extends SingleInputMachineBlockEntity<Sm
             DEFAULT_ENERGY_PER_TICK, CableTier.LV);
     }
 
-    /** 0.1.11.286: a hot, paid tick: the chamber keeps its heat. */
-    @Override
-    protected int runParallelOperations(int operations, long energyPerOperation) {
-        if (currentOperation().isPresent()) advancedThisTick = true;
-        return super.runParallelOperations(operations, energyPerOperation);
-    }
-
     /** Records the recipe and banks its experience, for one operation or a parallel batch. */
     @Override
     protected void onOperationsFinished(SingleInputRecipe.Operation<SmeltingRecipe> operation, int count) {
@@ -76,99 +66,53 @@ public class ElectricFurnaceBlockEntity extends SingleInputMachineBlockEntity<Sm
         storedXp.add(operation.recipe().value().getExperience() * count);
     }
 
-    // ---- 0.1.11.113 (processing overhaul M6): the chamber temperature ----
+    // ---- the lining ----
 
     /**
-     * A resistance furnace heats its chamber: the 3 EU/t heater raises it 10 °C a tick up to 1,100 °C, and a chamber
-     * left alone cools towards 20 °C (Newton's law, time constant 30 s). Food cooks from 250 °C; ores, metals and the rest
-     * need 1,000 °C. Below that the furnace heats (paying the 3 EU/t) and does not advance; once hot it runs 100 ticks at
-     * 3 EU/t as before.
+     * The elements heat the charge itself, so a cold furnace smelts at its rated speed from the first item on. What they heat
+     * besides is the lining: 10 °C a tick of work up to 1,100 °C, and a furnace left alone cools towards 20 °C (Newton's law,
+     * time constant 60 s). 0.1.11.455: the heat of the lining comes on top: a hot furnace does {@link #LINING_BONUS} more work at
+     * the same 3 EU/t. Before, a cold one took 5 seconds and 320 EU to warm up and smelted nothing meanwhile.
      */
-    public static final double AMBIENT = 20, MAX_TEMPERATURE = 1100, HEAT_PER_TICK = 10, COOL_TAU_TICKS = 600;
-    public static final double FOOD_TEMPERATURE = 250, SMELT_TEMPERATURE = 1000;
+    public static final double AMBIENT = 20, MAX_TEMPERATURE = 1100, HEAT_PER_TICK = 10, COOL_TAU_TICKS = 1200;
+    public static final double LINING_BONUS = 0.35;
 
     private double temperature = AMBIENT;
     private long temperatureTime = Long.MIN_VALUE;
-    private boolean advancedThisTick;
 
-    /** Brings the temperature to game time {@code now}: an idle chamber (asleep too) cools by Newton's law. */
+    /** Brings the temperature to game time {@code now}: an idle furnace (asleep too) cools by Newton's law. */
     private void coolTo(long now) {
         if (temperatureTime >= 0 && now > temperatureTime)
             temperature = AMBIENT + (temperature - AMBIENT) * Math.exp(-(now - temperatureTime) / COOL_TAU_TICKS);
         temperatureTime = now;
     }
 
-    /** The chamber temperature now (°C). */
+    /** The temperature of the lining now (°C). */
     public double temperature() {
         if (level != null) coolTo(level.getGameTime());
         return temperature;
     }
 
-    /** The temperature the current item needs: food 250 °C, everything else 1,000 °C. */
-    public double requiredTemperature() {
-        if (level == null) return SMELT_TEMPERATURE;
-        return currentOperation().filter(operation -> operation.result().has(DataComponents.FOOD)).isPresent() ? FOOD_TEMPERATURE : SMELT_TEMPERATURE;
-    }
-
-    /** 0.1.11.286: several operations a tick only in a hot enough chamber; a cold one heats first as before. */
     @Override
-    protected boolean parallelCapable() {
-        return temperature() >= requiredTemperature();
-    }
+    protected double momentumBonus() { return LINING_BONUS; }
 
-    /** 0.1.11.294: a cold chamber does not run parallel yet, but the buffer is sized as if it did (not 1.6^n EU/t). */
+    /** The heat of the lining. */
     @Override
-    protected boolean parallelByOverclock() {
-        return true;
-    }
+    protected double momentumLevel() { return (temperature() - AMBIENT) / (MAX_TEMPERATURE - AMBIENT); }
 
-    /** 0.1.11.286: a parallel operation is a paid, hot tick: the chamber keeps its heat as in a normal working tick. */
-    @Override
-    protected boolean beforeParallelOperation() {
-        advancedThisTick = true;
-        return true;
-    }
-
-    /** Advances only in a hot enough chamber. */
-    @Override
-    protected boolean advanceThisTick() {
-        advancedThisTick = temperature() >= requiredTemperature();
-        return advancedThisTick;
-    }
-
-    /** After the tick's work: a working furnace heats (paying its 3 EU/t itself while it waits for the temperature). */
+    /** After the tick's work: what was paid heated the lining too. */
     @Override
     protected void afterWork() {
         double before = temperature();
-        if (isWorking() && canWorkRedstone()) {
-            boolean paid = advancedThisTick || apiUseEnergy(DEFAULT_ENERGY_PER_TICK, true) >= DEFAULT_ENERGY_PER_TICK
-                && apiUseEnergy(DEFAULT_ENERGY_PER_TICK, false) >= DEFAULT_ENERGY_PER_TICK;
-            if (paid) temperature = Math.min(MAX_TEMPERATURE, temperature + HEAT_PER_TICK);
-        }
-        advancedThisTick = false;
+        if (isWorking()) temperature = Math.min(MAX_TEMPERATURE, temperature + HEAT_PER_TICK * paidShare());
         if (Math.abs(temperature - before) > 0.5) setChanged();
     }
 
-    /** The temperatures at which it begins. */
+    /** 0.1.11.455: the heat of the lining. */
     @Override
-    protected void specs(SpecSheet out) {
-        super.specs(out);
-        out.detail("spec.mio_icif.food_temperature", FOOD_TEMPERATURE, SpecSheet.Unit.CELSIUS);
-        out.detail("spec.mio_icif.smelt_temperature", SMELT_TEMPERATURE, SpecSheet.Unit.CELSIUS);
-    }
-
-    /** 0.1.11.113: a working furnace below the recipe's temperature is heating. */
-    @Override
-    protected void explain(List<MachineProblem> out) {
-        super.explain(out);
-        if (isWorking() && temperature() < requiredTemperature())
-            out.add(MachineProblem.of(MachineProblem.Cause.WARMING).amount(temperature(), requiredTemperature(), MachineProblem.Unit.CELSIUS));
-    }
-
-    @Override
-    protected int readyStatus() {
-        if (isWorking() && temperature() < requiredTemperature()) return ProcessStatus.HEATING;
-        return super.readyStatus();
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        out.heat(momentumLevel());
     }
 
     @Override

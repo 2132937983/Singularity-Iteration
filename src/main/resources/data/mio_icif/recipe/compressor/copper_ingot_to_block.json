@@ -5,7 +5,7 @@
   "ingredient": {
     "tag": "c:ingots/copper"
   },
-  "processingtime": 400,
+  "processingtime": 240,
   "result": {
     "count": 1,
     "id": "minecraft:copper_block"

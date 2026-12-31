@@ -15,7 +15,7 @@ public final class GeoPhysics {
     private GeoPhysics() {}
 
     public static final int RANGE = 2;
-    public static final double FACE = 1.0, NEAR = 0.5, FLOWING = 0.5, NETHER = 1.5, CAP = 12;
+    public static final double FACE = 1.5, NEAR = 0.75, FLOWING = 0.5, NETHER = 1.5, CAP = 18;
 
     public static double depth(int y) {
         return 1 + Math.max(0, Math.min(1, (64 - y) / 128.0));

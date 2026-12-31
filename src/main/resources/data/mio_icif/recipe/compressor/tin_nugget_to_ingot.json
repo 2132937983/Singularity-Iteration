@@ -8,6 +8,6 @@
     "id": "mio_icif:resource/item_ingot_tin"
   },
   "count": 9,
-  "processingtime": 100,
+  "processingtime": 65,
   "energypertick": 5
 }

@@ -137,13 +137,15 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
     @Override
     protected void doWork() {
         if (!scexLiveOwner()) { stopWork(); return; }
+        // 0.1.11.455: it looks for bars without a charge once a second and draws nothing while there are none
+        magnetizeFences();
+        if (magnetizedFences.isEmpty()) { isWorking = false; return; }
         long cost = getEffectiveEnergyPerTick();
         if (cost <= 0) { stopWork(); return; }
         var payment = reserveEnergy(cost);
         if (payment == null) { stopWork(); return; }
         payment.commit(); // Pay once before any work or player callback can observe an effect.
         isWorking = true;
-        magnetizeFences();
         attractPlayers();
     }
 
@@ -165,7 +167,7 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
     @Override
     protected void explain(List<MachineProblem> out) {
         super.explain(out);
-        if (isWorking && magnetizedFences.isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.name(Blocks.IRON_BARS)));
+        if (canWork() && magnetizedFences.isEmpty()) out.add(MachineProblem.of(MachineProblem.Cause.NO_TARGET).about(Explain.name(Blocks.IRON_BARS)));
     }
 
     @Override
@@ -239,7 +241,7 @@ public class mio_icif_megnetizer extends AbstractProcessingMachineBlockEntity {
             LevelChunk.EntityCreationType.CHECK) == this;
     }
 
-    /** Count of distinct positions considered by the latest paid scan, including rejected positions. */
+    /** Count of distinct positions considered by the latest scan, including rejected positions. */
     public int scexLastFenceScanPositions() { return scexLastFenceScanPositions; }
 
     @Override

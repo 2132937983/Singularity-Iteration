@@ -101,15 +101,12 @@ public class mio_icif_gui_induction_elc extends ProcessInstrumentScreen<Inductio
     protected float headlineBar() { return (float) (menu.temperature.get() / mio_icif_induction_elc.MAX_TEMPERATURE); }
 
     @Override
-    protected float headlineBarMarker() { return (float) (mio_icif_induction_elc.SMELT_START / mio_icif_induction_elc.MAX_TEMPERATURE); }
-
-    @Override
     protected List<Component> readouts() {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable(K + "induction_power", menu.powerNow.get(), Math.round(menu.smeltRatePermille.get() / 10.0)));
         int s = menu.secondsToFullHeat.get();
         lines.add(s > 0 ? Component.translatable(K + "to_full_heat", s) : Component.translatable(K + "at_full_heat",
-            menu.insulated.on() ? 2 : 8));
+            Math.round(mio_icif_induction_elc.LOSS_AT_MAX_EU * (menu.insulated.on() ? mio_icif_induction_elc.RETENTION_LOSS_SHARE : 1))));
         return lines;
     }
 

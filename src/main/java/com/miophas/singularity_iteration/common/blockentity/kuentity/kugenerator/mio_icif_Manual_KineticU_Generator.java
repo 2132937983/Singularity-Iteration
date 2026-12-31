@@ -36,7 +36,7 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 public class mio_icif_Manual_KineticU_Generator extends AbstractKineticGeneratorBlockEntity {
 
     // 每次点击产生的动(KU)
-    private static final int KINETIC_PER_CLICK = 400;
+    private static final int KINETIC_PER_CLICK = 600;   // 400 before 0.1.11.455
 
     // 每次点击消耗的饥饿
     private static final float HUNGER_COST_PER_CLICK = 0.2f;

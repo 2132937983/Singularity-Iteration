@@ -50,10 +50,10 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     public static final int UPGRADE_SLOT_4 = 6;
 
 // 默认配置（对应 IC2 原版）
-    public static final long DEFAULT_CAPACITY = 45L;     // 1 EU/t × 45 ticks = 45 EU
+    public static final long DEFAULT_CAPACITY = 45L;
     public static final long DEFAULT_MAX_RECEIVE = 32L;  // LV级最大输入
     public static final long DEFAULT_MAX_EXTRACT = 0L;
-    public static final int DEFAULT_WORK_TIME = 45; // 2.25秒（45 ticks）
+    public static final int DEFAULT_WORK_TIME = 30;   // 45 before 0.1.11.455
     public static final long DEFAULT_ENERGY_PER_TICK = 1L; // 每tick耗电（1 EU），对应 IC2 原版
 
     private static final int ITEMS_PER_SCRAP = 8;
@@ -218,7 +218,7 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
         if (!canWork()) { stopWork(); return; }
         if (progress < maxProgress) {
             if (!consumeEnergy()) { stopWork(); return; }
-            progress = (int) Math.min(maxProgress, (long) progress + takeProgressStep());   // 0.1.11.111: exact 0.7^n
+            advanceProgress();
         }
         isWorking = true;
         if (progress >= maxProgress) finishRecycling();
@@ -348,4 +348,8 @@ public class mio_icif_recycler_elc extends AbstractProcessingMachineBlockEntity 
     public boolean isWorking() {
         return isWorking;
     }
+
+    /** 0.1.11.455: a short supply slows it down instead of stopping it, and running on adds work. */
+    @Override
+    protected boolean followsSupply() { return true; }
 }

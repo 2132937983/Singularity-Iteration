@@ -4,7 +4,7 @@
   "ingredient": {
     "item": "mio_icif:resource/item_bobs_yer_uncle_ranks_berry"
   },
-  "processingtime": 150,
+  "processingtime": 90,
   "result": {
     "id": "mio_icif:resource/item_emerald_dust_small",
     "count": 1

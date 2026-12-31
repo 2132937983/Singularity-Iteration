@@ -79,7 +79,8 @@ public final class IndependentScanSession {
             long available;
             try { available = energy.available(); }
             catch (RuntimeException failure) { state = State.FAILED; changed.run(); return 0; }
-            if (available < due) { state = State.WAITING_ENERGY; changed.run(); return 0; }
+            if (available <= 0) { state = State.WAITING_ENERGY; changed.run(); return 0; }
+            due = Math.min(due, available);   // 0.1.11.455: a short supply scans slower instead of not at all
             // The owner can save this intent before an external debit callback is entered.
             pendingPayment = due; changed.run();
             long paid;
@@ -91,7 +92,7 @@ public final class IndependentScanSession {
             if (paidTick == energyPerTick) {
                 paidTick = 0; progress++;
                 state = progress == totalTicks ? State.COMPLETED : State.SCANNING;
-            } else state = State.WAITING_ENERGY;
+            } else state = State.SCANNING;
             changed.run(); return paid;
         } finally { busy = false; }
     }
@@ -156,14 +157,18 @@ public final class IndependentScanSession {
                     || !tag.contains("pending_payment", Tag.TAG_LONG)
                     || !tag.contains("item_backed", Tag.TAG_BYTE) || tag.getByte("item_backed") < 0 || tag.getByte("item_backed") > 1
                     || tag.getBoolean("item_backed") != tag.contains("item")
-                    || tag.getInt("total_ticks") != totalTicks || tag.getLong("energy_per_tick") != energyPerTick) return;
+                    || tag.getInt("total_ticks") <= 0 || tag.getLong("energy_per_tick") != energyPerTick) return;
             int ordinal = tag.getInt("state");
             if (ordinal < 0 || ordinal >= State.values().length) return;
             State loaded = State.values()[ordinal];
             String key = tag.getString("item_key");
             double cost = tag.getDouble("uu_buckets"); long eu = tag.getLong("energy_cost");
             int ticks = tag.getInt("progress"); long partial = tag.getLong("paid_tick"), pending = tag.getLong("pending_payment");
-            if (ticks < 0 || ticks > totalTicks || partial < 0 || partial >= energyPerTick
+            int saved = tag.getInt("total_ticks");
+            if (ticks < 0 || ticks > saved) return;
+            // 0.1.11.455: a scan that was begun when it took another time goes on at the same share of it
+            if (saved != totalTicks) ticks = loaded == State.COMPLETED ? totalTicks : (int) Math.min(totalTicks - 1L, (long) ticks * totalTicks / saved);
+            if (partial < 0 || partial >= energyPerTick
                     || pending < 0 || pending > energyPerTick - partial) return;
             ItemStack item = ItemStack.EMPTY;
             if (tag.contains("item")) {

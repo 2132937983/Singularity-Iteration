@@ -3,7 +3,7 @@
   "ingredient": {
     "tag": "c:ingots/silver"
   },
-  "processingtime": 200,
+  "processingtime": 120,
   "result": {
     "count": 1,
     "id": "mio_icif:resource/item_silver_plate"

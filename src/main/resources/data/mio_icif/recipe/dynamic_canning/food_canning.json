@@ -7,5 +7,5 @@
   "food": {
     "tag": "mio_icif:cannable_foods"
   },
-  "processingtime": 100
+  "processingtime": 60
 }

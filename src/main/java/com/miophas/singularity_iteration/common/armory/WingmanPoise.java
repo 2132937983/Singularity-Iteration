@@ -152,6 +152,26 @@ public final class WingmanPoise {
         return new float[]{k * ENGINE_ACCEL_VOLUME, k * ENGINE_ACCEL_PITCH};
     }
 
+    /**
+     * 0.1.11.450: {volume, pitch} of an engine that is not whole or has more to pull than itself. {@code thrust}: what its thrusters give
+     * now, 0 to 1; {@code core}: how worn the core is; {@code strain}: 0 alone, 1 with another suit on its line. It drops in both when a
+     * thruster cuts out, a weak core runs low and uneven, a load makes it louder and lower.
+     */
+    public static float[] engineWorn(float[] mix, float thrust, float core, float strain, float time) {
+        if (mix[0] <= 0) return mix;
+        float t = clamp01(thrust), c = clamp01(core), l = clamp01(strain);
+        float uneven = 0.05F * c * (Mth.sin(finite(time) * 1.7F) + Mth.sin(time * 0.63F + 1));
+        return new float[]{Mth.clamp(mix[0] * (0.45F + 0.55F * t) + 0.14F * l, 0, 1), Mth.clamp(mix[1] * (1 - 0.22F * (1 - t) - 0.16F * c - 0.09F * l) + uneven, 0.5F, 2)};
+    }
+
+    /** Blocks a sound goes in a tick. */
+    private static final double SOUND = 17.15;
+
+    /** 0.1.11.450: how much higher one hears it that comes nearer with {@code closing} blocks a tick (below 0: it goes away). */
+    public static float doppler(double closing) {
+        return Double.isFinite(closing) ? (float) Math.max(0.78, Math.min(1.3, SOUND / (SOUND - Math.max(-6, Math.min(5, closing))))) : 1;
+    }
+
     // ---- battle damage (client)
 
     /**

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Roster;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
@@ -13,7 +15,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 
 /**
  * 0.1.11.58 (gaze and Iron Man phase P6): the Wingman callouts on screen. Up to three subtitle lines (0.1.11.309: under the squad),
@@ -38,8 +39,8 @@ public final class CalloutHud {
         if (mc.player == null) return;
         // 0.1.11.317 (T4, T5): its own chirp (it was the order acknowledgement); a kill line none (the kill tone is heard)
         if (FcsClientConfig.wingmanCalloutSound() && !line.kill())
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(line.urgent() ? SoundEvents.NOTE_BLOCK_PLING.value()
-                : SoundEvents.NOTE_BLOCK_CHIME.value(), line.urgent() ? 1.4F : 1.9F, line.urgent() ? 0.4F : 0.25F));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(line.urgent() ? mio_icif_sounds.WINGMAN_RADIO_URGENT.get()
+                : mio_icif_sounds.WINGMAN_RADIO.get(), line.urgent() ? 1.4F : 1.9F, (line.urgent() ? 0.4F : 0.25F) * FcsClientConfig.wingmanCalloutVolume()));
         if (!FcsClientConfig.wingmanCallouts()) {
             mc.player.displayClientMessage(line.text(), true);
             return;
@@ -50,7 +51,7 @@ public final class CalloutHud {
                 if (l.kills() > 0 && l.who() == line.who() && SquadClient.ticks - l.start() < HOLD) {
                     int n = l.kills() + 1;
                     LINES.remove(l);
-                    LINES.addLast(new Shown(Component.translatable("callout.mio_icif.wingman.kills", "W" + line.who(), n).getString(),
+                    LINES.addLast(new Shown(Component.translatable("callout.mio_icif.wingman.kills", WingmanEntity.callsign(line.who()), n).getString(),
                         false, SquadClient.ticks, line.who(), n));
                     return;
                 }

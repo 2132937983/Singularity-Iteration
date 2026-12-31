@@ -85,7 +85,7 @@ final class WingmanMotion {
             model.blade = move.blade(x);
         } else {
             // 0.1.11.434: how it carries itself; an idle one looks round (0.1.11.52)
-            float[] look = w.anim.glance(partial);
+            float[] look = w.anim.dead() ? new float[2] : w.anim.glance(partial);
             place(parts, w.anim.parts(partial, headYaw + look[0] * Mth.RAD_TO_DEG, headPitch + look[1] * Mth.RAD_TO_DEG));
             model.wrist = w.anim.bearing(partial)[WingmanMoves.WRIST] * Mth.DEG_TO_RAD;
             // 0.1.11.48 (M3): with a SlashBlade the arms and the body, on the ground the legs too, follow SlashBlade's own motion of the combo
@@ -216,6 +216,17 @@ final class WingmanMotion {
         WingmanMoves.Move move = w.anim.move(partial);
         if (move != null) return WingmanMoves.flatten(move.pose(w.anim.sinceAction(partial)), w.getMainArm() == HumanoidArm.LEFT);
         return w.anim.parts(partial, Mth.wrapDegrees(Mth.rotLerp(partial, w.yHeadRotO, w.yHeadRot) - Mth.rotLerp(partial, w.yBodyRotO, w.yBodyRot)), w.getViewXRot(partial));
+    }
+
+    /** 0.1.11.450: the point {@code x, y, z} (model pixels) of one bone as it is drawn, in the world; null when something else draws it. */
+    @Nullable
+    static Vec3 on(WingmanEntity w, float partial, int bone, float x, float y, float z) {
+        Vec3 at = w.getPosition(partial);
+        Matrix4f m = WingmanRenderer.frame(w, partial, at);
+        if (m == null) return null;
+        WingmanRig.Part b = parts(w, partial)[bone];
+        Vector3f p = m.scale(1 / 16F).translate(b.x(), b.y(), b.z()).rotateZYX(b.zRot(), b.yRot(), b.xRot()).transformPosition(new Vector3f(x, y, z));
+        return at.add(p.x, p.y, p.z);
     }
 
     /** From the hand that holds the weapon (pixels, as {@link Shape}; mirrored for a left hand) to the world as seen from {@code from}, or null. */

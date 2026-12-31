@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Trait;
+import com.miophas.singularity_iteration.common.armory.mind.Owner;
+import com.miophas.singularity_iteration.common.armory.mind.Frame;
+import com.miophas.singularity_iteration.common.armory.mind.Tactics;
 import com.miophas.singularity_iteration.common.armory.mind.Ally;
 import com.miophas.singularity_iteration.common.armory.mind.Contact;
 import com.miophas.singularity_iteration.common.armory.mind.Job;
@@ -228,6 +232,18 @@ public final class WingmanRecorder {
             Entity on = j.on() < 0 ? null : level(player).getEntity(j.on());
             out.add(Component.translatable("command.mio_icif.wingman.one", w.set() + 1, j.kind().name(), on == null ? "-" : on.getName(), j.why().name(), n(j.worth()),
                 doing.name(), WingmanReason.of(w, doing).name(), w.activity().name(), k.suit() + "/" + k.core() + "/" + k.arm(), n(w.getDeltaMovement().length()), w.navProbe().name()));
+            // 0.1.11.450: what else it could have done and what that was worth to it, and what its parts take from it
+            StringBuilder other = new StringBuilder();
+            for (Tactics.Option o : mind.tactics.options(a, 4)) {
+                Entity e = o.on() == Owner.ID ? player : o.on() < 0 ? null : level(player).getEntity(o.on());
+                other.append(other.isEmpty() ? "" : ", ").append(o.kind()).append(e == null ? "" : " " + e.getName().getString()).append(' ').append(n(o.gain()));
+            }
+            Frame f = w.frame.parts();
+            StringBuilder worn = new StringBuilder(w.frame.stage().name());
+            for (Frame.Part p : Frame.Part.values()) if (f.wear(p) > 0.02) worn.append(' ').append(p).append(' ').append(n(1 - f.wear(p)));
+            Trait t = a.trait;
+            out.add(Component.translatable("command.mio_icif.wingman.other", other.isEmpty() ? "-" : other.toString(), worn.toString(),
+                "bold " + n(t.boldness()) + ", loyal " + n(t.loyalty()) + ", patient " + n(t.patience()) + ", guile " + n(t.guile()) + ", verve " + n(t.verve())));
         }
         return out;
     }

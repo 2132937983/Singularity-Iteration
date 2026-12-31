@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.V3;
+import com.miophas.singularity_iteration.common.armory.mind.Frame;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -76,10 +77,13 @@ public final class WingmanAnimation {
         return new float[]{yaw * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD};
     }
 
-    // 0.1.11.58 (P6): battle damage on the client (WingmanPoise#damageLevel)
+    // 0.1.11.58 (P6): battle damage on the client (WingmanPoise#damageLevel); 0.1.11.450: what it looks like is WingmanWear's
     private int damageLevel;
 
-    private void tickDamageFx() {
+    /** Client: how battered it looks as a whole, 0 to 2. */
+    public int damageLevel() { return damageLevel; }
+
+    private void tickDamage() {
         if (self.tickCount % 10 == 0) {
             float worst = 1;
             for (ArmoryPiece p : ArmoryPiece.VALUES) {
@@ -90,22 +94,60 @@ public final class WingmanAnimation {
             // 0.1.11.318 (T3): the health left counts too (a suit in good repair that has lost most of its health smokes)
             damageLevel = WingmanPoise.damageLevel(WingmanTension.worst(self.getHealth() / Math.max(1, self.getMaxHealth()), worst));
         }
-        var r = self.getRandom();
-        // 0.1.11.318 (T3): low on flight time, the thrusters cough smoke when they cut out
-        if (self.lowPower() && !self.landed() && WingmanTension.flickerOff(self.tickCount, self.getId()) && r.nextBoolean())
-            self.level().addParticle(ParticleTypes.SMOKE, self.getX(), self.getY() + 0.1, self.getZ(), 0, -0.04, 0);
-        if (damageLevel == 0) return;
-        if (r.nextFloat() < (damageLevel == 2 ? 0.2F : 0.08F)) {
-            double x = self.getX() + (r.nextDouble() - 0.5) * 0.6, y = self.getY() + 0.6 + r.nextDouble(), z = self.getZ() + (r.nextDouble() - 0.5) * 0.6;
-            for (int i = 0; i < 3; i++)
-                self.level().addParticle(ParticleTypes.ELECTRIC_SPARK, x, y, z, (r.nextDouble() - 0.5) * 0.3, r.nextDouble() * 0.2, (r.nextDouble() - 0.5) * 0.3);
+        // 0.1.11.450: each part by itself; the body eases into it, for a repair or a hit changes it at once
+        Frame f = self.frame.parts();
+        sense.wornLeft += ((float) f.wear(Frame.Part.LEFT) - sense.wornLeft) * 0.15F;
+        sense.wornRight += ((float) f.wear(Frame.Part.RIGHT) - sense.wornRight) * 0.15F;
+        sense.wornCore += ((float) f.wear(Frame.Part.CORE) - sense.wornCore) * 0.15F;
+        sense.wornArms += ((float) f.wear(Frame.Part.ARMS) - sense.wornArms) * 0.15F;
+        sense.wornEyes += ((float) f.wear(Frame.Part.EYES) - sense.wornEyes) * 0.15F;
+        int now = plight();
+        if (now != sense.plight) {
+            // hold taken, or the core runs again: it goes through the whole body
+            if (sense.plight == WingmanBearing.HANGS || sense.plight == WingmanBearing.FALLS) body.boost(sense.core);
+            sense.plight = now;
         }
-        if (damageLevel < 2) return;
-        Vec3 v = self.getDeltaMovement();
-        if (r.nextBoolean())
-            self.level().addParticle(ParticleTypes.SMOKE, self.getX() - v.x * 0.5, self.getY() + 1.1, self.getZ() - v.z * 0.5, -v.x * 0.1, 0.03, -v.z * 0.1);
-        if (r.nextFloat() < 0.03F) self.level().addParticle(ParticleTypes.FLAME, self.getX(), self.getY() + 0.1, self.getZ(), 0, -0.05, 0);   // a sputtering thruster
     }
+
+    private int plight() {
+        int line = self.tow.does();
+        if (self.state() == WingmanEntity.DOWNED) return line == WingmanTow.HANGS ? WingmanBearing.HANGS : WingmanBearing.FALLS;
+        return switch (line) {
+            case WingmanTow.HOLDS -> WingmanBearing.HAULS;
+            case WingmanTow.FEEDS -> WingmanBearing.GIVES;
+            case WingmanTow.DIVES -> WingmanBearing.DIVES;
+            case WingmanTow.ARMS -> WingmanBearing.CRADLES;
+            default -> WingmanBearing.FREE;
+        };
+    }
+
+    /** Client: a gravity core drives it, which leaves no light behind. */
+    public boolean graviton() { return sense.core == WingmanBearing.GRAVITY; }
+
+    /** Client: true while nothing in it runs: it falls, or hangs on a line until its core starts again. */
+    public boolean dead() { return self.state() == WingmanEntity.DOWNED; }
+
+    /** Client: how much the thrusters give now, 0 to 1: one that is worn cuts out in the same beats as the body jerks. */
+    public float thrust(float partialTick) {
+        if (dead()) return 0;
+        float t = animTime(partialTick), weak = Math.max(sense.wornLeft, sense.wornRight);
+        return 1 - 0.5F * weak * WingmanBearing.cough(t, weak) - 0.25F * Math.min(sense.wornLeft, sense.wornRight) - 0.2F * sense.wornCore;
+    }
+
+    /** Client: 0 to 1, how bright its own lights are: a weak core lets them sink and flutter, a dead one leaves them dark. */
+    public float light(float partialTick) {
+        if (dead()) return self.tow.does() == WingmanTow.HANGS && Mth.sin(animTime(partialTick) * 0.9F) > 0.93F ? 0.35F : 0.04F;
+        float t = animTime(partialTick), core = sense.wornCore;
+        if (core < 0.15F) return 1;
+        return 1 - core * (0.35F + 0.45F * Mth.clamp(Mth.sin(t * 0.16F) * 2.4F - 1.3F, 0, 1) + (Mth.sin(t * 2.3F) > 0.8F ? 0.2F : 0));
+    }
+
+    /** Client: a blow from {@code from} (as the suit has it: x to its right, z ahead). The game tells only the hurt player where one came from. */
+    void struck(V3 from) {
+        if (from.dot(from) > 1.0E-6) struck = (float) Math.toDegrees(Math.atan2(from.x(), from.z()));
+    }
+
+    private float struck;
 
     // 0.1.11.435: how fast it goes is how far the server says it went. The client's own steps after it are uneven (two packets in one
     // tick, none in the next), and at high speed every short one looked like braking.
@@ -196,7 +238,7 @@ public final class WingmanAnimation {
         glance.tick(self.level().getGameTime(), (1 - combat) * (1 - flight) * (1 - prone), self.getRandom(), GLANCES, this::glancePick);
         tickPoise();
         sense.shield = self.getOffhandItem().getItem() instanceof ShieldItem && (self.mode() == WingmanMode.CLOSE || sense.hold == WingmanHold.HELD || sense.hold == WingmanHold.EMPTY);
-        if (self.hurtTime > hurtO) body.hurt(self.getHurtDir());
+        if (self.hurtTime > hurtO) { body.hurt(struck); struck = 0; }
         hurtO = self.hurtTime;
         // 0.1.11.226 (G3): on foot: the hops, the touch-downs (and how hard), the speed on the floor
         int hopsNow = self.hops();
@@ -327,7 +369,7 @@ public final class WingmanAnimation {
 
     /** Client: the tilt {pitch, roll} of the whole body, degrees. */
     public float[] lean(float partialTick) {
-        float[] p = bearing(partialTick), shake = WingmanPoise.damageShake(self.tickCount + partialTick, damageLevel, 1 - landBlend(partialTick));
+        float[] p = bearing(partialTick), shake = WingmanPoise.damageShake(self.tickCount + partialTick, dead() ? 0 : damageLevel, 1 - landBlend(partialTick));
         return new float[]{p[WingmanMoves.TILT] + shake[0], p[WingmanMoves.ROLL] + shake[1] + jolt(partialTick)[0]};
     }
 
@@ -337,7 +379,7 @@ public final class WingmanAnimation {
     /** 0.1.11.323 (B1, B2, B4): the client's poise per tick: the ready hover, its corrections, the brace. */
     private void tickPoise() {
         readyO = ready;
-        ready += ((1 - flight) * (1 - combat) * (1 - land) * (1 - prone) - ready) * 0.15F;
+        ready += ((dead() ? 0 : 1) * (1 - flight) * (1 - combat) * (1 - land) * (1 - prone) - ready) * 0.15F;
         if (ready > 0.5F) {
             if (nextJolt < 0) nextJolt = self.tickCount + WingmanPoise.gap(self.getId(), joltN) / 2;
             if (self.tickCount >= nextJolt) {
@@ -376,6 +418,6 @@ public final class WingmanAnimation {
 
     public void tickClient() {
         tickAnimation();
-        tickDamageFx();
+        tickDamage();
     }
 }

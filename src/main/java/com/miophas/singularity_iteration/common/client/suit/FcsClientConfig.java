@@ -77,6 +77,8 @@ public final class FcsClientConfig {
     /** 0.1.11.62: the flight effects in the classic style (glow, particles) instead of the constructivist one. */
     /** 0.1.11.65: the engine sound of flying Wingmen. */
     public static final ModConfigSpec.BooleanValue WINGMAN_ENGINE_SOUND;
+    /** 0.1.11.450: how loud the drives of the Wingmen and the chirp of their callouts are. */
+    public static final ModConfigSpec.DoubleValue WINGMAN_ENGINE_VOLUME, WINGMAN_CALLOUT_VOLUME;
     /** 0.1.11.68 (quantum flight phase R2): the camera shake of hard landings and wall hits, and the FOV kick of boost and brake. */
     public static final ModConfigSpec.DoubleValue IMPACT_SHAKE, IMPACT_FOV;
     /** 0.1.11.73 (phase warp W3): the screen effect of the own warp. */
@@ -195,6 +197,8 @@ public final class FcsClientConfig {
         WINGMAN_CALLOUT_SOUND = b.comment("A short chirp with each Wingman callout.").define("wingman_callout_sound", true);
         WINGMAN_ENGINE_SOUND = b.comment("The drive of a flying Wingman: an electromagnetic hum that rises with its speed.")
             .define("wingman_engine_sound", true);
+        WINGMAN_ENGINE_VOLUME = b.comment("Volume of the drives of the Wingmen (1.0 = default).").defineInRange("wingman_engine_volume", 1.0, 0.0, 1.5);
+        WINGMAN_CALLOUT_VOLUME = b.comment("Volume of the chirp of the Wingman callouts (1.0 = default).").defineInRange("wingman_callout_volume", 1.0, 0.0, 1.5);
         IMPACT_SHAKE = b.comment("Camera shake of a hard landing, a wall hit and a take-off in quantum flight (0 = off, 1 = default, 2 = strong).")
             .defineInRange("impact_shake", 1.0, 0.0, 2.0);
         IMPACT_FOV = b.comment("FOV kick of a boost (wider) and a hard brake (narrower) in quantum flight (0 = off, 1 = default, 2 = strong).")
@@ -296,6 +300,8 @@ public final class FcsClientConfig {
     public static boolean scanFx() { return !loaded() || SCAN_FX.get(); }
     public static boolean wingmanFx() { return !loaded() || WINGMAN_FX.get(); }
     public static boolean wingmanCallouts() { return !loaded() || WINGMAN_CALLOUTS.get(); }
+    public static float wingmanEngineVolume() { return loaded() ? WINGMAN_ENGINE_VOLUME.get().floatValue() : 1; }
+    public static float wingmanCalloutVolume() { return loaded() ? WINGMAN_CALLOUT_VOLUME.get().floatValue() : 1; }
     public static boolean wingmanEngineSound() { return !loaded() || WINGMAN_ENGINE_SOUND.get(); }
     /** 0.1.11.444: how much of the coherent field is drawn. */
     public static FieldQuality.Level fieldQuality() { return loaded() ? FIELD_QUALITY.get() : FieldQuality.Level.AUTO; }

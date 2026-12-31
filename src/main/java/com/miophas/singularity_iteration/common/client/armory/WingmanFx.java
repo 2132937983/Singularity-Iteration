@@ -101,6 +101,7 @@ public final class WingmanFx {
             s.accel = s.accel.scale(0.6).add(v.subtract(s.prevVel).scale(0.4));
             s.prevVel = v;
             fly(w, s);
+            WingmanWear.tick(w);
         }
         STATES.int2ObjectEntrySet().removeIf(e -> ticks - e.getValue().seen > 40);
     }
@@ -109,12 +110,14 @@ public final class WingmanFx {
     private static void fly(WingmanEntity w, State s) {
         Vec3 moved = w.position().subtract(w.xo, w.yo, w.zo);
         double speed = moved.length();
-        boolean off = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId()), flying = !w.landed() && !w.onFoot();
+        // 0.1.11.450: nothing burns on one that falls or hangs on a line, and a worn thruster gives less and cuts out
+        float thrust = w.anim.thrust(1);
+        boolean off = w.lowPower() && WingmanTension.flickerOff(w.tickCount, w.getId()), flying = !w.landed() && !w.onFoot() && !w.anim.dead();
         float hover = flying ? Mth.clamp(1F - (float) speed / 0.35F, 0F, 1F) : 0;
         float brake = speed < 0.4 ? 0 : (float) Mth.clamp(-s.accel.dot(moved) / speed * 5, 0, 1);
         double yaw = Math.toRadians(w.yBodyRot), roll = Math.toRadians(w.anim.lean(1)[1]);
         Vec3 right = new Vec3(-Math.cos(yaw) * Math.cos(roll), -Math.sin(roll), -Math.sin(yaw) * Math.cos(roll));
-        FlightLight.wingman(w, flying, off, hover, brake, right, WingmanHeat.glow(w));
+        FlightLight.wingman(w, flying, off, hover, brake, right, WingmanHeat.glow(w) * thrust, w.anim.graviton());
     }
 
     /** Muzzle point: the end of the barrel as it is drawn (0.1.11.434), else a point before the right hand, along the look. */
@@ -181,6 +184,7 @@ public final class WingmanFx {
                 // 0.1.11.317 (T10): one marker per target, however many of your Wingmen lock it
                 if (mine && MARKED.add(target.getId())) marker(vc, m, target, tc, cam, left, up, col, lockAge, now, partial, WingmanHeat.glow(w));
             }
+            WingmanLines.render(vc, m, w, cam, now, partial, flash);
             // the arc of a slash
             float swing = swingOf(w, partial);
             if (swing > 0.02F && !isRanged(w)) slashLight(vc, w, pos.subtract(cam), Math.toRadians(Mth.lerp(partial, w.yBodyRotO, w.yBodyRot)), swing);

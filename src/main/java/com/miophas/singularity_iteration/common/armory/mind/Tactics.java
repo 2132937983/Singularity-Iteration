@@ -66,7 +66,7 @@ public final class Tactics {
     public int changes() { return changes; }
 
     /** An enemy and what it is worth now. */
-    record Mark(Contact c, V3 at, double worth, Job.Why why, boolean mate) { }
+    record Mark(Contact c, V3 at, double worth, Job.Why why, boolean mate, int pack) { }
 
     /** One place in the plan; {@code spare}: it waits its turn on an enemy that has all the blades it has room for. */
     private record Seat(Job.Kind kind, Mark mark, int n, double share, boolean close, boolean spare, Errand errand) {
@@ -128,8 +128,35 @@ public final class Tactics {
                     : gain(a, s, owner, danger, stay, h, now);
             }
         int[] pick = Assign.best(gain);
+        weighed = new Weighed(free, seats, gain);
         urged = false;
         for (int i = 0; i < pick.length; i++) give(free.get(i), pick[i] < 0 ? null : seats.get(pick[i]), pick[i] < 0 ? 0 : gain[i][pick[i]], owner, now);
+    }
+
+    /** The last plan as it was weighed, for {@link #options}. */
+    private record Weighed(List<Ally> free, List<Seat> seats, double[][] gain) { }
+    private Weighed weighed;
+
+    /** 0.1.11.450: something {@code a} could have done, and what that was worth to it. */
+    public record Option(Job.Kind kind, int on, double gain) { }
+
+    /** For whoever asks why: the {@code n} things that were worth most to {@code a} in the last plan, the best first. The squad gives each place once. */
+    public List<Option> options(Ally a, int n) {
+        List<Option> out = new ArrayList<>();
+        int i = weighed == null ? -1 : weighed.free.indexOf(a);
+        if (i < 0) return out;
+        for (int j = 0; j < weighed.seats.size(); j++) {
+            Seat s = weighed.seats.get(j);
+            double g = weighed.gain[i][j];
+            int on = s.errand != null ? s.errand.on() : s.mark != null ? s.mark.c.id : Contact.NOBODY;
+            if (!Double.isFinite(g)) continue;
+            int same = -1;
+            for (int k = 0; k < out.size(); k++) if (out.get(k).kind == s.kind && out.get(k).on == on) same = k;
+            if (same < 0) out.add(new Option(s.kind, on, g));
+            else if (out.get(same).gain < g) out.set(same, new Option(s.kind, on, g));
+        }
+        out.sort((x, y) -> Double.compare(y.gain, x.gain));
+        return out.size() > n ? out.subList(0, n) : out;
     }
 
     /** What an errand is worth to {@code a}, its own part in it and the way there counted. */
@@ -213,7 +240,7 @@ public final class Tactics {
             Mark m = mark(c, squad, owner, wide, wide, true, now);
             if (m == null || a.arm() == Kit.Arm.BLAST && m.at.dist(owner.pos()) < SPLASH_CLEAR) continue;
             double v = m.worth * c.works(a.arm(), now) * a.setbacks.trust(Job.Kind.STRIKE, c.id, now) - way(a, m.at, a.arm().close() ? 2 : a.kit.far(), m.worth)
-                + a.lean.to(s) + (s.prey() == a.id ? 14 : 0) + (a.ward == c.id ? w.keep : 0);
+                + a.lean.to(s) + pack(a, pack(picture.all(), c, m.at, now)) + (s.prey() == a.id ? 14 : 0) + (a.ward == c.id ? w.keep : 0);
             int on = 0;
             for (Ally o : squad) if (o != a && o.ward == c.id && o.arm().close() == a.arm().close()) on++;
             v -= on == 0 ? 0 : on >= room(s) ? 60 : s.is(Contact.Sight.CALLED) ? 0 : 20;
@@ -237,7 +264,7 @@ public final class Tactics {
         double reach = nerve.reach(leash);
         for (Contact c : picture.all()) {
             Mark m = mark(c, squad, owner, reach, leash, alone, now);
-            if (m != null) out.add(m);
+            if (m != null) out.add(new Mark(c, m.at, m.worth, m.why, m.mate, pack(picture.all(), c, m.at, now)));
         }
         out.sort(Comparator.comparingDouble((Mark m) -> -m.worth).thenComparingInt(m -> m.c.id));
         return out.size() > LOOKS ? new ArrayList<>(out.subList(0, LOOKS)) : out;
@@ -282,8 +309,22 @@ public final class Tactics {
         if (s.is(Contact.Sight.SHUT)) worth *= 0.3;
         // 0.1.11.450: in the totality the owner takes the middle and the squad what stands round it: the archers, and what has yet to come
         if (owner.wearer().surging() && worth > 0) worth *= far < 5 && !s.is(Contact.Sight.FUSED) ? 0.7 : s.is(Contact.Sight.RANGED) ? 1.35 : 1.1;
-        return new Mark(c, at, worth, Job.Why.values()[top], mate != null && mate.health < 0.45);
+        return new Mark(c, at, worth, Job.Why.values()[top], mate != null && mate.health < 0.45, 0);
     }
+
+    /** Blocks within which others stand in a pack with an enemy, and how many of them count. */
+    private static final double PACK = 4.5;
+    private static final int PACKED = 4;
+
+    /** How many others of {@code all} stand round {@code at}. */
+    private static int pack(Iterable<Contact> all, Contact c, V3 at, long now) {
+        int n = 0;
+        for (Contact o : all) if (o != c && !o.sight().is(Contact.Sight.APART) && o.known(now) != Contact.Known.FADED && o.where(now).dist(at) < PACK && ++n == PACKED) break;
+        return n;
+    }
+
+    /** 0.1.11.450: what a pack of {@code n} round its mark is worth to {@code a}: a blast reaches them too, and who holds the others down slows them together. */
+    static double pack(Ally a, int n) { return n * ((a.lean == Ally.Lean.SUPPRESS ? 3 : 0) + (a.arm() == Kit.Arm.BLAST ? 4 : 0)); }
 
     /** The seats on one enemy: as many as it takes to bring it down soon, and no more blades than have room round it. */
     private void seats(Mark m, List<Ally> free, List<Seat> out, long now) {
@@ -368,7 +409,7 @@ public final class Tactics {
         if (e.is(Contact.Sight.RANGED) && arm.close()) fit *= 1 + 0.12 * (a.kit.top() / Kit.PLAIN.top() - 1) + 0.06 * a.trait.guile();
         if (e.is(Contact.Sight.HEAVY)) fit *= 0.9 + 0.1 * a.trait.boldness();
         if (e.prey() == Owner.ID) fit *= 0.85 + 0.15 * a.trait.loyalty();
-        double g = s.mark.worth * s.share * fit - way(a, s.mark.at, s.close ? 2 : a.kit.far(), s.mark.worth) - failed + (atMe ? 14 : 0) + a.lean.to(e);
+        double g = s.mark.worth * s.share * fit - way(a, s.mark.at, s.close ? 2 : a.kit.far(), s.mark.worth) - failed + (atMe ? 14 : 0) + a.lean.to(e) + (s.kind == Job.Kind.SEARCH ? 0 : pack(a, s.mark.pack));
         if (s.n > 0 && s.kind != Job.Kind.SEARCH) g = Math.max(g, idle);
         if (had.on() == s.mark.c.id && had.kind() != Job.Kind.ESCORT) keep = keep(a, now);
         return g + keep;

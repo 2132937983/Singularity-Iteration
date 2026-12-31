@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.armory.mind.Frame;
 import com.miophas.singularity_iteration.common.armory.mind.V3;
 import net.minecraft.nbt.CompoundTag;
@@ -36,8 +39,13 @@ public final class WingmanFrame {
 
     /** A hit that cost {@code share} of its full health. */
     void hit(DamageSource source, float share) {
+        int before = frame.pack();
         Frame.Part part = frame.hit(share, from(source), blow(source), self.getRandom().nextDouble());
         if (part == null) return;
+        if (frame.failed(part) && !Frame.of(before).failed(part)) {      // it goes with a bang, once
+            self.sound(mio_icif_sounds.WINGMAN_PART_FAILS.get(), 0.9F, 0.95F + self.getRandom().nextFloat() * 0.1F);
+            if (self.level() instanceof ServerLevel world) world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 12, 0.25, 0.4, 0.25, 0.22);
+        }
         show();
         Frame.Stage now = stage();
         if (now.worse(told) && now.worse(Frame.Stage.SCRATCHED)) WingmanCallouts.damaged(self, frame.worst(), now);
@@ -76,7 +84,7 @@ public final class WingmanFrame {
     private void show() { self.show(WingmanEntity.DATA_FRAME, frame.pack()); }
 
     /** Where a hit came from as the suit has it: x to its right, y up, z ahead; zero when nobody knows. */
-    private V3 from(DamageSource source) {
+    V3 from(DamageSource source) {
         Vec3 at = source.getSourcePosition();
         if (at == null) return V3.ZERO;
         return seen(at.subtract(self.getBoundingBox().getCenter()), self.yBodyRot);

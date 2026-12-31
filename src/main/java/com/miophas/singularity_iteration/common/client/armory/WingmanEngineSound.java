@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Frame;
+import com.miophas.singularity_iteration.common.armory.WingmanTow;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
@@ -31,7 +33,7 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
     private int boosts = Integer.MIN_VALUE, boostAge = 100;
 
     private WingmanEngineSound(WingmanEntity wingman) {
-        super(mio_icif_sounds.SUIT_EM_HUM.get(), SoundSource.NEUTRAL, RandomSource.create());   // 0.1.11.129 (E6): was the turbine
+        super(mio_icif_sounds.WINGMAN_DRIVE.get(), SoundSource.NEUTRAL, RandomSource.create());
         this.wingman = wingman;
         this.looping = true;
         this.delay = 0;
@@ -43,6 +45,8 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
     }
 
     private Vec3 lastVelocity;
+    /** The pitch before the Doppler shift. */
+    private float tone = 0.8F;
     private int thumpAt = -100;
 
     @Override
@@ -57,34 +61,47 @@ public final class WingmanEngineSound extends AbstractTickableSoundInstance {
         if (boosts != Integer.MIN_VALUE && wingman.boostCount() != boosts) boostAge = 0;
         boosts = wingman.boostCount();
         boostAge++;
-        float[] want = WingmanPoise.engineMix((float) wingman.getDeltaMovement().length(), boostAge, wingman.landed() || wingman.onFoot());   // 0.1.11.322 (C10): no hum on foot
+        boolean dead = wingman.anim.dead();      // 0.1.11.450: shot down, it runs down; it was heard at full power all the way to the ground
+        float[] want = WingmanPoise.engineMix((float) wingman.getDeltaMovement().length(), boostAge, dead || wingman.landed() || wingman.onFoot());   // 0.1.11.322 (C10): no hum on foot
         // 0.1.11.323 (escort B6): the engine works harder while it speeds up or turns, and a hard brake thumps
         Vec3 v = wingman.getDeltaMovement();
         float acc = lastVelocity == null ? 0 : (float) v.subtract(lastVelocity).length();
-        if (lastVelocity != null && !wingman.landed() && lastVelocity.length() - v.length() > WingmanPoise.BRAKE_THUMP
+        if (lastVelocity != null && !dead && !wingman.landed() && lastVelocity.length() - v.length() > WingmanPoise.BRAKE_THUMP
             && wingman.tickCount - thumpAt > 10) {
             thumpAt = wingman.tickCount;
             wingman.level().playLocalSound(x, y, z, mio_icif_sounds.THRUSTER_LAND.get(),
-                SoundSource.NEUTRAL, 0.35F, 1.3F, false);
+                SoundSource.NEUTRAL, 0.35F * FcsClientConfig.wingmanEngineVolume(), 1.3F, false);
         }
         lastVelocity = v;
         float[] gain = want[0] == 0 ? new float[]{0, 0} : WingmanPoise.engineAccel(acc);
         want = new float[]{Math.min(1F, want[0] + gain[0]), want[1] + gain[1]};
-        level += (want[0] - level) * 0.25F;
-        volume = Math.max(0.001F, level);
-        pitch += (want[1] - pitch) * 0.3F;
+        want = WingmanPoise.engineWorn(want, wingman.anim.thrust(1), (float) wingman.frame.parts().wear(Frame.Part.CORE), wingman.tow.does() == WingmanTow.HOLDS || wingman.tow.does() == WingmanTow.ARMS ? 1 : 0, wingman.tickCount);
+        level += (want[0] - level) * (dead ? 0.07F : 0.25F);
+        volume = Math.max(0.001F, level * FcsClientConfig.wingmanEngineVolume());
+        tone += ((dead ? 0.42F : want[1]) - tone) * (dead ? 0.06F : 0.3F);
+        pitch = tone * heard(v);
         if (want[0] == 0 && level < 0.01F) stop();   // on the ground: silent until it takes off again
+    }
+
+    /** Higher while it comes nearer, lower when it has passed. */
+    private float heard(Vec3 v) {
+        var ear = Minecraft.getInstance().getCameraEntity();
+        if (ear == null) return 1;
+        Vec3 way = ear.getEyePosition().subtract(x, y, z);
+        double far = way.length();
+        return far < 1.5 ? 1 : WingmanPoise.doppler(v.subtract(ear.getDeltaMovement()).dot(way) / far * Math.min(1, (far - 1.5) / 4));
     }
 
     /** Client tick: starts the engine of each flying Wingman near the player that has none. */
     public static void tick(Minecraft mc) {
+        if (mc.level != null && mc.player != null) WingmanStateSound.tick(mc);
         // 0.1.11.307 (audit S13): a sound the engine dropped (logout, world change) never stops itself: let it go too,
         // else it keeps the old world and mutes a new Wingman with the same entity id
         PLAYING.int2ObjectEntrySet().removeIf(e -> !LoopSounds.playing(e.getValue()) || e.getValue().wingman.isRemoved()
             || e.getValue().wingman.level() != mc.level);
         if (mc.level == null || mc.player == null || !FcsClientConfig.wingmanEngineSound()) return;
         for (WingmanEntity w : mc.level.getEntitiesOfClass(WingmanEntity.class, mc.player.getBoundingBox().inflate(RANGE))) {
-            if (w.landed() || w.onFoot() || PLAYING.containsKey(w.getId())) continue;   // 0.1.11.322 (C10)
+            if (w.landed() || w.onFoot() || w.anim.dead() || PLAYING.containsKey(w.getId())) continue;   // 0.1.11.322 (C10)
             WingmanEngineSound sound = new WingmanEngineSound(w);
             PLAYING.put(w.getId(), sound);
             mc.getSoundManager().play(sound);

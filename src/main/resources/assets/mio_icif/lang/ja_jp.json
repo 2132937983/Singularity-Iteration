@@ -8070,5 +8070,19 @@
   "message.mio_icif.wingman.coming": "%s が出動、約 %s 秒で到着",
   "message.mio_icif.wingman.fill_waits": "補充：予備スーツはまだ飛べない（%s）。飛べるようになり次第向かう。",
   "message.mio_icif.command.recall_given_up": "呼び戻し：%s は見つからなかった。枠は空いた。再び現れれば装備ごと帰投する。",
-  "message.mio_icif.wingman.fill_waits.charge": "%s は充電中"
+  "message.mio_icif.wingman.fill_waits.charge": "%s は充電中",
+  "mio_icif.configuration.wingman_engine_volume": "僚機の駆動音量",
+  "mio_icif.configuration.wingman_engine_volume.tooltip": "飛行中の僚機の駆動音の大きさ（1.0 が標準）。",
+  "mio_icif.configuration.wingman_callout_volume": "僚機通信の音量",
+  "mio_icif.configuration.wingman_callout_volume.tooltip": "僚機の通信音の大きさ（1.0 が標準）。",
+  "command.mio_icif.wingman.other": "   他の選択肢：%s | 部品：%s | 気質：%s",
+  "mio_icif.subtitle.wingman.drive": "僚機の駆動音",
+  "mio_icif.subtitle.wingman.fall": "スーツが落下する",
+  "mio_icif.subtitle.wingman.line": "牽引索が鳴る",
+  "mio_icif.subtitle.wingman.charge": "電力を分け与える",
+  "mio_icif.subtitle.wingman.catch": "僚機が受け止める",
+  "mio_icif.subtitle.wingman.restart": "スーツのコアが再起動",
+  "mio_icif.subtitle.wingman.part_fails": "スーツの部品が故障",
+  "mio_icif.subtitle.wingman.radio": "僚機の通信",
+  "mio_icif.subtitle.wingman.radio_urgent": "僚機の緊急通信"
 }

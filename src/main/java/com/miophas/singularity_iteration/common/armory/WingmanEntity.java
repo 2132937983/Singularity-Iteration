@@ -409,7 +409,27 @@ public class WingmanEntity extends Mob {
     }
 
     /** 0.1.11.321: "W2", as the squad HUD and the callouts label this Wingman. */
-    public Component label() { return Component.literal("W" + (Math.floorMod(set, 32) + 1)); }
+    public Component label() { return Component.literal(callsign(callsign())); }
+
+    /**
+     * 0.1.11.450: its number in the squad, and from the second of that number on (two Armories) 32 more each: as the squad HUD tells them
+     * apart ({@code SquadClient#label}); the callouts called both of them W1.
+     */
+    int callsign() {
+        int number = Math.floorMod(set, 32) + 1;
+        ServerPlayer player = level().isClientSide ? null : ownerPlayer();
+        if (player != null) for (WingmanEntity w : WingmanService.of(player)) {
+            if (w == this) break;
+            if (Math.floorMod(w.set, 32) == Math.floorMod(set, 32)) number += 32;
+        }
+        return number;
+    }
+
+    /** "W1", and "W1b" for the second of that number. */
+    public static String callsign(int number) {
+        int n = Math.max(0, number - 1), same = n / 32;
+        return "W" + (n % 32 + 1) + (same == 0 ? "" : String.valueOf((char) ('a' + Math.min(same, 25))));
+    }
 
     // ------------------------------------------------------------------ server logic
     @Override
@@ -727,6 +747,13 @@ public class WingmanEntity extends Mob {
         super.onSyncedDataUpdated(key);
         if (DATA_ACTION.equals(key) && level().isClientSide && tickCount > 0 && action() == WingmanStrikes.Action.SLAM_IMPACT)
             moveTo(lerpTargetX(), lerpTargetY(), lerpTargetZ(), getYRot(), getXRot());
+    }
+
+    /** 0.1.11.450: every client hears of a hit with its source, before the body reels from it. */
+    @Override
+    public void handleDamageEvent(DamageSource source) {
+        anim.struck(frame.from(source));
+        super.handleDamageEvent(source);
     }
 
     /** 0.1.11.428: a slam is drawn where it is: three ticks behind, its blow landed while it still hung in the air. */

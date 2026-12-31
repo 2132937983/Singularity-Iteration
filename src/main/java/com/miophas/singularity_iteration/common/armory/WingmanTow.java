@@ -26,8 +26,11 @@ import org.jetbrains.annotations.Nullable;
  * that fell, with the same sortie, and goes home by the way every other does ({@link WingmanHomeward}).
  */
 public final class WingmanTow {
-    /** What {@link WingmanEntity#DATA_LINE} says of the line: this one holds it, hangs on it, or gives charge along it. */
-    public static final int NONE = 0, HOLDS = 1, HANGS = 2, FEEDS = 3;
+    /**
+     * What {@link WingmanEntity#DATA_LINE} says: this one holds a line, hangs on it, or gives charge along it; it dives after somebody
+     * who falls; it has its owner in its arms.
+     */
+    public static final int NONE = 0, HOLDS = 1, HANGS = 2, FEEDS = 3, DIVES = 4, ARMS = 5;
     /** Farther than this from the one that holds it, the line has come off (it was caught on something). */
     private static final double TEARS = 5;
 
@@ -57,11 +60,17 @@ public final class WingmanTow {
         WingmanEntity v = self.level().getEntity(a.job().on()) instanceof WingmanEntity w ? w : null;
         if (v == null || v.state() != WingmanEntity.DOWNED || v.tow.hangs()) {
             s.mind.tactics.stir();
+            idle();
             self.helm.follow(self.formation.place(player), player);
             return;
         }
         V3 at = WingmanGround.v3(v.position()), fall = WingmanGround.v3(v.getDeltaMovement());
         if (Tow.holds(WingmanGround.v3(self.position()), WingmanGround.v3(self.getDeltaMovement()), at, fall) && self.hasLineOfSight(v)) { grab(v); return; }
+        if (does() != DIVES) {
+            self.count(WingmanEntity.DATA_BOOSTS);
+            self.sound(mio_icif_sounds.WINGMAN_BOOST.get(), 1.0F, 0.8F);
+        }
+        self.show(WingmanEntity.DATA_LINE, pack(DIVES, v.getId()));
         self.helm.rush(Tow.after(at, fall, Fall.Law.WRECK), v.position(), player);
         self.gaze.faceSmooth(v.position().add(0, 1, 0), 60);
     }
@@ -80,7 +89,7 @@ public final class WingmanTow {
         if (self.level() instanceof ServerLevel world) {
             Vec3 p = v.position().add(0, 1.2, 0);
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 14, 0.2, 0.2, 0.2, 0.2);
-            self.sound(p, mio_icif_sounds.ARMORY_LATCH.get(), 1.0F, 1.2F);
+            self.sound(p, mio_icif_sounds.WINGMAN_CATCH.get(), 1.0F, 1.0F);
         }
         WingmanCallouts.say(self, WingmanCallouts.Kind.GOT_MATE, v.label());
     }
@@ -213,7 +222,11 @@ public final class WingmanTow {
 
     // ---- for the clients
 
-    static int pack(int what, int id) { return id << 2 | what; }
-    public static int what(int packed) { return packed & 3; }
-    public static int who(int packed) { return packed >>> 2; }
+    static int pack(int what, int id) { return id << 3 | what; }
+    public static int what(int packed) { return packed & 7; }
+    public static int who(int packed) { return packed >>> 3; }
+
+    /** Client and server: what it does with another now, and the entity id of that one. */
+    public int does() { return what(self.getEntityData().get(WingmanEntity.DATA_LINE)); }
+    public int with() { return who(self.getEntityData().get(WingmanEntity.DATA_LINE)); }
 }

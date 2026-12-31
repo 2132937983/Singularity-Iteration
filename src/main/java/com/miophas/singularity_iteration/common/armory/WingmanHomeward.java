@@ -286,7 +286,7 @@ public final class WingmanHomeward {
         self.setState(WingmanEntity.RETURNING);
         self.nav.reset();
         self.stuck.reset();
-        self.sound(mio_icif_sounds.WINGMAN_BOOST.get(), 0.6F, 0.7F);
+        self.sound(mio_icif_sounds.WINGMAN_RESTART.get(), 1.0F, 1.0F);
         WingmanCallouts.say(self, WingmanCallouts.Kind.AWAKE);
     }
 

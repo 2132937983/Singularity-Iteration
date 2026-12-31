@@ -202,7 +202,10 @@ public final class WingmanSpecialFlights {
     void rescueReady(long at) { lastRescue = at - WingmanRescue.COOLDOWN; }
 
     /** 0.1.11.445: it goes home or was shot down: another may rescue the owner. */
-    void endRescue() { rescue = WingmanRescue.Danger.NONE; }
+    void endRescue() {
+        rescue = WingmanRescue.Danger.NONE;
+        self.tow.idle();
+    }
 
     /** 0.1.11.56: true when this Wingman can be sent on a rescue for {@code danger} now. */
     boolean canRescue(long now, WingmanRescue.Danger danger) {
@@ -230,12 +233,13 @@ public final class WingmanSpecialFlights {
         rescue = danger;
         rescueTicks = 0;
         holdTicks = 0;
+        self.count(WingmanEntity.DATA_BOOSTS);
         self.sound(mio_icif_sounds.WINGMAN_BOOST.get(), 1.0F, 0.8F);
     }
 
     /** One tick of a fall rescue: race to the owner, catch them, hold them, then swap suits when they wear less armour. */
     void tickRescue(@Nullable ServerPlayer player, boolean ownerHere) {
-        if (!ownerHere || ++rescueTicks > RESCUE_TICKS || holdTicks == 0 && player.onGround()) { rescue = WingmanRescue.Danger.NONE; return; }
+        if (!ownerHere || ++rescueTicks > RESCUE_TICKS || holdTicks == 0 && player.onGround()) { endRescue(); return; }
         self.gaze.face(player.getEyePosition());
         if (holdTicks == 0) {
             // 0.1.11.450: by the law it flies by, with what it can give for a few seconds: it was moved at whatever speed it took, and
@@ -243,25 +247,27 @@ public final class WingmanSpecialFlights {
             V3 at = WingmanGround.v3(player.position()), fall = falls(player);
             boolean there = self.distanceTo(player) <= CATCH_REACH;
             if (!there || WingmanGround.v3(self.getDeltaMovement()).dist(fall) > Tow.SLIPS * 1.4) {
+                self.show(WingmanEntity.DATA_LINE, WingmanTow.pack(WingmanTow.DIVES, player.getId()));
                 self.helm.rush(Tow.after(at.add(0, -0.4, 0), fall, Fall.Law.PLAYER), player.position(), player);
                 self.gaze.face(player.getEyePosition());
             } else {
                 holdTicks = CATCH_HOLD;
+                self.show(WingmanEntity.DATA_LINE, WingmanTow.pack(WingmanTow.ARMS, player.getId()));
                 sinks = Math.min(0, (fall.y() + self.getDeltaMovement().y) / 2);
                 self.log.savedOwner();
                 WingmanCallouts.say(self, WingmanCallouts.Kind.CAUGHT);
-                self.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.ARMORY_SEAL.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
+                self.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.WINGMAN_CATCH.get(), SoundSource.PLAYERS, 1.0F, 0.9F);
                 holdOwner(player);
             }
             return;
         }
         if (player.onGround() && sinks < 0) {      // the ground was there first: what is left of the fall is what it is
-            rescue = WingmanRescue.Danger.NONE;
+            endRescue();
             return;
         }
         holdOwner(player);
         if (sinks < 0 || --holdTicks > 0) return;
-        rescue = WingmanRescue.Danger.NONE;
+        endRescue();
         // caught: the owner gets the suit when they wear less armour than the Wingman
         if (WingmanRescue.armourPieces(player) < armourPieces() && armourPieces() >= 2 && self.swap.suitUp(player) == null)
             WingmanCallouts.say(self, WingmanCallouts.Kind.RESCUE_SUIT);

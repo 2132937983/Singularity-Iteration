@@ -40,8 +40,10 @@ public final class WingmanBearing {
      * What a pose here has beyond {@link WingmanMoves}: how much both arms aim and where to (each as the turns of an arm against the
      * line of sight), how much it stands on its feet, the swing of its steps, how far the body is drawn out, how far the eyes go down.
      */
-    public static final int AIM = WingmanMoves.SIZE, AIM_RIGHT = AIM + 1, AIM_LEFT = AIM + 4, GROUND = AIM + 7, GAIT = AIM + 8, STRETCH = AIM + 9, LOOK = AIM + 10;
-    public static final int SIZE = AIM + 11;
+    public static final int AIM = WingmanMoves.SIZE, AIM_RIGHT = AIM + 1, AIM_LEFT = AIM + 4, GROUND = AIM + 7, GAIT = AIM + 8, STRETCH = AIM + 9, LOOK = AIM + 10,
+        /** 0.1.11.450: how much nobody holds the head up. */
+        LIMP = AIM + 11;
+    public static final int SIZE = AIM + 12;
 
     /** What a Wingman does now. Speeds are blocks per tick in its own frame, angles degrees, times ticks. */
     public static final class Sense {
@@ -55,6 +57,10 @@ public final class WingmanBearing {
         public int cover;
         /** The off hand holds up a shield; the weapon is in the left hand. */
         public boolean shield, left;
+        /** 0.1.11.450: what it does for another, or what is done for it: {@link #FREE} or one of the words after it. */
+        public int plight;
+        /** 0.1.11.450: how worn its parts are, 0 to 1 ({@code mind.Frame}): the thrusters of both sides, the core, the weapon arm, the eyes. */
+        public float wornLeft, wornRight, wornCore, wornArms, wornEyes;
         /** What drives it: {@link #PLAIN}, {@link #SOLAR}, {@link #THRUST} or {@link #GRAVITY}. */
         public int core;
     }
@@ -89,6 +95,19 @@ public final class WingmanBearing {
         CROUCH = pose(12, v(24, 12, 0), v(-58, -20, 0), v(-52, 36, 0), v(-72, 0, 8), v(48, 0, -8), -0.1F, 0),
         READY = Arrays.copyOf(WingmanMoves.GUARD, SIZE);
 
+    /**
+     * 0.1.11.450: what is told by the body alone. It falls and nothing drives it; it hangs on the line of another; it has another on its
+     * line; it dives after somebody who falls; it holds its owner in its arms; it gives charge to somebody beside it.
+     */
+    public static final int FREE = 0, FALLS = 1, HANGS = 2, HAULS = 3, DIVES = 4, CRADLES = 5, GIVES = 6;
+    private static final float[]
+        WINDBLOWN = pose(62, v(-16, 0, 0), v(98, 0, 38), v(76, 0, -52), v(44, 0, 13), v(66, 0, -9), 0, 20),
+        HANGING = pose(34, v(20, 6, 0), v(-46, 0, 5), v(-54, 0, -9), v(-24, 0, 4), v(-40, 0, -7), 0, 30),
+        HAULING = pose(-6, v(-6, 12, 0), v(10, 0, 6), v(-24, 0, -58), v(-46, 0, 7), v(-14, 0, -8), 0, 30),
+        REACHING = pose(0, v(-10, 0, 0), v(-164, 0, 13), v(-158, 0, -15), v(10, 0, 3), v(-6, 0, -3), 0, 20),
+        CRADLING = pose(4, v(-6, 0, 0), v(-140, 14, 0), v(-140, -14, 0), v(-42, 0, 7), v(-12, 0, -6), 0, 10),
+        GIVING = pose(2, v(0, -16, 0), v(4, 0, 14), v(-82, 16, 0), v(2, 0, 4), v(-26, 0, -5), 0, 34);
+
     public static final int PLAIN = 0, SOLAR = 1, THRUST = 2, GRAVITY = 3;
     private static final float[] FALLING = pose(6, v(3, 8, 0), v(-16, 0, 36), v(-12, 0, -40), v(-16, 0, 8), v(-38, 0, -9), 0, 20),
         GLIDING = pose(34, v(-9, 8, 0), v(18, 0, 38), v(12, 0, -44), v(16, 0, 4), v(-6, 0, -5), 0, 40);
@@ -110,12 +129,104 @@ public final class WingmanBearing {
 
     /** The pose for what it does now, before the springs. */
     public static float[] target(Sense s) {
+        if (s.plight == FALLS || s.plight == HANGS) return limp(s);
         float[] p = air(s);
         float down = s.foot ? s.onFloor ? 1 : 0 : clamp(s.landed);
         if (down > 0) mix(p, ground(s), down);
         p[GROUND] = down;
         hands(p, s);
+        if (s.plight != FREE) helps(p, s);
+        worn(p, s, 1 - down);
         return p;
+    }
+
+    /** Nobody is at home in it: the wind of its fall, or what pulls it, moves it. */
+    private static float[] limp(Sense s) {
+        float[] p = (s.plight == HANGS ? HANGING : WINDBLOWN).clone();
+        if (s.plight == HANGS) {   // a weight on a line: it stays behind every change of what it hangs on
+            p[TILT] += Mth.clamp(s.push * 190, -26, 26) + 5 * Mth.sin(s.time * 0.11F);
+            p[ROLL] += Mth.clamp(s.turn * 1.6F, -18, 18) + 6 * Mth.sin(s.time * 0.083F + 1);
+        } else {
+            p[TILT] += 38 * Mth.sin(s.time * 0.17F);
+            p[ROLL] += 34 * Mth.sin(s.time * 0.12F + 0.7F);
+            // the faster it falls, the more the limbs stream up behind it
+            float still = 1 - clamp(-s.up / 0.7F);
+            turn(p, RIGHT_ARM, -20, 0, 26, 0.8F * still);
+            turn(p, LEFT_ARM, -14, 0, -30, 0.8F * still);
+            turn(p, RIGHT_LEG, -12, 0, 6, 0.8F * still);
+            turn(p, LEFT_LEG, 4, 0, -6, 0.8F * still);
+        }
+        p[LIMP] = 1;
+        return p;
+    }
+
+    /** What it does for another, over how it flies. */
+    private static void helps(float[] p, Sense s) {
+        float tilt = p[TILT], roll = p[ROLL];
+        switch (s.plight) {
+            case HAULS -> {        // the load is on one arm: it leans back against it, and over to that side
+                mix(p, HAULING, 0.9F);
+                p[TILT] = 0.45F * tilt + HAULING[TILT];
+                p[ROLL] = 0.5F * roll + (s.left ? -9 : 9);
+                p[STRETCH] = 0.03F;
+            }
+            case DIVES -> {        // head first the way it goes, both arms out for them
+                float fast = Mth.sqrt(s.ahead * s.ahead + s.up * s.up), k = clamp((fast - 0.15F) / 0.5F);
+                mix(p, REACHING, 0.4F + 0.6F * k);
+                p[TILT] = Mth.lerp(k, tilt, Mth.clamp((float) Math.toDegrees(Math.atan2(Math.max(0, s.ahead), s.up)), 24, 158));
+                p[ROLL] = roll * 0.4F;
+            }
+            case CRADLES -> {      // under them, the arms up round them, the legs ahead for the push
+                mix(p, CRADLING, 1);
+                p[ROLL] = 0.3F * roll;
+            }
+            case GIVES -> {        // turned to them, a hand on them
+                mix(p, GIVING, 0.8F);
+                p[TILT] = 0.6F * tilt;
+                p[ROLL] = 0.6F * roll;
+            }
+            default -> { }
+        }
+        p[AIM] = 0;
+    }
+
+    /**
+     * What is broken shows in how it flies, without a word: it hangs to the side whose thruster is weak and jerks when that one cuts
+     * out; a weak core lets it sag between two pushes; a broken arm hangs and shakes; eyes that fail look for their picture.
+     */
+    private static void worn(float[] p, Sense s, float air) {
+        float side = s.wornRight - s.wornLeft, weak = Math.max(s.wornLeft, s.wornRight);
+        if (weak > 0.15F) {
+            float cut = cough(s.time, weak);
+            p[ROLL] += air * (18 * side + Math.signum(side) * 13 * cut);
+            p[TILT] -= air * 5 * weak * cut;
+            p[UP] -= air * 0.05F * weak * cut;
+            // the leg of the weak side drags
+            boolean right = side > 0;
+            int leg = right != s.left ? RIGHT_LEG : LEFT_LEG;
+            turn(p, leg, -34, 0, leg == RIGHT_LEG ? 9 : -9, 0.55F * Math.min(1, Math.abs(side)));
+        }
+        if (s.wornCore > 0.15F) {
+            float dip = clamp(Mth.sin(s.time * 0.16F) * 2.4F - 1.3F);
+            p[BODY] += 13 * s.wornCore;
+            p[UP] -= 0.09F * s.wornCore * dip * air;
+            p[TILT] += 6 * s.wornCore * dip * air;
+        }
+        if (s.wornArms > 0.3F) {
+            float k = (s.wornArms - 0.3F) / 0.7F;
+            turn(p, RIGHT_ARM, 6, 0, 5, 0.6F * k * (1 - clamp(p[AIM])));
+            p[RIGHT_ARM] += 3.5F * k * Mth.sin(s.time * 1.9F);
+            p[AIM_RIGHT] += 5 * k * Mth.sin(s.time * 1.3F);
+            p[AIM_RIGHT + 1] += 4 * k * Mth.sin(s.time * 1.7F + 1);
+        }
+        if (s.wornEyes > 0.45F && Mth.sin(s.time * 0.07F) > 0.86F) p[LOOK] += 14 * Mth.sin(s.time * 1.1F);
+    }
+
+    /** 0 to 1: a thruster worn by {@code worn} cuts out now; the worse it is, the longer and the more often. */
+    public static float cough(float time, float worn) {
+        if (!(worn > 0.15F)) return 0;
+        float beat = Mth.sin(time * 0.23F) + Mth.sin(time * 0.071F + 2) + 0.6F * Mth.sin(time * 0.61F + 1);
+        return clamp((beat - 2.1F + 2.3F * Math.min(1, worn)) * 1.6F);
     }
 
     private static float[] air(Sense s) {
@@ -312,7 +423,7 @@ public final class WingmanBearing {
             float[] to = target(s);
             last = s.time;
             // thrust snaps from one pose to the next, a fall flows
-            float haste = s.core == THRUST ? 1.18F : s.core == GRAVITY ? 0.72F : 1;
+            float haste = s.plight == FALLS || s.plight == HANGS ? 0.3F : s.core == THRUST ? 1.18F : s.core == GRAVITY ? 0.72F : 1;
             // the feet carry it as far as it goes: a cycle is four times the reach of a leg (0.75 blocks)
             float cycles = s.pace >= 0.02F ? s.pace / (3 * Mth.sin(Math.max(20, pose[GAIT]) * Mth.DEG_TO_RAD)) : pose[GAIT] > 1 ? Math.abs(s.turn) / TURN_CYCLE : 0;
             if (dt < 10) stride = Float.isFinite(cycles) ? (stride + dt * Math.min(1.1F, Mth.TWO_PI * cycles)) % Mth.TWO_PI : 0;
@@ -439,7 +550,10 @@ public final class WingmanBearing {
         Quaternionf body = turn(parts[WingmanRig.BODY]);
         Quaternionf eyes = lean.rotateY(yaw * Mth.DEG_TO_RAD).rotateX(pitch * Mth.DEG_TO_RAD);
         float bend = (float) Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(body.dot(eyes)))));
-        parts[WingmanRig.HEAD] = turned(parts[WingmanRig.HEAD], bend <= NECK ? eyes : body.slerp(eyes, NECK / bend));
+        Quaternionf to = bend <= NECK ? eyes : new Quaternionf(body).slerp(eyes, NECK / bend);
+        // 0.1.11.450: nobody holds it up: on the chest
+        if (p[LIMP] > 0) to.slerp(new Quaternionf(body).rotateX(38 * Mth.DEG_TO_RAD), clamp(p[LIMP]));
+        parts[WingmanRig.HEAD] = turned(parts[WingmanRig.HEAD], to);
         return parts;
     }
 

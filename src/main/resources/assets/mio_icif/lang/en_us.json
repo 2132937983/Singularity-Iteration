@@ -8070,5 +8070,19 @@
   "message.mio_icif.wingman.coming": "%s is on its way, about %s s",
   "message.mio_icif.wingman.fill_waits": "Fill: no reserve suit can fly yet (%s). The first that can will come.",
   "message.mio_icif.command.recall_given_up": "Recall: %s was not found. Its row is free again; if it turns up, it brings its gear home.",
-  "message.mio_icif.wingman.fill_waits.charge": "%s is still charging"
+  "message.mio_icif.wingman.fill_waits.charge": "%s is still charging",
+  "mio_icif.configuration.wingman_engine_volume": "Wingman drive volume",
+  "mio_icif.configuration.wingman_engine_volume.tooltip": "How loud the drives of flying Wingmen are (1.0 = default).",
+  "mio_icif.configuration.wingman_callout_volume": "Wingman callout volume",
+  "mio_icif.configuration.wingman_callout_volume.tooltip": "How loud the chirp of a Wingman callout is (1.0 = default).",
+  "command.mio_icif.wingman.other": "   could have: %s | parts: %s | ways: %s",
+  "mio_icif.subtitle.wingman.drive": "Wingman drive hums",
+  "mio_icif.subtitle.wingman.fall": "Suit falls",
+  "mio_icif.subtitle.wingman.line": "Tow line sings",
+  "mio_icif.subtitle.wingman.charge": "Charge flows over",
+  "mio_icif.subtitle.wingman.catch": "Wingman takes hold",
+  "mio_icif.subtitle.wingman.restart": "Suit core restarts",
+  "mio_icif.subtitle.wingman.part_fails": "Suit part fails",
+  "mio_icif.subtitle.wingman.radio": "Wingman on the radio",
+  "mio_icif.subtitle.wingman.radio_urgent": "Wingman calls urgently"
 }

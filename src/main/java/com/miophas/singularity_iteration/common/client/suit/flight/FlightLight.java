@@ -353,8 +353,9 @@ public final class FlightLight {
      * One Wingman in a tick: the same waves as its owner's, a size smaller.
      * @param off its light fails for this moment (low power); it flies all the same
      * @param right the line between its hands
+     * @param glow how much its thrusters give; {@code graviton}: a gravity core drives it, which pushes nothing away
      */
-    public static void wingman(Entity w, boolean flying, boolean off, float hover, float brake, Vec3 right, float glow) {
+    public static void wingman(Entity w, boolean flying, boolean off, float hover, float brake, Vec3 right, float glow, boolean graviton) {
         Trace t = TRACES.get(w.getId());
         if (t == null) {
             if (!flying) return;
@@ -366,6 +367,7 @@ public final class FlightLight {
         }
         t.step();
         Vec3 moved = w.position().subtract(w.xo, w.yo, w.zo);
+        t.graviton = graviton;
         if (!t.jumped(w.position())) t.v = t.v.lerp(moved, 0.45);
         float speed = (float) t.v.length();
         t.present += ((flying && !off ? 0.75F * glow : 0) - t.present) * 0.35F;

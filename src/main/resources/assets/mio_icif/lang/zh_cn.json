@@ -8070,5 +8070,19 @@
   "message.mio_icif.wingman.coming": "%s 已出动，约 %s 秒后到",
   "message.mio_icif.wingman.fill_waits": "补位：后备战甲暂时飞不了（%s），能飞时自动过来。",
   "message.mio_icif.command.recall_given_up": "召回：没有找到 %s，它的栏位已空出。如果它再出现，会带着装备自己回来。",
-  "message.mio_icif.wingman.fill_waits.charge": "%s 还在充电"
+  "message.mio_icif.wingman.fill_waits.charge": "%s 还在充电",
+  "mio_icif.configuration.wingman_engine_volume": "僚机引擎音量",
+  "mio_icif.configuration.wingman_engine_volume.tooltip": "飞行中僚机引擎的音量（1.0 为默认）。",
+  "mio_icif.configuration.wingman_callout_volume": "僚机通讯提示音量",
+  "mio_icif.configuration.wingman_callout_volume.tooltip": "僚机通讯提示音的音量（1.0 为默认）。",
+  "command.mio_icif.wingman.other": "   其他选择：%s | 部件：%s | 性子：%s",
+  "mio_icif.subtitle.wingman.drive": "僚机引擎：嗡鸣",
+  "mio_icif.subtitle.wingman.fall": "战甲坠落：风声",
+  "mio_icif.subtitle.wingman.line": "牵引线：绷响",
+  "mio_icif.subtitle.wingman.charge": "供能：电流声",
+  "mio_icif.subtitle.wingman.catch": "僚机：接住",
+  "mio_icif.subtitle.wingman.restart": "战甲核心：重启",
+  "mio_icif.subtitle.wingman.part_fails": "战甲部件：失效",
+  "mio_icif.subtitle.wingman.radio": "僚机：通讯",
+  "mio_icif.subtitle.wingman.radio_urgent": "僚机：紧急通讯"
 }

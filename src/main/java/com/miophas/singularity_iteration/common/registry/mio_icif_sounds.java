@@ -158,6 +158,20 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     /** 0.1.9.1: Wingman thruster boost, Wingman target lock, deflector photon barrier, sensor active scan. */
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_BOOST = sound("wingman.boost");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_LOCK = sound("wingman.lock");
+    /**
+     * 0.1.11.450: the drive of a Wingman; a suit that falls, the line that carries it, charge that goes over (loops); hold taken, the core
+     * that starts anew, a part that fails, a word on the radio and an urgent one. Each stands on a recording that is there already until
+     * its own comes (sounds.json, docs/design/acoustics_assets.md).
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_DRIVE = sound("wingman.drive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_FALL = sound("wingman.fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_LINE = sound("wingman.line");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_CHARGE = sound("wingman.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_CATCH = sound("wingman.catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RESTART = sound("wingman.restart");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_PART_FAILS = sound("wingman.part_fails");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RADIO = sound("wingman.radio");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RADIO_URGENT = sound("wingman.radio_urgent");
     public static final DeferredHolder<SoundEvent, SoundEvent> PHOTON_BARRIER = sound("suit.photon_barrier");
     /** 0.1.10.0 quantum actions, decoherence and the visor boot (tools/sfx_1100.py). */
     public static final DeferredHolder<SoundEvent, SoundEvent> QUANTUM_BLINK = sound("suit.quantum_blink");

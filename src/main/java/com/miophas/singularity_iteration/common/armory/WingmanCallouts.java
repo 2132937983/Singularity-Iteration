@@ -130,8 +130,8 @@ public final class WingmanCallouts {
         w.lastCallout = now;
         LAST_SQUAD.put(owner, now);
         Object[] all = new Object[args.length + 1];
-        int who = Math.floorMod(w.set(), 32) + 1;
-        all[0] = Component.literal("W" + who);   // as the squad HUD labels it
+        int who = w.callsign();
+        all[0] = Component.literal(WingmanEntity.callsign(who));   // as the squad HUD labels it
         System.arraycopy(args, 0, all, 1, args.length);
         Line line = new Line(Component.translatable(kind.key(), all), kind.urgent, kind.ordinal(), who);
         if (owner.connection != null && owner.connection.hasChannel(Line.TYPE)) PacketDistributor.sendToPlayer(owner, line);

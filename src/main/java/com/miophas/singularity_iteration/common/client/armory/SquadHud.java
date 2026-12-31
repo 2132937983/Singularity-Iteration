@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.Entity;
+import com.miophas.singularity_iteration.common.armory.mind.Frame;
+import com.miophas.singularity_iteration.common.armory.WingmanCallouts;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.armory.WingmanCommandPackets.Unit;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
@@ -163,7 +167,7 @@ public final class SquadHud {
         c.order = tx.order();
         c.orderRgb = tx.orderCol();
         c.why = tx.why();
-        c.whyRgb = WingmanReason.byId(u.reason()).bad() ? HudInk.AMBER : HudInk.DIM;
+        c.whyRgb = tx.bad() ? HudInk.AMBER : HudInk.DIM;
         c.distance = tx.dist();
         c.left = tx.left();
         c.leftRgb = SquadClient.enduranceColor(u.endurance());
@@ -191,7 +195,7 @@ public final class SquadHud {
     }
 
     /** 0.1.11.309 (audit U13): the texts of a card, made once a tick (they were translated and formatted every frame). */
-    private record Texts(String label, String order, int orderCol, String why, String dist, String left, String where) { }
+    private record Texts(String label, String order, int orderCol, String why, boolean bad, String dist, String left, String where) { }
     private static final Map<UUID, Texts> TEXTS = ClientState.perSession(new HashMap<>());
     private static int textsTick = Integer.MIN_VALUE;
 
@@ -212,12 +216,28 @@ public final class SquadHud {
             }
             // one that fights at its post still has its order
             String why = reason != WingmanReason.NONE ? tr(reason.key()) : o != WingmanOrder.NONE && !intent.told() && intent.fights() ? tr(o.key()) : "";
+            boolean bad = reason.bad();
+            // 0.1.11.450: a part that is badly worn, unless there is something to say that matters more
+            if (!bad && entity(u) instanceof WingmanEntity w && w.frame.parts().most() >= WORN) {
+                Frame.Part p = w.frame.parts().worst();
+                why = tr("gui.mio_icif.wingman.log.worn_part", tr(WingmanCallouts.partKey(p)), Math.round(100 - 100 * w.frame.parts().wear(p)));
+                bad = true;
+            }
             float[] oc = CommandFx.orderColor(o);
             int orderCol = intent == WingmanIntent.DOWN ? HudInk.RED : u.retreating() || intent == WingmanIntent.WITHDRAW || intent == WingmanIntent.LEAVING || intent == WingmanIntent.HOMEWARD ? HudInk.AMBER
                 : o != WingmanOrder.NONE ? (int) (oc[0] * 255) << 16 | (int) (oc[1] * 255) << 8 | (int) (oc[2] * 255) : role != null ? roleColor(role) : 0x9AA8B0;
-            return new Texts(SquadClient.label(u), order, orderCol, why, String.format(Locale.ROOT, "%.0f", at.distanceTo(player.position())),
+            return new Texts(SquadClient.label(u), order, orderCol, why, bad, String.format(Locale.ROOT, "%.0f", at.distanceTo(player.position())),
                 SquadClient.enduranceText(u.endurance()), where);
         });
+    }
+
+    /** Wear of a part from which its card says so. */
+    private static final double WORN = 0.45;
+
+    @Nullable
+    private static Entity entity(Unit u) {
+        var level = Minecraft.getInstance().level;
+        return level == null || u.entityId() < 0 ? null : level.getEntity(u.entityId());
     }
 
     /** 0.1.11.445: what the Armory's window says of a Wingman: where it is when it cannot be reached; else what it does and why. */

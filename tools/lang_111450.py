@@ -124,6 +124,29 @@ put('message.mio_icif.', {
     'command.recall_given_up': ('Recall: %s was not found. Its row is free again; if it turns up, it brings its gear home.', '召回：没有找到 %s，它的栏位已空出。如果它再出现，会带着装备自己回来。', '呼び戻し：%s は見つからなかった。枠は空いた。再び現れれば装備ごと帰投する。', 'Отзыв: %s не найден. Его ряд снова свободен; если он объявится, то сам принесёт снаряжение домой.'),
 })
 
+# ---------------------------------------------------------------- looks and sounds, and for whoever asks why
+put('mio_icif.configuration.', {
+    'wingman_engine_volume': ('Wingman drive volume', '僚机引擎音量', '僚機の駆動音量', 'Громкость приводов ведомых'),
+    'wingman_engine_volume.tooltip': ('How loud the drives of flying Wingmen are (1.0 = default).', '飞行中僚机引擎的音量（1.0 为默认）。', '飛行中の僚機の駆動音の大きさ（1.0 が標準）。', 'Насколько громко звучат приводы летящих ведомых (1.0 — по умолчанию).'),
+    'wingman_callout_volume': ('Wingman callout volume', '僚机通讯提示音量', '僚機通信の音量', 'Громкость сигналов ведомых'),
+    'wingman_callout_volume.tooltip': ('How loud the chirp of a Wingman callout is (1.0 = default).', '僚机通讯提示音的音量（1.0 为默认）。', '僚機の通信音の大きさ（1.0 が標準）。', 'Насколько громко звучит сигнал сообщения ведомого (1.0 — по умолчанию).'),
+})
+put('command.mio_icif.wingman.', {
+    'other': ('   could have: %s | parts: %s | ways: %s', '   其他选择：%s | 部件：%s | 性子：%s', '   他の選択肢：%s | 部品：%s | 気質：%s', '   мог бы: %s | части: %s | нрав: %s'),
+})
+
+put('mio_icif.subtitle.wingman.', {
+    'drive': ('Wingman drive hums', '僚机引擎：嗡鸣', '僚機の駆動音', 'Привод ведомого гудит'),
+    'fall': ('Suit falls', '战甲坠落：风声', 'スーツが落下する', 'Костюм падает'),
+    'line': ('Tow line sings', '牵引线：绷响', '牽引索が鳴る', 'Трос звенит'),
+    'charge': ('Charge flows over', '供能：电流声', '電力を分け与える', 'Заряд перетекает'),
+    'catch': ('Wingman takes hold', '僚机：接住', '僚機が受け止める', 'Ведомый поймал'),
+    'restart': ('Suit core restarts', '战甲核心：重启', 'スーツのコアが再起動', 'Ядро костюма запускается'),
+    'part_fails': ('Suit part fails', '战甲部件：失效', 'スーツの部品が故障', 'Часть костюма отказала'),
+    'radio': ('Wingman on the radio', '僚机：通讯', '僚機の通信', 'Ведомый на связи'),
+    'radio_urgent': ('Wingman calls urgently', '僚机：紧急通讯', '僚機の緊急通信', 'Срочный вызов ведомого'),
+})
+
 
 def main():
     bad = 0

@@ -8070,5 +8070,19 @@
   "message.mio_icif.wingman.coming": "%s в пути, примерно %s с",
   "message.mio_icif.wingman.fill_waits": "Замена: резервный костюм пока не может лететь (%s). Первый готовый прилетит сам.",
   "message.mio_icif.command.recall_given_up": "Отзыв: %s не найден. Его ряд снова свободен; если он объявится, то сам принесёт снаряжение домой.",
-  "message.mio_icif.wingman.fill_waits.charge": "%s ещё заряжается"
+  "message.mio_icif.wingman.fill_waits.charge": "%s ещё заряжается",
+  "mio_icif.configuration.wingman_engine_volume": "Громкость приводов ведомых",
+  "mio_icif.configuration.wingman_engine_volume.tooltip": "Насколько громко звучат приводы летящих ведомых (1.0 — по умолчанию).",
+  "mio_icif.configuration.wingman_callout_volume": "Громкость сигналов ведомых",
+  "mio_icif.configuration.wingman_callout_volume.tooltip": "Насколько громко звучит сигнал сообщения ведомого (1.0 — по умолчанию).",
+  "command.mio_icif.wingman.other": "   мог бы: %s | части: %s | нрав: %s",
+  "mio_icif.subtitle.wingman.drive": "Привод ведомого гудит",
+  "mio_icif.subtitle.wingman.fall": "Костюм падает",
+  "mio_icif.subtitle.wingman.line": "Трос звенит",
+  "mio_icif.subtitle.wingman.charge": "Заряд перетекает",
+  "mio_icif.subtitle.wingman.catch": "Ведомый поймал",
+  "mio_icif.subtitle.wingman.restart": "Ядро костюма запускается",
+  "mio_icif.subtitle.wingman.part_fails": "Часть костюма отказала",
+  "mio_icif.subtitle.wingman.radio": "Ведомый на связи",
+  "mio_icif.subtitle.wingman.radio_urgent": "Срочный вызов ведомого"
 }

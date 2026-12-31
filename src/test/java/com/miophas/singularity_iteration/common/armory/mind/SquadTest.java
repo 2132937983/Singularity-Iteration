@@ -231,6 +231,41 @@ class SquadTest {
         assertEquals(0, a.lean.to(zombie(V3.ZERO, Owner.ID, 0)));
     }
 
+    /** 0.1.11.450: of two alike it takes the one that stands in a pack; a gun that holds nobody down does not care. */
+    @Test void aSuppressorTakesThePack() {
+        for (boolean suppresses : new boolean[]{true, false}) {
+            SquadMind m = squad(1);
+            Ally a = list(m).get(0);
+            a.kit = a.kit.armed(Kit.Arm.SHOT, 6, 24, 3, 5, 10, 0);
+            a.lean = suppresses ? Ally.Lean.SUPPRESS : Ally.Lean.NONE;
+            for (int t = 0; t < 30; t++) {
+                m.picture.see(1, zombie(new V3(9, 0, 0), Contact.NOBODY, 0), 0, t);                 // alone, and a little nearer
+                for (int i = 0; i < 4; i++) m.picture.see(2 + i, zombie(new V3(-10, 0, i), Contact.NOBODY, 0), 0, t);
+                m.tick(Owner.at(V3.ZERO), 24, t);
+            }
+            assertEquals(suppresses, a.job().on() != 1, "it went for " + a.job());
+        }
+    }
+
+    /** 0.1.11.450: who asks why gets what else there was, the best first, each enemy once. */
+    @Test void theOptionsSayWhatElseThereWas() {
+        SquadMind m = squad(2);
+        for (int t = 0; t < 30; t++) {
+            m.picture.see(1, zombie(new V3(6, 0, 0), Owner.ID, 0), 0, t);
+            m.picture.see(2, zombie(new V3(-9, 0, 0), Contact.NOBODY, 0), 0, t);
+            m.tick(Owner.at(V3.ZERO), 24, t);
+        }
+        for (Ally a : list(m)) {
+            var all = m.tactics.options(a, 9);
+            assertTrue(all.size() >= 2, "" + all);
+            for (int i = 1; i < all.size(); i++) assertTrue(all.get(i - 1).gain() >= all.get(i).gain(), "" + all);
+            assertEquals(all.size(), all.stream().map(o -> o.kind() + " " + o.on()).distinct().count());
+            assertTrue(all.stream().anyMatch(o -> o.on() == a.job().on()), a.job() + " is not among " + all);
+        }
+        assertEquals(1, m.tactics.options(list(m).get(0), 1).size());
+        assertTrue(m.tactics.options(new Ally(99), 4).isEmpty());
+    }
+
     @Test void aFuseByTheOwnerComesFirst() {
         SquadMind m = squad(1);
         for (int t = 0; t < 30; t++) { m.picture.see(1, zombie(new V3(4, 0, 0), Owner.ID, 0), 0, t); m.tick(Owner.at(V3.ZERO), 24, t); }

@@ -83,6 +83,45 @@ public final class WingmanBearingGameTests {
         h.succeed();
     }
 
+    /** 0.1.11.450: whoever falls, hangs, pulls, dives after somebody, holds somebody or gives charge can be told apart with the HUD off. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void theBodyTellsWhoIsInTrouble(GameTestHelper h) {
+        float[][] pose = new float[WingmanBearing.GIVES + 1][];
+        for (int i = 0; i < pose.length; i++) {
+            int plight = i;
+            pose[i] = settled(s -> { s.plight = plight; if (plight == WingmanBearing.FALLS) s.up = -1; });
+        }
+        int right = WingmanRig.RIGHT_ARM, left = WingmanRig.LEFT_ARM;
+        float neck = 0;
+        h.assertTrue(end(pose[WingmanBearing.FALLS], right, 0, false).y < neck && end(pose[WingmanBearing.FALLS], left, 0, false).y < neck, "the air does not blow the arms of a falling suit up");
+        h.assertTrue(end(pose[WingmanBearing.HANGS], right, 0, false).y > neck + 6, "what hangs on a line does not let its arms down");
+        h.assertTrue(end(pose[WingmanBearing.DIVES], right, 0, false).y < neck - 6 || end(pose[WingmanBearing.DIVES], right, 0, false).z < -8, "it does not reach for the one that falls");
+        h.assertTrue(end(pose[WingmanBearing.CRADLES], right, 0, false).z < -5 && end(pose[WingmanBearing.CRADLES], left, 0, false).z < -5, "it does not hold its owner in both arms");
+        h.assertTrue(end(pose[WingmanBearing.GIVES], left, 0, false).z < -6 && end(pose[WingmanBearing.GIVES], right, 0, false).z > -6, "it does not hold one hand out");
+        for (int i = 0; i < pose.length; i++) for (int j = i + 1; j < pose.length; j++) {
+            float apart = 0;
+            for (int part : new int[]{right, left, WingmanRig.RIGHT_LEG, WingmanRig.LEFT_LEG}) apart += end(pose[i], part, 0, false).distance(end(pose[j], part, 0, false));
+            h.assertTrue(apart > 14, i + " and " + j + " look alike: " + apart);
+        }
+        h.succeed();
+    }
+
+    /** 0.1.11.450: a worn part is seen on the body, a whole suit shows nothing, and a thruster cuts out more often the worse it is. */
+    @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
+    public static void wearShowsInTheBody(GameTestHelper h) {
+        float[] whole = settled(s -> { }), left = settled(s -> s.wornLeft = 0.9F), right = settled(s -> s.wornRight = 0.9F);
+        h.assertTrue(Math.abs(whole[WingmanMoves.ROLL]) < 1, "a whole suit lists");
+        h.assertTrue(left[WingmanMoves.ROLL] * right[WingmanMoves.ROLL] < 0 && Math.abs(left[WingmanMoves.ROLL]) > 5, "a dead thruster does not let its side down: " + left[WingmanMoves.ROLL] + " " + right[WingmanMoves.ROLL]);
+        float before = 0;
+        for (float worn : new float[]{0, 0.4F, 0.7F, 1}) {
+            float out = 0;
+            for (int t = 0; t < 4000; t++) out += WingmanBearing.cough(t, worn) > 0.5F ? 1 : 0;
+            h.assertTrue(worn == 0 ? out == 0 : out > before && out < 3600, "worn " + worn + ": out for " + out + " of 4000");
+            before = out;
+        }
+        h.succeed();
+    }
+
     /** 0.1.11.445: what drives it shows: thrust throws the body into a start and a turn, a gravity core hardly leans, light alone spreads the arms. */
     @GameTest(template = "arena", timeoutTicks = 5, batch = "wingman_bearing")
     public static void theCoreShowsInTheFlight(GameTestHelper h) {

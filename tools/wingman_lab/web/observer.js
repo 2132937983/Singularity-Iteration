@@ -85,7 +85,7 @@ function show(got) {
   // a closed hall: its roof would hide everything
   if (run.size[1] <= 8) for (let i = 0; i < a.length; i += 11) if (a[i+1] > 2.6) { a[i+4] = 0; a[i+9] = 0; }
   fill(still, a);
-  $('cut').checked = run.scene === 'shaft' || run.scene === 'tunnel' || run.scene === 'shut' || run.scene === 'room';
+  $('cut').checked = run.scene === 'shaft' || run.scene === 'tunnel' || run.scene === 'shut' || run.scene === 'room' || run.scene === 'story';
   at = 0; look = run.ticks[0].o.slice(0, 3); $('at').max = run.ticks.length - 1; picked = window.RUNS ? -1 : 0;
 }
 const lerp = (a, b, t) => a + (b-a)*t;

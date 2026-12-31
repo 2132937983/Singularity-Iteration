@@ -116,7 +116,7 @@ public final class WingmanPartsGameTests {
     @GameTest(template = "empty")
     public static void theServiceGoesWithTheSuit(GameTestHelper h) {
         ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE), other = new ItemStack(Items.IRON_CHESTPLATE);
-        WingmanEntity a = wingman(h), b = wingman(h), c = wingman(h);
+        WingmanEntity a = flying(h), b = wingman(h), c = wingman(h);
         a.setItemSlot(EquipmentSlot.CHEST, chest);
         int number = a.log.number();
         h.assertTrue(number > 0, "a suit that flies has no number");
@@ -128,6 +128,46 @@ public final class WingmanPartsGameTests {
         c.setItemSlot(EquipmentSlot.CHEST, other);
         b.setItemSlot(EquipmentSlot.CHEST, chest);
         h.assertTrue(b.log.number() == number && c.log.number() != number, "the wrong suit has it: " + b.log.number() + ", " + c.log.number());
+        a.discard();
+        h.succeed();
+    }
+
+    private static WingmanEntity flying(GameTestHelper h) {
+        WingmanEntity w = wingman(h);
+        w.setPos(h.absoluteVec(new Vec3(1.5, 3, 1.5)));
+        h.assertTrue(h.getLevel().addFreshEntity(w), "it did not get into the world");
+        return w;
+    }
+
+    /** A change of suits in the air: the new one has its own wear, or none when it never flew, and the old one keeps what it has. */
+    @GameTest(template = "empty")
+    public static void eachSuitHasItsOwnWear(GameTestHelper h) {
+        ItemStack worn = new ItemStack(Items.IRON_CHESTPLATE), fresh = new ItemStack(Items.IRON_CHESTPLATE);
+        WingmanEntity w = flying(h);
+        w.setItemSlot(EquipmentSlot.CHEST, worn);
+        w.frame.parts().worn(Frame.Part.LEFT, 0.8);
+        w.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        w.setItemSlot(EquipmentSlot.CHEST, fresh);
+        h.assertTrue(w.frame.parts().whole(), "a suit that never flew came with the wear of the one before it");
+        w.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        h.assertTrue(Frame.of(WingmanLog.read(worn).rest().wear()).failed(Frame.Part.LEFT) && Frame.of(WingmanLog.read(fresh).rest().wear()).whole(), "the two were mixed up");
+        w.discard();
+        h.succeed();
+    }
+
+    /** One that never got into the world leaves its suit as it was. */
+    @GameTest(template = "empty")
+    public static void aSuitThatDidNotLeaveIsAsItWas(GameTestHelper h) {
+        ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+        WingmanEntity w = flying(h), never = wingman(h);
+        w.setItemSlot(EquipmentSlot.CHEST, chest);
+        w.frame.parts().worn(Frame.Part.CORE, 0.6);
+        w.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        int before = WingmanLog.read(chest).rest().wear();
+        never.setItemSlot(EquipmentSlot.CHEST, chest);
+        never.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        h.assertTrue(WingmanLog.read(chest).rest().wear() == before, "it was mended on the way to nowhere");
+        w.discard();
         h.succeed();
     }
 

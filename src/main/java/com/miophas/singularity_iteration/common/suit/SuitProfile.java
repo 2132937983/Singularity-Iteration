@@ -53,7 +53,7 @@ public final class SuitProfile {
     public final Totality totality = new Totality();
     /** 0.1.11.450: the pool of the deflector as it was left ({@link SuitShield}; below 0: never charged), and the game time of the last hit. */
     float shieldPoints = -1;
-    long shieldHit = Long.MIN_VALUE / 2;
+    long shieldHit = Long.MIN_VALUE / 2, shieldSeen = Long.MIN_VALUE / 2;
 
     // ---------------------------------------------------------------- of the session
     public final Overdraft overdraft = new Overdraft();
@@ -100,8 +100,9 @@ public final class SuitProfile {
         Codec.LONG.optionalFieldOf("totality_end", Long.MIN_VALUE).forGetter(p -> p.totality.end()),  // 0.1.11.450, like the rest: absent in older saves
         Codec.FLOAT.optionalFieldOf("shield", -1F).forGetter(p -> p.shieldPoints),
         Codec.LONG.optionalFieldOf("shield_hit", Long.MIN_VALUE / 2).forGetter(p -> p.shieldHit),
+        Codec.LONG.optionalFieldOf("shield_seen", Long.MIN_VALUE / 2).forGetter(p -> p.shieldSeen),
         Codec.LONG.optionalFieldOf("ready_at", Long.MIN_VALUE / 2).forGetter(p -> p.readyAt)
-    ).apply(i, (scheme, setups, reflexes, known, totality, ended, shield, shieldHit, readyAt) -> {
+    ).apply(i, (scheme, setups, reflexes, known, totality, ended, shield, shieldHit, shieldSeen, readyAt) -> {
         SuitProfile p = new SuitProfile();
         for (Scheme s : Scheme.VALUES) {
             if (s.id.equals(scheme)) p.scheme = s;
@@ -112,6 +113,7 @@ public final class SuitProfile {
         p.totality.restore(totality, ended);
         p.shieldPoints = Float.isFinite(shield) ? shield : -1;
         p.shieldHit = shieldHit;
+        p.shieldSeen = shieldSeen;
         p.readyAt = readyAt;
         return p;
     }));
@@ -200,6 +202,7 @@ public final class SuitProfile {
     void check(long now) {
         totality.check(now);
         if (shieldHit > now) shieldHit = now;
+        if (shieldSeen > now) shieldSeen = now;
         if (readyAt > now + SuitSchemes.SWITCH_GAP) readyAt = now;
     }
 

@@ -127,8 +127,9 @@ public final class ManeuverMode {
     private static final EntityState<Vec3> lastPos = EntityState.perLife();
     /** Energy owed by each flyer since the last extraction, in EU. */
     private static final EntityState<Double> bill = EntityState.perLife();
-    /** Game time of the last tick in which the reserve held a wearer. */
-    private static final EntityState<Long> descended = EntityState.perLife();
+    /** Since when the reserve holds a wearer; and after how many ticks they are told. */
+    private static final EntityState<long[]> descended = EntityState.perLife();
+    private static final int DESCENT_SAID = 5;
     /** Validated server-side V2 flight state per player. */
     private static final EntityState<ServerFlight> serverStates = EntityState.perLife();
 
@@ -142,6 +143,8 @@ public final class ManeuverMode {
         boolean slamArmed;
         double slamStartY;
         long slamArmedTick = -1000;
+        /** 0.1.11.450: a bill was not paid in full: it does not fly before {@link Descent#AGAIN}. */
+        boolean spent;
     }
 
     static {
@@ -227,7 +230,9 @@ public final class ManeuverMode {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         boolean creative = player.isCreative() || player.isSpectator();
-        boolean use = canUse(player);
+        ServerFlight st = serverStates.get(player);
+        if (st != null && st.spent && SuitModules.energy(player, player.getItemBySlot(EquipmentSlot.CHEST)) >= Descent.AGAIN) st.spent = false;
+        boolean use = canUse(player) && (st == null || !st.spent);
         AttributeInstance flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
         boolean granted = flight != null && flight.hasModifier(MODIFIER_ID);
         if (use && !creative) {
@@ -247,7 +252,6 @@ public final class ManeuverMode {
         }
         Vec3 now = player.position();
         Vec3 before = lastPos.put(player, now);
-        ServerFlight st = serverStates.get(player);
         boolean activeFlight = use && player.getAbilities().flying && !player.isPassenger();
         if (!activeFlight) {
             endServerSlipstream(player, st);
@@ -266,7 +270,7 @@ public final class ManeuverMode {
             // 0.1.11.450: what the last ticks of the flight cost is paid when it ends, not forgotten
             Double left = bill.get(player);
             if (left != null) {
-                if (left > 0 && !creative) pay(player, left);
+                if (left > 0 && !creative && !pay(player, left) && st != null) st.spent = true;
                 bill.remove(player);
             }
             if (!creative && before != null) descend(player, before.y - now.y);
@@ -309,24 +313,25 @@ public final class ManeuverMode {
         }
         double owed = bill.getOrDefault(player, 0.0) + costPerTick(speed);
         if (player.tickCount % BILL_INTERVAL == 0) {
-            pay(player, owed);
+            if (!pay(player, owed)) st.spent = true;
             owed = 0;
         }
         bill.put(player, owed);
     }
 
-    /** 0.1.11.450: the flight never takes the last thousand EU; they are for {@link Descent}. */
-    private static void pay(ServerPlayer player, double owed) {
+    /** 0.1.11.450: the flight never takes the last thousand EU; they are for {@link Descent}. False when that was not enough for the bill. */
+    private static boolean pay(ServerPlayer player, double owed) {
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        long due = Descent.payable((long) Math.ceil(owed), SuitModules.energy(player, chest));
+        long bill = (long) Math.ceil(owed), due = Descent.payable(bill, SuitModules.energy(player, chest));
         if (due > 0) SuitModules.extract(player, chest, due);
+        return due >= bill;
     }
 
     /** The reserve of the chestplate lets {@code player} down, who falls by {@code fall} a tick; the client that owns the motion asks the same. */
     public static boolean descends(Player player, double fall) {
         if (!isArmed(player) || player.getAbilities().flying || player.isFallFlying() || player.isInWater() || player.isPassenger()) return false;
         SuitProfile p = SuitProfile.existing(player);
-        return Descent.holds(p != null && p.reflex(Reflex.DESCENT), !player.onGround(), fall, SuitModules.energy(player, player.getItemBySlot(EquipmentSlot.CHEST)));
+        return Descent.holds(p != null && p.reflex(Reflex.DESCENT), !player.onGround(), player.getAbilities().mayfly, fall, SuitModules.energy(player, player.getItemBySlot(EquipmentSlot.CHEST)));
     }
 
     /** The descent is paid for here. A landing is worth the speed that was measured, so a client that falls on is hurt as before. */
@@ -335,8 +340,10 @@ public final class ManeuverMode {
         SuitModules.extract(player, player.getItemBySlot(EquipmentSlot.CHEST), Descent.COST);
         player.fallDistance = Math.min(player.fallDistance, (float) Descent.worth(fall));
         long now = player.level().getGameTime();
-        Long last = descended.put(player, now);
-        if (last == null || now - last > 40) SuitReflex.said(player, Reflex.DESCENT);
+        long[] held = descended.getOrCreate(player, () -> new long[2]);      // the last tick, and how many in a row
+        held[1] = now - held[0] > 40 ? 1 : held[1] + 1;
+        held[0] = now;
+        if (held[1] == DESCENT_SAID) SuitReflex.said(player, Reflex.DESCENT);      // not for a step off a wall
     }
 
     /** Eliminates the vanilla 5x airborne mining speed penalty while hovering or flying in Special Maneuver Mode. */

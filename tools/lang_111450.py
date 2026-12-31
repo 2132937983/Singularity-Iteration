@@ -26,9 +26,13 @@ def put(prefix, table):
 
 # ---------------------------------------------------------------- what it does now, and why
 put('gui.mio_icif.wingman.intent.', {
-    'catch': ('Catching a falling squadmate', '去接坠落的队友', '落下する僚機を受け止めに行く', 'Ловит падающего ведомого'),
-    'tow': ('Towing a squadmate', '牵引队友', '僚機を牽引中', 'Буксирует ведомого'),
-    'feed': ('Sharing charge', '输送电力', '電力を分けている', 'Делится зарядом'),
+    'catch': ('Catching %s', '去接 %s', '%s を受け止めに行く', 'Ловит: %s'),
+    'catch.plain': ('Catching a falling squadmate', '去接坠落的队友', '落下する僚機を受け止めに行く', 'Ловит падающего ведомого'),
+    'tow': ('Towing %s', '牵引 %s', '%s を牽引中', 'Буксирует: %s'),
+    'tow.plain': ('Towing a squadmate', '牵引队友', '僚機を牽引中', 'Буксирует ведомого'),
+    'feed': ('Sharing charge with %s', '向 %s 输送电力', '%s に電力を分けている', 'Делится зарядом: %s'),
+    'feed.plain': ('Sharing charge', '输送电力', '電力を分けている', 'Делится зарядом'),
+    'feed.you': ('Charging your suit', '给你的战甲输电', '君のスーツに電力を送っている', 'Заряжает ваш костюм'),
     'picket': ('Keeping watch', '外圈放哨', '外周を見張る', 'Несёт дозор'),
 })
 put('gui.mio_icif.wingman.reason.', {
@@ -98,6 +102,7 @@ put('gui.mio_icif.wingman.log.', {
     'number': ('No. %s · in service since day %s · %s in the air', '%s 号 · 第 %s 天服役 · 飞行 %s', '%s 号機 · %s 日目に就役 · 飛行 %s', '№ %s · в строю с %s-го дня · в воздухе %s'),
     'saves': ('Brought home: %s squadmates, you %s times · was caught %s times', '接住队友 %s 次 · 接住你 %s 次 · 被接住 %s 次', '僚機を %s 回、あなたを %s 回受け止めた · 受け止められた %s 回', 'Поймал: ведомых %s, вас %s · был пойман %s'),
     'worn': ('Still being mended: %s', '还在修：%s', '修理中：%s', 'Ещё чинится: %s'),
+    'worn_now': ('Worn: %s', '受损：%s', '損耗：%s', 'Изношено: %s'),
     'worn_part': ('%s %s%%', '%s %s%%', '%s %s%%', '%s %s%%'),
     'mark': ('Day %s: %s', '第 %s 天：%s', '%s 日目：%s', 'День %s: %s'),
     'more': ('Hold Shift for more', '按住 Shift 看更多', 'Shift で続きを表示', 'Удерживайте Shift, чтобы увидеть больше'),

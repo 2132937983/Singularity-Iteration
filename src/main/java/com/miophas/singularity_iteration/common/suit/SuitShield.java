@@ -42,6 +42,8 @@ public final class SuitShield {
         float points;
         int max;
         long lastHit = Long.MIN_VALUE / 2;
+        /** 0.1.11.450: the last tick it was online. */
+        long seen = Long.MIN_VALUE / 2;
         /** True while the first charge after coming online runs (no delay, {@link #BOOT_TICKS} to full). */
         boolean booting = true;
         /** 0.1.11.450: the points at which that charge ends. */
@@ -76,9 +78,10 @@ public final class SuitShield {
         return Math.min(step, max - points);
     }
 
-    /** 0.1.11.450: how far a pool with {@code points} left charges at once when it comes online, {@code sinceHit} ticks after the last hit. */
-    static float quick(float points, int max, long sinceHit) {
-        return ShieldPool.quick(points, max, sinceHit, DELAY_TICKS, REGEN_PER_SECOND / 20F);
+    /** 0.1.11.450: it comes online: how far it charges at once. */
+    private static void boot(State s, long now) {
+        s.bootTo = ShieldPool.quick(s.points, s.max, now - s.lastHit, now - s.seen, DELAY_TICKS, REGEN_PER_SECOND / 20F);
+        s.booting = s.points < s.bootTo;
     }
 
     /** Current shield points of {@code player} (0 without an online deflector). Server side. */
@@ -116,15 +119,16 @@ public final class SuitShield {
         }
         ItemStack piece = SuitModules.wornPieceWith(player, SuitModuleType.DEFLECTOR);
         int max = maxFor(tier);
+        long now = player.serverLevel().getGameTime();
         if (s == null) {
             s = new State();
             s.max = max;
             SuitProfile saved = SuitProfile.of(player);
             if (saved.shieldPoints >= 0) {                                     // 0.1.11.450: as it was left
                 s.points = Math.min(max, saved.shieldPoints);
-                s.lastHit = Math.min(player.serverLevel().getGameTime(), saved.shieldHit);
-                s.bootTo = quick(s.points, max, player.serverLevel().getGameTime() - s.lastHit);
-                s.booting = s.points < s.bootTo;
+                s.lastHit = Math.min(now, saved.shieldHit);
+                s.seen = Math.min(now, saved.shieldSeen);
+                boot(s, now);
             }
             STATES.put(player, s);
         }
@@ -132,14 +136,14 @@ public final class SuitShield {
             s.max = max;
             s.points = Math.min(s.points, max);
         }
-        long now = player.serverLevel().getGameTime();
         if (!s.online) {
             s.online = true;
-            s.bootTo = quick(s.points, max, now - s.lastHit);
-            s.booting = s.points < s.bootTo;
+            boot(s, now);
             s.sentPoints = s.sentMax = -1;
         }
+        s.seen = now;
         float step = regenStep(s.points, s.max, s.booting, now - s.lastHit);
+        if (s.booting) step = Math.min(step, Math.max(0, s.bootTo - s.points));
         if (step > 0) {
             long cost = (long) Math.ceil(step * euPerPoint(tier));
             if (SuitModules.canPay(player, piece, s.owed + cost)) {
@@ -162,7 +166,8 @@ public final class SuitShield {
      */
     static float absorb(ServerPlayer player, float damage) {
         State s = STATES.get(player);
-        if (s == null || damage <= 0) return 0F;
+        if (damage <= 0) return 0F;
+        if (s == null) { missed(player); return 0F; }
         if (!s.online) {                                  // stowed or off: nothing is taken, but a restart after this hit is no quick one
             s.lastHit = player.serverLevel().getGameTime();
             keep(player, s);
@@ -186,12 +191,17 @@ public final class SuitShield {
         SuitProfile p = SuitProfile.of(player);
         p.shieldPoints = s.points;
         p.shieldHit = s.lastHit;
+        p.shieldSeen = s.seen;
     }
 
     /** A hit that the deflector had no part in, because it is stowed: a restart right after it is no quick refill. */
     static void missed(ServerPlayer player) {
         State s = STATES.get(player);
-        if (s == null) return;
+        if (s == null) {      // since the relog it was never on
+            SuitProfile saved = SuitProfile.existing(player);
+            if (saved != null) saved.shieldHit = player.serverLevel().getGameTime();
+            return;
+        }
         s.lastHit = player.serverLevel().getGameTime();
         keep(player, s);
     }

@@ -24,6 +24,7 @@ import com.sun.net.httpserver.HttpServer;
  * tune n                          a random search for better weights of the tactics, n tries
  * trace scene new|base|old seed file   one run for the observer
  * squads n                        n squads of six at once: what a tick costs
+ * export file [scene,policy,seed ...]   the observer with these runs in it, one page that needs no server
  * serve                           the observer on 127.0.0.1:8976
  * </pre>
  */
@@ -37,6 +38,7 @@ public final class Lab {
             case "tune" -> tune(Integer.parseInt(a[1]));
             case "trace" -> Files.writeString(Path.of(a[4]), one(a[1], a[2], Long.parseLong(a[3]), true).trace.json());
             case "squads" -> squads(Integer.parseInt(a[1]));
+            case "export" -> export(Path.of(a[1]), a.length > 2 ? java.util.Arrays.copyOfRange(a, 2, a.length) : SHOWN);
             case "serve" -> serve();
             default -> throw new IllegalArgumentException(a[0]);
         }
@@ -145,13 +147,15 @@ public final class Lab {
             "bump", "near", "stuck", "formav", "form95", "away95", "kill%", "clear", "ownHP", "taken", "down", "frnd", "stop", "dodge", "first", "answ", "an95", "us50", "us95", "us99", "usmax", "swp/d", "ray/d", "worst", "kB/t", "fell", "cght", "home", "fed", "dark", "hits");
         Row[] all = new Row[ps.length];
         for (int i = 0; i < all.length; i++) all[i] = new Row();
-        List<java.util.concurrent.Callable<Sim>> work = new ArrayList<>();
-        for (String name : scenes) for (String policy : ps) for (int s = 0; s < seeds; s++) { int seed = 1000 + s; work.add(() -> one(name, policy, seed, false)); }
-        List<Sim> sims = side ? side(work) : null;
-        int at = 0;
         for (String name : scenes) for (int p = 0; p < with.length; p++) {
             Row r = new Row();
-            for (int s = 0; s < seeds; s++, at++) { Sim sim = side ? sims.get(at) : one(name, with[p], 1000 + s, false); r.add(sim); all[p].add(sim); }
+            String policy = with[p];
+            // a dozen at a time: a whole run weighs some megabytes until it is counted
+            for (int s = 0; s < seeds; s += side ? 12 : 1) {
+                List<java.util.concurrent.Callable<Sim>> work = new ArrayList<>();
+                for (int k = s; k < Math.min(seeds, s + (side ? 12 : 1)); k++) { int seed = 1000 + k; work.add(() -> one(name, policy, seed, false)); }
+                for (Sim sim : side ? side(work) : List.of(one(name, policy, 1000 + s, false))) { r.add(sim); all[p].add(sim); }
+            }
             print(name, with[p], r);
         }
         if (scenes.size() > 1) for (int p = 0; p < with.length; p++) print("ALL", with[p], all[p]);
@@ -187,6 +191,23 @@ public final class Lab {
     }
 
     // ---- the observer
+
+    /** What the page shows when nobody says what: the scenes that say most about the squad, two of them with the version before beside them. */
+    private static final String[] SHOWN = {"story,new,1000", "two,new,1000", "falls,new,1000", "fallen,new,1001", "shaft,new,1000", "shaft,base,1000", "eclipse,new,1000", "eclipse,base,1000"};
+
+    /** One page with the runs in it: it opens from the disk, without a server and without Java. */
+    static void export(Path file, String[] runs) throws IOException {
+        StringBuilder in = new StringBuilder("<script>window.RUNS={");
+        for (String r : runs) {
+            String[] a = r.split(",");
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            try (var zip = new java.util.zip.GZIPOutputStream(bytes)) { zip.write(one(a[0], a[1], Long.parseLong(a[2]), true).trace.json().getBytes(StandardCharsets.UTF_8)); }
+            in.append(in.charAt(in.length() - 1) == '{' ? "" : ",").append('"').append(r).append("\":\"").append(java.util.Base64.getEncoder().encodeToString(bytes.toByteArray())).append('"');
+        }
+        String page = Files.readString(Path.of("tools/wingman_lab/web/index.html")), script = Files.readString(Path.of("tools/wingman_lab/web/observer.js"));
+        Files.writeString(file, page.replace("<script src=\"observer.js\"></script>", in.append("}</script>\n<script>\n") + script + "\n</script>"));
+        System.out.println(file + ": " + runs.length + " runs, " + Files.size(file) / 1024 + " kB");
+    }
 
     static void serve() throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 8976), 0);

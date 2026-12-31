@@ -118,7 +118,11 @@ On the Armory console, hold the mouse over a suit's name or status to see what i
 
 ## Service record and rank
 
-Each suit keeps its lifetime kills, sorties and times shot down in the Armory; the record stays with the suit, whichever Wingman wears it. At 10, 50, 150 and 400 kills it is promoted to Regular, Veteran, Ace and Legend, with a callout and a burst of light. Rank is only for show: gold rank bars on the squad card and under the name on the console, no stat changes. The callsign is the suit's name, which the console can rename.
+Each suit has a service record: its number, the day it first flew, its time in the air, kills, sorties, times shot down, whom it caught and who caught it, and the last 12 things that mattered. The chestplate carries it, so it goes along into another row, into another Armory and onto you; a suit without a chestplate is counted by its row. Point at the name of the suit in the console to read it, and hold Shift for all of it.
+
+Damage and skill cooldowns go with the chestplate too: a suit that comes home and is sent out again at once is still damaged, and its skills still have to wait.
+
+ At 10, 50, 150 and 400 kills it is promoted to Regular, Veteran, Ace and Legend, with a callout and a burst of light. Rank is only for show: gold rank bars on the squad card and under the name on the console, no stat changes. What a suit has been through leans its temper a little: one that often caught others is readier to do it again. The effect is small and needs no care from you. The callsign is the suit's name, which the console can rename.
 
 ## Power and wear warnings
 
@@ -160,7 +164,7 @@ With a boss (the Ender Dragon, the Wither, an elder guardian, or any creature ta
 
 ## Reinforcement
 
-On the console's Armory tab, each suit at home has a "Fill" button on its card (off by default, cyan when on). A suit with it on flies in 3 s after a Wingman of the same Armory is shot down: the first that is home, not under repair and has armour, at the usual cost and within the cap. It calls "reinforcing".
+On the console's Armory tab, each suit at home has a "Fill" button on its card (off by default, cyan when on). A suit with it on flies in 3 s after a Wingman of the same Armory is shot down, or flies home damaged or out of power: the readiest that is home, not under repair, has armour and more than half its charge, at the usual cost and within the cap. When none can fly yet, the call is kept for 2 minutes, and the first that can comes. It ends when you leave the game. It calls "reinforcing".
 
 ## Working with you
 

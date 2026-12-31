@@ -80,7 +80,7 @@ public final class WingmanLog {
         if (book == null) return;
         if (!chest.isEmpty()) {
             enter();
-            book.rest(rest());
+            if (flew == book.number()) book.rest(rest());      // one that did not get out is as it was
             write(chest, book);
         }
         book = null;
@@ -104,8 +104,12 @@ public final class WingmanLog {
         book.add(Logbook.Count.SORTIES, 1);
         self.setCareerKills(book.get(Logbook.Count.KILLS));
         Logbook.Rest r = book.rest();
-        if (r == null) return;
         long now = self.level().getGameTime();
+        if (r == null) {      // nothing is known of it: it is whole, whatever the suit before it was (a swap in the air)
+            self.frame.restore(0, 0);
+            clocks(new long[WingmanSkills.CLOCKED + 1], now);
+            return;
+        }
         self.frame.restore(r.wear(), mended(r, now));
         clocks(r.clocks(), now);
     }
@@ -123,7 +127,7 @@ public final class WingmanLog {
     /** How well the suit of {@code chest} would fly at {@code now}: the worse of its health and its worst part, 0 to 1. */
     static double fitness(ItemStack chest, long now) {
         Logbook b = read(chest);
-        return b == null || b.rest() == null ? 1 : Math.min(health(b.rest(), now), 1 - Frame.of(Frame.rested(b.rest().wear(), mended(b.rest(), now))).most());
+        return b == null || b.rest() == null ? 1 : Math.min(health(b.rest(), now), 1 - parts(b.rest(), now, false).most());
     }
 
     /** Ticks until its parts are fit to fly again, when it is put away as it is now. */
@@ -207,16 +211,21 @@ public final class WingmanLog {
         return book;
     }
 
+    /** The parts of a suit put away as {@code r} says, at {@code now}; one that flies now ({@code flies}) is as it was written down. */
+    static Frame parts(Logbook.Rest r, long now, boolean flies) { return Frame.of(flies ? r.wear() : Frame.rested(r.wear(), mended(r, now))); }
+
     /** Writes what is so far on {@code copy} of its chest piece: for a screen. */
     void show(ItemStack copy) {
         if (book == null || copy.isEmpty()) return;
         enter();
+        book.rest(rest());
         write(copy, book);
     }
 
     // ---- with the Wingman, while it flies
 
     void save(CompoundTag tag) {
+        tag.putInt("ServiceFlew", flew);
         if (book == null || !(self.level() instanceof ServerLevel)) return;
         enter();
         book.rest(rest());
@@ -226,10 +235,11 @@ public final class WingmanLog {
 
     /** After its gear, its set and its kills were read. */
     void load(CompoundTag tag, ItemStack chest, int careerKills) {
+        entered = self.kills;      // with its chest piece on the way (a swap) too: the piece has them
+        flew = tag.getInt("ServiceFlew");
         if (chest.isEmpty() || !(self.level() instanceof ServerLevel world)) return;
         book = tag.contains("Service", Tag.TAG_LONG_ARRAY) ? Logbook.unpack(tag.getLongArray("Service")) : null;
         older = tag.getBoolean("ServiceOlder");
-        entered = self.kills;
         if (book == null) {      // it was out when 0.1.11.450 came
             book = commission(world, rowTemper(self.set(), self.owner()));
             book.add(Logbook.Count.KILLS, careerKills);

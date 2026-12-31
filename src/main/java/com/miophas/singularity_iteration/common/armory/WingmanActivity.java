@@ -194,6 +194,8 @@ public enum WingmanActivity {
                 a.reach(w, t);
                 if (a.run(w, t)) { taken = a; break; }
             }
+            // 0.1.11.450: only these have to do with a line; an order in the middle of it left the beam and its sound on
+            if (taken != AUTO && taken != CLOSE && taken != ASSIST && taken != TOW && taken != RESCUE) w.tow.idle();
             note(w, taken);
             return taken;
         }

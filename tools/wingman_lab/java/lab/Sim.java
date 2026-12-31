@@ -172,11 +172,23 @@ final class Sim {
         if (v != null) { v.hangs = false; v.by = Contact.NOBODY; free(v); }
     }
 
-    private void free(Drone v) { v.home = true; v.hp = v.kit.body() * Tow.WAKES; v.act = "home"; }
+    /** Awake again after {@link Tow#REBOOT}, with what is left of its flight. */
+    private void goHome(Drone d) {
+        V3 to = d.held++ < Tow.REBOOT ? null : scene.homeward(this, d);
+        if (to == null) { d.vel = V3.ZERO; return; }
+        FlightLaw.Limits l = new FlightLaw.Limits(0.7, d.kit.thrust() * 0.6, d.kit.brake() * 0.6, d.kit.side() * 0.6);
+        d.goal = to;
+        d.vel = FlightLaw.step(d.vel, FlightLaw.want(d.pos, d.vel, FlightLaw.Goal.stop(to), l), l);
+        double v = d.vel.len(), free = v < 1e-6 ? 0 : world.free(d.pos, d.vel.unit(), v, World.HALF, World.HIGH);
+        if (v > 1e-6) d.pos = d.pos.mad(d.vel.unit(), free);
+        if (free < v - 1e-3) d.vel = new V3(0, 0.2, 0);
+    }
+
+    private void free(Drone v) { v.held = 0;  v.home = true; v.hp = v.kit.body() * Tow.WAKES; v.act = "home"; }
 
     private void move(Drone d) {
         d.kit = policy.aegis() ? d.frame.limit(d.whole) : d.whole;
-        if (d.down) { fall(d); return; }
+        if (d.down) { fall(d); if (d.home && !d.hangs) goHome(d); return; }
         if (d.cool > 0) d.cool--;
         if (d.boost > 0) d.boost--;
         if (d.chargeRest > 0) d.chargeRest--; else d.charges = Math.min(4, d.charges + 1 / 60.0);

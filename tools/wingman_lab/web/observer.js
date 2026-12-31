@@ -9,7 +9,7 @@ const JOB = {ESCORT: '伴随', GUARD: '护卫', STRIKE: '攻击', RELIEVE: '解�
 const SCENE = {walk: '一架伴随：主人走走停停、东张西望', fast6: '六架高速编队：主人每 tick 2.4 格，大弯', turns: '六架：主人每 tick 3 格，直角转弯，骤停', tunnel: '六架过一宽两高的隧道，有拐角和门', shut: '隧道在主人身后塌了，要另找路', zigzag: '三架：主人每半秒换一次方向',
   horde: '四架对八僵尸、三弓箭手、两苦力怕、一蜘蛛', caged: '一个够不着的（玻璃笼）和两个打得到的', fallen: '五架里有两架中途被击落', one6: '六架，一次只来一个僵尸', brutes: '六种核心混编，对三个重击手和四个飞行单位', boss: '六架对一个会飞、会射、打得重的首领，不时来僵尸', archers: '六个弓箭手射主人：漏过来多少',
   hurt: '开战时小队已经重伤', calls: '主人每 15 tick 换一个点名目标', walls: '树和墙之间，许多敌人看不见', room: '低矮有柱的大厅', lag: '主人的位置每三 tick 才到一次', run: '主人边跑边被六只快的追',
-  canyon: '六架穿过有石柱与天然拱的弯曲峡谷，每 tick 1.1 格', shaft: '三架跟着主人下两格宽三十格深的竖井再上来', falls: '和平中，六架里一架在 24 格高处被击落', low: '同样的坠落，只有 9 格高', two: '高速飞行中两架同时被击落', alone: '只有两架，剩下的一架自己也带伤', eclipse: '主人食甚 8 秒，随后失相 12 秒，敌人不断', dark: '战斗中战甲毫无预兆地失相', rest: '三分钟平静，第三分钟有人从林子里出来', dry: '四架里一架快没电', worn: '敌群，对一支带伤的小队'};
+  story: '全程：从基地出发穿过峡谷，途中一架被击落；尽头遇袭，主人食甚、随后失相，补位机赶到', canyon: '六架穿过有石柱与天然拱的弯曲峡谷，每 tick 1.1 格', shaft: '三架跟着主人下两格宽三十格深的竖井再上来', falls: '和平中，六架里一架在 24 格高处被击落', low: '同样的坠落，只有 9 格高', two: '高速飞行中两架同时被击落', alone: '只有两架，剩下的一架自己也带伤', eclipse: '主人食甚 8 秒，随后失相 12 秒，敌人不断', dark: '战斗中战甲毫无预兆地失相', rest: '三分钟平静，第三分钟有人从林子里出来', dry: '四架里一架快没电', worn: '敌群，对一支带伤的小队'};
 const POSTURE = {PRESS: '压制', FIGHT: '交战', COVER: '掩护', EXTRACT: '脱离'};
 const KIT = {NANO: '墨脉', QUANTUM: '白弧', APEX: '日蚀', PLAIN: '普通甲', SOLAR: '日光核心', PROPULSION: '推进核心', GRAVITY: '引力核心', NONE: '无核心', BLADE: '刀剑', HEAVY: '重武器', SHOT: '射击', BLAST: '爆炸武器', FIST: '徒手'};
 const ARC = {SURGE: [1, .82, .5], WANES: [1, .55, .35], DARK: [.45, .5, .6], STRAINED: [1, .75, .4], WAKES: [.6, .8, 1]};
@@ -57,9 +57,17 @@ $('c').onwheel = e => { e.preventDefault(); far = Math.max(3, Math.min(200, far*
 let shown = -1;
 async function load() {
   $('run').textContent = '计算中…';
-  const got = await (await fetch(`/run?${$('scene').value}&${$('policy').value}&${$('seed').value}`)).json();
+  const what = [$('scene').value, $('policy').value, $('seed').value];
+  const got = window.RUNS ? await packed(what) : await (await fetch(`/run?${what.join('&')}`)).json();
   $('run').textContent = '运行';
   show(got);
+}
+/** The page of `run.sh export` has its runs in it; another choice of scene or policy takes the run there is. */
+async function packed(what) {
+  const names = Object.keys(RUNS), near = names.find(n => n === what.join()) || names.find(n => n.startsWith(what[0] + ',' + what[1])) || names.find(n => n.startsWith(what[0] + ',')) || names[0], a = near.split(',');
+  $('scene').value = a[0]; $('policy').value = a[1]; $('seed').value = a[2];
+  const bytes = Uint8Array.from(atob(RUNS[near]), c => c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
 }
 /** A recording of the game (/mio_icif wingman record) or a trace of the lab. */
 async function open_(file) {
@@ -78,7 +86,7 @@ function show(got) {
   if (run.size[1] <= 8) for (let i = 0; i < a.length; i += 11) if (a[i+1] > 2.6) { a[i+4] = 0; a[i+9] = 0; }
   fill(still, a);
   $('cut').checked = run.scene === 'shaft' || run.scene === 'tunnel' || run.scene === 'shut' || run.scene === 'room';
-  at = 0; look = run.ticks[0].o.slice(0, 3); $('at').max = run.ticks.length - 1; picked = 0;
+  at = 0; look = run.ticks[0].o.slice(0, 3); $('at').max = run.ticks.length - 1; picked = window.RUNS ? -1 : 0;
 }
 const lerp = (a, b, t) => a + (b-a)*t;
 function draw() {
@@ -96,13 +104,13 @@ function draw() {
     b.push(p[0], p[1]+.95, p[2], .2, .5, .3, ...col, a, face, p[0], p[1]+1.62, p[2], .16, .18, .16, ...col.map(x => x*.8), a, face, p[0]-Math.cos(face)*.28, p[1]+1.15, p[2]-Math.sin(face)*.28, .1, .28, .24, ...col.map(x => x*.5), a, face);
     seg([p[0], p[1]+.9, p[2]], [p[0]+v[0]*3, p[1]+.9+v[1]*3, p[2]+v[2]*3], [...col, .9]);
     if (d[14] > 0) { const j = k.d.findIndex(x => x[0] === d[14]); if (j >= 0) { const y = [1,2,3].map(c => lerp(k.d[j][c], q.d[j][c], f)); seg([p[0], p[1]+.8, p[2]], [y[0], y[1]+1.6, y[2]], [.7, .95, 1, 1]); } }
-    if ($('trail').checked) for (let t = Math.max(1, i-(on ? 60 : 24)); t <= i; t++) { const x = run.ticks[t-1].d[n], y = run.ticks[t].d[n]; if (Math.hypot(x[1]-y[1], x[2]-y[2], x[3]-y[3]) < 9) seg([x[1], x[2]+.9, x[3]], [y[1], y[2]+.9, y[3]], [...col, (t-i+(on ? 60 : 24))/(on ? 60 : 24)*.8]); }
+    if ($('trail').checked) for (let t = Math.max(1, i-(on ? 60 : 24)); t <= i; t++) { const x = run.ticks[t-1].d[n], y = run.ticks[t].d[n]; if (x && Math.hypot(x[1]-y[1], x[2]-y[2], x[3]-y[3]) < 9) seg([x[1], x[2]+.9, x[3]], [y[1], y[2]+.9, y[3]], [...col, (t-i+(on ? 60 : 24))/(on ? 60 : 24)*.8]); }
     if ($('goal').checked) { if (d[12]) seg([p[0], p[1]+.2, p[2]], d[12], [...col, .28]); let was = p; for (let t = 0; t < d[13].length; t += 3) { const x = d[13].slice(t, t+3); seg(was, x, [1,1,1,.35]); was = x; } if (mobs[d[8]]) { const m = mobs[d[8]]; seg([p[0], p[1]+1.2, p[2]], [m[2], m[3]+1, m[4]], [1,.55,.4,on ? .8 : .3]); } }
   });
   for (const m of k.m) { const n = q.m.find(x => x[0] === m[0]) || m, kd = run.kinds[m[1]], p = [2,3,4].map(j => lerp(m[j], n[j], f)), hot = m[7] && i%6 < 3; b.push(p[0], p[1]+kd[2]/2, p[2], kd[1]/2, kd[2]/2, kd[1]/2*.7, ...(hot ? [1,1,1] : m[6] === -10 ? [.85,.32,.25] : [.6,.35,.42]), 1, 0, p[0], p[1]+kd[2]+.35, p[2], .5*m[5], .04, .04, 1, .5, .4, 1, 0); }
   for (const s of k.s) { const p = [s[1]+s[4]*f, s[2]+s[5]*f, s[3]+s[6]*f]; seg([p[0]-s[4]*.6, p[1]-s[5]*.6, p[2]-s[6]*.6], p, s[0] ? [.7,.9,1,1] : [1,.5,.3,1]); }
   if ($('mem').checked) for (const x of k.k || []) { const r = Math.max(.35, x[5]), a = x[4]*(x[4] < 1 ? .9 : .35); for (let t = 0; t < 20; t++) { const u = t*Math.PI/10, v = u+Math.PI/10; seg([x[1]+Math.cos(u)*r, x[2]+.06, x[3]+Math.sin(u)*r], [x[1]+Math.cos(v)*r, x[2]+.06, x[3]+Math.sin(v)*r], x[4] < 1 ? [1,.8,.3,a] : [.6,.8,1,a]); } }
-  if ($('lock').checked) { const d = k.d[picked]; look = look.map((v, j) => lerp(v, lerp(d[1+j], q.d[picked][1+j], f) + (j === 1 ? 1 : 0), .2)); }
+  if ($('lock').checked) { const d = k.d[picked]; look = look.map((v, j) => lerp(v, (d ? lerp(d[1+j], q.d[picked][1+j], f) : o[j]) + (j === 1 ? 1 : 0), .2)); }
   const cam = camera(); fill(moving, b);
   gl.useProgram(box); gl.uniformMatrix4fv(gl.getUniformLocation(box, 'm'), false, cam.m); gl.uniform3fv(gl.getUniformLocation(box, 'eye'), cam.e);
   // cut open: the blocks over the owner's head are left out
@@ -128,4 +136,4 @@ onkeydown = e => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ') 
 let last = 0;
 function loop(t) { if (playing && run) { at += Math.min(.1, (t-last)/1000)*20*$('speed').value; if (at >= run.ticks.length-1) at = 0; } last = t; draw(); if (run) panel(); requestAnimationFrame(loop); }
 // for pictures: #scene,policy,seed,tick,yaw,pitch,distance
-(async () => { for (const [n, w] of await (await fetch('/scenes')).json()) $('scene').add(new Option(SCENE[n] || w, n)); const a = location.hash.slice(1).split(','); if (a[0]) { $('scene').value = a[0]; $('policy').value = a[1]; $('seed').value = a[2]; } await load(); if (a[3]) { at = +a[3]; look = run.ticks[at].o.slice(0, 3); } if (a[4]) { yaw = +a[4]; pitch = +a[5]; far = +a[6]; } requestAnimationFrame(loop); })();
+(async () => { for (const [n, w] of window.RUNS ? [...new Set(Object.keys(RUNS).map(n => n.split(',')[0]))].map(n => [n, n]) : await (await fetch('/scenes')).json()) $('scene').add(new Option(SCENE[n] || w, n)); if (window.RUNS) { $('seed').disabled = true; $('run').hidden = true; $('lock').checked = true; far = 26; pitch = .4; } const a = location.hash.slice(1).split(','); if (a[0]) { $('scene').value = a[0]; $('policy').value = a[1]; $('seed').value = a[2]; } await load(); if (a[3]) { at = +a[3]; look = run.ticks[at].o.slice(0, 3); } else if (window.RUNS) $('play').click(); if (a[4]) { yaw = +a[4]; pitch = +a[5]; far = +a[6]; } requestAnimationFrame(loop); })();

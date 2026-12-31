@@ -101,9 +101,9 @@ public final class WingmanStatCard {
 
     /**
      * 0.1.11.450: what {@code b} tells of a suit: its number, since when and how long it flies, whom it brought home, its ways, which
-     * parts are still being mended, and what happened last ({@code all}: as far back as it goes).
+     * parts are still being mended (or worn, when it {@code flies} right now), and what happened last ({@code all}: as far back as it goes).
      */
-    public static void service(List<Component> out, @Nullable Logbook b, boolean all, long now) {
+    public static void service(List<Component> out, @Nullable Logbook b, boolean all, long now, boolean flies) {
         if (b == null) return;
         String k = "gui.mio_icif.wingman.log.";
         out.add(Component.translatable(k + "number", b.number(), b.day(), Quantity.duration(b.get(Logbook.Count.FLOWN))).withStyle(ChatFormatting.AQUA));
@@ -111,13 +111,13 @@ public final class WingmanStatCard {
         if (mates + owner + caught > 0) out.add(Component.translatable(k + "saves", mates, owner, caught).withStyle(ChatFormatting.GRAY));
         Logbook.Rest rest = b.rest();
         if (rest != null && now > 0 && now >= rest.at()) {
-            Frame parts = Frame.of(Frame.rested(rest.wear(), now - rest.at()));
+            Frame parts = WingmanLog.parts(rest, now, flies);
             MutableComponent worn = null;
             for (Frame.Part p : Frame.Part.values()) if (parts.wear(p) >= 0.1) {
                 Component one = Component.translatable(k + "worn_part", Component.translatable(WingmanCallouts.partKey(p)), Math.round(100 - parts.wear(p) * 100));
                 worn = worn == null ? Component.empty().append(one) : worn.append(", ").append(one);
             }
-            if (worn != null) out.add(Component.translatable(k + "worn", worn).withStyle(ChatFormatting.GOLD));
+            if (worn != null) out.add(Component.translatable(k + (flies ? "worn_now" : "worn"), worn).withStyle(ChatFormatting.GOLD));
         }
         int left = all ? Logbook.MARKS : SHOWN;
         for (Logbook.Mark m : b.marks()) {

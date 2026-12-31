@@ -33,6 +33,10 @@ public final class WingmanHomeward {
     boolean secured, protectedReturn;
     /** 0.1.11.450: a squadmate got hold of it before the ground did: what is left of the repair is half. */
     boolean caught;
+    /** Somebody was called for its place already: one loss, one replacement. */
+    private boolean replaced;
+    /** How fast it fell a tick ago: on the ground the game says 0. */
+    private double fell;
     /** 0.1.11.445: why it flies home, for its card. */
     WingmanReason why = WingmanReason.NONE;
 
@@ -48,11 +52,17 @@ public final class WingmanHomeward {
         self.special.endRescue();
         self.setState(WingmanEntity.RETURNING);
         // 0.1.11.450: it goes because it must: a suit with Fill on takes over
-        if (self.owner != null && (why == WingmanReason.POWER || why == WingmanReason.WORN || why == WingmanReason.BROKEN)) WingmanReinforce.schedule(self.owner, self.armory);
+        if (self.owner != null && (why == WingmanReason.POWER || why == WingmanReason.WORN || why == WingmanReason.BROKEN)) replace();
         if (message != null && self.level() instanceof ServerLevel world && self.owner != null) {
             ServerPlayer player = world.getServer().getPlayerList().getPlayer(self.owner);
             if (player != null) player.displayClientMessage(message, true);
         }
+    }
+
+    private void replace() {
+        if (replaced || self.owner == null) return;
+        replaced = true;
+        WingmanReinforce.schedule(self.owner, self.armory);
     }
 
     void tickReturn(ServerLevel world) {
@@ -123,6 +133,8 @@ public final class WingmanHomeward {
             // the items go to the owner or the ground instead
             Singularity_Iteration.LOGGER.error("Wingman {}: the Armory at {} cannot be reached", self.getUUID(), self.armory, e);
         }
+        // 0.1.11.450: one that was given up may find another suit in its row: that one keeps its own record and is not in repair
+        boolean mine = home != null && home.awaits(self.set, self.sortie);
         ServerPlayer player = self.owner == null ? null : world.getServer().getPlayerList().getPlayer(self.owner);
         // 0.1.11.450: one that comes home with a part that has failed is repaired too, until that part is fit to fly
         int wait = shotDown ? repairTicks() : self.log.untilFit();
@@ -131,7 +143,7 @@ public final class WingmanHomeward {
         // 0.1.11.309 (audit U4): the owner's squad view keeps a card of the shot-down Wingman with its repair time
         if (self.owner != null && repairUntil > 0) WingmanCommands.noteDown(self.owner, self.getUUID(), self.set, self.armory, repairUntil);
         // 0.1.11.311 (P5) Fill; 0.1.11.321: also with the repair turned off in the config (it was scheduled with the card)
-        if (shotDown && self.owner != null) WingmanReinforce.schedule(self.owner, self.armory);
+        if (shotDown) replace();
         int toArmory = 0, toPlayer = 0, toGround = 0;
         for (ArmoryPiece p : ArmoryPiece.VALUES) {
             ItemStack stack = self.getItemBySlot(p.slot);
@@ -150,9 +162,9 @@ public final class WingmanHomeward {
             home.getEnergyStorage().generateEnergy(self.upkeep.reserve, false);
         }
         self.upkeep.reserve = 0;
-        if (home != null && service != null) home.careerFrom(self.set, service);      // 0.1.11.450: its suit has it; the row shows it
-        else if (home != null) home.recordReturn(self.set, self.kills, shotDown);   // 0.1.11.312 (P12)
-        if (home != null && wait > 0) home.startRepair(self.set, wait);   // 0.1.11.304 (C1): the row shows it at once (the pieces carry it)
+        if (mine && service != null) home.careerFrom(self.set, service);      // 0.1.11.450: its suit has it; the row shows it
+        else if (mine) home.recordReturn(self.set, self.kills, shotDown);   // 0.1.11.312 (P12)
+        if (mine && wait > 0) home.startRepair(self.set, wait);   // 0.1.11.304 (C1): the row shows it at once (the pieces carry it)
         if (home != null) {
             home.releaseDeployed(self.set, self.sortie);   // 0.1.11.39 (G-1)
             home.markStorageChanged();
@@ -182,6 +194,8 @@ public final class WingmanHomeward {
         }
         if (status == WingmanSorties.Status.UNKNOWN) ledger.adopt(self.sortie, self.getUUID());
         else ledger.rebind(self.sortie, self.getUUID());
+        // 0.1.11.450: it was given up and its row is free: it brings its gear home and is of no squad any more
+        if (status == WingmanSorties.Status.LOST && self.state() != WingmanEntity.DOWNED) startReturn(WingmanReason.ORDERED, null);
         return true;
     }
 
@@ -292,11 +306,12 @@ public final class WingmanHomeward {
 
     /** C1: one tick of the fall: it spins and smokes; on the ground, in water, against a wall or after {@link #DOWN_MAX_TICKS} it crashes and its gear goes home. */
     void tickDowned(ServerLevel world) {
-        if (self.tow.hang(world)) { hung = self.stateTicks; return; }      // 0.1.11.450: a squadmate has hold of it
+        if (self.tow.hang(world)) { hung = self.stateTicks; fell = self.getDeltaMovement().y; return; }      // 0.1.11.450: a squadmate has hold of it
         // off the line again and on the ground, at a speed that breaks nothing: it sits there until its core runs, and gets up by itself
-        if (caught && self.onGround() && self.getDeltaMovement().y > -Tow.SOFT) { hung = self.stateTicks; self.tow.sit(world); return; }
+        if (sits()) { hung = self.stateTicks; fell = 0; self.tow.sit(world); return; }
         Vec3 v = self.getDeltaMovement();
-        self.setDeltaMovement(v.x * 0.92, Math.max(-1.6, v.y - 0.07), v.z * 0.92);
+        fell = Math.max(-1.6, v.y - 0.07);
+        self.setDeltaMovement(v.x * 0.92, fell, v.z * 0.92);
         float yaw = self.getYRot() + 26;
         self.setYRot(yaw);
         self.yBodyRot = yaw;
@@ -315,11 +330,15 @@ public final class WingmanHomeward {
         self.discard();
     }
 
+    /** A squadmate brought it down gently: nobody needs to catch it again. */
+    boolean sits() { return caught && self.state() == WingmanEntity.DOWNED && self.onGround() && fell > -Tow.SOFT; }
+
     /** The tick of its fall up to which it hung on a line. */
     private int hung;
 
     void save(CompoundTag tag) {
         if (caught) tag.putBoolean("Caught", true);
+        if (replaced) tag.putBoolean("Replaced", true);
         tag.putBoolean("Protected", protectedReturn);
         tag.putBoolean("ShotDown", shotDown);   // 0.1.11.304 (C1)
     }
@@ -328,5 +347,6 @@ public final class WingmanHomeward {
         protectedReturn = tag.getBoolean("Protected");
         shotDown = tag.getBoolean("ShotDown");
         caught = tag.getBoolean("Caught");
+        replaced = tag.getBoolean("Replaced");
     }
 }

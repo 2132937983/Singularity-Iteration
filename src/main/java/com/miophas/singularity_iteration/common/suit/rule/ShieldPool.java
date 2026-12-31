@@ -11,10 +11,11 @@ public final class ShieldPool {
      * and whoever had a rest finds the shield full.
      *
      * @param sinceHit ticks since the last hit
+     * @param away     ticks since the deflector was online: what came back until then is in {@code points} already
      * @param delay    ticks after a hit in which nothing comes back
      * @param perTick  points a tick after that
      */
-    public static float quick(float points, int max, long sinceHit, int delay, float perTick) {
-        return Math.min(max, points + Math.max(0L, sinceHit - delay) * perTick);
+    public static float quick(float points, int max, long sinceHit, long away, int delay, float perTick) {
+        return Math.min(max, points + Math.max(0L, Math.min(sinceHit - delay, away)) * perTick);
     }
 }

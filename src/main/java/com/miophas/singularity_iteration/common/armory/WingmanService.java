@@ -600,7 +600,6 @@ public final class WingmanService {
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        WingmanDispatch.cancel(player.server, player.getUUID());
         for (WingmanEntity w : of(player)) {
             w.homeward.secure();
             w.discard();
@@ -608,6 +607,7 @@ public final class WingmanService {
         WingmanRoster roster = WingmanRoster.get(player.server);
         if (roster != null && player.server.isRunning() && QuantumConfig.unloadedRecall())
             WingmanCommands.recallUnloaded(player.server, player.getUUID(), roster.of(player.getUUID()));
+        WingmanDispatch.cancel(player.server, player.getUUID());      // last: what fell just now called for somebody in its place
     }
 
     /** 0.1.10.5: a copy of a Wingman does not enter a level (see {@link WingmanSorties}). */

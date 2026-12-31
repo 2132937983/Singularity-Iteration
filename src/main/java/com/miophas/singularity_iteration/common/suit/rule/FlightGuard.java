@@ -41,6 +41,8 @@ public final class FlightGuard {
     public static final double CLIMB = 0.28;
     /** Who looks down steeper than this (sine) means to go down. */
     static final double DIVES = 0.42;
+    /** Blocks between the body and what it slides along. */
+    private static final double OFF = 0.2;
     /** Ticks in one step of the prediction. */
     private static final int STEP = 3;
 
@@ -84,6 +86,8 @@ public final class FlightGuard {
             if (step < 1.0E-3) return NONE;
             double free = way.free(x, y, z, dx, dy, dz);
             if (free < 0) {                                                               // the ground, or a ceiling: it slides along
+                if (dives && dy < 0) return NONE;                                         // it lands before there is anything to run into
+                y += dy < 0 ? Math.min(0, OFF - dy * free) : Math.max(0, -dy * free - OFF);
                 dy = uy = 0;
                 step = Math.sqrt(dx * dx + dz * dz);
                 if (step < 1.0E-3 || (free = way.free(x, y, z, dx, 0, dz)) < 0) return NONE;

@@ -78,7 +78,7 @@ public record Errand(Job.Kind kind, int on, V3 at, double worth, Job.Why why) {
             }
             case FEED -> {
                 boolean free = a.endurance < 0;                                    // its flight costs nothing
-                if (a.id == on || !free && a.endurance < (has ? ENOUGH : SPARE) || a.stage.ordinal() >= Frame.Stage.GRAVE.ordinal()) yield Double.NEGATIVE_INFINITY;
+                if (a.id == on || !a.gives || !free && a.endurance < (has ? ENOUGH : SPARE) || a.stage.ordinal() >= Frame.Stage.GRAVE.ordinal()) yield Double.NEGATIVE_INFINITY;
                 yield worth - way + (a.kit.core() == Kit.Core.SOLAR ? 10 : 0) + (free ? 6 : Math.min(8, a.endurance / 200));
             }
             case PICKET -> {

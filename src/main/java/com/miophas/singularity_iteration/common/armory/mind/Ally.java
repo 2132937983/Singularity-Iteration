@@ -25,6 +25,8 @@ public final class Ally {
     public boolean linked = true;
     /** The squadmate it has hold of, or {@link Contact#NOBODY}. */
     public int tows = Contact.NOBODY;
+    /** It has charge that it can do without. */
+    public boolean gives = true;
     /** Its weapon is empty and it fights at arm's length for now. */
     public boolean dry;
 

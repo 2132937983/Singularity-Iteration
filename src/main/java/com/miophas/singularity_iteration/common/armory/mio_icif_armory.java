@@ -248,6 +248,9 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** The sortie suit {@code set} is out on, or null. */
     @Nullable UUID sortieOf(int set) { return deployed(set) ? sorties[set] : null; }
 
+    /** Row {@code set} is kept free for the suit of {@code sortie}, also when that sortie closes right now. */
+    boolean awaits(int set, @Nullable UUID sortie) { return set >= 0 && set < SETS && sortie != null && sortie.equals(sorties[set]); }
+
     /** 0.1.11.39: true while suit {@code set} flies as a Wingman (an open sortie, see {@link #sorties}). */
     public boolean deployed(int set) {
         if (set < 0 || set >= SETS || sorties[set] == null) return false;
@@ -978,14 +981,17 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     /** What the screens show for row {@code set}: the numbers of {@code book}. */
     void careerFrom(int set, Logbook book) {
         if (set < 0 || set >= SETS) return;
-        career[set][WingmanRank.KILL] = book.get(Logbook.Count.KILLS);
-        career[set][WingmanRank.SORTIE] = book.get(Logbook.Count.SORTIES);
-        career[set][WingmanRank.DOWN] = book.get(Logbook.Count.DOWNS);
+        int[] row = career[set], was = row.clone();
+        row[WingmanRank.KILL] = book.get(Logbook.Count.KILLS);
+        row[WingmanRank.SORTIE] = book.get(Logbook.Count.SORTIES);
+        row[WingmanRank.DOWN] = book.get(Logbook.Count.DOWNS);
+        if (!Arrays.equals(was, row)) setChanged();      // it is looked at every second: an Armory at rest is not saved for that
         careerTaken(set);
     }
 
     /** The numbers of row {@code set} are with the suit now. */
     void careerTaken(int set) {
+        if ((careerRows >>> set & 1) == 0) return;
         careerRows &= ~(1 << set);
         setChanged();
     }

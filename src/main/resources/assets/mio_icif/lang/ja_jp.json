@@ -8013,9 +8013,9 @@
   "mio_icif.configuration.machine_volume.tooltip": "機械の稼働音の音量。既定値は 1.0。「ブロック」の音量も適用されます。",
   "mio_icif.configuration.machine_acoustics": "工業音響",
   "mio_icif.configuration.machine_acoustics.tooltip": "機械の音が建物を通って届きます。壁、扉、部屋で聞こえ方が変わり、負荷、回転数、故障も音で分かります。オフにすると、近くの数台の単純なループ音だけになります。",
-  "gui.mio_icif.wingman.intent.catch": "落下する僚機を受け止めに行く",
-  "gui.mio_icif.wingman.intent.tow": "僚機を牽引中",
-  "gui.mio_icif.wingman.intent.feed": "電力を分けている",
+  "gui.mio_icif.wingman.intent.catch": "%s を受け止めに行く",
+  "gui.mio_icif.wingman.intent.tow": "%s を牽引中",
+  "gui.mio_icif.wingman.intent.feed": "%s に電力を分けている",
   "gui.mio_icif.wingman.intent.picket": "外周を見張る",
   "gui.mio_icif.wingman.reason.bare": "君のスーツが無防備",
   "gui.mio_icif.wingman.reason.broken": "部位が故障",
@@ -8084,5 +8084,10 @@
   "mio_icif.subtitle.wingman.restart": "スーツのコアが再起動",
   "mio_icif.subtitle.wingman.part_fails": "スーツの部品が故障",
   "mio_icif.subtitle.wingman.radio": "僚機の通信",
-  "mio_icif.subtitle.wingman.radio_urgent": "僚機の緊急通信"
+  "mio_icif.subtitle.wingman.radio_urgent": "僚機の緊急通信",
+  "gui.mio_icif.wingman.intent.catch.plain": "落下する僚機を受け止めに行く",
+  "gui.mio_icif.wingman.intent.tow.plain": "僚機を牽引中",
+  "gui.mio_icif.wingman.intent.feed.plain": "電力を分けている",
+  "gui.mio_icif.wingman.intent.feed.you": "君のスーツに電力を送っている",
+  "gui.mio_icif.wingman.log.worn_now": "損耗：%s"
 }

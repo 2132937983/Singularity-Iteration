@@ -20,6 +20,8 @@ abstract class Scene {
     /** Sets the owner's place, look and state for {@code s.now} (first called before the run, at 0). */
     abstract void owner(Sim s);
     void events(Sim s) { }
+    /** Where one that was caught and woke up flies next, on its way home; null: it stays where it was let go. */
+    V3 homeward(Sim s, Drone d) { return null; }
 
     static Kit kit(Kit.Suit suit, Kit.Core core, Kit.Arm arm) {
         double top = 1.15, thrust = 0.14, brake = 0.2, side = 0.16;
@@ -223,6 +225,58 @@ abstract class Scene {
                 double run = s.now < 30 ? s.now * s.now * 1.1 / 60 : 16.5 + (s.now - 30) * 1.1;
                 s.ownerPos = along(run, way);
                 if (s.now == 0) { s.ownerLook = new V3(1, 0, 0); if (s.squad.isEmpty()) mixed(s, 6); } else if (s.ownerPos.dist(was) > 0.01) s.ownerLook = s.ownerPos.sub(was).flat().unit();
+            }
+        });
+        put(new Scene("story", "out of the base through the canyon, one shot down on the way, and a fight at the end in which the owner burns") {
+            final double[][] way = {{8, 1, 40}, {8, 9, 40}, {40, 8, 40}, {62, 10, 58}, {92, 8, 58}, {112, 11, 34}, {146, 9, 34}, {172, 8, 52}, {212, 9, 52}, {232, 12, 40}, {300, 12, 40}, {336, 1, 48}};
+            @Override World world(Random r) {
+                World w = new World(392, 34, 96).fill(0, 0, 0, 391, 33, 95, 1);
+                for (double run = 0; run < 325; run += 0.8) {
+                    V3 p = along(run, way);
+                    double wide = 6.5 + 2.2 * Math.sin(run * 0.11);
+                    for (int y = 1; y < 34; y++) { int k = (int) (wide + y * 0.18); w.fill((int) p.x() - k, y, (int) p.z() - k, (int) p.x() + k, y, (int) p.z() + k, 0); }
+                }
+                w.fill(300, 1, 6, 388, 33, 90, 0);
+                for (int i = 0; i < 18; i++) {
+                    V3 p = along(40 + i * 14, way), on = along(41 + i * 14, way).sub(p).flat().unit();
+                    double out = (i % 2 == 0 ? 1 : -1) * (3.4 + r.nextInt(3));
+                    int x = (int) Math.floor(p.x() - on.z() * out), z = (int) Math.floor(p.z() + on.x() * out);
+                    boolean clear = true;
+                    for (double q = 0; q < 330 && clear; q += 0.5) { V3 o = along(q, way); clear = Math.max(Math.abs(o.x() - x - 1), Math.abs(o.z() - z - 1)) > 1.7; }
+                    if (clear) w.fill(x, 0, z, x + 1, 16 + r.nextInt(8), z + 1, 1);
+                }
+                for (int i = 0; i < 14; i++) { int x = 306 + r.nextInt(76), z = 10 + r.nextInt(76); if (Math.abs(x - 336) > 7 || Math.abs(z - 48) > 7) w.fill(x, 1, z, x, 5 + r.nextInt(3), z, 1); }
+                return w;
+            }
+            @Override int ticks() { return 1300; }
+            @Override boolean done(long now) { return now > 760; }
+            @Override void owner(Sim s) {
+                V3 was = s.ownerPos;
+                double t = Math.max(0, s.now - 40), run = t < 40 ? t * t * 1.1 / 80 : 22 + (t - 40) * 1.1, all = 0;
+                for (int i = 0; i + 1 < way.length; i++) all += new V3(way[i][0], way[i][1], way[i][2]).dist(new V3(way[i + 1][0], way[i + 1][1], way[i + 1][2]));
+                s.ownerPos = along(run, way);
+                s.ownerFlies = run > 0 && run < all;
+                if (s.now == 0) { s.ownerLook = new V3(1, 0, 0); if (s.squad.isEmpty()) mixed(s, 6); }
+                else if (s.ownerPos.sub(was).flatLen() > 0.01) s.ownerLook = s.ownerPos.sub(was).flat().unit();
+                else {
+                    Mob near = null;
+                    for (Mob m : s.mobs) if (near == null || m.pos.dist(s.ownerPos) < near.pos.dist(s.ownerPos)) near = m;
+                    if (near != null) look(s, near.pos);
+                }
+                s.wearer = burn(s.now, 460);
+            }
+            @Override void events(Sim s) {
+                if (s.now == 190) s.down(s.squad.get(4));
+                if (s.now == 390) for (int i = 0; i < 8; i++) Fight.ring(s, i % 4 == 3 ? Mob.Kind.SKELETON : Mob.Kind.ZOMBIE, 15, i * 0.8);
+                if (s.now == 540 || s.now == 620 || s.now == 700) for (int i = 0; i < 6; i++) Fight.ring(s, i % 3 == 2 ? Mob.Kind.SKELETON : Mob.Kind.SPIDER, 16, i * 1.05 + s.now);
+                if (s.now == 600) Fight.ring(s, Mob.Kind.BRUTE, 15, 2);
+                if (s.now == 660) { Drone d = s.add(kit(Q, PRO, S), 211); d.pos = new V3(302, 13, 40); d.vel = new V3(1, 0, 0.1); }      // from the Armory, for the one that is lost
+            }
+            /** Back the way they came: it is free, for the owner flew it. */
+            @Override V3 homeward(Sim s, Drone d) {
+                double best = 1e9, at = 0;
+                for (double q = 0; q < 330; q += 1) { double l = along(q, way).dist(d.pos); if (l < best) { best = l; at = q; } }
+                return along(best > 4 ? at : Math.max(0, at - 5), way);
             }
         });
         put(new Scene("shaft", "three after an owner who goes down a shaft two wide and thirty deep, and up again") {

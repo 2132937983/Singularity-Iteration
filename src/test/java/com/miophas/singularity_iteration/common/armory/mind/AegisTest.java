@@ -188,6 +188,18 @@ class AegisTest {
         assertNotEquals(Job.Kind.FEED, by.job().kind());
     }
 
+    @Test void whoHasNothingToSpareDoesNotOffer() {
+        SquadMind m = squad(3);
+        Ally dry = list(m).get(1);
+        dry.endurance = 20;
+        for (Ally a : m.squad()) a.gives = false;
+        m.tick(owner(Wearer.PLAIN), 24, 0);
+        assertEquals(0, count(m, Job.Kind.FEED));
+        list(m).get(2).gives = true;
+        for (int t = 1; t < 30; t++) m.tick(owner(Wearer.PLAIN), 24, t);
+        assertEquals(Job.Kind.FEED, list(m).get(2).job().kind());
+    }
+
     @Test void theWatchTakesTurns() {
         SquadMind m = squad(3);
         List<Integer> had = new ArrayList<>();
@@ -286,6 +298,18 @@ class AegisTest {
         V3 axis = w.axis();
         for (int t = 0; t < 200; t++) w.step(moves(at, V3.ZERO, new V3(Math.sin(t * 0.3) * 0.8, 0, 1).unit()), Wearer.PLAIN, 4);
         assertEquals(0, axis.dist(w.axis()), 1.0E-9);
+    }
+
+    @Test void whoLeavesTheFormationKeepsAPlaceThatMoves() {
+        Wing w = new Wing();
+        V3 v = new V3(0, 0, 2), at = new V3(0, 60, 0);
+        for (int t = 0; t < 80; t++) w.step(moves(at = at.add(v), v, v.unit()), Wearer.PLAIN, 3, 3, Terrain.OPEN);
+        for (int t = 0; t < 120; t++) {      // two of the three have something else to do now, and may want their place all the same
+            w.step(moves(at = at.add(v), v, v.unit()), Wearer.PLAIN, 1, 3, Terrain.OPEN);
+            for (int i = 0; i < 3; i++) assertTrue(w.place(i).dist(at) < 16, "place " + i + " stays behind: " + w.place(i).dist(at));
+        }
+        for (int t = 0; t < 80; t++) w.step(moves(at = at.add(v), v, v.unit()), Wearer.PLAIN, 1, 1, Terrain.OPEN);
+        assertTrue(w.place(2).dist(at) < 16, "nobody has it: it is reckoned from where the owner is, not from where it was");
     }
 
     @Test void theCoronaIsShutWhenTheSuitGoesDark() {

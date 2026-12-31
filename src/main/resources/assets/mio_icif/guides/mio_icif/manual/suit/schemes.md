@@ -53,6 +53,17 @@ When an action costs more than the suit has, the first press warns you. A second
 
 ## What the suit does by itself
 
+On the Suit page you choose how far the suit may go by itself. Each level includes the ones before it.
+
+| Level | What the suit does |
+|---|---|
+| Advise only | It warns you and does nothing. |
+| Assist | Save power, Cool in time, Feed the hand, Collision guard. |
+| Protect | Also Harden mesh, Phase out, Reserve descent. A new suit starts here. |
+| Full autonomy | Also Raise field, Follow me. |
+
+"singly" shows each function with its own switch. After you change one, the level reads "Your own choice".
+
 | Reflex | What it does | At first |
 |---|---|---|
 | Save power | Below 10 % charge the sensors, links and work units stop until 15 %. Movement and protection go on. | on |
@@ -60,6 +71,8 @@ When an action costs more than the suit has, the first press warns you. A second
 | Phase out | A hit that would kill you goes through a phase shift instead. Needs a rested modulator and enough coherence. | on |
 | Cool in time | Ends the optical camouflage just before it overheats the suit. | on |
 | Raise field | Three or more hostile shots within 8 blocks raise the force field; it falls when no more come. It pushes hostile creatures away. | off |
+| Collision guard | In special maneuver flight, brakes before a wall and climbs over an edge of up to three blocks. It never turns you, and a dive at the ground stays yours. | on |
+| Reserve descent | Special maneuver flight never uses the last 1,000 EU. Out of power in the air, they let you down slowly for about 80 blocks. | on |
 | Follow me | Switches the scheme by what you do, after 3 s of it; for a fight at once. It leaves your own choice alone for 30 s. | off |
 | Feed the hand | Charges the electric tool or weapon you hold from the suit, of any mod, as long as the suit has more than 30 %. Nano 2,000 EU/t, quantum 8,000 EU/t. An item with charging priority "off" gets nothing. | on |
 

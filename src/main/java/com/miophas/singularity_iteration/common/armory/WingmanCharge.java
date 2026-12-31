@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.armory.mind.Errand;
 import com.miophas.singularity_iteration.common.suit.SuitEnergyPool;
 import com.miophas.singularity_iteration.core.api.MioIcifAPI;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -24,7 +25,18 @@ final class WingmanCharge {
             stored += Math.max(0, api.getElectricArmorStored(piece));
             most += Math.max(0, api.getElectricArmorMaxEnergy(piece));
         }
-        return most <= 0 ? 1 : Math.min(1, stored / (double) most);
+        if (most <= 0) return 1;
+        double share = Math.min(1, stored / (double) most);
+        return share < Errand.OWNER_SHORT && !takes(player) ? 1 : share;
+    }
+
+    /** Some piece of {@code player} can be charged by a Wingman: one that only takes charge in a machine is none that the squad can help with. */
+    private static boolean takes(Player player) {
+        for (EquipmentSlot s : SuitEnergyPool.ARMOR_SLOTS) {
+            ItemStack piece = player.getItemBySlot(s);
+            if (electric(piece) && ArmoryItemEnergy.room(piece) > 0 && ArmoryItemEnergy.charge(piece, 1_000, true) > 0) return true;
+        }
+        return false;
     }
 
     /** The most its reserve holds. */

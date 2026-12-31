@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compiles the mind of the Wingmen (no Minecraft class among it) with the laboratory and runs it.
-# Usage: tools/wingman_lab/run.sh [run [scene ...] [--seeds n] | squads n | trace scene new|base|old seed file | serve]
+# Usage: tools/wingman_lab/run.sh [run [scene ...] [--seeds n] | squads n | trace scene new|base|old seed file | export file.html | serve]
 cd "$(dirname "$0")/../.." || exit 1
 OUT="${TMPDIR:-/tmp}/wingman_lab_classes"
 mkdir -p "$OUT"

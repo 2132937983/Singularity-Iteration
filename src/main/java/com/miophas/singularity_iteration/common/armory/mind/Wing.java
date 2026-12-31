@@ -81,7 +81,8 @@ public final class Wing {
     }
     private long ticks;
     private V3 at = V3.ZERO, look = new V3(0, 0, 1);
-    private int n = 1;
+    /** The places of those who follow, and all that are taken. */
+    private int n = 1, every = 1;
     /** The body of the formation and how it moves; {@code at} is where the owner is. */
     private V3 body, drift = V3.ZERO;
     /** What of a Wingman's push and turn the body uses: the rest is theirs, to keep their places in it. */
@@ -119,8 +120,12 @@ public final class Wing {
     public void step(Moves m, Wearer w, int many) { step(m, w, many, Terrain.OPEN); }
 
     /** The same between what stands on {@code ground}. */
-    public void step(Moves m, Wearer w, int many, Terrain ground) {
+    public void step(Moves m, Wearer w, int many, Terrain ground) { step(m, w, many, many, ground); }
+
+    /** {@code many} follow in the first places; {@code all} have one: who does something else flies in one of the rest when it has nowhere to be. */
+    public void step(Moves m, Wearer w, int many, int all, Terrain ground) {
         n = Math.max(1, many);
+        every = Math.min(Shape.MOST, Math.max(n, all));
         double speed = m.vel.len();
         follow(m, speed, ground);
         at = m.at;
@@ -137,10 +142,10 @@ public final class Wing {
         way.walk(body);
         along = near(along, corona >= 1 ? 0 : Math.max(0, Math.min(1, (speed - HEADS) / (HEADED - HEADS))), BENDS);
         ticks++;
-        for (int i = 0; i < Math.min(n, Shape.MOST); i++) seats[i] = along <= 0 ? null : bent(i, speed, ground);
+        for (int i = 0; i < Shape.MOST; i++) seats[i] = along <= 0 || i >= every ? null : bent(i, speed, ground);
         if (along <= 0) open();
         for (int i = 0; i < Shape.MOST; i++) {
-            V3 p = i < n ? reckon(i) : null, was = placed[i];
+            V3 p = i < every ? reckon(i) : null, was = placed[i];
             // its own way: round a bend the outer ones fly faster than the owner, the inner ones slower
             pace[i] = p == null || was == null || p.dist(was) > speed * 2 + 1 ? m.vel : p.sub(was);
             placed[i] = p;
@@ -271,6 +276,8 @@ public final class Wing {
         V3 p = corona >= 1 ? null : Shape.flight(body(), axis(), spread, bank, i, tight, scatter, lee);
         if (p != null && back > 0) p = p.mad(axis(), -BACK * back).add(0, 0.4 * back, 0);
         if (p != null && i >= 0 && i < seats.length && seats[i] != null) p = p.lerp(seats[i], along * along * (3 - 2 * along) * (1 - scatter));
-        return corona <= 0 ? p : p == null ? Shape.corona(at, look, i, n, radius, phase) : p.lerp(Shape.corona(at, look, i, n, radius, phase), corona * corona * (3 - 2 * corona));
+        if (corona <= 0) return p;
+        V3 c = Shape.corona(at, look, i, i < n ? n : every, radius, phase);
+        return p == null ? c : p.lerp(c, corona * corona * (3 - 2 * corona));
     }
 }

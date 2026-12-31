@@ -170,6 +170,15 @@ public final class QuantumEvents {
         if (nano != null) com.miophas.singularity_iteration.common.suit.nano.NanoBursts.endCamo(player, nano, 2);
     }
 
+    /** 0.1.11.450: out of the End after the credits: a new player without a logout, a death or a journey. What ran in the End ends, and a camouflage goes on. */
+    @SubscribeEvent
+    public static void onReturnFromEnd(PlayerEvent.Clone event) {
+        if (event.isWasDeath() || !(event.getOriginal() instanceof ServerPlayer old) || !(event.getEntity() instanceof ServerPlayer player)) return;
+        settle(old);
+        var was = old.getExistingDataOrNull(SuitRegistry.NANO_CORE);
+        if (was != null && was.camoActive()) player.getData(SuitRegistry.NANO_CORE).camoTicks = was.camoTicks;
+    }
+
     /**
      * 0.1.11.3: settles before the player leaves, while {@code player.serverLevel()} is still the level that holds the
      * frozen projectiles and the slowed mobs. After the change (the event below) they were looked up in the new level,

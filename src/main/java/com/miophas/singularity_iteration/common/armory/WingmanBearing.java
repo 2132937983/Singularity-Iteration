@@ -419,6 +419,9 @@ public final class WingmanBearing {
         private float last = Float.NaN;
         public float stride;
 
+        /** It has a pose. */
+        public boolean known() { return !Float.isNaN(last); }
+
         /** The springs up to the time of {@code s}; the first time, after a gap or a broken number it takes the pose at once. */
         public void step(Sense s) {
             float dt = s.time - last;

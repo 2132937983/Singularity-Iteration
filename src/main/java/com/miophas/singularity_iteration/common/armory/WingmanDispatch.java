@@ -34,8 +34,10 @@ import org.jetbrains.annotations.Nullable;
  *       the world, so nothing can be lost or doubled on the way, whatever happens to the server meanwhile, and no chunk is loaded for
  *       the way.</li>
  *   <li><b>A replacement</b> for one that was shot down ({@link WingmanReinforce}): when no suit can go yet (it is repaired, the Armory
- *       has no energy) it goes as soon as one can. It was tried once, and forgotten with a restart.</li>
+ *       has no energy) it goes as soon as one can. It was tried once.</li>
  * </ul>
+ * When its owner leaves, the squad goes home and nobody comes any more. After a crash the squad is still out there: then an order
+ * waits for its owner until its time is over.
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID)
 public final class WingmanDispatch extends SavedData {
@@ -163,7 +165,10 @@ public final class WingmanDispatch extends SavedData {
             d.orders.remove(o);      // first: it takes no place and blocks no row while it is tried
             d.setDirty();
             ServerPlayer owner = server.getPlayerList().getPlayer(o.owner);
-            if (owner == null) continue;
+            if (owner == null) {      // after a crash: the squad is where it was, its owner is not back yet
+                if (now < o.until && o.until - now <= KEEPS + LONGEST) d.orders.add(o.at(now + AGAIN, o.told));
+                continue;
+            }
             Order again = o.coming() ? arrive(owner, o, now) : replace(owner, o, now);
             if (again != null) d.orders.add(again);
         }

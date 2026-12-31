@@ -649,7 +649,7 @@ public class ArmoryScreen extends mio_icif_screen<ArmoryMenu> {
         lines.add(Component.translatable(GUI + "pieces", Integer.bitCount(s.there)).withStyle(ChatFormatting.GRAY));
         for (int c = 0; c < mio_icif_armory.PIECES; c++)
             if ((s.worn >> c & 1) != 0 && s.wear[c] > 0) lines.add(Component.translatable(GUI + "worn", pieceName(c), Math.round(100 - s.wear[c] * 100)).withStyle(ChatFormatting.GOLD));
-        WingmanStatCard.service(lines, WingmanLog.read(stack(set, ArmoryPiece.CHEST.column())), hasShiftDown(), minecraft == null || minecraft.level == null ? 0 : minecraft.level.getGameTime());
+        WingmanStatCard.service(lines, WingmanLog.read(stack(set, ArmoryPiece.CHEST.column())), hasShiftDown(), minecraft == null || minecraft.level == null ? 0 : minecraft.level.getGameTime(), false);
         tip(lines, GUI + (menu.getCarried().isEmpty() ? "bay.tip" : "bay.drop"));
     }
 

@@ -8013,9 +8013,9 @@
   "mio_icif.configuration.machine_volume.tooltip": "Volume of the working sounds of machines. 1.0 is the default; the Blocks slider applies too.",
   "mio_icif.configuration.machine_acoustics": "Industrial acoustics",
   "mio_icif.configuration.machine_acoustics.tooltip": "Machines sound through the building: walls, doors and rooms change what you hear, and load, speed and faults can be heard. Off: a few simple loops of the nearest machines.",
-  "gui.mio_icif.wingman.intent.catch": "Catching a falling squadmate",
-  "gui.mio_icif.wingman.intent.tow": "Towing a squadmate",
-  "gui.mio_icif.wingman.intent.feed": "Sharing charge",
+  "gui.mio_icif.wingman.intent.catch": "Catching %s",
+  "gui.mio_icif.wingman.intent.tow": "Towing %s",
+  "gui.mio_icif.wingman.intent.feed": "Sharing charge with %s",
   "gui.mio_icif.wingman.intent.picket": "Keeping watch",
   "gui.mio_icif.wingman.reason.bare": "your suit is down",
   "gui.mio_icif.wingman.reason.broken": "a part has failed",
@@ -8084,5 +8084,10 @@
   "mio_icif.subtitle.wingman.restart": "Suit core restarts",
   "mio_icif.subtitle.wingman.part_fails": "Suit part fails",
   "mio_icif.subtitle.wingman.radio": "Wingman on the radio",
-  "mio_icif.subtitle.wingman.radio_urgent": "Wingman calls urgently"
+  "mio_icif.subtitle.wingman.radio_urgent": "Wingman calls urgently",
+  "gui.mio_icif.wingman.intent.catch.plain": "Catching a falling squadmate",
+  "gui.mio_icif.wingman.intent.tow.plain": "Towing a squadmate",
+  "gui.mio_icif.wingman.intent.feed.plain": "Sharing charge",
+  "gui.mio_icif.wingman.intent.feed.you": "Charging your suit",
+  "gui.mio_icif.wingman.log.worn_now": "Worn: %s"
 }

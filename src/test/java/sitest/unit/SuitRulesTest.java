@@ -337,6 +337,9 @@ class SuitRulesTest {
         assertEquals(FlightGuard.NONE, FlightGuard.look(0, 1, 0, 3, 0, 0, 3, 0, 0, 0.2, DECAY, LINEAR, false, wall(100)));
         assertTrue(FlightGuard.look(42, 1, 0, 3, 0, 0, 3, 0, 0, 0.2, DECAY, LINEAR, false, wall(100)).brake());
         // looks away in time: the turn that began is what counts, not the way it flies now
+        // a dive that lands ten blocks before the wall, over ground that is not endless; and one into the wall itself
+        assertEquals(FlightGuard.NONE, FlightGuard.look(38, 10, 0, 3.2, -3.2, 0, 3.2, -3.2, 0, 0.2, DECAY, LINEAR, false, wall(100)));
+        assertTrue(FlightGuard.look(40, 60, 0, 3.2, -3.2, 0, 3.2, -3.2, 0, 0.2, DECAY, LINEAR, false, wall(100)).brake());
         assertFalse(FlightGuard.look(36, 1, 0, 3, 0, 0, 0, 0, 3, 0.5, DECAY, LINEAR, false, wall(100)).brake());
         assertEquals(FlightGuard.NONE, FlightGuard.look(0, 1, 0, Double.NaN, 0, 0, 3, 0, 0, 0.2, DECAY, LINEAR, false, wall(100)));
     }
@@ -349,7 +352,7 @@ class SuitRulesTest {
         long held = Descent.RESERVE - 1;
         double vy = -1.6, way = 0, last = 0;
         int ticks = 0;
-        while (Descent.holds(true, true, -vy, held)) {
+        while (Descent.holds(true, true, false, -vy, held)) {
             vy = Descent.velocity(vy);
             way -= last = vy;
             vy = (vy - 0.08) * 0.98;                                                     // vanilla, after the move
@@ -358,9 +361,12 @@ class SuitRulesTest {
         }
         assertTrue(way > 75 && way < 90, "it lasts for " + way + " blocks in " + ticks + " ticks");
         assertTrue(Descent.worth(-last) < 3, "a landing that does not hurt: " + Descent.worth(-last));
-        assertFalse(Descent.holds(true, true, 1, Descent.RESERVE), "with power the wearer flies by themselves");
-        assertFalse(Descent.holds(false, true, 1, 500));
-        assertFalse(Descent.holds(true, false, 1, 500));
+        assertFalse(Descent.holds(true, true, true, 1, 50_000), "with power the wearer flies by themselves");
+        assertTrue(Descent.holds(true, true, false, 1, Descent.AGAIN - 1), "enough to fall on, not enough to fly again");
+        assertFalse(Descent.holds(false, true, false, 1, 500));
+        assertFalse(Descent.holds(true, false, false, 1, 500));
+        // a jump on the level is nothing the reserve is spent on
+        for (double up = 0, v = 0.42; up > 0 || v > 0; up += v, v = (v - 0.08) * 0.98) assertFalse(Descent.holds(true, true, false, Math.min(up, -v), 500), "a jump at " + v);
         assertTrue(Descent.worth(3.0) > 50, "a fall that the client did not slow down hurts as before");
     }
 
@@ -448,12 +454,23 @@ class SuitRulesTest {
         for (float left : new float[] {0, 3.5F, 19}) {
             float waited = left;
             for (int since = 0; since < 400; since++) {
-                float quick = ShieldPool.quick(left, max, since, delay, perTick);
+                float quick = ShieldPool.quick(left, max, since, since, delay, perTick);
                 assertEquals(waited, quick, 1e-2, left + " points, " + since + " ticks");
                 if (since >= delay) waited = Math.min(max, waited + perTick);
             }
         }
-        assertEquals(max, ShieldPool.quick(0, max, Long.MAX_VALUE / 4, delay, perTick), "nobody hit it yet: it is full at once");
+        assertEquals(max, ShieldPool.quick(0, max, Long.MAX_VALUE / 4, Long.MAX_VALUE / 4, delay, perTick), "nobody hit it yet: it is full at once");
+        // off and on again and again after a hit: what came back while it was on is not given a second time
+        float points = 0, waited = 0;
+        long seen = 0;
+        for (long t = 1; t < 160; t++) {
+            if (t > delay) waited = Math.min(max, waited + perTick);
+            if (t % 20 < 12) continue;                                       // it unfolds
+            if (seen < t - 1) points = ShieldPool.quick(points, max, t, t - seen, delay, perTick);
+            else if (t > delay) points = Math.min(max, points + perTick);
+            seen = t;
+            assertEquals(waited, points, 2 * perTick, "at " + t);
+        }
     }
 
     @Test

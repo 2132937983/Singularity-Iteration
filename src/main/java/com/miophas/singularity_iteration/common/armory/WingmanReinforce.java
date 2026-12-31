@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * 0.1.11.311 (Wingman audit P5): reinforcement. A suit whose "reinforce" switch is on (the console's Armory tab, per suit, off
  * by default) flies in {@link #DELAY} ticks after a Wingman of the same Armory was shot down: the first such suit that is home,
  * not under repair and has armour, at the usual cost and within the cap. It says so ("W5 reinforcing"). 0.1.11.450: when none can go
- * yet, the first that can goes later ({@link WingmanDispatch} keeps the order, over a restart too); one also comes for a Wingman that
+ * yet, the first that can goes later ({@link WingmanDispatch} keeps the order for two minutes); one also comes for a Wingman that
  * flies home because it is worn, broken or out of power, and the readiest goes, not the first.
  */
 public final class WingmanReinforce {
@@ -41,7 +41,7 @@ public final class WingmanReinforce {
     /** As above; {@code tell}: say why not. */
     static Answer fill(ServerPlayer owner, GlobalPos armoryPos, boolean tell) {
         mio_icif_armory armory = ArmoryRemoteService.armory(owner, armoryPos);
-        if (armory == null) return Answer.NO;   // not loaded or not the owner's: no Fill switch can be read
+        if (armory == null) return Answer.LATER;   // not loaded yet (or not the owner's any more): no Fill switch can be read
         boolean anyOn = false;
         for (int set = 0; set < mio_icif_armory.SETS; set++) anyOn |= armory.reinforce(set);
         if (!anyOn) return Answer.NO;

@@ -73,6 +73,21 @@ class LanguageTest {
         assertEquals(new TreeSet<>(), missing);
     }
 
+    /** A card names whom a Wingman is busy with, and has other words for when the client does not know that one (0.1.11.450). */
+    @Test
+    void everyIntentHasItsWords() throws Exception {
+        JsonObject words = languages().get("en_us");
+        String code = Files.readString(CODE.resolve("com/miophas/singularity_iteration/common/armory/WingmanIntent.java")), k = "gui.mio_icif.wingman.intent.";
+        String named = code.substring(code.indexOf("boolean named()"), code.indexOf("boolean mates()")), mates = code.substring(code.indexOf("boolean mates()"), code.indexOf("boolean fights()"));
+        int seen = 0;
+        for (Matcher m = Pattern.compile("this == ([A-Z_]+)").matcher(named + mates); m.find(); seen++) {
+            String key = k + m.group(1).toLowerCase(java.util.Locale.ROOT);
+            assertEquals(1, used(words.get(key).getAsString()).size(), key);
+            assertEquals(true, words.has(key + ".plain"), key + ".plain");
+        }
+        assertEquals(10, seen);
+    }
+
     /** Numbers in text come from {@code Quantity} or name their locale: the default one writes 1,5 on some computers. */
     @Test
     void numbersNameTheirLocale() throws Exception {

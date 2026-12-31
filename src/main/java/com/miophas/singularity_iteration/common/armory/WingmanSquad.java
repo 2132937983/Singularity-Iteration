@@ -116,7 +116,7 @@ final class WingmanSquad {
     boolean shaft() { return shaft; }
     /** The place of number {@code i} by the owner, under the open sky, for {@code w}, who may be none of those that follow. */
     Vec3 seat(WingmanEntity w, ServerPlayer player, int i) {
-        fly(w, player, 1);
+        fly(w, player, 1, Shape.MOST);
         return WingmanGround.vec(wing.place(i));
     }
 
@@ -124,10 +124,23 @@ final class WingmanSquad {
     Vec3 pace(int i) { return WingmanGround.vec(wing.pace(i)); }
 
     /** One tick of the formation, the first time in it that anybody needs it. */
-    private void fly(WingmanEntity w, ServerPlayer player, int many) {
+    private void fly(WingmanEntity w, ServerPlayer player, int many, int all) {
         if (flown == at) return;
         flown = at;
-        wing.step(w.formation.moves(player), wearer.last(), many, w.helm.land);
+        WingmanEntity by = lead == null ? w : lead;
+        wing.step(by.formation.moves(player), wearer.last(), many, all, by.helm.land);
+    }
+
+    /**
+     * Who the squad knows from what its owner does: the one that has been with them longest. Not one that is loaded and stands still
+     * because it is out of reach of the game: what it saw last would hold for all.
+     */
+    @Nullable private WingmanEntity lead;
+
+    private void lead() {
+        lead = null;
+        for (WingmanEntity w : here) if (at - w.helm.lastTickedAt <= 1 && (lead == null || w.tickCount > lead.tickCount)) lead = w;
+        if (lead == null && !here.isEmpty()) lead = here.get(0);
     }
 
     private long flown = Long.MIN_VALUE / 2;
@@ -192,13 +205,13 @@ final class WingmanSquad {
             player.getHealth() / Math.max(1, player.getMaxHealth()), false, held instanceof IWeaponItem || held instanceof ProjectileWeaponItem, wearer.last());
     }
 
-    private Vec3 velocity() { return here.isEmpty() ? Vec3.ZERO : here.get(0).formation.ownerVelocity; }
+    private Vec3 velocity() { return lead == null ? Vec3.ZERO : lead.formation.ownerVelocity; }
 
     /** 0.1.11.450: those of the squad that take no jobs: they fall, hang on a line, or fly home by themselves after that. */
     private static List<Errand.Stray> strays(ServerPlayer player, ServerLevel level) {
         List<Errand.Stray> out = null;
         for (WingmanEntity w : WingmanService.of(player)) {
-            if (w.level() != level || w.state() == WingmanEntity.ACTIVE || !w.homeward.shotDown) continue;
+            if (w.level() != level || w.state() == WingmanEntity.ACTIVE || !w.homeward.shotDown || w.homeward.sits()) continue;
             if (out == null) out = new ArrayList<>();
             V3 at = WingmanGround.v3(w.position());
             Errand.Stray.State doing = w.state() == WingmanEntity.RETURNING ? Errand.Stray.State.HOMEWARD : w.tow.hangs() ? Errand.Stray.State.HANGS : Errand.Stray.State.FALLS;
@@ -209,7 +222,7 @@ final class WingmanSquad {
     }
 
     /** The height of the ground under {@code at}, looked for 64 blocks down. */
-    private static double floor(WingmanEntity w, V3 at) {
+    static double floor(WingmanEntity w, V3 at) {
         double y = at.y();
         for (int i = 0; i < 8; i++) {
             double gap = w.helm.land.below(new V3(at.x(), y, at.z()), WingmanSpace.FLOOR_SCAN);
@@ -244,12 +257,14 @@ final class WingmanSquad {
             a.stage = w.frame.stage();
             a.linked = w.frame.parts().linked();
             a.tows = w.tow.tows();
-            a.free = w.tow.tows() == Contact.NOBODY && w.special.pilot == null && !w.duty.busy() && !w.duty.withdrawing() && !w.duty.retreating() && w.special.finisherTicks <= 0 && !w.duty.holdFire;
+            a.gives = WingmanCharge.spare(w, a.job().kind() == Job.Kind.FEED ? WingmanTow.KEEPS : WingmanTow.KEEPS + 0.1) > 0;
+            a.free = w.tow.tows() == Contact.NOBODY && w.special.pilot == null && !w.passage.running() && !w.duty.busy() && !w.duty.withdrawing() && !w.duty.retreating() && w.special.finisherTicks <= 0 && !w.duty.holdFire;
             a.only = w.mode() == WingmanMode.CLOSE || w.duty.lockedRole() == WingmanRole.GUARD ? Job.Kind.GUARD : null;
             a.lean = lean(w);
             here.add(w);
             squad.add(a);
         }
+        lead();
         mind.muster(squad);
     }
 
@@ -569,7 +584,7 @@ final class WingmanSquad {
             following.add(mind.ally(w.getId()));
             who.add(w);
         }
-        if (!here.isEmpty()) fly(here.get(0), player, who.size());
+        if (!here.isEmpty()) fly(here.get(0), player, who.size(), here.size());
         List<V3> places = new ArrayList<>(who.size());
         V3 o = WingmanGround.v3(player.position());
         for (int i = 0; i < who.size(); i++) {

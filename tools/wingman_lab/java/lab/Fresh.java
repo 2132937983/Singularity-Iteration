@@ -118,7 +118,7 @@ final class Fresh implements Policy {
         if (forward == null) forward = view;
         for (Ally a : mind.squad()) if (a.job().kind() == Job.Kind.ESCORT) following.add(a);
         if (aegis) {
-            wing.step(new Wing.Moves(o, ownerVel, view, 0, ownerVel.flatLen() < 0.05, false, false, s.ownerHp < 8 ? 0.6 : 1), s.wearer, following.size(), s.world);
+            wing.step(new Wing.Moves(o, ownerVel, view, 0, ownerVel.flatLen() < 0.05, false, false, s.ownerHp < 8 ? 0.6 : 1), s.wearer, following.size(), mind.squad().size(), s.world);
             forward = view;
         }
         double speed = ownerVel.flatLen(), w = Math.max(0, Math.min(1, (speed - 0.4) / 0.5));

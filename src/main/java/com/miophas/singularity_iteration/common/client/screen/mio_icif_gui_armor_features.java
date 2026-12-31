@@ -1414,7 +1414,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
                         List<ItemStack> suit = out != null && !out.items().isEmpty() ? out.items() : snap.suits().get(set);
                         List<Component> card = WingmanStatCard.lines(snap.names().get(set), suit, snap.career(set, WingmanRank.KILL), snap.career(set, WingmanRank.SORTIE), snap.career(set, WingmanRank.DOWN));
                         // 0.1.11.450: what it has been through
-                        WingmanStatCard.service(card, WingmanLog.read(suit.get(ArmoryPiece.CHEST.column())), hasShiftDown(), minecraft.level == null ? 0 : minecraft.level.getGameTime());
+                        WingmanStatCard.service(card, WingmanLog.read(suit.get(ArmoryPiece.CHEST.column())), hasShiftDown(), minecraft.level == null ? 0 : minecraft.level.getGameTime(), out != null);
                         g.renderComponentTooltip(font, card, mouseX, mouseY);
                         return;
                     }

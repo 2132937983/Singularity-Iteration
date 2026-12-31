@@ -58,7 +58,7 @@ public final class WingmanTow {
         self.target = null;
         self.footing.setGround(false);
         WingmanEntity v = self.level().getEntity(a.job().on()) instanceof WingmanEntity w ? w : null;
-        if (v == null || v.state() != WingmanEntity.DOWNED || v.tow.hangs()) {
+        if (v == null || v.state() != WingmanEntity.DOWNED || v.tow.hangs() || v.homeward.sits()) {
             s.mind.tactics.stir();
             idle();
             self.helm.follow(self.formation.place(player), player);
@@ -110,7 +110,7 @@ public final class WingmanTow {
         V3 to = Tow.off(WingmanGround.v3(player.position()), WingmanGround.v3(player.getViewVector(1)), foes.isEmpty() ? null : sum.mul(1.0 / foes.size()));
         // the owner is in the middle of a fight: down with it right here, and back
         V3 hangs = WingmanGround.v3(v.position());
-        double gap = v.onGround() ? 0 : v.helm.land.below(hangs, 24);
+        double gap = v.onGround() ? 0 : hangs.y() - WingmanSquad.floor(v, hangs);
         V3 down = s.mind.pressed() ? Tow.down(v.tow.held, hangs, gap, foes) : null;
         if (down != null) {
             if (Tow.sits(gap, WingmanGround.v3(self.getDeltaMovement()))) { letGo(); return; }
@@ -188,10 +188,12 @@ public final class WingmanTow {
 
     /** EU a tick for a squadmate, and for the suit of its owner; the share of its own charge it keeps for itself. */
     private static final long FEED_MATE = 400, FEED_OWNER = 5_000;
-    private static final double KEEPS = 0.3;
+    static final double KEEPS = 0.3;
     /** Blocks within which charge goes over. */
     private static final double FEED_REACH = 3.4;
     private int feeding;
+    /** The last time it gave, something went over. */
+    private boolean flows;
 
     /** Beside one that runs dry, giving of its own charge. */
     void feed(WingmanSquad s, Ally a, ServerPlayer player) {
@@ -206,10 +208,11 @@ public final class WingmanTow {
         self.helm.follow(there.add(moves).add(off.scale(1.9)).add(0, owner ? 0.5 : 0.1, 0), player);
         self.gaze.faceSmooth(there.add(0, 1.1, 0), 25);
         boolean near = self.position().distanceTo(there) < FEED_REACH;
-        self.show(WingmanEntity.DATA_LINE, near ? pack(FEEDS, owner ? player.getId() : on) : 0);
+        self.show(WingmanEntity.DATA_LINE, near && (feeding < 5 || flows) ? pack(FEEDS, owner ? player.getId() : on) : 0);
         if (!near) { feeding = 0; return; }
         if (++feeding % 5 != 0) return;
         long gave = owner ? WingmanCharge.toOwner(self, player, FEED_OWNER * 5, KEEPS) : WingmanCharge.toMate(self, mate, FEED_MATE * 5, KEEPS);
+        flows = gave > 0;
         if (feeding == 5 && gave > 0) self.log.count(Logbook.Count.FED, 1);
         if (feeding == 5 && gave > 0 && owner) WingmanCallouts.say(self, WingmanCallouts.Kind.FEED_YOU);
         if (gave <= 0) s.mind.failed(a, Job.Kind.FEED, on, 3, s.now());
@@ -217,6 +220,7 @@ public final class WingmanTow {
 
     /** Whatever it did with a line before, it does something else now. */
     void idle() {
+        if (load != null && !carries()) load = null;      // it is gone from the world
         if (load == null && holder == null && self.getEntityData().get(WingmanEntity.DATA_LINE) != 0) self.show(WingmanEntity.DATA_LINE, 0);
         feeding = 0;
     }

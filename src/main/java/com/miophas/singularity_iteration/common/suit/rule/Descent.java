@@ -21,9 +21,15 @@ public final class Descent {
     /** What the flight may take of what it owes. */
     public static long payable(long owed, long stored) { return Math.max(0, Math.min(owed, stored - RESERVE + 1)); }
 
-    /** It works for somebody in the air who falls and has something of the reserve left. */
-    public static boolean holds(boolean on, boolean aloft, double fall, long stored) {
-        return on && aloft && fall > SINK * 0.5 && stored > 0 && stored < RESERVE;
+    /** A flight whose bill was not paid ends, and there is none until the suit has this much: a trickle of sunlight does not carry one on for nothing. */
+    public static final long AGAIN = 2 * RESERVE;
+
+    /**
+     * It works for somebody in the air who falls faster than it lets them down, and has something left. {@code flies}: they may fly by
+     * themselves. A jump on the level ends below that speed.
+     */
+    public static boolean holds(boolean on, boolean aloft, boolean flies, double fall, long stored) {
+        return on && aloft && !flies && fall > SINK * 0.95 && stored > 0;
     }
 
     /** The vertical velocity for the next move, up positive. */

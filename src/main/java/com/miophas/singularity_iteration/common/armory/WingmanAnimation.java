@@ -310,6 +310,9 @@ public final class WingmanAnimation {
     private float frozen(float partialTick) { return stopBank + (1 - CREEP) * Mth.clamp(self.tickCount + partialTick - stopAt, 0, stopLen); }
 
     /** Client: the animation clock, the ticks lived less the hit-stops. */
+    /** Client: the time its body moves by, which stands still for a moment when a blow lands. */
+    public float clock(float partialTick) { return animTime(partialTick); }
+
     private float animTime(float partialTick) { return self.tickCount + partialTick - frozen(partialTick); }
 
     /** Client: true during a hit-stop. */
@@ -337,6 +340,9 @@ public final class WingmanAnimation {
 
     /** Client (0.1.11.434): how it carries itself now ({@link WingmanBearing}); its springs run on to this frame the first time it is asked. */
     public float[] bearing(float partialTick) {
+        // 0.1.11.450: a tick that asks for its end (a particle, the flight light) gets the pose of the last frame. It ran the springs on
+        // to there, and no frame until the next tick moved them: with the effects on, every Wingman moved twenty times a second.
+        if (partialTick >= 1 && body.known()) return body.pose;
         WingmanBearing.Sense s = sense;
         s.time = animTime(partialTick);
         s.ahead = Mth.lerp(partialTick, aheadO, ahead);

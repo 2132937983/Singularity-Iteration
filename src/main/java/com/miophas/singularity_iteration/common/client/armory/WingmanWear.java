@@ -47,7 +47,7 @@ final class WingmanWear {
             if (worn < 0.3F) continue;
             boolean thruster = p == Frame.Part.LEFT || p == Frame.Part.RIGHT;
             if (thruster && flies) {
-                float cut = WingmanBearing.cough(w.tickCount, worn);
+                float cut = WingmanBearing.cough(w.anim.clock(1), worn);
                 if (cut > 0.25F && r.nextFloat() < cut * odds) puff(worn > 0.6F ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE, at(w, p, 1), v.scale(0.15).add(0, -0.05, 0));
                 if (f.failed(p) && r.nextFloat() < 0.03F * odds) puff(ParticleTypes.FLAME, at(w, p, 1), v.scale(0.3).add(0, -0.05, 0));
             }

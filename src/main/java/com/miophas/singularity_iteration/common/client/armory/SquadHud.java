@@ -251,6 +251,8 @@ public final class SquadHud {
     private static String intentText(Unit u, WingmanIntent intent) {
         if (!intent.named()) return tr(intent.key());
         var level = Minecraft.getInstance().level;
+        var me = Minecraft.getInstance().player;
+        if (intent == WingmanIntent.FEED && me != null && u.targetId() == me.getId()) return tr(intent.key() + ".you");
         var mob = level == null || u.targetId() < 0 ? null : level.getEntity(u.targetId());
         return mob == null ? tr(intent.key() + ".plain") : tr(intent.key(), mob.getName());
     }

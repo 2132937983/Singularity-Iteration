@@ -209,7 +209,7 @@ public final class WingmanSpecialFlights {
 
     /** 0.1.11.56: true when this Wingman can be sent on a rescue for {@code danger} now. */
     boolean canRescue(long now, WingmanRescue.Danger danger) {
-        if (self.state() != WingmanEntity.ACTIVE || self.homeward.secured || rescuing() || self.swap.running() || now - lastRescue < WingmanRescue.COOLDOWN) return false;
+        if (self.state() != WingmanEntity.ACTIVE || self.homeward.secured || rescuing() || self.swap.running() || self.passage.running() || pilot != null || now - lastRescue < WingmanRescue.COOLDOWN) return false;
         return danger != WingmanRescue.Danger.LOW_HEALTH || armourPieces() >= 2;   // near death it brings a suit
     }
 

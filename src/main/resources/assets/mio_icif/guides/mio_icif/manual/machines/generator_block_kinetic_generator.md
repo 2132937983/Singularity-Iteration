@@ -26,18 +26,18 @@ The screen is a plant mimic: the KU source on the front, the shaft turning at it
 
 | Item | Value |
 |---|---|
-| Output voltage tier | MV (128 EU); HV (512 EU) above 128 EU/t |
+| Output voltage tier | MV (128 EU); HV (512 EU) above 512 KU/t (see Notes) |
 
 With a generator output multiplier other than 1.0 (config GeneratorOutput), the EU values change.
 
 ## Procedure
 
 1. Place the generator with its front face against the back face of a Wind Kinetic Generator.
-2. Connect an HV cable to the generator (an MV cable is enough while it makes at most 128 EU/t).
+2. Connect an HV cable to the generator (an MV cable is enough up to 512 KU/t).
 
 ## Notes
 
-- The packet size follows the KU input: above 365 KU/t from wind or water, or above 512 KU/t from other sources (above 128 EU/t), the generator sends HV packets, which melt MV cables and blow up MV machines.
+- The packet size follows the KU input: above 512 KU/t from wind, water or an Electric Kinetic Generator, or above 819 KU/t from other sources, the generator sends HV packets, which melt MV cables and blow up MV machines. Below that, it sends more MV packets in a tick.
 
 ## Recipe
 

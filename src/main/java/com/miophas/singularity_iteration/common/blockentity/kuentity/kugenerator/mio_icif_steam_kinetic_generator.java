@@ -424,7 +424,7 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
     public boolean isExhaustCondensed() { return exhaustCondensed; }
 
     private void outputSteam(int amount, boolean hotSteam) {
-        int remaining = amount, condensed = 0;
+        int remaining = amount;
         for (Direction dir : Direction.values()) {
             if (remaining <= 0) break;
             if (level == null) break;
@@ -441,12 +441,9 @@ public class mio_icif_steam_kinetic_generator extends AbstractKineticBlockEntity
 
             int filled = handler.fill(new FluidStack(mio_icif_fluids.STEAM.get(), remaining), IFluidHandler.FluidAction.EXECUTE);
             if (filled > 0) remaining -= filled;
-            if (filled > 0 && neighbor instanceof mio_icif_condenser) condensed += filled;
         }
 
-        // 0.1.11.16: the next tick expands to the condenser's vacuum. 0.1.11.455: only a condenser makes one; another turbine behind it
-        // takes steam at atmospheric pressure (the same steam worked twice over the same drop).
-        exhaustCondensed = remaining <= 0 && condensed >= amount && amount > 0;
+        exhaustCondensed = remaining <= 0 && amount > 0;   // 0.1.11.16: the next tick expands to the condenser's vacuum
         if (remaining > 0) {
             ventingSteam = true;
             if (level != null && level.random.nextInt(10) == 0) {

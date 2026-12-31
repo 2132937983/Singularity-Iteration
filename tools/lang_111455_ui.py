@@ -15,7 +15,11 @@ CHECK = '--check' in sys.argv[2:]
 LANG = os.path.join(ROOT, 'src/main/resources/assets/mio_icif/lang')
 LANGS = ('en_us', 'zh_cn', 'ja_jp', 'ru_ru')
 KEYS = OrderedDict()
-REMOVE = []
+# no code asks for these since 0.1.11.455
+REMOVE = ['gui.mio_icif.grid_panel.dispatch.0', 'gui.mio_icif.grid_panel.dispatch.1', 'gui.mio_icif.grid_panel.dispatch.2',
+          'gui.mio_icif.grid_panel.of_capacity', 'gui.mio_icif.grid_panel.critical_demand', 'gui.mio_icif.overclock.ticks',
+          'gui.mio_icif.overclock.parallel', 'gui.mio_icif.overclock.power', 'gui.mio_icif.process.needs_temperature',
+          'spec.mio_icif.start_temperature', 'gui.mio_icif.run.sent']
 
 
 def put(prefix, table):
@@ -24,10 +28,19 @@ def put(prefix, table):
         KEYS[prefix + key] = dict(zip(LANGS, texts))
 
 
+# ---------------------------------------------------------------- after the independent review
+put('gui.mio_icif.grid_panel.', {
+    'idle': ('%s cables asleep', '%s 根导线不在运行', '%s 本のケーブルが停止中', 'Кабелей не работает: %s'),
+    'idle_tip': ('These cables are in chunks that do not run: the line is cut there.', '这些导线所在的区块没有运行，线路在那里断开。',
+                 'これらのケーブルは動作していないチャンクにあり、線路はそこで切れている。', 'Эти кабели в чанках, которые не работают: линия там прервана.'),
+})
+put('spec.mio_icif.', {
+    'conversion_boiler': ('Conversion for a Steam Generator', '给蒸汽机供热时的转换比', '蒸気発生器に熱を送るときの変換比', 'Преобразование для парового генератора'),
+})
+
 # ---------------------------------------------------------------- the running figures (RunPanel)
 put('gui.mio_icif.run.', {
     'power': ('%s / %s EU/t', '%s / %s EU/t', '%s / %s EU/t', '%s / %s EU/t'),
-    'sent': ('%s / %s EU/t', '%s / %s EU/t', '%s / %s EU/t', '%s / %s EU/t'),
     'left': ('%s left', '剩 %s', '残り %s', 'ещё %s'),
     'fuel': ('lasts %s', '还能用 %s', 'あと %s 使える', 'хватит на %s'),
     'until_full': ('full in %s', '%s 后充满', '%s で満充電', 'полный через %s'),

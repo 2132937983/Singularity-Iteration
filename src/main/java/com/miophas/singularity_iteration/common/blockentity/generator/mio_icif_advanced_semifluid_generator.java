@@ -362,4 +362,9 @@ public class mio_icif_advanced_semifluid_generator extends AbstractGeneratorBloc
     }
 
     @Override protected double fuelSeconds() { return EngineMachine.secondsLeft(this); }
+
+    /** 0.1.11.455: full load with the fuel in the tank, which sets the output. */
+    @Override protected double reportedRating() { return engineRated() > 0 ? engineRated() : super.reportedRating(); }
+
+    @Override public double availableOutput() { return engineRated(); }
 }

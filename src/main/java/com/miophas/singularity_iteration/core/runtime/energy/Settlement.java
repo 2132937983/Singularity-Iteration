@@ -220,7 +220,7 @@ final class Settlement {
                 var rest = new RestState(grid.conductors.snapshot(), grid.endpointEdits, IndependentEnergyMode.lineLoss(), IndependentEnergyMode.dispatchMode(),
                     grid.dispatchRules.revision());
                 if (table.unchanged && rest.equals(table.settled) && grid.probes.isEmpty() && !table.live
-                        && !grid.dispatchRules.restless()) { restingPasses++; return; }
+                        && !grid.dispatchRules.restless(grid)) { restingPasses++; return; }
                 table.settled = null;
                 started = rest; outcomesBefore = outcomes();
                 for (var port : table.ports) if (port.outputs() != 0)

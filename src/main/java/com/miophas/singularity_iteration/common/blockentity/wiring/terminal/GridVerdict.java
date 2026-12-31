@@ -64,7 +64,8 @@ public record GridVerdict(Kind kind, double amount, double seconds, int devices,
         for (var b : s.breakers) if (b.state() != 0) return new GridVerdict(Kind.FAULT, 0, -1, 0, null, b.pos());
         double flow = s.storageIn - s.storageOut, still = Math.max(0.5, 0.01 * s.consumption);
         if (flow < -still) return new GridVerdict(Kind.DRAINING, -flow, empty(s), 0, null, null);
-        if (flow > still) return new GridVerdict(Kind.CHARGING, flow, s.capacity > s.stored ? (s.capacity - s.stored) / (flow * 20) : 0, 0, null, null);
+        // full stores that still take a little (their own losses) rest: what the generators have to spare is the news
+        if (flow > still && s.capacity > s.stored) return new GridVerdict(Kind.CHARGING, flow, (s.capacity - s.stored) / (flow * 20), 0, null, null);
         return new GridVerdict(Kind.STEADY, spare, -1, 0, null, null);
     }
 

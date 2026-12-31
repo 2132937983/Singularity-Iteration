@@ -183,13 +183,16 @@ public class mio_icif_drop_generator extends AbstractEnergyBlockEntity implement
         return burn > 0 ? Math.max(2, burn / 8) * profile.valueScale() : 0;
     }
 
+    /** Fuel ticks of an epic item in the basic generator before 0.1.11.455. */
+    public static final int EPIC_TICKS = 10000;
+
     protected int getItemValue(Rarity rarity) {
         int k = profile.valueScale();
         if (rarity == Rarity.COMMON) return 20 * k;
-        if (rarity == Rarity.UNCOMMON) return 400 * k;
+        if (rarity == Rarity.UNCOMMON) return IncineratorPhysics.rarityTicks(400 * k);
         // 0.1.11.11: epic above rare (they were the other way round)
-        if (rarity == Rarity.RARE) return 5000 * k;
-        if (rarity == Rarity.EPIC) return 10000 * k;
+        if (rarity == Rarity.RARE) return IncineratorPhysics.rarityTicks(5000 * k);
+        if (rarity == Rarity.EPIC) return IncineratorPhysics.rarityTicks(EPIC_TICKS * k);
         return 20 * k;
     }
 

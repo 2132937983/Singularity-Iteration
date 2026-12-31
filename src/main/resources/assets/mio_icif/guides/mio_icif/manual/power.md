@@ -55,6 +55,9 @@ The order of the sources is the server config `dispatchMode`:
 
 - `merit` (default): must-run sources first (solar, wind, water, nuclear...), then fuel generators, storage last; fuel generators also charge storage. So batteries only cover what the must-run sources and the fuel generators together cannot.
 - `economic`: must-run sources, then storage, then fuel generators; fuel only covers the shortfall and never charges storage. Good for a generator kept as a backup.
+- `smart` (since 0.1.11.455): must-run sources, then storage above the reserve, then fuel generators, then the rest of the storage. Fuel generators charge the storage only up to the reserve (50 % by default). The sun and the wind fill the remaining room. Thus fuel burns only when it is necessary, and the storage keeps a reserve for the night.
+
+Each network can have its own order: use the order button on the Overview page of the Energy Terminal panel. The server config `dispatchMode` applies to all networks without an order of their own.
 
 ## Why a machine has no power
 
@@ -92,7 +95,7 @@ The SI grid exchanges Forge Energy (FE) with the blocks of other mods next to it
 - Common config `EnergyNet.enableVoltageOverload` (on by default): when off, cables no longer melt, insulation is not stripped, nothing shocks and machines do not explode; power still flows.
 - In the core config `core.ini`, section `[energynet]`, machine explosions (`enableEnetExplosions`), cable meltdown (`enableEnetCableMeltdown`) and shocks (`enableEnetShockDamage`) can be turned off one by one; with the main switch off none of them happen.
 - `EnergyNet.lineLossModel`: `proportional` (default of a new config file) or `lossless` (the default before 0.1.11.279; an existing config file is not changed).
-- `EnergyNet.dispatchMode`: `merit` (default), `economic`, or `rotation` (the order before 0.1.10.22, kept only for old worlds).
+- `EnergyNet.dispatchMode`: `merit` (default), `economic`, `smart`, or `rotation` (the order before 0.1.10.22, kept only for old worlds).
 - Each dimension has at most 65,536 grid endpoints and 100,000 cable blocks; anything past that is not connected.
 
 <SubPages id="power.md" icons={true} alphabetical={true} />

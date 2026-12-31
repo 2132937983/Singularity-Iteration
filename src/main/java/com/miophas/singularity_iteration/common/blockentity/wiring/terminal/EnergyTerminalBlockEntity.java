@@ -381,7 +381,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
                 // 0.1.11.13: the generator's own rated output; 0.1.11.99: a fusion power output port's share of the reactor's
                 // output (it is no generator block entity, and its theoretical generation read 0 whenever the grid took nothing)
                 float nameplate = be instanceof AbstractGeneratorBlockEntity gen
-                    ? gen.ratedOutput()
+                    ? full(gen)
                     : be instanceof FusionPowerPortBlockEntity port ? port.ratedOutput() : 0F;
                 return Math.max(nameplate, out);
             }
@@ -400,6 +400,12 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
             // telemetry must never break the terminal
         }
         return Math.max(in, out);
+    }
+
+    /** 0.1.11.455: the full output its own window shows (a hot furnace, not a cold one). */
+    private static float full(AbstractGeneratorBlockEntity gen) {
+        var run = gen.runReport();
+        return run == null ? gen.ratedOutput() : (float) Math.max(run.rated(), gen.ratedOutput());
     }
 
     /** 0.1.11.455: what a generator could send now; one that does not say is taken at its rated output. */

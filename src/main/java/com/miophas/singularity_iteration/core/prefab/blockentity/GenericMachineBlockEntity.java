@@ -370,7 +370,7 @@ public class GenericMachineBlockEntity extends AbstractProcessingMachineBlockEnt
                 var payment = getEnergyStorageInternal().scexReserveInternal(energyCost);
                 if (payment == null) { stopWork(); return; }
                 payment.commit();
-                notePaid(energyCost);
+                noteWork(1);
             }
             progress += takeProgressStep();   // 0.1.11.111: exact 0.7^n
         }

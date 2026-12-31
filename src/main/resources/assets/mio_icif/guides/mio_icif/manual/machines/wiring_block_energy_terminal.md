@@ -23,9 +23,12 @@ The GUI can switch off a device. A switched-off device has no input and no outpu
 Since 0.1.10.22 the Panel button opens the grid monitoring panel (full screen, four tabs):
 
 - **Overview**: generation, consumption, storage and balance, the trends, the supply by source class (must-run, fuel, storage), the critical loads and the engine time of this network.
+  The line at the top tells the state of the network in one sentence: a fault, too little generation, a part between the generators and the machines that limits the flow, or the time until the storage is empty or full. Click it to go to the device. Below it, one button sets the order of the sources and one button sets the reserve of the `smart` order (click: more, right click: less). See [Power transmission and storage](../power.md).
 - **Diagram**: one bus per sub-network, with transformers, storage blocks and open breakers between the buses.
 - **Devices**: every device. Set the priority of a machine or storage block here: critical, normal or deferrable. When the energy is too little, deferrable devices stop first and critical devices last.
 - **Protection**: breaker and fuse cables with their state and settings (Reset for a breaker), and the alarm log: trips, lockouts, blown fuses, melted cables, exploded machines and critical loads without energy.
+
+A figure that comes from an unloaded chunk or from an earlier second is marked. The terminal does not show it as a current value.
 
 ## Technical data
 

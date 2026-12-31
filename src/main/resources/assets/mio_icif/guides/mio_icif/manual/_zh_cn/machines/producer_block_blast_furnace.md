@@ -39,6 +39,8 @@ item_ids:
 ## 注意
 
 - 只有输入槽位有有效物品时，高炉才接收热量。
+- 冷炉把铁锭炼成精炼铁锭需要 60 秒，用铁矿石或铁粉需要 25 秒。每 tick 使用 1 mB 压缩空气。
+- 连续运转时，高炉最多快 25%，每个铁锭用的空气也随之减少。停下只会慢慢失去这份加成，没有其他损失。
 - 红石信号使机器停止。红石信号反转升级可反转此行为。
 - <ItemLink id="mio_icif:producer/block_centrifuge_elc" />（热量 1,500）从 1 个<ItemLink id="mio_icif:normal/item_slag" />得到 5 个<ItemLink id="mio_icif:resource/item_coal_dust" />和 1 个<ItemLink id="mio_icif:resource/item_golden_dust_small" />。
 

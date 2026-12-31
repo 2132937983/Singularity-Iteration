@@ -218,6 +218,8 @@ public class mio_icif_stirling_generator extends AbstractHeatBlockEntity
     // ABI retained; all actual grid traffic belongs to IndependentSiEnergy.
     @Override public double getOfferedEnergy(){return 0;}
     @Override public int getSourceTier(){return CableTier.MV.getTier();}
+    /** 0.1.11.455: up to two packets a tick, for what it makes above 128 EU/t; the voltage stays as it was. */
+    @Override public int getPacketCount(){return 2;}
     @Override public CableTier getCableTier(){return CableTier.MV;}
     @Override public boolean isBurning(){return isWorking();}
     @Override public int getBurnTime(){return 0;}

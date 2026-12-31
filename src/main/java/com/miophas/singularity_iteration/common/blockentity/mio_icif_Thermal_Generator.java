@@ -114,7 +114,11 @@ public class mio_icif_Thermal_Generator extends AbstractGeneratorBlockEntity {
     /** The output at full temperature in EU/t (the configured output multiplier included). */
     public double maxOutput() { return ratedOutputNow(1); }
 
-    /** The output of a fire at a temperature (0..1). */
+    /** 0.1.11.455: a hot furnace is its full output, so a load reads at most 100 %. */
+    @Override protected double reportedRating() { return maxOutput(); }
+
+    @Override public double availableOutput() { return burnLeft > 0 || fuelTicksLeft() > 0 ? ratedOutputNow(heat) : super.availableOutput(); }
+
     /** The output at {@code heat} as a share of the hot output. */
     public static double share(double heat) { return (1 + HEAT_BONUS * heat) / (1 + HEAT_BONUS); }
 

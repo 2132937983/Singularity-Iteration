@@ -88,7 +88,10 @@ abstract class MimicScreen<T extends AbstractContainerMenu> extends mio_icif_scr
         boolean on = working();
         double load = on ? Math.clamp(load(), 0, 1) : 0;
         motion.step(dt, on, load, 0, run == null ? 0 : run.momentum(), false);
-        meter = meter < 0 ? load : meter + (load - meter) * Math.min(1, dt * 6);
+        motion.limited = on && run != null && run.limited();
+        // the wheels go by the speed of the machine, the meter by the figures beside it
+        double shown = !on ? 0 : run == null ? load : RunPanel.share(run);
+        meter = meter < 0 ? shown : meter + (shown - meter) * Math.min(1, dt * 6);
         // 0.1.11.24: one batch (each fill and text otherwise flushed on its own). Only fills, quads and text are drawn here.
         g.drawManaged(() -> {
             int x = leftPos, y = topPos;
@@ -116,7 +119,7 @@ abstract class MimicScreen<T extends AbstractContainerMenu> extends mio_icif_scr
                 if (left != null) ReadoutPanel.add(ReadoutPanel.LAST, left, SiGuiTheme.DIM);
             }
             cutLines = ReadoutPanel.tight(g, x + TEXT_X, y + readY(), TEXT_W, STRIP_Y - 3 - readY(), figures == null ? 0 : 11);
-            if (figures != null) RunPanel.meter(g, font, x + TEXT_X, y + meterY(), TEXT_W, meter, motion.warm, figures, false);
+            if (figures != null) RunPanel.meter(g, font, x + TEXT_X, y + meterY(), TEXT_W, meter, motion.warm, figures, motion.limited);
             drawStrip(g, x, y + STRIP_Y);
         });
     }

@@ -43,7 +43,7 @@ public final class PlanText {
     /** What the grid can give against what it would take; null while nothing is known. */
     static @Nullable Component supply(OverclockPlan now, OverclockPlan then, @Nullable PowerDiagnosis.Result supply) {
         if (supply == null || supply.generators() + supply.storages() == 0 || supply.reason() == PowerDiagnosis.Reason.MEASURING) return null;
-        double able = supply.got() + supply.spare(), need = then.power();
+        double able = Math.max(0, supply.got() + supply.spare()), need = then.power();
         if (able >= need * 0.995) return Component.translatable(K + "supply.ok", Quantity.compact(able)).withStyle(ChatFormatting.GREEN);
         if (supply.storages() > supply.emptyStorages())
             return Component.translatable(K + "supply.stored", Quantity.compact(able), Quantity.compact(need - able)).withStyle(ChatFormatting.YELLOW);

@@ -108,7 +108,8 @@ public final class PowerDiagnosis {
      * @param idleGenerators generators that made nothing in the last tick
      * @param emptyStorages storage blocks that are empty
      * @param idle the idle sources by block, most first (at most three)
-     * @param spare 0.1.11.455: EU a tick the generators on its network could send beyond what they send
+     * @param spare 0.1.11.455: EU a tick the generators on its network could send beyond what they send, less what the storage gives now (more
+     *              for what it takes); negative when the storage pays for more than they could
      */
     public record Result(Reason reason, float got, float wanted, BlockPos at, int detail,
                          int generators, int storages, int idleGenerators, int emptyStorages, List<Idle> idle, float spare) {
@@ -321,6 +322,8 @@ public final class PowerDiagnosis {
                 }
                 case STORAGE -> {
                     w.storages++;
+                    var flow = EnergyNetGlobal.getNodeStats(level, device.getBlockPos());
+                    if (flow != null) w.spare -= flow.energyOut() - flow.energyIn();
                     BlockEntity owner = NetworkWalker.storageOwner(device);
                     if (owner instanceof AbstractEnergyBlockEntity store && store.getEnergyStorage().getAmount() <= 0) {
                         w.emptyStorages++;

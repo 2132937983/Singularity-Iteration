@@ -155,6 +155,7 @@ public class mio_icif_fluid_heat_generator extends AbstractHeatBlockEntity imple
         // 输出读数用粘滞的“最近一次实际输出”，不要用实时 credit：
         // 1 mB = heatPerMb(=2×rate) HU，credit 每 tick 就在 0 与 rate 之间交替，直接显示会变成 0/32 方波。
         if (accepted > 0) transmitHeat = (int) Math.min(Integer.MAX_VALUE, accepted);
+        else if (untaken > 20) transmitHeat = 0;   // 0.1.11.455: nobody takes it
         currentHeatOutput = (int) Math.min(Integer.MAX_VALUE, rate);
         // 火焰进度按“燃料罐还能烧多久”折算（credit 每 2 tick 归零，不能拿来驱动火焰，否则火焰隔 tick 闪烁）。
         long heatPerMb = value.heatPerMb();

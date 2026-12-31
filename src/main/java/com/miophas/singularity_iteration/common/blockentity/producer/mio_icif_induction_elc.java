@@ -281,7 +281,9 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
             // the thermostat: up to the heater's power, no more than reaches the top temperature
             double needed = (MAX_TEMPERATURE - temperature) * HEAT_CAPACITY_EU_PER_K + loss;
             long want = Math.min(HEATER_EU, (long) Math.ceil(Math.max(0, needed)));
-            long paid = want <= 0 ? 0 : apiUseEnergy(Math.min(want, apiGetStoredEnergy()), false);
+            // 0.1.11.455: the melt comes first. With a supply near the heater's power nothing was left to smelt with until it was hot
+            long left = apiGetStoredEnergy() - (working && progress < PROGRESS_TARGET ? meltNeed() : 0);
+            long paid = want <= 0 || left <= 0 ? 0 : apiUseEnergy(Math.min(want, left), false);
             heaterDraw = paid;
             temperature += (paid - loss) / HEAT_CAPACITY_EU_PER_K;
         } else {
@@ -290,6 +292,13 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
         temperature = Math.max(AMBIENT, Math.min(MAX_TEMPERATURE, temperature));
         heatStorage.setHeat(Math.round((temperature - AMBIENT) / (MAX_TEMPERATURE - AMBIENT) * HEAT_CAPACITY));   // the old heat gauge, for other readers
         if (Math.abs(temperature - before) > 0.5) setChanged();
+    }
+
+    /** EU of this tick's melt at the present temperature. */
+    private long meltNeed() {
+        // 0.1.11.294: past one smelting a tick (a cold melt) a tick pays one smelting at its frozen energy, not 15 x 1.6^n
+        long workCost = pastOneTick() ? parallelEnergyPerOperation() : scaledCost(WORK_ENERGY_COST);
+        return Math.max(1L, (long) Math.ceil(workCost * smeltRate()));
     }
 
     /** 0.1.11.446: rounded up. A third of a point was lost each tick, so the full-speed smelting took 13 ticks and the energy of 13, not 12. */
@@ -372,10 +381,8 @@ public class mio_icif_induction_elc extends AbstractProcessingMachineBlockEntity
     protected void doWork() {
         if (!canWork()) { stopWork(); return; }   // 0.1.11.357: the check, not the plan (it copied every stack on every tick)
         if (progress < PROGRESS_TARGET) {
-            // 0.1.11.294: past one smelting a tick (a cold melt) a tick pays one smelting at its frozen energy, not 15 x 1.6^n
-            long workCost = pastOneTick() ? parallelEnergyPerOperation() : scaledCost(WORK_ENERGY_COST);
             // 0.1.11.455: the melt energy follows the speed, and a short supply gives a slower melt
-            long need = Math.max(1L, (long) Math.ceil(workCost * smeltRate())), paid = apiUseEnergy(Math.min(need, apiGetStoredEnergy()), false);
+            long need = meltNeed(), paid = apiUseEnergy(Math.min(need, apiGetStoredEnergy()), false);
             if (paid <= 0) { stopWork(); return; }
             double share = (double) paid / need;
             noteWork(share);

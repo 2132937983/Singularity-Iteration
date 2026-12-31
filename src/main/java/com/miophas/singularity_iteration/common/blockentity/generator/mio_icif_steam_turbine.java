@@ -68,6 +68,10 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
         return condensing ? SteamPhysics.VACUUM : SteamPhysics.ATMOSPHERE;
     }
 
+    /** 0.1.11.455: up to two packets a tick, for its 96 EU/t; the voltage stays as it was. */
+    @Override
+    public int getPacketCount() { return 2; }
+
     /** EU per mB of the steam in the tank now, as paid. */
     public double euPerMb() {
         if (fuelTank.isEmpty()) return 0;
@@ -78,18 +82,10 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     @Override
     protected void beforeBurn() {
         burnCondenser = condenser();
-        vacuumShare = 0;
-        if (burnCondenser != null) {
-            // 0.1.11.455: only the exhaust that the condenser has room for expands to its vacuum (room for 1 mB counted for all of it)
-            int flow = (int) Math.clamp(fuelTank.getFluidAmount(), 1, 4L * MB_PER_UNIT);
-            vacuumShare = burnCondenser.fill(new FluidStack(mio_icif_fluids.STEAM.get(), flow), IFluidHandler.FluidAction.SIMULATE) / (double) flow;
-        }
-        condensing = vacuumShare > 0;
+        condensing = burnCondenser != null;
         lastCondensed = lastVented = 0;
     }
 
-    /** The share of the exhaust that the condenser takes this tick. */
-    private double vacuumShare;
     /** 0.1.11.22: the condenser found this tick (afterBurn reuses it) and the side it was last on. */
     @Nullable private IFluidHandler burnCondenser;
     @Nullable private Direction condenserSide;
@@ -153,9 +149,7 @@ public class mio_icif_steam_turbine extends mio_icif_Semifluid_generator {
     @Override protected @Nullable SemifluidFuels.GeneratorValue fuelValue(Fluid fluid) {
         var state = stateOf(fluid);
         if (state == null) return null;
-        double vented = SteamPhysics.euPerMb(state, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY),
-            condensed = SteamPhysics.euPerMb(state, SteamPhysics.VACUUM, SteamPhysics.TURBINE_EFFICIENCY);
-        double perMb = (vented + (condensed - vented) * vacuumShare) * YIELD;
+        double perMb = SteamPhysics.euPerMb(state, backPressure(), SteamPhysics.TURBINE_EFFICIENCY) * YIELD;
         return new SemifluidFuels.GeneratorValue(Math.max(1, Math.round(perMb * MB_PER_UNIT)), MAX_OUTPUT);
     }
     @Override protected int millibucketsPerUnit() { return MB_PER_UNIT; }

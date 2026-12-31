@@ -63,6 +63,8 @@ item_ids:
 1 tick あたりの電力が増えると、高い電圧が要ることがある。変圧器アップグレードを足し、合うケーブルを使う。
 オーバークロックのスライダーと、1 tick より短い加工については[機械](../machines.md)を参照。
 
+機械の画面を開き、オーバークロッカーを持ってアップグレードスロットを指すか、インベントリのオーバークロッカーを指すと、1 回の時間、生産、電力、消費が「今」と「入れた後」で表示される。電力網が足りるかどうかも分かる。供給がネックなら、オーバークロッカーを増やしても効果はない。先に発電を増やす。
+
 ## エジェクターと吸入アップグレード
 
 アップグレードスロット 1 つが 1 回に動かすアイテム数。1 行目は<ItemLink id="mio_icif:producer/block_powder_elc" />、<ItemLink id="mio_icif:producer/block_furnace_elc" />、<ItemLink id="mio_icif:producer/block_extractor_elc" />、<ItemLink id="mio_icif:producer/block_compressor_elc" />の場合。

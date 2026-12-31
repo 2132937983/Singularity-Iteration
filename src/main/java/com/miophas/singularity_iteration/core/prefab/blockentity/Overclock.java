@@ -68,6 +68,7 @@ final class Overclock {
      * the payment, it is the share of the tick that was paid, with what running on adds, and may be 0.
      */
     int takeProgressStep(double rate, boolean paid) {
+        if (paid && !batch) machine.drive.assumePaid();
         double v = (paid ? rate * machine.drive.worth() : rate) + progressCarry;
         int step = Math.max(paid ? 0 : 1, (int) Math.floor(v + 1e-9));
         progressCarry = Math.max(0, v - step);

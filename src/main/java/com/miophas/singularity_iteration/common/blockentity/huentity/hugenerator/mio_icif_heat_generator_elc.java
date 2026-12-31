@@ -38,7 +38,7 @@ import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Cause;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem.Unit;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Stirling_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
-import com.miophas.singularity_iteration.common.energy.StirlingMachine;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_stirling_generator;
 
 /** Independent R106 adapter: 1 EU/HU and 16 HU/coil/tick (10 before 0.1.11.455).
  * R104 public SI ABI specifies inventory/menu integration. The predecessor body was never opened. */
@@ -55,6 +55,8 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     private boolean transferring;
     /** IC2 TileEntityHeatSourceInventory#transmitHeat：最近一次真正被抽走的 HU。 */
     private int transmitHeat;
+    /** EU paid for heat that is not a whole HU yet. */
+    private double paidEu;
     private long outputFrame=Long.MIN_VALUE,frameExtracted;
     private int untaken;   // 0.1.11.446: ticks in a row in which nothing took the heat (not saved)
     private final FacePort[] ports=new FacePort[6];
@@ -126,10 +128,12 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
             // IC2 TileEntityHeatSourceInventory#updateEntityServer + fillHeatBuffer：缓冲上限就是本 tick
             // 的产热能力（线圈数 × 16），差多少补多少；换算为 1 EU → 1 HU，正面是热机时见 euPerHu()。
             double price=m.euPerHu();
-            long budget=(long)Math.min(m.getEnergyStorage().getAmount(),Math.ceil(Math.max(0,(long)generation-m.heat)*price));
-            if(budget>0) {
-                long paid=m.getEnergyStorage().useEnergy(budget,false);
-                made=(int)Math.floor(paid/price+1e-9);m.heat+=made;m.dirty();
+            long want=Math.max(0,(long)generation-m.heat);
+            long budget=(long)Math.min(m.getEnergyStorage().getAmount(),Math.ceil(Math.max(0,want*price-m.paidEu)));
+            if(budget>0)m.paidEu+=m.getEnergyStorage().useEnergy(budget,false);
+            // 0.1.11.455: EU too few for a HU stay for the next tick (a supply below 2 EU/t paid and gave no heat)
+            if(want>0 && (made=(int)Math.min(want,Math.floor(m.paidEu/price+1e-9)))>0) {
+                m.paidEu=Math.max(0,m.paidEu-made*price);m.heat+=made;m.dirty();
             }
             m.pushFront();
         }
@@ -142,16 +146,18 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
             level.setBlock(pos,actual.setValue(StandardMachineBlock.ACTIVE,m.isWorking),3);
     }
     /**
-     * EU for a HU. 0.1.11.455: a heat engine in front (boiler, Stirling engines) takes {@link #ENGINE_EU_PER_HU}: electric heat into
-     * an engine and back into EU gave up to 1.9 times what went in. Every other use of the heat costs 1 EU a HU, as before.
+     * EU for a HU. 0.1.11.455: in front of an engine that would give back more than 1 EU for it (up to 1.9), heat costs more: a boiler
+     * {@link #BOILER_EU_PER_HU}, an advanced Stirling generator or a Stirling kinetic generator {@link #ENGINE_EU_PER_HU}. Every other
+     * use costs 1 EU a HU, as before, a basic Stirling generator (0.67 EU back) too.
      */
-    public static final double ENGINE_EU_PER_HU=5/3.0;
+    public static final double ENGINE_EU_PER_HU=5/3.0,BOILER_EU_PER_HU=2;
     public double euPerHu() {
         if(level==null)return 1;
         var at=worldPosition.relative(front());
         if(!level.isLoaded(at))return 1;
         var there=level.getBlockEntity(at);
-        return there instanceof StirlingMachine||there instanceof mio_icif_steam_generator||there instanceof mio_icif_Stirling_Kinetic_Generator?ENGINE_EU_PER_HU:1;
+        return there instanceof mio_icif_steam_generator?BOILER_EU_PER_HU
+            :there instanceof mio_icif_advanced_stirling_generator||there instanceof mio_icif_Stirling_Kinetic_Generator?ENGINE_EU_PER_HU:1;
     }
     /** One reserved transfer. After an invalid receipt the amount is written off and the front rests (LostReceipt). */
     private void pushFront() {
@@ -191,8 +197,11 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
     /** 每 tick 允许取走的 HU 上限，等同 IC2 getConnectionBandwidth() 对正面的返回值。 */
     private long bandwidth(){return Math.min(MAX_HEAT,getHeatGeneration());}
     /** IC2 transmitHeat：最近一次实际被抽走的 HU（空闲时保留上一次值，与原版一致）。 */
-    public int getTransmitHeat(){return transmitHeat;}
-    private void recordTransmit(int amount){if(amount>0)transmitHeat=amount;}
+    public int getTransmitHeat(){return idle()?0:transmitHeat;}
+    /** 0.1.11.455: nobody has taken heat for a second: the readout and the screen stood at the last amount for ever. */
+    private boolean idle(){return level!=null&&level.getGameTime()-takenAt>20;}
+    private long takenAt=Long.MIN_VALUE/2;
+    private void recordTransmit(int amount){if(amount<=0)return;transmitHeat=amount;if(level!=null)takenAt=level.getGameTime();}
     public IMioIcifCapabilities.IHeatStorage getHeatStorage(){return this;}
     /** IC2 facingMatchesDirection：只有正面能取热，其余面（含无方向查询）一律返回 0。 */
     public IMioIcifCapabilities.IHeatStorage getHeatStorageCapability(Direction side) {
@@ -250,13 +259,15 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         if (s.saving()) {
             var saved=new CompoundTag();saved.putInt("version",1);
             saved.putLong("heat",heat);saved.putLong("uncertain",uncertainHeat);
+            if(paidEu>0)saved.putDouble("paid",paidEu);
             saved.putString("failure",transferFailure);tag.put("scex_electric_heater",saved);
         }
         if (s.loading() && !s.receiving()) {
-            heat=0;uncertainHeat=0;transferFailure="";
+            heat=0;uncertainHeat=0;paidEu=0;transferFailure="";
             if(tag.contains("scex_electric_heater",Tag.TAG_COMPOUND)) {
                 var saved=tag.getCompound("scex_electric_heater");
                 heat=Math.max(0,saved.getLong("heat"));
+                double paid=saved.getDouble("paid");paidEu=paid>0&&paid<BOILER_EU_PER_HU?paid:0;
                 transferFailure=saved.getString("failure");   // 0.1.11.384: an open amount of an older save is written off
             }
             frameExtracted=0;outputFrame=Long.MIN_VALUE;transferring=false;transmitHeat=0;
@@ -289,18 +300,22 @@ public class mio_icif_heat_generator_elc extends AbstractProcessingMachineBlockE
         int generation=getHeatGeneration();
         if(generation==0)out.add(MachineProblem.of(Cause.NO_PART).about(Explain.name(mio_icif_resources.COIL.get())).at(COIL_SLOT_START));
         else if(heat>=generation)mio_icif_fluid_heat_generator.explainFront(out,this,untaken);
-        else if(!isWorking)out.add(MachineProblem.of(Cause.NO_POWER).amount(getEnergyStorage().getAmount(),generation,Unit.EU));
+        else if(!isWorking)out.add(MachineProblem.of(Cause.NO_POWER).amount(getEnergyStorage().getAmount(),Math.ceil(generation*euPerHu()),Unit.EU));
     }
 
-    /** 1 EU gives 1 HU. */
+    /** EU a tick for the heat of its coils, at the price of what stands in front of it. */
+    @Override
+    public long getDisplayedEnergyPerTick(){return (long)Math.ceil(getHeatGeneration()*euPerHu());}
+
+    /** 1 EU gives 1 HU; less for a boiler and two of the Stirling engines. */
     @Override
     protected void specs(SpecSheet out) {
         super.specs(out);
         out.redstone("ignored");
         out.main("spec.mio_icif.heat_out", COIL_SLOT_COUNT * getHeatPerCoil(), SpecSheet.Unit.HU_PER_TICK, SpecSheet.Sense.UP_TO);
-        out.main("spec.mio_icif.use", COIL_SLOT_COUNT * getHeatPerCoil(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
+        out.main("spec.mio_icif.use", COIL_SLOT_COUNT * getHeatPerCoil() * euPerHu(), SpecSheet.Unit.EU_PER_TICK, SpecSheet.Sense.UP_TO);
         out.detail("spec.mio_icif.heat_per_coil", getHeatPerCoil(), SpecSheet.Unit.HU_PER_TICK);
-        // 0.1.11.455: the price of heat in front of a boiler or a Stirling engine
+        out.words("spec.mio_icif.conversion_boiler", Component.translatable("spec.mio_icif.conversion.value", "1 EU", Quantity.exact(1 / BOILER_EU_PER_HU, 2) + " HU"), true);
         out.words("spec.mio_icif.conversion_engine", Component.translatable("spec.mio_icif.conversion.value", "1 EU", Quantity.exact(1 / ENGINE_EU_PER_HU, 2) + " HU"), true);
     }
 

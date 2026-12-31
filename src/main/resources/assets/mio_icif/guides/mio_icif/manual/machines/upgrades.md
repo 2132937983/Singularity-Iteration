@@ -63,6 +63,8 @@ Overclockers multiply. Each one makes the machine faster, but an operation costs
 More power in each tick can need a higher voltage: add transformer upgrades and use the right cable.
 The page [Machines](../machines.md) explains the overclock slider and what happens when an operation is shorter than one tick.
 
+Hold an overclocker over the upgrade slot, or point at one in your inventory while the machine window is open. The tooltip shows the time, the output, the power and the energy of one operation as they are now and as they will be. It also tells if your network can supply the new power. If the supply is the limit, more overclockers do not help: add power first.
+
 ## Ejector and pulling upgrades
 
 Items for each upgrade slot in one run. The first row is for the <ItemLink id="mio_icif:producer/block_powder_elc" />, the <ItemLink id="mio_icif:producer/block_furnace_elc" />, the <ItemLink id="mio_icif:producer/block_extractor_elc" /> and the <ItemLink id="mio_icif:producer/block_compressor_elc" />.

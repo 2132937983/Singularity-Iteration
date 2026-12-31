@@ -422,6 +422,10 @@ public class mio_icif_advanced_stirling_generator extends AbstractHeatBlockEntit
         return IComparatorSource.fill(energyStorage.getAmount(), energyStorage.getCapacity());
     }
 
+    /** 0.1.11.455: up to two packets a tick, for what it makes above 128 EU/t; the voltage stays as it was. */
+    @Override
+    public int getPacketCount() { return 2; }
+
     /** The conversion is that at the rated heat; it gives no heat to other machines. */
     @Override
     protected void specs(SpecSheet out) {

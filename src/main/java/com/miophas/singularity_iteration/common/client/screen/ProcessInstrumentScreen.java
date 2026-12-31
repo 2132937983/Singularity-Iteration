@@ -191,6 +191,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         int code = status();
         boolean on = code == ProcessStatus.RUNNING;
         motion.step(dt, on, run == null ? 1 : run.load(), progress(), run == null ? 0 : run.momentum(), ProcessStatus.isFault(code));
+        motion.limited = on && run != null && run.limited();
         double share = !on ? 0 : run == null ? -1 : RunPanel.share(run);
         meter = share < 0 ? meter : meter < 0 ? share : meter + (share - meter) * Math.min(1, dt * 6);
 

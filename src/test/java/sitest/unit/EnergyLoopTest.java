@@ -14,6 +14,17 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_st
 import com.miophas.singularity_iteration.common.energy.SteamPhysics;
 import com.miophas.singularity_iteration.common.energy.StirlingPhysics;
 import com.miophas.singularity_iteration.common.machine.generator.KineticGenerator;
+import com.google.gson.JsonParser;
+import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_advanced_drop_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_drop_generator;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_neutron_polymerizer;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_repressurizer;
+import com.miophas.singularity_iteration.common.energy.IncineratorPhysics;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -23,8 +34,8 @@ import org.junit.jupiter.api.Test;
  * their best point (hot engine, condenser, best rotors, best generator), so a balance change that opens a loop fails here.
  */
 class EnergyLoopTest {
-    /** HU of an EU into a heat engine. */
-    private static final double HU = 1 / mio_icif_heat_generator_elc.ENGINE_EU_PER_HU;
+    /** HU of an EU into a Stirling engine that pays more for it, and into a boiler. */
+    private static final double HU = 1 / mio_icif_heat_generator_elc.ENGINE_EU_PER_HU, BOILER_HU = 1 / mio_icif_heat_generator_elc.BOILER_EU_PER_HU;
     private static final double HOT = StirlingPhysics.MAX_RELATIVE;
 
     private static double bestShaft() {
@@ -52,24 +63,44 @@ class EnergyLoopTest {
         return ku * SteamPhysics.work(steam, bar, eta) / SteamPhysics.work(steam, SteamPhysics.ATMOSPHERE, eta);
     }
 
+    /** EU of one iridium from titanium in a warm polymerizer, as the machine pays it: exact steps of 1 / 0.7^n a tick. */
+    private static double iridium(int overclockers) {
+        try (var in = EnergyLoopTest.class.getResourceAsStream("/data/mio_icif/recipe/neutron_polymerizer/titanium_to_iridium.json")) {
+            var recipe = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            double ticks = recipe.get("processingtime").getAsInt() * Math.pow(0.7, overclockers) / (1 + mio_icif_neutron_polymerizer.BEAM_BONUS);
+            return ticks * recipe.get("energyPerTick").getAsInt() * Math.pow(MachineUpgradeStats.OVERCLOCKER_ENERGY_MULTIPLIER, overclockers);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     @Test void noRouteGivesBackMoreThanItTook() {
         Map<String, Double> back = new LinkedHashMap<>();
         for (var g : KineticGenerator.values())
             back.put("motor -> " + g, 4 * Math.min(KineticGenerator.MOTOR_EU_PER_KU, g.otherEuPerKu));
-        back.put("heater -> Stirling", HU * HOT * mio_icif_stirling_generator.EU_PER_HU);
+        back.put("heater -> Stirling", HOT * mio_icif_stirling_generator.EU_PER_HU);
         back.put("heater -> advanced Stirling", HU * HOT * mio_icif_advanced_stirling_generator.EU_PER_CONVERSION
             / mio_icif_advanced_stirling_generator.HU_PER_CONVERSION);
         back.put("heater -> Stirling kinetic -> shaft", HU * HOT * mio_icif_Stirling_Kinetic_Generator.KU_PER_OPERATION
             / mio_icif_Stirling_Kinetic_Generator.HU_PER_OPERATION * bestShaft());
-        back.put("heater -> boiler -> turbine", HU * boiler(turbine(SteamPhysics.STEAM), turbine(SteamPhysics.SUPERHEATED)));
+        double wetTurbine = turbine(SteamPhysics.STEAM), twice = mio_icif_steam_repressurizer.SUPERHEATED_OUTPUT_BATCH / (double) mio_icif_steam_repressurizer.INPUT_BATCH;
+        back.put("heater -> boiler -> turbine", BOILER_HU * boiler(wetTurbine, turbine(SteamPhysics.SUPERHEATED)));
+        // the repressurizer makes two of ordinary steam of one of superheated steam (its own heat, 0.1 HU a mB, left out)
+        back.put("heater -> boiler -> repressurizer -> turbine", BOILER_HU * boiler(wetTurbine, twice * wetTurbine));
         double tunnel = (mio_icif_block_steam_turbine_rotor.BASE_STEP_EU + 3 * 200) / 1024.0;
-        back.put("heater -> boiler -> tunnel", HU * boiler(tunnel, tunnel * SteamPhysics.work(SteamPhysics.SUPERHEATED, SteamPhysics.ATMOSPHERE,
+        back.put("heater -> boiler -> tunnel", BOILER_HU * boiler(tunnel, tunnel * SteamPhysics.work(SteamPhysics.SUPERHEATED, SteamPhysics.ATMOSPHERE,
             SteamPhysics.TURBINE_EFFICIENCY) / SteamPhysics.work(SteamPhysics.STEAM, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY)));
         int wet = mio_icif_steam_kinetic_generator.KU_PER_MB_STEAM, hot = mio_icif_steam_kinetic_generator.KU_PER_MB_SUPERHEATED;
         double wetVacuum = kinetic(SteamPhysics.STEAM, wet, SteamPhysics.VACUUM), hotVacuum = kinetic(SteamPhysics.SUPERHEATED, hot, SteamPhysics.VACUUM);
-        back.put("heater -> boiler -> steam kinetic -> shaft", HU * bestShaft() * boiler(wetVacuum, hotVacuum));
-        // superheated steam through one turbine into a second one, which has the condenser
-        back.put("heater -> boiler -> two steam kinetics -> shaft", HU * bestShaft() * boiler(wetVacuum, hot + wetVacuum));
+        back.put("heater -> boiler -> repressurizer -> tunnel", BOILER_HU * boiler(tunnel, twice * tunnel));
+        back.put("heater -> boiler -> steam kinetic -> shaft", BOILER_HU * bestShaft() * boiler(wetVacuum, hotVacuum));
+        back.put("heater -> boiler -> repressurizer -> steam kinetic -> shaft", BOILER_HU * bestShaft() * boiler(wetVacuum, twice * wetVacuum));
+        // superheated steam through one turbine into a second one, which has the condenser: the second counts as the vacuum of the first
+        back.put("heater -> boiler -> two steam kinetics -> shaft", BOILER_HU * bestShaft() * boiler(wetVacuum, hotVacuum + wetVacuum));
+        // titanium into iridium, and the iridium into the hot fire of an advanced incinerator
+        double burnt = IncineratorPhysics.rarityTicks(mio_icif_drop_generator.EPIC_TICKS * mio_icif_advanced_drop_generator.VALUE_SCALE)
+            * (double) mio_icif_advanced_drop_generator.PRODUCTION * (1 + IncineratorPhysics.HOT_BONUS);
+        for (int n = 0; n <= 16; n += 4) back.put("polymerizer with " + n + " overclockers -> incinerator", burnt / iridium(n));
         back.forEach((route, eu) -> System.out.printf("[loop] %-50s %.3f%n", route, eu));
         back.forEach((route, eu) -> assertTrue(eu < 1, route + " gives back " + eu));
     }

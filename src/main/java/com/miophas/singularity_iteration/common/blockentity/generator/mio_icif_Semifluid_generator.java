@@ -478,6 +478,10 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity i
 
     // ---- 0.1.11.446: why it makes nothing ------------------------------------------------------------------------------
 
+    /** 0.1.11.455: up to three packets a tick, for its 24 EU/t; the voltage stays as it was. */
+    @Override
+    public int getPacketCount() { return 3; }
+
     /** The fuel sets the output; the best one is the limit. */
     @Override
     protected void specs(SpecSheet out) {
@@ -517,4 +521,9 @@ public class mio_icif_Semifluid_generator extends AbstractGeneratorBlockEntity i
     }
 
     @Override protected double fuelSeconds() { return EngineMachine.secondsLeft(this); }
+
+    /** 0.1.11.455: full load with the fuel in the tank, which sets the output. */
+    @Override protected double reportedRating() { return engineRated() > 0 ? engineRated() : super.reportedRating(); }
+
+    @Override public double availableOutput() { return engineRated(); }
 }

@@ -51,6 +51,8 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
     private int lastKuInputRate;
     /** The share of the model's rate the source in front gives (1: the full rate). */
     private double effectivePercent = 1;
+    /** What is in front of it, for its voltage; not saved, each tick looks. */
+    private KineticGenerator.Drive drive = KineticGenerator.Drive.NATURAL;
 
     public KineticGeneratorBlockEntity(KineticGenerator model, BlockPos pos, BlockState state) {
         super(pos, state, model.type.get(), SlotLayout.builder().extra(2).build(), 0, model.capacity, 0, model.maxExtract, model.voltage);
@@ -103,8 +105,9 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
         Direction facing = state.getValue(BlockStateProperties.FACING);
         BlockEntity adjacentBe = level.getBlockEntity(pos.relative(facing));
         if (adjacentBe == null) return;
-        effectivePercent = isNaturalKineticSource(adjacentBe) ? 1
-            : (adjacentBe instanceof mio_icif_Kinetic_Generator_elc ? Math.min(KineticGenerator.MOTOR_EU_PER_KU, model.otherEuPerKu) : model.otherEuPerKu) / model.euPerKu;
+        drive = isNaturalKineticSource(adjacentBe) ? KineticGenerator.Drive.NATURAL
+            : adjacentBe instanceof mio_icif_Kinetic_Generator_elc ? KineticGenerator.Drive.MOTOR : KineticGenerator.Drive.ENGINE;
+        effectivePercent = model.euPerKu(drive) / model.euPerKu;
     }
 
     private boolean isNaturalKineticSource(BlockEntity be) {
@@ -215,8 +218,13 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
 
     @Override
     public int getSourceTier() {
-        double potentialEuPerTick = lastKuInputRate * model.euPerKu * effectivePercent;
-        return Math.max(EnergyNetGlobal.getTierFromPower(potentialEuPerTick), model.voltage.getTier() + 1);
+        return model.sourceTier(lastKuInputRate, drive);
+    }
+
+    /** 0.1.11.455: what it makes above one packet goes out in more packets of the same voltage. */
+    @Override
+    public int getPacketCount() {
+        return KineticGenerator.packets(lastKuInputRate * getEuPerKu(), getSourceTier());
     }
 
     @Override
@@ -247,6 +255,8 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
         if (model.otherEuPerKu != model.euPerKu)
             out.words("spec.mio_icif.conversion_other", Component.translatable("spec.mio_icif.conversion.value", "1 KU",
                 Quantity.exact(model.otherEuPerKu * outputScale(), 2) + " EU"), false);
+        out.words("spec.mio_icif.conversion_motor", Component.translatable("spec.mio_icif.conversion.value", "1 KU",
+            Quantity.exact(model.euPerKu(KineticGenerator.Drive.MOTOR) * outputScale(), 2) + " EU"), false);
         out.detail("spec.mio_icif.kinetic_buffer", kineticStorage.getMaxKineticStored(), SpecSheet.Unit.KU);
     }
 
@@ -254,7 +264,7 @@ public class KineticGeneratorBlockEntity extends AbstractGeneratorBlockEntity im
     @Override
     protected void explainSource(List<MachineProblem> out) {
         if (lastProduction > 0) {
-            if (effectivePercent < 1) out.add(MachineProblem.of(Cause.DERATED).about(Explain.about("not_wind_or_water")).amount(effectivePercent, 1, Unit.PERCENT));
+            if (effectivePercent < 1) out.add(MachineProblem.of(Cause.DERATED).about(Explain.about(drive == KineticGenerator.Drive.MOTOR ? "electric_drive" : "not_wind_or_water")).amount(effectivePercent, 1, Unit.PERCENT));
         } else if (lastKuInputRate == 0 && kineticStorage.getKineticStored() == 0) {
             boolean source = KineticOutput.neighbour(this, getBlockState().getValue(BlockStateProperties.FACING)) != null;
             out.add(MachineProblem.of(Cause.NO_KINETIC).about(Explain.about(source ? "kinetic_source_idle" : "no_kinetic_source")));

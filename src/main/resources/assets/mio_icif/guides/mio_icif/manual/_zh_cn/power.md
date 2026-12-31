@@ -55,6 +55,9 @@ navigation:
 
 - `merit`（默认）：先用太阳能、风力、水力、核能等必须运行的电源，再用燃料发电机，最后用储电；燃料发电机也会给储电充电。所以电池只补必须运行的电源和燃料发电机都供不上的那部分。
 - `economic`：必须运行的电源 → 储电 → 燃料发电机；燃料发电机只补缺口，不给储电充电，适合只把它当备用电源。
+- `smart`（智能调度，0.1.11.455 起）：先用必须运行的电源，再用高于储备线的储电，然后是燃料发电机，最后才动用剩下的储电。燃料发电机只把储电充到储备线（默认 50%），剩下的空间留给太阳能和风力。这样燃料只在需要时才烧，夜里也留有储备。
+
+每个电网可以有自己的次序：在能源管理终端面板的“概览”页点次序按钮。没有单独设置的电网使用服务器配置 `dispatchMode`。
 
 ## 机器为什么没电
 
@@ -92,7 +95,7 @@ SI 电网与导线旁其他模组的方块交换 Forge Energy（FE），双向�
 - 通用配置 `EnergyNet.enableVoltageOverload`（默认开）：关掉后不再熔毁导线、烧毁绝缘、电击和让机器爆炸，送电照常。
 - 核心配置 `core.ini` 的 `[energynet]` 里还可以分别关掉机器爆炸（`enableEnetExplosions`）、导线熔毁（`enableEnetCableMeltdown`）和电击（`enableEnetShockDamage`）；总开关关掉时它们都不生效。
 - `EnergyNet.lineLossModel`：`proportional`（新配置文件的默认值）或 `lossless`（0.1.11.279 之前的默认值；已有的配置文件不会自动改）。
-- `EnergyNet.dispatchMode`：`merit`（默认）、`economic`，或 `rotation`（0.1.10.22 之前的次序，只为老存档保留）。
+- `EnergyNet.dispatchMode`：`merit`（默认）、`economic`、`smart`，或 `rotation`（0.1.10.22 之前的次序，只为老存档保留）。
 - 每个维度最多 65,536 个电网端点和 100,000 格导线；超出的部分不接入电网。
 
 <SubPages id="power.md" icons={true} alphabetical={true} />

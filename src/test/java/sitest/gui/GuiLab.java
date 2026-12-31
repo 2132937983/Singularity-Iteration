@@ -112,7 +112,7 @@ public final class GuiLab {
         window(g, 28, 5, new Window("打粉机", Bay.Era.ELECTRIC, run, r -> ProcessRigs.mill(r, run, 0xFFB08A74), 120, 67,
             new RunReport(RunReport.Kind.USES, 16, 16, 1, 0.62, 2.4, 300, 57.6, 0.6, 0.15, 812, 243_600, 0, new byte[0]), "运转中", "62%", SiGuiTheme.INK, new String[] {"铁矿石 · 功指数 12.7"}, 73, 19, 148, 66));
         window(g, 234, 5, new Window("热能离心机", Bay.Era.AUTOMATION, low, r -> ProcessRigs.centrifuge(r, low, 0.45, 900), 118, 44,
-            new RunReport(RunReport.Kind.USES, 96, 43.2, 0.45, 0.3, 21.5, 4_800, 5.4, 0.2, 0.05, 40, 192_000, 0, new byte[0]), "转速 6750 rpm", "30%", SiGuiTheme.INK, new String[] {"热量 2,400 / 需要 1,500 HU", "离心力约 7,600 g"}, 72, 19, 150, 23, 150, 43, 150, 63));
+            new RunReport(RunReport.Kind.USES, 96, 43.2, 0.45, 0.3, 21.5, 4_800, 5.4, 0.2, 0.05, 40, 192_000, 0, true, new byte[0]), "转速 6750 rpm", "30%", SiGuiTheme.INK, new String[] {"热量 2,400 / 需要 1,500 HU", "离心力约 7,600 g"}, 72, 19, 150, 23, 150, 43, 150, 63));
         window(g, 440, 5, new Window("电炉", Bay.Era.ELECTRIC, run, r -> ProcessRigs.oven(r, run, 1080), 122, 51,
             new RunReport(RunReport.Kind.USES, 9.6, 9.6, 1, 0.62, 1.1, 280, 23, 1, 0.25, 64, 17_900, 0, new byte[0]), "炉衬 1080 °C", "62%", SiGuiTheme.INK, new String[] {"炉衬加成 +20%"}, 75, 50, 150, 50));
         save("windows", g.image);

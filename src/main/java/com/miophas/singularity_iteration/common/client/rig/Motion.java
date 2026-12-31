@@ -24,7 +24,7 @@ public final class Motion {
     public double warm;
     /** True while the machine works. */
     public boolean on;
-    /** True when it works below its full load. */
+    /** True when its supply holds it back; the window sets it from the server's report. */
     public boolean limited;
     /** True when it stands because something is wrong. */
     public boolean fault;
@@ -37,7 +37,7 @@ public final class Motion {
      * @param warmth   the synced momentum, 0..1
      */
     public Motion step(double dt, boolean running, double load, double progress, double warmth, boolean wrong) {
-        on = running; fault = wrong && !running; limited = running && load < 0.97;
+        on = running; fault = wrong && !running; limited = false;
         double goal = running ? Math.clamp(load, 0.05, 1) : 0;
         drive += (goal - drive) * (1 - Math.exp(-dt / (goal > drive ? UP : DOWN)));
         if (goal == 0 && drive < 0.004) drive = 0;
@@ -59,7 +59,7 @@ public final class Motion {
     public static Motion steady(double seconds, boolean running, double load, double progress, double warmth, boolean wrong) {
         var m = new Motion();
         for (double t = 0; t < seconds; t += 0.05) m.step(0.05, running, load, progress, warmth, wrong);
-        m.work = progress; m.warm = warmth;
+        m.work = progress; m.warm = warmth; m.limited = running && load < 0.97;
         return m;
     }
 }

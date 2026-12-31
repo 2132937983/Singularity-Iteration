@@ -8,7 +8,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +29,9 @@ public final class DispatchRules {
     private Object view;
     private int viewRevision = -1;
     private final Int2ObjectOpenHashMap<Order> byRun = new Int2ObjectOpenHashMap<>();
-    private final Long2ObjectOpenHashMap<DispatchRule> bySource = new Long2ObjectOpenHashMap<>();
+    private final Map<Outlet, DispatchRule> bySource = new HashMap<>();
+
+    private record Outlet(long at, int faces) { }
 
     void set(BlockPos owner, List<BlockPos> conductors, Order order) {
         var next = new Set(List.copyOf(conductors), order);
@@ -43,10 +44,16 @@ public final class DispatchRules {
     /** Changes with every order: part of what decides that a network rests. */
     int revision() { return revision; }
 
-    /** A network at rest wakes when a port changes; under these rules the class of a generator matters too, so it never rests. */
-    boolean restless() {
+    /**
+     * A network at rest wakes when a port changes; under these rules the class of a generator matters too, so it never rests. Only
+     * the orders that count in {@code grid} are asked: an older one under a newer, or one without a network, kept the level awake.
+     */
+    boolean restless(WorldGrid grid) {
         if (IndependentEnergyMode.dispatchRule().restless()) return true;
-        for (var set : sets.values()) if (set.order.rule() != null && set.order.rule().restless()) return true;
+        if (sets.isEmpty()) return false;
+        if (grid.routingView != null) read(grid.routingView.graph());
+        else return true;
+        for (var order : byRun.values()) if (order.rule() != null && order.rule().restless()) return true;
         return false;
     }
 
@@ -63,7 +70,8 @@ public final class DispatchRules {
         if (sets.isEmpty() || grid.routingView == null) return server;
         var graph = grid.routingView.graph();
         read(graph);
-        long at = source.position().asLong();
+        // a turned generator has other output faces: they are part of the key
+        var at = new Outlet(source.position().asLong(), source.outputs());
         if (bySource.containsKey(at)) return bySource.get(at) == null ? server : bySource.get(at);
         var runs = new IntOpenHashSet();
         FairInputs.collectRuns(graph, source.position(), source.outputs(), 0, runs, runs);

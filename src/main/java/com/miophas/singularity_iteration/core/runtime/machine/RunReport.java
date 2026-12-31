@@ -22,8 +22,14 @@ package com.miophas.singularity_iteration.core.runtime.machine;
  * @param history     the load of the last two minutes, one value a second, the oldest first, {@link RunMeter#STEPS} = full (unsigned)
  */
 public record RunReport(Kind kind, double rated, double power, double load, double progress, double secondsLeft, double perOperation,
-                        double perMinute, double momentum, double bonus, long operations, double total, double delivered, byte[] history) {
+                        double perMinute, double momentum, double bonus, long operations, double total, double delivered, boolean limited, byte[] history) {
     public enum Kind { USES, MAKES, STORES }
+
+    /** A report of something that its supply does not hold back. */
+    public RunReport(Kind kind, double rated, double power, double load, double progress, double secondsLeft, double perOperation,
+                     double perMinute, double momentum, double bonus, long operations, double total, double delivered, byte[] history) {
+        this(kind, rated, power, load, progress, secondsLeft, perOperation, perMinute, momentum, bonus, operations, total, delivered, false, history);
+    }
 
     /** A source makes more than this share of what it can: it is not held back. */
     public static final double FULL = 0.97;
@@ -34,8 +40,14 @@ public record RunReport(Kind kind, double rated, double power, double load, doub
     /** A user of energy that runs {@code opsPerTick} operations a tick at full load. */
     public static RunReport user(double rated, double power, double load, double progress, double opsPerTick, double momentum, double bonus,
                                  RunMeter meter, long now) {
+        return user(rated, power, load, progress, opsPerTick, momentum, bonus, false, meter, now);
+    }
+
+    /** @param limited the supply, and nothing else, holds it below its rated speed */
+    public static RunReport user(double rated, double power, double load, double progress, double opsPerTick, double momentum, double bonus,
+                                 boolean limited, RunMeter meter, long now) {
         double left = progress >= 0 && opsPerTick > 0 && load > 0 ? (1 - Math.min(1, progress)) / (opsPerTick * load) / 20 : -1;
         return new RunReport(Kind.USES, rated, power, load, progress, left, opsPerTick > 0 ? rated / opsPerTick : 0,
-            opsPerTick * load * 1200, momentum, bonus, meter.operations(), meter.total(), 0, meter.history(now));
+            opsPerTick * load * 1200, momentum, bonus, meter.operations(), meter.total(), 0, limited, meter.history(now));
     }
 }

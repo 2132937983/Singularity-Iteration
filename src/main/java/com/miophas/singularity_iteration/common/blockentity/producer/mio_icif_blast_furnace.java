@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.processing.SavedWork;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.common.machine.Explain;
 import com.miophas.singularity_iteration.common.machine.RunProperty;
@@ -168,12 +169,18 @@ public class mio_icif_blast_furnace extends AbstractHeatBlockEntity implements B
         if(!r.getSecondaryResult().isEmpty())t.put("secondary",r.getSecondaryResult().save(level.registryAccess()));
         t.putInt("duration",r.getDuration());t.putInt("air",r.getAirCostPerTick());t.putInt("count",r.getIngredientCount());return t;
     }
+    private static boolean sameSmelt(CompoundTag was,CompoundTag now){
+        var a=was.copy();var b=now.copy();
+        for(var tag:List.of(a,b)){tag.remove("duration");tag.remove("air");}
+        return a.equals(b);
+    }
     private void process(RecipeHolder<mio_icif_BlastFurnaceRecipe> holder){
         if(holder==null){if(progress!=0||!plan.isEmpty()){progress=0;plan=new CompoundTag();dirty();}return;}
         var r=holder.value();int duration=r.getDuration(),airCost=r.getAirCostPerTick();
         if(duration<=0||duration>200000||airCost<0||airCost>AIR_TANK_CAPACITY||r.getIngredientCount()<1)return;
         if(computedPlan.isEmpty())computedPlan=describe(holder);var next=computedPlan;maxProgress=duration;
-        if(!plan.isEmpty()&&!plan.equals(next)){progress=0;dirty();}plan=next;
+        // 0.1.11.455: another length or another air cost of the same smelt (an older save, a data pack) keeps the share that was done
+        if(!plan.isEmpty()&&!plan.equals(next)){progress=sameSmelt(plan,next)?Math.max(0,SavedWork.scaled(progress,plan.getInt("duration"),duration)):0;dirty();}plan=next;
         if(progress>=duration){progress=0;dirty();}   // 0.1.11.384: start again; it held the furnace for good
         // 对齐 IC2：热量只作为“是否够热”的开关，加工过程中不再逐 tick 扣热。
         if(!isHot()||air.getFluidAmount()<airCost||!canWorkRedstone())return;

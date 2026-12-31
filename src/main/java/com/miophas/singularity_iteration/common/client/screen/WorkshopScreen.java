@@ -63,6 +63,7 @@ public abstract class WorkshopScreen<T extends AbstractContainerMenu> extends Ca
         RunReport run = runReport();
         boolean on = working();
         motion.step(dt, on, on ? load(run) : 0, done(), run == null ? 0 : run.momentum(), false);
+        motion.limited = on && run != null && run.limited();
         double shown = Math.clamp(electric(run) ? on ? load(run) : 0 : share(), 0, 1);
         meter = meter < 0 ? shown : meter + (shown - meter) * Math.min(1, dt * 6);
         g.drawManaged(() -> {
@@ -89,7 +90,7 @@ public abstract class WorkshopScreen<T extends AbstractContainerMenu> extends Ca
         int from = 2 * font.width(big) + 6;
         drawFittedRight(g, font, words, x + TEXT_X + TEXT_W, top + 6, TEXT_W - from, working() ? SiGuiTheme.GOOD : MUTED, false);
         Component figures = electric(run) ? RunPanel.figures(run) : figures();
-        if (figures != null) RunPanel.meter(g, font, x + TEXT_X, top + 18, TEXT_W, meter, motion.warm, figures, electric(run) && working() && run.kind() == RunReport.Kind.USES);
+        if (figures != null) RunPanel.meter(g, font, x + TEXT_X, top + 18, TEXT_W, meter, motion.warm, figures, motion.limited);
         Component own = detail(), left = run == null ? null : RunPanel.line(run, font, TEXT_W - (own == null ? 0 : font.width(own) + font.width(" · ")));
         String line = own == null ? left == null ? "" : left.getString() : left == null || font.width(own.getString() + " · " + left.getString()) > TEXT_W ? own.getString() : own.getString() + " · " + left.getString();
         if (!line.isEmpty()) drawFitted(g, font, Component.literal(line), x + TEXT_X, top + 30, TEXT_W, SiGuiTheme.DIM, false);

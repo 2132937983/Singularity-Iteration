@@ -28,7 +28,9 @@ def put(prefix, table):
 put('', {
     'problem.mio_icif.about.supply': ('the power supply is too weak', '外部供电不足', '外からの電力が足りない', 'внешнего питания не хватает'),
     'gui.mio_icif.process.lining_bonus': ('Hot lining: +%s%% work', '炉衬加成 +%s%%', '炉壁の熱で +%s%%', 'Горячая футеровка: +%s%% работы'),
-    'spec.mio_icif.conversion_engine': ('Conversion for heat engines', '给热机供热时的转换比', '熱機関に熱を送るときの変換比', 'Преобразование для тепловых двигателей'),
+    'spec.mio_icif.conversion_motor': ('Conversion from an electric kinetic generator', '电力动能发生机的转换比', '電気運動エネルギー発生器の変換比', 'Преобразование от электрического кинетического генератора'),
+    'gui.mio_icif.why.about.electric_drive': ('an electric kinetic generator drives it', '由电力动能发生机带动', '電気運動エネルギー発生器が動かしている', 'его вращает электрический кинетический генератор'),
+    'spec.mio_icif.conversion_engine': ('Conversion for advanced and kinetic Stirling engines', '给进阶斯特林和斯特林动能供热时的转换比', '高度スターリングとスターリング運動への変換比', 'Преобразование для продвинутого и кинетического Стирлинга'),
 })
 
 # ---------------------------------------------------------------- processing machines

@@ -22,6 +22,12 @@ public final class IncineratorPhysics {
         return 1 + HOT_BONUS * Math.clamp((celsius - IGNITION) / (DESIGN - IGNITION), 0.0, 1.0);
     }
 
+    /**
+     * Fuel ticks of an item whose value goes by its rarity: a hot chamber gets out of it what it did before 0.1.11.455, a cold one two
+     * thirds instead of nothing. It must not gain: a neutron polymerizer makes iridium of titanium for 0.8 of the EU that it burns to.
+     */
+    public static int rarityTicks(int before) { return (int) Math.ceil(before / (1 + HOT_BONUS)); }
+
     public static double step(double celsius, boolean burning) {
         return burning ? celsius + (FLAME - celsius) / HEAT_TAU : celsius + (AMBIENT - celsius) / COOL_TAU;
     }

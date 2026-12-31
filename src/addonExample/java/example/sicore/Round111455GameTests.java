@@ -196,16 +196,51 @@ public final class Round111455GameTests {
         return new double[] {2_000 - energy(heater), given + ((IMioIcifCapabilities.IHeatStorage) heater).getHeatStored()};
     }
 
-    /** Electric heat: 0.6 HU of an EU for a heat engine, 1 HU of an EU for a furnace. */
+    /** Electric heat: 1 HU of an EU for a furnace and a basic Stirling, 0.6 for an advanced one, 0.5 for a boiler. */
     @GameTest(template = "empty", batch = "round111455", timeoutTicks = 20)
     public static void electricHeatIsDearerForAnEngine(GameTestHelper h) {
-        double[] engine = heaterTick(h, new BlockPos(1, 2, 1), "generator/block_stirling_generator", ItemStack.EMPTY);
-        double[] furnace = heaterTick(h, new BlockPos(3, 2, 1), "producer/block_blast_furnace", new ItemStack(Items.DEEPSLATE_IRON_ORE, 8));
-        h.assertTrue(engine[1] == 160 && furnace[1] == 160, "ten coils made " + engine[1] + " and " + furnace[1] + " HU");
-        h.assertTrue(Math.abs(engine[1] / engine[0] - 0.6) < 0.005, "a Stirling Generator got " + engine[1] + " HU of " + engine[0] + " EU");
-        h.assertTrue(furnace[0] == 160, "a Blast Furnace paid " + furnace[0] + " EU for 160 HU");
+        String[] users = {"generator/block_stirling_generator", "producer/block_blast_furnace", "generator/block_advanced_stirling_generator", "producer/block_steam_generator"};
+        double[] price = {1, 1, 0.6, 0.5};
+        for (int i = 0; i < users.length; i++) {
+            double[] paid = heaterTick(h, new BlockPos(1 + 2 * (i % 2), 2, 1 + 2 * (i / 2)), users[i], i == 1 ? new ItemStack(Items.DEEPSLATE_IRON_ORE, 8) : ItemStack.EMPTY);
+            h.assertTrue(paid[1] == 160, "ten coils made " + paid[1] + " HU for " + users[i]);
+            h.assertTrue(Math.abs(paid[1] / paid[0] - price[i]) < 0.005, users[i] + " got " + paid[1] + " HU of " + paid[0] + " EU");
+        }
         double back = (double) ArmoryServiceGameTests.field(Round33GameTests.common("blockentity.generator.mio_icif_stirling_generator"), "EU_PER_HU");
-        h.assertTrue(back * engine[1] < engine[0], "EU from nothing: " + engine[0] + " EU in, " + back * engine[1] + " EU out");
+        h.assertTrue(back < 1, "EU from nothing in a basic Stirling Generator: " + back);
+        h.succeed();
+    }
+
+    /** A supply of 1 EU/t makes heat for a boiler at half a HU a tick: what is too little for a HU waits, it is not lost. */
+    @GameTest(template = "empty", batch = "round111455", timeoutTicks = 60)
+    public static void aTrickleOfPowerStillHeats(GameTestHelper h) {
+        BlockEntity boiler = dryBoiler(h, new BlockPos(1, 2, 1), 50);
+        BlockEntity heater = h.getBlockEntity(new BlockPos(1, 2, 2));
+        setEnergy(heater, 0);
+        for (int i = 0; i < 40; i++) {
+            setEnergy(heater, 1);
+            tick(h, heater, 1);
+            h.assertTrue(energy(heater) == 0, "the heater left its EU in tick " + i);
+        }
+        long given = ((IMioIcifCapabilities.IHeatStorage) boiler).getHeatStored() + ((IMioIcifCapabilities.IHeatStorage) heater).getHeatStored();
+        h.assertTrue(given == 20, "40 EU gave " + given + " HU");
+        h.succeed();
+    }
+
+    /** The work of a pump in a save of before 0.1.11.455 goes on where it was, against the new length. */
+    @GameTest(template = "empty", batch = "round111455", timeoutTicks = 20)
+    public static void anOldPumpGoesOn(GameTestHelper h) {
+        BlockEntity pump = place(h, new BlockPos(1, 2, 1), "producer/block_pump_elc");
+        var registries = h.getLevel().registryAccess();
+        String key = (String) ArmoryServiceGameTests.field(pump.getClass(), "SAVE_KEY");
+        CompoundTag tag = pump.saveWithoutMetadata(registries), own = tag.getCompound(key);
+        own.remove("WorkTime");
+        own.putInt("PaidWork", 15);   // of 20
+        tag.put(key, own);
+        pump.loadWithComponents(tag, registries);
+        h.assertTrue((int) call(pump, "getPaidWork") == 9, "15 of 20 ticks became " + call(pump, "getPaidWork") + " of 12");
+        own = pump.saveWithoutMetadata(registries).getCompound(key);
+        h.assertTrue(own.getInt("PaidWork") == 9 && own.getInt("WorkTime") == 12, "saved as " + own);
         h.succeed();
     }
 

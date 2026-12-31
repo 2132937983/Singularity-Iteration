@@ -18,8 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleConsumer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("null")
 public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAccess {
@@ -84,7 +86,9 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         public boolean isPending() { return ticket.isPending(); }
         public boolean commit() {
             checkThread();
-            return ticket.commit();
+            if (!ticket.commit()) return false;
+            storage.spent(ticket.amount());
+            return true;
         }
         public boolean cancel() {
             checkThread();
@@ -238,6 +242,10 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
     public final EnergyFlow scexFlow() { return flow; }
     /** Starts the meter of a source or a storage block. */
     public final void scexMetered() { if (flow == null) flow = new EnergyFlow(); }
+    /** 0.1.11.455: hears every EU that the owner of this store spends, whichever way it pays: the meter of a machine; null for nobody. */
+    @Nullable private DoubleConsumer spending;
+    public final void scexOnSpent(DoubleConsumer meter) { spending = meter; }
+    private void spent(double eu) { if (spending != null && eu > 0) spending.accept(eu); }
     private void made(double eu) { if (flow != null && level != null) flow.made(level.getGameTime(), eu, powerOutput); }
 
     private static boolean holds(LevelChunk chunk, CustomEUEnergyStorage storage) {
@@ -482,7 +490,10 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         scexRequireOwnedStorage();
         if (!scexNetworkControlled) throw new IllegalStateException("Fractional consumption requires independent ownership");
         var paid = amount.min(scexExactAmount());
-        if (!simulate && !paid.isZero()) scexReplaceEnergy(scexExactAmount().subtract(paid));
+        if (!simulate && !paid.isZero()) {
+            scexReplaceEnergy(scexExactAmount().subtract(paid));
+            spent(paid.toDouble());
+        }
         return paid;
     }
     /** Exact standard FE adjustment; the bridge owns admission, rate and sided checks. */
@@ -546,6 +557,7 @@ public class CustomEUEnergyStorage implements IEUEnergyStorage, IEnergyStorageAc
         long energyConsumed = Math.min(this.energy, amount);
         if (!simulate) {
             scexSetWholePreservingFraction(this.energy - energyConsumed);
+            spent(energyConsumed);
         }
         return energyConsumed;
     }

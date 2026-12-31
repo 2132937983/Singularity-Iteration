@@ -55,16 +55,18 @@ public final class MachineDiagnosis {
             PLAIN, p -> p, ByteBufCodecs.optional(BlockPos.STREAM_CODEC), p -> Optional.ofNullable(p.place()), (p, at) -> at.map(p::where).orElse(p));
         private static final StreamCodec<ByteBuf, RunReport> RUN = StreamCodec.of((buf, r) -> {
             buf.writeByte(r.kind().ordinal());
+            buf.writeBoolean(r.limited());
             for (double v : new double[] {r.rated(), r.power(), r.load(), r.progress(), r.secondsLeft(), r.perOperation(), r.perMinute(), r.momentum(),
                     r.bonus(), r.total(), r.delivered()}) buf.writeFloat((float) v);
             ByteBufCodecs.VAR_LONG.encode(buf, r.operations());
             ByteBufCodecs.byteArray(RunMeter.HISTORY).encode(buf, r.history());
         }, buf -> {
             var kind = RunReport.Kind.values()[Math.floorMod(buf.readByte(), RunReport.Kind.values().length)];
+            boolean limited = buf.readBoolean();
             float[] v = new float[11];
             for (int i = 0; i < v.length; i++) v[i] = buf.readFloat();
             long operations = ByteBufCodecs.VAR_LONG.decode(buf);
-            return new RunReport(kind, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], operations, v[9], v[10],
+            return new RunReport(kind, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], operations, v[9], v[10], limited,
                 ByteBufCodecs.byteArray(RunMeter.HISTORY).decode(buf));
         });
         public static final StreamCodec<RegistryFriendlyByteBuf, Answer> CODEC = StreamCodec.composite(

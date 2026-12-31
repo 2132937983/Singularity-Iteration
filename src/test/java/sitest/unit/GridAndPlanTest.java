@@ -66,6 +66,11 @@ class GridAndPlanTest {
         assertFalse(steady.bad());
         // a gap as small as the measuring is none
         assertEquals(Kind.STEADY, GridVerdict.of(grid(150, 150, 0, 0, Reason.SHORT, 49.9, 50, 3)).kind());
+        // a full store that still takes a little does not fill up: the spare power of the generators is what counts
+        var full = grid(160, 400, 10, 0, Reason.OK, 50, 50, 3);
+        full.stored = full.capacity;
+        assertEquals(Kind.STEADY, GridVerdict.of(full).kind());
+        assertEquals(240, GridVerdict.of(full).amount(), 1e-3);
     }
 
     @Test

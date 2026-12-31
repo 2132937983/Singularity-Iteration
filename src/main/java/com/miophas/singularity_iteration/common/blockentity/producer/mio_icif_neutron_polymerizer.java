@@ -279,7 +279,7 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         float speed = speedFactor();
         if (!consumeEnergy()) { stopWork(); return; }
         isWorking = true;
-        jobProgress += getProgressPerTick() * paidShare() * speed;
+        jobProgress += exactProgressPerTick() * paidShare() * speed;
         ramp = Math.min(1F, ramp + (float) paidShare() / WARMUP_TICKS);
         int total = PolymerizerChain.totalTicks(job);
         maxProgress = total;
@@ -372,11 +372,8 @@ public class mio_icif_neutron_polymerizer extends GenericMachineBlockEntity {
         if (!blockEntity.isWorking() && blockEntity.ramp > 0) blockEntity.ramp = Math.max(0F, blockEntity.ramp - 1F / (2 * WARMUP_TICKS));
     }
 
-    /** 0.1.11.111: keeps its own progress model (not the processing machines' exact 0.7^n) for the work cycle time. */
-    @Override
-    protected double exactProgressPerTick() {
-        return Math.max(1, getProgressPerTick());
-    }
+    /** 0.1.11.455: work a tick at full power, without the beam. Exact, as in the other machines: whole steps cost up to 1.4 times the EU. */
+    public double workRate() { return exactProgressPerTick(); }
 
     // ---- what the screen shows ----
 

@@ -27,19 +27,19 @@ The screen is a plant mimic: the KU source on the front, the shaft turning at it
 
 | Item | Value |
 |---|---|
-| Output voltage tier | EV (2,048 EU); IV (8,192 EU) above 2,048 EU/t |
+| Output voltage tier | EV (2,048 EU); IV (8,192 EU) above 1,706 KU/t (see Notes) |
 
 With a generator output multiplier other than 1.0 (config GeneratorOutput), the EU values change.
 
 ## Procedure
 
 1. Place the generator with its front face against the back face of a Wind Kinetic Generator.
-2. Connect an IV cable to the generator (an EV cable is enough while it makes at most 2,048 EU/t).
+2. Connect an IV cable to the generator (an EV cable is enough up to 1,706 KU/t).
 
 ## Notes
 
 - The machine has a higher KU to EU ratio than the Turbocharged Kinetic Generator.
-- The packet size follows the KU input: above 1,706 KU/t from wind or water (above 2,048 EU/t) the generator sends IV packets, which melt EV cables and blow up EV machines. Other sources give at most 4,000 × 0.45 = 1,800 EU/t and always stay at EV.
+- The packet size follows the KU input: above 1,706 KU/t from wind or water the generator sends IV packets, which melt EV cables and blow up EV machines. Other sources always stay at EV. Below that, it sends more EV packets in a tick.
 
 ## Recipe
 

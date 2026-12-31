@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.client.screen;
 
+import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.client.screen.control.Recall;
 import com.miophas.singularity_iteration.common.util.Quantity;
@@ -165,8 +167,20 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         boolean titled = 20 + font.width(title) + tabs <= right;
         if (titled) ui.text(title, 8, 8, PanelStyle.TEXT);
         int x = titled ? 20 + font.width(title) : 8;
+        // 0.1.11.455: still none (a long language on a narrow window): the longest tab names are cut, the whole name is their tooltip
+        int most = Integer.MAX_VALUE;
+        for (int over = x + tabs - right; over > 0 && most > 14; ) {
+            most = most == Integer.MAX_VALUE ? 80 : most - 1;
+            int used = 0;
+            for (int i = 0; i < 4; i++) used += Math.min(most, font.width(Component.translatable(K + "tab." + i))) + 15;
+            over = x + used - right;
+        }
         for (int i = 0; i < 4; i++) {
-            Component label = Component.translatable(K + "tab." + i);
+            Component full = Component.translatable(K + "tab." + i), label = full;
+            if (font.width(full) > most) {
+                label = Component.literal(font.plainSubstrByWidth(full.getString(), most - font.width("…")).stripTrailing() + "…");
+                ui.hover(x, 4, font.width(label) + 12, 14, full);
+            }
             int w = font.width(label) + 12;
             final int t = i;
             ui.sound(mio_icif_sounds.UI_TAB).button(x, 4, w, 14, label, tab == i, true, () -> tab = t);
@@ -187,7 +201,10 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         ui.text(value, x + 5, y + 15, colour);
         if (sub != null) {   // a long one is drawn smaller before it is cut
             if (font.width(sub) <= w - 10) ui.text(sub, x + 5, y + 26, PanelStyle.DIM);
-            else ui.small(sub, x + 5, y + 27, w - 10, PanelStyle.DIM);
+            else {
+                ui.small(sub, x + 5, y + 27, w - 10, PanelStyle.DIM);
+                ui.hover(x, y, w, h, sub);
+            }
         }
         if (fraction >= 0) PanelCharts.bar(g, x + 5, y + h - 6, w - 10, 3, fraction, colour, false);
     }
@@ -198,16 +215,14 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
      */
     private void verdict(GuiGraphics g, EnergyNetworkSnapshot s, int y, int h) {
         var v = GridVerdict.of(s);
-        long age = minecraft == null || minecraft.level == null || s.gameTime == 0 ? 0 : minecraft.level.getGameTime() - s.gameTime;
-        boolean old = age > 60;
-        int colour = old ? PanelStyle.DIM : v.bad() ? PanelStyle.BAD : v.kind() == GridVerdict.Kind.DRAINING ? PanelStyle.WARN : PanelStyle.GOOD;
+        var doubt = doubt(s, minecraft);
+        int colour = doubt != null && doubt.old ? PanelStyle.DIM : v.bad() ? PanelStyle.BAD : v.kind() == GridVerdict.Kind.DRAINING ? PanelStyle.WARN : PanelStyle.GOOD;
         ui.screen(6, y, width - 12, h);
         g.fill(7, y + 1, 10, y + h - 1, colour);
-        String side = old ? Component.translatable(K + "old", Quantity.duration(age / 20.0)).getString()
-            : s.edges > 0 ? Component.translatable(K + "edges", s.edges).getString() : s.truncated ? Component.translatable(K + "cut").getString() : "";
-        if (!side.isEmpty()) {
+        String side = doubt == null ? "" : doubt.text.getString();
+        if (doubt != null) {
             ui.right(side, width - 11, y + 5, PanelStyle.WARN);
-            ui.hover(width - 11 - font.width(side), y, font.width(side), h, Component.translatable(K + (old ? "old_tip" : s.edges > 0 ? "edges_tip" : "cut_tip")));
+            ui.hover(width - 11 - font.width(side), y, font.width(side), h, doubt.more);
         }
         int room = width - 26 - (side.isEmpty() ? 0 : font.width(side) + 8);
         ui.line(sentence(v), 14, y + 5, room, colour);
@@ -215,6 +230,17 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             ui.area(10, y, room, h, () -> locate(v.at()), null);
             ui.hover(10, y, room, h, Component.translatable(K + "locate", v.at().toShortString()));
         } else ui.hover(10, y, room, h, sentence(v));
+    }
+
+    /** Why the figures of a snapshot may not be the whole truth: {@code old}, or a part of the network is not counted or does not run. */
+    record Doubt(boolean old, Component text, Component more) { }
+
+    static @Nullable Doubt doubt(EnergyNetworkSnapshot s, @Nullable Minecraft client) {
+        long age = client == null || client.level == null || s.gameTime == 0 ? 0 : client.level.getGameTime() - s.gameTime;
+        if (age > 60) return new Doubt(true, Component.translatable(K + "old", Quantity.duration(age / 20.0)), Component.translatable(K + "old_tip"));
+        if (s.edges > 0) return new Doubt(false, Component.translatable(K + "edges", s.edges), Component.translatable(K + "edges_tip"));
+        if (s.truncated) return new Doubt(false, Component.translatable(K + "cut"), Component.translatable(K + "cut_tip"));
+        return s.idleConductors > 0 ? new Doubt(false, Component.translatable(K + "idle", s.idleConductors), Component.translatable(K + "idle_tip")) : null;
     }
 
     /** The verdict in words. */
@@ -309,6 +335,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
         g.renderOutline(bx - 1, y - 1, bw + 2, 10, PanelStyle.PANEL_LINE);
         y += 12;
         for (int i = 0; i < 3; i++) {
+            if (y + 10 > end) break;
             g.fill(rx + 4, y + 1, rx + 10, y + 7, colours[i]);
             String gives = rate(parts[i]);
             ui.line(Component.translatable(K + "source." + i).getString(), rx + 14, y, rw - 24 - font.width(gives), PanelStyle.TEXT);

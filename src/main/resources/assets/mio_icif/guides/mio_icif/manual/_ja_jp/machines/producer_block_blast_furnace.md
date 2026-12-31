@@ -39,6 +39,8 @@ item_ids:
 ## 注意
 
 - 入力スロットに有効なアイテムがある間だけ、高炉は熱を受け取る。
+- 冷えた高炉は鉄インゴットから精錬鉄インゴットを 60 秒で、鉄鉱石や鉄の粉からは 25 秒で作る。圧縮空気は 1 tick に 1 mB 使う。
+- 続けて運転すると最大 25 % 速くなり、1 個あたりの空気も減る。止めてもこの上乗せがゆっくり消えるだけである。
 - レッドストーン信号は機械を止める。レッドストーン信号反転アップグレードはこの動作を逆にする。
 - <ItemLink id="mio_icif:producer/block_centrifuge_elc" />（熱量 1,500）で<ItemLink id="mio_icif:normal/item_slag" /> 1 個から<ItemLink id="mio_icif:resource/item_coal_dust" /> 5 個と<ItemLink id="mio_icif:resource/item_golden_dust_small" /> 1 個ができる。
 

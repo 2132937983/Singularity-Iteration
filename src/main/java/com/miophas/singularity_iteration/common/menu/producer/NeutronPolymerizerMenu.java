@@ -17,7 +17,7 @@ public class NeutronPolymerizerMenu extends ElectricMenu<mio_icif_neutron_polyme
     /** The ticks done of the job and all of them; the stage at work and the tick it starts at. */
     public final Value progress = value(m -> (long) Math.floor(m.getJobProgress())), maxProgress = value(mio_icif_neutron_polymerizer::getJobTicks),
         stage = value(mio_icif_neutron_polymerizer::getStage), stageStart = value(mio_icif_neutron_polymerizer::getStageStart);
-    public final Value rampPermille = value(m -> Math.round(m.getRamp() * 1000)), speedPermille = value(m -> Math.round(m.getProgressPerTick() * m.speedFactor() * 1000)),
+    public final Value rampPermille = value(m -> Math.round(m.getRamp() * 1000)), speedPermille = value(m -> Math.round(m.workRate() * m.speedFactor() * 1000)),
         power = value(m -> m.isWorking() ? m.getEffectiveEnergyPerTick() : 0), radiationRadius = value(mio_icif_neutron_polymerizer::getRadiationRadius);
     /** The item id of the chosen product, -1 for none. */
     public final Value target = value(m -> m.getTarget() == null ? -1 : BuiltInRegistries.ITEM.getId(m.getTarget()));

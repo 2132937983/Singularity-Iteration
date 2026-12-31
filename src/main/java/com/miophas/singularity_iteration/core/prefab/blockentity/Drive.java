@@ -24,7 +24,40 @@ final class Drive {
     /** The last parallel tick had less energy than its operations needed. */
     private boolean shortOfPower;
 
+    /** The last tick in which the machine paid, and what of its rated power that was. */
+    private long spentAt = Long.MIN_VALUE;
+    private double spentShare;
+    /** It paid for a whole tick and never said what the tick was worth: a machine with rules of its own works as hard as it pays. */
+    private boolean silent;
+    /** It has said so at least once. */
+    private boolean told;
+
     Drive(AbstractProcessingMachineBlockEntity machine) { this.machine = machine; }
+
+    /**
+     * {@code eu} left the machine's own store, whichever way it paid (a payment, a reservation, an exact amount): the only place
+     * that counts its energy.
+     */
+    void spent(double eu) {
+        long now = now();
+        if (spentAt != now) {
+            if (spentAt != Long.MIN_VALUE && worthAt < spentAt) silent = true;
+            spentAt = now;
+            spentShare = 0;
+        }
+        meter.energy(now, eu);
+        if (!silent) return;
+        double rated = machine.getDisplayedEnergyPerTick(), share = Math.min(1 - spentShare, rated > 0 ? eu / rated : 1);
+        if (share <= 0) return;
+        meter.work(now, share);
+        spentShare += share;
+    }
+
+    /** Work is about to be done for this tick. An add-on that pays in its own way and says nothing of it has paid all of it. */
+    void assumePaid() { if (worthAt != now()) worked(1); }
+
+    /** Whether the machine works in operations that take their time by its payments. */
+    boolean cycles() { return !silent && (told || machine.followsSupply()); }
 
     long now() { return machine.getLevel() == null ? 0 : machine.getLevel().getGameTime(); }
 
@@ -50,7 +83,9 @@ final class Drive {
         long now = now();
         worth = share;
         worthAt = now;
+        silent = false;
         if (share <= 0) return;
+        told = true;
         meter.work(now, share);
         if (machine.momentumBonus() > 0) momentum.work(now, share);
     }

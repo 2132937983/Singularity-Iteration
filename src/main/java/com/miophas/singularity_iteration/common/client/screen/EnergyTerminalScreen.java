@@ -428,8 +428,9 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         small(g, count, LIST_X + LIST_W - DspUi.smallWidth(font, count), 138, SiGuiTheme.INK);
         // 0.1.11.455: the network in one sentence, beside the filters
         var verdict = GridVerdict.of(menu.snapshot());
-        CutText.draw(g, font, GridScadaScreen.sentence(verdict), VERDICT_X, 138, LIST_X + LIST_W - DspUi.smallWidth(font, count) - 6 - VERDICT_X, 0.75F,
-            verdict.bad() ? SiGuiTheme.BAD : SiGuiTheme.INK);
+        var doubt = GridScadaScreen.doubt(menu.snapshot(), minecraft);
+        CutText.draw(g, font, (doubt == null ? "" : doubt.text().getString() + " · ") + GridScadaScreen.sentence(verdict), VERDICT_X, 138,
+            LIST_X + LIST_W - DspUi.smallWidth(font, count) - 6 - VERDICT_X, 0.75F, doubt != null && doubt.old() ? SiGuiTheme.DIM : verdict.bad() ? SiGuiTheme.BAD : SiGuiTheme.INK);
         for (int r = 0; r < ROWS; r++) {
             int i = r + scroll;
             if (i >= rows.size()) break;
@@ -509,8 +510,11 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
             return;
         }
         if (isIn(mouseX, mouseY, x + VERDICT_X, y + 135, LIST_X + LIST_W - VERDICT_X, 11)) {
-            g.renderComponentTooltip(font, List.of(Component.literal(GridScadaScreen.sentence(GridVerdict.of(s))),
-                Component.translatable("gui.mio_icif.grid_panel.order." + Mth.clamp(s.dispatchMode, 0, 3)).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            var tip = new ArrayList<Component>(List.of(Component.literal(GridScadaScreen.sentence(GridVerdict.of(s))),
+                Component.translatable("gui.mio_icif.grid_panel.order." + Mth.clamp(s.dispatchMode, 0, 3)).withStyle(ChatFormatting.GRAY)));
+            var doubt = GridScadaScreen.doubt(s, minecraft);
+            if (doubt != null) tip.add(doubt.text().copy().append(": ").append(doubt.more()).withStyle(ChatFormatting.GOLD));
+            g.renderComponentTooltip(font, tip, mouseX, mouseY);
             return;
         }
         int cx = x + GRAPH_X + 2, cw = GRAPH_W - 4;

@@ -63,6 +63,8 @@ item_ids:
 每 tick 的功率变大后，可能需要更高的电压：加变压升级，并换用合适的导线。
 超频调节滑块，以及加工短于 1 tick 时会怎样，见[机器](../machines.md)。
 
+打开机器界面后，拿着超频升级指向升级槽位，或指向背包里的超频升级，提示会显示每次加工的时间、产量、功率和耗电“现在是多少、装上后是多少”，还会说明电网供不供得上。如果瓶颈在供电，再加超频没有用，先加发电。
+
 ## 弹出与抽入升级
 
 每个升级槽每次搬运的物品数。第一行用于<ItemLink id="mio_icif:producer/block_powder_elc" />、<ItemLink id="mio_icif:producer/block_furnace_elc" />、<ItemLink id="mio_icif:producer/block_extractor_elc" />和<ItemLink id="mio_icif:producer/block_compressor_elc" />。

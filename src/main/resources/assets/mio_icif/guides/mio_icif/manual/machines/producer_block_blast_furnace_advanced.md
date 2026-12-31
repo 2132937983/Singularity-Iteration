@@ -35,6 +35,8 @@ This block uses no EU.
 ## Notes
 
 - A redstone signal keeps the furnace hot and pauses the process.
+- The furnace makes a Refined Iron Ingot from an iron ingot in 22.5 seconds, and from iron ore or iron dust in 9.4 seconds. It uses 1 mB of Compressed Air in each tick.
+- A furnace that continues to operate becomes up to 25 % faster. Thus each ingot also uses less air.
 
 ## Heat source placement
 

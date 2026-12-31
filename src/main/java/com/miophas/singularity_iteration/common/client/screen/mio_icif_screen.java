@@ -822,9 +822,10 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
 
     /** Why it runs below its rating: the server's first reason, or null when nothing holds it back. */
     protected final @Nullable Component runLimit(RunReport run) {
-        if (run.kind() == RunReport.Kind.STORES || RunPanel.share(run) >= 0.97) return null;
-        for (ProblemText.Entry entry : problems) return entry.title();
-        return null;
+        if (run.kind() == RunReport.Kind.STORES || (run.kind() == RunReport.Kind.USES ? !run.limited() : RunPanel.share(run) >= RunReport.FULL)) return null;
+        // a machine that its supply holds back: that reason, whatever else it reports
+        if (run.limited()) for (ProblemText.Entry entry : problems) if (entry.supply()) return entry.title();
+        return problems.isEmpty() ? null : problems.getFirst().title();
     }
 
     /** The power lines for an energy tooltip (empty when there is no answer): 0.1.11.455: what the machine does with its power, then the grid. */

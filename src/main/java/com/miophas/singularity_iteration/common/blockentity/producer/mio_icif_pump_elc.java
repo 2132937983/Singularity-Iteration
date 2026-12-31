@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.machine.processing.SavedWork;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.common.util.Quantity;
@@ -74,6 +75,8 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         DEFAULT_ENERGY_PER_TICK = 1, ENERGY_PER_1000MB = 12;
     // 对齐原版 IC2 TileEntityPump：addTankExtract("fluid", 8000) → 8000 mB（8 桶）
     public static final int DEFAULT_WORK_TIME = 12, FLUID_CAPACITY = 8000, FLUID_PER_OPERATION = 1000;
+    /** Ticks of a bucket before 0.1.11.455, for the work in older saves. */
+    private static final int OLD_WORK_TIME = 20;
     public static final int IDLE_RETRY_TICKS = 20;
     /**
      * 抽取范围的长宽半宽：水平朝向时是垂直于朝向的横向 ±R，垂直朝向时是水平面的长宽 ±R。
@@ -406,6 +409,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         changing = true;
         try {
             if (energyStorage.consumeEnergyInternal(cost, false) != cost) return;
+            noteWork(1);
             paidWork += Math.min(DEFAULT_WORK_TIME - paidWork, takeProgressStep());   // 0.1.11.455: the exact step, 12 ticks (20 before)
             progress = paidWork; isWorking = true; ContainerToTank.markUnsaved(this);
         } finally { changing = false; }
@@ -680,7 +684,8 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
             changing = true;
             try {
                 if (energyStorage.consumeEnergyInternal(cost, false) != cost) return;
-                paidWork += Math.min(DEFAULT_WORK_TIME - paidWork, Math.max(1, getProgressPerTick()));
+                noteWork(1);
+                paidWork += Math.min(DEFAULT_WORK_TIME - paidWork, takeProgressStep());
                 progress = paidWork; isWorking = true; ContainerToTank.markUnsaved(this);
             } finally { changing = false; }
             return;
@@ -852,7 +857,7 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
         super.state(s);
         CompoundTag tag = s.tag();
         if (s.saving()) {
-            var own = new CompoundTag(); own.putInt("PaidWork", paidWork);
+            var own = new CompoundTag(); own.putInt("PaidWork", paidWork); own.putInt("WorkTime", DEFAULT_WORK_TIME);
             own.put("Tank", tank.writeToNBT(s.registries(), new CompoundTag()));
             own.put("ActionOwner", actionOwner.save());
             own.putInt("Mode", mode); own.putInt("Keep", keepBuckets); own.putInt("Target", targetOffset);
@@ -872,12 +877,15 @@ public class mio_icif_pump_elc extends AbstractProcessingMachineBlockEntity impl
                 targetOffset = Math.max(TARGET_MIN, Math.min(TARGET_MAX, own.getInt("Target")));
                 includeWaterlogged = !own.contains("Waterlogged") || own.getBoolean("Waterlogged");
                 survey.clear(); peak = 0; activeCell = null; statusFlags = 0;
-                if (!own.contains("PaidWork", Tag.TAG_INT) || own.getInt("PaidWork") < 0 || own.getInt("PaidWork") > DEFAULT_WORK_TIME
+                // 0.1.11.455: a bucket takes 12 ticks; a save without the length is of the 20 before
+                int work = !own.contains("PaidWork", Tag.TAG_INT) ? -1
+                    : SavedWork.scaled(own.getInt("PaidWork"), own.contains("WorkTime", Tag.TAG_INT) ? own.getInt("WorkTime") : OLD_WORK_TIME, DEFAULT_WORK_TIME);
+                if (work < 0
                         || !own.contains("Tank", Tag.TAG_COMPOUND)
                         || own.contains("UnmappedLegacy") && !own.contains("UnmappedLegacy", Tag.TAG_COMPOUND)
                         || own.contains("UncertainRemoval") && !own.contains("UncertainRemoval", Tag.TAG_COMPOUND)) unmappedLegacy = tag.copy();
                 else {
-                    paidWork = own.getInt("PaidWork"); tank.readFromNBT(s.registries(), own.getCompound("Tank"));
+                    paidWork = work; tank.readFromNBT(s.registries(), own.getCompound("Tank"));
                     boolean invalidTank = (!own.getCompound("Tank").isEmpty() && tank.isEmpty()) || tank.getFluidAmount() > FLUID_CAPACITY;
                     if (invalidTank) unmappedLegacy = tag.copy();
                     else if (own.contains("UnmappedLegacy", Tag.TAG_COMPOUND)) unmappedLegacy = own.getCompound("UnmappedLegacy").copy();

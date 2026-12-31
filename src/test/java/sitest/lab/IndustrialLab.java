@@ -26,6 +26,9 @@ import com.miophas.singularity_iteration.common.machine.solar.SolarPanelBlockEnt
 import com.miophas.singularity_iteration.common.machine.storage.StorageTier;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.DispatchRule;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode.DispatchMode;
+import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_solid_heat_generator;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
+import com.miophas.singularity_iteration.common.energy.BoilerHeat;
 import com.miophas.singularity_iteration.core.runtime.upgrade.MachineUpgradeStats;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -259,7 +262,7 @@ public final class IndustrialLab {
         String c = "C 中级基地";
         task(c, "自动矿物线（256 粗铁 → 512 锭，2 打粉 4 电炉，各 2 超频）", now -> new Plant(now, DispatchMode.MERIT, 50, 8)
             .maker("地热发电机", 20, mio_icif_geo_generator.ENERGY_GENERATION_RATE, now ? mio_icif_geo_generator.ENERGY_CAPACITY : 2400, now ? 64 : 32, true)
-            .maker("半流质发电机", 16, mio_icif_Semifluid_generator.ENERGY_GENERATION_RATE, 32_000, now ? 64 : 32, true)
+            .maker("半流质发电机", 16, mio_icif_Semifluid_generator.ENERGY_GENERATION_RATE, 32_000, now ? 48 : 16, true)
             .store(StorageTier.CESU, 1, 0.1).machine(macerator(now), 2, 2).machine(furnace(now), 4, 2).give("粗铁矿", 256), "铁锭", 512, "地热 + 半流质供电");
         task(c, "高级打粉机磨 256 粗铁", now -> new Plant(now, DispatchMode.MERIT, 50, 0).maker("电源", 128, 128, 10_000, 128, false)
             .machine(crusher(now), 1, 0).give("粗铁矿", 256), "铁粉", 512, "");
@@ -277,22 +280,39 @@ public final class IndustrialLab {
 
     void fuel() {
         String d = "D 燃料与蒸汽";
-        double coalHeat = 8000, stirling = mio_icif_stirling_generator.EU_PER_HU;
+        double oldHeat = 8000, coalHeat = COAL_TICKS / 4.0 * mio_icif_solid_heat_generator.HEAT_GENERATION_RATE, stirling = mio_icif_stirling_generator.EU_PER_HU;
         double advanced = mio_icif_advanced_stirling_generator.EU_PER_CONVERSION / (double) mio_icif_advanced_stirling_generator.HU_PER_CONVERSION;
         double steam = SteamPhysics.euPerMb(SteamPhysics.STEAM, SteamPhysics.ATMOSPHERE, SteamPhysics.TURBINE_EFFICIENCY) * mio_icif_steam_turbine.YIELD;
         double vacuum = SteamPhysics.euPerMb(SteamPhysics.STEAM, SteamPhysics.VACUUM, SteamPhysics.TURBINE_EFFICIENCY) * mio_icif_steam_turbine.YIELD;
         lines.add(new Line(d, "一块煤：火力发电机", "EU", 4000, COAL_TICKS / 4 * mio_icif_Thermal_Generator.RATED_OUTPUT * (1 + mio_icif_Thermal_Generator.HEAT_BONUS), true, "热态；冷态 6,400"));
         lines.add(new Line(d, "一块煤：焚烧发电机", "EU", 4000, 4000 * (1 + IncineratorPhysics.HOT_BONUS), true, "热炉膛；旧版冷炉膛为 0"));
-        lines.add(new Line(d, "一块煤：固体热机 → 斯特林", "EU", coalHeat * 0.5, coalHeat * stirling, true, "设计工况"));
-        lines.add(new Line(d, "一块煤：固体热机 → 高级斯特林", "EU", coalHeat * 0.85, coalHeat * advanced, true, "设计工况"));
+        lines.add(new Line(d, "一块煤：固体热机 → 斯特林", "EU", oldHeat * 0.5, coalHeat * stirling, true, "设计工况"));
+        lines.add(new Line(d, "一块煤：固体热机 → 高级斯特林", "EU", oldHeat * 0.85, coalHeat * advanced, true, "设计工况"));
         lines.add(new Line(d, "一块煤：锅炉 → 蒸汽轮机，排空", "EU", 4000, coalHeat * steam, true, "不含开炉热量"));
         lines.add(new Line(d, "一块煤：锅炉 → 蒸汽轮机 + 冷凝器", "EU", 6400, coalHeat * vacuum, true, "不含开炉热量"));
+        // from cold: the old boiler took 160,000 HU to boil, and gave a mB of steam for each HU after that
+        lines.add(new Line(d, "64 块煤：冷锅炉 → 蒸汽轮机，排空", "EU", (64 * oldHeat - 160_000) * 0.5, boil(64 * coalHeat, 160, 0) * steam, true, "160 HU/t 供热，逐刻模拟，含开炉热量和停火后的余热产汽"));
         lines.add(new Line(d, "一块煤：锅炉 → 蒸汽隧道，无转子", "EU", 4000, coalHeat * mio_icif_block_steam_turbine_rotor.BASE_STEP_EU / 1024.0, true, ""));
         lines.add(new Line(d, "一台蒸汽轮机的最大输出", "EU/t", 64, mio_icif_steam_turbine.MAX_OUTPUT, true, ""));
         lines.add(new Line(d, "一桶熔岩：地热发电机", "EU", 10_000, mio_icif_geo_generator.ENERGY_PER_BUCKET, true, ""));
         lines.add(new Line(d, "1 mB 柴油：柴油发电机", "EU", 240, mio_icif_diesel_generator.EU_PER_MB, true, ""));
         lines.add(new Line(d, "柴油发电机输出", "EU/t", 120, 80 * mio_icif_diesel_generator.PRODUCTION_MULTIPLIER, true, ""));
         lines.add(new Line(d, "高级半流质发电机输出", "EU/t", 36, mio_icif_advanced_semifluid_generator.ENERGY_GENERATION_RATE, true, ""));
+    }
+
+    /** mB of steam from {@code heat} HU, given at {@code rate} HU/t to a cold boiler with more water than it needs. */
+    private static double boil(double heat, int rate, int bar) {
+        double celsius = 20, boiling = 100 + bar / 220.0 * 274, price = mio_icif_steam_generator.huPerMb(bar);
+        long steam = 0;
+        for (int feed = 100; heat > 0 || BoilerHeat.steamsOn(celsius, boiling, price, feed); ) {
+            long in = Math.min((long) Math.min(rate, heat), BoilerHeat.room(celsius, boiling, price, celsius < 99.9999 ? 0 : feed, 0, false));
+            if (heat > 0 && in <= 0) break;
+            var step = BoilerHeat.step(celsius, boiling, price, in, celsius < 99.9999 ? 0 : feed);
+            celsius = step.celsius();
+            heat -= in;
+            steam += step.water();
+        }
+        return (double) steam * mio_icif_steam_generator.STEAM_EXPANSION;
     }
 
     /** Many sources, storage blocks and machines on one run: the time of a settlement, and what the shares look like when a fifth is missing. */

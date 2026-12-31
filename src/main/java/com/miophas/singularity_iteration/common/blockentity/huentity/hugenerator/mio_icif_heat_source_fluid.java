@@ -136,6 +136,7 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
      * 而不是实时缓冲，所以读数稳定；Buffer 本身被抽干再补满会有 0↔上限的方波，属正常现象。
      */
     private int transmitHeat = 0;
+    private long takenAt = Long.MIN_VALUE / 2;
 
     // 是否正在工作
     private boolean isWorking = false;
@@ -437,6 +438,9 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
 
     // ==================== 对外查询 ====================
 
+    /** 0.1.11.455: it cools a reactor: its heat has to go somewhere, or the hot coolant stays hot. */
+    public boolean cools() { return inputTank.getFluid().getFluid().isSame(mio_icif_fluids.HOTCOOLANT.get()); }
+
     public long getHeatStored() {
         return heatStorage.getHeatStored();
     }
@@ -455,7 +459,8 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
 
     /** 最近一次实际被抽走的 HU（IC2 同名字段）；供 GUI / Jade 显示。 */
     public int getTransmitHeat() {
-        return transmitHeat;
+        // 0.1.11.455: nobody has taken heat for a second: the readout and the screen stood at the last amount for ever
+        return level != null && level.getGameTime() - takenAt > 20 ? 0 : transmitHeat;
     }
 
     /**
@@ -465,6 +470,7 @@ public class mio_icif_heat_source_fluid extends AbstractHeatBlockEntity implemen
     public void recordDrawnHeat(int amount) {
         if (amount > 0) {
             this.transmitHeat = amount;
+            if (level != null) takenAt = level.getGameTime();
             untaken = 0;
         }
     }

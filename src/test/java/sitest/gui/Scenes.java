@@ -30,7 +30,7 @@ final class Scenes {
 
     /** A machine at work: rated and received EU a tick, how far it is, the seconds left, the EU of an operation, operations a minute. */
     static RunReport uses(double rated, double power, double progress, double left, double each, double minute, double momentum) {
-        return new RunReport(RunReport.Kind.USES, rated, power, rated > 0 ? power / rated : 0, progress, left, each, minute, momentum, momentum * 0.25, 812, 243_600, 0, wave(power / Math.max(1, rated)));
+        return new RunReport(RunReport.Kind.USES, rated, power, rated > 0 ? power / rated : 0, progress, left, each, minute, momentum, momentum * 0.25, 812, 243_600, 0, power < 0.97 * rated, wave(power / Math.max(1, rated)));
     }
 
     private static byte[] wave(double at) {
@@ -60,11 +60,11 @@ final class Scenes {
         out.add(plant("coal", "mio_icif_gui_Thermal_Generator", "generator.ThermalGeneratorMenu", "generator/block_thermal_generator", makes(20, 17.6, 412, 0.7),
             "firing", 1, "banked", 0, "heat", 880, "output", 1760, "maxOutput", 2000, "burnLeft", 1200, "burnDuration", 1600, "nextBurn", 1600, "energy", 3800, "maxEnergy", 6000,
             "record", (IntUnaryOperator) i -> 0x7F6F5F4F));
-        out.add(plant("geo", "GeoScreen", "generator.GeoGeneratorMenu", "generator/block_geo_generator", makes(38, 34.8, 180, 0.5),
+        out.add(plant("geo", "GeoScreen", "generator.GeoGeneratorMenu", "generator/block_geo_generator", makes(34.8, 34.8, 180, 0.5),
             "lava", 6200, "maxLava", 8000, "burning", 1, "worldHeat", 480, "sources", 5, "flowing", 6, "depthFactor", 1620, "height", -12, "energy", 14000, "maxEnergy", 24000));
         out.add(plant("diesel", "EngineScreen", "generator.EngineMenu", "generator/block_diesel_generator", makes(180, 164, 260, 0.9),
             "state", 3, "load", 910, "output", 16400, "rated", 18000, "rpm", 1500, "coolant", 850, "fuelFlow", 3400, "efficiency", 940, "fuel", "biodiesel 7200 10000", "cylinders", 6, "energy", 9000, "maxEnergy", 20000));
-        out.add(plant("biogas", "EngineScreen", "generator.EngineMenu", "generator/block_semifluid_generator", makes(32, 14, 95, 0.4),
+        out.add(plant("biogas", "EngineScreen", "generator.EngineMenu", "generator/block_semifluid_generator", makes(24, 14, 95, 0.4),
             "state", 2, "load", 420, "output", 1400, "rated", 3200, "rpm", 1500, "coolant", 520, "fuelFlow", 1800, "efficiency", 810, "fuel", "biogas 2200 10000", "cylinders", 2, "energy", 9000, "maxEnergy", 20000));
         out.add(plant("turbine", "SteamTurbineScreen", "generator.SteamTurbineMenu", "generator/block_steam_turbine", makes(96, 91, 40, 0.8),
             "steam", "superheated_steam 11200 16000", "inletTemperature", 420, "inletPressure", 4000, "backPressure", 10, "output", 9100, "euPerMb", 1000, "condensing", 1, "condensed", 91, "quality", 900, "work", 960, "energy", 21000));
@@ -82,9 +82,9 @@ final class Scenes {
             "hot", 5600, "cold", 620, "factor", 860, "flow", 860, "ratedHeat", 100, "ratio", 480, "water", 1, "ambient", 180, "energy", 5000, "maxEnergy", 10000));
         out.add(plant("stirling_kinetic", "StirlingKineticScreen", "generator.StirlingKineticGeneratorMenu", "kugenerator/block_stirling_kinetic_generator", null,
             "water", 1500, "hotWater", 600, "capacity", 2000, "hot", 5800, "cold", 640, "factor", 880, "flow", 4400, "output", 880, "rpm", 1320));
-        out.add(plant("shaft", "ShaftScreen", "generator.KineticGeneratorMenu", "generator/block_kinetic_generator", makes(256, 180, -1, 0.4),
+        out.add(plant("shaft", "ShaftScreen", "generator.KineticGeneratorMenu", "generator/block_kinetic_generator", makes(350, 180, -1, 0.4),
             "input", 720, "maxInput", 1000, "output", 180, "source", (IntUnaryOperator) i -> i == 0 ? 1 : 1320, "euPerKu", 250, "energy", 60000, "maxEnergy", 100000));
-        out.add(plant("turbo", "ShaftScreen", "generator.KineticGeneratorMenu", "generator/block_twin_turbo_kinetic_generator", makes(2048, 1800, -1, 0.8),
+        out.add(plant("turbo", "ShaftScreen", "generator.KineticGeneratorMenu", "generator/block_twin_turbo_kinetic_generator", makes(4800, 1800, -1, 0.8),
             "input", 3520, "maxInput", 4000, "output", 1800, "source", (IntUnaryOperator) i -> i == 0 ? 2 : 0, "euPerKu", 512, "energy", 60000, "maxEnergy", 400000, ".turbo", true));
         out.add(plant("hydro", "WaterGeneratorScreen", "generator.WaterGeneratorMenu", "generator/block_water_generator", makes(16, 12, 77, 0.3),
             "water", 1500, "maxWater", 2000, "output", 12, "faceOutput", 8, "faceSpeed", 1210, "inFront", 1, "source", 1, "energy", 2400, "maxEnergy", 4000));
@@ -95,9 +95,9 @@ final class Scenes {
             "generating", 1, "output", 9, "wind", 28, "bearing", 60, "height", 104, "obstacles", 3, "energy", 3000, "maxEnergy", 8000, "rose", (IntUnaryOperator) i -> 0x20406010 >>> i % 3));
         out.add(plant("wind_kinetic", "mio_icif_gui_wind_kinetic_generator", "generator.WindKineticGeneratorMenu", "kugenerator/block_wind_kinetic_generator", null,
             "output", 620, "wind", 41, "worldWind", 48, "bearing", 60, "facing", 2, "stormProtection", 1, "rose", (IntUnaryOperator) i -> 0x20406010 >>> i % 3));
-        out.add(plant("incinerator", "IncineratorScreen", "generator.DropGeneratorMenu", "generator/block_drop_generator", makes(10, 9, 60, 0.6),
+        out.add(plant("incinerator", "IncineratorScreen", "generator.DropGeneratorMenu", "generator/block_drop_generator", makes(30, 27, 60, 0.6),
             "chamber", 862, "working", 1, "fuel", 900, "ash", 20, "efficiency", 930, "production", 9, "output", 9, "energy", 3000, "maxEnergy", 6000, "chart", chart(860, 0.3)));
-        out.add(plant("experience", "ExperienceScreen", "generator.ExperienceGeneratorMenu", "generator/block_experience_generator", makes(20, 20, 90, 0.6),
+        out.add(plant("experience", "ExperienceScreen", "generator.ExperienceGeneratorMenu", "generator/block_experience_generator", makes(200, 200, 90, 0.6),
             "stock", 140, "output", 20, "range", 5, "working", 1, "production", 20, "energy", 3000, "maxEnergy", 6000, "chart", chart(20, 0.4)));
         out.add(plant("rtg", "RtgScreen", "generator.RTGeneratorMenu", "generator/block_rt_generator", makes(48, 40, -1, 0.9),
             "base", 32, "pellets", 5, "output", 3200, "coldFactor", 1100, "cold", 2000, "energy", 9000, "maxEnergy", 20000, "chart", chart(320, 0.2)));

@@ -362,6 +362,10 @@ public class mio_icif_Kinetic_Generator_elc extends AbstractProcessingMachineBlo
         return itemHandler;
     }
 
+    /** EU a tick for the KU of its motors. */
+    @Override
+    public long getDisplayedEnergyPerTick() { return ElectricMotorKinetics.cost(getKineticGeneration()).whole(); }
+
     /** It pays for each KU; the limits are those of ten motors. */
     @Override
     protected void specs(SpecSheet out) {

@@ -22,14 +22,15 @@ public final class ItemRecipes {
     public static final ItemRecipeKind<ItemRecipe> POWDER = counted("powder", 200, 2, Blocks.PISTON);
     public static final ItemRecipeKind<ItemRecipe> COMPRESSOR = counted("compressor", 200, 2, Blocks.PISTON);
     public static final ItemRecipeKind<ItemRecipe> EXTRACTOR = single("extractor", 200, 2, Blocks.PISTON);
+    // the time and the energy of a kind count only for a recipe that names none (an old data pack): never slower than before 0.1.11.455
     /** The three modes of the metal formers. */
-    public static final ItemRecipeKind<ItemRecipe> ROLLING = counted("metal_former_rolling", 120, 10, Blocks.IRON_BLOCK);
-    public static final ItemRecipeKind<ItemRecipe> CUTTING = counted("metal_former_cutting", 120, 10, Items.IRON_SWORD);
-    public static final ItemRecipeKind<ItemRecipe> EXTRUDING = counted("metal_former_extruding", 120, 10, Blocks.HOPPER);
+    public static final ItemRecipeKind<ItemRecipe> ROLLING = counted("metal_former_rolling", 100, 10, Blocks.IRON_BLOCK);
+    public static final ItemRecipeKind<ItemRecipe> CUTTING = counted("metal_former_cutting", 100, 10, Items.IRON_SWORD);
+    public static final ItemRecipeKind<ItemRecipe> EXTRUDING = counted("metal_former_extruding", 100, 10, Blocks.HOPPER);
     public static final ItemRecipeKind<BlockCutterRecipe> BLOCK_CUTTER = BlockCutterRecipe.newKind();
     public static final ItemRecipeKind<NeutronPolymerizerRecipe> NEUTRON_POLYMERIZER = NeutronPolymerizerRecipe.newKind();
     /** The ore washer (mB of water) and the thermal centrifuge (HU it must be heated to), up to three results. */
-    public static final ItemRecipeKind<SeparationRecipe> WASHER = SeparationRecipe.newKind("washer", 250, 16, Items.WATER_BUCKET, "wateramount", 200);
+    public static final ItemRecipeKind<SeparationRecipe> WASHER = SeparationRecipe.newKind("washer", 200, 10, Items.WATER_BUCKET, "wateramount", 200);
     public static final ItemRecipeKind<SeparationRecipe> CENTRIFUGE = SeparationRecipe.newKind("centrifuge", 300, 48, Blocks.FURNACE, "minheat", 5000);
 
     // the kinds without recipes in the mod: add-ons (the recipe API) and data packs use them

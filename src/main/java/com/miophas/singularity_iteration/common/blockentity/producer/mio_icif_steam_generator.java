@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.blockentity.producer;
 
+import com.miophas.singularity_iteration.common.blockentity.huentity.hugenerator.mio_icif_heat_source_fluid;
+import com.miophas.singularity_iteration.common.energy.BoilerHeat;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
@@ -81,13 +83,11 @@ public static final int TOTAL_SLOTS = 4;
     public static final int STEAM_TANK_CAPACITY = 0; // 蒸汽
 
     // 工作参数（原
-/** °C per HU. 0.1.11.455: 4 times as fast (0.0005 before): 40,000 HU to boiling, not 160,000; what it stores comes back as steam at the same rate. */
-public static final float HEAT_PER_HU = 2.0E-3F;
+    /** °C per HU ({@link BoilerHeat}). */
+    public static final float HEAT_PER_HU = BoilerHeat.DEGREES_PER_HU;
     public static final float COOLING_PER_TICK = 0.01F; // 不工作时
     public static final float MAX_SYSTEM_HEAT = 500.0F; // 系统热量上限（超过爆炸）
-    public static final int MAX_HU_PER_TICK = 1200;     // 
-    /** °C above the boiling point at which it stops taking heat. */
-    public static final float THERMOSTAT = 20.0F;
+    public static final int MAX_HU_PER_TICK = BoilerHeat.MOST;
     public static final int STEAM_EXPANSION = 100;      // 1mB
     public static final int MAX_PRESSURE = 300;         // 压力阀上限（bar）
     public static final int MAX_INPUT_MB = 1000;        // 给水量上限（mB/t）
@@ -213,15 +213,11 @@ IC2 风格
         if (level == null || level.isClientSide()) return;
 
         lastHeatInput = 0;
-        // 0.1.11.455: the thermostat. Above what it needs it takes no more heat: a boiler that ran out of water, or whose pressure was
-        // turned down, heated on until it blew up.
-        if (hotEnough()) return;
-        long heatNeeded = HEAT_CAPACITY - heatStorage.getHeatStored();
-        if (heatNeeded <= 0) return;
-
         // 原版 IC2（TileEntitySteamGenerator#requestHeat）：遍历全部 6 面找热源，不排除正面
         for (Direction direction : Direction.values()) {
-            if (heatNeeded <= 0) return;
+            // 0.1.11.455: no more than it can use, so a source that burns something burns less instead of heating it until it burst
+            long heatNeeded = heatRoom(direction);
+            if (heatNeeded <= 0) continue;
 
             BlockPos neighborPos = worldPosition.relative(direction);
             IMioIcifCapabilities.IHeatStorage adjacentHeat = NeighbourCaps.get(this, IMioIcifCapabilities.HEAT_STORAGE_BLOCK, direction);
@@ -232,7 +228,6 @@ IC2 风格
                 if (extracted > 0) {
                     heatStorage.receiveHeat(extracted, false);
                     lastHeatInput += extracted;
-                    heatNeeded -= extracted;
                 }
             }
         }
@@ -245,9 +240,12 @@ IC2 风格
         outputMB = 0;
         outputFluid = OutputType.NONE;
 
-        // 原版 IC2（TileEntitySteamGenerator#work L83-85）：requestHeat(1200) 取不到热量
-        // → 直接停机，既不产汽也不积热。热量缓冲不会跨 tick 留存（见 tick 末尾的统一注入）。
-        if (heatStorage.getHeatStored() <= 0) {
+        float hUneeded = huPerMb(pressure);
+        float targetTemp = targetTemperature();
+        int maxAmount = Math.min(inputMB, waterTank.getFluidAmount());
+        // 原版 IC2（L83-85）取不到热量就停机。0.1.11.455：机体里高出沸点的热也能产汽（{@link BoilerHeat}），用完才停；
+        // 以前停止取热的那段时间一点汽都没有。
+        if (heatStorage.getHeatStored() <= 0 && !BoilerHeat.steamsOn(systemHeat, targetTemp, hUneeded, maxAmount)) {
             lastHeatInput = 0;
             return false;
         }
@@ -268,7 +266,6 @@ IC2 风格
 
         Fluid inputFluid = waterTank.getFluid().getFluid();
         boolean hasDistilledWater = inputFluid == mio_icif_fluids.DISTILLEDWATER.get();
-        int maxAmount = Math.min(inputMB, waterTank.getFluidAmount());
 
         // 压力=0 且温
         if (pressure == 0 && systemHeat < 99.9999F) {
@@ -293,90 +290,27 @@ IC2 风格
             return true;
         }
 
-        float hUneeded = huPerMb(pressure);
-        float targetTemp = targetTemperature();
-        float reqHeat = targetTemp - systemHeat;
-
-        // === 先计算实际需要的 HU ===
-        int huForHeating = 0;
-        if (reqHeat > EPSILON) {
-            huForHeating = (int) Math.ceil(reqHeat / HEAT_PER_HU);
-        }
-
-        // 原版 IC2（L83-85）：每 tick 无条件索取至多 1200 HU（有多少要多少，不做"按需"限流），
-        // Debit the whole received batch exactly once. Remaining HU below is a local
-        // balance, not heat left in storage for tick() to inject a second time.
+        // 每 tick 至多用 1200 HU，收到的热量一次扣清，不留到 tick() 末尾再注入一遍。
         long heatInput = heatStorage.consumeHeatInternal(Math.min(heatStorage.getHeatStored(), MAX_HU_PER_TICK), false);
-
-        if (heatInput <= 0) {
-            lastHeatInput = 0;
-            return false;
-        }
-
         lastHeatInput = heatInput;
-
-        float remainingHu = heatInput;
-
-        if (huForHeating > 0 && remainingHu > 0) {
-            if (heatInput <= huForHeating) {
-                heatup(heatInput);
-                return true;
-            }
-            heatup(huForHeating);
-            remainingHu -= huForHeating;
-            reqHeat = targetTemp - systemHeat;
-        }
-
-        // === 用剩
-        // 原版 IC2（L136-138）：系统热可预支 availableSystemHu（可能为负，从而减少产汽量）
-        float availableSystemHu = Math.min(-reqHeat / HEAT_PER_HU, (float) (MAX_HU_PER_TICK - heatInput));
-        int activeAmount = Math.min(maxAmount, (int) ((remainingHu + availableSystemHu) / hUneeded));
-        if (activeAmount < 0) activeAmount = 0;
-        if (activeAmount > 0) {
-            // IC2 keeps the fractional HU cost (221 bar is not an integer HU/mB).
-            remainingHu -= activeAmount * hUneeded;
-            // 原版 IC2（L146-148）：抵扣后为负 → 不足部分由系统热支付，随即冷却
-            if (remainingHu < 0) {
-                cooldown(-remainingHu * HEAT_PER_HU);
-                reqHeat = targetTemp - systemHeat;
-            }
-        }
-
-        // === 如果温度高于目标，用冷却水生产蒸汽来降温 ===
-        int coolingAmount = 0;
-        if (reqHeat <= -0.1001F) {
-            coolingAmount = Math.min(maxAmount, (int) (-reqHeat / 0.1F));
-            coolingAmount = Math.min(coolingAmount, 20);
-            // 原版 IC2（L157-158）：降温消耗的水同时直接冷却系统热
-            cooldown(coolingAmount * 0.1F);
-        }
-
-        // 原版 IC2（L164-165）：没用完的 HU 注入系统热
-        if (remainingHu > 0) {
-            heatup(remainingHu);
-        }
-
-        int totalAmount = Math.max(activeAmount, coolingAmount);
-        // 原版 IC2（L169）：totalAmount <= 0 直接 return，return 前不再降温
-        // （该降温已由上面的 coolingAmount 分支按 L157-158 做过）。
-        if (totalAmount <= 0) return true;
+        var step = BoilerHeat.step(systemHeat, targetTemp, hUneeded, heatInput, maxAmount);
+        boolean superheated = systemHeat >= 373.9999F;
+        setSystemHeat(Math.max((float) step.celsius(), biomeTemperature()));
+        int activeAmount = step.water();
+        if (activeAmount <= 0) return true;
 
         // 钙化（普通水
     if (!hasDistilledWater) {
-            calcification += totalAmount;
+            calcification += activeAmount;
         }
 
-        waterTank.drain(totalAmount, IFluidHandler.FluidAction.EXECUTE);
-        lastWaterInput = totalAmount;
-
-        // 温度高于目标时，这部分降温消耗的水不计入蒸汽产量
-        // 原版 IC2（L181）：直接 return，不再额外降温。
-        if (activeAmount <= 0) return true;
+        waterTank.drain(activeAmount, IFluidHandler.FluidAction.EXECUTE);
+        lastWaterInput = activeAmount;
 
         outputMB = activeAmount * STEAM_EXPANSION;
 
         Fluid outputFluidType;
-        if (systemHeat >= 373.9999F) {
+        if (superheated || systemHeat >= 373.9999F) {
             outputFluidType = mio_icif_fluids.SUPERHEATEDSTEAM.get();
             outputFluid = OutputType.SUPERHEATEDSTEAM;
         } else {
@@ -436,8 +370,11 @@ IC2 风格
     }
 
     private void heatup(float huInput) {
-        if (huInput < 0) return;
-        systemHeat += huInput * HEAT_PER_HU;
+        if (huInput > 0) setSystemHeat(systemHeat + huInput * HEAT_PER_HU);
+    }
+
+    private void setSystemHeat(float celsius) {
+        systemHeat = celsius;
         // 对齐原版 IC2（TileEntitySteamGenerator L210-220）：
         //   world.setBlockToAir(pos) + ExplosionIC2(power=10, dropRate=0.01F, Type.Heat)
         // 用 vanilla 的等价热爆实现：ExplosionInteraction.NONE = 不破坏方块、仅伤害实体，
@@ -512,28 +449,35 @@ IC2 风格
         }
     }
 
+    /** HU that it lets in now from the block at {@code side}: what it can use, and more from a heat exchanger that cools a reactor. */
+    private long heatRoom(Direction side) {
+        boolean cooler = level != null && level.getBlockEntity(worldPosition.relative(side)) instanceof mio_icif_heat_source_fluid exchanger && exchanger.cools();
+        int feed = pressure == 0 && systemHeat < 99.9999F ? 0 : Math.min(inputMB, waterTank.getFluidAmount());
+        return BoilerHeat.room(systemHeat, targetTemperature(), huPerMb(pressure), feed, heatStorage.getHeatStored(), cooler);
+    }
+
     /**
-     * 0.1.11.455: the boiler's heat port as its neighbours see it. A source that pushes its heat (an electric or a fluid heater, a heat
-     * exchanger) meets the same thermostat as one that is asked for it: past the line nothing goes in, and nothing is lost.
+     * 0.1.11.455: a heat port as the neighbour on its side sees it. A source that pushes its heat (an electric or a fluid heater, a heat
+     * exchanger) meets the same limit as one that is asked for it: what does not go in stays with the source.
      */
-    private final IMioIcifCapabilities.IHeatStorage thermostat = new IMioIcifCapabilities.IHeatStorage() {
-        @Override public long receiveHeat(long maxReceive, boolean simulate) { return hotEnough() ? 0 : heatStorage.receiveHeat(maxReceive, simulate); }
+    private final class HeatPort implements IMioIcifCapabilities.IHeatStorage {
+        private final Direction side;
+        HeatPort(Direction side) { this.side = side; }
+        @Override public long receiveHeat(long maxReceive, boolean simulate) { return heatStorage.receiveHeat(Math.min(maxReceive, heatRoom(side)), simulate); }
         @Override public long extractHeat(long maxExtract, boolean simulate) { return heatStorage.extractHeat(maxExtract, simulate); }
         @Override public long getHeatStored() { return heatStorage.getHeatStored(); }
         @Override public long getMaxHeatStored() { return heatStorage.getMaxHeatStored(); }
         @Override public long getMaxReceive() { return heatStorage.getMaxReceive(); }
         @Override public long getMaxExtract() { return heatStorage.getMaxExtract(); }
         @Override public boolean canExtractHeat() { return heatStorage.canExtractHeat(); }
-        @Override public boolean canReceiveHeat() { return heatStorage.canReceiveHeat() && !hotEnough(); }
+        @Override public boolean canReceiveHeat() { return heatStorage.canReceiveHeat() && heatRoom(side) > 0; }
         @Override public int getTemperature() { return heatStorage.getTemperature(); }
         @Override public boolean isOverheated() { return heatStorage.isOverheated(); }
         @Override public long getHeatLossPerTick() { return heatStorage.getHeatLossPerTick(); }
         @Override public void setHeat(long heat) { heatStorage.setHeat(heat); }
         @Override public void setCapacity(long capacity) { heatStorage.setCapacity(capacity); }
-    };
-
-    /** Above what its pressure needs by more than the thermostat's margin. */
-    private boolean hotEnough() { return systemHeat > targetTemperature() + THERMOSTAT; }
+    }
+    private final HeatPort[] heatPorts = new HeatPort[6];
 
     // ==================== Capability ====================
 
@@ -551,7 +495,8 @@ IC2 风格
         if (side == null) return heatStorage;
         Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         if (side == facing) return null;
-        return thermostat;
+        int i = side.get3DDataValue();
+        return heatPorts[i] != null ? heatPorts[i] : (heatPorts[i] = new HeatPort(side));
     }
 
     // ==================== NBT ====================
@@ -700,10 +645,10 @@ outputtyp
         }
         float target = targetTemperature();
         boolean fed = !waterTank.isEmpty() && inputMB > 0;
-        if (lastHeatInput <= 0) out.add(mio_icif_stirling_generator.noHeat(this, side -> true));
+        if (lastHeatInput <= 0 && systemHeat <= target + 1) out.add(mio_icif_stirling_generator.noHeat(this, side -> true));
         if (waterTank.isEmpty()) out.add(MachineProblem.of(Cause.NO_FLUID).about(Explain.name(Fluids.WATER)));
         if (inputMB <= 0) out.add(MachineProblem.of(Cause.SETTING).about(Explain.about("feed_water")));
-        // the thermostat holds the heat; only a save from before 0.1.11.455 can still be this hot
+        // it lets no more heat in; only a save from before 0.1.11.455 can still be this hot
         if (systemHeat > target + 20 && systemHeat > MAX_SYSTEM_HEAT * 0.8F)
             out.add(MachineProblem.of(Cause.OVERHEATED).amount(systemHeat, MAX_SYSTEM_HEAT, Unit.CELSIUS));
         if (outputFluid == OutputType.STEAM || outputFluid == OutputType.SUPERHEATEDSTEAM) {
@@ -721,6 +666,7 @@ outputtyp
     @Override
     protected void vitals(MachineVitals out) {
         super.vitals(out);
-        out.load((double) getLastHeatInput() / MAX_HU_PER_TICK).heat((getSystemHeat() - 20) / 480).flow((double) getLastHeatInput() / MAX_HU_PER_TICK);
+        double use = Math.max(getLastHeatInput(), lastSteamOutput / (double) STEAM_EXPANSION * huPerMb(pressure)) / MAX_HU_PER_TICK;
+        out.load(use).heat((getSystemHeat() - 20) / 480).flow(use);
     }
 }

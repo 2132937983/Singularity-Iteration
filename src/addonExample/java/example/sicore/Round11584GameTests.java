@@ -66,6 +66,11 @@ public final class Round11584GameTests {
         return ((Number) call(generator, "getSourceTier")).intValue();
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void drive(BlockEntity generator, String kind) {
+        set(generator, "drive", Enum.valueOf((Class) field(generator.getClass(), "drive").getType(), kind));
+    }
+
     /** The largest KU input in [0, max] that keeps the packet at {@code floor} (the tier only grows with the input). */
     private static int lastKuAt(BlockEntity generator, int floor, int max) {
         int lo = 0, hi = max;
@@ -103,7 +108,7 @@ public final class Round11584GameTests {
 
                 String en = page("", machine), zh = page("_zh_cn/", machine), ja = page("_ja_jp/", machine);
                 String enRow = "| Output voltage tier | " + TIER[floor] + " (" + n(power(floor)) + " EU); " + TIER[up] + " (" + n(power(up)) + " EU) above ";
-                String zhRow = "| 输出电压等级 | " + TIER[floor] + " (" + n(power(floor)) + " EU)；产出超过 ";
+                String zhRow = "| 输出电压等级 | " + TIER[floor] + " (" + n(power(floor)) + " EU)；动能超过 ";
                 if (!en.contains(enRow)) wrong.add(machine + " en: no row \"" + enRow + "\"");
                 if (!zh.contains(zhRow) || !zh.contains("时为 " + TIER[up] + " (" + n(power(up)) + " EU)")) wrong.add(machine + " zh: tier row");
                 if (!ja.contains("| 出力電圧Tier | " + TIER[floor] + " (" + n(power(floor)) + " EU)、") || !ja.contains(TIER[up] + " (" + n(power(up)) + " EU) |"))
@@ -115,10 +120,8 @@ public final class Round11584GameTests {
                 if (!ja.contains(n(natural) + " KU/t")) wrong.add(machine + " ja: no " + n(natural) + " KU/t");
 
                 {
-                    // any source but a wind or water kinetic generator in front converts at the lower rate (0.1.11.455: the basic one too)
-                    String model = machine.startsWith("twin") ? "TWIN_TURBO" : machine.startsWith("turbo") ? "TURBO" : "BASIC";
-                    set(generator, "effectivePercent", Round33GameTests.row("machine.generator.KineticGenerator", model, "otherEuPerKu")
-                        / Round33GameTests.row("machine.generator.KineticGenerator", model, "euPerKu"));
+                    // 0.1.11.455: the voltage goes by the KU and by what drives it, not by the EU made: an old line stays good
+                    drive(generator, "ENGINE");
                     if (tierAt(generator, maxKu) == floor) {
                         String always = "always stay at " + TIER[floor];
                         if (!en.contains(always)) wrong.add(machine + " en: other sources never leave " + TIER[floor] + ", no \"" + always + "\"");
@@ -128,7 +131,7 @@ public final class Round11584GameTests {
                         if (!en.contains(otherText)) wrong.add(machine + " en: no \"" + otherText + "\"");
                         if (!zh.contains("其他来源超过 " + n(other) + " KU/t")) wrong.add(machine + " zh: no 其他来源超过 " + n(other) + " KU/t");
                     }
-                    set(generator, "effectivePercent", 1.0D);
+                    drive(generator, "NATURAL");
                 }
             }
             h.assertTrue(wrong.isEmpty(), "kinetic generator pages and packet tiers disagree: " + wrong);

@@ -407,6 +407,10 @@ public class mio_icif_wind_generator extends AbstractGeneratorBlockEntity implem
     /** Blocks above {@link #baseHeight()} that the strongest wind needs in clear weather. */
     private static final int CLEAR_HEIGHT = (int) Math.ceil(FIRST_EU / MAX_WIND_STRENGTH);
 
+    /** 0.1.11.455: up to two packets a tick, for a strong wind at a great height; the voltage stays as it was. */
+    @Override
+    public int getPacketCount() { return 2; }
+
     /** The wind and the height set the output, thus there is no one figure. */
     @Override
     protected void specs(SpecSheet out) {

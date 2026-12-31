@@ -139,6 +139,7 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
                              long capacity, long maxReceive, long maxExtract,
                               int maxProgress, SlotLayout slotLayout, long energyPerTick, CableTier cableTier) {
         super(pos, state, type, capacity, maxReceive, maxExtract, cableTier);
+        energyStorage.scexOnSpent(drive::spent);   // 0.1.11.455: one meter, whichever way the machine pays
         this.baseMaxProgress = maxProgress;
         this.baseMaxReceive = maxReceive;
         this.maxProgress = maxProgress;
@@ -654,10 +655,11 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
     public RunReport runReport() {
         long now = drive.now();
         double momentum = momentumBonus() > 0 ? getMomentum() : -1, bonus = drive.bonus();
-        double ops = maxProgress <= 0 ? 0 : runsParallel() ? Math.min(MAX_OPERATIONS_PER_TICK, operationsPerTick()) : progressRate() * (1 + bonus) / maxProgress;
-        boolean one = isWorking && maxProgress > 0 && !runsParallel();
+        double ops = maxProgress <= 0 || !drive.cycles() ? 0
+            : runsParallel() ? Math.min(MAX_OPERATIONS_PER_TICK, operationsPerTick() * (1 + bonus)) : progressRate() * (1 + bonus) / maxProgress;
+        boolean one = isWorking && ops > 0 && !runsParallel();
         return RunReport.user(getDisplayedEnergyPerTick(), drive.meter.power(now), drive.meter.load(now), one ? (double) progress / maxProgress : -1,
-            ops, momentum, bonus, drive.meter, now);
+            ops, momentum, bonus, isSupplyLimited(), drive.meter, now);
     }
 
     /** 0.1.11.455: the part of this tick's full power that was paid, 0 .. 1 (0 when it did not work). */
@@ -672,18 +674,6 @@ public abstract class AbstractProcessingMachineBlockEntity extends AbstractEnerg
      */
     protected final void noteWork(double share) { drive.worked(share); }
 
-    /** 0.1.11.455: a full tick was paid past {@link #apiUseEnergy}: for the meter. */
-    final void notePaid(long energy) {
-        drive.meter.energy(drive.now(), energy);
-        drive.worked(1);
-    }
-
-    @Override
-    protected long apiUseEnergy(long amount, boolean simulate) {
-        long used = super.apiUseEnergy(amount, simulate);
-        if (!simulate && used > 0) drive.meter.energy(drive.now(), used);
-        return used;
-    }
 
     /** Progress per tick for the GUI (with the throttle). */
     public int getDisplayProgressPerTick() {

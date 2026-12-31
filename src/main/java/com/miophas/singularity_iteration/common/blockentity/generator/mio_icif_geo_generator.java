@@ -493,6 +493,10 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
         return IComparatorSource.fill(lavaTank.getFluidAmount(), lavaTank.getCapacity());
     }
 
+    /** 0.1.11.455: up to two packets a tick, for its 30 EU/t and the lava around it; the voltage stays as it was. */
+    @Override
+    public int getPacketCount() { return 2; }
+
     /** The rated output comes from the tank; lava around the generator adds to it. */
     @Override
     protected void specs(SpecSheet out) {
@@ -520,6 +524,14 @@ public class mio_icif_geo_generator extends AbstractGeneratorBlockEntity {
             out.add(MachineProblem.of(Cause.STORE_FULL).amount(stored, cap, Unit.EU));
         }
     }
+
+    /** 0.1.11.455: the lava around it counts in full: with it the generator makes more than its tank alone gives. */
+    @Override protected double reportedRating() { return (ENERGY_GENERATION_RATE + around()) * outputScale(); }
+
+    @Override public double availableOutput() { return ((fuelSeconds() > 0 ? ENERGY_GENERATION_RATE : 0) + around()) * outputScale(); }
+
+    /** EU/t of the lava around it. */
+    private double around() { return getWorldHeat() * LAVA_BLOCK_ENERGY_RATE; }
 
     /** 0.1.11.455: the lava in the tank and what is left of the bucket that burns. */
     @Override

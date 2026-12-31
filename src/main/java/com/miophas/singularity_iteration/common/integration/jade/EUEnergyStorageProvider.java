@@ -128,7 +128,9 @@ public enum EUEnergyStorageProvider implements IBlockComponentProvider, IServerD
             return;
         }
         if (blockEntity instanceof IGeneratorBlock generator) {
-            data.putLong("Rated", blockEntity instanceof AbstractGeneratorBlockEntity machine ? machine.ratedOutput() : generator.getPowerOutput());
+            long rated = blockEntity instanceof AbstractGeneratorBlockEntity machine ? machine.ratedOutput() : generator.getPowerOutput();
+            var run = blockEntity instanceof AbstractGeneratorBlockEntity machine ? machine.runReport() : null;
+            data.putLong("Rated", run == null ? rated : Math.max(rated, Math.round(run.rated())));   // a hot furnace, as its window says
             appendFlow(data, port, false);
         } else if (blockEntity instanceof IProducerBlock producer) {
             data.putLong("WorkPower", producer.getDisplayedEnergyPerTick());

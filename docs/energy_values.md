@@ -74,14 +74,14 @@
 | 掉落物发电机 | `generator/block_drop_generator` | MV | 128 | - | 10,000 | 128 | 烧掉落物：冷炉 20 EU/t，炉温升高后最多 30 EU/t |
 | 经验球发电机 | `generator/block_experience_generator` | HV | 512 | - | 1,000,000 | 512 | 烧经验球：200 EU/t |
 | 地磁发电机 | `generator/block_geomagnetic_generator` | ZPMV | 131,072 | 0 | 400,000,000 | 400,000,000 | 手册：输出 扰动为 1 时 30,720 EU/t（平均约 8,300 EU/t） |
-| 动能发电机 | `generator/block_kinetic_generator` | MV→HV | 512 | 0 | 100,000 | 4,096 | 输出等级随动能输入：产出不超过 128 EU/t 时 MV 包，超过时 HV 包（风力或水力超过 365 KU/t，其他来源超过 512 KU/t）；产出：风力或水力动能发生机每 KU 0.35 EU，其他来源每 KU 0.25 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 1,000 KU/t (最多 350 EU/t) |
+| 动能发电机 | `generator/block_kinetic_generator` | MV→HV | 512 | 0 | 100,000 | 4,096 | 输出等级随动能输入：风力、水力或电力动能不超过 512 KU/t、其他来源不超过 819 KU/t 时 MV 包（每 tick 可多个），超过时 HV 包；产出：风力或水力动能发生机每 KU 0.35 EU，其他来源每 KU 0.25 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 1,000 KU/t (最多 350 EU/t) |
 | 核反应堆发电机 | `generator/block_nuclear_reactor_generator` | IV→LuV | 32,768 | 0 | 1,000,000 | 1,000,000 | 按燃料棒布局发电；产出不超过 524,288 EU/t 时发 IV 包（8,192 EU，每 tick 最多 64 个），超过时发 LuV 包（32,768 EU）；每 tick 最多送出 1,000,000 EU（等于储能）；氚燃料棒（10,000 周期）和氘燃料棒（5,000 周期，0.1.11.94）是中子源：相邻燃料棒每周期多一次脉冲 |
 | 量子发电机 | `generator/block_quantum_generator` | IV | 8,192 | - | 100,000,000 | 8,192 | 8,192 EU/t（有自己的配置项，再乘发电倍率） |
 | 放射性同位素温差发电机 | `generator/block_rt_generator` | LV | 32 | 0 | 20,000 | 64 | 2–48 EU/t，按放入的同位素靶丸数 |
 | 蒸汽反应堆 | `generator/block_steam_reactor` | EV | 2,048 | 0 | 1,000,000 | 1,000,000 | 不发 EU：产蒸汽，交给蒸汽涡轮或蒸汽动能发生机 |
 | 蒸汽隧道电力端口 | `generator/block_steam_tunnel_power_port` | HV | 512 | - | 20,480 | 0 | 蒸汽隧道多方块的电力端口，发电量由隧道结构决定：无转子 2,560 EU/t，三个下界合金转子 4,960 EU/t，用过热蒸汽最多约 10,160 EU/t（见手册「蒸汽隧道」） |
-| 涡轮增压动能发电机 | `generator/block_turbo_kinetic_generator` | HV→EV | 2,048 | 0 | 200,000 | 2,048 | 输出等级随动能输入：产出不超过 512 EU/t 时 HV 包，超过时 EV 包（风力或水力超过 602 KU/t，其他来源超过 1,462 KU/t）；产出：风力或水力动能发生机每 KU 0.85 EU，其他来源每 KU 0.35 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 2,000 KU/t (最多 1,700 EU/t) |
-| 双涡轮增压动能发电机 | `generator/block_twin_turbo_kinetic_generator` | EV→IV | 8,192 | 0 | 400,000 | 8,192 | 输出等级随动能输入：产出不超过 2,048 EU/t 时 EV 包，超过时 IV 包（风力或水力超过 1,706 KU/t；其他来源最多 1,800 EU/t，始终 EV）；产出：风力或水力动能发生机每 KU 1.2 EU，其他来源每 KU 0.45 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 4,000 KU/t (最多 4,800 EU/t) |
+| 涡轮增压动能发电机 | `generator/block_turbo_kinetic_generator` | HV→EV | 2,048 | 0 | 200,000 | 2,048 | 输出等级随动能输入：风力或水力不超过 602 KU/t、电力动能不超过 1,462 KU/t 时 HV 包（每 tick 可多个），超过时 EV 包；其他来源始终 HV；产出：风力或水力动能发生机每 KU 0.85 EU，其他来源每 KU 0.35 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 2,000 KU/t (最多 1,700 EU/t) |
+| 双涡轮增压动能发电机 | `generator/block_twin_turbo_kinetic_generator` | EV→IV | 8,192 | 0 | 400,000 | 8,192 | 输出等级随动能输入：风力或水力不超过 1,706 KU/t 时 EV 包（每 tick 可多个），超过时 IV 包；其他来源始终 EV；产出：风力或水力动能发生机每 KU 1.2 EU，其他来源每 KU 0.45 EU，电力动能发生机每 KU 0.24 EU；动能输入：最多 4,000 KU/t (最多 4,800 EU/t) |
 | 水力发电机 | `generator/block_water_generator` | LV | 32 | 0 | 64,000 | 32 | 手册：输出 最多 10 EU/t；水箱中的水：1 mB/t → 6 EU/t (6 EU/mB)；正面的水：平均水流及以上 4 EU/t，更慢时减少 |
 | 风力发电机 | `generator/block_wind_generator` | LV | 32 | 0 | 64,000 | 64 | 按高度、遮挡和天气，最多 64 EU/t |
 
@@ -92,7 +92,7 @@
 | 名称 | ID | 手册数据 |
 |---|---|---|
 | 流体加热机 | `hugenerator/block_fluid_heat_generator` | 燃料：沼气：0.75 mB/t → 48 HU/t (64 HU/mB)；燃料：生物质：1.5 mB/t → 24 HU/t (16 HU/mB)；燃料：原油：0.75 mB/t → 48 HU/t (64 HU/mB)；燃料：柴油：0.25 mB/t → 768 HU/t (3,072 HU/mB)；燃料箱：10,000 mB |
-| 电力加热机 | `hugenerator/block_heat_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：10,000 EU；转换：1 EU → 1 HU，给蒸汽机、斯特林发电机和斯特林动能发生机供热时 1 EU → 0.6 HU；热量输出：每个线圈 16 HU/t，最多 160 HU/t (10 个线圈) |
+| 电力加热机 | `hugenerator/block_heat_generator_elc` | 输入电压等级：EV (2,048 EU)；每 tick 优先输入：2,048 EU/t；储能：10,000 EU；转换：1 EU → 1 HU，给进阶斯特林发电机和斯特林动能发生机供热时 1 EU → 0.6 HU，给蒸汽机供热时 1 EU → 0.5 HU；热量输出：每个线圈 16 HU/t，最多 160 HU/t (10 个线圈) |
 | 热交换机 | `hugenerator/block_heat_source_fluid` | 熔岩 → 熔岩岩浆：1 mB → 1 mB，每 mB 20 HU；热冷却液 → 冷却液：1 mB → 1 mB，每 mB 20 HU；热量输出：每个热传导器 16 HU/t，最多 160 HU/t；流体消耗：每个热传导器 0.8 mB/t，最多 8 mB/t |
 | 放射性同位素温差加热机 | `hugenerator/block_rt_heat_generator` | 热量输出：1 至 6 个靶丸：3、6、12、24、48、96 HU/t；靶丸消耗：无，靶丸不会耗尽 |
 | 固体加热机 | `hugenerator/block_solid_heat_generator` | 热量输出：燃烧时 28 HU/t；燃烧时间：熔炉燃烧时间 ÷ 4 (煤炭：400 t，11,200 HU) |

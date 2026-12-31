@@ -177,7 +177,7 @@ abstract class Scene {
             }
         });
         put(new Fight("walls", "a fight among trees and walls, with much out of sight", 4) {
-            @Override World world(Random r) { World w = plain(r, 260); for (int i = 0; i < 14; i++) { int x = 24 + r.nextInt(48), z = 24 + r.nextInt(48); if (Math.abs(x - 48) < 7 && Math.abs(z - 48) < 7) continue; boolean q = r.nextBoolean(); w.fill(x, 0, z, x + (q ? 7 : 0), 4, z + (q ? 0 : 7), 1); } return w; }
+            @Override World world(Random r) { World w = plain(r, 260); for (int i = 0; i < 14; i++) { int x = 24 + r.nextInt(48), z = 24 + r.nextInt(48); if (Math.abs(x - 48) < 7 && Math.abs(z - 48) < 7) continue; boolean q = r.nextBoolean(); w.fill(x, 0, z, x + (q ? 7 : 0), 4, z + (q ? 0 : 7), 1); } return w.fill(44, 0, 44, 52, 4, 52, 0); }   // nobody starts in a wall
             @Override void events(Sim s) { if (s.now == 20) for (int i = 0; i < 9; i++) ring(s, i % 3 == 2 ? Mob.Kind.SKELETON : Mob.Kind.ZOMBIE, 17, i * 0.7); }
         });
         put(new Fight("room", "a fight in a low hall with pillars", 4) {

@@ -27,13 +27,21 @@ public final class Trail {
 
     public int size() { return count; }
 
-    /** The place {@code back} blocks back along the way from {@code now}, or null when the way is not that long. */
+    /** A body is about twice as high as wide: a block up or down a shaft keeps two less far apart than one along a tunnel. */
+    private static final double UP = 0.72;
+
+    private static double far(V3 a, V3 b) {
+        double x = a.x() - b.x(), y = (a.y() - b.y()) * UP, z = a.z() - b.z();
+        return Math.sqrt(x * x + y * y + z * z);
+    }
+
+    /** The place {@code back} blocks back along the way from {@code now} (heights count a little less), or null when the way is not that long. */
     public V3 back(V3 now, double back) {
         V3 from = now;
         double left = back;
         for (int i = 1; i <= count; i++) {
             V3 p = at[Math.floorMod(next - i, KEEP)];
-            double d = from.dist(p);
+            double d = far(from, p);
             if (d >= left) return from.lerp(p, left / Math.max(1.0E-6, d));
             left -= d;
             from = p;

@@ -97,15 +97,17 @@ public final class WingmanBearing {
 
     /**
      * 0.1.11.450: what is told by the body alone. It falls and nothing drives it; it hangs on the line of another; it has another on its
-     * line; it dives after somebody who falls; it holds its owner in its arms; it gives charge to somebody beside it.
+     * line; it dives after somebody who falls; it holds its owner in its arms; it gives charge to somebody beside it; it sits
+     * where it was set down, until its core runs.
      */
-    public static final int FREE = 0, FALLS = 1, HANGS = 2, HAULS = 3, DIVES = 4, CRADLES = 5, GIVES = 6;
+    public static final int FREE = 0, FALLS = 1, HANGS = 2, HAULS = 3, DIVES = 4, CRADLES = 5, GIVES = 6, SITS = 7;
     private static final float[]
         WINDBLOWN = pose(62, v(-16, 0, 0), v(98, 0, 38), v(76, 0, -52), v(44, 0, 13), v(66, 0, -9), 0, 20),
         HANGING = pose(34, v(20, 6, 0), v(-46, 0, 5), v(-54, 0, -9), v(-24, 0, 4), v(-40, 0, -7), 0, 30),
         HAULING = pose(-6, v(-6, 12, 0), v(10, 0, 6), v(-24, 0, -58), v(-46, 0, 7), v(-14, 0, -8), 0, 30),
         REACHING = pose(0, v(-10, 0, 0), v(-164, 0, 13), v(-158, 0, -15), v(10, 0, 3), v(-6, 0, -3), 0, 20),
         CRADLING = pose(4, v(-6, 0, 0), v(-140, 14, 0), v(-140, -14, 0), v(-42, 0, 7), v(-12, 0, -6), 0, 10),
+        SITTING = pose(16, v(34, 0, 0), v(-34, 0, 6), v(-22, 0, -8), v(-80, 0, 7), v(56, 0, -7), -0.14F, 0),
         GIVING = pose(2, v(0, -16, 0), v(4, 0, 14), v(-82, 16, 0), v(2, 0, 4), v(-26, 0, -5), 0, 34);
 
     public static final int PLAIN = 0, SOLAR = 1, THRUST = 2, GRAVITY = 3;
@@ -129,6 +131,7 @@ public final class WingmanBearing {
 
     /** The pose for what it does now, before the springs. */
     public static float[] target(Sense s) {
+        if (s.plight == SITS) { float[] p = SITTING.clone(); p[GROUND] = p[LIMP] = 1; return p; }
         if (s.plight == FALLS || s.plight == HANGS) return limp(s);
         float[] p = air(s);
         float down = s.foot ? s.onFloor ? 1 : 0 : clamp(s.landed);

@@ -108,6 +108,15 @@ public final class WingmanTow {
             sum = sum.add(at);
         }
         V3 to = Tow.off(WingmanGround.v3(player.position()), WingmanGround.v3(player.getViewVector(1)), foes.isEmpty() ? null : sum.mul(1.0 / foes.size()));
+        // the owner is in the middle of a fight: down with it right here, and back
+        V3 hangs = WingmanGround.v3(v.position());
+        double gap = v.onGround() ? 0 : v.helm.land.below(hangs, 24);
+        V3 down = s.mind.pressed() ? Tow.down(v.tow.held, hangs, gap, foes) : null;
+        if (down != null) {
+            if (Tow.sits(gap, WingmanGround.v3(self.getDeltaMovement()))) { letGo(); return; }
+            self.helm.tow(FlightLaw.Goal.stop(down), WingmanGround.vec(down), player);
+            return;
+        }
         // under a roof lower than that: as high as there is room
         double room = self.helm.land.above(WingmanGround.v3(player.position()), 10);
         if (to.y() - player.getY() > room) to = new V3(to.x(), player.getY() + Math.max(0.4, room), to.z());
@@ -157,6 +166,13 @@ public final class WingmanTow {
         // called home with it on the line, it takes it along as far as it needs; and nobody hangs for ever
         if (held > (holder.state() == WingmanEntity.RETURNING ? Tow.REBOOT : Tow.LONGEST + 40)) { WingmanEntity h = holder; wake(false); h.tow.letGo(); }
         return true;
+    }
+
+    /** Set down before its core runs: it sits there until it does. */
+    void sit(ServerLevel world) {
+        self.setDeltaMovement(0, -0.08, 0);
+        if (++held % 9 == 0) world.sendParticles(ParticleTypes.SMOKE, self.getX(), self.getY() + 0.9, self.getZ(), 1, 0.12, 0.15, 0.12, 0.01);
+        if (held >= Tow.REBOOT) wake(true);
     }
 
     /** Its core runs again: it flies home by itself, badly. {@code down}: it lies on the ground. */

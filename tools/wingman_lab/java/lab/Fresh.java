@@ -205,6 +205,15 @@ final class Fresh implements Policy {
                 V3 sum = V3.ZERO;
                 for (Contact k : mind.picture.all()) { foes.add(k.where(s.now)); sum = sum.add(k.where(s.now)); }
                 d.act = "tow";
+                Drone v = s.drone(d.tows);
+                double gap = v == null ? 0 : s.world.below(v.pos, 24);
+                V3 down = v != null && mind.pressed() ? Tow.down(d.held, v.pos, gap, foes) : null;
+                if (down != null) {
+                    d.goal = down;
+                    d.vel = m.flier.go(s.world, d.pos, d.vel, FlightLaw.Goal.stop(down), Tow.limits(l), others, up, s.now);
+                    if (Tow.sits(gap, d.vel)) s.release(d);
+                    return;
+                }
                 V3 to = Tow.off(owner.pos(), s.ownerLook, foes.isEmpty() ? null : sum.mul(1.0 / foes.size()));
                 d.goal = to;
                 d.vel = m.flier.go(s.world, d.pos, d.vel, FlightLaw.Goal.stop(to), Tow.limits(l), others, up, s.now);

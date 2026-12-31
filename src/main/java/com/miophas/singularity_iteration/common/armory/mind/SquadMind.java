@@ -78,6 +78,12 @@ public final class SquadMind {
         for (Iterator<Ally> it = allies.values().iterator(); it.hasNext(); ) if (!here.contains(it.next())) it.remove();
     }
 
+    /** 0.1.11.450: somebody goes for the owner now, near enough to matter: whoever is busy with something else should be quick about it. */
+    public boolean pressed() {
+        for (Contact c : picture.all()) if (c.sight().prey() == Owner.ID && c.known(time) == Contact.Known.SEEN && c.where(time).dist(owner.pos()) < 10) return true;
+        return false;
+    }
+
     /** One tick: the picture fades, the odds are weighed, and when it is time the work is shared out. True when it was. */
     public boolean tick(Owner o, double leash, long now) {
         if (now < time) { picture.clear(); ranks = null; }                    // another world's clock

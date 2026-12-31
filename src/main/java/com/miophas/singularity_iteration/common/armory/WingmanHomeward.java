@@ -293,8 +293,8 @@ public final class WingmanHomeward {
     /** C1: one tick of the fall: it spins and smokes; on the ground, in water, against a wall or after {@link #DOWN_MAX_TICKS} it crashes and its gear goes home. */
     void tickDowned(ServerLevel world) {
         if (self.tow.hang(world)) { hung = self.stateTicks; return; }      // 0.1.11.450: a squadmate has hold of it
-        // off the line again and on the ground, at a speed that breaks nothing: it gets up by itself
-        if (caught && self.onGround() && self.getDeltaMovement().y > -Tow.SOFT) { self.tow.wake(true); return; }
+        // off the line again and on the ground, at a speed that breaks nothing: it sits there until its core runs, and gets up by itself
+        if (caught && self.onGround() && self.getDeltaMovement().y > -Tow.SOFT) { hung = self.stateTicks; self.tow.sit(world); return; }
         Vec3 v = self.getDeltaMovement();
         self.setDeltaMovement(v.x * 0.92, Math.max(-1.6, v.y - 0.07), v.z * 0.92);
         float yaw = self.getYRot() + 26;
@@ -304,7 +304,7 @@ public final class WingmanHomeward {
         world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 1.1, self.getZ(), 2, 0.15, 0.2, 0.15, 0.01);
         if (self.stateTicks % 3 == 0) world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1.2, self.getZ(), 4, 0.25, 0.3, 0.25, 0.15);
         if (self.stateTicks % 5 == 0) world.sendParticles(ParticleTypes.LAVA, self.getX(), self.getY() + 1, self.getZ(), 1, 0.1, 0.1, 0.1, 0);
-        boolean crash = self.stateTicks > 3 && self.stateTicks > hung + 1 && (self.onGround() || self.horizontalCollision || self.isInWater() || self.isInLava()) || self.stateTicks >= hung + DOWN_MAX_TICKS;
+        boolean crash = self.stateTicks > 3 && self.stateTicks > hung + 1 && (self.onGround() || self.horizontalCollision && !caught || self.isInWater() || self.isInLava()) || self.stateTicks >= hung + DOWN_MAX_TICKS;
         if (!crash) return;
         world.sendParticles(ParticleTypes.EXPLOSION, self.getX(), self.getY() + 0.5, self.getZ(), 1, 0, 0, 0, 0);
         world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 0.5, self.getZ(), 14, 0.5, 0.3, 0.5, 0.04);

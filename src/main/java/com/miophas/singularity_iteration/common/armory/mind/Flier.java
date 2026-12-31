@@ -53,7 +53,12 @@ public final class Flier {
             V3 clear = Deconflict.clear(feet, vel, RADIUS, want, l.top(), others, HORIZON);
             // giving way must not lead into a wall
             double push = clear.dist2(want), len = clear.len();
-            if (push > 1.0E-6 && len > 0.05 && ground.sweep(feet, clear.mul(1 / len), len + 0.2) < len) clear = want.mul(0.4);
+            if (push > 1.0E-6 && len > 0.05 && ground.sweep(feet, clear.mul(1 / len), len + 0.2) < len) {
+                // 0.1.11.450: between two walls it makes room along its way, not beside it: faster for the one behind, slower for the one ahead
+                V3 way = want.unit();
+                double along = clear.dot(way);
+                clear = want.len() < 0.02 ? want.mul(0.4) : way.mul(Math.max(0.25 * want.len(), Math.min(l.top(), along)));
+            }
             want = clear;
         }
         return avoid.next(ground, feet, vel, want, l);

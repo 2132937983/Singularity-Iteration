@@ -120,6 +120,17 @@ class AegisTest {
         assertTrue(Tow.done(Tow.REBOOT, at, List.of()));
         assertFalse(Tow.done(Tow.REBOOT, at, List.of(new V3(5, 10, 0))));
         assertTrue(Tow.done(Tow.LONGEST, at, List.of(new V3(5, 10, 0))), "not for ever");
+        // in a hurry it is set down right below, but not among the enemies, and not from a height that takes longer than the line
+        assertEquals(1 + Tow.LINE, Tow.down(10, at, at.y() - 1, List.of(new V3(7, 1, 0))).y(), 0.1);
+        assertNull(Tow.down(10, at, at.y() - 1, List.of(new V3(3, 1, 0))));
+        assertNotNull(Tow.down(10, at, at.y() - 1, List.of(new V3(3, 14, 0))), "one that flies high above does not matter");
+        assertNull(Tow.down(10, at, 24, List.of()));
+        assertNull(Tow.down(60, at, at.y() - 1, List.of()), "it hangs beside something: the ordinary way then");
+        assertTrue(Tow.sits(0.2, new V3(0, -0.2, 0)));
+        assertFalse(Tow.sits(0.2, new V3(0, -0.9, 0)) || Tow.sits(2, V3.ZERO));
+        // who has caught a mate is back in the fight as soon as the core runs, though the owner is still in the middle of it
+        V3 there = Tow.off(V3.ZERO, new V3(0, 0, 1), new V3(2, 0, 0));
+        assertTrue(Tow.done(Tow.REBOOT, there, List.of(new V3(2, 0, 0), new V3(-1.5, 0, 1), new V3(0, 0, -2))), "the place it is brought to is never quiet: " + there);
     }
 
     // ---- who goes

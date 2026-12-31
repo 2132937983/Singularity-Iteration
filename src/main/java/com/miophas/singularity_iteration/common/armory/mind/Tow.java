@@ -15,9 +15,13 @@ public final class Tow {
     /** Speed difference up to which it gets hold: faster than that it slips through its hands. */
     public static final double SLIPS = 1.15;
     /** Ticks a suit takes to start its core anew, and the longest it hangs on a line before it is set down whatever goes on. */
-    public static final int REBOOT = 70, LONGEST = 400;
-    /** Blocks without an enemy in which it may be let go. */
-    static final double QUIET = 14;
+    public static final int REBOOT = 70, LONGEST = 180;
+    /**
+     * Blocks without an enemy in which it may be let go when its core has just started, and those that must do in the end. The place it
+     * is brought to ({@link #off}) is 13 from whoever stands by the owner: to ask for more would keep the catcher out of the fight as long
+     * as the owner is in one.
+     */
+    static final double QUIET = 10, CLOSE = 3;
     /** Landing speed that breaks nothing, and the one from which the catcher is hurt too. */
     public static final double SOFT = 0.45, HARD = 0.8;
     /** The part of its health a suit starts again with, and what is left of the repair at home when it did not hit the ground. */
@@ -63,11 +67,31 @@ public final class Tow {
         return owner.mad(away, enemies == null ? 5 : 11).add(0, enemies == null ? 3.5 : 7, 0);
     }
 
+    /** Blocks without an enemy round the spot where it is set down in a hurry, the most the ground may be below, and the ticks after which it has not worked. */
+    static final double ROOM = 5, DEEP = 18;
+    static final int HURRY = 45;
+
+    /**
+     * The owner needs the catcher back now ({@link SquadMind#pressed}): where to fly to set its load down right below, or null when an
+     * enemy would be on it there; then it goes on to the quiet place and looks again from there. {@code load}: what hangs on the line,
+     * and {@code gap} the air under that: it may hang beside a tree the catcher is over.
+     */
+    public static V3 down(int held, V3 load, double gap, Iterable<V3> enemies) {
+        if (held > HURRY || gap > DEEP) return null;
+        double floor = load.y() - gap;
+        for (V3 e : enemies) if (e.sub(load).flatLen() < ROOM && Math.abs(e.y() - floor) < 5) return null;
+        return new V3(load.x(), floor + LINE + 0.05, load.z());
+    }
+
+    /** What hangs is on the ground, {@code gap} blocks above it at most, and came down gently. */
+    public static boolean sits(double gap, V3 vel) { return gap < 0.4 && -vel.y() <= SOFT; }
+
     /** It may let go: the core runs again and nothing is near; or it has hung long enough. */
     public static boolean done(int held, V3 at, Iterable<V3> enemies) {
         if (held >= LONGEST) return true;
         if (held < REBOOT) return false;
-        for (V3 e : enemies) if (e.dist(at) < QUIET) return false;
+        double quiet = Math.max(CLOSE, QUIET - (held - REBOOT) * 0.08);
+        for (V3 e : enemies) if (e.dist(at) < quiet) return false;
         return true;
     }
 }

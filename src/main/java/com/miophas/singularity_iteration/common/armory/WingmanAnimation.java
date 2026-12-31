@@ -104,14 +104,14 @@ public final class WingmanAnimation {
         int now = plight();
         if (now != sense.plight) {
             // hold taken, or the core runs again: it goes through the whole body
-            if (sense.plight == WingmanBearing.HANGS || sense.plight == WingmanBearing.FALLS) body.boost(sense.core);
+            if (sense.plight == WingmanBearing.HANGS || sense.plight == WingmanBearing.FALLS || sense.plight == WingmanBearing.SITS) body.boost(sense.core);
             sense.plight = now;
         }
     }
 
     private int plight() {
         int line = self.tow.does();
-        if (self.state() == WingmanEntity.DOWNED) return line == WingmanTow.HANGS ? WingmanBearing.HANGS : WingmanBearing.FALLS;
+        if (self.state() == WingmanEntity.DOWNED) return line == WingmanTow.HANGS ? WingmanBearing.HANGS : self.onGround() ? WingmanBearing.SITS : WingmanBearing.FALLS;
         return switch (line) {
             case WingmanTow.HOLDS -> WingmanBearing.HAULS;
             case WingmanTow.FEEDS -> WingmanBearing.GIVES;

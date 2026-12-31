@@ -6,9 +6,9 @@ import com.miophas.singularity_iteration.common.item.component.ReactorLayout;
 import com.miophas.singularity_iteration.common.item.reactor.ReactorConfigCardItem;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -63,10 +63,13 @@ public final class ReactorLayoutGuide {
         };
         if (result[0] == IMPORTED) cardSlot.setChanged();
         data.report(result);
-        if (reactor.getLevel() != null) {
-            boolean ok = result[0] <= FILLED;
-            reactor.getLevel().playSound(null, reactor.getBlockPos(), mio_icif_sounds.UI_CLICK.get(), SoundSource.BLOCKS, 0.6F, ok ? 1.25F : 0.6F);
-        }
+        AnswerSound.play(player, switch (result[0]) {
+            case IMPORTED, EXPORTED -> mio_icif_sounds.DATA_COMPLETE;
+            case CLEARED -> mio_icif_sounds.UI_RESET;
+            case FILLED -> result[1] > 0 ? mio_icif_sounds.UI_CONFIRM : mio_icif_sounds.UI_REJECT;
+            case NO_GUIDE -> mio_icif_sounds.UI_REJECT;
+            default -> mio_icif_sounds.DATA_FAILED;
+        });
         return true;
     }
 

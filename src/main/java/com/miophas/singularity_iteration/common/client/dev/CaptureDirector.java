@@ -7411,6 +7411,7 @@ public final class CaptureDirector {
 
     static {
         if (OUT != null && "acoustics".equals(System.getProperty("si.capture.scene"))) AcousticsScene.run();
+        if (OUT != null && "acoustics_flight".equals(System.getProperty("si.capture.scene"))) AcousticsFlightScene.run();
     }
 
     static {

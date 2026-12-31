@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.menu.storage;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentTransformerBlockEntity;
@@ -31,7 +33,9 @@ public class TransformerMenu extends MachineMenu<IndependentTransformerBlockEnti
     @Override
     protected boolean pressed(IndependentTransformerBlockEntity machine, Player player, int button) {
         if (button < 0 || button > 2) return false;
+        int before = machine.savedMode();
         machine.setSavedMode(button == 0 ? REDSTONE : button == 1 ? DOWN : UP);
+        if (machine.savedMode() != before) WorldSounds.at(player.level(), machine.getBlockPos(), mio_icif_sounds.SERVICE_CALIBRATE);
         return true;
     }
 }

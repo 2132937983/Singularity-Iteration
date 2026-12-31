@@ -2,7 +2,6 @@
 package com.miophas.singularity_iteration.common.client.suit.flight;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
-import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.client.mio_icif_ClientEvents;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
@@ -27,8 +26,6 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
@@ -90,7 +87,6 @@ public final class LocalFlight {
         lastYaw = Float.NaN;
         STICK.last = null;
         MODES.last = null;
-        stopSounds();
     }
 
     // ------------------------------------------------------------------ movement
@@ -207,13 +203,10 @@ public final class LocalFlight {
     static void afterMove(LocalPlayer player) {
         if (!FLIGHT.flying()) {
             FLIGHT.rest();
-            stopSounds();
-            return;
+                return;
         }
         FLIGHT.moved(player.position().subtract(player.xo, player.yo, player.zo), player.onGround(), player.verticalCollision);
         altitude = new FlightPaths(player).altitude();
-        if (!LoopSounds.playing(wind)) wind = FlightLoop.start(new WindSound(player));
-        if (!LoopSounds.playing(hum)) hum = FlightLoop.start(new HumSound(player));
     }
 
     // ------------------------------------------------------------------ what the flyer sees and hears of it
@@ -243,11 +236,11 @@ public final class LocalFlight {
             }
             case AIR_BRAKE -> {
                 FlightImpactClient.brake(player, Mth.clamp((float) (FLIGHT.velocity().length() / 4.5), 0.35F, 1.0F));
-                play(player, mio_icif_sounds.ARMORY_BRAKE, 0.85F, 1.15F);
+                play(player, mio_icif_sounds.FLIGHT_BRAKE, 1.0F, 1.0F);
             }
             case GUARD -> {
                 FlightImpactClient.brake(player, Mth.clamp((float) (FLIGHT.velocity().length() / 6), 0.2F, 0.7F));
-                play(player, mio_icif_sounds.ARMORY_BRAKE, 0.6F, 1.0F);
+                play(player, mio_icif_sounds.FLIGHT_BRAKE, 0.65F, 0.92F);
                 HudMessages.post("reflex_" + Reflex.BRAKE.id, HudMessages.P_REFLEX, HudMessages.NOTE, Component.translatable(Reflex.BRAKE.nameKey()), Component.translatable(Reflex.BRAKE.saidKey()));
             }
             case AUTOPILOT_ON -> play(player, mio_icif_sounds.FCS_LOCK, 0.75F, 1.25F);
@@ -314,70 +307,6 @@ public final class LocalFlight {
     private static void onServerState(SuitPackets.ManeuverV2State state) {
         LocalPlayer me = Minecraft.getInstance().player;
         if (me != null && state.entityId() == me.getId() && FLIGHT.allow(state.flags())) FlightImpactClient.brake(me, 0.7F);
-    }
-
-    // ------------------------------------------------------------------ sound
-
-    private static @Nullable FlightLoop wind, hum;
-
-    private static void stopSounds() {
-        if (wind != null) wind.end();
-        if (hum != null) hum.end();
-        wind = hum = null;
-    }
-
-    /** A loop at the listener that ends with the flight. */
-    private abstract static class FlightLoop extends AbstractTickableSoundInstance {
-        private final LocalPlayer player;
-
-        FlightLoop(LocalPlayer player, SoundEvent sound) {
-            super(sound, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
-            this.player = player;
-            looping = true;
-            delay = 0;
-            volume = 0.01F;
-            relative = true;
-        }
-
-        static FlightLoop start(FlightLoop loop) {
-            Minecraft.getInstance().getSoundManager().play(loop);
-            return loop;
-        }
-
-        void end() { stop(); }
-
-        @Override
-        public void tick() {
-            if (player.isRemoved() || !FLIGHT.flying()) stop();
-            else mix((float) FLIGHT.speed(), Flyers.warpGather(player, 1.0F));
-        }
-
-        /** Sets volume and pitch. @param gather the hush before the barrier, 0..1 */
-        abstract void mix(float speed, float gather);
-    }
-
-    /** The wind; nearly silent just before the barrier. */
-    private static final class WindSound extends FlightLoop {
-        WindSound(LocalPlayer player) { super(player, mio_icif_sounds.MANEUVER_WIND.get()); }
-
-        @Override
-        void mix(float speed, float gather) {
-            float s = Math.min(1.35F, speed / (float) ManeuverRules.STANDARD_TOP_SPEED);
-            volume = (0.08F + Math.min(1.0F, s) * 0.88F) * (1.0F - 0.80F * gather);
-            pitch = (0.68F + s * 0.60F) * (1.0F - 0.25F * gather) * (FLIGHT.slipstream() ? 1.15F : 1.0F);
-        }
-    }
-
-    /** The hum of the drive; it rises while the wind falls. */
-    private static final class HumSound extends FlightLoop {
-        HumSound(LocalPlayer player) { super(player, mio_icif_sounds.SUIT_EM_HUM.get()); }
-
-        @Override
-        void mix(float speed, float gather) {
-            float s = Math.min(1.5F, speed / (float) ManeuverRules.PHASE_BREACH_SPEED), slip = FLIGHT.slipBlend();
-            volume = Math.min(0.65F, 0.05F + 0.16F * s + 0.26F * gather + 0.22F * slip);
-            pitch = 0.80F + 0.30F * s + 0.35F * gather + 0.30F * slip;
-        }
     }
 
     // ------------------------------------------------------------------ camera

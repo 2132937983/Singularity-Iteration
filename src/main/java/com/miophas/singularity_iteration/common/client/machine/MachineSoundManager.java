@@ -106,20 +106,6 @@ public final class MachineSoundManager {
             || mc.player != null && mio_icif_soundproof_earmuffs.isWorn(mc.player);
     }
 
-    /** Machine working sounds of this mod: the loops, the job-finished chime, the work and switch cues, the terminal hum. */
-    static boolean isMachineNoise(ResourceLocation id) {
-        if (!id.getNamespace().equals(Singularity_Iteration.MOD_ID)) return false;
-        String path = id.getPath();
-        return path.startsWith("machine.") && !path.equals("machine.demolish") || path.equals("terminal.ambient");
-    }
-
-    /** Drops the machine sounds the server broadcasts (the job-finished chime above all) while muted; else the building shapes them. */
-    @SubscribeEvent
-    static void onPlaySound(PlaySoundEvent event) {
-        SoundInstance sound = event.getSound();
-        if (sound != null && isMachineNoise(sound.getLocation()) && (muted() || Acoustics.play(sound))) event.setSound(null);
-    }
-
     private static void scan(Minecraft mc, ClientLevel level) {
         record Found(BlockPos pos, Kind kind, double distance) {}
         var player = mc.player.position();

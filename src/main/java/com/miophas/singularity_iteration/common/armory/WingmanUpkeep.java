@@ -111,7 +111,11 @@ public final class WingmanUpkeep {
         if (self.target != null || self.tow.carries() || self.state() != WingmanEntity.ACTIVE || departingSet || self.duty.order != WingmanOrder.NONE) return;
         if (++broken < BROKEN_FOR) return;
         broken = 0;
-        self.homeward.startReturn(WingmanReason.BROKEN, Component.translatable("message.mio_icif.wingman.broken", self.label(), Component.translatable(WingmanCallouts.partKey(self.frame.parts().worst()))));
+        self.homeward.startReturn(WingmanReason.BROKEN, null);
+        // it does not leave without a word: a radio that has just said the same leaves it to the line on the screen
+        ServerPlayer player = self.ownerPlayer();
+        if (!WingmanCallouts.breaksOff(self, () -> self.state() == WingmanEntity.RETURNING) && player != null)
+            player.displayClientMessage(Component.translatable("message.mio_icif.wingman.broken", self.label(), Component.translatable(WingmanCallouts.partKey(self.frame.parts().worst()))), true);
     }
 
     void wearArmor(DamageSource source, float damage, EquipmentSlot... slots) {
@@ -133,7 +137,7 @@ public final class WingmanUpkeep {
     void tellEmpty(ItemStack weapon) {
         if (toldEmpty || !(self.level() instanceof ServerLevel) || self.owner == null) return;
         // 0.1.11.321: a callout with the Wingman's label, so the owner knows which one (tried again while the line is held back)
-        toldEmpty = WingmanCallouts.say(self, WingmanCallouts.Kind.NO_CHARGE, weapon.getHoverName());
+        WingmanCallouts.say(self, WingmanCallouts.Kind.NO_CHARGE, () -> !self.isRemoved(), () -> toldEmpty = true, weapon.getHoverName());
     }
     /** 0.1.11.50: EU of escort speed flown since the last upkeep; true while it could not be paid (cruise speed only). */
     double speedDue;
@@ -185,7 +189,7 @@ public final class WingmanUpkeep {
         if (speedStarved && !starvedBefore && speed > 0) WingmanCallouts.say(self, WingmanCallouts.Kind.SPEED_STARVED);
         // 0.1.11.58 (P6): the reserve is down to its last minute (once until it is refilled)
         if (reserve > 0 && reserve < base * 60) {
-            if (!toldReserveLow) toldReserveLow = WingmanCallouts.say(self, WingmanCallouts.Kind.RESERVE_LOW);
+            if (!toldReserveLow) WingmanCallouts.say(self, WingmanCallouts.Kind.RESERVE_LOW, () -> !self.isRemoved(), () -> toldReserveLow = true);
         } else if (reserve >= base * 60) toldReserveLow = false;
         warnEndurance();   // 0.1.11.312 (P13)
         if (due <= speed) { lowPowerSeconds = 0; return; }   // only the speed went unpaid: the upkeep itself is covered
@@ -215,11 +219,14 @@ public final class WingmanUpkeep {
         if (e < 0) return;
         if (e > POWER_RESET) { toldPower60 = false; toldPower15 = false; return; }
         if (e <= POWER_LAST && !toldPower15) {
-            toldPower15 = toldPower60 = WingmanCallouts.say(self, WingmanCallouts.Kind.POWER_15, e);
+            WingmanCallouts.say(self, WingmanCallouts.Kind.POWER_15, () -> about(e), () -> toldPower15 = toldPower60 = true, e);
         } else if (e <= POWER_WARN && !toldPower60) {
-            toldPower60 = WingmanCallouts.say(self, WingmanCallouts.Kind.POWER_60, e);
+            WingmanCallouts.say(self, WingmanCallouts.Kind.POWER_60, () -> about(e), () -> toldPower60 = true, e);
         }
     }
+
+    /** That many seconds of flight are about right still. */
+    private boolean about(int seconds) { return !self.isRemoved() && Math.abs(enduranceSeconds() - seconds) <= 3; }
 
     /** Goes home now, or (healthy, in a fight) after this fight: at most {@link #FINISH_TICKS} ticks later. */
     private void leaveAfterFight(WingmanReason why, @Nullable Component message) {
@@ -229,7 +236,8 @@ public final class WingmanUpkeep {
             departing = message;
             departingSet = true;
             departBy = self.tickCount + FINISH_TICKS;
-            WingmanCallouts.say(self, WingmanCallouts.Kind.FINISHING, self.target.getName());
+            var last = self.target;
+            WingmanCallouts.say(self, WingmanCallouts.Kind.FINISHING, () -> departingSet && last.isAlive(), last.getName());
             return;
         }
         self.homeward.startReturn(why, message);

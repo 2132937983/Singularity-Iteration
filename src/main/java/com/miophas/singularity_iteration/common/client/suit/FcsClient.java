@@ -151,8 +151,9 @@ public final class FcsClient {
         if (visor && !visorOn && FcsClientConfig.visorBoot() && !SuitUpHud.ownsBoot()) {
             Visor.boot();
             SuitBoot.visor(player);                                     // 0.1.10.32 the visor lights from its centre
+            play(mc, mio_icif_sounds.ARMOR_VISOR_CLOSE.get(), 1.0F, 0.6F);
             play(mc, mio_icif_sounds.VISOR_BOOT.get(), 1.0F, 0.5F);
-        }
+        } else if (!visor && visorOn && player.isAlive()) play(mc, mio_icif_sounds.ARMOR_VISOR_OPEN.get(), 1.0F, 0.6F);
         visorOn = visor;
         // A decoherent quantum core refreshes the sensors at half rate 
         if (QuantumClient.decoherent() && (tick & 1) == 1) return;

@@ -11,7 +11,12 @@ import com.miophas.singularity_iteration.common.machine.processing.GrindingMater
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /** 0.1.11.448: {@code machines.json} names only what exists, and every recording it names can be heard and read. */
@@ -20,6 +25,78 @@ class SoundDataTest {
 
     private static JsonObject json(String path) throws IOException { return JsonParser.parseString(Files.readString(Studio.ASSETS.resolve(path))).getAsJsonObject(); }
     private static Kinds kinds() throws IOException { return new Kinds().add("mio_icif", json("acoustics/machines.json")); }
+    private static Kinds everything() throws IOException { return kinds().add("mio_icif", json("acoustics/crafts.json")).add("mio_icif", json("acoustics/cues.json")); }
+
+    /** 0.1.11.451: nobody forgets to say how a sound belongs to the world: a part of a machine or a craft, a cue, or on purpose left to the game. */
+    @Test
+    void everySoundHasItsPlace() throws IOException {
+        Kinds kinds = everything();
+        Set<String> parts = kinds.sounds();
+        List<String> lost = new ArrayList<>();
+        for (String event : json("sounds.json").keySet()) if (!parts.contains("mio_icif:" + event) && !kinds.decided("mio_icif:" + event)) lost.add(event);
+        assertEquals(List.of(), lost);
+        JsonObject cues = json("acoustics/cues.json");
+        for (String part : new String[] {"cues", "plain"})
+            for (var cue : cues.getAsJsonObject(part).entrySet())
+                for (var sound : cue.getValue().isJsonArray() ? cue.getValue().getAsJsonArray() : cue.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
+                    String name = sound.getAsString(), start = name.replace("*", "");
+                    assertTrue(json("sounds.json").keySet().stream().anyMatch(e -> name.endsWith("*") ? e.startsWith(start) : e.equals(name)), cue.getKey() + " speaks of " + name);
+                }
+    }
+
+    /** 41 MB of sound: each file is heard somewhere, each event is played by somebody. */
+    @Test
+    void nothingIsCarriedAlongForNobody() throws IOException {
+        JsonObject events = json("sounds.json");
+        Set<String> files = new HashSet<>();
+        for (var event : events.entrySet())
+            for (var file : event.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
+                String name = file.isJsonObject() ? file.getAsJsonObject().get("name").getAsString() : file.getAsString();
+                if (name.startsWith("mio_icif:")) files.add(name.substring(9) + ".ogg");
+            }
+        Path root = Studio.ASSETS.resolve("sounds");
+        try (var all = Files.walk(root)) {
+            assertEquals(List.of(), all.filter(Files::isRegularFile).map(f -> root.relativize(f).toString().replace('\\', '/')).filter(f -> !files.contains(f)).sorted().toList());
+        }
+        for (String file : files) assertTrue(Files.exists(root.resolve(file)), file);
+
+        Path java = Path.of("src/main/java"), registry = java.resolve("com/miophas/singularity_iteration/common/registry/mio_icif_sounds.java");
+        Pattern declaration = Pattern.compile("\\w+ = sound\\(\"[^\"]+\"\\)");
+        Set<String> words = new HashSet<>();
+        try (var all = Files.walk(java)) {
+            for (Path file : (Iterable<Path>) all.filter(f -> f.toString().endsWith(".java"))::iterator)
+                Pattern.compile("mio_icif_sounds\\.(\\w+)|\\b([A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+)\\b|\"([a-z0-9_.]+)\"").matcher(declaration.matcher(Files.readString(file)).replaceAll("")).results().forEach(m -> words.add(m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3)));
+        }
+        Set<String> parts = everything().sounds(), registered = new HashSet<>();
+        List<String> unused = new ArrayList<>();
+        var constants = Pattern.compile("(\\w+) = sound\\(\"([^\"]+)\"\\)").matcher(Files.readString(registry));
+        while (constants.find()) {
+            String event = constants.group(2);
+            registered.add(event);
+            assertTrue(events.has(event), "sounds.json has no " + event);
+            if (!words.contains(constants.group(1)) && !words.contains(event) && !parts.contains("mio_icif:" + event) && !event.startsWith("tac.")) unused.add(event);
+        }
+        assertEquals(List.of(), unused);
+        for (String event : events.keySet()) assertTrue(registered.contains(event) || parts.contains("mio_icif:" + event) || words.contains(event), event + " is played by nobody");
+        for (var tone : com.miophas.singularity_iteration.common.armory.WingmanCallouts.Tone.values())
+            assertTrue(tone.name().equals("NONE") || registered.contains("tac." + tone.name().toLowerCase(Locale.ROOT)), "no word for " + tone);
+    }
+
+    @Test
+    void craftsAndCuesMakeSense() throws IOException {
+        Kinds kinds = everything();
+        assertFalse(kinds.crafts().isEmpty());
+        for (var craft : kinds.crafts()) {
+            String name = craft.name();
+            assertTrue(craft.level() >= -6 && craft.level() <= 8 && craft.carry() > 0 && craft.reach() >= 32 && craft.reach() <= 256 && craft.up() > 0 && craft.down() > 0, name);
+            assertTrue(Set.of("start", "stop", "cut", "boost", "load").containsAll(craft.events().keySet()), name + " " + craft.events().keySet());
+            for (var layer : craft.layers()) assertTrue(layer.slow() > 0.6 && layer.quick() < 1.5 && layer.gain() <= 3 && layer.idle() <= 0, name + " " + layer.sounds());
+        }
+        for (String event : json("sounds.json").keySet()) {
+            var cue = kinds.cue("mio_icif:" + event);
+            if (cue != null) assertTrue(cue.level() >= -8 && cue.level() <= 16 && cue.duck() <= 14, event);
+        }
+    }
 
     @Test
     void everySoundHasFilesAndSubtitles() throws IOException {

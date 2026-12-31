@@ -1,9 +1,8 @@
-# 工业声学：录音需求清单（给 Codex）
+# 动态声音：录音现状与需求清单（给 Codex）
 
-系统在分支 `feat/acoustics`，设计见 [acoustics.md](acoustics.md)。Claude 负责系统，Codex 负责全部录音。
-系统现在用已有录音运行，任何一批交付都能单独替换，不必等齐。
-
-**先做 A 批和 B 批。** 它们决定日常听感和最重要的“早晨开机”场景。
+设计见 [acoustics.md](acoustics.md)。Claude 负责系统，Codex 负责全部录音。
+0.1.11.451 已接入 S1–S8 的交付，原来的 A–F 批全部完成，尖锐和过短的旧循环都已换掉。
+下面第 1–4 节是一直有效的要求，第 5 节是现在真正还缺的。缺的都不影响运行，任何一项都能单独交付。
 
 ## 1. 系统已经会做的，录音里不要做
 
@@ -55,7 +54,10 @@
 
 ## 4. 交付方式
 
-1. 从 `feat/acoustics` 切分支 `art/acoustics-<批次>`，例如 `art/acoustics-a`。
+飞行、武器、动作类录音同样要干声、单声道、不带远近分层和多普勒：距离、方向、墙、水、多普勒和混响都由系统计算。
+唯一的例外是“掠过”，它本身就是一次经过，要自带音高变化。新事件还要在 `acoustics/cues.json` 里写归属，漏了 `SoundDataTest` 会报出来。
+
+1. 从最新主线切分支 `art/acoustics-<批次>`，例如 `art/acoustics-g`。
 2. 替换类：直接覆盖同名 ogg，其他都不用改。
 3. 新增类：ogg 放到事件名对应的路径。事件 `machine.steam.rotor` 对应 `sounds/machine/steam/rotor.ogg`。在 `sounds.json` 加条目，字幕键沿用表里写的已有键。写着“N 个文件”的是一个事件配多个文件，每次随机选一个，照 `machine.workshop.expand` 的写法。
 4. 可以改 `assets/mio_icif/acoustics/machines.json` 里对应机器的 `layers` 和 `gain`，在报告里写明改了哪些。不改 `blocks`、`body`、`reach`。
@@ -71,143 +73,48 @@
 ./gradlew auditionAcoustics -Pscene=morning
 ```
 
-输出双耳 WAV，戴耳机听自己的声音在厂房里的样子。场景名：`morning`、`evening`、`door`、`macerator`、`materials`、`crowd`。
+输出双耳 WAV，戴耳机听自己的声音在厂房里的样子。场景名：`morning`、`evening`、`door`、`macerator`、`materials`、`crowd`、`day`、`flyby`、`radio`。
 
 6. 报告写三件事：交了什么；和本清单不同的地方；自己不满意的地方。
 
-## 5. A 批：替换最刺耳、最短的循环
+## 5. 还缺什么
 
-文件名不变，系统不用改。按优先级排列。数值是现在的体检结果。
+### G 批：真正缺的素材
 
-| 事件 `machine.loop.` | 现在的问题 | 目标 |
-|---|---|---|
-| `extractor` | 尖锐 0.571，低频 0%，8 s | 活塞挤压湿物料：低沉的液压推压加轻微的水声，周期 1.5 s，低频占 40% 以上 |
-| `kinetic_gen` | 尖锐 0.525，低频 2%，8 s | 大直径发电机：100 Hz 嗡鸣加平稳的轴承滚动，低频 50% 以上 |
-| `drill` | 尖锐 0.415，低频 5%，8 s | 钻杆在岩石里低速转动：沉、有颗粒、偶有应力松动，低频 50% |
-| `stirling` | 尖锐 0.415，低频 0%，10 s | 热气机的柔和往复：两拍一组，周期 0.6 s，轻的活塞与连杆声 |
-| `batch_crafter` | 尖锐 0.415，低频 0%，10 s | 精密装配机：短促的伺服与气动夹爪，周期 2 s，圆润，不要金属敲击 |
-| `distiller` | 尖锐 0.404，响度 −34 | 缓慢沸腾和滴落，铜质容器的共鸣，非常安静 |
-| `recycler` | 尖锐 0.355，10 s | 双轴撕碎机：低速咬合，周期 1.36 s，碎料声圆而厚 |
-| `washer` | 尖锐 0.367，8 s | 滚筒加水流：周期 0.6 s，水声为主，低频 40% |
-| `fluid_valve` | 尖锐 0.359，响度 −36 | 阀内节流的轻微水流，不要嘶声 |
-| `lathe` | 尖锐 0.319，低频 2%，8 s | 主轴平稳转动加连续切屑，切屑声在 1–2 kHz，不刺耳 |
-| `electric_heater` | 尖锐 0.270，低频 3% | 电热丝：100 Hz 轻嗡加热空气流动 |
-| `induction_furnace` | 尖锐 0.259，8 s | 中频感应：150 Hz 基音的厚实嗡鸣，熔池的轻微翻动，不要啸叫 |
-| `canner` | 尖锐 0.239，8 s | 灌装线：周期 1 s 的柔和灌注加压盖 |
-| `electrolyzer` | 尖锐 0.201，跳转点 0 | 细密的气泡加 100 Hz 整流嗡鸣 |
-| `crop_matron` | 尖锐 0.176，10 s | 喷淋与小电机，安静，户外感 |
-| `steam_turbine` | 尖锐 0.145 | 见 B 批，由分层代替 |
-| `fluid` | 只有 2 s | 冷凝器：蒸汽变水，向下流动的水帘 |
-| `blast_furnace` | 只有 8 s，很好听 | 同样的感觉，加长到 30 s 以上 |
-| `matter_fab` | 只有 8 s，用户很喜欢 | **保持 1.00 s 的脉动和低频特征**，加长到 30 s，脉动之间有细微差别 |
+模组现在借用原版声音，效果可用，但没有自己的身份。
 
-第二梯队：音色没有问题，只是短，原样加长到 24 s 以上即可。
-`pump`、`saw`、`refinery`、`servo`、`electric_motor`、`combustion_heat`、`item_burner`、`geothermal`、`heat_exchanger`、`fermenter`、`coolant_injector`、`magnetizer`、`tesla`、`charger`、`wireless_node`、`geomagnetic`、`rtg`、`replicator`、`scanner`、`pattern_storage`、`molecular`、`neutron`、`teleporter`、`chunk_loader`、`terraformer`、`quantum_station`。
+| 新事件 | 文件数 | 现在用什么代替 | 要什么 |
+|---|---:|---|---|
+| `combat.shield_break` | 3 | 原版玻璃碎裂加紫水晶碎裂 | 能量护盾被打穿：一声短的张力释放，随后细碎消散，不要真玻璃，0.6–1 s |
+| `combat.melee.hit` | 4 | 原版近战命中加铁傀儡攻击 | 战甲拳脚打在身体上：闷、重、短，0.2–0.4 s |
+| `combat.melee.heavy` | 3 | 原版重锤砸地 | 蓄力重击和下砸：有地面的低频，0.6–1 s |
+| `combat.melee.swing` | 4 | 原版三叉戟投掷 | 带动力的挥臂：伺服短促加力加空气声，0.25 s |
+| `combat.blast.small`、`.large` | 各 3 | 原版爆炸 | 击落爆炸、火箭命中：短，干，低频收得快；大号 1.5 s 以内 |
+| `combat.link` | 5 | 原版音符盒 | 连携层数提示，五级逐步升高，同一音色，每个 0.3 s，可以久听 |
+| `armory.showcase.place`、`.take` | 各 2 | 原版穿下界合金甲 | 展示架放上、取下整件装甲：有重量的金属落座，0.4 s |
 
-`compressor`、`macerator`、`metal_former`、`centrifuge` 四个旧循环只在系统关闭时使用，**不用做**。
+### H 批：把和弦对齐
 
-## 6. B 批：早晨开机
+第 2 节要求持续声的基音落在 50 Hz 的简单比例上。155 个在用循环里有 8 个不在，和别的机器放在一起会缓慢地“拍”。同名替换即可，其他都不用改。
 
-用户最喜欢的场景：锅炉升温，蒸汽进管，汽轮机慢慢转起来，加工设备陆续加入。走过汽机房、加工大厅、管廊，上楼进观察室，关上木门，隔着玻璃听工厂平稳的低音。
+| 事件 | 现在 | 目标 |
+|---|---:|---:|
+| `machine.macerator.rotor` | 136.6 Hz | 133.3 Hz |
+| `machine.workshop.pump`（压缩机） | 118.8 Hz，只有 12.4 s | 125 Hz，加长到 24 s 以上 |
+| `machine.workshop.heater`（离心机） | 54.7 Hz，只有 13.6 s | 50 Hz，加长到 24 s 以上 |
+| `machine.workshop.roll`（成型机） | 78.9 Hz，只有 14.6 s | 75 Hz，加长到 24 s 以上 |
+| `machine.workshop.spindle`（离心机） | 68.9 Hz | 66.7 Hz |
+| `machine.workshop.combustion` | 113.9 Hz | 100 或 125 Hz |
+| `machine.workshop.fan` | 187.1 Hz | 200 Hz |
+| `machine.loop.diesel` | 113.5 Hz | 100 或 125 Hz |
 
-“驱动”是系统控制这一层音量的量。“就绪”表示服务端已经提供这个量，录音一到就能用。
+### I 批：想要更强的身份时再做
 
-| 新事件 | 机器 | 驱动 | 内容 | 状态 |
-|---|---|---|---|---|
-| `machine.steam.rotor` | 汽轮机 | `speed` | 重型转子和轴承，基音 50 Hz，有重量的平稳滚动。从 1/3 速度放到全速都要好听 | 就绪 |
-| `machine.steam.generator` | 汽轮机 | `load` | 发电机带载的 100 Hz 嗡鸣，负载越大越厚 | 就绪 |
-| `machine.steam.admission` | 汽轮机 | `load` | 蒸汽进入叶栅的宽带气流，主体 300–1500 Hz，柔和 | 就绪 |
-| `machine.steam.vent` | 汽轮机排汽 | `flow` | 大口径排汽，低而宽，不是嘶声。替换 `workshop.exhaust` | 就绪 |
-| `machine.boiler.fire` | 锅炉 | `load` | 炉膛燃烧的低吼，偶有轻微起伏 | 就绪 |
-| `machine.boiler.water` | 锅炉 | `heat` | 水从微响到沸腾的翻滚，厚壁容器内的闷响。只录满沸，系统负责由小变大 | 就绪 |
-| `machine.boiler.drum` | 锅炉 | `flow` | 汽包与主汽管的压力流动 | 就绪 |
-| `machine.stirling.piston` | 斯特林 | `speed` | 活塞与连杆，周期 0.6 s | 就绪 |
-| `machine.stirling.burner` | 斯特林 | `heat` | 热端的小火焰 | 就绪 |
-| `machine.tick.heavy`（4 个文件） | 锅炉、汽轮机、高炉 | 事件 `cool`、`warm` | 厚铸铁的热胀冷缩：低沉的单声“嗒”或“咚”，0.3–1 s，四个互不相同 | 就绪 |
-| `machine.tick.sheet`（4 个文件） | 电炉、加热器、斯特林 | 同上 | 薄钢板的轻“叮”“嗒”，0.2–0.6 s，偏软 | 就绪 |
+| 事件 | 说明 |
+|---|---|
+| `flight.water.enter`、`.leave` | 高速入水、出水。系统已经会处理水下的传播，但入水那一下没有声音 |
+| `suit.own.cooling` | 驾驶者听到的机体冷却：食甚之后外壳散热。现在与旁观者用同一段 |
+| `wingman.drive` 的重型版本 | 普通、纳米、量子已经分开。如果以后有别的机体，每种一段 28 s 稳定满速循环 |
+| 通讯语音 | 现在借用操作系统朗读，音色由系统决定。若要统一音色，按 [acoustics.md](acoustics.md) 第 6 节的六句，每句中英日各一条，合成器音色、不模仿真人，2.5 s 以内 |
 
-字幕键：转子、发电机、进汽用 `mio_icif.subtitle.machine.loop.steam_turbine`；锅炉三层用 `…machine.loop.steam_boiler`；斯特林用 `…machine.loop.stirling`；热胀冷缩用 `…machine.workshop.expand` 和 `…contract`。
-
-验收：在 `morning` 场景里，汽轮机起转的 9 秒应当让人想站着听完；`evening` 停机后的“嗒”声稀疏、不规则、令人安心。
-
-## 7. C 批：加工机器分层
-
-原则：**空转层**告诉玩家机器通着电，**加工层**告诉玩家正在干活、干的是什么。每台两层，不超过三层。
-
-| 机器 | 空转层（驱动 `run`） | 加工层（驱动 `load`） | 材料变化 | 状态 |
-|---|---|---|---|---|
-| 打粉机 | `macerator.rotor` 已有，满意 | 5 组物料已有 | `grind_crystal` 尖锐 0.408，**重做**：玻璃质的细碎声，但主体降到 2 kHz 以下 | 就绪 |
-| 压缩机 | `workshop.pump` 已有 | `workshop.press` 只有 6.4 s，加长 | 无 | 就绪 |
-| 离心机 | `workshop.spindle` 已有 | `workshop.separate` 只有 8.4 s，加长 | 无 | 就绪 |
-| 金属成型机 | `workshop.belt` 只有 5.8 s，加长 | `roll` 好；`cut` 8.4 s、`extrude` 9.1 s，加长 | 三种模式 | 就绪 |
-| 提取机 | `machine.extractor.motor` | `machine.extractor.squeeze` | 无 | 改 `machines.json` 即可 |
-| 回收机 | `machine.recycler.shafts` | `machine.recycler.shred` | 无 | 同上 |
-| 洗矿机 | `machine.washer.drum` | `machine.washer.water` | 无 | 同上 |
-| 锯 | `machine.saw.blade` 空转 | `machine.saw.cut` 切木 | 无 | 同上 |
-| 电炉 | `machine.furnace.coil` 100 Hz 轻嗡 | `machine.furnace.heat` 热空气，驱动用 `run` | 无 | 同上 |
-| 感应炉 | `machine.induction.inverter` | `machine.induction.melt`，驱动 `heat` | 无 | 同上 |
-| 高炉 | `machine.blast.blower` 鼓风 | `machine.blast.hearth` 炉缸，驱动 `heat` | 无 | 同上 |
-| 钻机 | `machine.drill.motor` | `machine.drill.stone`、`machine.drill.soil`、`machine.drill.deep`、`machine.drill.ore` | 岩石、泥土、深板岩、矿物，按此顺序 | 就绪，改 `machines.json` 即可 |
-
-字幕键沿用各机器的 `mio_icif.subtitle.machine.loop.<机器>`。
-
-## 8. D 批：事件声
-
-事件声响得少，但每一次都带信息，所以要一听就懂、不吓人。
-
-| 新事件 | 何时响 | 内容 |
-|---|---|---|
-| `machine.stop.power_small`、`_large` | 断电 | 接触器释放：小型机器一声轻“嗒”，大型机器一声带铁芯余振的“咚”。替换 `workshop.release` |
-| `machine.stop.jam`（3 个文件） | 产物放不下 | 机构被顶住的闷响加短促停转，0.6–1.2 s。替换 `workshop.jam`（尖锐 0.366） |
-| `machine.start.contactor`（3 个文件） | 通电开始工作 | 接触器吸合，0.2 s，圆润 |
-| `machine.complete` | 一批完成（同名替换） | 现在的提示音多台同时响时刺耳。要一声低的、木质或小铜钟质感的提示，基音 300 或 400 Hz，1 s 内消失，十台先后响起也不烦 |
-| `machine.workshop.crank` | 摇动手摇发电机 | 已有，可用，棘轮感再清楚些更好 |
-
-## 9. E 批：电气、石化、量子
-
-| 新事件 | 机器 | 内容 |
-|---|---|---|
-| `machine.loop.transformer`（同名替换可选） | 变压器 | 现有的已经合格：100 Hz，36 s |
-| `machine.power.busbar` | 大型储能端口 | 比变压器更低更厚，50 Hz 加 100 Hz，像大电流通过母排 |
-| `machine.fusion.magnet` | 聚变 | 超导磁体的低沉恒定嗡鸣，50 Hz，驱动 `run` |
-| `machine.fusion.plasma` | 聚变 | 等离子体：低频翻滚加极轻的闪烁，驱动 `load`。这是全模组最有份量的声音，要让人敬畏但能久听 |
-| `machine.reactor.core` | 核反应堆 | 水下的低沉嗡鸣，驱动 `run` |
-| `machine.reactor.coolant` | 核反应堆 | 大流量冷却水，驱动 `flow` |
-| `machine.refinery.burner` | 精炼塔 | 加热炉的低吼 |
-| `machine.refinery.column` | 精炼塔 | 塔内液体逐层下落 |
-| `machine.pump.motor`、`machine.pump.impeller` | 泵 | 电机；叶轮带水 |
-
-以上除泵和精炼塔外，信号都已就绪。泵和精炼塔只有开关信号，两层都用 `run`。
-
-## 10. F 批：僚机与战甲（0.1.11.450）
-
-这些事件都已接好、都有字幕，现在各用一段已有录音占位，单独替换任何一个都行。**它们走原版声音引擎，不进建筑混音器**：
-距离衰减由游戏负责，录音照旧要干声、单声道、不带混响。
-
-| 事件 | 类型 | 何时响 | 系统已经会做的 | 现在的占位 | 要什么 |
-|---|---|---|---|---|---|
-| `wingman.drive` | 循环 | 每架飞行中的僚机 | 音高随速度、负载、多普勒变；受损时断续；击落后转速下降直至熄灭 | 原版信标嗡鸣 | 稳定满速的磁悬推进：100 Hz 附近的干净底音加一层细的高频啸声，六架同时在场不糊成一片 |
-| `wingman.fall` | 循环 | 引擎熄火后坠落 | 音量与音高随下落速度变 | `maneuver_wind` | 气流冲过空壳战甲的风声，带一点松动金属片的颤响 |
-| `wingman.line` | 循环 | 牵引另一架时 | 音高随上升变 | 原版信标嗡鸣升调 | 绷紧的缆绳加电磁约束：低沉的弦振，不要激光声 |
-| `wingman.charge` | 循环 | 给队友或主人供能 | 只有音量淡入淡出 | `sfx_loop_charger` | 比充电座更轻，像两件外壳之间的稳定电流 |
-| `wingman.catch` | 单次 | 接住坠落的同伴或主人 | 无 | `sfx_armory_latch` 降调 | 两具战甲撞上再扣住：一声有重量的闷撞，随后卡扣锁死，0.5–0.8 s |
-| `wingman.restart` | 单次 | 被接住的机体重新点火 | 无 | `sfx_suit_visor_boot` 降调 | 第一下没点着，第二下转起来，1–1.6 s |
-| `wingman.part_fails` | 单次，3 个文件 | 某个部件失效的那一刻 | 音高随机 ±5 % | `sfx_core_discharge` | 短促电弧加金属脱落，0.4–0.8 s，不要爆炸 |
-| `wingman.radio` | 单次 | 普通通讯 | 同时多条只响一次；独立音量 | 原版音符盒风铃 | 对讲机开讲音，极短，0.15 s，圆润 |
-| `wingman.radio_urgent` | 单次 | 呼救、被击落 | 同上 | 原版音符盒叮声 | 同一台对讲机的双响，比普通的亮，但不刺耳 |
-
-还缺事件、等有录音再接的：编队从头顶高速掠过、机库出库轨道推送、外圈放哨转身时的伺服声。它们现在分别借用
-`wingman.drive` 的多普勒、`armory.launch` 和无声。
-
-## 11. 先后与数量
-
-| 批次 | 内容 | 文件数 |
-|---|---|---:|
-| A | 替换刺耳和过短的循环 | 18 个必做，26 个加长 |
-| B | 早晨开机 | 17 |
-| C | 加工分层 | 25 |
-| D | 事件声 | 10 |
-| E | 电气、石化、量子 | 10 |
-| F | 僚机与战甲 | 11 |
-
-每批交付后由 Claude 接入，渲染新旧对比，再交用户试听。
+交付后由 Claude 接入，渲染新旧对比，再交用户试听。

@@ -7,8 +7,10 @@ import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEnt
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderMenu;
 import com.miophas.singularity_iteration.common.builder.BuilderActionPacket;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -67,26 +69,26 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
         inventoryLabelY = 142;
         int x = leftPos, y = topPos;
         // row 1: file selection, load and (0.1.11.182) upload from this computer
-        add(x + 28, y + 95, 12, "<", BlueprintBuilderBlockEntity.A_FILE_PREV, 0, "file.prev");
-        add(x + 97, y + 95, 12, ">", BlueprintBuilderBlockEntity.A_FILE_NEXT, 0, "file.next");
-        add(x + 111, y + 95, 28, Component.translatable("gui.mio_icif.builder.load").getString(), BlueprintBuilderBlockEntity.A_LOAD, 0, "load");
-        uploadButton = addRenderableWidget(new SiButton(x + 141, y + 95, 28, 12, Component.translatable("gui.mio_icif.builder.upload"), b -> togglePicker()));
+        add(x + 28, y + 95, 12, "<", BlueprintBuilderBlockEntity.A_FILE_PREV, 0, "file.prev").sound(mio_icif_sounds.UI_PAGE);
+        add(x + 97, y + 95, 12, ">", BlueprintBuilderBlockEntity.A_FILE_NEXT, 0, "file.next").sound(mio_icif_sounds.UI_PAGE);
+        add(x + 111, y + 95, 28, Component.translatable("gui.mio_icif.builder.load").getString(), BlueprintBuilderBlockEntity.A_LOAD, 0, "load").sound(null);   // 0.1.11.451: the builder answers when it has read it
+        uploadButton = addRenderableWidget(new SiButton(x + 141, y + 95, 28, 12, Component.translatable("gui.mio_icif.builder.upload"), b -> togglePicker()).sound(null));
         boolean local = minecraft != null && minecraft.isLocalServer();
         uploadButton.active = !local;
         uploadButton.setTooltip(Tooltip.create(Component.translatable(local ? "gui.mio_icif.builder.upload.local" : "gui.mio_icif.builder.upload.tip")));
         // row 2: rotation, mirror, (0.1.11.188) the structure catalog, and (0.1.11.185) placing in the world
-        add(x + 28, y + 109, 17, "R", BlueprintBuilderBlockEntity.A_ROTATE, 0, "rotate");
-        add(x + 47, y + 109, 17, "M", BlueprintBuilderBlockEntity.A_MIRROR, 0, "mirror");
+        add(x + 28, y + 109, 17, "R", BlueprintBuilderBlockEntity.A_ROTATE, 0, "rotate").sound(mio_icif_sounds.UI_SELECT);
+        add(x + 47, y + 109, 17, "M", BlueprintBuilderBlockEntity.A_MIRROR, 0, "mirror").sound(mio_icif_sounds.UI_SELECT);
         SiButton multiblock = addRenderableWidget(new SiButton(x + 66, y + 109, 44, 12, Component.translatable("gui.mio_icif.builder.structures"),
             b -> openCatalog()));
         multiblock.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.builder.structures.tip")));
-        SiButton adjust = addRenderableWidget(new SiButton(x + 112, y + 109, 57, 12, Component.translatable("gui.mio_icif.builder.adjust"), b -> placeInWorld()));
+        SiButton adjust = addRenderableWidget(new SiButton(x + 112, y + 109, 57, 12, Component.translatable("gui.mio_icif.builder.adjust"), b -> placeInWorld()).sound(null));
         adjust.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.builder.adjust.tip")));
         // row 3: start/pause, stop, preview
-        startButton = add(x + 28, y + 123, 50, "", BlueprintBuilderBlockEntity.A_START, 0, "start");
-        add(x + 80, y + 123, 40, Component.translatable("gui.mio_icif.builder.stop").getString(), BlueprintBuilderBlockEntity.A_STOP, 0, "stop");
+        startButton = add(x + 28, y + 123, 50, "", BlueprintBuilderBlockEntity.A_START, 0, "start").sound(null);
+        add(x + 80, y + 123, 40, Component.translatable("gui.mio_icif.builder.stop").getString(), BlueprintBuilderBlockEntity.A_STOP, 0, "stop").sound(mio_icif_sounds.UI_CANCEL);
         // 0.1.11.184: the area button cycles blocks, layer, frame only, hidden (the block views are this client's)
-        previewButton = addRenderableWidget(new SiButton(x + 122, y + 123, 47, 12, Component.empty(), b -> cyclePreview()));
+        previewButton = addRenderableWidget(new SiButton(x + 122, y + 123, 47, 12, Component.empty(), b -> cyclePreview()).sound(null));
         previewButton.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.builder.preview.tip")));
         send(BlueprintBuilderBlockEntity.A_REFRESH, 0);
     }
@@ -102,6 +104,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
      * only → the frame only → hidden.
      */
     private void cyclePreview() {
+        UiSound.play(!menu.preview.on() ? mio_icif_sounds.BLUEPRINT_PREVIEW : BuilderGhosts.mode == BuilderGhosts.FRAME ? mio_icif_sounds.UI_TOGGLE : mio_icif_sounds.UI_SELECT);
         if (!menu.preview.on()) {
             BuilderGhosts.mode = BuilderGhosts.BLOCKS;
             send(BlueprintBuilderBlockEntity.A_PREVIEW, 0);
@@ -125,6 +128,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
 
     private void togglePicker() {
         picking = !picking;
+        UiSound.play(picking ? mio_icif_sounds.UI_EXPAND : mio_icif_sounds.UI_COLLAPSE);
         scroll = 0;
         pickError = null;
         if (picking) localFiles = BlueprintUploadClient.localFiles();
@@ -155,6 +159,7 @@ public class BlueprintBuilderScreen extends mio_icif_screen<BlueprintBuilderMenu
             int i = rowAt(mouseX, mouseY);
             if (i >= 0) {
                 pickError = BlueprintUploadClient.start(menu.containerId, localFiles.get(i).name());
+                UiSound.play(pickError == null ? mio_icif_sounds.UI_SELECT : mio_icif_sounds.UI_REJECT);
                 if (pickError == null) picking = false;
             }
             return true;

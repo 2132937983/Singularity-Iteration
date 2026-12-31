@@ -43,7 +43,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
@@ -376,6 +375,7 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
 
     private final DockButton helpButton = new DockButton((g, x, y, hovered) ->
         g.drawString(font, "?", x + 6, y + 4, hovered ? SiGuiTheme.ACCENT : SiGuiTheme.INK, false), () -> help.tooltip(), () -> {
+            playClick();
             if (!help.openPage()) help.openRecipes();
         });
 
@@ -470,6 +470,7 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         if (info == null) return;
         int k = Math.max(0, Math.min(info.installed(), active));
         if (k == ocShown(info) && !send) return;
+        if (k != ocShown(info)) UiSound.step();
         ocPending = k;
         ocPendingAt = this.minecraft != null && this.minecraft.level != null ? this.minecraft.level.getGameTime() : 0;
         if (send) {
@@ -610,6 +611,7 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         if (Fields.scrolled(this, mouseX, mouseY, scrollX, scrollY)) return true;
         Dial dial = scrollY == 0 || !menu.getCarried().isEmpty() ? null : dialAt(mouseX, mouseY);
         if (dial == null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        UiSound.step();
         step(dial.setting, dial.choice ? -Steps.wheel(scrollY) : Steps.wheel(scrollY) * dial.unit * Steps.factor());
         return true;
     }
@@ -689,6 +691,7 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         }
         BlockPos wrong = button == 0 && stripHover ? wrongPlace() : null;
         if (wrong != null) {
+            playClick();
             onClose();
             PlaceMarker.show(wrong);
             if (minecraft.player != null) minecraft.player.displayClientMessage(Component.translatable("gui.mio_icif.why.marked",
@@ -699,13 +702,12 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         if (button == 0 && overclock() != null && overOcTrack(mouseX, mouseY)) {
             ocDragging = true;
             ocSet(ocFromMouse(mouseY), false);
-            playClick();
             return true;
         }
         Dial dial = Steps.choice(button) == 0 ? null : dialAt(mouseX, mouseY);
         if (dial != null && dial.choice) {
             step(dial.setting, Steps.choice(button));
-            playClick();
+            UiSound.play(mio_icif_sounds.UI_SELECT);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -718,11 +720,10 @@ public abstract class mio_icif_screen<T extends AbstractContainerMenu> extends A
         return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton);
     }
 
-    /** UI click sound used by dock buttons. */
+    /** The click of a key that a screen draws itself. */
     protected void playClick() {
         if (this.minecraft == null) return;
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
-            mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.6F));
+        UiSound.play(mio_icif_sounds.UI_CLICK);
     }
 
     /**

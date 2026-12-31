@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.menu.producer.ItemDistributorElcMenu;
 import com.miophas.singularity_iteration.common.menu.producer.WeightedFluidDistributorElcMenu;
 import com.miophas.singularity_iteration.common.network.WeightedDistributorPriorityPacket;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
@@ -95,7 +96,7 @@ public class PriorityDistributorScreen<T extends MachineMenu<?>> extends CalmScr
         if (key < 0 || machine == null || button != 0) return super.mouseClicked(mouseX, mouseY, button);
         Direction side = Direction.from3DDataValue(key % 6);
         if (side == machine.getFacing()) return true;
-        playClick();
+        UiSound.play(mio_icif_sounds.UI_SELECT);
         List<Direction> next = PriorityDistributor.pressed(PriorityDistributor.order(order.get()), key / 6, side);
         order.show(PriorityDistributor.code(next));   // at once; the server sends what it keeps
         PacketDistributor.sendToServer(new WeightedDistributorPriorityPacket(menu.blockPos, next.stream().map(Direction::get3DDataValue).toList()));

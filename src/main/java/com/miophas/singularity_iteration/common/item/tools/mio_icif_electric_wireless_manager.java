@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
 import com.miophas.singularity_iteration.core.api.energy.IWirelessPowerNode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -55,6 +56,7 @@ public class mio_icif_electric_wireless_manager extends AbstractElectricTool {
         }
         if (!hasEnoughEnergy(stack, ENERGY_COST)) {   // 0.1.11.194 (T1, U-20): a word when the manager is flat
             player.displayClientMessage(Component.translatable("message.mio_icif.tool.no_energy"), true);
+            WorldSounds.noCharge(player);
             return InteractionResult.SUCCESS;
         }
 

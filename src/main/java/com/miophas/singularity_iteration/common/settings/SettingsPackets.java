@@ -1,7 +1,9 @@
 package com.miophas.singularity_iteration.common.settings;
 
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.settings.SettingsTransfer.Outcome;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
 import java.util.List;
@@ -96,7 +98,13 @@ public final class SettingsPackets {
         SettingsService.Key[] keys = SettingsService.Key.values();
         if (packet.key < 0 || packet.key >= keys.length) return;
         SettingsService.Said said = SettingsService.key(player, keys[packet.key]);
-        if (said != null) PacketDistributor.sendToPlayer(player, new Note(said.text(), said.good()));
+        if (said != null) answer(player, said, keys[packet.key] == SettingsService.Key.UNDO);
+    }
+
+    /** 0.1.11.451: the settings were copied, pasted or put back, or not all of them were: said and heard. */
+    private static void answer(ServerPlayer player, SettingsService.Said said, boolean undo) {
+        PacketDistributor.sendToPlayer(player, new Note(said.text(), said.good()));
+        AnswerSound.play(player, !said.good() ? mio_icif_sounds.DATA_FAILED : undo ? mio_icif_sounds.UI_RESET : mio_icif_sounds.DATA_COMPLETE);
     }
 
     private static void edit(Edit packet, IPayloadContext context) {
@@ -105,8 +113,7 @@ public final class SettingsPackets {
         ItemStack stack = player.getItemInHand(packet.offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         if (packet.change < 0 || packet.change >= changes.length || !(stack.getItem() instanceof SettingsCardItem) || player.isSpectator()) return;
         if (changes[packet.change] == Change.UNDO) {
-            SettingsService.Said said = SettingsService.undo(player, null);
-            PacketDistributor.sendToPlayer(player, new Note(said.text(), said.good()));
+            answer(player, SettingsService.undo(player, null), true);
             return;
         }
         SettingsCardItem.write(stack, changed(SettingsCardItem.read(stack), changes[packet.change], packet.index, packet.line, packet.text));

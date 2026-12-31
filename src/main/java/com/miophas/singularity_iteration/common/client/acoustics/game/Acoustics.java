@@ -6,12 +6,14 @@ import com.google.gson.JsonParser;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.acoustics.dsp.Frame;
 import com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Cue;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Emitter;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Kind;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Kinds;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Machine;
-import com.miophas.singularity_iteration.common.client.acoustics.model.Plant;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Stage;
 import com.miophas.singularity_iteration.common.client.machine.MachineRunState;
+import com.miophas.singularity_iteration.common.client.machine.MachineSoundManager;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.item.armor.mio_icif_soundproof_earmuffs;
@@ -53,16 +55,18 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import org.slf4j.Logger;
 
 /**
- * 0.1.11.448: the machine acoustics in the game. It looks at the machines around the player, hands what the server says about
- * them to the {@link Plant}, has the building searched ({@link Listening}) and plays the result ({@link Output}).
+ * 0.1.11.448: the acoustics in the game. It looks at the machines around the player, hands what the server says about them and
+ * everything that flies or sounds once to the {@link Stage}, has the building searched ({@link Listening}) and plays the result
+ * ({@link Output}). 0.1.11.451: all sounds of the mod in the world go through it, not only the machines.
  *
- * <p>Off, muted or without a sound device nothing of it runs; {@code MachineSoundManager} plays the simple loops instead when
- * only this system is switched off or cannot work here.
+ * <p>Off or without a sound device nothing of it runs; the game plays the sounds as they are, and {@code MachineSoundManager}
+ * and {@link Fleet} give it simple loops.
  */
 @EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
 public final class Acoustics {
@@ -88,7 +92,7 @@ public final class Acoustics {
         final Surroundings world = new Surroundings();
         final Listening listening = new Listening(world.materials.palette);
         final Recordings recordings = new Recordings(kinds.loops());
-        final Plant plant = new Plant(recordings);
+        final Stage stage = new Stage(recordings);
         final Mixer mixer = new Mixer();
         final Reference2ObjectOpenHashMap<Block, Kind> byBlock = new Reference2ObjectOpenHashMap<>();
         /** Machines within reach that stand still, and since which tick. */
@@ -97,14 +101,15 @@ public final class Acoustics {
         final boolean told;
         int ticks, version = -1;
         long cell = Long.MIN_VALUE, used, last = System.nanoTime(), searched;
-        boolean screen, first = true;
+        boolean screen, first = true, called;
         double quiet, tickMillis;
 
         Session(ClientLevel level) {
             this.level = level;
             var connection = Minecraft.getInstance().getConnection();
             told = connection != null && connection.hasChannel(MachineVitalsPacket.TYPE);
-            plant.captions = Acoustics::caption;
+            stage.captions(Acoustics::caption);
+            stage.shots.now = slot -> { Output o = output; if (o != null) o.now(slot); };
         }
 
         void end() {
@@ -124,11 +129,9 @@ public final class Acoustics {
 
     // ------------------------------------------------------------------ on and off
 
-    private static boolean active() { return session != null && output != null; }
-
-    /** True when this system plays the machines; the simple loops then keep still. */
+    /** True when this system plays the sounds of the mod; the simple loops then keep still. */
     public static boolean wanted() {
-        return engine && failures < 3 && FcsClientConfig.machineSounds() && FcsClientConfig.machineAcoustics();
+        return engine && failures < 3 && FcsClientConfig.machineAcoustics();
     }
 
     /** The sound library of the game has started or is about to end (mixin). On the way out it waits for the thread. */
@@ -154,7 +157,7 @@ public final class Acoustics {
     static void failed(String what, Throwable why) {
         if (!REPORTED.add(what)) return;
         if (what.equals("output")) failures = 3;
-        LOGGER.warn("Machine acoustics: {} failed", what, why);
+        LOGGER.warn("Acoustics: {} failed", what, why);
     }
 
     /** Resource reload: the kinds of machines and the recordings are read again. */
@@ -166,7 +169,7 @@ public final class Acoustics {
                     JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                     read.add(file.getKey().getNamespace(), json);
                 } catch (Exception wrong) {
-                    LOGGER.error("Machine acoustics: {} of {} is not usable", file.getKey(), resource.sourcePackId(), wrong);
+                    LOGGER.error("Acoustics: {} of {} is not usable", file.getKey(), resource.sourcePackId(), wrong);
                 }
         kinds = read;
         failures = 0;
@@ -181,7 +184,7 @@ public final class Acoustics {
         Session s = session;
         for (int i = 0; i < packet.positions().length; i++) {
             VITALS.put(packet.positions()[i], packet.vitals()[i]);
-            Machine machine = s == null ? null : s.plant.machine(packet.positions()[i]);
+            Machine machine = s == null ? null : s.stage.plant.machine(packet.positions()[i]);
             if (machine != null) apply(machine, SCRATCH.unpack(packet.vitals()[i]));
         }
     }
@@ -202,7 +205,7 @@ public final class Acoustics {
         if (s == null || before == now) return;
         s.world.changed(pos, now);
         // A machine that is taken away does not run down first.
-        if (before.getBlock() != now.getBlock()) s.plant.remove(pos.asLong());
+        if (before.getBlock() != now.getBlock()) s.stage.plant.remove(pos.asLong());
     }
 
     @SubscribeEvent
@@ -247,11 +250,14 @@ public final class Acoustics {
         double dt = Math.clamp((now - s.last) / 1e9, 0.001, 0.25);
         s.last = now;
         Vec3 ear = mc.gameRenderer.getMainCamera().getPosition();
-        if (ear.distanceToSqr(mc.player.position()) > 900) ear = mc.player.getEyePosition();   // no picture has been drawn yet
+        var body = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
+        if (ear.distanceToSqr(body.position()) > 900) ear = body.getEyePosition();   // no picture has been drawn yet
         float volume = mc.options.getSoundSourceVolume(SoundSource.BLOCKS) * FcsClientConfig.machineVolume();
-        boolean still = mc.isPaused(), silent = still || volume <= 0 || mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0 || mio_icif_soundproof_earmuffs.isWorn(mc.player);
+        boolean still = mc.isPaused(), silent = still || mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0;
+        boolean mute = volume <= 0 || !FcsClientConfig.machineSounds() || mio_icif_soundproof_earmuffs.isWorn(mc.player);
         s.quiet = silent ? s.quiet + dt : 0;
-        if (silent) s.plant.hush();
+        if (silent) s.stage.hush();
+        else if (mute) s.stage.hushPlant();
         if (s.quiet > 1) {   // faded out: nothing is worked out until somebody listens again
             if (output != null) output.pause(true);
             s.first = true;
@@ -260,6 +266,7 @@ public final class Acoustics {
         if (output != null) output.pause(false);
 
         if (s.ticks++ % SCAN == 0 && !still) scan(mc, s, ear);
+        if (!still) Fleet.report(mc, s.stage);
         search(s, ear, now);
 
         boolean screen = mc.screen instanceof AbstractContainerScreen;
@@ -270,22 +277,26 @@ public final class Acoustics {
         if (!still) {
             Vec3 look = new Vec3(mc.gameRenderer.getMainCamera().getLookVector());
             Frame frame = s.mixer.frame();
-            s.plant.tick(dt, ear.x, ear.y, ear.z, look.x, look.y, look.z, s.used, frame);
-            if (mc.player.isUnderWater()) frame.tint(0.5f, 0.06f, 0.004f);
-            frame.gain = silent ? 0 : volume;
+            frame.gain[Mixer.PLANT] = silent || mute ? 0 : volume;
+            frame.gain[Mixer.LIVE] = silent ? 0 : 1;
+            s.stage.shots.around = s.mixer.around();
+            s.stage.tick(dt, ear.x, ear.y, ear.z, look.x, look.y, look.z, s.used, inside(mc), frame);
             frame.cut = s.first;
             s.first = false;
             s.mixer.submit(frame);
         } else {
             Frame frame = s.mixer.frame();
-            frame.gain = 0;
+            java.util.Arrays.fill(frame.gain, 0);
             s.mixer.submit(frame);
         }
-        if (output == null && engine && s.plant.machines().stream().anyMatch(m -> m.running)) open(mc, s);
+        if (output == null && engine && (s.called || !s.stage.crafts().isEmpty() || s.stage.plant.machines().stream().anyMatch(m -> m.running))) open(mc, s);
         s.tickMillis += ((System.nanoTime() - now) / 1e6 - s.tickMillis) * 0.05;
     }
 
-    /** The device is touched when the first machine runs, not before. */
+    /** The ear is in the head of the player. */
+    private static boolean inside(Minecraft mc) { return mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == mc.player; }
+
+    /** The device is touched when there is something to play, not before. */
     private static synchronized void open(Minecraft mc, Session s) {
         var sounds = mc.getSoundManager().soundEngine;
         output = new Output(s.mixer, () -> sounds.getListenerTransform().position());
@@ -311,15 +322,15 @@ public final class Acoustics {
                         else now.running(false);
                     } else now.running(runs(be));
                     // What stands still and was never heard is no business of the plant.
-                    if (s.plant.machine(key) == null) {
+                    if (s.stage.plant.machine(key) == null) {
                         if (now.status() != MachineStatus.RUNNING) {
                             still.put(key, s.still.getOrDefault(key, s.ticks));
                             continue;
                         }
                         // The first news of the server takes a moment; what still rests after it was really at rest.
-                        if (s.ticks - s.still.getOrDefault(key, s.ticks) >= RESTED) s.plant.report(key, kind, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5).rested();
+                        if (s.ticks - s.still.getOrDefault(key, s.ticks) >= RESTED) s.stage.plant.report(key, kind, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5).rested();
                     }
-                    apply(s.plant.report(key, kind, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), now);
+                    apply(s.stage.plant.report(key, kind, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), now);
                 }
             }
         s.still = still;
@@ -343,34 +354,85 @@ public final class Acoustics {
         return be instanceof ClientRunState flag && flag.clientRunning();
     }
 
-    /** Asks for the ways through the building when the ear, a wall or a machine has moved. */
+    /** Asks for the ways through the building when the ear, a wall or a source has moved. */
     private static void search(Session s, Vec3 ear, long now) {
-        s.listening.take(s.plant);
+        s.listening.take(s.stage);
         if (s.listening.busy()) return;
         long cell = BlockPos.asLong((int) Math.floor(ear.x), (int) Math.floor(ear.y), (int) Math.floor(ear.z));
-        List<Emitter> emitters = s.plant.emitters();
-        if (emitters.isEmpty()) return;
-        boolean fresh = false;
-        for (Emitter emitter : emitters) fresh |= !emitter.routed;
         double since = (now - s.searched) / 1e9;
-        if (!fresh && (cell == s.cell && s.version == s.world.version && !s.world.unread || since < SEARCH) && since < 3) return;
-        var view = s.world.look(s.level, (int) Math.floor(ear.x), (int) Math.floor(ear.y), (int) Math.floor(ear.z));
-        s.cell = cell;
-        s.version = s.world.version;
-        s.searched = now;
-        s.listening.ask(view, ear.x, ear.y, ear.z, emitters);
+        // A new place needs its way at once; who only walks on can wait a moment. Every three seconds all is looked over again.
+        boolean moved = cell != s.cell || s.version != s.world.version || s.world.unread;
+        if (moved && since >= SEARCH || since >= 3 || s.version < 0) {
+            List<Emitter> emitters = s.stage.emitters(false);
+            // The own suit wants to know the room as well.
+            if (emitters.isEmpty() && s.stage.crafts().isEmpty() && s.stage.shots.size() == 0) return;
+            var view = s.world.look(s.level, (int) Math.floor(ear.x), (int) Math.floor(ear.y), (int) Math.floor(ear.z));
+            s.cell = cell;
+            s.version = s.world.version;
+            s.searched = now;
+            s.listening.ask(view, ear.x, ear.y, ear.z, emitters);
+        } else {
+            List<Emitter> emitters = s.stage.emitters(true);
+            if (!emitters.isEmpty()) s.listening.ask(null, ear.x, ear.y, ear.z, emitters);
+        }
     }
 
     // ------------------------------------------------------------------ sounds of the game
 
-    /** Takes a sound the game wants to play at a machine into this acoustics. False: the game plays it. */
-    public static boolean play(SoundInstance sound) {
+    /** Every sound of the mod that the game wants to play comes by here. Afterwards there is none when this system plays it. */
+    @SubscribeEvent
+    static void play(PlaySoundEvent event) {
+        SoundInstance sound = event.getSound();
+        if (sound == null || sound.isLooping()) return;
+        Cue cue = kinds.cue(sound.getLocation().toString());
+        if (cue == null) return;
+        if (cue.group() == Cue.Group.MACHINE && MachineSoundManager.muted() || wanted() && play(sound, cue)) event.setSound(null);
+    }
+
+    /** False: the game plays it. */
+    private static boolean play(SoundInstance sound, Cue cue) {
         Session s = session;
-        if (!active() || sound.isLooping() || sound.isRelative()) return false;
-        if (s.quiet > 0) return true;   // nobody would hear it now, and later it is no news
-        if (sound.resolve(Minecraft.getInstance().getSoundManager()) == null) return false;
-        // The recordings are evened out here; the chime of a finished job was made for a volume of 0.35.
-        return s.plant.play(sound.getLocation().toString(), sound.getX(), sound.getY(), sound.getZ(), sound.getVolume() * 1.4, sound.getPitch());
+        Minecraft mc = Minecraft.getInstance();
+        if (s == null || mc.player == null) return false;
+        // Nobody would hear it now, and later it is no news. The game shows the subtitle to somebody who has turned the sound off.
+        if (s.quiet > 0) return mc.isPaused();
+        s.called = true;                // the first one opens the output and is still played by the game
+        if (output == null || sound.resolve(mc.getSoundManager()) == null) return false;
+        float own = sound.getSound().getVolume().sample(mc.level.random), volume = own <= 0 ? 0 : sound.getVolume() / own;
+        // the master volume is on all that leaves the output
+        if (cue.group() != Cue.Group.MACHINE && sound.getSource() != SoundSource.MASTER) volume *= mc.options.getSoundSourceVolume(sound.getSource());
+        if (volume <= 0) return true;
+        // A sound of the display has no place in the world: it is at the ear, whatever the camera shows.
+        if (sound.isRelative()) {
+            Vec3 ear = mc.gameRenderer.getMainCamera().getPosition();
+            return cue.inside() && s.stage.play(sound.getLocation().toString(), cue, ear.x, ear.y, ear.z, volume, sound.getPitch(), true);
+        }
+        return s.stage.play(sound.getLocation().toString(), cue, sound.getX(), sound.getY(), sound.getZ(), volume, sound.getPitch(), inside(mc) && atBody(mc.player, sound));
+    }
+
+    /** Ticks the server may be behind with where the player is. */
+    private static final int BEHIND = 5;
+
+    /** What sounds at the body of the player is his own; it stays with him however fast he flies. */
+    private static boolean atBody(net.minecraft.world.entity.player.Player me, SoundInstance sound) {
+        double dx = sound.getX() - me.getX(), dy = sound.getY() - me.getY(), dz = sound.getZ() - me.getZ();
+        // In fast flight the server has him where he was a few ticks ago.
+        double vx = me.getX() - me.xo, vy = me.getY() - me.yo, vz = me.getZ() - me.zo, fast = vx * vx + vy * vy + vz * vz;
+        if (sound.getSource() == SoundSource.PLAYERS && fast > 0.04 && fast < 400) {
+            double back = Math.clamp(-(dx * vx + dy * vy + dz * vz) / fast, 0, BEHIND);
+            dx += back * vx;
+            dy += back * vy;
+            dz += back * vz;
+        }
+        return Math.abs(dx) < 1.2 && Math.abs(dz) < 1.2 && dy > -1.5 && dy < 3;
+    }
+
+    /** A sound of the radio: in the helmet, with a hint of where it comes {@code from}. False when this system does not run; the caller then asks the game. */
+    public static boolean radio(String sound, float volume, float pitch, Vec3 from) {
+        Session s = session;
+        Cue cue = kinds.cue(sound);
+        if (s == null || output == null || cue == null || !wanted()) return false;
+        return s.quiet > 0 || s.stage.play(sound, cue, from.x, from.y, from.z, volume, pitch, true);
     }
 
     /** The subtitles learn of a sound the engine of the game never sees. */
@@ -394,14 +456,19 @@ public final class Acoustics {
             return out;
         }
         Output o = output;
-        out.add(s.plant.describe() + ", " + s.mixer.playing() + " voices, " + s.recordings.describe());
-        out.add(String.format(Locale.ROOT, "loudness %.1f LUFS, comfort -%.1f dB, tick %.2f ms, search %.1f ms, mixing %.1f ms/s, %d underruns, server %s",
-            s.mixer.loudness(), s.mixer.reduction(), s.tickMillis, s.listening.millis, o == null ? 0 : o.work, o == null ? 0 : o.underruns, s.told ? "tells" : "silent") + (o == null ? ", no output" : s.quiet > 1 ? ", at rest" : ""));
-        var room = s.plant.rooms().here();
+        out.add(s.stage.describe() + ", " + s.mixer.playing() + " voices, " + s.recordings.describe());
+        out.add(String.format(Locale.ROOT, "plant %.1f LUFS, comfort -%.1f dB, rest %.1f LUFS, tick %.2f ms, search %.1f ms, mixing %.1f ms/s, %d ms ahead, %d underruns, server %s",
+            s.mixer.loudness(Mixer.PLANT), s.mixer.reduction(Mixer.PLANT), s.mixer.loudness(Mixer.LIVE), s.tickMillis, s.listening.millis, o == null ? 0 : o.work, o == null ? 0 : o.ahead * 10, o == null ? 0 : o.underruns, s.told ? "tells" : "silent") + (o == null ? ", no output" : s.quiet > 1 ? ", at rest" : ""));
+        var room = s.stage.rooms().here();
         out.add(String.format(Locale.ROOT, "room: decay %.2f %.2f %.2f s, path %.1f m, %.0f%% open, %d sections", room.decay[0], room.decay[1], room.decay[2], room.path, room.open * 100, s.world.size()));
-        s.plant.machines().stream().sorted((a, b) -> Double.compare(b.weight(), a.weight())).limit(machines).forEach(m -> out.add(String.format(Locale.ROOT,
+        s.stage.plant.machines().stream().sorted((a, b) -> Double.compare(b.weight(), a.weight())).limit(machines).forEach(m -> out.add(String.format(Locale.ROOT,
             "%s %s  %.0f dB  run %.2f load %.2f  sight %.2f way %.0f/%.0f/%.0f dB bends %d%s", BlockPos.of(m.key).toShortString(), m.kind.name(), db(m.weight()), m.motion(), m.load,
             m.route.sight(), db(m.route.around(0)), db(m.route.around(1)), db(m.route.around(2)), m.route.opening().bends, m.solo() ? "" : " (crowd)")));
+        s.stage.crafts().stream().sorted((a, b) -> Double.compare(b.arrived(), a.arrived())).limit(machines).forEach(c -> out.add(String.format(Locale.ROOT,
+            "%s%s  %.0f dB  run %.2f thrust %.2f boost %.2f  %.0f m/s  sight %.2f", c.kind.name(), c.own ? " (own)" : "", db(c.arrived()), c.motion(), c.thrust, c.boost, c.velocity(), c.route.sight())));
+        StringBuilder last = new StringBuilder("last:");
+        for (Stage.Heard h : s.stage.heard()) last.append(String.format(Locale.ROOT, " %s%s %.1f s%s,", h.sound().substring(h.sound().indexOf(':') + 1), h.own() ? " (own)" : "", s.stage.now() - h.at(), h.played() ? "" : " (dropped)"));
+        out.add(last.toString());
         return out;
     }
 

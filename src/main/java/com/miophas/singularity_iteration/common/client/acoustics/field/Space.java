@@ -35,6 +35,8 @@ public final class Space {
         return i < 0 || j < 0 || k < 0 || i >= WIDE || k >= WIDE || j >= HIGH ? -1 : index(i, j, k);
     }
 
+    boolean water(int at) { Palette.Kind kind = kinds[cells[at]]; return kind.full && kind.substance == Substance.WATER; }
+
     /** Takes over the kinds that were added since the last look. */
     void refresh() { kinds = palette.kinds(); }
 

@@ -4,6 +4,8 @@ package com.miophas.singularity_iteration.common.client.builder;
 import com.miophas.singularity_iteration.common.builder.BlueprintReader;
 import com.miophas.singularity_iteration.common.builder.BlueprintUploads;
 import com.miophas.singularity_iteration.common.builder.BuilderUploadPackets;
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +33,8 @@ public final class BlueprintUploadClient {
     public record LocalFile(String name, long size) {}
 
     static final int PER_TICK = 2, TIMEOUT = 600;
+    /** 0.1.11.451: a file that takes longer than this many ticks to send is heard once on its way. */
+    private static final int LONG = 12;
     /** The largest file the client reads (the server's own limit is usually lower; it says so). */
     static final long MAX_BYTES = 16L << 20;
     private static final int IDLE = 0, WAITING = 1, SENDING = 2, FINISHING = 3;
@@ -86,9 +90,14 @@ public final class BlueprintUploadClient {
     /** A status from the server: accepted (send the pieces), done (loaded), or an error (the server wrote why in the chat). */
     public static void onStatus(int code, int extra) {
         if (code == BlueprintUploads.ACCEPT) {
-            if (state == WAITING) { state = SENDING; waited = 0; }
+            if (state == WAITING) {
+                state = SENDING;
+                waited = 0;
+                UiSound.play(mio_icif_sounds.DATA_BEGIN, 1.0F, UiSound.EVENT);
+            }
             return;
         }
+        UiSound.play(code == BlueprintUploads.DONE ? mio_icif_sounds.BLUEPRINT_UPLOAD : mio_icif_sounds.DATA_FAILED, 1.0F, UiSound.EVENT);
         if (code == BlueprintUploads.DONE) {
             var player = Minecraft.getInstance().player;
             if (player != null) player.displayClientMessage(Component.translatable("message.mio_icif.builder.upload.done", name), true);
@@ -100,9 +109,13 @@ public final class BlueprintUploadClient {
         if (state == IDLE) return;
         if (Minecraft.getInstance().getConnection() == null) { reset(); return; }
         if (state != SENDING) {
-            if (++waited > TIMEOUT) reset();
+            if (++waited > TIMEOUT) {
+                UiSound.play(mio_icif_sounds.DATA_FAILED, 1.0F, UiSound.EVENT);
+                reset();
+            }
             return;
         }
+        if (++waited == LONG) UiSound.play(mio_icif_sounds.DATA_TRANSFER, 1.0F, UiSound.EVENT);
         for (int k = 0; k < PER_TICK && sent < data.length; k++) {
             int n = Math.min(BlueprintUploads.CHUNK, data.length - sent);
             PacketDistributor.sendToServer(new BuilderUploadPackets.Piece(sent, Arrays.copyOfRange(data, sent, sent + n)));

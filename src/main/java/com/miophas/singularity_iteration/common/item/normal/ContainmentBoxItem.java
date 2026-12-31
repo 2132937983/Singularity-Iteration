@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.normal;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -34,7 +36,8 @@ public class ContainmentBoxItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack box = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer server) {
-            server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ContainmentBoxMenu(id, inventory, box, hand), box.getHoverName()));
+            if (server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ContainmentBoxMenu(id, inventory, box, hand), box.getHoverName())).isPresent())
+                WorldSounds.by(player, mio_icif_sounds.STORAGE_OPEN);   // 0.1.11.451
         }
         return InteractionResultHolder.sidedSuccess(box, level.isClientSide);
     }

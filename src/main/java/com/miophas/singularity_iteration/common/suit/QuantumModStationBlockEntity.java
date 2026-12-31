@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -259,7 +258,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
                 // 0.1.8.6: the replaced Mk.I unit comes back into the (now empty) unit slot
                 ((MachineItemHandler) itemHandler).setStackInSlot(MODULE_SLOT, type.unitStack(1));
                 ((MachineItemHandler) itemHandler).setStackInSlot(SUIT_SLOT, suit);
-                if (level != null) level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 1.9F);
+                if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_IN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 return;
             }
         }
@@ -267,7 +266,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
         rest.shrink(1);
         ((MachineItemHandler) itemHandler).setStackInSlot(MODULE_SLOT, rest);
         ((MachineItemHandler) itemHandler).setStackInSlot(SUIT_SLOT, suit);
-        if (level != null) level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.6F, 1.6F);
+        if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_IN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     /**
@@ -297,7 +296,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
             player.drop(unit, false);
         }
         installProgress = 0;
-        if (level != null) level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.5F, 1.8F);
+        if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_OUT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 
@@ -311,7 +310,7 @@ public class QuantumModStationBlockEntity extends AbstractProcessingMachineBlock
         ItemStack item = new ItemStack(SuitRegistry.coreItem(old));
         if (!player.getInventory().add(item)) player.drop(item, false);
         installProgress = 0;
-        if (level != null) level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.5F, 1.4F);
+        if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_OUT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 

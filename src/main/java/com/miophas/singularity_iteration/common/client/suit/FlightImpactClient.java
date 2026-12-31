@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.flight.FlightLight;
 import com.miophas.singularity_iteration.common.suit.FlightImpact;
 import net.minecraft.client.Minecraft;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -57,8 +57,8 @@ public final class FlightImpactClient {
         SuitKeyframes.mark(p, SuitKeyframes.Kind.LAND_HEAVY);   // 0.1.11.229 (AN1 part 3)
         Vec3 at = p.position();
         FlightLight.landing(at, 0.9F + 0.5F * strength);
-        p.level().playLocalSound(at.x, at.y, at.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS,
-            0.6F + 0.6F * strength, 0.75F + p.level().random.nextFloat() * 0.1F, false);
+        p.level().playLocalSound(at.x, at.y, at.z, mio_icif_sounds.THRUSTER_LAND.get(), SoundSource.PLAYERS,
+            0.8F + 0.4F * strength, 0.8F + p.level().random.nextFloat() * 0.08F, false);
         shakeFrom(p, 0.35F + 0.55F * strength);
     }
 
@@ -70,8 +70,8 @@ public final class FlightImpactClient {
 
     public static void wallHit(Player p, Vec3 at, Vec3 normal, float strength) {
         FlightLight.wall(at, normal, strength);
-        p.level().playLocalSound(at.x, at.y, at.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1.0F + strength, 0.6F, false);
-        p.level().playLocalSound(at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.35F + 0.4F * strength, 0.65F, false);
+        p.level().playLocalSound(at.x, at.y, at.z, mio_icif_sounds.THRUSTER_LAND.get(), SoundSource.PLAYERS, 1.0F + 0.5F * strength, 0.65F, false);
+        p.level().playLocalSound(at.x, at.y, at.z, mio_icif_sounds.ARMOR_BREAK.get(), SoundSource.PLAYERS, 0.4F + 0.5F * strength, 0.75F, false);
         shakeFrom(p, 0.6F + 0.4F * strength);
     }
 

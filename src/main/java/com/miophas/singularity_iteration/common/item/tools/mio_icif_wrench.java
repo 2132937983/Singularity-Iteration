@@ -16,8 +16,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -41,6 +40,7 @@ import com.miophas.singularity_iteration.common.block.pipe.FluidPipeBlock;
 import com.miophas.singularity_iteration.common.blockentity.pipe.FluidPipeBlockEntity;
 import com.miophas.singularity_iteration.common.event.WrenchHarvest;
 import com.miophas.singularity_iteration.common.util.BlockEditPermission;
+import com.miophas.singularity_iteration.common.util.WorldSounds;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -125,6 +125,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
         // spectators, adventure mode, spawn protection and claims: same checks as a vanilla edit
         if (!BlockEditPermission.canEdit(player, level, pos,
                 event.getFace(), stack)) {
+            WrenchRules.slip(player);
             return;
         }
 
@@ -163,7 +164,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
             case DISMANTLE -> dismantleBlock(level, pos, state, player, stack, hand);
             case ROTATE -> rotateBlock(level, pos, state, player, stack, clickedFace, hand);
             case ROTATE_OPPOSITE -> rotateBlock(level, pos, state, player, stack, clickedFace.getOpposite(), hand);
-            case NONE -> { }
+            case NONE -> WrenchRules.slip(player);
         }
     }
 
@@ -179,6 +180,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
             boolean blocked = wireEntity.isDirectionBlocked(clickedFace);
             if (blocked) wireEntity.unblockDirection(clickedFace); else wireEntity.blockDirection(clickedFace);
             ((mio_icif_block_wire) state.getBlock()).refreshConnections(level, pos);
+            WorldSounds.at(level, pos, blocked ? mio_icif_sounds.CABLE_CONNECT : mio_icif_sounds.CABLE_DISCONNECT);
             if (player != null) player.displayClientMessage(
                 Component.translatable(blocked ? "message.mio_icif.cable.unblock" : "message.mio_icif.cable.block", clickedFace.getName()), true);
             damageWrench(stack, player, hand);
@@ -189,6 +191,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
         if (inCenter) {
             if (wireEntity.isDirectionBlocked(clickedFace)) {
                 wireEntity.unblockDirection(clickedFace);
+                WorldSounds.at(level, pos, mio_icif_sounds.CABLE_CONNECT);
                 ((mio_icif_block_wire) state.getBlock()).refreshConnections(level, pos);
                 if (player != null) {
                     player.displayClientMessage(
@@ -197,11 +200,12 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
                     );
                 }
                 damageWrench(stack, player, hand);
-            }
+            } else WrenchRules.slip(player);
         } else {
             Direction armDir = mio_icif_block_wire.getHitDirection(hitVec, pos, state);
             if (armDir != null && !wireEntity.isDirectionBlocked(armDir)) {
                 wireEntity.blockDirection(armDir);
+                WorldSounds.at(level, pos, mio_icif_sounds.CABLE_DISCONNECT);
                 ((mio_icif_block_wire) state.getBlock()).refreshConnections(level, pos);
                 if (player != null) {
                     player.displayClientMessage(
@@ -210,7 +214,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
                     );
                 }
                 damageWrench(stack, player, hand);
-            }
+            } else WrenchRules.slip(player);
         }
     }
 
@@ -221,7 +225,9 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
         }
 
         if (pipe instanceof FluidPipeBlockEntity fluidPipe) {
-            fluidPipe.toggleConnection(FluidPipeBlock.hitSide(state, pos, hitVec, clickedFace));
+            Direction side = FluidPipeBlock.hitSide(state, pos, hitVec, clickedFace);
+            fluidPipe.toggleConnection(side);
+            WorldSounds.at(level, pos, fluidPipe.isDirectionBlocked(side) ? mio_icif_sounds.PIPE_DISCONNECT : mio_icif_sounds.PIPE_CONNECT);
             damageWrench(stack, player, hand);
             return;
         }
@@ -231,6 +237,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
         if (inCenter) {
             if (pipe.isDirectionBlocked(clickedFace)) {
                 pipe.unblockDirection(clickedFace);
+                WorldSounds.at(level, pos, mio_icif_sounds.PIPE_CONNECT);
                 if (player != null) {
                     player.displayClientMessage(
                         Component.translatable("message.mio_icif.pipe.unblock", clickedFace.getName()),
@@ -238,11 +245,12 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
                     );
                 }
                 damageWrench(stack, player, hand);
-            }
+            } else WrenchRules.slip(player);
         } else {
             Direction armDir = getHitDirection(hitVec, pos, state);
             if (armDir != null && !pipe.isDirectionBlocked(armDir)) {
                 pipe.blockDirection(armDir);
+                WorldSounds.at(level, pos, mio_icif_sounds.PIPE_DISCONNECT);
                 if (player != null) {
                     player.displayClientMessage(
                         Component.translatable("message.mio_icif.pipe.block", armDir.getName()),
@@ -250,7 +258,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
                     );
                 }
                 damageWrench(stack, player, hand);
-            }
+            } else WrenchRules.slip(player);
         }
     }
 
@@ -275,11 +283,12 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
      */
     public static void dismantle(Level level, BlockPos pos, BlockState state, Player player, ItemStack wrenchStack, boolean keepContents) {
         // a dismantle removes the block: the break event lets protection mods refuse it
-        if (!level.isClientSide && !BlockEditPermission.canBreak(player, level, pos, state, null, wrenchStack)) {
+        if (!(level instanceof ServerLevel server)) return;
+        if (!BlockEditPermission.canBreak(player, level, pos, state, null, wrenchStack)) {
+            WrenchRules.slip(player);
             return;
         }
         Block block = state.getBlock();
-        level.playSound(null, pos, mio_icif_sounds.MACHINE_DEMOLISH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity != null) {
             // SI machines without their own drop packing keep their inventory inside the item
@@ -288,15 +297,15 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
             if (carry) MachineItemData.carryContents(blockEntity, level.registryAccess());
             var custom = WrenchRules.customDrops(level, pos, state);   // 0.1.11.198 (T5, D8)
             try {
-                block.playerWillDestroy(level, pos, state, player);
-                level.destroyBlock(pos, false);
+                WrenchRules.takeOut(server, pos, state, player);
                 if (custom != null) custom.forEach(drop -> Block.popResource(level, pos, drop));
                 else Block.dropResources(state, level, pos, blockEntity, player, wrenchStack);
             } finally {
                 MachineItemData.endCarry();
             }
         } else {
-            level.destroyBlock(pos, true);
+            Block.dropResources(state, level, pos);
+            WrenchRules.takeOut(server, pos, state, player);
         }
     }
 
@@ -316,7 +325,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
 
         if (newState != null && newState != state) {
             level.setBlock(pos, newState, 3);
-            level.playSound(null, pos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 0.5F, 1.0F);
+            WorldSounds.at(level, pos, mio_icif_sounds.TOOL_WRENCH_TURN);
             if (!player.isCreative()) {
                 // 0.1.11.198 (T5, U-13): the hand that holds the wrench (it was always the main hand)
                 wrenchStack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
@@ -328,6 +337,7 @@ public class mio_icif_wrench extends Item implements IWrenchItem {
             return InteractionResult.SUCCESS;
         }
 
+        WrenchRules.slip(player);
         return InteractionResult.SUCCESS;
     }
 

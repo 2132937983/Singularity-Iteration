@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.machine.MinerState;
 import com.miophas.singularity_iteration.common.machine.mining.AdvancedMinerMenu;
 import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -203,21 +205,29 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
         rangePanel.spots(out, font);
     }
 
+    /** 0.1.11.451: a filter was set or taken out; nothing moves, so the slot itself is silent. */
+    @Override
+    protected void slotClicked(Slot slot, int index, int button, ClickType type) {
+        ItemStack before = slot instanceof PhantomSlot ? slot.getItem() : ItemStack.EMPTY;
+        super.slotClicked(slot, index, button, type);
+        if (slot instanceof PhantomSlot && !ItemStack.matches(before, slot.getItem())) UiSound.play(mio_icif_sounds.UI_SLOT);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            if (rangePanel.clicked(mouseX, mouseY, font)) { playClick(); return true; }
+            if (rangePanel.clicked(mouseX, mouseY, font)) return true;
             for (int i = 0; i < ICONS.length; i++) {
                 if (!over(i, mouseX, mouseY)) continue;
                 if (i == LIST) menu.showFilters = !menu.showFilters; else press(SWITCH_BUTTON[i]);
-                playClick();
+                UiSound.play(i == LIST ? mio_icif_sounds.UI_FILTER : i == RESET ? mio_icif_sounds.UI_RESET : mio_icif_sounds.UI_TOGGLE);
                 return true;
             }
             int ore = oreAt(mouseX, mouseY);
             if (ore >= 0) {
                 if (!listed()) {
                     press(AdvancedMinerBlockEntity.ORE_BUTTON + ore);
-                    playClick();
+                    UiSound.play(mio_icif_sounds.UI_SELECT);
                 }
                 return true;
             }
@@ -230,7 +240,9 @@ public class AdvancedMinerScreen extends mio_icif_screen<AdvancedMinerMenu> {
         if (rangePanel.scrolled(mouseX, mouseY, scrollY)) return true;
         double rx = mouseX - leftPos - GRID_X + 1, ry = mouseY - topPos - GRID_Y + 1;
         if (!menu.showFilters && pages() > 1 && rx >= 0 && ry >= 0 && rx < PITCH * COLS && ry < 18 * ROWS) {
+            int old = page;
             page = Math.clamp(page - (int) Math.signum(scrollY), 0, pages() - 1);
+            if (page != old) UiSound.play(mio_icif_sounds.UI_PAGE);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);

@@ -43,7 +43,7 @@ public final class SuitMotionFx {
     private SuitMotionFx() {}
 
     private static final int STREAK_POINTS = 9;
-    private static final ResourceLocation BOOTS = id("armor/item_armor_quantum_boots"), LEGGINGS = id("armor/item_armor_quantum_leggings");
+    static final ResourceLocation BOOTS = id("armor/item_armor_quantum_boots"), LEGGINGS = id("armor/item_armor_quantum_leggings");
     private static final EntityState<State> STATES = EntityState.perLife();
 
     static {

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
@@ -147,6 +148,7 @@ public class FluidReactorScreen extends CalmScreen<FluidReactorMenu> {
             int left = (this.width - this.imageWidth) / 2, top = (this.height - this.imageHeight) / 2;
             for (int[] b : SCRAM_BUTTONS)
                 if (mouseX >= left + b[0] && mouseX < left + b[0] + b[2] && mouseY >= top + b[1] && mouseY < top + b[1] + b[3]) {
+                    UiSound.play(b[4] == 11 ? mio_icif_sounds.UI_RESET : mio_icif_sounds.UI_CLICK);
                     if (b[4] >= 12) step(ReactorGuideMenu.SETPOINT, (b[4] == 12 ? -1 : 1) * ReactorControlScreen.SETPOINT_STEP * Steps.factor());
                     else press(b[4]);
                     return true;

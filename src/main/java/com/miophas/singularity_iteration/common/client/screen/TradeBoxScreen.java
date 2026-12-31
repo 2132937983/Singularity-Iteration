@@ -10,6 +10,7 @@ import com.miophas.singularity_iteration.common.exchange.TradeBoxPackets;
 import com.miophas.singularity_iteration.common.exchange.TradeBoxRules;
 import com.miophas.singularity_iteration.common.exchange.TradeBoxView;
 import com.miophas.singularity_iteration.common.menu.producer.TradeBoxMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -161,7 +162,7 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
                 int bw = extra >= 4 * TradeBoxRules.MODES
                     ? lw[i] + extra / TradeBoxRules.MODES + (i == TradeBoxRules.MODES - 1 ? extra % TradeBoxRules.MODES : 0)
                     : (w - gap * (TradeBoxRules.MODES - 1)) / TradeBoxRules.MODES;
-                ui.button(bx, y, bw, 13, tr("mode." + i), v.mode() == i, true, () -> act(TradeBoxPackets.MODE, 0, mode));
+                ui.sound(mio_icif_sounds.UI_SELECT).button(bx, y, bw, 13, tr("mode." + i), v.mode() == i, true, () -> act(TradeBoxPackets.MODE, 0, mode));
                 ui.hover(bx, y, bw, 13, tr("mode_help." + i));
                 bx += bw + gap;
             }
@@ -182,17 +183,17 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
         minBox.setVisible(true);
         ui.hover(x, y, lw + 64, 12, tr(inCoins ? "min_coins_help" : "min_percent_help"));
         if (coinsAllowed) {
-            ui.button(x + w - 22, y, 22, 12, inCoins ? "c" : "%", false, true, () -> act(TradeBoxPackets.IN_COINS, 0, inCoins ? 0 : 1));
+            ui.sound(mio_icif_sounds.UI_TOGGLE).button(x + w - 22, y, 22, 12, inCoins ? "c" : "%", false, true, () -> act(TradeBoxPackets.IN_COINS, 0, inCoins ? 0 : 1));
             ui.hover(x + w - 22, y, 22, 12, tr("unit_help"));
         }
         y += 16;
         if (advanced) {
-            ui.button(x, y, w, 13, tr(v.autoDeliver() ? "deliver_on" : "deliver_off", v.claimed()), v.autoDeliver(), true,
+            ui.sound(mio_icif_sounds.UI_TOGGLE).button(x, y, w, 13, tr(v.autoDeliver() ? "deliver_on" : "deliver_off", v.claimed()), v.autoDeliver(), true,
                 () -> act(TradeBoxPackets.AUTO_DELIVER, 0, v.autoDeliver() ? 0 : 1));
             ui.hover(x, y, w, 13, tr("deliver_help"));
             y += 15;
             boolean instant = v.mode() != TradeBoxRules.AUCTION;
-            ui.button(x, y, w, 13, tr(v.offlineAuction() ? "offline_on" : "offline_off"), v.offlineAuction() && instant, instant,
+            ui.sound(mio_icif_sounds.UI_TOGGLE).button(x, y, w, 13, tr(v.offlineAuction() ? "offline_on" : "offline_off"), v.offlineAuction() && instant, instant,
                 () -> act(TradeBoxPackets.OFFLINE_AUCTION, 0, v.offlineAuction() ? 0 : 1));
             ui.hover(x, y, w, 13, tr("offline_help"));
             filterAndReturns(g, v);
@@ -247,7 +248,7 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
         int cw = Math.min(40, Math.max(26, font.width(clear) + 6)), cx = TradeBoxMenu.RETURN_X - 4 - cw, fx0 = FILTER_X - 18;
         ui.line(tr("filter"), fx0, FILTER_Y - 11, cx - 2 - fx0, PanelStyle.ACCENT);
         ui.hover(fx0, FILTER_Y - 12, cx - 2 - fx0, 10, tr("filter_help"));
-        ui.button(cx, FILTER_Y - 12, cw, 10, clear, false, v.filter().stream().anyMatch(f -> !f.isEmpty()),
+        ui.sound(mio_icif_sounds.UI_RESET).button(cx, FILTER_Y - 12, cw, 10, clear, false, v.filter().stream().anyMatch(f -> !f.isEmpty()),
             () -> act(TradeBoxPackets.FILTER_CLEAR, 0, 0));
         for (int i = 0; i < TradeBoxRules.FILTER_SLOTS; i++) {
             final int index = i;
@@ -259,7 +260,7 @@ public class TradeBoxScreen extends mio_icif_screen<TradeBoxMenu> {
                 g.renderItem(new ItemStack(it), leftPos + fx, topPos + fy);
                 ui.hover(fx, fy, 16, 16, new ItemStack(it).getHoverName().getString());
             }
-            ui.area(fx, fy, 16, 16, () -> act(TradeBoxPackets.FILTER, index, 0), null);
+            ui.sound(mio_icif_sounds.UI_SLOT).area(fx, fy, 16, 16, () -> act(TradeBoxPackets.FILTER, index, 0), null);
         }
         ui.line(tr("returns"), TradeBoxMenu.RETURN_X, FILTER_Y - 11, 56, PanelStyle.ACCENT);
         ui.hover(TradeBoxMenu.RETURN_X, FILTER_Y - 12, 56, 10, tr("returns_help"));

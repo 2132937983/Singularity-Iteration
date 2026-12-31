@@ -436,6 +436,9 @@ public class WingmanEntity extends Mob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel world) || homeward.secured) return;
+        // 0.1.11.451: the game says when a chunk with an entity goes to sleep, not when it wakes up again (a Wingman that jumped after its
+        // owner into a place that was not ready yet belonged to no squad from then on)
+        if (!isAddedToLevel()) onAddedToLevel();
         stateTicks++;
         helm.lastTickedAt = world.getGameTime();   // 0.1.11.319 (R1): the owner's side sees a Wingman that stopped ticking
         if (state() == DOWNED) { agenda.note(this, WingmanActivity.DOWNED); homeward.tickDowned(world); return; }   // 0.1.11.304 (C1): it falls, nothing else
@@ -756,9 +759,15 @@ public class WingmanEntity extends Mob {
         super.handleDamageEvent(source);
     }
 
+    /** Blocks between two places from which on it was not flown (187 m/s are 9 a tick). */
+    private static final double JUMP = 24;
+
     /** 0.1.11.428: a slam is drawn where it is: three ticks behind, its blow landed while it still hung in the air. */
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        // 0.1.11.451: a jump is no flight. On the way there it came through chunks this client had put away, where nothing moves: it hung
+        // there for ever, and its owner saw and heard no Wingman any more.
+        if (distanceToSqr(x, y, z) > JUMP * JUMP) { moveTo(x, y, z, yRot, xRot); setOldPosAndRot(); }
         if (level().isClientSide) anim.heard(x, y, z);
         super.lerpTo(x, y, z, yRot, xRot, action() == WingmanStrikes.Action.SLAM_FALL || action() == WingmanStrikes.Action.SLAM_IMPACT ? 1 : steps);
     }

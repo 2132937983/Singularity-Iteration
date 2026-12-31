@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
 import com.miophas.singularity_iteration.common.menu.tool.mio_icif_od_scanner_menu;
 import com.miophas.singularity_iteration.common.network.ODScannerResultPacket;
 import com.miophas.singularity_iteration.common.tuning.SiTuning;
@@ -70,6 +71,7 @@ public abstract class OreScannerItem extends mio_icif_tool_elc implements IScann
         long price = cost.get();
         if (!player.isCreative() && !consumeEnergy(stack, price)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.tool.no_energy"), true);
+            WorldSounds.noCharge(player);
             return InteractionResultHolder.fail(stack);
         }
         Map<String, Integer> results = scan(level, player.blockPosition(), radius.get(), yRadius.get());

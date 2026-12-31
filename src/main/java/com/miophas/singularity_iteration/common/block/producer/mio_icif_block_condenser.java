@@ -3,7 +3,7 @@ package com.miophas.singularity_iteration.common.block.producer;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_condenser;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
-import com.miophas.singularity_iteration.core.prefab.fluid.FluidContainerInteraction;
+import com.miophas.singularity_iteration.common.item.cell.CellSounds;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -73,7 +73,7 @@ public class mio_icif_block_condenser extends mio_icif_entity_block {
         }
 
         // 对齐 IC2：手持蒸汽单元右击补入蒸汽槽，空单元右击抽取冷凝出的蒸馏水。
-        if (FluidContainerInteraction.interact(player, hand, condenser.getFluidPort())) {
+        if (CellSounds.interact(player, hand, condenser.getFluidPort(), pos)) {
             return ItemInteractionResult.SUCCESS;
         }
 

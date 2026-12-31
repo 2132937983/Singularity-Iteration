@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.core.platform.neoforge;
 
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -22,6 +26,12 @@ public final class CoreSounds {
         () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("mio_icif", "machine.complete")));
 
     private CoreSounds() {}
+
+    /** 0.1.11.451: plays a sound that only the full mod registers ({@code mio_icif:name}); without it nothing is heard. */
+    public static void playAt(ServerLevel level, BlockPos pos, String name) {
+        BuiltInRegistries.SOUND_EVENT.getOptional(ResourceLocation.fromNamespaceAndPath("mio_icif", name))
+            .ifPresent(sound -> level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F));
+    }
 
     public static void register(IEventBus eventBus) {
         SOUND_EVENTS.register(eventBus);

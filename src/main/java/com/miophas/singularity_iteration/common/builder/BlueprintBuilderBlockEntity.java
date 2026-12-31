@@ -52,6 +52,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration_Config;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_replicator_elc;
 import com.miophas.singularity_iteration.common.machine.ClientRunState;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.common.util.BlockEditPermission;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprintRegistry;
 import java.util.Arrays;
@@ -364,6 +365,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
                 if (!files.isEmpty()) fileIndex = Math.floorMod(fileIndex + (action == A_FILE_NEXT ? 1 : -1), files.size());
             }
             case A_LOAD -> {
+                if (running) AnswerSound.play(player, mio_icif_sounds.UI_REJECT);
                 if (!running && level.getGameTime() - lastLoad >= LOAD_GAP) {
                     lastLoad = level.getGameTime();
                     rebuildAt = -1;
@@ -384,8 +386,12 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
             }
             case A_START -> {
                 runScheduledRebuild(true);   // a start right after a change builds the new plan first
-                if (plan == null || status == TOO_FAR) break;
+                if (plan == null || status == TOO_FAR) {
+                    AnswerSound.play(player, mio_icif_sounds.UI_REJECT);
+                    break;
+                }
                 running = !running;
+                AnswerSound.play(player, running ? mio_icif_sounds.UI_CONFIRM : mio_icif_sounds.UI_TOGGLE);
                 status = running ? RUNNING : PAUSED;
                 missingUntil.clear();
                 if (running) { checkPasses = 0; checkAt = -1; checkFrom = -1; }   // 0.1.11.189: a start checks the whole build again
@@ -420,6 +426,13 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         }
         rebuild();
         readMessage(player);
+        answer(player);
+    }
+
+    /** 0.1.11.451: whether the blueprint the player chose is there. */
+    private void answer(Player player) {
+        AnswerSound.play(player, status == READ_ERROR || status == TOO_LARGE ? mio_icif_sounds.DATA_FAILED
+            : status == NO_BLUEPRINT ? mio_icif_sounds.UI_REJECT : mio_icif_sounds.UI_CONFIRM);
     }
 
     /** The line over the hotbar after a read that failed (0.1.11.187: or found the blueprint too large). */
@@ -547,6 +560,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
         rebuildAt = -1;
         rebuild();
         readMessage(player);
+        answer(player);
         setChanged();
         markSync();
         return status != READ_ERROR && status != TOO_LARGE;
@@ -634,7 +648,7 @@ public class BlueprintBuilderBlockEntity extends AbstractProcessingMachineBlockE
                 running = false;
                 status = DONE;
                 checkFrom = -1;
-                world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_COMPLETE.get(),
+                world.playSound(null, worldPosition, mio_icif_sounds.BLUEPRINT_FINISH.get(),
                     SoundSource.BLOCKS, 1.0F, 1.0F);
                 markSync();
             }

@@ -1,8 +1,11 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
+import com.miophas.singularity_iteration.common.client.acoustics.game.Fleet;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Craft;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -11,7 +14,6 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -86,10 +88,6 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
                 for (int i = 0; i < 6; i++) spawn(piece, ArmoryRegistry.CORE.get(), at.add(jitter(0.1)), jitter(0.05));
                 SuitUpFx.purgeRing(at, PieceFx.tierOf(piece.item()));
             });
-            once(piece, JET, () -> {
-                Minecraft.getInstance().getSoundManager().play(new JetSound(piece, mio_icif_sounds.ARMORY_JET_LOOP.get(), 0.7F, false));
-                Minecraft.getInstance().getSoundManager().play(new JetSound(piece, mio_icif_sounds.ARMORY_TURBINE_LOOP.get(), 0.45F, true));
-            });
             double t = age / flight;
             if (flight - age <= 26) once(piece, FLYBY, () -> play(piece, mio_icif_sounds.ARMORY_FLYBY.get(), 0.8F, 1.0F));
             if (t >= ArmoryFlight.BRAKE_AT) {
@@ -120,7 +118,7 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
         if (hover < ArmoryFlight.HOVER_TICKS) {
             // the closed piece unfolds into its segments in front of the wearer
             once(piece, UNFOLD, () -> {
-                play(piece, mio_icif_sounds.ARMORY_UNLOCK.get(), 0.8F, 0.7F);
+                play(piece, mio_icif_sounds.POWER_FOLD.get(), 0.8F, 1.0F);
                 burst(piece, ParticleTypes.ELECTRIC_SPARK, 5, 0.12);
             });
             liftJets(piece);
@@ -142,7 +140,7 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
             SuitUpFx.lockRing(piece.flightPosition(0), PieceFx.tierOf(piece.item()));
         });
         if (latch >= 3) once(piece, LOCK, () -> {
-            play(piece, mio_icif_sounds.ARMORY_LOCK.get(), 0.9F, 1.0F);
+            play(piece, (piece.piece() == ArmoryPiece.HEAD ? mio_icif_sounds.ARMOR_VISOR_CLOSE : mio_icif_sounds.ARMORY_LOCK).get(), 0.9F, 1.0F);
             burst(piece, ParticleTypes.ELECTRIC_SPARK, 4, 0.12);
         });
         if (latch >= ArmoryFlight.LATCH_TICKS - 1) once(piece, HISS, () -> {
@@ -207,7 +205,7 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
     private void tickReturn(ArmoryPieceEntity piece, float age) {
         boolean blade = ArmoryPieceRenderer.isDrawnBlade(piece.item());
         once(piece, UNLOCK, () -> {
-            play(piece, blade ? SoundEvents.PLAYER_ATTACK_SWEEP : mio_icif_sounds.ARMORY_UNLOCK.get(),
+            play(piece, blade ? SoundEvents.PLAYER_ATTACK_SWEEP : (piece.piece() == ArmoryPiece.HEAD ? mio_icif_sounds.ARMOR_VISOR_OPEN : mio_icif_sounds.ARMORY_UNLOCK).get(),
                 blade ? 0.65F : 0.9F, blade ? 1.35F : 1.0F);
             burst(piece, ParticleTypes.ELECTRIC_SPARK, 6, 0.2);
         });
@@ -224,7 +222,6 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
                 play(piece, mio_icif_sounds.ARMORY_FLYBY.get(), 0.75F, 1.35F);
             } else {
                 play(piece, mio_icif_sounds.ARMORY_PURGE.get(), 1.0F, 1.05F);
-                Minecraft.getInstance().getSoundManager().play(new JetSound(piece, mio_icif_sounds.ARMORY_JET_LOOP.get(), 0.6F, false));
                 burst(piece, ArmoryRegistry.CORE.get(), 5, 0.08);
                 burst(piece, ArmoryRegistry.THRUST.get(), 8, 0.12);
             }
@@ -330,51 +327,24 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
     }
 
     /**
-     * Engine loop riding on its piece. The roar follows thrust (loud on launch, swelling in
-     * the air brake, low in the hover); the turbine whine follows speed (pitch climbs with
-     * speed and falls as the piece brakes).
+     * 0.1.11.451: the engine of each piece on its way, for the ear: loud on the launch, swelling in the air brake, low in the hover.
      */
-    static final class JetSound extends AbstractTickableSoundInstance {
-        private final ArmoryPieceEntity piece;
-        private final float gain;
-        private final boolean turbine;
-        private Vec3 last;
-
-        JetSound(ArmoryPieceEntity piece, SoundEvent sound, float gain, boolean turbine) {
-            super(sound, SoundSource.PLAYERS, RandomSource.create());
-            this.piece = piece;
-            this.gain = gain;
-            this.turbine = turbine;
-            this.looping = true;
-            this.delay = 0;
-            this.volume = 0.01F;
-            this.pitch = 1.0F;
+    public static void report(Minecraft mc, Fleet.Roll roll) {
+        for (ArmoryPieceEntity piece : mc.level.getEntitiesOfClass(ArmoryPieceEntity.class, Fleet.listener(mc).getBoundingBox().inflate(Fleet.RANGE))) {
+            if (piece.isRemoved() || ArmoryPieceRenderer.isDrawnBlade(piece.item())) continue;
+            float age = piece.age(0), flight = piece.duration();
+            boolean back = piece.isReturn();
+            if (age < 0 || age >= (back ? flight : piece.snapEnd())) continue;
+            float t = back ? (age - ArmoryFlight.PURGE_TICKS) / Math.max(1, flight - ArmoryFlight.PURGE_TICKS) : age / flight;
+            if (t < 0 || back && t > 0.95F) continue;
+            Craft craft = roll.craft(piece, 0, "armory_piece", 0, SoundSource.PLAYERS, 1);
+            if (craft == null) continue;
             Vec3 at = piece.flightPosition(0);
-            this.x = at.x; this.y = at.y; this.z = at.z;
-            this.last = at;
-        }
-
-        @Override
-        public void tick() {
-            if (piece.isRemoved()) { stop(); return; }
-            float age = piece.age(0);
-            int flight = piece.duration();
-            boolean ret = piece.isReturn();
-            float end = ret ? flight : piece.snapEnd();
-            if (age >= end) { stop(); return; }
-            Vec3 at = piece.flightPosition(0);
-            float speed = (float) at.distanceTo(last);
-            last = at;
-            x = at.x; y = at.y; z = at.z;
-            float t = ret ? (age - ArmoryFlight.PURGE_TICKS) / Math.max(1, flight - ArmoryFlight.PURGE_TICKS) : age / flight;
-            float level;
-            if (ret) level = Mth.clamp(t * 6, 0, 1) * (1 - Mth.clamp((t - 0.8F) / 0.2F, 0, 1));
-            else if (age < 3) level = 1.15F;                                                    // ignition
-            else if (t < ArmoryFlight.BRAKE_AT) level = 0.85F;
-            else if (t < 1) level = turbine ? 0.7F : 1.1F;                                       // air brake roar
-            else level = turbine ? 0.35F : 0.45F;                                                 // hover / snap
-            volume = gain * level + 0.01F;
-            pitch = turbine ? 0.75F + Mth.clamp(speed, 0, 1.6F) * 0.45F : 0.85F + Mth.clamp(speed, 0, 1.6F) * 0.15F;
+            craft.x = at.x;
+            craft.y = at.y;
+            craft.z = at.z;
+            craft.boost = !back && age < 3 ? 1 : 0;
+            craft.thrust = back ? 0.75F : t < ArmoryFlight.BRAKE_AT ? 0.7F : t < 1 ? 1 : 0.2F;
         }
     }
 

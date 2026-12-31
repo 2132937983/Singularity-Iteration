@@ -129,6 +129,9 @@ public final class WingmanRescue {
         return best;
     }
 
+    /** Blocks in one tick that nobody flies. */
+    private static final double MOVED_OFF = 32;
+
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
@@ -136,6 +139,7 @@ public final class WingmanRescue {
         Vec3 now = p.position(), last = LAST.put(p, now);
         double dy = last == null ? 0 : now.y - last.y;
         MOVED_Y.put(p, Math.abs(dy) > 12 ? 0 : dy);   // a teleport is no fall
+        if (last != null && last.distanceToSqr(now) > MOVED_OFF * MOVED_OFF) WingmanService.pullUp(p);
         check(p);
     }
 }

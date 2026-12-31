@@ -1,0 +1,829 @@
+{
+  "crafts": {
+    "jetpack_electric": {
+      "level": 3,
+      "carry": 5,
+      "reach": 96,
+      "rear": 6,
+      "fast": 16,
+      "up": 0.35,
+      "down": 0.6,
+      "simple": "jetpack.electric.loop",
+      "layers": [
+        {
+          "sound": "jetpack.electric.loop",
+          "by": "thrust",
+          "idle": -9,
+          "pitch": [
+            0.86,
+            1.12
+          ],
+          "inside": -3
+        },
+        {
+          "sound": "maneuver.wind",
+          "by": "wind",
+          "gain": -10,
+          "idle": -60,
+          "pitch": [
+            0.85,
+            1.15
+          ],
+          "outside": -14
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "jetpack.ignite",
+          "gain": -3,
+          "pitch": 1.08
+        },
+        "stop": {
+          "sound": "jetpack.shutdown",
+          "gain": -6,
+          "pitch": 1.08
+        },
+        "cut": {
+          "sound": "power.cut",
+          "gain": -2,
+          "pitch": 1.08
+        }
+      }
+    },
+    "jetpack_advanced": {
+      "level": 4,
+      "carry": 7,
+      "reach": 128,
+      "rear": 7,
+      "fast": 20,
+      "up": 0.4,
+      "down": 0.8,
+      "simple": "jetpack.advanced.loop",
+      "layers": [
+        {
+          "sound": "jetpack.advanced.loop",
+          "by": "thrust",
+          "idle": -9,
+          "pitch": [
+            0.88,
+            1.1
+          ],
+          "inside": -4
+        },
+        {
+          "sound": "maneuver.wind",
+          "by": "wind",
+          "gain": -9,
+          "idle": -60,
+          "pitch": [
+            0.85,
+            1.15
+          ],
+          "outside": -14
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "jetpack.ignite",
+          "gain": -3,
+          "pitch": 0.92
+        },
+        "stop": {
+          "sound": "jetpack.shutdown",
+          "gain": -6,
+          "pitch": 0.92
+        },
+        "cut": {
+          "sound": "power.cut",
+          "gain": -2,
+          "pitch": 0.92
+        }
+      }
+    },
+    "jetpack_ionic": {
+      "level": 3,
+      "carry": 6,
+      "reach": 112,
+      "rear": 4,
+      "fast": 24,
+      "up": 0.25,
+      "down": 0.7,
+      "simple": "jetpack.ionic.loop",
+      "layers": [
+        {
+          "sound": "jetpack.ionic.loop",
+          "by": "thrust",
+          "idle": -8,
+          "pitch": [
+            0.92,
+            1.12
+          ],
+          "inside": -3
+        },
+        {
+          "sound": "flight.hover",
+          "by": "run",
+          "gain": -8,
+          "idle": -60,
+          "inside": 2,
+          "outside": -4
+        },
+        {
+          "sound": "maneuver.wind",
+          "by": "wind",
+          "gain": -9,
+          "idle": -60,
+          "pitch": [
+            0.85,
+            1.15
+          ],
+          "outside": -14
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "jetpack.ignite",
+          "gain": -3,
+          "pitch": 1.2
+        },
+        "stop": {
+          "sound": "jetpack.shutdown",
+          "gain": -6,
+          "pitch": 1.2
+        },
+        "cut": {
+          "sound": "power.cut",
+          "gain": -2,
+          "pitch": 1.2
+        }
+      }
+    },
+    "jetpack_electromagnetic": {
+      "level": 1,
+      "carry": 5,
+      "reach": 96,
+      "rear": 0,
+      "fast": 28,
+      "up": 0.5,
+      "down": 1.2,
+      "simple": "suit.em_hum",
+      "layers": [
+        {
+          "sound": "suit.em_hum",
+          "by": "thrust",
+          "idle": -7,
+          "pitch": [
+            0.94,
+            1.1
+          ],
+          "inside": -1
+        },
+        {
+          "sound": "flight.hover",
+          "by": "run",
+          "gain": -6,
+          "idle": -60,
+          "outside": -3
+        },
+        {
+          "sound": "maneuver.wind",
+          "by": "wind",
+          "gain": -8,
+          "idle": -60,
+          "pitch": [
+            0.85,
+            1.15
+          ],
+          "outside": -14
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "power.spin",
+          "gain": -4
+        },
+        "stop": {
+          "sound": "power.cool",
+          "gain": -7
+        },
+        "cut": {
+          "sound": "power.cut",
+          "gain": -1
+        }
+      }
+    },
+    "quantum_flight": {
+      "level": 4,
+      "carry": 16,
+      "reach": 256,
+      "rear": 5,
+      "fast": 90,
+      "up": 0.4,
+      "down": 0.9,
+      "simple": "suit.em_hum",
+      "layers": [
+        {
+          "sound": "suit.em_hum",
+          "by": "thrust",
+          "gain": -3,
+          "idle": -8,
+          "pitch": [
+            0.92,
+            1.14
+          ],
+          "inside": 1
+        },
+        {
+          "sound": "flight.afterburn",
+          "by": "boost",
+          "gain": 2,
+          "idle": -60,
+          "pitch": [
+            0.9,
+            1.12
+          ],
+          "inside": -5
+        },
+        {
+          "sound": "flight.hover",
+          "by": "thrust",
+          "gain": -4,
+          "idle": -10,
+          "pitch": [
+            0.95,
+            1.1
+          ],
+          "inside": -1
+        },
+        {
+          "sound": "flight.dive",
+          "by": "speed",
+          "gain": -3,
+          "idle": -40,
+          "pitch": [
+            0.8,
+            1.2
+          ],
+          "inside": -4,
+          "outside": -2
+        },
+        {
+          "sound": "machine.power.winding",
+          "by": "field",
+          "gain": -2,
+          "idle": -60,
+          "pitch": [
+            0.9,
+            1.35
+          ]
+        },
+        {
+          "sound": "maneuver.wind",
+          "by": "wind",
+          "gain": -4,
+          "idle": -60,
+          "pitch": [
+            0.85,
+            1.15
+          ],
+          "outside": -14
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "power.spin",
+          "gain": -1
+        },
+        "stop": {
+          "sound": "power.cool",
+          "gain": -5
+        },
+        "cut": {
+          "sound": "power.cut"
+        },
+        "boost": {
+          "sound": "power.load",
+          "gain": 1
+        },
+        "load": {
+          "sound": "power.load",
+          "gain": -8
+        }
+      }
+    },
+    "wingman": {
+      "level": 3,
+      "carry": 9,
+      "reach": 192,
+      "rear": 7,
+      "fast": 28,
+      "up": 0.5,
+      "down": 1,
+      "simple": "wingman.drive",
+      "layers": [
+        {
+          "sound": "wingman.drive",
+          "by": "thrust",
+          "idle": -8,
+          "pitch": [
+            0.86,
+            1.14
+          ]
+        },
+        {
+          "sound": "flight.afterburn",
+          "by": "boost",
+          "idle": -60,
+          "pitch": [
+            0.95,
+            1.12
+          ]
+        },
+        {
+          "sound": "flight.dive",
+          "by": "wind",
+          "gain": -7,
+          "idle": -60,
+          "pitch": [
+            0.85,
+            1.15
+          ]
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "power.spin",
+          "gain": -3
+        },
+        "stop": {
+          "sound": "power.cool",
+          "gain": -6
+        },
+        "cut": {
+          "sound": "power.cut",
+          "gain": 2
+        },
+        "load": {
+          "sound": "power.load",
+          "gain": -9
+        }
+      }
+    },
+    "wingman_nano": {
+      "level": 3,
+      "carry": 8,
+      "reach": 192,
+      "rear": 8,
+      "fast": 30,
+      "up": 0.35,
+      "down": 0.8,
+      "simple": "wingman.drive",
+      "layers": [
+        {
+          "sound": "wingman.drive",
+          "by": "thrust",
+          "gain": -1,
+          "idle": -8,
+          "pitch": [
+            1,
+            1.28
+          ]
+        },
+        {
+          "sound": "jetpack.electric.loop",
+          "by": "thrust",
+          "gain": -10,
+          "idle": -10,
+          "pitch": [
+            1.05,
+            1.3
+          ]
+        },
+        {
+          "sound": "flight.afterburn",
+          "by": "boost",
+          "idle": -60,
+          "pitch": [
+            1.026,
+            1.2096000000000002
+          ]
+        },
+        {
+          "sound": "flight.dive",
+          "by": "wind",
+          "gain": -7,
+          "idle": -60,
+          "pitch": [
+            0.85,
+            1.15
+          ]
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "power.spin",
+          "gain": -4,
+          "pitch": 1.15
+        },
+        "stop": {
+          "sound": "power.cool",
+          "gain": -6
+        },
+        "cut": {
+          "sound": "power.cut",
+          "gain": 2
+        },
+        "load": {
+          "sound": "power.load",
+          "gain": -9
+        }
+      }
+    },
+    "wingman_quantum": {
+      "level": 2,
+      "carry": 9,
+      "reach": 192,
+      "rear": 2,
+      "fast": 34,
+      "up": 0.6,
+      "down": 1.3,
+      "simple": "suit.em_hum",
+      "layers": [
+        {
+          "sound": "suit.em_hum",
+          "by": "thrust",
+          "idle": -7,
+          "pitch": [
+            0.86,
+            1.08
+          ]
+        },
+        {
+          "sound": "wingman.drive",
+          "by": "thrust",
+          "gain": -9,
+          "idle": -9,
+          "pitch": [
+            0.74,
+            0.96
+          ]
+        },
+        {
+          "sound": "flight.afterburn",
+          "by": "boost",
+          "idle": -60,
+          "pitch": [
+            0.8929999999999999,
+            1.0528
+          ]
+        },
+        {
+          "sound": "flight.dive",
+          "by": "wind",
+          "gain": -7,
+          "idle": -60,
+          "pitch": [
+            0.85,
+            1.15
+          ]
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "power.spin",
+          "gain": -3,
+          "pitch": 0.88
+        },
+        "stop": {
+          "sound": "power.cool",
+          "gain": -6
+        },
+        "cut": {
+          "sound": "power.cut",
+          "gain": 2
+        },
+        "load": {
+          "sound": "power.load",
+          "gain": -9
+        }
+      }
+    },
+    "wingman_fall": {
+      "level": 5,
+      "carry": 12,
+      "reach": 128,
+      "rear": 0,
+      "fast": 30,
+      "up": 0.2,
+      "down": 0.3,
+      "simple": "wingman.fall",
+      "layers": [
+        {
+          "sound": "wingman.fall",
+          "by": "speed",
+          "idle": -20,
+          "pitch": [
+            0.8,
+            1.2
+          ]
+        }
+      ],
+      "events": {}
+    },
+    "wingman_line": {
+      "level": 0,
+      "carry": 3,
+      "reach": 64,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.4,
+      "down": 0.4,
+      "simple": "wingman.line",
+      "layers": [
+        {
+          "sound": "wingman.line",
+          "by": "thrust",
+          "idle": -6,
+          "pitch": [
+            0.9,
+            1.1
+          ]
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "tool.wrench.grip",
+          "pitch": 0.8
+        }
+      }
+    },
+    "wingman_charge": {
+      "level": 0,
+      "carry": 3,
+      "reach": 64,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.6,
+      "down": 0.6,
+      "simple": "wingman.charge",
+      "layers": [
+        {
+          "sound": "wingman.charge",
+          "by": "run",
+          "idle": -60
+        }
+      ],
+      "events": {}
+    },
+    "armory_piece": {
+      "level": 4,
+      "carry": 7,
+      "reach": 160,
+      "rear": 8,
+      "fast": 60,
+      "up": 0.05,
+      "down": 0.3,
+      "simple": "armory.jet_loop",
+      "layers": [
+        {
+          "sound": "armory.jet_loop",
+          "by": "thrust",
+          "idle": -10,
+          "pitch": [
+            0.9,
+            1.15
+          ]
+        },
+        {
+          "sound": "jetpack.electric.loop",
+          "by": "speed",
+          "gain": -9,
+          "idle": -12,
+          "pitch": [
+            1,
+            1.4
+          ]
+        },
+        {
+          "sound": "flight.afterburn",
+          "by": "boost",
+          "gain": -1,
+          "idle": -60,
+          "pitch": [
+            1.1,
+            1.2
+          ]
+        }
+      ],
+      "events": {}
+    },
+    "resonance_field": {
+      "level": -1,
+      "carry": 3,
+      "reach": 48,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.35,
+      "down": 0.5,
+      "simple": "suit.em_hum",
+      "layers": [
+        {
+          "sound": "suit.em_hum",
+          "by": "thrust",
+          "idle": -4,
+          "pitch": [
+            0.72,
+            0.62
+          ]
+        }
+      ],
+      "events": {}
+    },
+    "drill_iron": {
+      "level": 4,
+      "carry": 2,
+      "reach": 48,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.18,
+      "down": 0.35,
+      "simple": "tool.drill.iron",
+      "layers": [
+        {
+          "sound": "tool.drill.iron",
+          "by": "run",
+          "gain": -2,
+          "idle": -60,
+          "inside": -2
+        },
+        {
+          "sound": [
+            "tool.drill.stone",
+            "tool.drill.deep",
+            "tool.drill.ore",
+            "tool.drill.soil"
+          ],
+          "by": "thrust",
+          "idle": -60,
+          "pitch": [
+            0.94,
+            1.04
+          ],
+          "inside": -2
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "tool.drill.start"
+        },
+        "stop": {
+          "sound": "tool.drill.stop",
+          "gain": -3
+        },
+        "cut": {
+          "sound": "tool.power.empty"
+        }
+      }
+    },
+    "drill_diamond": {
+      "level": 4,
+      "carry": 2,
+      "reach": 48,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.18,
+      "down": 0.35,
+      "simple": "tool.drill.diamond",
+      "layers": [
+        {
+          "sound": "tool.drill.diamond",
+          "by": "run",
+          "gain": -2,
+          "idle": -60,
+          "inside": -2
+        },
+        {
+          "sound": [
+            "tool.drill.stone",
+            "tool.drill.deep",
+            "tool.drill.ore",
+            "tool.drill.soil"
+          ],
+          "by": "thrust",
+          "idle": -60,
+          "pitch": [
+            0.94,
+            1.04
+          ],
+          "inside": -2
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "tool.drill.start",
+          "pitch": 1.05
+        },
+        "stop": {
+          "sound": "tool.drill.stop",
+          "gain": -3,
+          "pitch": 1.05
+        },
+        "cut": {
+          "sound": "tool.power.empty"
+        }
+      }
+    },
+    "drill_iridium": {
+      "level": 4,
+      "carry": 2,
+      "reach": 48,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.18,
+      "down": 0.35,
+      "simple": "tool.drill.iridium",
+      "layers": [
+        {
+          "sound": "tool.drill.iridium",
+          "by": "run",
+          "gain": -2,
+          "idle": -60,
+          "inside": -2
+        },
+        {
+          "sound": [
+            "tool.drill.stone",
+            "tool.drill.deep",
+            "tool.drill.ore",
+            "tool.drill.soil"
+          ],
+          "by": "thrust",
+          "idle": -60,
+          "pitch": [
+            0.94,
+            1.04
+          ],
+          "inside": -2
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "tool.drill.start",
+          "pitch": 1.1
+        },
+        "stop": {
+          "sound": "tool.drill.stop",
+          "gain": -3,
+          "pitch": 1.1
+        },
+        "cut": {
+          "sound": "tool.power.empty"
+        }
+      }
+    },
+    "chainsaw": {
+      "level": 4,
+      "carry": 2,
+      "reach": 48,
+      "rear": 0,
+      "fast": 20,
+      "up": 0.18,
+      "down": 0.35,
+      "simple": "tool.chainsaw.idle",
+      "layers": [
+        {
+          "sound": "tool.chainsaw.idle",
+          "by": "run",
+          "gain": -2,
+          "idle": -60,
+          "inside": -2
+        },
+        {
+          "sound": [
+            "tool.chainsaw.cut",
+            "tool.chainsaw.leaves"
+          ],
+          "by": "thrust",
+          "idle": -60,
+          "pitch": [
+            0.94,
+            1.04
+          ],
+          "inside": -2
+        }
+      ],
+      "events": {
+        "start": {
+          "sound": "tool.chainsaw.start"
+        },
+        "stop": {
+          "sound": "tool.chainsaw.stop",
+          "gain": -3
+        },
+        "cut": {
+          "sound": "tool.power.empty"
+        }
+      }
+    }
+  }
+}

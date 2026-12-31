@@ -140,7 +140,7 @@ public class AdvancedMaceratorScreen extends ProcessInstrumentScreen<AdvancedMac
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: an icon in the figure window's corner, pressed while the speed is held
-        iconButton(g, 0, ICON_LOCK, menu.holdSpeedOn.on(), AdvancedMaceratorMenu.BUTTON_HOLD_SPEED, mouseX, mouseY,
+        iconSwitch(g, 0, ICON_LOCK, menu.holdSpeedOn.on(), AdvancedMaceratorMenu.BUTTON_HOLD_SPEED, mouseX, mouseY,
             List.of(Component.translatable(K + "hold"), Component.translatable(K + "tip.hold.1").withStyle(ChatFormatting.GRAY),
                 Component.translatable(K + "tip.hold.2").withStyle(ChatFormatting.GRAY)));
     }

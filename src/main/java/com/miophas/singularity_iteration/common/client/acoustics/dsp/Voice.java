@@ -5,6 +5,9 @@ package com.miophas.singularity_iteration.common.client.acoustics.dsp;
 final class Voice {
     long id;
     boolean busy, wanted;
+    int bus;
+    /** Only its answer from the rooms is played here. */
+    boolean wet;
     private final Playhead head = new Playhead();
     private final Biquad body = new Biquad(), shine = new Biquad();
     private boolean coloured;
@@ -18,6 +21,8 @@ final class Voice {
         id = slot.id;
         busy = true;
         sample = slot.sample;
+        bus = slot.bus;
+        wet = false;
         head.start(sample, slot.phase, slot.id ^ slot.identity);
         rate = slot.rate;
         low1 = low2 = top1 = top2 = 0;
@@ -65,7 +70,7 @@ final class Voice {
         split(x);
         float rise = cut ? 1 : Dsp.glide(in), fall = cut ? 1 : Dsp.glide(wanted ? Math.min(out, 0.12) : out);
         loudest = 0;
-        for (int target = 0; target < Speakers.COUNT + 2; target++) {
+        for (int target = wet ? Speakers.COUNT : 0; target < Speakers.COUNT + 2; target++) {
             int at = target * 3;
             float a = gain[at], b = gain[at + 1], c = gain[at + 2];
             float a2 = move(at, rise, fall), b2 = move(at + 1, rise, fall), c2 = move(at + 2, rise, fall);

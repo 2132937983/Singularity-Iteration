@@ -79,6 +79,12 @@ public interface PanelCanvas {
 
     // ------------------------------------------------------------------ widgets
 
+    /** 0.1.11.451: what a key means, for the ear. */
+    enum Meaning { TAB, PAGE, SELECT, TOGGLE, SLOT, EXPAND, COLLAPSE, RESET, BACK }
+
+    /** The next button or area means {@code meaning}; without it a button clicks and an area is silent. One that acts on the server is answered by it. */
+    default void means(Meaning meaning) { }
+
     /** A button; a disabled one is drawn dim and does nothing. */
     void button(int x, int y, int w, int h, String label, boolean on, boolean enabled, Runnable click);
 

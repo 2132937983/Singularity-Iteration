@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail.Kind;
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail.Row;
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail.Target;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +64,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     @Override
     protected void init() {
         super.init();
-        discard = addRenderableWidget(new SiButton(leftPos + DISCARD_X, topPos + BUTTON_Y, BUTTON_W, BUTTON_H, Component.translatable(K + "discard"), b -> press(0)).asks(twice));
+        discard = addRenderableWidget(new SiButton(leftPos + DISCARD_X, topPos + BUTTON_Y, BUTTON_W, BUTTON_H, Component.translatable(K + "discard"), b -> press(0)).asks(twice).sound(null));
         discard.setTooltip(Tooltip.create(Component.translatable(K + "discard.hint")));
         updateButtons();
     }
@@ -72,6 +73,25 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
     protected void containerTick() {
         super.containerTick();
         updateButtons();
+        hearState();
+    }
+
+    /** 0.1.11.451: the state heard last; the first half second only takes note of what was there when the screen opened. */
+    private State heard = State.IDLE;
+    private int openTicks;
+
+    private void hearState() {
+        State now = state(), before = heard;
+        heard = now;
+        if (++openTicks < 10 || now == before) return;
+        UiSound.play(switch (now) {
+            case COMPLETED -> before == State.NO_STORAGE || before == State.CRYSTAL_USED || before == State.STORAGE_FULL ? null : mio_icif_sounds.PATTERN_READ;
+            case SAVED_CRYSTAL, SAVED_STORAGE -> mio_icif_sounds.PATTERN_WRITE;
+            case ALREADY_RECORDED -> mio_icif_sounds.PATTERN_VERIFY;
+            case CRYSTAL_USED, STORAGE_FULL -> mio_icif_sounds.PATTERN_FULL;
+            case FAILED -> mio_icif_sounds.UI_REJECT;
+            case IDLE, SCANNING, NO_ENERGY, NO_STORAGE -> null;
+        }, 1.0F, UiSound.EVENT);
     }
 
     private void updateButtons() {
@@ -440,7 +460,7 @@ public class mio_icif_gui_scanner_elc extends mio_icif_screen<ScannerElcMenu> {
             int row = rowAt(mouseX, mouseY);
             if (row >= 0 || overBack(mouseX, mouseY)) {
                 press(row >= 0 ? menu.rowButton(row) : ScannerElcMenu.BACK_BUTTON);
-                playClick();
+                UiSound.play(row >= 0 ? mio_icif_sounds.UI_SELECT : mio_icif_sounds.UI_CANCEL);
                 return true;
             }
         }

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
@@ -198,6 +200,7 @@ public class mio_icif_iron_chainsaw extends mio_icif_tool_elc implements IToolMo
         boolean on = !isFelling(stack);
         CustomData.update(DataComponents.CUSTOM_DATA, stack,
             tag -> tag.putBoolean(FELLING_KEY, on));
+        WorldSounds.spaced(player, mio_icif_sounds.TOOL_CHAINSAW_MODE, 2);
         player.displayClientMessage(Component.translatable("message.mio_icif.chainsaw.mode",
             Component.translatable(on ? "tooltip.mio_icif.chainsaw.felling" : "tooltip.mio_icif.chainsaw.single")), true);
     }

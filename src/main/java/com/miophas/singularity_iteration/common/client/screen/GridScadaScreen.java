@@ -29,7 +29,9 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
+import com.miophas.singularity_iteration.common.client.terminal.TerminalSounds;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /**
  * 0.1.10.22 (G7): the monitoring panel (SCADA) of the energy management terminal, a full-screen data panel in four tabs.
@@ -79,6 +81,12 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
     public void removed() {
         super.removed();
         Recall.keep("grid.page", tab);
+    }
+
+    @Override
+    public void onClose() {
+        TerminalSounds.left();
+        super.onClose();
     }
 
     @Override
@@ -158,12 +166,12 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             Component label = Component.translatable(K + "tab." + i);
             int w = font.width(label) + 12;
             final int t = i;
-            ui.button(x, 4, w, 14, label, tab == i, true, () -> tab = t);
+            ui.sound(mio_icif_sounds.UI_TAB).button(x, 4, w, 14, label, tab == i, true, () -> tab = t);
             x += w + 3;
         }
-        ui.button(width - 8 - cw, 4, cw, 14, compact, false, true,
+        ui.sound(mio_icif_sounds.UI_CLOSE).button(width - 8 - cw, 4, cw, 14, compact, false, true,
             () -> minecraft.setScreen(new EnergyTerminalScreen(menu, inventory, getTitle())));
-        ui.button(width - 12 - cw - sw, 4, sw, 14, scope, s.global, true, () -> {
+        ui.sound(mio_icif_sounds.UI_TOGGLE).button(width - 12 - cw - sw, 4, sw, 14, scope, s.global, true, () -> {
             if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, s.global ? 0 : 1);
         });
         String mode = Component.translatable(K + "dispatch." + Math.max(0, Math.min(2, s.dispatchMode))).getString();
@@ -357,7 +365,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             Component label = Component.translatable(K + "filter." + keys[i]);
             int w = font.width(label) + 12;
             final int id = ids[i];
-            ui.button(fx, top, w, 14, label, filter == id, true, () -> { filter = id; deviceScroll = 0; });
+            ui.sound(mio_icif_sounds.UI_FILTER).button(fx, top, w, 14, label, filter == id, true, () -> { filter = id; deviceScroll = 0; });
             fx += w + 3;
         }
         int ty = top + 18;
@@ -384,7 +392,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
             if (d.priority() >= 0) {
                 int colour = d.priority() == 0 ? PanelStyle.BAD : d.priority() == 2 ? PanelStyle.DIM : PanelStyle.TEXT;
                 Component label = Component.translatable(K + "priority." + d.priority());
-                ui.choice(cPrio, y + 2, cFlow - cPrio - 8, 14, label.getString(), false, true,
+                ui.sound(null).choice(cPrio, y + 2, cFlow - cPrio - 8, 14, label.getString(), false, true,
                     by -> send(GridPackets.SET_PRIORITY, d.pos(), Math.floorMod(d.priority() + by, 3)));
                 if (d.priority() == 0) g.renderOutline(cPrio, y + 2, cFlow - cPrio - 8, 14, colour);
             } else if (d.dispatch() >= 0) {
@@ -402,7 +410,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
                 ? Quantity.percent(d.stored(), d.capacity()) : rate(d.rated()), cRated, y + 5, PanelStyle.DIM);
             ui.text(d.voltage() > 0 ? Quantity.compact(d.voltage()) + " EU/p " + NetworkWalker.tierName(d.voltage()) : "-", cVolt, y + 5, PanelStyle.DIM);
             if (d.switchable()) {
-                ui.button(width - 52, y + 2, 40, 14, Component.translatable(d.disabled() ? K + "off" : K + "on"), !d.disabled(), true,
+                ui.sound(null).button(width - 52, y + 2, 40, 14, Component.translatable(d.disabled() ? K + "off" : K + "on"), !d.disabled(), true,
                     () -> PacketDistributor.sendToServer(new EnergyTerminalTogglePacket(menu.containerId, d.pos())));
             }
         }
@@ -437,7 +445,7 @@ public class GridScadaScreen extends AbstractContainerScreen<EnergyTerminalMenu>
                 b.ratedVoltage() > 0 ? Quantity.compact(b.ratedVoltage()) + " EU" : "-", String.format(Locale.ROOT, "%.2f", b.delay() / 20.0)).getString();
             ui.small(settings, 10, y + 21, half - 70, PanelStyle.DIM);
             if (b.kind() == 0 && b.state() != 0) {
-                ui.button(6 + half - 54, y + 15, 48, 13, Component.translatable("gui.mio_icif.protection.reset"), false, true,
+                ui.sound(null).button(6 + half - 54, y + 15, 48, 13, Component.translatable("gui.mio_icif.protection.reset"), false, true,
                     () -> send(GridPackets.RESET_PROTECTION, b.pos(), 0));
             }
             ui.hover(10, y, half - 70, rowH, Component.translatable(K + "breaker_tip", b.trips(), Component.translatable(

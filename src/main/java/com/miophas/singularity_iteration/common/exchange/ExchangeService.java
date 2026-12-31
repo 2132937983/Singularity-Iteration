@@ -32,6 +32,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
 import java.util.LinkedHashMap;
 import java.util.TreeMap;
@@ -1092,7 +1094,9 @@ public final class ExchangeService {
         }
         results.forEach((owner, r) -> {
             ServerPlayer online = server.getPlayerList().getPlayer(owner);
-            if (online != null) online.sendSystemMessage(Component.translatable("message.mio_icif.exchange.auction_cleared", r[0], r[1], r[2]));
+            if (online == null) return;
+            online.sendSystemMessage(Component.translatable("message.mio_icif.exchange.auction_cleared", r[0], r[1], r[2]));
+            if (r[0] > 0) AnswerSound.play(online, mio_icif_sounds.TRADE_SOLD);
         });
         d.setDirty();
     }

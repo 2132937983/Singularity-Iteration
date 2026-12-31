@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.producer.NeutronPolymerizerMenu;
 import com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain;
 import com.miophas.singularity_iteration.common.recipe.generic.PolymerizerProcess;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -253,7 +254,7 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         int bx = leftPos + CHAIN_X, by = topPos + STRIP_Y;
         if (button == 0 && mouseX >= bx && mouseX < bx + CHAIN_W && mouseY >= by && mouseY < by + 12) {
             Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, 0);
-            playClick();
+            UiSound.play(mio_icif_sounds.UI_SELECT);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);

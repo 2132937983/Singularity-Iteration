@@ -38,7 +38,9 @@ public final class MachineSoundGameTests {
         BuiltInRegistries.SOUND_EVENT.keySet().stream().filter(k -> k.getNamespace().equals("mio_icif")).forEach(key -> {
             JsonObject def = sounds.getAsJsonObject(key.getPath());
             if (def == null) { problems.add("no sounds.json entry for " + key); return; }
-            if (!def.has("subtitle")) problems.add("no subtitle for " + key);
+            // 0.1.11.451: what a screen, the toast or the line of the radio says itself has no subtitle
+            boolean told = key.getPath().matches("(ui|terminal|pattern|data|trade|blueprint|progress|tac)\\..*");
+            if (!told && !def.has("subtitle")) problems.add("no subtitle for " + key);
             for (JsonElement s : def.getAsJsonArray("sounds")) {
                 String name = s.isJsonObject() ? s.getAsJsonObject().get("name").getAsString() : s.getAsString();
                 if (name.startsWith("minecraft:")) continue;   // 0.1.11.129: a placeholder on a vanilla sound (suit.em_hum) ships with the game

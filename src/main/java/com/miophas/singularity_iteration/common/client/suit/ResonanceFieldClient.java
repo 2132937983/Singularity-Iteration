@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.acoustics.model.Craft;
+import com.miophas.singularity_iteration.common.client.acoustics.game.Fleet;
 import com.miophas.singularity_iteration.common.suit.rule.Figure;
 import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
-import com.miophas.singularity_iteration.common.client.LoopSounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.FxBudget;
 import com.miophas.singularity_iteration.common.client.render.FxDraw;
@@ -25,7 +26,6 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelBakery;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -33,7 +33,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -90,7 +89,6 @@ public final class ResonanceFieldClient {
         return 1F - Mth.clamp((wearer.level().getGameTime() - field.last - LINGER + partial) / 4F, 0F, 1F);
     }
     private static final List<Ghost> GHOSTS = ClientState.perLevel(new ArrayList<>());
-    private static final Int2ObjectOpenHashMap<Hum> HUMS = ClientState.perLevel(new Int2ObjectOpenHashMap<>());
     /** Cracks waiting for the end of their afterimage: {game tick, state id}. */
     private static final List<long[]> CRACKS = ClientState.perLevel(new ArrayList<>());
 
@@ -108,12 +106,6 @@ public final class ResonanceFieldClient {
             GHOSTS.add(new Ghost(BlockPos.of(pulse.blocks()[i]), state, pulse.wearer(), now, pulse.blocks()[i] * 31 + now));
         }
         if (n > 0) CRACKS.add(new long[]{now + ResonancePulse.TREMBLE_TICKS, pulse.states()[0], pulse.blocks()[0]});
-        if (FcsClientConfig.quantumFx() > 0 && !HUMS.containsKey(pulse.wearer()) && level.getEntity(pulse.wearer()) instanceof Player p
-            && p.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) < Hum.RANGE * Hum.RANGE) {
-            Hum hum = new Hum(p);
-            HUMS.put(p.getId(), hum);
-            mc.getSoundManager().play(hum);
-        }
     }
 
     /** The waist of the wearer, where the shell is centred and the shards go. */
@@ -126,7 +118,6 @@ public final class ResonanceFieldClient {
     @SubscribeEvent
     static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        HUMS.int2ObjectEntrySet().removeIf(e -> e.getValue().isStopped() || !LoopSounds.playing(e.getValue()) && e.getValue().age > 2);
         ClientLevel level = mc.level;
         if (level == null) return;
         long now = level.getGameTime();
@@ -323,41 +314,18 @@ public final class ResonanceFieldClient {
         }
     }
 
-    /** The low hum of a working field: a beacon drone pitched down, at the wearer, fading in and out with the pulses. */
-    static final class Hum extends AbstractTickableSoundInstance {
-        static final double RANGE = 24;
-        private final Player wearer;
-        private float level;
-        int age;
-
-        Hum(Player wearer) {
-            super(SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, RandomSource.create());
-            this.wearer = wearer;
-            this.looping = true;
-            this.delay = 0;
-            this.volume = 0.01F;
-            this.pitch = 0.7F;
-            this.x = wearer.getX();
-            this.y = wearer.getY() + 1;
-            this.z = wearer.getZ();
-        }
-
-        @Override
-        public void tick() {
-            age++;
-            Field f = FIELDS.get(wearer.getId());
-            if (wearer.isRemoved() || wearer.level() != Minecraft.getInstance().level) { stop(); return; }
-            x = wearer.getX();
-            y = wearer.getY() + 1;
-            z = wearer.getZ();
-            boolean on = f != null && wearer.level().getGameTime() - f.last <= LINGER && FcsClientConfig.quantumFx() > 0;
-            float want = on ? (wearer == Minecraft.getInstance().player ? 0.4F : 0.3F) : 0;
-            level += (want - level) * 0.25F;
-            volume = Math.max(0.001F, level);
-            pitch = f != null && f.mk2 ? 0.6F : 0.7F;
-            if (!on && level < 0.01F) stop();
+    /** The low hum of a working field, at the wearer; it goes with the pulses. */
+    public static void report(Minecraft mc, Fleet.Roll roll) {
+        long now = mc.level.getGameTime();
+        for (var e : FIELDS.int2ObjectEntrySet()) {
+            if (now - e.getValue().last > LINGER || FcsClientConfig.quantumFx() <= 0 || !(mc.level.getEntity(e.getIntKey()) instanceof Player wearer)) continue;
+            Craft craft = roll.craft(wearer, FIELD_PART, "resonance_field", 1, SoundSource.PLAYERS, 1);
+            if (craft != null) craft.thrust = e.getValue().mk2 ? 1 : 0.5F;
         }
     }
+
+    /** Among the sounds of one body ({@link Fleet.Roll#craft}). */
+    private static final int FIELD_PART = 9;
 
     /** The shell is as large as what the field breaks. */
     private static double radius(Player wearer, boolean mk2) {

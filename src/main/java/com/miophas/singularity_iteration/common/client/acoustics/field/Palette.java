@@ -44,7 +44,8 @@ public final class Palette {
                 }
                 toll[axis] = Math.round(loss[axis * 3 + 1] * TOLL);
             }
-            for (int band = 0; band < Dsp.BANDS; band++) deeper[band] = (float) (2.2 + 1.2 * band + substance.porous[band]);
+            // Water carries a sound farther than air does; only its surface is a wall.
+            for (int band = 0; band < Dsp.BANDS; band++) deeper[band] = substance == Substance.WATER ? 0.1f + 0.15f * band : (float) (2.2 + 1.2 * band + substance.porous[band]);
             deeperToll = Math.round(deeper[1] * TOLL);
             open = most < 0.35f;
             full = least > 0.98f;

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
 import com.miophas.singularity_iteration.core.api.item.ILighterItem;
 
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -74,6 +75,7 @@ public class mio_icif_electric_lighter extends mio_icif_tool_elc implements ILig
         }
         if (!hasEnoughEnergy(stack, ENERGY_COST)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.electric_lighter.no_energy"), true);
+            WorldSounds.noCharge(player);
             return InteractionResult.FAIL;
         }
         BlockPos placePos = pos;

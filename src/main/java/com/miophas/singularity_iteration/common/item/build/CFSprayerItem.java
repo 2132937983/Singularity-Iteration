@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.item.build;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_foam;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_scaffold;
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
@@ -15,8 +17,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -341,7 +341,7 @@ public class CFSprayerItem extends Item implements ICFSprayerItem {
         if (!player.getAbilities().instabuild) {
             drainFluid(stack, placed * FLUID_PER_FOAM);
         }
-        level.playSound(null, context.getClickedPos(), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.0F);
+        WorldSounds.at(level, context.getClickedPos(), mio_icif_sounds.BUILD_FOAM_APPLY);
         return InteractionResult.sidedSuccess(false);
     }
 
@@ -412,7 +412,7 @@ public class CFSprayerItem extends Item implements ICFSprayerItem {
             if (state.getBlock() instanceof mio_icif_block_scaffold scaffold) {
                 boolean reinforced = scaffold.getStrength() >= 3;
                 if (!reinforced) {
-                    level.destroyBlock(targetPos, false);
+                    level.removeBlock(targetPos, false);   // 0.1.11.451: without a break sound for every block under the spray
                 }
                 if (!level.setBlockAndUpdate(targetPos, foamState(reinforced))) {
                     failedPlacements++;

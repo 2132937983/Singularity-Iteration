@@ -6,6 +6,8 @@ import com.miophas.singularity_iteration.common.network.ScannerDetailPacket;
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetail;
 import com.miophas.singularity_iteration.common.processing.scanner.ScannerDetails;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
 import com.miophas.singularity_iteration.core.runtime.uu.UuKey;
 import com.miophas.singularity_iteration.core.runtime.uu.UuQuoteBook;
@@ -51,7 +53,12 @@ public class ScannerElcMenu extends ElectricMenu<mio_icif_scanner_elc> {
     protected boolean pressed(mio_icif_scanner_elc scanner, Player player, int button) {
         if (!MachineMenuAccess.action(player, this, scanner)) return false;
         switch (button) {
-            case 0 -> { scanner.discardResult(); return true; }
+            case 0 -> {
+                boolean held = scanner.isScanComplete();
+                scanner.discardResult();
+                if (held && !scanner.isScanComplete()) AnswerSound.play(player, mio_icif_sounds.PATTERN_ERASE);   // 0.1.11.451
+                return true;
+            }
             case BACK_BUTTON -> {
                 if (path.isEmpty()) return false;
                 path.removeLast();

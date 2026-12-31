@@ -31,6 +31,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.common.block.environment.fluid.mio_icif_fluids;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.common.util.FluidContainerSlots;
 import java.util.Arrays;
 import java.util.function.Predicate;
@@ -374,7 +376,7 @@ public class CropAnalyzerMenu extends AbstractContainerMenu {
         }
         state.unlocks |= flag;
         save();
-        player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.6F, 1.6F);
+        AnswerSound.play(player, mio_icif_sounds.UI_UNLOCK);
         return true;
     }
 

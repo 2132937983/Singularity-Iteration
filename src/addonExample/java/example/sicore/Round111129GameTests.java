@@ -25,7 +25,7 @@ public final class Round111129GameTests {
             && "electromagnetic".equals(j.getThrusterSound()), "the quantum chestplate's thruster sound");
         h.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(ResourceLocation.fromNamespaceAndPath("mio_icif", "suit.em_hum")), "the hum is not registered");
         String sounds = Round33GameTests.resource("/assets/mio_icif/sounds.json");
-        h.assertTrue(sounds != null && sounds.contains("\"suit.em_hum\"") && sounds.contains("minecraft:block/beacon/ambient"), "sounds.json has no hum");
+        h.assertTrue(sounds != null && sounds.contains("\"suit.em_hum\"") && !sounds.contains("minecraft:block/beacon/ambient"), "sounds.json has no hum");
         for (String lang : new String[]{"en_us", "zh_cn", "ja_jp", "ru_ru"}) {
             String json = Round33GameTests.resource("/assets/mio_icif/lang/" + lang + ".json");
             h.assertTrue(json != null && json.contains("\"mio_icif.subtitle.suit.em_hum\""), lang + " has no subtitle for the hum");

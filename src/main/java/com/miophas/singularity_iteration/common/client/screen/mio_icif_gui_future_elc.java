@@ -37,6 +37,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.miophas.singularity_iteration.common.exchange.BondRules;
 import com.miophas.singularity_iteration.common.exchange.FundRules;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /**
  * 0.1.10.21 (futures M4): the exchange panel of the futures machine, a full-screen data panel in eight tabs (market,
@@ -148,6 +149,22 @@ public class mio_icif_gui_future_elc extends mio_icif_screen<FutureElcMenu> impl
         var action = new ExchangePackets.Action(kind, id, a, b, c, d, flag, text, panel.selected);
         pending.send(action, () -> PacketDistributor.sendToServer(action));
         asked = ExchangeClientState.view();
+        if (kind != ExchangePackets.BOX_FILL && kind != ExchangePackets.BOX_RETURN) ui.answered();
+    }
+
+    @Override
+    public void means(Meaning meaning) {
+        ui.sound(switch (meaning) {
+            case TAB -> mio_icif_sounds.UI_TAB;
+            case PAGE -> mio_icif_sounds.UI_PAGE;
+            case SELECT -> mio_icif_sounds.UI_SELECT;
+            case TOGGLE -> mio_icif_sounds.UI_TOGGLE;
+            case SLOT -> mio_icif_sounds.UI_SLOT;
+            case EXPAND -> mio_icif_sounds.UI_EXPAND;
+            case COLLAPSE -> mio_icif_sounds.UI_COLLAPSE;
+            case RESET -> mio_icif_sounds.UI_RESET;
+            case BACK -> mio_icif_sounds.UI_CANCEL;
+        });
     }
 
     /** 0.1.10.27: the server learns whether the settlement page is shown (shift-clicks go to its slot). */

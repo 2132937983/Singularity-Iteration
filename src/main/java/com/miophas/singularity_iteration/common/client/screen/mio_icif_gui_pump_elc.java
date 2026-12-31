@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.blockentity.producer.PumpSurvey;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
 import com.miophas.singularity_iteration.common.menu.producer.PumpElcMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -236,13 +237,16 @@ public class mio_icif_gui_pump_elc extends mio_icif_screen<PumpElcMenu> {
                 int bx = leftPos + c[0], by = topPos + c[1];
                 if (mouseX < bx || mouseX >= bx + c[2] || mouseY < by || mouseY >= by + c[3]) continue;
                 int id = c[4];
-                if (!active(id)) return true;
+                if (!active(id)) {
+                    UiSound.play(mio_icif_sounds.UI_REJECT);
+                    return true;
+                }
                 switch (id) {
                     case -2, -3 -> step(PumpElcMenu.KEEP, (id == -3 ? 1 : -1) * Steps.factor());
                     case 8, 9 -> step(PumpElcMenu.TARGET, (id == 9 ? 1 : -1) * Steps.factor());
                     default -> press(id);
                 }
-                playClick();
+                UiSound.play(id == 0 || id == 1 ? mio_icif_sounds.UI_TOGGLE : mio_icif_sounds.UI_CLICK);
                 return true;
             }
         }

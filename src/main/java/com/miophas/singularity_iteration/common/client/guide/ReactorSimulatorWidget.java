@@ -2,9 +2,11 @@
 package com.miophas.singularity_iteration.common.client.guide;
 
 import com.miophas.singularity_iteration.common.client.screen.CutText;
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
 import java.util.Locale;
 import com.miophas.singularity_iteration.common.reactor.ReactorInventory;
 import com.miophas.singularity_iteration.common.reactor.ReactorSimulation;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.runtime.reactor.ReactorCycle.Profile;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,8 +21,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import java.util.Arrays;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 
 /**
  * Interactive reactor simulator of the manual (0.1.8.0). The guide page shows it through the
@@ -188,7 +188,7 @@ public class ReactorSimulatorWidget extends AbstractWidget {
         }
         int pc = (int) Math.floor((mx - x0 - GRID_X) / SLOT), pr = (int) Math.floor((my - y0 - PALETTE_Y) / SLOT);
         int index = pr * PER_ROW + pc;
-        if (pc >= 0 && pc < PER_ROW && pr >= 0 && index < palette.size()) { selected = index; click(); return true; }
+        if (pc >= 0 && pc < PER_ROW && pr >= 0 && index < palette.size()) { selected = index; UiSound.play(mio_icif_sounds.UI_SELECT); return true; }
         return false;
     }
 
@@ -196,12 +196,7 @@ public class ReactorSimulatorWidget extends AbstractWidget {
 
     private void changed() {
         recompute();
-        click();
-    }
-
-    private static void click() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
-            SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.2F));
+        UiSound.play(mio_icif_sounds.UI_CLICK);
     }
 
     @Override

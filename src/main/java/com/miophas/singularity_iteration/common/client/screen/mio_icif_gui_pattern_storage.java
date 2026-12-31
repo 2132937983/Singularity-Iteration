@@ -21,8 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_memory;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /**
  * The pattern storage's screen. 0.1.11.260: the calm layout, 176 x 240. For the pattern in the middle the window shows what
@@ -52,10 +51,10 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
     @Override
     protected void init() {
         super.init();
-        previous = button(CASE_X, ARROW_Y, ARROW_W, ARROW_H, Component.literal("<"), "previous", 0);
-        next = button(CASE_X + CASE_W - ARROW_W, ARROW_Y, ARROW_W, ARROW_H, Component.literal(">"), "next", 1);
-        load = button(IO_X, IO_Y, IO_W, IO_H, Component.translatable(K + "import"), "import.hint", 3);
-        store = button(IO_X + IO_W + IO_GAP, IO_Y, IO_W, IO_H, Component.translatable(K + "export"), "export.hint", 2);
+        previous = button(CASE_X, ARROW_Y, ARROW_W, ARROW_H, Component.literal("<"), "previous", 0).sound(mio_icif_sounds.PATTERN_PICK);
+        next = button(CASE_X + CASE_W - ARROW_W, ARROW_Y, ARROW_W, ARROW_H, Component.literal(">"), "next", 1).sound(mio_icif_sounds.PATTERN_PICK);
+        load = button(IO_X, IO_Y, IO_W, IO_H, Component.translatable(K + "import"), "import.hint", 3).sound(null);   // 0.1.11.451: the machine answers these two
+        store = button(IO_X + IO_W + IO_GAP, IO_Y, IO_W, IO_H, Component.translatable(K + "export"), "export.hint", 2).sound(null);
         updateButtons();
     }
 
@@ -221,7 +220,7 @@ public class mio_icif_gui_pattern_storage extends mio_icif_screen<PatternStorage
         int i = button == 0 ? libraryAt(mouseX, mouseY) : -1;
         if (i >= 0 && minecraft != null && minecraft.gameMode != null) {
             if (i != menu.currentIndex.get()) {
-                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                UiSound.play(mio_icif_sounds.PATTERN_PICK);
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, PatternStorageMenu.PICK + i);
             }
             return true;

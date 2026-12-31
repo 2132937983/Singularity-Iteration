@@ -13,7 +13,6 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -32,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
 import com.miophas.singularity_iteration.common.client.energy.PowerReasonText;
+import com.miophas.singularity_iteration.common.client.terminal.TerminalSounds;
 import com.miophas.singularity_iteration.common.energy.PowerDiagnosis;
 import java.util.Locale;
 
@@ -103,22 +103,20 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         for (int i = 0; i < 4; i++) {
             int id = ids[i];
             filterButtons[i] = addRenderableWidget(new SiButton(leftPos + 7 + i * 46, topPos + 135, 45, 11,
-                Component.translatable("gui.mio_icif.energy_terminal.filter." + keys[i]), b -> setFilter(id)));
+                Component.translatable("gui.mio_icif.energy_terminal.filter." + keys[i]), b -> setFilter(id)).sound(mio_icif_sounds.UI_FILTER));
         }
         setFilter(filter);
         // 0.1.10.22 (G7): the full-screen monitoring panel for the same menu (the menu stays open)
         addRenderableWidget(new SiButton(leftPos + W - 8 - 62 - 4 - 50, topPos + 4, 50, 11,
             Component.translatable("gui.mio_icif.grid_panel.open"), b -> {
-                click();
                 if (minecraft != null && minecraft.player != null)
                     minecraft.setScreen(new GridScadaScreen(menu, minecraft.player.getInventory(), getTitle()));
-            }));
+            }).sound(mio_icif_sounds.UI_OPEN));
         // scope: this sub-network / the whole system across transformers (global aggregation)
         scopeButton = addRenderableWidget(new SiButton(leftPos + W - 8 - 62, topPos + 4, 62, 11, Component.empty(), b -> {
             if (minecraft != null && minecraft.gameMode != null)
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, menu.snapshot().global ? 0 : 1);
-            click();
-        }));
+        }).sound(mio_icif_sounds.UI_TOGGLE));
     }
 
     @Override
@@ -127,20 +125,20 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
         if (scopeButton != null) {
             boolean global = menu.snapshot().global;
             scopeButton.setMessage(Component.translatable(global ? "gui.mio_icif.energy_terminal.scope.global" : "gui.mio_icif.energy_terminal.scope.local"));
-            scopeButton.selected(global);
         }
     }
 
     private void setFilter(int f) {
-        if (filter != f) click();
         filter = f;
         scroll = 0;
         int[] ids = {-1, 0, 1, 2};
         for (int i = 0; i < 4; i++) filterButtons[i].selected(ids[i] == f);
     }
 
-    private void click() {
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.6F));
+    @Override
+    public void onClose() {
+        TerminalSounds.left();
+        super.onClose();
     }
 
     private void refreshRows() {
@@ -602,7 +600,6 @@ public class EnergyTerminalScreen extends AbstractContainerScreen<EnergyTerminal
                 int ry = y + LIST_Y + r * ROW_H;
                 if (d.switchable() && isIn(mouseX, mouseY, x + LIST_X + LIST_W - 26, ry + 2, 22, 10)) {
                     PacketDistributor.sendToServer(new EnergyTerminalTogglePacket(menu.containerId, d.pos()));
-                    if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_TOGGLE.get(), 1.0F, 0.7F));
                     return true;
                 }
             }

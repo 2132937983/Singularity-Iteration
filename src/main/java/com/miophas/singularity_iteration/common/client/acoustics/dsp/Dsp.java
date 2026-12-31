@@ -19,6 +19,7 @@ public final class Dsp {
 
     public static float gain(double db) { return (float) Math.pow(10, db / 20); }
     public static double db(double gain) { return 20 * Math.log10(Math.max(1e-9, gain)); }
+    public static double fromDb(double db) { return Math.pow(10, db / 10); }
     public static double powerDb(double power) { return 10 * Math.log10(Math.max(1e-18, power)); }
 
     /** Coefficient of a one-pole low pass at {@code hz}. */

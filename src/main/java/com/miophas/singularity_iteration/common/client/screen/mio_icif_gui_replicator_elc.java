@@ -17,6 +17,7 @@ import com.miophas.singularity_iteration.common.processing.NetworkCopies;
 import com.miophas.singularity_iteration.common.processing.ReplicationQueue;
 import com.miophas.singularity_iteration.common.processing.UuCopyCost;
 import com.miophas.singularity_iteration.common.processing.UuFormat;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.inventory.SlotType;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,11 +80,11 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
     @Override
     protected void init() {
         super.init();
-        pause = button(31, 36, "pause", b -> act(Action.PAUSE, 0, 0, menu.status.get() == STATUS_PAUSED || paused() ? 0 : 1));
+        pause = button(31, 36, "pause", b -> act(Action.PAUSE, 0, 0, menu.status.get() == STATUS_PAUSED || paused() ? 0 : 1)).sound(mio_icif_sounds.UI_TOGGLE);
         add = button(69, 40, "add", b -> pick(true));
         up = button(111, 18, null, b -> act(Action.MOVE, 0, selected, -1));
         down = button(131, 18, null, b -> act(Action.MOVE, 0, selected, 1));
-        remove = button(151, 18, null, b -> act(Action.REMOVE, 0, selected, 0));
+        remove = button(151, 18, null, b -> act(Action.REMOVE, 0, selected, 0)).sound(null);   // 0.1.11.451: the machine answers this one and "confirm"
         tip(add, "add.hint");
         tip(up, "up");
         tip(down, "down");
@@ -92,14 +93,14 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
         more = button(65, 14, null, b -> count.step(1));
         tip(less, "count.hint");
         tip(more, "count.hint");
-        endless = button(81, 44, "endless", b -> noEnd = !noEnd);
+        endless = button(81, 44, "endless", b -> noEnd = !noEnd).sound(mio_icif_sounds.UI_TOGGLE);
         tip(endless, "endless.hint");
-        confirm = button(127, 42, "confirm", b -> confirm());
+        confirm = button(127, 42, "confirm", b -> confirm()).sound(null);
         ae = addRenderableWidget(new SiButton(leftPos + 7, topPos + BAR_Y, 22, BAR_H, Component.literal("AE"), b -> show(false, true)));
         tip(ae, "ae.hint");
         lower = priority(82, -1);
         higher = priority(152, 1);
-        allow = button(7, 162, null, b -> act(Action.ALLOW, 0, 0, network().enabled() ? 0 : 1));
+        allow = button(7, 162, null, b -> act(Action.ALLOW, 0, 0, network().enabled() ? 0 : 1)).sound(mio_icif_sounds.UI_TOGGLE);
         tip(allow, "ae.allow.hint");
         count = new NumberBox(font, 1, ReplicationQueue.MAX_COUNT, lastCount);
         count.setX(leftPos + 23);
@@ -577,7 +578,8 @@ public class mio_icif_gui_replicator_elc extends mio_icif_screen<ReplicatorElcMe
             else if (back) pick(false);
             if (row >= 0 || pattern >= 0) update();
             if (row >= 0 || pattern >= 0 || back) {
-                playClick();
+                UiSound.play(row >= 0 ? mio_icif_sounds.UI_SELECT : pattern >= 0 ? settings ? mio_icif_sounds.UI_TOGGLE : mio_icif_sounds.PATTERN_PICK
+                    : mio_icif_sounds.UI_CANCEL);
                 return true;
             }
         }

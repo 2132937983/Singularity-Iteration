@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.storage.TransformerMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -26,7 +27,7 @@ public class TransformerScreen extends CalmScreen<TransformerMenu> {
             int id = i;
             keys[i] = addRenderableWidget(new SiButton(leftPos + 8, topPos + 66 + i * 20, 160, 18, Component.translatable("gui.mio_icif.transformer.button." + MODES[i]), b -> {
                 press(id);
-            }));
+            }).sound(mio_icif_sounds.UI_SELECT));
         }
         containerTick();
     }

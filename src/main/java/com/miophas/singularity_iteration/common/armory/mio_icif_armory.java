@@ -20,7 +20,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -517,7 +516,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             SoundSource.BLOCKS, 1.0F, 1.0F);
         world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_HATCH.get(),
             SoundSource.BLOCKS, 1.0F, 1.0F);
-        playerLevel.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.6F, 1.8F);
+        playerLevel.playSound(null, player.blockPosition(), mio_icif_sounds.POWER_WARM.get(), SoundSource.PLAYERS, 0.7F, 1.1F);
 
         // 0.1.8.0: this suit came from the Armory, so "return" sends it here (not to a projector)
         player.setData(ArmoryRegistry.ORIGIN, ArmoryOrigin.NONE);
@@ -1152,7 +1151,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             handler.setStackInSlot(MOD_SLOT, mod);
             setChanged();
             sync();
-            if (level != null) level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.6F, 1.6F);
+            if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_IN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             return Component.translatable("gui.mio_icif.armory.mod.installed");
         }
 
@@ -1170,7 +1169,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             handler.setStackInSlot(MOD_SLOT, mod);
             setChanged();
             sync();
-            if (level != null) level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.6F, 1.6F);
+            if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_IN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             return Component.translatable("gui.mio_icif.armory.mod.installed");
         }
 
@@ -1188,7 +1187,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
             handler.setStackInSlot(MOD_SLOT, mod);
             setChanged();
             sync();
-            if (level != null) level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 1.4F);
+            if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_IN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             return Component.translatable("gui.mio_icif.armory.mod.installed");
         }
 
@@ -1216,7 +1215,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         handler.setStackInSlot(MOD_SLOT, upgrade ? unit.unitStack(1) : mod);
         setChanged();
         sync();
-        if (level != null) level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.65F, upgrade ? 1.9F : 1.6F);
+        if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_IN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return Component.translatable("gui.mio_icif.armory.mod.installed");
     }
 
@@ -1236,7 +1235,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         giveOrModSlot(player, unit.unitStack(tier));
         setChanged();
         sync();
-        if (level != null) level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 1.2F);
+        if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_OUT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 
@@ -1251,7 +1250,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         giveOrModSlot(player, new ItemStack(SuitRegistry.coreItem(removed)));
         setChanged();
         sync();
-        if (level != null) level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 1.1F);
+        if (level != null) level.playSound(null, worldPosition, mio_icif_sounds.SERVICE_MODULE_OUT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.block.environment;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_resources;
 import com.miophas.singularity_iteration.core.api.block.IRubberWood;
@@ -86,10 +88,12 @@ public class BlockRubberWood extends HorizontalDirectionalBlock implements IRubb
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (!RubberTreeSystem.canUseTapOn(state, stack)) {
+            if (RubberTreeSystem.isElectricTreeTap(stack) && RubberTreeSystem.canHarvest(state)) WorldSounds.noCharge(player);
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        RubberTreeSystem.harvest(level, pos, state, player, hand, stack, mio_icif_resources.HARZ.get());
+        if (RubberTreeSystem.harvest(level, pos, state, player, hand, stack, mio_icif_resources.HARZ.get()).harvested())
+            WorldSounds.at(level, pos, mio_icif_sounds.TOOL_TREETAP_COLLECT);   // 0.1.11.451
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 

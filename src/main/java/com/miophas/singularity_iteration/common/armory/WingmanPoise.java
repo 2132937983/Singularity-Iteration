@@ -143,8 +143,6 @@ public final class WingmanPoise {
 
     /** Volume and pitch the engine gains at a full acceleration, and the acceleration counted as full, blocks per tick per tick. */
     public static final float ENGINE_ACCEL_VOLUME = 0.25F, ENGINE_ACCEL_PITCH = 0.15F, ENGINE_FULL_ACCEL = 0.06F;
-    /** Loss of speed in one tick (blocks per tick) that sounds a brake. */
-    public static final float BRAKE_THUMP = 0.08F;
 
     /** {volume, pitch} the engine gains from an acceleration of {@code accel} blocks per tick per tick. */
     public static float[] engineAccel(float accel) {

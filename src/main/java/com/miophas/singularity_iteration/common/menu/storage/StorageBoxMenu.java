@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.menu.storage;
 
+import net.minecraft.world.entity.player.Player;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_storage_box_entity;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
@@ -37,6 +38,13 @@ public class StorageBoxMenu extends MachineMenu<mio_icif_storage_box_entity> {
         }
         int y = 31 + Math.min(getTotalRows(), SHOWN_ROWS) * 18;
         player(inventory, y, y + 58);
+        container.startOpen(inventory.player);
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (blockEntity != null) blockEntity.stopOpen(player);
     }
 
     private static MenuType<StorageBoxMenu> type(int size) {

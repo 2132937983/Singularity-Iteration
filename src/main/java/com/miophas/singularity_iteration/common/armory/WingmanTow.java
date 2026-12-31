@@ -91,7 +91,7 @@ public final class WingmanTow {
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 14, 0.2, 0.2, 0.2, 0.2);
             self.sound(p, mio_icif_sounds.WINGMAN_CATCH.get(), 1.0F, 1.0F);
         }
-        WingmanCallouts.say(self, WingmanCallouts.Kind.GOT_MATE, v.label());
+        WingmanCallouts.say(self, WingmanCallouts.Kind.GOT_MATE, () -> !self.isRemoved() && !v.isRemoved(), v.label());
     }
 
     /** With one on its line: out of the fight with it, until it can fly by itself. */

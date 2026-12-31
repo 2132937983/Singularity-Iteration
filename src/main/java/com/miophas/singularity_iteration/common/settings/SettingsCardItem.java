@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.settings;
 
+import com.miophas.singularity_iteration.common.util.AnswerSound;
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.registry.mio_icif_data_components;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import com.miophas.singularity_iteration.core.prefab.blockentity.StatefulBlockEntity;
@@ -7,8 +10,6 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -45,8 +46,8 @@ public class SettingsCardItem extends Item {
         SettingsService.Said said = player.isSecondaryUseActive() ? SettingsService.copyTo(server, machine, stack, card -> write(stack, card))
             : SettingsService.pasteFrom(server, machine, stack);
         player.displayClientMessage(said.text(), true);
-        context.getLevel().playSound(null, context.getClickedPos(), said.good() ? SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT : SoundEvents.DISPENSER_FAIL,
-            SoundSource.PLAYERS, 0.5F, player.isSecondaryUseActive() ? 1.4F : 1.1F);
+        if (said.good()) WorldSounds.at(context.getLevel(), context.getClickedPos(), mio_icif_sounds.SERVICE_CALIBRATE);   // 0.1.11.451
+        else AnswerSound.play(player, mio_icif_sounds.DATA_FAILED);
         return InteractionResult.CONSUME;
     }
 

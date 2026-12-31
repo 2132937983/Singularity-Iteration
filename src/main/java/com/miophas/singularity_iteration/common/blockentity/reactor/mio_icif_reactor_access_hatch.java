@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.blockentity.reactor;
 
+import java.util.HashMap;
+import java.util.Map;
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.api.machine.MachineProblem;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
@@ -67,6 +71,16 @@ public class mio_icif_reactor_access_hatch extends StatefulBlockEntity implement
         super(mio_icif_block_entities.REACTOR_ACCESS_HATCH_ENTITY_TYPE.get(), pos, state);
     }
     
+    /** 0.1.11.451: who reaches through the hatch, with the menu of the reactor it opened. The first one opens it, the last one closes it. */
+    private final Map<Player, AbstractContainerMenu> users = new HashMap<>();
+
+    /** Opens the menu of the reactor behind it. */
+    public void open(Player player) {
+        if (player.openMenu(this).isEmpty() || player.isSpectator()) return;
+        if (users.isEmpty()) WorldSounds.at(level, worldPosition, mio_icif_sounds.BUILD_HATCH_OPEN);
+        users.put(player, player.containerMenu);
+    }
+
     /**
      * 每tick 更新逻辑
      */
@@ -74,6 +88,9 @@ public class mio_icif_reactor_access_hatch extends StatefulBlockEntity implement
         if (level.isClientSide()) {
             return;
         }
+
+        if (!hatch.users.isEmpty() && hatch.users.entrySet().removeIf(use -> use.getKey().containerMenu != use.getValue()) && hatch.users.isEmpty())
+            WorldSounds.at(level, pos, mio_icif_sounds.BUILD_HATCH_CLOSE);
 
         // 定期验证连接
         hatch.validateConnection(level, pos);

@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.menu.tool;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.item.tools.mio_icif_toolbox;
 import com.miophas.singularity_iteration.core.prefab.item.AbstractElectricTool;
 import net.minecraft.network.FriendlyByteBuf;
@@ -162,6 +164,7 @@ public class mio_icif_toolbox_menu extends AbstractContainerMenu {
             AbstractElectricTool.saveHandHeldInventory(containerStack, inventory, player.level().registryAccess());
         }
         super.removed(player);
+        WorldSounds.by(player, mio_icif_sounds.STORAGE_CLOSE);
     }
 
     /**

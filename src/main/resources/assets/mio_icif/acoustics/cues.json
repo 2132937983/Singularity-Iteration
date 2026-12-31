@@ -1,0 +1,539 @@
+{
+  "cues": {
+    "machine": {
+      "group": "machine",
+      "level": 7,
+      "carry": 0.8,
+      "alike": 3,
+      "gap": 0.09,
+      "priority": 3,
+      "sounds": [
+        "machine.work",
+        "machine.metal_former.switch",
+        "machine.workshop.crank"
+      ]
+    },
+    "machine_done": {
+      "group": "machine",
+      "level": 5,
+      "carry": 0.8,
+      "alike": 2,
+      "gap": 0.4,
+      "priority": 4,
+      "sounds": [
+        "machine.complete"
+      ]
+    },
+    "hand": {
+      "group": "work",
+      "level": 3,
+      "carry": 1,
+      "own": -3,
+      "alike": 3,
+      "gap": 0.04,
+      "priority": 2,
+      "sounds": [
+        "tool.*",
+        "cell.*",
+        "service.*",
+        "earmuffs.*"
+      ]
+    },
+    "hand_heavy": {
+      "group": "work",
+      "level": 7,
+      "carry": 2,
+      "own": -4,
+      "alike": 3,
+      "gap": 0.05,
+      "priority": 3,
+      "sounds": [
+        "tool.hammer.strike",
+        "tool.power.empty",
+        "service.battery_in",
+        "service.battery_out"
+      ]
+    },
+    "build": {
+      "group": "work",
+      "level": 5,
+      "carry": 1.6,
+      "own": -1,
+      "alike": 3,
+      "gap": 0.05,
+      "priority": 2,
+      "sounds": [
+        "build.*",
+        "machine.demolish"
+      ]
+    },
+    "build_break": {
+      "group": "work",
+      "level": 7,
+      "carry": 2.5,
+      "own": -1,
+      "alike": 3,
+      "gap": 0.05,
+      "priority": 3,
+      "sounds": [
+        "build.casing.break",
+        "build.glass.break",
+        "build.reinforced.break"
+      ]
+    },
+    "build_hit": {
+      "group": "work",
+      "level": 10,
+      "carry": 1,
+      "own": -2,
+      "alike": 2,
+      "gap": 0.08,
+      "priority": 1,
+      "sounds": [
+        "build.casing.hit"
+      ]
+    },
+    "step": {
+      "group": "work",
+      "level": 7,
+      "carry": 0.8,
+      "own": -1,
+      "alike": 2,
+      "gap": 0.08,
+      "priority": 1,
+      "sounds": [
+        "build.grating.step"
+      ]
+    },
+    "line": {
+      "group": "work",
+      "level": 3,
+      "carry": 1,
+      "own": -2,
+      "alike": 3,
+      "gap": 0.05,
+      "priority": 2,
+      "sounds": [
+        "cable.*",
+        "pipe.*"
+      ]
+    },
+    "line_burns": {
+      "group": "work",
+      "level": 9,
+      "carry": 3,
+      "own": -2,
+      "alike": 2,
+      "gap": 0.1,
+      "duck": 2,
+      "priority": 6,
+      "sounds": [
+        "cable.break"
+      ]
+    },
+    "box": {
+      "group": "work",
+      "level": 2,
+      "carry": 1,
+      "own": -2,
+      "alike": 2,
+      "gap": 0.05,
+      "priority": 2,
+      "sounds": [
+        "storage.*"
+      ]
+    },
+    "terminal_block": {
+      "group": "work",
+      "level": 3,
+      "carry": 1.4,
+      "own": -2,
+      "alike": 2,
+      "gap": 0.2,
+      "priority": 4,
+      "sounds": [
+        "terminal.boot",
+        "terminal.shutdown",
+        "terminal.offline",
+        "terminal.isolate",
+        "terminal.restore",
+        "terminal.priority",
+        "blueprint.finish"
+      ]
+    },
+    "armour": {
+      "group": "craft",
+      "level": 5,
+      "carry": 2,
+      "own": -7,
+      "alike": 4,
+      "gap": 0.03,
+      "priority": 4,
+      "sounds": [
+        "armory.latch",
+        "armory.lock",
+        "armory.seal",
+        "armory.hiss",
+        "armory.unlock",
+        "armory.pulse",
+        "armory.purge",
+        "suit.unit_in",
+        "suit.unit_out",
+        "suit.scheme",
+        "core.install",
+        "armor.visor_close",
+        "armor.visor_open",
+        "armor.servo"
+      ]
+    },
+    "armour_done": {
+      "group": "craft",
+      "level": 6,
+      "carry": 3,
+      "own": -5,
+      "alike": 1,
+      "gap": 0.5,
+      "duck": 2,
+      "priority": 6,
+      "sounds": [
+        "armory.complete",
+        "suit.visor_boot"
+      ]
+    },
+    "armoury": {
+      "group": "work",
+      "level": 5,
+      "carry": 5,
+      "own": -2,
+      "alike": 2,
+      "gap": 0.2,
+      "duck": 2,
+      "priority": 5,
+      "sounds": [
+        "armory.alarm",
+        "armory.hatch",
+        "armor.charge"
+      ]
+    },
+    "piece_flies": {
+      "group": "craft",
+      "level": 6,
+      "carry": 8,
+      "own": -3,
+      "alike": 3,
+      "gap": 0.05,
+      "priority": 4,
+      "sounds": [
+        "armory.launch",
+        "armory.flyby",
+        "armory.brake"
+      ]
+    },
+    "step_armour": {
+      "group": "craft",
+      "level": -1,
+      "carry": 1.4,
+      "own": -7,
+      "alike": 2,
+      "gap": 0.15,
+      "priority": 1,
+      "sounds": [
+        "armor.step"
+      ]
+    },
+    "drive_part": {
+      "group": "craft",
+      "level": 5,
+      "carry": 3,
+      "own": -6,
+      "alike": 4,
+      "gap": 0.06,
+      "priority": 4,
+      "sounds": [
+        "power.*",
+        "jetpack.ignite",
+        "jetpack.shutdown"
+      ]
+    },
+    "drive_push": {
+      "group": "craft",
+      "level": 7,
+      "carry": 12,
+      "own": -5,
+      "alike": 3,
+      "gap": 0.08,
+      "duck": 1.5,
+      "priority": 5,
+      "sounds": [
+        "wingman.boost",
+        "flight.brake",
+        "maneuver.takeoff",
+        "flight.afterburn"
+      ]
+    },
+    "landing": {
+      "group": "craft",
+      "level": 7,
+      "carry": 6,
+      "own": -3,
+      "alike": 3,
+      "gap": 0.08,
+      "duck": 1.5,
+      "priority": 5,
+      "sounds": [
+        "suit.thruster_land",
+        "flight.touchdown"
+      ]
+    },
+    "boom": {
+      "group": "fight",
+      "level": 11,
+      "carry": 90,
+      "own": -7,
+      "alike": 3,
+      "gap": 0.1,
+      "duck": 4,
+      "priority": 8,
+      "sounds": [
+        "maneuver.boom"
+      ]
+    },
+    "pass": {
+      "group": "craft",
+      "level": 7,
+      "carry": 10,
+      "alike": 2,
+      "gap": 0.4,
+      "duck": 1,
+      "priority": 4,
+      "sounds": [
+        "wingman.pass",
+        "weapon.rocket.pass"
+      ]
+    },
+    "suit": {
+      "group": "craft",
+      "level": 5,
+      "carry": 3,
+      "own": -5,
+      "alike": 2,
+      "gap": 0.06,
+      "priority": 5,
+      "sounds": [
+        "nano.*",
+        "suit.*",
+        "core.*"
+      ]
+    },
+    "suit_hit": {
+      "group": "fight",
+      "level": 5,
+      "carry": 6,
+      "own": -3,
+      "alike": 3,
+      "gap": 0.05,
+      "duck": 1,
+      "priority": 6,
+      "sounds": [
+        "nano.mesh_hit",
+        "suit.field_catch",
+        "suit.photon_barrier",
+        "armor.break"
+      ]
+    },
+    "suit_big": {
+      "group": "fight",
+      "level": 9,
+      "carry": 24,
+      "own": -5,
+      "alike": 2,
+      "gap": 0.2,
+      "duck": 4,
+      "priority": 8,
+      "sounds": [
+        "core.discharge",
+        "nano.emp",
+        "suit.resonance_burst",
+        "core.gravity_well",
+        "suit.decoherence"
+      ]
+    },
+    "totality": {
+      "group": "fight",
+      "level": 7,
+      "carry": 40,
+      "own": -3,
+      "alike": 1,
+      "gap": 0.5,
+      "duck": 9,
+      "priority": 9,
+      "sounds": [
+        "suit.totality_on",
+        "suit.totality_off"
+      ]
+    },
+    "order": {
+      "group": "radio",
+      "level": -4,
+      "carry": 1.2,
+      "own": 0,
+      "alike": 1,
+      "gap": 0.2,
+      "duck": 1,
+      "priority": 6,
+      "sounds": [
+        "command.order_ack",
+        "suit.volley_order",
+        "wingman.lock",
+        "fcs.lock",
+        "fcs.echo"
+      ]
+    },
+    "warning": {
+      "group": "radio",
+      "level": -4,
+      "carry": 1.2,
+      "own": 0,
+      "alike": 4,
+      "gap": 0,
+      "duck": 1,
+      "priority": 7,
+      "sounds": [
+        "fcs.blast_beep"
+      ]
+    },
+    "recall": {
+      "group": "craft",
+      "level": 6,
+      "carry": 14,
+      "own": -4,
+      "alike": 1,
+      "gap": 0.3,
+      "duck": 3,
+      "priority": 7,
+      "sounds": [
+        "command.quantum_recall"
+      ]
+    },
+    "gun": {
+      "group": "fight",
+      "level": 6,
+      "carry": 14,
+      "own": -4,
+      "alike": 6,
+      "gap": 0.03,
+      "duck": 1.5,
+      "priority": 6,
+      "sounds": [
+        "weapon.rifle.shot",
+        "tool.laser.shot",
+        "weapon.plasma.shot"
+      ]
+    },
+    "gun_big": {
+      "group": "fight",
+      "level": 9,
+      "carry": 30,
+      "own": -5,
+      "alike": 4,
+      "gap": 0.05,
+      "duck": 4,
+      "priority": 8,
+      "sounds": [
+        "weapon.tachyon.shot",
+        "weapon.rocket.launch",
+        "weapon.laser.ultra_blast",
+        "weapon.air_cannon.blast",
+        "tower.fire"
+      ]
+    },
+    "gun_winds_up": {
+      "group": "fight",
+      "level": 5,
+      "carry": 6,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.2,
+      "duck": 1,
+      "priority": 6,
+      "sounds": [
+        "weapon.air_cannon.charge",
+        "tower.lock",
+        "tower.charge"
+      ]
+    },
+    "hit": {
+      "group": "fight",
+      "level": 5,
+      "carry": 8,
+      "own": -2,
+      "alike": 5,
+      "gap": 0.03,
+      "duck": 1,
+      "priority": 5,
+      "sounds": [
+        "weapon.tachyon.hit",
+        "weapon.energy.hit",
+        "weapon.air_cannon.hit",
+        "tower.hit",
+        "suit.volley_impact"
+      ]
+    },
+    "nuclear": {
+      "group": "fight",
+      "level": 15,
+      "carry": 400,
+      "own": 0,
+      "alike": 2,
+      "gap": 1,
+      "duck": 14,
+      "priority": 9,
+      "sounds": [
+        "nuclear.explosion"
+      ]
+    },
+    "rescue": {
+      "group": "rescue",
+      "level": 6,
+      "carry": 14,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.2,
+      "duck": 5,
+      "priority": 9,
+      "sounds": [
+        "wingman.catch",
+        "wingman.restart",
+        "wingman.part_fails"
+      ]
+    },
+    "radio": {
+      "group": "radio",
+      "level": 3,
+      "carry": 0.8,
+      "own": 0,
+      "alike": 1,
+      "gap": 0.1,
+      "duck": 5,
+      "priority": 9,
+      "sounds": [
+        "tac.*"
+      ]
+    }
+  },
+  "plain": {
+    "screens: the click has to come with the finger, and no wall is between": [
+      "ui.*",
+      "command.wheel_open",
+      "command.wheel_select",
+      "command.holo_open",
+      "command.holo_close",
+      "terminal.*",
+      "pattern.*",
+      "data.*",
+      "trade.*",
+      "blueprint.*",
+      "progress.*"
+    ]
+  }
+}

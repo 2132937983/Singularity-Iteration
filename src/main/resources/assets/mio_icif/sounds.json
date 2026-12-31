@@ -9,15 +9,25 @@
     ]
   },
   "machine.demolish": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.machine.demolish",
     "sounds": [
       {
         "name": "mio_icif:sfx_demolish",
         "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s6/machine/demolish_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s6/machine/demolish_3",
+        "attenuation_distance": 16
       }
     ]
   },
   "machine.work": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.machine.work",
     "sounds": [
       {
@@ -27,10 +37,19 @@
     ]
   },
   "cable.break": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.cable.break",
     "sounds": [
       {
         "name": "mio_icif:sfx_cable_break",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s6/cable/break_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s6/cable/break_3",
         "attenuation_distance": 16
       }
     ]
@@ -54,46 +73,91 @@
     ]
   },
   "tower.fire": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.tower.fire",
     "sounds": [
       {
         "name": "mio_icif:sfx_tower_fire",
         "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/tower/fire_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/tower/fire_3",
+        "attenuation_distance": 24
       }
     ]
   },
   "tower.hit": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.tower.hit",
     "sounds": [
       {
         "name": "mio_icif:sfx_tower_hit",
         "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/tower/hit_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/tower/hit_3",
+        "attenuation_distance": 24
       }
     ]
   },
   "ui.click": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.ui.click",
     "sounds": [
       {
         "name": "mio_icif:sfx_ui_click",
         "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:s7/ui/click_2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:s7/ui/click_3",
+        "attenuation_distance": 12
       }
     ]
   },
   "ui.toggle": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.ui.toggle",
     "sounds": [
       {
         "name": "mio_icif:sfx_ui_toggle",
         "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:s7/ui/toggle_2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:s7/ui/toggle_3",
+        "attenuation_distance": 12
       }
     ]
   },
   "terminal.ambient": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.terminal.ambient",
     "sounds": [
       {
         "name": "mio_icif:sfx_terminal_ambient",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:s7/terminal/ambient_2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:s7/terminal/ambient_3",
         "attenuation_distance": 12
       }
     ]
@@ -111,8 +175,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.centrifuge",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_centrifuge",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/workshop/spindle",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -120,8 +184,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.saw",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_saw",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/saw/blade",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -129,8 +193,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.macerator",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_macerator",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/macerator/rotor",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -138,8 +202,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.recycler",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_recycler",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/recycler/shafts",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -147,17 +211,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.compressor",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_compressor",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "machine.loop.extruder": {
-    "subtitle": "mio_icif.subtitle.machine.loop.extruder",
-    "sounds": [
-      {
-        "name": "mio_icif:sfx_loop_extruder",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/workshop/pump",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -165,8 +220,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.metal_former",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_metal_former",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/workshop/belt",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -183,8 +238,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.extractor",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_extractor",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/extractor/motor",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -192,8 +247,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.washer",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_washer",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/washer/drum",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -237,8 +292,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.electric_furnace",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_electric_furnace",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/furnace/coil",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -246,8 +301,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.induction_furnace",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_induction_furnace",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/induction/inverter",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -255,8 +310,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.blast_furnace",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_blast_furnace",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/blast/blower",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -282,8 +337,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.pump",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_pump",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/pump/motor",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -327,8 +382,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.refinery",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_refinery",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/refinery/burner",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -345,7 +400,7 @@
     "subtitle": "mio_icif.subtitle.machine.loop.steam_boiler",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_steam_boiler",
+        "name": "mio_icif:machine/boiler/fire",
         "attenuation_distance": 16
       }
     ]
@@ -417,7 +472,7 @@
     "subtitle": "mio_icif.subtitle.machine.loop.stirling",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_stirling",
+        "name": "mio_icif:machine/stirling/piston",
         "attenuation_distance": 16
       }
     ]
@@ -426,7 +481,7 @@
     "subtitle": "mio_icif.subtitle.machine.loop.steam_turbine",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_steam_turbine",
+        "name": "mio_icif:machine/steam/rotor",
         "attenuation_distance": 16
       }
     ]
@@ -453,7 +508,7 @@
     "subtitle": "mio_icif.subtitle.machine.loop.reactor",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_reactor",
+        "name": "mio_icif:machine/reactor/core",
         "attenuation_distance": 16
       }
     ]
@@ -471,7 +526,7 @@
     "subtitle": "mio_icif.subtitle.machine.loop.quantum_gen",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_quantum_gen",
+        "name": "mio_icif:machine/quantum/vacuum",
         "attenuation_distance": 16
       }
     ]
@@ -597,8 +652,8 @@
     "subtitle": "mio_icif.subtitle.machine.loop.drill",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_drill",
-        "attenuation_distance": 16
+        "name": "mio_icif:machine/drill/motor",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -667,37 +722,73 @@
     ]
   },
   "armory.latch": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.armory.latch",
     "sounds": [
       {
         "name": "mio_icif:sfx_armory_latch",
         "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/latch_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/latch_3",
+        "attenuation_distance": 16
       }
     ]
   },
   "armory.lock": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.armory.lock",
     "sounds": [
       {
         "name": "mio_icif:sfx_armory_lock",
         "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/lock_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/lock_3",
+        "attenuation_distance": 16
       }
     ]
   },
   "armory.hiss": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.armory.hiss",
     "sounds": [
       {
         "name": "mio_icif:sfx_armory_hiss",
         "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/hiss_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/hiss_3",
+        "attenuation_distance": 16
       }
     ]
   },
   "armory.unlock": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.armory.unlock",
     "sounds": [
       {
         "name": "mio_icif:sfx_armory_unlock",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/unlock_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/unlock_3",
         "attenuation_distance": 16
       }
     ]
@@ -717,15 +808,6 @@
       {
         "name": "mio_icif:sfx_armory_complete",
         "attenuation_distance": 8
-      }
-    ]
-  },
-  "armory.turbine_loop": {
-    "subtitle": "mio_icif.subtitle.armory.turbine_loop",
-    "sounds": [
-      {
-        "name": "mio_icif:sfx_armory_turbine_loop",
-        "attenuation_distance": 32
       }
     ]
   },
@@ -757,73 +839,145 @@
     ]
   },
   "armory.pulse": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.armory.pulse",
     "sounds": [
       {
         "name": "mio_icif:sfx_armory_pulse",
         "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/pulse_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/armory/pulse_3",
+        "attenuation_distance": 16
       }
     ]
   },
   "machine.metal_former.switch": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.machine.metal_former.switch",
     "sounds": [
       {
         "name": "mio_icif:sfx_metal_former_switch",
         "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:s6/machine/metal_former/switch_2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:s6/machine/metal_former/switch_3",
+        "attenuation_distance": 12
       }
     ]
   },
   "tool.laser.shot": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.tool.laser.shot",
     "sounds": [
       {
         "name": "mio_icif:sfx_laser_shot",
         "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/tool/laser/shot_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/tool/laser/shot_3",
+        "attenuation_distance": 24
       }
     ]
   },
   "weapon.rifle.shot": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.weapon.rifle.shot",
     "sounds": [
       {
         "name": "mio_icif:sfx_weapon_rifle_shot",
         "attenuation_distance": 32
+      },
+      {
+        "name": "mio_icif:s5/weapon/rifle/shot_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mio_icif:s5/weapon/rifle/shot_3",
+        "attenuation_distance": 32
       }
     ]
   },
   "weapon.plasma.shot": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.weapon.plasma.shot",
     "sounds": [
       {
         "name": "mio_icif:sfx_weapon_plasma_shot",
         "attenuation_distance": 32
+      },
+      {
+        "name": "mio_icif:s5/weapon/plasma/shot_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mio_icif:s5/weapon/plasma/shot_3",
+        "attenuation_distance": 32
       }
     ]
   },
   "weapon.tachyon.shot": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.weapon.tachyon.shot",
     "sounds": [
       {
         "name": "mio_icif:sfx_weapon_tachyon_shot",
         "attenuation_distance": 48
+      },
+      {
+        "name": "mio_icif:s5/weapon/tachyon/shot_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "mio_icif:s5/weapon/tachyon/shot_3",
+        "attenuation_distance": 48
       }
     ]
   },
   "weapon.tachyon.hit": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.weapon.tachyon.hit",
     "sounds": [
       {
         "name": "mio_icif:sfx_weapon_tachyon_hit",
         "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/weapon/tachyon/hit_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/weapon/tachyon/hit_3",
+        "attenuation_distance": 24
       }
     ]
   },
   "weapon.energy.hit": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.weapon.energy.hit",
     "sounds": [
       {
         "name": "mio_icif:sfx_weapon_energy_hit",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/weapon/energy/hit_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/weapon/energy/hit_3",
         "attenuation_distance": 16
       }
     ]
@@ -856,37 +1010,65 @@
     ]
   },
   "weapon.air_cannon.hit": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.weapon.air_cannon.hit",
     "sounds": [
       {
         "name": "mio_icif:sfx_weapon_air_cannon_hit",
         "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/weapon/air_cannon/hit_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/weapon/air_cannon/hit_3",
+        "attenuation_distance": 16
       }
     ]
   },
   "weapon.rocket.launch": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.weapon.rocket.launch",
     "sounds": [
       {
         "name": "mio_icif:sfx_weapon_rocket_launch",
         "attenuation_distance": 48
+      },
+      {
+        "name": "mio_icif:s5/weapon/rocket/launch_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "mio_icif:s5/weapon/rocket/launch_3",
+        "attenuation_distance": 48
       }
     ]
   },
   "suit.em_hum": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.em_hum",
     "sounds": [
       {
-        "name": "minecraft:block/beacon/ambient",
+        "name": "mio_icif:s5/suit/em_hum",
         "attenuation_distance": 24
       }
     ]
   },
   "maneuver.boom": {
+    "replace": true,
     "subtitle": "subtitles.mio_icif.maneuver.boom",
     "sounds": [
       {
         "name": "mio_icif:maneuver_boom",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "mio_icif:s5/maneuver/boom_2",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "mio_icif:s5/maneuver/boom_3",
         "attenuation_distance": 96
       }
     ]
@@ -991,10 +1173,19 @@
     ]
   },
   "nano.dash": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.nano.dash",
     "sounds": [
       {
         "name": "mio_icif:sfx_nano_dash",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/nano/dash_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/nano/dash_3",
         "attenuation_distance": 24
       }
     ]
@@ -1063,10 +1254,19 @@
     ]
   },
   "nano.mesh_hit": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.nano.mesh_hit",
     "sounds": [
       {
         "name": "mio_icif:sfx_nano_mesh_hit",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/nano/mesh_hit_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/nano/mesh_hit_3",
         "attenuation_distance": 16
       }
     ]
@@ -1081,10 +1281,19 @@
     ]
   },
   "nano.rebound": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.nano.rebound",
     "sounds": [
       {
         "name": "mio_icif:sfx_nano_rebound",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/nano/rebound_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/nano/rebound_3",
         "attenuation_distance": 16
       }
     ]
@@ -1117,10 +1326,19 @@
     ]
   },
   "wingman.boost": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.wingman.boost",
     "sounds": [
       {
         "name": "mio_icif:sfx_wingman_boost",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "mio_icif:s5/wingman/boost_2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "mio_icif:s5/wingman/boost_3",
         "attenuation_distance": 20
       }
     ]
@@ -1138,7 +1356,7 @@
     "subtitle": "mio_icif.subtitle.wingman.drive",
     "sounds": [
       {
-        "name": "minecraft:block/beacon/ambient",
+        "name": "mio_icif:s5/wingman/engine",
         "attenuation_distance": 24
       }
     ]
@@ -1147,9 +1365,7 @@
     "subtitle": "mio_icif.subtitle.wingman.fall",
     "sounds": [
       {
-        "name": "mio_icif:maneuver_wind",
-        "volume": 0.8,
-        "pitch": 0.9,
+        "name": "mio_icif:s5/flight/dive",
         "attenuation_distance": 32
       }
     ]
@@ -1158,9 +1374,7 @@
     "subtitle": "mio_icif.subtitle.wingman.line",
     "sounds": [
       {
-        "name": "minecraft:block/beacon/ambient",
-        "volume": 0.6,
-        "pitch": 1.6,
+        "name": "mio_icif:machine/power/winding",
         "attenuation_distance": 16
       }
     ]
@@ -1169,9 +1383,7 @@
     "subtitle": "mio_icif.subtitle.wingman.charge",
     "sounds": [
       {
-        "name": "mio_icif:sfx_loop_charger",
-        "volume": 0.7,
-        "pitch": 1.2,
+        "name": "mio_icif:machine/power/transfer",
         "attenuation_distance": 16
       }
     ]
@@ -1180,9 +1392,15 @@
     "subtitle": "mio_icif.subtitle.wingman.catch",
     "sounds": [
       {
-        "name": "mio_icif:sfx_armory_latch",
-        "volume": 1.0,
-        "pitch": 0.75,
+        "name": "mio_icif:sfx_suit_field_catch",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/suit/field_catch_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/suit/field_catch_3",
         "attenuation_distance": 24
       }
     ]
@@ -1191,9 +1409,11 @@
     "subtitle": "mio_icif.subtitle.wingman.restart",
     "sounds": [
       {
-        "name": "mio_icif:sfx_suit_visor_boot",
-        "volume": 1.0,
-        "pitch": 0.6,
+        "name": "mio_icif:si8/spin1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:si8/spin2",
         "attenuation_distance": 24
       }
     ]
@@ -1202,28 +1422,8 @@
     "subtitle": "mio_icif.subtitle.wingman.part_fails",
     "sounds": [
       {
-        "name": "mio_icif:sfx_core_discharge",
-        "volume": 0.6,
-        "pitch": 1.3,
+        "name": "mio_icif:s5/armor/break",
         "attenuation_distance": 24
-      }
-    ]
-  },
-  "wingman.radio": {
-    "subtitle": "mio_icif.subtitle.wingman.radio",
-    "sounds": [
-      {
-        "name": "minecraft:block.note_block.chime",
-        "type": "event"
-      }
-    ]
-  },
-  "wingman.radio_urgent": {
-    "subtitle": "mio_icif.subtitle.wingman.radio_urgent",
-    "sounds": [
-      {
-        "name": "minecraft:block.note_block.pling",
-        "type": "event"
       }
     ]
   },
@@ -1237,10 +1437,19 @@
     ]
   },
   "suit.quantum_blink": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.quantum_blink",
     "sounds": [
       {
         "name": "mio_icif:sfx_suit_quantum_blink",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/suit/quantum_blink_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "mio_icif:s5/suit/quantum_blink_3",
         "attenuation_distance": 24
       }
     ]
@@ -1282,10 +1491,19 @@
     ]
   },
   "suit.field_catch": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.field_catch",
     "sounds": [
       {
         "name": "mio_icif:sfx_suit_field_catch",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/suit/field_catch_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/suit/field_catch_3",
         "attenuation_distance": 16
       }
     ]
@@ -1318,10 +1536,19 @@
     ]
   },
   "suit.volley_impact": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.volley_impact",
     "sounds": [
       {
         "name": "mio_icif:sfx_suit_volley_impact",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mio_icif:s5/suit/volley_impact_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "mio_icif:s5/suit/volley_impact_3",
         "attenuation_distance": 32
       }
     ]
@@ -1349,15 +1576,6 @@
     "sounds": [
       {
         "name": "mio_icif:sfx_suit_link_on",
-        "attenuation_distance": 8
-      }
-    ]
-  },
-  "suit.link_off": {
-    "subtitle": "mio_icif.subtitle.suit.link_off",
-    "sounds": [
-      {
-        "name": "mio_icif:sfx_suit_link_off",
         "attenuation_distance": 8
       }
     ]
@@ -1435,76 +1653,85 @@
     ]
   },
   "suit.thruster_land": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.thruster_land",
     "sounds": [
       {
         "name": "mio_icif:sfx_suit_thruster_land",
         "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/suit/thruster_land_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "mio_icif:s5/suit/thruster_land_3",
+        "attenuation_distance": 16
       }
     ]
   },
   "suit.scheme": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.scheme",
     "sounds": [
       {
-        "name": "mio_icif:sfx_suit_combo",
+        "name": "mio_icif:s5/suit/scheme",
         "volume": 0.8,
-        "pitch": 0.8,
         "attenuation_distance": 16
       }
     ]
   },
   "suit.unit_out": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.unit_out",
     "sounds": [
       {
-        "name": "mio_icif:sfx_armory_unlock",
+        "name": "mio_icif:s5/suit/unit_out",
         "volume": 0.5,
-        "pitch": 1.5,
         "attenuation_distance": 8
       }
     ]
   },
   "suit.unit_in": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.unit_in",
     "sounds": [
       {
-        "name": "mio_icif:sfx_armory_latch",
+        "name": "mio_icif:s5/suit/unit_in",
         "volume": 0.5,
-        "pitch": 1.4,
         "attenuation_distance": 8
       }
     ]
   },
   "suit.totality_on": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.totality_on",
     "sounds": [
       {
-        "name": "mio_icif:sfx_suit_resonance_burst",
+        "name": "mio_icif:s5/suit/totality_on",
         "volume": 1.0,
-        "pitch": 0.6,
         "attenuation_distance": 48
       }
     ]
   },
   "suit.totality_off": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.suit.totality_off",
     "sounds": [
       {
-        "name": "mio_icif:sfx_suit_dilation_off",
+        "name": "mio_icif:s5/suit/totality_off",
         "volume": 1.0,
-        "pitch": 0.7,
         "attenuation_distance": 32
       }
     ]
   },
   "core.gravity_well": {
+    "replace": true,
     "subtitle": "mio_icif.subtitle.core.gravity_well",
     "sounds": [
       {
-        "name": "mio_icif:sfx_suit_dilation_on",
+        "name": "mio_icif:s5/core/gravity_well",
         "volume": 1.0,
-        "pitch": 0.55,
         "attenuation_distance": 40
       }
     ]
@@ -1533,15 +1760,6 @@
       {
         "name": "mio_icif:machine/workshop/tank_fill",
         "attenuation_distance": 16
-      }
-    ]
-  },
-  "machine.macerator.chute": {
-    "subtitle": "mio_icif.subtitle.machine.macerator.chute",
-    "sounds": [
-      {
-        "name": "mio_icif:machine/macerator/chute",
-        "attenuation_distance": 12
       }
     ]
   },
@@ -1644,23 +1862,6 @@
       }
     ]
   },
-  "machine.workshop.contract": {
-    "subtitle": "mio_icif.subtitle.machine.workshop.contract",
-    "sounds": [
-      {
-        "name": "mio_icif:machine/workshop/contract1",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "mio_icif:machine/workshop/contract2",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "mio_icif:machine/workshop/contract3",
-        "attenuation_distance": 12
-      }
-    ]
-  },
   "machine.workshop.crank": {
     "subtitle": "mio_icif.subtitle.machine.workshop.crank",
     "sounds": [
@@ -1676,32 +1877,6 @@
       {
         "name": "mio_icif:machine/workshop/cut",
         "attenuation_distance": 32
-      }
-    ]
-  },
-  "machine.workshop.exhaust": {
-    "subtitle": "mio_icif.subtitle.machine.workshop.exhaust",
-    "sounds": [
-      {
-        "name": "mio_icif:machine/workshop/exhaust",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "machine.workshop.expand": {
-    "subtitle": "mio_icif.subtitle.machine.workshop.expand",
-    "sounds": [
-      {
-        "name": "mio_icif:machine/workshop/expand1",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "mio_icif:machine/workshop/expand2",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "mio_icif:machine/workshop/expand3",
-        "attenuation_distance": 12
       }
     ]
   },
@@ -1732,21 +1907,12 @@
       }
     ]
   },
-  "machine.workshop.jam": {
-    "subtitle": "mio_icif.subtitle.machine.workshop.jam",
-    "sounds": [
-      {
-        "name": "mio_icif:machine/workshop/jam",
-        "attenuation_distance": 12
-      }
-    ]
-  },
   "machine.workshop.plasma": {
     "subtitle": "mio_icif.subtitle.machine.workshop.plasma",
     "sounds": [
       {
-        "name": "mio_icif:machine/workshop/plasma",
-        "attenuation_distance": 32
+        "name": "mio_icif:machine/fusion/magnet",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1765,16 +1931,6 @@
       {
         "name": "mio_icif:machine/workshop/pump",
         "attenuation_distance": 32
-      }
-    ]
-  },
-  "machine.workshop.release": {
-    "subtitle": "mio_icif.subtitle.machine.workshop.release",
-    "sounds": [
-      {
-        "name": "mio_icif:machine/macerator/contactor",
-        "pitch": 0.91,
-        "attenuation_distance": 12
       }
     ]
   },
@@ -1802,6 +1958,2427 @@
       {
         "name": "mio_icif:machine/workshop/spindle",
         "attenuation_distance": 32
+      }
+    ]
+  },
+  "machine.anchor.grid": {
+    "subtitle": "mio_icif.subtitle.machine.loop.chunk_loader",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/anchor/grid",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.blast.blower": {
+    "subtitle": "mio_icif.subtitle.machine.loop.blast_furnace",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/blast/blower",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.blast.hearth": {
+    "subtitle": "mio_icif.subtitle.machine.loop.blast_furnace",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/blast/hearth",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.boiler.drum": {
+    "subtitle": "mio_icif.subtitle.machine.loop.steam_boiler",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/boiler/drum",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.boiler.fire": {
+    "subtitle": "mio_icif.subtitle.machine.loop.steam_boiler",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/boiler/fire",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.boiler.water": {
+    "subtitle": "mio_icif.subtitle.machine.loop.steam_boiler",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/boiler/water",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.drill.deep": {
+    "subtitle": "mio_icif.subtitle.machine.loop.drill",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/drill/deep",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.drill.motor": {
+    "subtitle": "mio_icif.subtitle.machine.loop.drill",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/drill/motor",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.drill.ore": {
+    "subtitle": "mio_icif.subtitle.machine.loop.drill",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/drill/ore",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.drill.soil": {
+    "subtitle": "mio_icif.subtitle.machine.loop.drill",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/drill/soil",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.drill.stone": {
+    "subtitle": "mio_icif.subtitle.machine.loop.drill",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/drill/stone",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.extractor.motor": {
+    "subtitle": "mio_icif.subtitle.machine.loop.extractor",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/extractor/motor",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.extractor.squeeze": {
+    "subtitle": "mio_icif.subtitle.machine.loop.extractor",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/extractor/squeeze",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.furnace.coil": {
+    "subtitle": "mio_icif.subtitle.machine.loop.electric_furnace",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/furnace/coil",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.furnace.heat": {
+    "subtitle": "mio_icif.subtitle.machine.loop.electric_furnace",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/furnace/heat",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.fusion.jacket": {
+    "subtitle": "mio_icif.subtitle.machine.workshop.plasma",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/fusion/jacket",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.fusion.magnet": {
+    "subtitle": "mio_icif.subtitle.machine.workshop.plasma",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/fusion/magnet",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.fusion.plasma": {
+    "subtitle": "mio_icif.subtitle.machine.workshop.plasma",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/fusion/plasma",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.fusion.ring": {
+    "subtitle": "mio_icif.subtitle.machine.workshop.plasma",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/fusion/ring",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.induction.inverter": {
+    "subtitle": "mio_icif.subtitle.machine.loop.induction_furnace",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/induction/inverter",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.induction.melt": {
+    "subtitle": "mio_icif.subtitle.machine.loop.induction_furnace",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/induction/melt",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.isotope.heat": {
+    "subtitle": "mio_icif.subtitle.machine.loop.rtg",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/isotope/heat",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.matter.chamber": {
+    "subtitle": "mio_icif.subtitle.machine.loop.matter_fab",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/matter/chamber",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.matter.lattice": {
+    "subtitle": "mio_icif.subtitle.machine.loop.matter_fab",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/matter/lattice",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.matter.press": {
+    "subtitle": "mio_icif.subtitle.machine.loop.matter_fab",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/matter/press",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.molecule.bond": {
+    "subtitle": "mio_icif.subtitle.machine.loop.molecular",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/molecule/bond",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.particle.beam": {
+    "subtitle": "mio_icif.subtitle.machine.loop.neutron",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/particle/beam",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.pattern.read": {
+    "subtitle": "mio_icif.subtitle.machine.loop.pattern_storage",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/pattern/read",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.portal.aperture": {
+    "subtitle": "mio_icif.subtitle.machine.loop.teleporter",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/portal/aperture",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.portal.link": {
+    "subtitle": "mio_icif.subtitle.machine.loop.teleporter",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/portal/link",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.alternator": {
+    "subtitle": "mio_icif.subtitle.machine.loop.diesel",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/alternator",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.busbar": {
+    "subtitle": "mio_icif.subtitle.machine.loop.transformer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/busbar",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.cell": {
+    "subtitle": "mio_icif.subtitle.machine.loop.charger",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/cell",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.corona": {
+    "subtitle": "mio_icif.subtitle.machine.loop.tesla",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/corona",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.flash": {
+    "subtitle": "mio_icif.subtitle.machine.loop.geothermal",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/flash",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.induction": {
+    "subtitle": "mio_icif.subtitle.machine.loop.geomagnetic",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/induction",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.intake": {
+    "subtitle": "mio_icif.subtitle.machine.loop.item_burner",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/intake",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.inverter": {
+    "subtitle": "mio_icif.subtitle.machine.loop.photon_solar",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/inverter",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.oil": {
+    "subtitle": "mio_icif.subtitle.machine.loop.transformer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/oil",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.pole": {
+    "subtitle": "mio_icif.subtitle.machine.loop.magnetizer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/pole",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.rectifier": {
+    "subtitle": "mio_icif.subtitle.machine.loop.charger",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/rectifier",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.transfer": {
+    "subtitle": "mio_icif.subtitle.machine.loop.wireless_node",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/transfer",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.water": {
+    "subtitle": "mio_icif.subtitle.machine.loop.water_wheel",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/water",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.wind": {
+    "subtitle": "mio_icif.subtitle.machine.loop.wind",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/wind",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.power.winding": {
+    "subtitle": "mio_icif.subtitle.machine.loop.transformer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/power/winding",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.pump.impeller": {
+    "subtitle": "mio_icif.subtitle.machine.loop.pump",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/pump/impeller",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.pump.motor": {
+    "subtitle": "mio_icif.subtitle.machine.loop.pump",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/pump/motor",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.quantum.flux": {
+    "subtitle": "mio_icif.subtitle.machine.loop.quantum_gen",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/quantum/flux",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.quantum.vacuum": {
+    "subtitle": "mio_icif.subtitle.machine.loop.quantum_gen",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/quantum/vacuum",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.reactor.coolant": {
+    "subtitle": "mio_icif.subtitle.machine.loop.reactor",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/reactor/coolant",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.reactor.core": {
+    "subtitle": "mio_icif.subtitle.machine.loop.reactor",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/reactor/core",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.reactor.pump": {
+    "subtitle": "mio_icif.subtitle.machine.loop.reactor",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/reactor/pump",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.reactor.vessel": {
+    "subtitle": "mio_icif.subtitle.machine.loop.reactor",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/reactor/vessel",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.recycler.shafts": {
+    "subtitle": "mio_icif.subtitle.machine.loop.recycler",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/recycler/shafts",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.recycler.shred": {
+    "subtitle": "mio_icif.subtitle.machine.loop.recycler",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/recycler/shred",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.refinery.burner": {
+    "subtitle": "mio_icif.subtitle.machine.loop.refinery",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/refinery/burner",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.refinery.column": {
+    "subtitle": "mio_icif.subtitle.machine.loop.refinery",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/refinery/column",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.replica.deposit": {
+    "subtitle": "mio_icif.subtitle.machine.loop.replicator",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/replica/deposit",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.saw.blade": {
+    "subtitle": "mio_icif.subtitle.machine.loop.saw",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/saw/blade",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.saw.cut": {
+    "subtitle": "mio_icif.subtitle.machine.loop.saw",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/saw/cut",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.scan.head": {
+    "subtitle": "mio_icif.subtitle.machine.loop.scanner",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/scan/head",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.start.contactor": {
+    "subtitle": "mio_icif.subtitle.machine.loop.transformer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/start/contactor1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/start/contactor2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/start/contactor3",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.start.resume": {
+    "subtitle": "mio_icif.subtitle.machine.start.resume",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/start/resume",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.station.focus": {
+    "subtitle": "mio_icif.subtitle.machine.loop.quantum_station",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/station/focus",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.steam.admission": {
+    "subtitle": "mio_icif.subtitle.machine.loop.steam_turbine",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/steam/admission",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.steam.generator": {
+    "subtitle": "mio_icif.subtitle.machine.loop.steam_turbine",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/steam/generator",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.steam.rotor": {
+    "subtitle": "mio_icif.subtitle.machine.loop.steam_turbine",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/steam/rotor",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.steam.vent": {
+    "subtitle": "mio_icif.subtitle.machine.loop.steam_turbine",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/steam/vent",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.stirling.burner": {
+    "subtitle": "mio_icif.subtitle.machine.loop.stirling",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/stirling/burner",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.stirling.piston": {
+    "subtitle": "mio_icif.subtitle.machine.loop.stirling",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/stirling/piston",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.stop.brake": {
+    "subtitle": "mio_icif.subtitle.machine.stop.brake",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/stop/brake",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.stop.coast": {
+    "subtitle": "mio_icif.subtitle.machine.stop.coast",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/stop/coast",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.stop.jam": {
+    "subtitle": "mio_icif.subtitle.machine.stop.jam",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/stop/jam1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/stop/jam2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/stop/jam3",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.stop.power_large": {
+    "subtitle": "mio_icif.subtitle.machine.loop.transformer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/stop/power_large",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.stop.power_small": {
+    "subtitle": "mio_icif.subtitle.machine.loop.charger",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/stop/power_small",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.stop.unload": {
+    "subtitle": "mio_icif.subtitle.machine.stop.unload",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/stop/unload",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.terra.drive": {
+    "subtitle": "mio_icif.subtitle.machine.loop.terraformer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/terra/drive",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.terra.soil": {
+    "subtitle": "mio_icif.subtitle.machine.loop.terraformer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/terra/soil",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "machine.tick.heavy": {
+    "subtitle": "mio_icif.subtitle.machine.workshop.expand",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/tick/heavy1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/tick/heavy2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/tick/heavy3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/tick/heavy4",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.tick.sheet": {
+    "subtitle": "mio_icif.subtitle.machine.workshop.expand",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/tick/sheet1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/tick/sheet2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/tick/sheet3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:machine/tick/sheet4",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machine.washer.drum": {
+    "subtitle": "mio_icif.subtitle.machine.loop.washer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/washer/drum",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "machine.washer.water": {
+    "subtitle": "mio_icif.subtitle.machine.loop.washer",
+    "sounds": [
+      {
+        "name": "mio_icif:machine/washer/water",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tool.drill.iron": {
+    "subtitle": "mio_icif.subtitle.tool.drill.iron",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/iron"
+      }
+    ]
+  },
+  "tool.drill.diamond": {
+    "subtitle": "mio_icif.subtitle.tool.drill.diamond",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/diamond"
+      }
+    ]
+  },
+  "tool.drill.iridium": {
+    "subtitle": "mio_icif.subtitle.tool.drill.iridium",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/iridium"
+      }
+    ]
+  },
+  "tool.drill.stone": {
+    "subtitle": "mio_icif.subtitle.tool.drill.stone",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/stone"
+      }
+    ]
+  },
+  "tool.drill.ore": {
+    "subtitle": "mio_icif.subtitle.tool.drill.ore",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/ore"
+      }
+    ]
+  },
+  "tool.drill.deep": {
+    "subtitle": "mio_icif.subtitle.tool.drill.deep",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/deep"
+      }
+    ]
+  },
+  "tool.drill.soil": {
+    "subtitle": "mio_icif.subtitle.tool.drill.soil",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/soil"
+      }
+    ]
+  },
+  "tool.chainsaw.idle": {
+    "subtitle": "mio_icif.subtitle.tool.chainsaw.idle",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/chainsaw/idle"
+      }
+    ]
+  },
+  "tool.chainsaw.cut": {
+    "subtitle": "mio_icif.subtitle.tool.chainsaw.cut",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/chainsaw/cut"
+      }
+    ]
+  },
+  "tool.chainsaw.leaves": {
+    "subtitle": "mio_icif.subtitle.tool.chainsaw.leaves",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/chainsaw/leaves"
+      }
+    ]
+  },
+  "tool.wrench.turn": {
+    "subtitle": "mio_icif.subtitle.tool.wrench.turn",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/wrench/turn_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/wrench/turn_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/wrench/turn_3"
+      }
+    ]
+  },
+  "tool.wrench.power": {
+    "subtitle": "mio_icif.subtitle.tool.wrench.power",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/wrench/power_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/wrench/power_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/wrench/power_3"
+      }
+    ]
+  },
+  "tool.hammer.strike": {
+    "subtitle": "mio_icif.subtitle.tool.hammer.strike",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/hammer/strike_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/hammer/strike_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/hammer/strike_3"
+      }
+    ]
+  },
+  "tool.cutter.snip": {
+    "subtitle": "mio_icif.subtitle.tool.cutter.snip",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/cutter/snip_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/cutter/snip_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/cutter/snip_3"
+      }
+    ]
+  },
+  "tool.treetap.collect": {
+    "subtitle": "mio_icif.subtitle.tool.treetap.collect",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/treetap/collect_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/treetap/collect_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/treetap/collect_3"
+      }
+    ]
+  },
+  "build.machine.place": {
+    "subtitle": "mio_icif.subtitle.build.machine.place",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/machine/place_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/machine/place_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/machine/place_3"
+      }
+    ]
+  },
+  "build.casing.hit": {
+    "subtitle": "mio_icif.subtitle.build.casing.hit",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/casing/hit_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/casing/hit_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/casing/hit_3"
+      }
+    ]
+  },
+  "build.casing.break": {
+    "subtitle": "mio_icif.subtitle.build.casing.break",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/casing/break_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/casing/break_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/casing/break_3"
+      }
+    ]
+  },
+  "build.glass.place": {
+    "subtitle": "mio_icif.subtitle.build.glass.place",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/glass/place_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/glass/place_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/glass/place_3"
+      }
+    ]
+  },
+  "build.glass.break": {
+    "subtitle": "mio_icif.subtitle.build.glass.break",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/glass/break_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/glass/break_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/glass/break_3"
+      }
+    ]
+  },
+  "build.reinforced.place": {
+    "subtitle": "mio_icif.subtitle.build.reinforced.place",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/reinforced/place_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/reinforced/place_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/reinforced/place_3"
+      }
+    ]
+  },
+  "build.reinforced.break": {
+    "subtitle": "mio_icif.subtitle.build.reinforced.break",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/reinforced/break_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/reinforced/break_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/reinforced/break_3"
+      }
+    ]
+  },
+  "build.scaffold.wood": {
+    "subtitle": "mio_icif.subtitle.build.scaffold.wood",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/scaffold/wood_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/scaffold/wood_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/scaffold/wood_3"
+      }
+    ]
+  },
+  "build.scaffold.metal": {
+    "subtitle": "mio_icif.subtitle.build.scaffold.metal",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/scaffold/metal_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/scaffold/metal_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/scaffold/metal_3"
+      }
+    ]
+  },
+  "build.grating.step": {
+    "subtitle": "mio_icif.subtitle.build.grating.step",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/grating/step_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/grating/step_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/grating/step_3"
+      }
+    ]
+  },
+  "cable.connect": {
+    "subtitle": "mio_icif.subtitle.cable.connect",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/connect_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/connect_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/connect_3"
+      }
+    ]
+  },
+  "cable.disconnect": {
+    "subtitle": "mio_icif.subtitle.cable.disconnect",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/disconnect_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/disconnect_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/disconnect_3"
+      }
+    ]
+  },
+  "cable.strip": {
+    "subtitle": "mio_icif.subtitle.cable.strip",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/strip_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/strip_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/strip_3"
+      }
+    ]
+  },
+  "cable.insulate": {
+    "subtitle": "mio_icif.subtitle.cable.insulate",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/insulate_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/insulate_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cable/insulate_3"
+      }
+    ]
+  },
+  "pipe.connect": {
+    "subtitle": "mio_icif.subtitle.pipe.connect",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/pipe/connect_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/pipe/connect_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/pipe/connect_3"
+      }
+    ]
+  },
+  "pipe.disconnect": {
+    "subtitle": "mio_icif.subtitle.pipe.disconnect",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/pipe/disconnect_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/pipe/disconnect_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/pipe/disconnect_3"
+      }
+    ]
+  },
+  "service.module_in": {
+    "subtitle": "mio_icif.subtitle.service.module_in",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/module_in_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/module_in_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/module_in_3"
+      }
+    ]
+  },
+  "service.module_out": {
+    "subtitle": "mio_icif.subtitle.service.module_out",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/module_out_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/module_out_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/module_out_3"
+      }
+    ]
+  },
+  "storage.open": {
+    "subtitle": "mio_icif.subtitle.storage.open",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/storage/open_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/storage/open_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/storage/open_3"
+      }
+    ]
+  },
+  "storage.close": {
+    "subtitle": "mio_icif.subtitle.storage.close",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/storage/close_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/storage/close_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/storage/close_3"
+      }
+    ]
+  },
+  "tool.drill.start": {
+    "subtitle": "mio_icif.subtitle.tool.drill.start",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/start"
+      }
+    ]
+  },
+  "tool.drill.stop": {
+    "subtitle": "mio_icif.subtitle.tool.drill.stop",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/stop"
+      }
+    ]
+  },
+  "tool.drill.mode": {
+    "subtitle": "mio_icif.subtitle.tool.drill.mode",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/drill/mode"
+      }
+    ]
+  },
+  "tool.chainsaw.start": {
+    "subtitle": "mio_icif.subtitle.tool.chainsaw.start",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/chainsaw/start"
+      }
+    ]
+  },
+  "tool.chainsaw.stop": {
+    "subtitle": "mio_icif.subtitle.tool.chainsaw.stop",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/chainsaw/stop"
+      }
+    ]
+  },
+  "tool.chainsaw.mode": {
+    "subtitle": "mio_icif.subtitle.tool.chainsaw.mode",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/chainsaw/mode"
+      }
+    ]
+  },
+  "tool.power.empty": {
+    "subtitle": "mio_icif.subtitle.tool.power.empty",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/power/empty"
+      }
+    ]
+  },
+  "tool.wrench.grip": {
+    "subtitle": "mio_icif.subtitle.tool.wrench.grip",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/wrench/grip"
+      }
+    ]
+  },
+  "tool.wrench.slip": {
+    "subtitle": "mio_icif.subtitle.tool.wrench.slip",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/tool/wrench/slip"
+      }
+    ]
+  },
+  "build.foam.apply": {
+    "subtitle": "mio_icif.subtitle.build.foam.apply",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/foam/apply"
+      }
+    ]
+  },
+  "build.foam.harden": {
+    "subtitle": "mio_icif.subtitle.build.foam.harden",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/foam/harden"
+      }
+    ]
+  },
+  "build.hatch.open": {
+    "subtitle": "mio_icif.subtitle.build.hatch.open",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/hatch/open"
+      }
+    ]
+  },
+  "build.hatch.close": {
+    "subtitle": "mio_icif.subtitle.build.hatch.close",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/build/hatch/close"
+      }
+    ]
+  },
+  "service.battery_in": {
+    "subtitle": "mio_icif.subtitle.service.battery_in",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/battery_in"
+      }
+    ]
+  },
+  "service.battery_out": {
+    "subtitle": "mio_icif.subtitle.service.battery_out",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/battery_out"
+      }
+    ]
+  },
+  "service.fuse": {
+    "subtitle": "mio_icif.subtitle.service.fuse",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/fuse"
+      }
+    ]
+  },
+  "service.calibrate": {
+    "subtitle": "mio_icif.subtitle.service.calibrate",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/service/calibrate"
+      }
+    ]
+  },
+  "cell.fill": {
+    "subtitle": "mio_icif.subtitle.cell.fill",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cell/fill"
+      }
+    ]
+  },
+  "cell.empty": {
+    "subtitle": "mio_icif.subtitle.cell.empty",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cell/empty"
+      }
+    ]
+  },
+  "cell.hot": {
+    "subtitle": "mio_icif.subtitle.cell.hot",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/cell/hot"
+      }
+    ]
+  },
+  "earmuffs.on": {
+    "subtitle": "mio_icif.subtitle.earmuffs.on",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/earmuffs/on"
+      }
+    ]
+  },
+  "earmuffs.off": {
+    "subtitle": "mio_icif.subtitle.earmuffs.off",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s6/earmuffs/off"
+      }
+    ]
+  },
+  "ui.tab": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/tab_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/tab_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/tab_3"
+      }
+    ]
+  },
+  "ui.page": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/page_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/page_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/page_3"
+      }
+    ]
+  },
+  "ui.select": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/select_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/select_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/select_3"
+      }
+    ]
+  },
+  "ui.confirm": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/confirm_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/confirm_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/confirm_3"
+      }
+    ]
+  },
+  "ui.cancel": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/cancel_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/cancel_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/cancel_3"
+      }
+    ]
+  },
+  "ui.reject": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/reject_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/reject_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/reject_3"
+      }
+    ]
+  },
+  "ui.slider": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/slider_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/slider_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/slider_3"
+      }
+    ]
+  },
+  "ui.slot": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/slot_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/slot_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/slot_3"
+      }
+    ]
+  },
+  "ui.filter": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/filter_1"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/filter_2"
+      },
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/filter_3"
+      }
+    ]
+  },
+  "ui.open": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/open"
+      }
+    ]
+  },
+  "ui.close": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/close"
+      }
+    ]
+  },
+  "ui.expand": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/expand"
+      }
+    ]
+  },
+  "ui.collapse": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/collapse"
+      }
+    ]
+  },
+  "ui.reset": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/reset"
+      }
+    ]
+  },
+  "ui.save": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/save"
+      }
+    ]
+  },
+  "ui.unlock": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/ui/unlock"
+      }
+    ]
+  },
+  "terminal.boot": {
+    "subtitle": "mio_icif.subtitle.terminal.boot",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/boot"
+      }
+    ]
+  },
+  "terminal.login": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/login"
+      }
+    ]
+  },
+  "terminal.logout": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/logout"
+      }
+    ]
+  },
+  "terminal.shutdown": {
+    "subtitle": "mio_icif.subtitle.terminal.shutdown",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/shutdown"
+      }
+    ]
+  },
+  "terminal.refresh": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/refresh"
+      }
+    ]
+  },
+  "terminal.connect": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/connect"
+      }
+    ]
+  },
+  "terminal.disconnect": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/disconnect"
+      }
+    ]
+  },
+  "terminal.priority": {
+    "subtitle": "mio_icif.subtitle.terminal.priority",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/priority"
+      }
+    ]
+  },
+  "terminal.isolate": {
+    "subtitle": "mio_icif.subtitle.terminal.isolate",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/isolate"
+      }
+    ]
+  },
+  "terminal.restore": {
+    "subtitle": "mio_icif.subtitle.terminal.restore",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/restore"
+      }
+    ]
+  },
+  "terminal.overload": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/overload"
+      }
+    ]
+  },
+  "terminal.normal": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/normal"
+      }
+    ]
+  },
+  "terminal.offline": {
+    "subtitle": "mio_icif.subtitle.terminal.offline",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/terminal/offline"
+      }
+    ]
+  },
+  "pattern.pick": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/pattern/pick"
+      }
+    ]
+  },
+  "pattern.read": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/pattern/read"
+      }
+    ]
+  },
+  "pattern.write": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/pattern/write"
+      }
+    ]
+  },
+  "pattern.copy": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/pattern/copy"
+      }
+    ]
+  },
+  "pattern.erase": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/pattern/erase"
+      }
+    ]
+  },
+  "pattern.full": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/pattern/full"
+      }
+    ]
+  },
+  "pattern.verify": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/pattern/verify"
+      }
+    ]
+  },
+  "data.begin": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/data/begin"
+      }
+    ]
+  },
+  "data.transfer": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/data/transfer"
+      }
+    ]
+  },
+  "data.complete": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/data/complete"
+      }
+    ]
+  },
+  "data.failed": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/data/failed"
+      }
+    ]
+  },
+  "blueprint.preview": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/blueprint/preview"
+      }
+    ]
+  },
+  "blueprint.upload": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/blueprint/upload"
+      }
+    ]
+  },
+  "blueprint.place": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/blueprint/place"
+      }
+    ]
+  },
+  "blueprint.finish": {
+    "subtitle": "mio_icif.subtitle.blueprint.finish",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/blueprint/finish"
+      }
+    ]
+  },
+  "trade.order": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/trade/order"
+      }
+    ]
+  },
+  "trade.sold": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/trade/sold"
+      }
+    ]
+  },
+  "trade.bid": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/trade/bid"
+      }
+    ]
+  },
+  "trade.failed": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/trade/failed"
+      }
+    ]
+  },
+  "progress.root": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/root"
+      }
+    ]
+  },
+  "progress.industrial_prologue": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/industrial_prologue"
+      }
+    ]
+  },
+  "progress.industrial_age": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/industrial_age"
+      }
+    ]
+  },
+  "progress.energy_terminal": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/energy_terminal"
+      }
+    ]
+  },
+  "progress.steam_engine": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/steam_engine"
+      }
+    ]
+  },
+  "progress.nano_set": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/nano_set"
+      }
+    ]
+  },
+  "progress.quantum_set": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/quantum_set"
+      }
+    ]
+  },
+  "progress.fusion_formed": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/fusion_formed"
+      }
+    ]
+  },
+  "progress.fusion_ignition": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/fusion_ignition"
+      }
+    ]
+  },
+  "progress.fusion_full_power": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/fusion_full_power"
+      }
+    ]
+  },
+  "progress.quantum_jump": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/quantum_jump"
+      }
+    ]
+  },
+  "progress.reality_refactor": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/reality_refactor"
+      }
+    ]
+  },
+  "progress.singularity_ore": {
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s7/progress/singularity_ore"
+      }
+    ]
+  },
+  "wingman.pass": {
+    "subtitle": "mio_icif.subtitle.wingman.pass",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/wingman/pass"
+      }
+    ]
+  },
+  "flight.hover": {
+    "subtitle": "mio_icif.subtitle.flight.hover",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/flight/hover"
+      }
+    ]
+  },
+  "flight.dive": {
+    "subtitle": "mio_icif.subtitle.flight.dive",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/flight/dive"
+      }
+    ]
+  },
+  "flight.afterburn": {
+    "subtitle": "mio_icif.subtitle.flight.afterburn",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/flight/afterburn"
+      }
+    ]
+  },
+  "flight.brake": {
+    "subtitle": "mio_icif.subtitle.flight.brake",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/flight/brake"
+      }
+    ]
+  },
+  "flight.touchdown": {
+    "subtitle": "mio_icif.subtitle.flight.touchdown",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/flight/touchdown"
+      }
+    ]
+  },
+  "armor.visor_close": {
+    "subtitle": "mio_icif.subtitle.armor.visor_close",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/armor/visor_close"
+      }
+    ]
+  },
+  "armor.visor_open": {
+    "subtitle": "mio_icif.subtitle.armor.visor_open",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/armor/visor_open"
+      }
+    ]
+  },
+  "armor.servo": {
+    "subtitle": "mio_icif.subtitle.armor.servo",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/armor/servo"
+      }
+    ]
+  },
+  "armor.step": {
+    "subtitle": "mio_icif.subtitle.armor.step",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/armor/step"
+      }
+    ]
+  },
+  "armor.charge": {
+    "subtitle": "mio_icif.subtitle.armor.charge",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/armor/charge"
+      }
+    ]
+  },
+  "armor.break": {
+    "subtitle": "mio_icif.subtitle.armor.break",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/armor/break"
+      }
+    ]
+  },
+  "weapon.rocket.pass": {
+    "subtitle": "mio_icif.subtitle.weapon.rocket.pass",
+    "sounds": [
+      {
+        "attenuation_distance": 16,
+        "name": "mio_icif:s5/weapon/rocket/pass"
+      }
+    ]
+  },
+  "power.spin": {
+    "subtitle": "mio_icif.subtitle.power.spin",
+    "sounds": [
+      {
+        "name": "mio_icif:si8/spin1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/spin2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "power.warm": {
+    "subtitle": "mio_icif.subtitle.power.warm",
+    "sounds": [
+      {
+        "name": "mio_icif:si8/warm1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/warm2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "power.load": {
+    "subtitle": "mio_icif.subtitle.power.load",
+    "sounds": [
+      {
+        "name": "mio_icif:si8/load1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/load2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "power.cut": {
+    "subtitle": "mio_icif.subtitle.power.cut",
+    "sounds": [
+      {
+        "name": "mio_icif:si8/cut1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/cut2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "power.cool": {
+    "subtitle": "mio_icif.subtitle.power.cool",
+    "sounds": [
+      {
+        "name": "mio_icif:si8/cool1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/cool2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "power.fold": {
+    "subtitle": "mio_icif.subtitle.power.fold",
+    "sounds": [
+      {
+        "name": "mio_icif:si8/fold1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/fold2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.low": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/low1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/low2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.drive": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/drive1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/drive2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.jam": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/jam1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/jam2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.hit": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/hit1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/hit2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.phase": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/phase1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/phase2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.rescue": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/rescue1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/rescue2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.caught": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/caught1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/caught2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.join": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/join1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/join2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.home": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/home1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/home2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.relief": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/relief1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/relief2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.reserve": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/reserve1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/reserve2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.enter": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/enter1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/enter2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.exit": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/exit1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/exit2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "tac.withdraw": {
+    "sounds": [
+      {
+        "name": "mio_icif:si8/withdraw1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "mio_icif:si8/withdraw2",
+        "attenuation_distance": 12
       }
     ]
   }

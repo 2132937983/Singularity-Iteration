@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox;
 import com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Melt;
 import com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Sample;
 import com.miophas.singularity_iteration.common.reactor.audit.ReactorBlackbox.Slot;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.runtime.reactor.ReactorCycle.Kind;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -122,7 +123,7 @@ public class ReactorAuditScreen extends Screen {
     protected void init() {
         left = (width - W) / 2;
         top = (height - H) / 2;
-        addRenderableWidget(new SiButton(left + W - 58, top + H - 18, 50, 14, Component.translatable("gui.mio_icif.reactor_audit.close"), b -> onClose()));
+        addRenderableWidget(new SiButton(left + W - 58, top + H - 18, 50, 14, Component.translatable("gui.mio_icif.reactor_audit.close"), b -> onClose()).sound(mio_icif_sounds.UI_CANCEL));
     }
 
     @Override

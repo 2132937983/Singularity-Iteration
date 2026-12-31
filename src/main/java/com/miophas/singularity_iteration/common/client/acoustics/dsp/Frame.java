@@ -6,7 +6,7 @@ package com.miophas.singularity_iteration.common.client.acoustics.dsp;
  * towards it. A frame that is overtaken by a newer one is simply lost: nothing in it is an event.
  */
 public final class Frame {
-    public static final int VOICES = 80;
+    public static final int VOICES = 136;
     /** Offsets behind the loudspeakers: the power sent into the room of the listener and into the room beyond the opening. */
     public static final int HERE = Speakers.MATRIX, THERE = HERE + Dsp.BANDS, POWERS = THERE + Dsp.BANDS;
 
@@ -22,13 +22,16 @@ public final class Frame {
         public float rate = 1;
         /** Seconds for the way in and out. */
         public float in, out;
+        /** The {@link Mixer#PLANT plant} or the {@link Mixer#LIVE rest}. */
+        public int bus;
+        /** A single sound: its dry part may take the short way to the sound device ({@link Mixer.Direct}). */
+        public boolean shot;
+        /** For that way: the direction from the ear, whether it sounds in the helmet, and the dry power per band. */
+        public float dx, dy, dz;
+        public boolean head;
+        public final float[] dry = new float[Dsp.BANDS];
         /** Power per loudspeaker and band, then into the two rooms. */
         public final float[] power = new float[POWERS];
-
-        void copy(Slot from) {
-            id = from.id; sample = from.sample; identity = from.identity; phase = from.phase; rate = from.rate; in = from.in; out = from.out;
-            System.arraycopy(from.power, 0, power, 0, POWERS);
-        }
     }
 
     /** A room as the reverberation needs it. */
@@ -50,7 +53,8 @@ public final class Frame {
     public final Room here = new Room(), there = new Room();
     /** Power per loudspeaker with which the room beyond the opening is heard (its bands are already in the voices). */
     public final float[] door = new float[Speakers.COUNT];
-    public float gain = 1;
+    /** Volume of the plant and of everything else. */
+    public final float[] gain = new float[Mixer.BUSES];
     /** The picture belongs to another place (teleport, new world): go there at once and do not glide. */
     public boolean cut;
 
@@ -58,7 +62,7 @@ public final class Frame {
 
     public Frame clear() {
         count = 0;
-        gain = 1;
+        java.util.Arrays.fill(gain, 1);
         cut = false;
         java.util.Arrays.fill(door, 0);
         return this;
@@ -75,16 +79,10 @@ public final class Frame {
         slot.rate = 1;
         slot.in = 0.04f;
         slot.out = 0.12f;
+        slot.bus = Mixer.PLANT;
+        slot.shot = slot.head = false;
         java.util.Arrays.fill(slot.power, 0);
         return slot;
-    }
-
-    /** Puts something in front of the ears, by power and band: water, for one. */
-    public void tint(float low, float mid, float high) {
-        for (int i = 0; i < count; i++) {
-            float[] power = slots[i].power;
-            for (int p = 0; p < POWERS; p += 3) { power[p] *= low; power[p + 1] *= mid; power[p + 2] *= high; }
-        }
     }
 
     public int count() { return count; }

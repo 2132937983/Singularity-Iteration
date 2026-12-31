@@ -23,6 +23,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.miophas.singularity_iteration.common.item.tools.CropAnalyzerItem;
 import com.miophas.singularity_iteration.common.menu.tool.CropScannerState;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /**
  * <p><b>EN:</b> Screen of the Advanced Crop Scanner (0.1.8.2). Code-drawn in the SI theme (no
@@ -72,12 +73,12 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
         String[] names = {"tab.analysis", "tab.breed", "tab.gene"};
         for (int i = 0; i < 3; i++) {
             final int page = i;
-            tabs[i] = addRenderableWidget(new SiButton(leftPos + 7 + i * 54, topPos + 16, 54, 12, Component.translatable(K + names[i]), b -> click(page)));
+            tabs[i] = addRenderableWidget(new SiButton(leftPos + 7 + i * 54, topPos + 16, 54, 12, Component.translatable(K + names[i]), b -> click(page)).sound(mio_icif_sounds.UI_TAB));
         }
         unlock = addRenderableWidget(new SiButton(leftPos + 112, topPos + 71, 54, 13, Component.translatable(K + "install"),
-            b -> click(menu.page() == CropAnalyzerMenu.PAGE_BREED ? CropAnalyzerMenu.BTN_UNLOCK_BREED : CropAnalyzerMenu.BTN_UNLOCK_GENE)));
-        breedToggle = addRenderableWidget(new SiButton(leftPos + 147, topPos + 53, 24, 13, Component.literal("▶"), b -> click(CropAnalyzerMenu.BTN_BREED_TOGGLE)));
-        geneToggle = addRenderableWidget(new SiButton(leftPos + 147, topPos + 74, 24, 12, Component.literal("▶"), b -> click(CropAnalyzerMenu.BTN_GENE_TOGGLE)));
+            b -> click(menu.page() == CropAnalyzerMenu.PAGE_BREED ? CropAnalyzerMenu.BTN_UNLOCK_BREED : CropAnalyzerMenu.BTN_UNLOCK_GENE)).sound(null));   // the server says when it is installed
+        breedToggle = addRenderableWidget(new SiButton(leftPos + 147, topPos + 53, 24, 13, Component.literal("▶"), b -> click(CropAnalyzerMenu.BTN_BREED_TOGGLE)).sound(mio_icif_sounds.UI_TOGGLE));
+        geneToggle = addRenderableWidget(new SiButton(leftPos + 147, topPos + 74, 24, 12, Component.literal("▶"), b -> click(CropAnalyzerMenu.BTN_GENE_TOGGLE)).sound(mio_icif_sounds.UI_TOGGLE));
         for (int s = 0; s < 3; s++) {
             final int stat = s;
             int y = topPos + STAT_Y + s * STAT_H;
@@ -424,6 +425,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
     private void setFromTrack(int stat, double mx) {
         int value = Mth.clamp((int) Math.round((mx - leftPos - TRACK_X) * 31.0 / (TRACK_W - 1)), 0, 31);
         if (menu.geneTarget()[stat] == value) return;
+        UiSound.step();
         try {
             PacketDistributor.sendToServer(new CropScannerPacket.SetGene(menu.containerId, stat, value));
         } catch (RuntimeException ignored) { }
@@ -441,7 +443,7 @@ public class mio_icif_gui_crop_analyzer extends mio_icif_screen<CropAnalyzerMenu
             int row = listRowAt(mouseX, mouseY);
             if (row >= 0) {
                 click(CropAnalyzerMenu.BTN_SELECT + row);
-                playClick();
+                UiSound.play(mio_icif_sounds.UI_SELECT);
                 return true;
             }
             int stat = trackAt(mouseX, mouseY);

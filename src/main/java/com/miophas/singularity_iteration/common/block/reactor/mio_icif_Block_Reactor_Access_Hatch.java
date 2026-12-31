@@ -6,7 +6,6 @@ import com.miophas.singularity_iteration.common.blockentity.reactor.mio_icif_rea
 import com.miophas.singularity_iteration.common.multiblock.mio_icif_multiblock_manager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -67,8 +66,7 @@ public class mio_icif_Block_Reactor_Access_Hatch extends Block implements Entity
             // Check whether the hatch is connected to a valid fluid reactor.
         if (accessHatch.isConnected()) {
                 // 打开连接的核反应堆的 GUI
-                MenuProvider menuProvider = accessHatch;
-                player.openMenu(menuProvider);
+                accessHatch.open(player);
                 return InteractionResult.CONSUME;
             } else {
                 // 未连接，输出调试信息

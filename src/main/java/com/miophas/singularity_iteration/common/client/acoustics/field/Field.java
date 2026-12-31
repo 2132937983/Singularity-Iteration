@@ -54,6 +54,8 @@ public final class Field {
     private Space space;
     private double ex, ey, ez;
     private int ear;
+    /** The ear is under water. */
+    private boolean under;
     public final Room here = new Room(), there = new Room();
 
     /** Spreads out from the ear at (x, y, z) and feels out its room. */
@@ -65,6 +67,7 @@ public final class Field {
         java.util.Arrays.fill(all.cost, Integer.MAX_VALUE);
         java.util.Arrays.fill(air.cost, Integer.MAX_VALUE);
         java.util.Arrays.fill(shake, Integer.MAX_VALUE);
+        under = ear >= 0 && space.water(ear);
         if (ear < 0) return;
         spread(all, true);
         spread(air, false);
@@ -191,6 +194,19 @@ public final class Field {
         }
     }
 
+    /** What the ear under water has of a sound in the water and of one above it. */
+    private static final float[] AIR = {1, 1, 1}, WATER = {1, 0.4f, 0.08f}, SURFACE = {0.1f, 0.02f, 0.002f};
+
+    /** Whether a source stands in the water: a machine has it on some side. */
+    private boolean wet(double x, double y, double z) {
+        int at = space.at(x, y, z);
+        if (at < 0) return false;
+        if (space.water(at)) return true;
+        if (space.cells[at] == 0 || EDGE[at]) return false;
+        for (int n = 0; n < 6; n++) if (space.water(at + STEP[n])) return true;
+        return false;
+    }
+
     private final int[] trail = new int[1024];
     private final float[] line = new float[3], sum = new float[3], alone = new float[3];
     private static final double[][] AROUND = {{0, 0}, {0.42, 0.42}, {-0.42, 0.42}, {0.42, -0.42}, {-0.42, -0.42}};
@@ -200,8 +216,10 @@ public final class Field {
         out.way.clear();
         out.air.clear();
         out.floor = 0;
+        boolean wet = wet(x, y, z);
+        System.arraycopy(under ? wet ? WATER : SURFACE : AIR, 0, out.medium, 0, 3);
         direct(x, y, z, out.direct);
-        out.share = share(x, y, z);
+        out.share = share(x, y, z, wet);
         int at = space.at(x, y, z);
         if (at < 0 || ear < 0 || EDGE[at] || at == ear) return;
         if (shake[at] <= FLOOR_FAR) out.floor = (float) Math.pow(10, -(FLOOR_BASE + shake[at] / 10.) / 10);
@@ -229,7 +247,7 @@ public final class Field {
         java.util.Arrays.fill(sum, 0);
         java.util.Arrays.fill(alone, 0);
         int done = count, bends = 0;
-        boolean wall = false;
+        boolean wall = under;
         while (done > 0 && bends < 12) {
             // trail[0] is beside the source, trail[done - 1] the next cell from here.
             int reach = done - 1, lo = 0, hi = done - 1;
@@ -316,12 +334,12 @@ public final class Field {
     }
 
     /** The part of the listener's room that is in sight of a machine; it looks from above its top when there is air. */
-    private float share(double x, double y, double z) {
+    private float share(double x, double y, double z, boolean wet) {
         int above = space.at(x, y + 1, z), seen = 0;
         if (above >= 0 && clear(space.cells[above], space.kinds)) y++;
         for (int i = 0; i < Room.SPOTS * 3; i += 3) {
             java.util.Arrays.fill(line, 0);
-            space.loss(x, y, z, here.spots[i], here.spots[i + 1], here.spots[i + 2], line, false, false);
+            space.loss(x, y, z, here.spots[i], here.spots[i + 1], here.spots[i + 2], line, wet, false);
             if (line[1] < 3) seen++;
         }
         return seen / (float) Room.SPOTS;
@@ -333,7 +351,7 @@ public final class Field {
         double a = 0, b = 0, c = 0;
         for (double[] offset : AROUND) {
             java.util.Arrays.fill(line, 0);
-            space.loss(ex, ey, ez, x + ux * offset[0], y + offset[1], z + uz * offset[0], line, false, false);
+            space.loss(ex, ey, ez, x + ux * offset[0], y + offset[1], z + uz * offset[0], line, under, false);
             a += Math.pow(10, -line[0] / 10);
             b += Math.pow(10, -line[1] / 10);
             c += Math.pow(10, -line[2] / 10);

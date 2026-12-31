@@ -245,6 +245,8 @@ public final class WingmanRecorder {
             out.add(Component.translatable("command.mio_icif.wingman.other", other.isEmpty() ? "-" : other.toString(), worn.toString(),
                 "bold " + n(t.boldness()) + ", loyal " + n(t.loyalty()) + ", patient " + n(t.patience()) + ", guile " + n(t.guile()) + ", verve " + n(t.verve())));
         }
+        for (SquadRadio.Said word : SquadRadio.said(player).stream().limit(4).toList())
+            out.add(Component.translatable("command.mio_icif.wingman.said", n((now - word.at()) / 20.0), word.line().text()));
         return out;
     }
 

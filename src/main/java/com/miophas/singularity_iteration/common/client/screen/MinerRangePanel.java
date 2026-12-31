@@ -9,6 +9,7 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_ch
 import com.miophas.singularity_iteration.common.client.render.MinerRangeFx;
 import com.miophas.singularity_iteration.common.machine.MinerRange;
 import com.miophas.singularity_iteration.common.machine.mining.AbstractMinerMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -141,11 +142,13 @@ final class MinerRangePanel {
 
     private void dragTo(double mouseX) {
         int room = Math.max(1, sliderW() - KNOB);
+        int old = radius();
         draft = Math.clamp(1 + Math.round((max() - 1) * (mouseX - sliderX() - KNOB / 2.0) / room), 1, max());
+        if (radius() != old) UiSound.step();
     }
 
     boolean clicked(double mx, double my, Font font) {
-        if (overChip(mx, my, font)) { if (open) close(); open = !open; return true; }
+        if (overChip(mx, my, font)) { if (open) close(); open = !open; UiSound.play(open ? mio_icif_sounds.UI_EXPAND : mio_icif_sounds.UI_COLLAPSE); return true; }
         if (!overSlider(mx, my)) return false;
         dragging = true;
         sendAt = -1;
@@ -168,8 +171,9 @@ final class MinerRangePanel {
     /** One block a notch, more with the keys of {@link Steps}. */
     boolean scrolled(double mx, double my, double amount) {
         if (!open || max() <= 0 || amount == 0 || mx < x || mx >= x + width || my < y || my >= y + height) return false;
-        int step = Steps.factor();
-        draft = Math.clamp(radius() + (amount > 0 ? step : -step), 1, max());
+        int step = Steps.factor(), old = radius();
+        draft = Math.clamp(old + (amount > 0 ? step : -step), 1, max());
+        if (draft != old) UiSound.step();
         sendAt = Util.getMillis() + SEND_DELAY;
         return true;
     }

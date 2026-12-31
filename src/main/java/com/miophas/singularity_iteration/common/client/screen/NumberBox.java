@@ -105,6 +105,13 @@ public class NumberBox extends EditBox implements Fields.Entry {
         if (!isFocused()) enter();
     }
 
+    /** 0.1.11.451: a step by the wheel or an arrow key; one that changes the number is heard (a key beside the field has its own click). */
+    private void turn(int steps) {
+        long old = value();
+        step(steps);
+        if (value() != old) UiSound.step();
+    }
+
     long clamp(long v) {
         return Math.max(min, Math.min(max, v));
     }
@@ -155,7 +162,7 @@ public class NumberBox extends EditBox implements Fields.Entry {
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
         if (canConsumeInput() && (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN)) {
-            step(key == GLFW.GLFW_KEY_UP ? 1 : -1);
+            turn(key == GLFW.GLFW_KEY_UP ? 1 : -1);
             return true;
         }
         return super.keyPressed(key, scan, modifiers);
@@ -164,7 +171,7 @@ public class NumberBox extends EditBox implements Fields.Entry {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (!isVisible() || !isActive() || !isMouseOver(mouseX, mouseY) || scrollY == 0) return false;
-        step(scrollY > 0 ? 1 : -1);
+        turn(scrollY > 0 ? 1 : -1);
         return true;
     }
 }

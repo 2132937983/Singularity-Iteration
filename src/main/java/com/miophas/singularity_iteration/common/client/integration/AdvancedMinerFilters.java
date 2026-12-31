@@ -1,8 +1,10 @@
 package com.miophas.singularity_iteration.common.client.integration;
 
 import com.miophas.singularity_iteration.common.client.screen.AdvancedMinerScreen;
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
 import com.miophas.singularity_iteration.common.menu.slot.PhantomSlot;
 import com.miophas.singularity_iteration.common.network.MarksPacket;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.inventory.Slot;
@@ -28,6 +30,8 @@ public final class AdvancedMinerFilters {
 
     /** Sets {@code stack} (one of it) as the filter of {@code target}, on the screen and on the server. */
     public static void set(AdvancedMinerScreen gui, Target target, ItemStack stack) {
-        if (!stack.isEmpty()) MarksPacket.send(gui.getMenu(), target.slot().index, List.of(stack.copyWithCount(1)));
+        if (stack.isEmpty()) return;
+        MarksPacket.send(gui.getMenu(), target.slot().index, List.of(stack.copyWithCount(1)));
+        UiSound.play(mio_icif_sounds.UI_SLOT);   // 0.1.11.451
     }
 }

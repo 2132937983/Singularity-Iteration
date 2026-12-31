@@ -113,7 +113,7 @@ public class MinerScreen extends mio_icif_screen<MinerMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && rangePanel.clicked(mouseX, mouseY, font)) { playClick(); return true; }
+        if (button == 0 && rangePanel.clicked(mouseX, mouseY, font)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
     }
 

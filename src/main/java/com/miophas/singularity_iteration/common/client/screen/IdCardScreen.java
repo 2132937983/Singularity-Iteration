@@ -13,6 +13,7 @@ import com.miophas.singularity_iteration.common.exchange.CardPackets;
 import com.miophas.singularity_iteration.common.exchange.CardView;
 import com.miophas.singularity_iteration.common.exchange.UuBoard;
 import com.miophas.singularity_iteration.common.item.normal.IdCardItem;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -85,7 +86,10 @@ public class IdCardScreen extends Screen implements Pointer.Host {
         return Fields.plainKey(this, key, scan, modifiers) || super.keyPressed(key, scan, modifiers);
     }
 
-    private void act(int kind, long a) { PacketDistributor.sendToServer(new CardPackets.CAction(kind, a)); }
+    private void act(int kind, long a) {
+        PacketDistributor.sendToServer(new CardPackets.CAction(kind, a));
+        ui.answered();
+    }
 
     @Override
     public void spots(Pointer.Spots out) {
@@ -125,7 +129,7 @@ public class IdCardScreen extends Screen implements Pointer.Host {
             Component label = Component.translatable(K + "tab." + i);
             int w = font.width(label) + 10;
             final int t = i;
-            ui.button(tx, 5, w, 13, label, tab == i, true, () -> { tab = t; scroll = 0; });
+            ui.sound(mio_icif_sounds.UI_TAB).button(tx, 5, w, 13, label, tab == i, true, () -> { tab = t; scroll = 0; });
             tx += w + 2;
         }
         ui.screen(5, 21, W - 10, H - 21 - 17);

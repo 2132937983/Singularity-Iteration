@@ -1,7 +1,9 @@
 package com.miophas.singularity_iteration.common.network;
 
 import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -59,9 +61,11 @@ public final class GridPackets {
             if (!level.isLoaded(p.pos) || player.distanceToSqr(p.pos.getX() + 0.5, p.pos.getY() + 0.5, p.pos.getZ() + 0.5) > 64.0) return;
             if (!(level.getBlockEntity(p.pos) instanceof IndependentSpecialCableBlockEntity cable) || !cable.protective()) return;
             // 0.1.11.359: the screen opens on the client alone, so claims did not stop anyone in reach changing another's breaker
-            if (!BlockEditPermission.canEdit(player, level, p.pos, null, ItemStack.EMPTY)) return;
-            if (p.reset) cable.resetProtection();
-            else cable.configure(p.ratedFlow, p.ratedVoltage, p.delay, p.autoReclose);
+            boolean may = BlockEditPermission.canEdit(player, level, p.pos, null, ItemStack.EMPTY);
+            if (may && !p.reset) cable.configure(p.ratedFlow, p.ratedVoltage, p.delay, p.autoReclose);
+            // 0.1.11.451: a breaker that closes is heard itself
+            if (!may || p.reset && !cable.resetProtection()) AnswerSound.play(player, mio_icif_sounds.UI_REJECT);
+            else if (!p.reset) AnswerSound.play(player, mio_icif_sounds.UI_SAVE);
         });
     }
 

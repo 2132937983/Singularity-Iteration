@@ -73,7 +73,7 @@ public final class FcsClientConfig {
     public static final ModConfigSpec.BooleanValue SCAN_FX;
     public static final ModConfigSpec.BooleanValue WINGMAN_FX;
     /** 0.1.11.58: the Wingman callouts as subtitles (else in the action bar), and their chirp. */
-    public static final ModConfigSpec.BooleanValue WINGMAN_CALLOUTS, WINGMAN_CALLOUT_SOUND;
+    public static final ModConfigSpec.BooleanValue WINGMAN_CALLOUTS, WINGMAN_CALLOUT_SOUND, WINGMAN_VOICE;
     /** 0.1.11.62: the flight effects in the classic style (glow, particles) instead of the constructivist one. */
     /** 0.1.11.65: the engine sound of flying Wingmen. */
     public static final ModConfigSpec.BooleanValue WINGMAN_ENGINE_SOUND;
@@ -172,11 +172,11 @@ public final class FcsClientConfig {
         b.push("sound");
         JETPACK_VOLUME = b.comment("Volume of the jetpack and flight-suit thrusters (1.0 = default).").defineInRange("jetpack_volume", 1.0, 0.0, 1.5);
         JETPACK_CUES = b.comment("Ignition and shutdown sounds of the thrusters.").define("jetpack_cues", true);
-        MACHINE_SOUNDS = b.comment("Working sounds of machines: their loops and the job-finished chime. Alarms, explosions and tool sounds",
+        MACHINE_SOUNDS = b.comment("Working sounds of machines: their loops, starts, stops and the job-finished chime. Alarms, tools, flight and weapons",
                 "still play. Soundproof Earmuffs mute the same sounds while worn.").define("machine_sounds", true);
         MACHINE_VOLUME = b.comment("Volume of the working sounds of machines (1.0 = default).").defineInRange("machine_volume", 1.0, 0.0, 1.5);
-        MACHINE_ACOUSTICS = b.comment("Machines sound through the building: walls, doors and rooms change what is heard, and load, speed and",
-                "faults can be heard. Off: a few simple loops of the nearest machines.").define("machine_acoustics", true);
+        MACHINE_ACOUSTICS = b.comment("Dynamic acoustics for all sounds of the mod: walls, doors, rooms and water change what is heard, what flies past",
+                "bends its pitch, load and faults of machines can be heard. Off: the game plays them, with a few simple loops.").define("machine_acoustics", true);
         b.pop();
         b.push("suit_visuals");
         HAND_ARMOR_FIRST_PERSON = b.comment("Nano and quantum chestplates show their arm armor and hand cover on your first-person arm.")
@@ -194,11 +194,12 @@ public final class FcsClientConfig {
             .define("wingman_fx", true);
         WINGMAN_CALLOUTS = b.comment("Wingman callouts (lock-on, kills, damage, power, rescues...) as a subtitle line beside the squad HUD;",
                 "off: in the action bar.").define("wingman_callouts", true);
-        WINGMAN_CALLOUT_SOUND = b.comment("A short chirp with each Wingman callout.").define("wingman_callout_sound", true);
+        WINGMAN_CALLOUT_SOUND = b.comment("Squad radio: short mechanical words with the callouts that matter (trouble, rescue, relief, all back).").define("wingman_callout_sound", true);
+        WINGMAN_VOICE = b.comment("The voice of the operating system reads these callouts. It has no volume of its own here.").define("wingman_voice", false);
         WINGMAN_ENGINE_SOUND = b.comment("The drive of a flying Wingman: an electromagnetic hum that rises with its speed.")
             .define("wingman_engine_sound", true);
         WINGMAN_ENGINE_VOLUME = b.comment("Volume of the drives of the Wingmen (1.0 = default).").defineInRange("wingman_engine_volume", 1.0, 0.0, 1.5);
-        WINGMAN_CALLOUT_VOLUME = b.comment("Volume of the chirp of the Wingman callouts (1.0 = default).").defineInRange("wingman_callout_volume", 1.0, 0.0, 1.5);
+        WINGMAN_CALLOUT_VOLUME = b.comment("Volume of the squad radio (1.0 = default).").defineInRange("wingman_callout_volume", 1.0, 0.0, 1.5);
         IMPACT_SHAKE = b.comment("Camera shake of a hard landing, a wall hit and a take-off in quantum flight (0 = off, 1 = default, 2 = strong).")
             .defineInRange("impact_shake", 1.0, 0.0, 2.0);
         IMPACT_FOV = b.comment("FOV kick of a boost (wider) and a hard brake (narrower) in quantum flight (0 = off, 1 = default, 2 = strong).")
@@ -312,6 +313,7 @@ public final class FcsClientConfig {
     public static float impactShake() { return loaded() ? IMPACT_SHAKE.get().floatValue() : 1.0F; }
     /** 0.1.11.68: the scale of the boost and brake FOV kick, 0..2. */
     public static float impactFov() { return loaded() ? IMPACT_FOV.get().floatValue() : 1.0F; }
+    public static boolean wingmanVoice() { return loaded() && WINGMAN_VOICE.get(); }
     public static boolean wingmanCalloutSound() { return !loaded() || WINGMAN_CALLOUT_SOUND.get(); }
     public static void setCoreAttachments(boolean on) {
         if (!loaded()) return;

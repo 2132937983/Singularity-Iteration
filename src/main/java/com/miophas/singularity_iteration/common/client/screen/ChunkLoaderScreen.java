@@ -21,6 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_chunk_loader;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.network.ChunkLoaderAreaPacket;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -77,10 +78,10 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
         // 0.1.11.38 (chunk loader audit C2): select the whole 9 x 9 (nearest first, up to the limit) / clear all but the own chunk
         int x = (this.width - this.imageWidth) / 2, y = (this.height - this.imageHeight) / 2;
         var all = addRenderableWidget(new SiButton(x + 7, y + 64, 18, 14,
-            Component.literal("+"), b -> area(true)));
+            Component.literal("+"), b -> area(true)).sound(mio_icif_sounds.UI_TOGGLE));
         all.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.chunk_loader.select_all")));
         var none = addRenderableWidget(new SiButton(x + 7, y + 82, 18, 14,
-            Component.literal("−"), b -> area(false)).asks(twice));
+            Component.literal("−"), b -> area(false)).asks(twice).sound(mio_icif_sounds.UI_RESET));
         none.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.chunk_loader.clear")));
     }
 
@@ -273,6 +274,7 @@ public class ChunkLoaderScreen extends CalmScreen<ChunkLoaderMenu> {
         if (dragButton >= 0 && button == dragButton) {
             int[] end = dragEnd != null ? dragEnd : dragStart;
             if (menu.blockPos != null) {
+                UiSound.play(mio_icif_sounds.UI_TOGGLE);
                 if (button == 0 && Arrays.equals(dragStart, end))
                     PacketDistributor.sendToServer(new ChunkLoaderTogglePacket(menu.blockPos, end[0], end[1]));
                 else

@@ -12,6 +12,8 @@ public final class Room {
     /** Real halls of bare concrete ring for five seconds. Half of it still sounds big and leaves the machines readable. */
     private static final double SHORTER = 0.5, CLARITY = Dsp.gain(-10) * Dsp.gain(-10);
     private static final double REACH = 40;
+    /** What bubbles, silt and the wet ear keep of each echo under water. */
+    private static final double[] MURK = {0.15, 0.35, 0.6};
 
     /** Reverberation time in seconds per band. */
     public final float[] decay = {0.4f, 0.4f, 0.3f};
@@ -39,6 +41,8 @@ public final class Room {
     final double[] spots = new double[SPOTS * 3];
 
     void probe(Space space, double x, double y, double z) {
+        int from = space.at(x, y, z);
+        under = from >= 0 && space.water(from);
         double cubes = 0, length = 0, hits = 0, escaped = 0, sky = 0;
         double[] kept = new double[3];
         long luck = 0x5eed;
@@ -68,7 +72,7 @@ public final class Room {
                 if (way < 0) { escaped++; break; }
                 hits++;
                 Substance substance = met.substance;
-                for (int b = 0; b < 3; b++) kept[b] += substance.absorption[b] + 0.03;
+                for (int b = 0; b < 3; b++) kept[b] += substance.absorption[b] + (under ? MURK[b] : 0.03);
             }
             cubes += first * first * first;
         }
@@ -86,6 +90,8 @@ public final class Room {
     }
 
     private Palette.Kind met;
+    /** Under water its surface is a wall and the water is not. */
+    private boolean under;
 
     /** Flies to the next surface, puts the point there and turns the direction. Negative when the ray left the window. */
     private double flight(Space space, double[] p, double[] v, long luck) {
@@ -103,9 +109,9 @@ public final class Room {
             else { t = nextZ; z += sz; nextZ += stepZ; axis = 2; }
             if (t > REACH || x < 0 || y < 0 || z < 0 || x >= Space.WIDE || z >= Space.WIDE || y >= Space.HIGH) return -Math.min(t, REACH);
             char id = space.cells[Space.index(x, y, z)];
-            if (id == 0) continue;
             Palette.Kind kind = space.kinds[id];
-            if (kind.hit < 0.98f && ((luck >>> 40) & 1023) / 1024f >= kind.hit) { luck = Dsp.mix(luck); continue; }
+            if (under ? kind.substance == Substance.WATER : id == 0) continue;
+            if (id != 0 && kind.hit < 0.98f && ((luck >>> 40) & 1023) / 1024f >= kind.hit) { luck = Dsp.mix(luck); continue; }
             met = kind;
             t = Math.max(0, t - 1e-4);
             p[0] += dx * t; p[1] += dy * t; p[2] += dz * t;

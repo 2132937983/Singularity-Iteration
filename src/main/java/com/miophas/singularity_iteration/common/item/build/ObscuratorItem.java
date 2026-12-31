@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.build;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
 import com.miophas.singularity_iteration.common.util.BlockEditPermission;
 import com.miophas.singularity_iteration.common.block.build.mio_icif_block_foam;
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
@@ -91,6 +92,7 @@ public class ObscuratorItem extends mio_icif_tool_elc {
         // 检查能量
         if (!hasEnoughEnergy(stack, SCAN_ENERGY_COST)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.obscurator.no_energy"), false);
+            WorldSounds.noCharge(player);
             return InteractionResult.FAIL;
         }
 
@@ -157,6 +159,7 @@ public class ObscuratorItem extends mio_icif_tool_elc {
         // 检查能量
         if (!hasEnoughEnergy(stack, APPLY_ENERGY_COST)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.obscurator.no_energy"), false);
+            WorldSounds.noCharge(player);
             return InteractionResult.FAIL;
         }
 

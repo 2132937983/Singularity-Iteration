@@ -4,8 +4,8 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.util.mio_icif_tags;
 import com.miophas.singularity_iteration.core.api.item.IWrenchItem;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +19,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import com.miophas.singularity_iteration.common.item.tools.WrenchRules;
-import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.util.BlockEditPermission;
 
 /**
@@ -52,17 +51,20 @@ public final class ForeignWrenchDismantling {
         event.setCanceled(true);
         if (level.isClientSide || !(player instanceof ServerPlayer)) return;
         // 0.1.11.193 (T0, U-02): the same check as SI's own wrenches, including the break event claim mods listen to
-        if (!BlockEditPermission.canBreak(player, level, pos, state, event.getFace(), wrench)) return;
+        if (!BlockEditPermission.canBreak(player, level, pos, state, event.getFace(), wrench)) {
+            WrenchRules.slip(player);
+            return;
+        }
 
         // 0.1.11.198 (T5, D8): a block that refuses removal through IWrenchable keeps its place; one that chooses its drops gives those
         var wrenchable = WrenchRules.wrenchable(level, pos, state);
-        if (wrenchable != null && !wrenchable.wrenchCanRemove(level, pos, player)) return;
+        if (wrenchable != null && !wrenchable.wrenchCanRemove(level, pos, player)) {
+            WrenchRules.slip(player);
+            return;
+        }
         var custom = WrenchRules.customDrops(level, pos, state);
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        level.playSound(null, pos, mio_icif_sounds.MACHINE_DEMOLISH.get(),
-            SoundSource.BLOCKS, 1.0F, 1.0F);
-        state.getBlock().playerWillDestroy(level, pos, state, player);
-        if (level.destroyBlock(pos, false, player) && !player.isCreative()) {
+        if (WrenchRules.takeOut((ServerLevel) level, pos, state, player) && !player.isCreative()) {
             if (custom != null) custom.forEach(drop -> Block.popResource(level, pos, drop));
             else Block.dropResources(state, level, pos, blockEntity, player, wrench);
         }

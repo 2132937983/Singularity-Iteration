@@ -13,10 +13,11 @@ import java.util.function.IntConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * 0.1.11.398: a light shell with dark screens in it, drawn anew each frame: the trade screens, the ID card and the grid
@@ -27,7 +28,10 @@ import net.neoforged.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 public final class ShellUi {
-    private record Area(int x, int y, int w, int h, Runnable left, Runnable right, boolean key, boolean asks) { }
+    private record Area(int x, int y, int w, int h, Runnable left, Runnable right, @Nullable DeferredHolder<SoundEvent, SoundEvent> sound, boolean asks) { }
+
+    /** What a grey button with a reason does: it only refuses. */
+    private static final Runnable OFF = () -> { };
 
     private record Wheel(int x, int y, int w, int h, IntConsumer scroll) { }
 
@@ -39,6 +43,8 @@ public final class ShellUi {
     private int ox, oy, mx, my;
     private Component tip, off;
     private final Twice twice = new Twice();
+    private @Nullable DeferredHolder<SoundEvent, SoundEvent> sound = mio_icif_sounds.UI_CLICK;
+    private boolean answered;
 
     /** Starts a frame: forgets the areas and the tooltip of the last one. */
     public void begin(GuiGraphics graphics, int originX, int originY, int mouseX, int mouseY) {
@@ -52,6 +58,7 @@ public final class ShellUi {
         wheels.clear();
         tip = null;
         off = null;
+        sound = mio_icif_sounds.UI_CLICK;
     }
 
     // ---- surfaces
@@ -129,6 +136,22 @@ public final class ShellUi {
 
     // ---- controls
 
+    /**
+     * 0.1.11.451: what the next key means, as a sound; null: it is silent, because its work is heard (the server's answer).
+     * Without it a key clicks and a click area is silent. A tab, a filter or a choice that is on already is silent.
+     */
+    public ShellUi sound(@Nullable DeferredHolder<SoundEvent, SoundEvent> meaning) { sound = meaning; return this; }
+
+    /** The key that is pressed asked the server, whose answer is heard: the key itself is silent. Call it where the packet is sent. */
+    public void answered() { answered = true; }
+
+    /** The sound for the key that is drawn now; the one after it clicks again. */
+    private @Nullable DeferredHolder<SoundEvent, SoundEvent> meant(boolean on) {
+        var s = sound;
+        sound = mio_icif_sounds.UI_CLICK;
+        return on && (s == mio_icif_sounds.UI_TAB || s == mio_icif_sounds.UI_SELECT || s == mio_icif_sounds.UI_FILTER) ? null : s;
+    }
+
     /** 0.1.11.446: why the buttons of this frame that are off are off (a missing permission); null: they say nothing. */
     public void offBecause(@Nullable Component reason) { off = reason; }
 
@@ -138,8 +161,12 @@ public final class ShellUi {
         if (font.width(label) > w - 4) hover(x, y, w, h, label);
         if (dark(x + w / 2, y + h / 2)) ConsoleUi.key(g, font, ox + x, oy + y, w, h, label, hot, on ? ConsoleUi.MAIN : ConsoleUi.NORMAL, on, enabled);
         else SiButton.draw(g, ox + x, oy + y, w, h, Component.literal(label), on, hot, enabled);
-        if (enabled) areas.add(new Area(x, y, w, h, click, null, true, false));
-        else if (off != null) hover(x, y, w, h, off);
+        var meant = meant(on);
+        if (enabled) areas.add(new Area(x, y, w, h, click, null, meant, false));
+        else if (off != null) {
+            hover(x, y, w, h, off);
+            areas.add(new Area(x, y, w, h, OFF, null, mio_icif_sounds.UI_REJECT, false));
+        }
     }
 
     public void button(int x, int y, int w, int h, Component label, boolean on, boolean enabled, Runnable click) {
@@ -148,25 +175,34 @@ public final class ShellUi {
 
     /** 0.1.11.446: a choice: the left button goes on (+1), the right button and the wheel up back (-1). */
     public void choice(int x, int y, int w, int h, String label, boolean on, boolean enabled, IntConsumer move) {
+        var meant = sound == mio_icif_sounds.UI_CLICK ? mio_icif_sounds.UI_SELECT : sound;
         button(x, y, w, h, label, on, enabled, () -> move.accept(1));
         if (!enabled) return;
-        areas.set(areas.size() - 1, new Area(x, y, w, h, () -> move.accept(1), () -> move.accept(-1), true, false));
-        wheel(x, y, w, h, move);
+        areas.set(areas.size() - 1, new Area(x, y, w, h, () -> move.accept(1), () -> move.accept(-1), meant, false));
+        wheel(x, y, w, h, by -> {
+            answered = false;
+            move.accept(by);
+            if (meant != null && !answered) UiSound.step();
+        });
     }
 
     /** 0.1.11.446: a button whose work cannot be undone: the first press asks, the second does it ({@link Twice}). {@code key} names what it is done to. */
     public void danger(int x, int y, int w, int h, String label, boolean enabled, Object key, Runnable click) {
         if (!enabled) { button(x, y, w, h, label, false, false, null); return; }
+        sound = mio_icif_sounds.UI_CLICK;
         boolean asked = twice.asks(key), hot = in(mx, my, x, y, w, h);
         String shown = asked ? Component.translatable("gui.mio_icif.control.again").getString() : label;
         if (font.width(shown) > w - 4) hover(x, y, w, h, shown);
         if (dark(x + w / 2, y + h / 2)) ConsoleUi.key(g, font, ox + x, oy + y, w, h, shown, hot, asked ? ConsoleUi.WARN : ConsoleUi.NORMAL, asked, true);
         else SiButton.question(g, ox + x, oy + y, w, h, Component.literal(label), asked, hot, true);
-        areas.add(new Area(x, y, w, h, () -> { if (twice.press(key)) click.run(); }, null, true, true));
+        areas.add(new Area(x, y, w, h, () -> { if (twice.press(key)) click.run(); }, null, mio_icif_sounds.UI_CLICK, true));
     }
 
     /** A click area; null does nothing. */
-    public void area(int x, int y, int w, int h, Runnable left, Runnable right) { areas.add(new Area(x, y, w, h, left, right, false, false)); }
+    public void area(int x, int y, int w, int h, Runnable left, Runnable right) {
+        var meant = meant(false);
+        areas.add(new Area(x, y, w, h, left, right, meant == mio_icif_sounds.UI_CLICK ? null : meant, false));
+    }
 
     /** A wheel area: {@code scroll} receives +1 (down) or -1 (up). */
     public void wheel(int x, int y, int w, int h, IntConsumer scroll) { wheels.add(new Wheel(x, y, w, h, scroll)); }
@@ -185,8 +221,9 @@ public final class ShellUi {
             Runnable action = button == 0 ? a.left : button == 1 ? a.right : null;
             if (action == null || !in(mouseX - ox, mouseY - oy, a.x, a.y, a.w, a.h)) continue;
             if (!a.asks) twice.forget();
-            if (a.key) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.55F));
+            answered = false;
             action.run();
+            if (!answered) UiSound.play(a.sound);
             return true;
         }
         twice.forget();
@@ -196,7 +233,7 @@ public final class ShellUi {
     /** The areas of the last frame that a left click reaches. */
     public void spots(Pointer.Spots out) {
         out.from(ox, oy);
-        for (Area a : areas) if (a.left != null) out.add(a.x, a.y, a.w, a.h);
+        for (Area a : areas) if (a.left != null && a.left != OFF) out.add(a.x, a.y, a.w, a.h);
     }
 
     public boolean scrolled(double mouseX, double mouseY, double delta) {

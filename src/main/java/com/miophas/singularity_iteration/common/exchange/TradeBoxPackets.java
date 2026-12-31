@@ -3,6 +3,8 @@ package com.miophas.singularity_iteration.common.exchange;
 
 import com.miophas.singularity_iteration.common.blockentity.producer.TradeBoxBlockEntity;
 import com.miophas.singularity_iteration.common.menu.producer.TradeBoxMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,6 +83,7 @@ public final class TradeBoxPackets {
             if (menu == null) return;
             if (!PacketRateLimit.allow(player, PacketRateLimit.EXCHANGE)) {
                 player.displayClientMessage(Component.translatable("message.mio_icif.exchange.too_fast"), true);
+                AnswerSound.play(player, mio_icif_sounds.UI_REJECT);
                 return;
             }
             act(menu, menu.blockEntity, p);

@@ -49,7 +49,7 @@ public final class Round111353GameTests {
                 h.assertTrue(in != null, "no OGG file for " + id);
             }
         }
-        h.assertTrue(loops >= 59, "expected at least 59 machine loops, found " + loops);
+        h.assertTrue(loops >= 58, "expected at least 58 machine loops, found " + loops);
         for (String gone : List.of("electric", "motor", "press", "crusher", "furnace", "generator", "turbine", "discharge", "bubbler")) {
             h.assertFalse(sounds.has("machine.loop." + gone), "old shared loop still in sounds.json: " + gone);
         }

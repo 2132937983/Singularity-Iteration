@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.platform.neoforge.energy;
 
+import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.minecraft.network.chat.Component;
@@ -211,6 +212,8 @@ public final class IndependentSpecialCableBlockEntity extends StatefulBlockEntit
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 12, 0.2, 0.2, 0.2, 0.15);
             world.playSound(null, worldPosition, event == ProtectionRelay.Event.BLOWN ? SoundEvents.FIRE_EXTINGUISH
                 : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.8F, 1.4F);
+        } else if (relay.kind() == ProtectionRelay.Kind.FUSE) {
+            CoreSounds.playAt(world, worldPosition, "service.fuse");   // 0.1.11.451: a new fuse, by hand or from the terminal
         } else {
             world.playSound(null, worldPosition, SoundEvents.IRON_TRAPDOOR_OPEN,
                 SoundSource.BLOCKS, 0.6F, 1.6F);

@@ -17,16 +17,22 @@ public final class Audition {
     /** One moment on a walk: where the listener is at a time and which way it looks (degrees, 0 east, 90 south). */
     record Step(double time, double x, double y, double z, double yaw) {}
 
+    /** What goes on for a while: it is told how many seconds have gone by since it began. */
+    record Course(double from, double to, java.util.function.DoubleConsumer what) {}
+
     static final double EAR = 2.62;
     final Studio studio;
     final List<Step> walk = new ArrayList<>();
     final List<Object[]> cues = new ArrayList<>();
+    final List<Course> courses = new ArrayList<>();
     double seconds;
 
     Audition(Building building) throws IOException { studio = new Studio(building); }
 
     Audition walk(double time, double x, double y, double z, double yaw) { walk.add(new Step(time, x, y, z, yaw)); return this; }
     Audition at(double time, Runnable what) { cues.add(new Object[] {time, what}); return this; }
+
+    Audition during(double from, double to, java.util.function.DoubleConsumer what) { courses.add(new Course(from, to, what)); return this; }
 
     static void set(Machine machine, boolean running, Machine.Cause cause) {
         machine.running = running;
@@ -50,6 +56,7 @@ public final class Audition {
             if ((double) cue[0] <= time + 1e-6) { ((Runnable) cue[1]).run(); it.remove(); }
         }
         place(time);
+        for (Course c : courses) if (time >= c.from && time < c.to) c.what.accept(time - c.from);
     }
 
     void render(String name, Path to) throws IOException {
@@ -65,7 +72,7 @@ public final class Audition {
             StringBuilder levels = new StringBuilder();
             for (double level : ears.seconds()) levels.append(Math.round(level)).append(' ');
             System.out.printf("%s: %.0f s, mixing %.1f%% of a core, at the end %.1f LUFS and %.1f dB of comfort, level per second (dB): %s%n", name, seconds,
-                100 * studio.mixing / 1e9 / seconds, studio.mixer.loudness(), studio.mixer.reduction(), levels);
+                100 * studio.mixing / 1e9 / seconds, studio.mixer.loudness(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), studio.mixer.reduction(com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer.PLANT), levels);
         }
     }
 
@@ -134,6 +141,168 @@ public final class Audition {
         w.way(27);
         w.door(66.5, true);
         return w.a.lasting(84);
+    }
+
+    /** The way of a body: places at times, with round corners. */
+    private static double[] path(double t, double[]... points) {
+        int i = 0;
+        while (i < points.length - 2 && points[i + 1][0] <= t) i++;
+        double[] a = points[Math.max(0, i - 1)], b = points[i], c = points[i + 1], d = points[Math.min(points.length - 1, i + 2)], out = new double[3];
+        double u = Math.clamp((t - b[0]) / (c[0] - b[0]), 0, 1), span = c[0] - b[0];
+        for (int k = 0; k < 3; k++) {
+            double m0 = (c[k + 1] - a[k + 1]) / Math.max(0.01, c[0] - a[0]) * span, m1 = (d[k + 1] - b[k + 1]) / Math.max(0.01, d[0] - b[0]) * span;
+            out[k] = (2 * u * u * u - 3 * u * u + 1) * b[k + 1] + (u * u * u - 2 * u * u + u) * m0 + (3 * u * u - 2 * u * u * u) * c[k + 1] + (u * u * u - u * u) * m1;
+        }
+        return out;
+    }
+
+    /**
+     * 0.1.11.451: a day in two minutes. The boiler wakes, the hall joins in, a mill loses its power; outside the suit comes in
+     * pieces, three Wingmen follow into the air; the second one fails, the third takes its place, the pilot falls and is caught;
+     * at night the hall runs down behind a door that shuts.
+     */
+    static Audition day() throws IOException {
+        Works w = new Works();
+        w.b.box(40, 1, 7, 40, 3, 9, Substance.AIR).box(41, 0, -30, 110, 0, 60, Substance.EARTH);
+        Audition a = w.a;
+        Studio s = a.studio;
+        w.start(1, w.burner, 0.8);
+        w.start(4, w.boiler, 0.9);
+        w.start(7, w.turbine, 0.9);
+        w.start(10, w.generator, 0.8);
+        w.start(11, w.transformer, 0.6);
+        for (Machine p : w.pipes) a.at(12, () -> { p.running = true; p.flow = 0.6f; });
+        for (int i = 0; i < w.hall.size(); i++) w.start(12 + i * 0.5 + (i * 7 % 5) * 0.2, w.hall.get(i), 1);
+        a.walk(0, 7, EAR, 9, 250).walk(14, 7, EAR, 9, 270).walk(19, 17.5, EAR, 8, 0).walk(23, 21, EAR, 7, 300).walk(30, 21, EAR, 7, 285);
+        // The first mill loses its power and gets it back.
+        a.at(25, () -> set(w.hall.getFirst(), false, Machine.Cause.NO_POWER));
+        w.start(29, w.hall.getFirst(), 1);
+        a.walk(38, 41, EAR, 8, 0).walk(41, 52, EAR, 8, 0);
+
+        // The suit: four pieces, each brakes, folds open and locks.
+        for (int i = 0; i < 4; i++) {
+            int piece = i;
+            double lands = 44.5 + i * 1.1, angle = 0.6 - i * 0.55;
+            double[] from = {lands - 2.4, 52 + 60 * Math.cos(angle), 9 + i * 2, 8 + 60 * Math.sin(angle)}, near = {lands - 0.7, 54, EAR, 8 + 1.5 * Math.sin(angle)}, on = {lands, 52.2, EAR - 0.4 * i, 8};
+            a.during(lands - 2.4, lands, t -> {
+                double[] at = path(lands - 2.4 + t, from, near, on);
+                var c = s.craft(100 + piece, "armory_piece", at[0], at[1], at[2]);
+                c.thrust = t < 1.7 ? 1 : 0.4f;
+            });
+            a.at(lands - 0.8, () -> s.play("armory.brake", 54, EAR, 8, false));
+            a.at(lands - 0.5, () -> s.play("power.fold", 53, EAR, 8, false));
+            a.at(lands, () -> s.play("armory.latch", 52, EAR, 8, true));
+            a.at(lands + 0.25, () -> s.play(piece == 3 ? "armor.visor_close" : "armory.lock", 52, EAR, 8, true));
+        }
+        a.at(48.6, () -> s.play("suit.visor_boot", 52, EAR, 8, true));
+        a.at(49.4, () -> s.play("armory.complete", 52, EAR, 8, true));
+
+        // Into the air, three of them behind.
+        double[][] own = {{51, 52, EAR, 8}, {52.5, 53, 9, 8}, {55, 75, 26, 10}, {59, 190, 40, 30}, {63, 250, 44, 90}, {66, 200, 46, 150}, {69, 140, 48, 150}, {71, 110, 46, 140},
+            {74, 96, 14, 128}, {75.2, 94, 8, 126}, {78, 90, EAR, 122}, {84, 90, EAR, 122}};
+        a.at(51, () -> s.play("maneuver.takeoff", 52, EAR, 8, true));
+        for (double t = 51; t <= 84; t += 0.5) {
+            double[] p = path(t, own), q = path(t + 0.4, own);
+            a.walk(t, p[0], p[1], p[2], Math.hypot(q[0] - p[0], q[2] - p[2]) < 0.2 ? 200 : Math.toDegrees(Math.atan2(q[2] - p[2], q[0] - p[0])));
+        }
+        a.during(50.6, 78.5, t -> {
+            double now = 50.6 + t;
+            var c = s.craft(1, "quantum_flight", s.x, s.y, s.z);
+            c.own = true;
+            boolean dead = now > 71.2;
+            c.running = !dead;
+            c.starved = dead;
+            c.thrust = now < 55 ? 0.9f : now < 63 ? 0.7f : 0.45f;
+            c.boost = now > 55 && now < 58 ? 1 : 0;
+        });
+        for (int i = 0; i < 3; i++) {
+            int who = i;
+            String kind = new String[] {"wingman_quantum", "wingman_nano", "wingman"}[i];
+            a.during(52.2 + i * 0.7, 86, t -> {
+                double now = 52.2 + who * 0.7 + t, out = Math.min(1, t / 3), swing = Math.sin(now * 0.7 + who * 2.1);
+                double[] p = path(Math.max(51, now - 0.5), own);
+                boolean broken = who == 1 && now > 67, catches = who == 2 && now > 72.6;
+                double x = p[0] - 3 + 3 * swing, y = p[1] + 1.5 + who, z = p[2] + new double[] {-6, 6, 9}[who] * out + 2 * swing;
+                if (who == 2 && now > 69.5) z += Math.min(1, (now - 69.5) / 1.5) * -5;
+                if (catches) { double close = Math.min(1, (now - 72.6) / 1.8); x += (s.x + 0.8 - x) * close; y += (s.y + 1 - y) * close; z += (s.z - z) * close; }
+                if (broken) { x += (now - 67) * 14; y -= (now - 67) * 1.5; }
+                var c = s.craft(10 + who, kind, x, Math.max(2, y), z);
+                c.thrust = broken ? 0.35f : catches ? 0.9f : now < 56 ? 0.9f : 0.55f;
+                c.boost = catches && now < 74 || now < 53.5 + who * 0.7 ? 1 : 0;
+                c.wear = broken ? 1 : 0;
+                if (now > 79 + who * 0.4) c.running = false;
+                if (catches && now > 74.4 && now < 78) s.craft(20, "wingman_line", x, y, z).thrust = 0.8f;
+            });
+        }
+        // The fight ahead of them.
+        for (int i = 0; i < 26; i++) {
+            int shot = i;
+            a.at(62 + i * 0.27 + (i * 5 % 3) * 0.05, () -> s.play(shot % 5 == 4 ? "weapon.plasma.shot" : "weapon.rifle.shot", s.x + 12 - shot % 3 * 9, s.y + 2, s.z + 14 - shot % 4 * 8, false));
+        }
+        a.at(64.2, () -> s.play("weapon.rocket.launch", s.x + 6, s.y + 1, s.z - 7, false));
+        a.at(66.4, () -> s.play("weapon.rocket.pass", s.x + 2, s.y + 1, s.z + 3, false));
+        a.at(67, () -> s.play("wingman.part_fails", s.x - 2, s.y + 2, s.z + 6, false));
+        a.at(67.6, () -> s.play("tac.drive", s.x + 4, s.y, s.z + 6, true));
+        a.at(70.2, () -> s.play("tac.relief", s.x - 3, s.y, s.z + 5, true));
+        a.at(71.2, () -> s.play("armor.break", s.x, s.y, s.z, true));
+        a.at(72.4, () -> s.play("tac.rescue", s.x - 3, s.y + 10, s.z + 5, true));
+        a.at(74.5, () -> s.play("wingman.catch", s.x + 0.8, s.y + 1, s.z, false));
+        a.at(75, () -> s.play("tac.caught", s.x, s.y + 1, s.z, true));
+        a.at(78, () -> s.play("flight.touchdown", s.x, s.y - 1.6, s.z, true));
+        a.at(79.1, () -> s.play("flight.touchdown", s.x + 3, s.y - 1.6, s.z + 2, false));
+        a.at(82, () -> s.play("tac.home", s.x, s.y, s.z, true));
+
+        // Night, upstairs.
+        a.walk(86, 90, EAR, 122, 200).walk(86.05, 26, EAR + 4, 19, 270).walk(116, 26, EAR + 4, 19, 270);
+        for (int i = 0; i < w.hall.size(); i++) w.stop(90 + i * 0.6 + (i * 7 % 5) * 0.2, w.hall.get(i));
+        w.door(97, true);
+        for (Machine p : w.pipes) w.stop(102, p);
+        w.stop(103, w.transformer);
+        w.stop(104, w.burner);
+        w.stop(105, w.boiler);
+        w.stop(106, w.turbine);
+        w.stop(106, w.generator);
+        return a.lasting(118);
+    }
+
+    /** 0.1.11.451: the same flight past the ear: in the open, in a hall, in a cave, behind a wall, under water; then as its pilot. */
+    static Audition flyby() throws IOException {
+        Audition a = new Audition(new Building().box(-60, -1, -30, 60, 0, 30, Substance.EARTH));
+        double[] shift = {0, 10, 20, 30, 40, 50};
+        a.at(9.5, () -> { a.studio.building.room(-40, 0, -9, 40, 9, 9, Substance.MASONRY); a.studio.changed = true; });
+        a.at(19.5, () -> { a.studio.building.box(-40, 0, -9, 40, 9, 9, Substance.EARTH).box(-39, 1, -5, 39, 6, 6, Substance.AIR); a.studio.changed = true; });
+        a.at(29.5, () -> { a.studio.building.box(-40, 0, -9, 40, 9, 9, Substance.AIR).box(-40, 0, -9, 40, 0, 9, Substance.EARTH).box(-40, 1, 3, 40, 9, 3, Substance.MASONRY); a.studio.changed = true; });
+        a.at(39.5, () -> { a.studio.building.box(-40, 1, -9, 40, 9, 9, Substance.WATER); a.studio.changed = true; });
+        a.at(49.5, () -> { a.studio.building.box(-40, 1, -9, 40, 9, 9, Substance.AIR); a.studio.changed = true; });
+        for (int i = 0; i < shift.length; i++) {
+            int place = i;
+            a.during(shift[i] + 0.5, shift[i] + 8.5, t -> {
+                var c = a.studio.craft(5, "wingman", place == 5 ? 0.5 : -38 + t * 9.5, place == 5 ? EAR : 4, place == 5 ? 0.5 : 4.5);
+                c.own = place == 5;
+                c.thrust = 0.7f;
+                c.boost = t > 5 && t < 6 ? 1 : 0;
+            });
+        }
+        a.walk(0, 0.5, EAR, 0.5, 90).walk(60, 0.5, EAR, 0.5, 90);
+        return a.lasting(60);
+    }
+
+    /** 0.1.11.451: each word of the radio, twice: over a working hall, then alone. */
+    static Audition radio() throws IOException {
+        String[] words = {"low", "drive", "jam", "hit", "phase", "rescue", "caught", "join", "home", "relief", "reserve", "enter", "exit", "withdraw"};
+        Audition a = crowd();
+        a.walk.clear();
+        a.walk(0, 30, EAR, 13, 0);
+        for (int i = 0; i < words.length; i++) {
+            String word = "tac." + words[i];
+            a.at(3 + i * 2, () -> a.studio.play(word, 45, EAR, 13, true));
+        }
+        a.at(33, () -> { for (Machine m : List.copyOf(a.studio.plant.machines())) set(m, false, Machine.Cause.NONE); });
+        for (int i = 0; i < words.length; i++) {
+            String word = "tac." + words[i];
+            a.at(42 + i * 2, () -> a.studio.play(word, 30, EAR, 40, true));
+        }
+        return a.lasting(72);
     }
 
     /** The day ends: the machines stop one by one, the turbine runs down, the metal cools. */
@@ -245,6 +414,9 @@ public final class Audition {
         scenes.put("macerator", Audition::macerator);
         scenes.put("materials", Audition::materials);
         scenes.put("crowd", Audition::crowd);
+        scenes.put("day", Audition::day);
+        scenes.put("flyby", Audition::flyby);
+        scenes.put("radio", Audition::radio);
         return scenes;
     }
 }

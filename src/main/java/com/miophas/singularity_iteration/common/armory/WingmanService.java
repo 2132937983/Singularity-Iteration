@@ -133,7 +133,8 @@ public final class WingmanService {
         // 0.1.10.2: a Wingman that leaves with its chunk stays on the roster (the quantum recall can reach it)
         WingmanRoster roster = WingmanRoster.get(w.level().getServer());
         if (roster != null) {
-            if (w.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+            // 0.1.11.451: a chunk that goes to sleep gives no reason at all; it was struck off the roster, and no recall found it again
+            if (w.getRemovalReason() == null || w.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
                 roster.put(new WingmanRoster.Entry(w.getUUID(), w.owner(), w.level().dimension(), w.position(), w.set()));
             } else {
                 roster.remove(w.getUUID());
@@ -592,6 +593,11 @@ public final class WingmanService {
     static void onOwnerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 7) return;
         ArmoryPieceEntity.fetchLeftBehind(player);
+        pullUp(player);
+    }
+
+    /** 0.1.11.451: also in the tick in which the owner is moved far off: within the second their chunk was gone, and the squad with it. */
+    static void pullUp(ServerPlayer player) {
         List<WingmanEntity> squad = BY_OWNER.get(player.getUUID());
         if (squad == null || squad.isEmpty()) return;
         for (WingmanEntity w : List.copyOf(squad)) if (!w.isRemoved()) w.helm.pullUp(player);

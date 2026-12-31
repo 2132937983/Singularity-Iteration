@@ -176,8 +176,8 @@ import com.miophas.singularity_iteration.common.machine.MachineDefinition;
 public class mio_icif_blocks {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Singularity_Iteration.MOD_ID);
-    public static final DeferredBlock<FluidPipeBlock> FLUID_PIPE_BRONZE = BLOCKS.register("pipe/fluid_pipe_bronze", () -> new FluidPipeBlock(Block.Properties.of().strength(1.0f, 5.0f).sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops(), PipeGrade.BRONZE));
-    public static final DeferredBlock<FluidPipeBlock> FLUID_PIPE_STEEL = BLOCKS.register("pipe/fluid_pipe_steel", () -> new FluidPipeBlock(Block.Properties.of().strength(1.0f, 5.0f).sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops(), PipeGrade.STEEL));
+    public static final DeferredBlock<FluidPipeBlock> FLUID_PIPE_BRONZE = BLOCKS.register("pipe/fluid_pipe_bronze", () -> new FluidPipeBlock(Block.Properties.of().strength(1.0f, 5.0f).sound(mio_icif_sounds.getPipeSoundType()).noOcclusion().requiresCorrectToolForDrops(), PipeGrade.BRONZE));
+    public static final DeferredBlock<FluidPipeBlock> FLUID_PIPE_STEEL = BLOCKS.register("pipe/fluid_pipe_steel", () -> new FluidPipeBlock(Block.Properties.of().strength(1.0f, 5.0f).sound(mio_icif_sounds.getPipeSoundType()).noOcclusion().requiresCorrectToolForDrops(), PipeGrade.STEEL));
     public static final List<DeferredItem<FluidPipeItem>> FLUID_PIPE_ITEMS = registerFluidPipeItems();
 
     private static List<DeferredItem<FluidPipeItem>> registerFluidPipeItems() {
@@ -369,37 +369,37 @@ public class mio_icif_blocks {
     public static final DeferredBlock<GesuPortBlock> GESU_OUTPUT_LUV = registerBlock("wiring/block_gesu_output_luv", () -> new GesuPortBlock(GesuPortBlock.Port.OUTPUT_LUV, machine(5.0f, 8.0f)));
 
     // 注册 LV 电线方块（低压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_LV = registerBlock("wiring/cable/block_tin_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.LV));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_LV = registerBlock("wiring/cable/block_tin_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.LV));
 
     // 注册 MV 电线方块（中压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_MV = registerBlock("wiring/cable/block_cable_o", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.MV));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_MV = registerBlock("wiring/cable/block_cable_o", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.MV));
 
     // 注册 HV 电线方块（高压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_HV = registerBlock("wiring/cable/block_gold_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.HV));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_HV = registerBlock("wiring/cable/block_gold_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.HV));
 
     // 注册 EV 电线方块（超高压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_EV = registerBlock("wiring/cable/block_iron_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.EV));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_EV = registerBlock("wiring/cable/block_iron_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.EV));
 
     // 注册 IV 电线方块（超高电压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_IV = registerBlock("wiring/cable/block_glass_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.IV));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_IV = registerBlock("wiring/cable/block_glass_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.IV));
 
     // 注册超导电缆方块（无损、无触电伤害，使用 LuV 电压等级）
-    public static final DeferredBlock<mio_icif_block_wire> SUPERCONDUCTING_CABLE = registerBlock("wiring/cable/block_superconducting_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.UNLIMITED, true));
+    public static final DeferredBlock<mio_icif_block_wire> SUPERCONDUCTING_CABLE = registerBlock("wiring/cable/block_superconducting_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.UNLIMITED, true));
 
     // 注册 LV 绝缘电线方块（低压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_LV = registerBlock("wiring/cable/block_tin_cable_1", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.LV, true));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_LV = registerBlock("wiring/cable/block_tin_cable_1", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.LV, true));
 
     // 注册 MV 绝缘电线方块（中压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_MV = registerBlock("wiring/cable/block_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.MV, true));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_MV = registerBlock("wiring/cable/block_cable", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.MV, true));
 
     // 注册 HV 绝缘电线方块（高压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_HV = registerBlock("wiring/cable/block_gold_cable_1", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.HV, true));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_HV = registerBlock("wiring/cable/block_gold_cable_1", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.HV, true));
 
     // 注册 EV 绝缘电线方块（超高压）
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_EV = registerBlock("wiring/cable/block_iron_cable_1", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.EV, true));
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_HV_2 = registerBlock("wiring/cable/block_gold_cable_2", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.HV, 2));
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_EV_2 = registerBlock("wiring/cable/block_iron_cable_2", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.EV, 2));
-    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_EV_3 = registerBlock("wiring/cable/block_iron_cable_3", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.WOOL).noOcclusion(), CableTier.EV, 3));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_EV = registerBlock("wiring/cable/block_iron_cable_1", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.EV, true));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_HV_2 = registerBlock("wiring/cable/block_gold_cable_2", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.HV, 2));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_EV_2 = registerBlock("wiring/cable/block_iron_cable_2", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.EV, 2));
+    public static final DeferredBlock<mio_icif_block_wire> WIRE_ISOLATION_EV_3 = registerBlock("wiring/cable/block_iron_cable_3", () -> new mio_icif_block_wire(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion(), CableTier.EV, 3));
     public static final DeferredBlock<mio_icif_block_transformer_lTom> TRANSFORMER_LV_MV = registerBlock("wiring/transformer_lv_mv", () -> new mio_icif_block_transformer_lTom(machine(3.0f, 3.0f)));
     public static final DeferredBlock<mio_icif_block_transformer_mToh> TRANSFORMER_MV_HV = registerBlock("wiring/transformer_mv_hv", () -> new mio_icif_block_transformer_mToh(machine(3.0f, 3.0f)));
     public static final DeferredBlock<mio_icif_block_transformer_hToe> TRANSFORMER_HV_EV = registerBlock("wiring/transformer_hv_ev", () -> new mio_icif_block_transformer_hToe(machine(3.0f, 3.0f)));
@@ -407,12 +407,12 @@ public class mio_icif_blocks {
     public static final DeferredBlock<mio_icif_block_transformer_iv> TRANSFORMER_IV_LUV = registerBlock("wiring/transformer_iv_luv", () -> new mio_icif_block_transformer_iv(machine(3.0f, 3.0f)));
     public static final DeferredBlock<mio_icif_block_transformer_luv> TRANSFORMER_LUV_ZPMV = registerBlock("wiring/transformer_luv_zpmv", () -> new mio_icif_block_transformer_luv(machine(3.0f, 3.0f)));
     public static final DeferredBlock<StandardMachineBlock> WIRELESS_POWER_TRANSMISSION_NODE = registerBlock("wiring/block_wireless_power_transmission_node", () -> new StandardMachineBlock(StandardMachines.WIRELESS_NODE, machine(3.0f, 3.0f).lightLevel(state -> state.getValue(StandardMachineBlock.LIT) ? 13 : 0)));
-    public static final DeferredBlock<mio_icif_block_wire_detector> WIRE_DETECTOR = registerBlock("wiring/block_eu_detector_cable", () -> new mio_icif_block_wire_detector(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(SoundType.WOOL).noOcclusion().lightLevel(state -> state.getValue(mio_icif_block_wire_detector.ACTIVE) ? 13 : 0)));
+    public static final DeferredBlock<mio_icif_block_wire_detector> WIRE_DETECTOR = registerBlock("wiring/block_eu_detector_cable", () -> new mio_icif_block_wire_detector(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion().lightLevel(state -> state.getValue(mio_icif_block_wire_detector.ACTIVE) ? 13 : 0)));
 
     // 0.1.10.22 (G5): protective cables
-    public static final DeferredBlock<mio_icif_block_wire_breaker> WIRE_BREAKER = registerBlock("wiring/block_eu_breaker_cable", () -> new mio_icif_block_wire_breaker(Block.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.5f).sound(SoundType.WOOL).noOcclusion()));
-    public static final DeferredBlock<mio_icif_block_wire_fuse> WIRE_FUSE = registerBlock("wiring/block_eu_fuse_cable", () -> new mio_icif_block_wire_fuse(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(SoundType.WOOL).noOcclusion()));
-    public static final DeferredBlock<mio_icif_block_wire_splitter> WIRE_SPLITTER = registerBlock("wiring/block_eu_splitter_cable", () -> new mio_icif_block_wire_splitter(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<mio_icif_block_wire_breaker> WIRE_BREAKER = registerBlock("wiring/block_eu_breaker_cable", () -> new mio_icif_block_wire_breaker(Block.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion()));
+    public static final DeferredBlock<mio_icif_block_wire_fuse> WIRE_FUSE = registerBlock("wiring/block_eu_fuse_cable", () -> new mio_icif_block_wire_fuse(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion()));
+    public static final DeferredBlock<mio_icif_block_wire_splitter> WIRE_SPLITTER = registerBlock("wiring/block_eu_splitter_cable", () -> new mio_icif_block_wire_splitter(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.5f).sound(mio_icif_sounds.getCableSoundType()).noOcclusion()));
     public static final DeferredBlock<StandardMachineBlock> CHECKER = registerBlock("checker/block_checker", () -> new StandardMachineBlock(StandardMachines.CHECKER, Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getMachineSoundType()).noOcclusion()));
     public static final DeferredBlock<StandardMachineBlock> MAGNETIZER = registerMachine("producer/block_magnetizer", () -> StandardMachines.MAGNETIZER);
     public static final DeferredBlock<StandardMachineBlock> TESLA = registerMachine("producer/block_tesla", () -> StandardMachines.TESLA_COIL);
@@ -456,16 +456,16 @@ public class mio_icif_blocks {
     public static final DeferredBlock<mio_icif_block_pump_elc> PUMP_ELC = registerBlock("producer/block_pump_elc", () -> new mio_icif_block_pump_elc(machine(3.0f, 3.0f)));
     public static final DeferredBlock<StandardMachineBlock> ELECTROLYZER = registerMachine("producer/block_electrolyzer_elc", () -> StandardMachines.ELECTROLYZER);
     public static final DeferredBlock<StandardMachineBlock> RECYCLER_ELC = registerMachine("producer/block_recycler_elc", () -> StandardMachines.RECYCLER);
-    public static final DeferredBlock<mio_icif_block_pipe_water> PIPE_WATER = registerBlock("pipe/block_pipe_water", () -> new mio_icif_block_pipe_water(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.METAL).noOcclusion().isViewBlocking((state, level, pos) -> false)));
+    public static final DeferredBlock<mio_icif_block_pipe_water> PIPE_WATER = registerBlock("pipe/block_pipe_water", () -> new mio_icif_block_pipe_water(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getPipeSoundType()).noOcclusion().isViewBlocking((state, level, pos) -> false)));
 
     // 注册抽水管道方块（FACING = 正面 = 输出面；FACING.getOpposite() = 背面 = 抽取面，见 mio_icif_pipe_fluid_extract）
-    public static final DeferredBlock<mio_icif_block_pipe_water_extract> PIPE_WATER_EXTRACT = registerBlock("pipe/block_pipe_water_extract", () -> new mio_icif_block_pipe_water_extract(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.METAL).noOcclusion().isViewBlocking((state, level, pos) -> false)));
+    public static final DeferredBlock<mio_icif_block_pipe_water_extract> PIPE_WATER_EXTRACT = registerBlock("pipe/block_pipe_water_extract", () -> new mio_icif_block_pipe_water_extract(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getPipeSoundType()).noOcclusion().isViewBlocking((state, level, pos) -> false)));
 
     // 注册物流管道方块 - 输入型（从连接容器提取物品，输出给运输管道）
-    public static final DeferredBlock<mio_icif_block_pipe_item> PIPE_ITEM_INPUT = registerBlock("pipe/block_pipe_item_input", () -> new mio_icif_block_pipe_item(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.METAL).noOcclusion().isViewBlocking((state, level, pos) -> false), mio_icif_pipe_item.PipeMode.INPUT));
+    public static final DeferredBlock<mio_icif_block_pipe_item> PIPE_ITEM_INPUT = registerBlock("pipe/block_pipe_item_input", () -> new mio_icif_block_pipe_item(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getPipeSoundType()).noOcclusion().isViewBlocking((state, level, pos) -> false), mio_icif_pipe_item.PipeMode.INPUT));
 
     // 注册物流管道方块 - 运输型（在管道之间传递物品，也可输出给容器）
-    public static final DeferredBlock<mio_icif_block_pipe_item> PIPE_ITEM_TRANSPORT = registerBlock("pipe/block_pipe_item", () -> new mio_icif_block_pipe_item(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(SoundType.METAL).noOcclusion().isViewBlocking((state, level, pos) -> false), mio_icif_pipe_item.PipeMode.TRANSPORT));
+    public static final DeferredBlock<mio_icif_block_pipe_item> PIPE_ITEM_TRANSPORT = registerBlock("pipe/block_pipe_item", () -> new mio_icif_block_pipe_item(Block.Properties.of().mapColor(MapColor.METAL).strength(0.5f).sound(mio_icif_sounds.getPipeSoundType()).noOcclusion().isViewBlocking((state, level, pos) -> false), mio_icif_pipe_item.PipeMode.TRANSPORT));
 
     // 注册橡胶树木头（含树脂提取功能）
     public static final DeferredBlock<ResinCollectorBlock> RESIN_COLLECTOR = registerBlock("producer/block_resin_collector", () -> new ResinCollectorBlock(Block.Properties.ofFullCopy(Blocks.COMPOSTER).noOcclusion()));
@@ -492,7 +492,7 @@ public class mio_icif_blocks {
 
     // 0.1.10.42: the Basic and the Advanced Trade Box (sell for the owner without energy)
     public static final DeferredBlock<mio_icif_block_trade_box> TRADE_BOX = registerBlock("producer/block_trade_box", () -> new mio_icif_block_trade_box(Block.Properties.of().mapColor(MapColor.WOOD).strength(2.5f, 3.0f).sound(SoundType.WOOD), false));
-    public static final DeferredBlock<mio_icif_block_trade_box> TRADE_BOX_ADVANCED = registerBlock("producer/block_trade_box_advanced", () -> new mio_icif_block_trade_box(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(SoundType.METAL), true));
+    public static final DeferredBlock<mio_icif_block_trade_box> TRADE_BOX_ADVANCED = registerBlock("producer/block_trade_box_advanced", () -> new mio_icif_block_trade_box(Block.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 3.0f).sound(mio_icif_sounds.getMachineSoundType()), true));
     public static final DeferredBlock<StandardMachineBlock> INDUCTION_ELC = registerMachine("producer/block_induction_elc", () -> StandardMachines.INDUCTION_FURNACE);
     public static final DeferredBlock<StandardMachineBlock> MATTER_ELC = registerMachine("producer/block_matter_elc", () -> StandardMachines.MATTER_GENERATOR);
     public static final DeferredBlock<mio_icif_block_large_fabricator_core> LARGE_FABRICATOR_CORE = registerBlock("producer/block_large_fabricator_core", () -> new mio_icif_block_large_fabricator_core(machine(10.0f, 20.0f)));
@@ -527,7 +527,7 @@ public class mio_icif_blocks {
     public static final DeferredBlock<mio_icif_block_fusion_part> FUSION_POLOIDAL_COIL = registerBlock("fusion/block_fusion_poloidal_coil", () -> new mio_icif_block_fusion_part(machine(5.0f, 10.0f)));
     public static final DeferredBlock<mio_icif_block_fusion_part> FUSION_VACUUM_VESSEL = registerBlock("fusion/block_fusion_vacuum_vessel", () -> new mio_icif_block_fusion_part(machine(5.0f, 10.0f)));
     /** 0.1.11.139: the diagnostic viewport (in place of a blanket module or a vacuum vessel wall). */
-    public static final DeferredBlock<mio_icif_block_fusion_part> FUSION_VIEWPORT = registerBlock("fusion/block_fusion_viewport", () -> new mio_icif_block_fusion_part.Viewport(solid(MapColor.METAL, SoundType.GLASS, 5.0f, 10.0f).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
+    public static final DeferredBlock<mio_icif_block_fusion_part> FUSION_VIEWPORT = registerBlock("fusion/block_fusion_viewport", () -> new mio_icif_block_fusion_part.Viewport(solid(MapColor.METAL, mio_icif_sounds.getGlassSoundType(), 5.0f, 10.0f).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
     public static final DeferredBlock<mio_icif_block_fusion_part> FUSION_BLANKET = registerBlock("fusion/block_fusion_blanket", () -> new mio_icif_block_fusion_part(machine(5.0f, 10.0f)));
     public static final DeferredBlock<mio_icif_block_fusion_part> FUSION_DIVERTOR = registerBlock("fusion/block_fusion_divertor", () -> new mio_icif_block_fusion_part(machine(5.0f, 10.0f)));
     public static final DeferredBlock<mio_icif_block_fusion_part> FUSION_CRYOSTAT = registerBlock("fusion/block_fusion_cryostat", () -> new mio_icif_block_fusion_part(machine(5.0f, 10.0f)));
@@ -554,9 +554,9 @@ public class mio_icif_blocks {
     public static final DeferredBlock<mio_icif_block_fence_iron> BLOCK_FENCE_IRON = registerBlock("block_fence_iron", () -> new mio_icif_block_fence_iron(solid(MapColor.METAL, SoundType.METAL, 5.0f, 6.0f).noOcclusion()));
     public static final DeferredBlock<mio_icif_block_bronze> BLOCK_BRONZE = registerBlock("block_bronze", () -> new mio_icif_block_bronze(solid(MapColor.COLOR_BROWN, SoundType.METAL, 5.0f, 6.0f)));
     public static final DeferredBlock<Block> BLOCK_ADVIRON = registerBlock("block_adviron", () -> new Block(solid(MapColor.METAL, SoundType.METAL, 5.0f, 6.0f)));
-    public static final DeferredBlock<mio_icif_block_alloy_glass> BLOCK_ALLOY_GLASS = registerBlock("build/block_alloy_glass", () -> new mio_icif_block_alloy_glass(solid(MapColor.COLOR_LIGHT_BLUE, SoundType.GLASS, 5.0f, 6000000.0f).noOcclusion()));
-    public static final DeferredBlock<mio_icif_block_irradiant_glass_pane> BLOCK_IRRADIANT_GLASS_PANE = registerBlock("build/block_irradiant_glass_pane", () -> new mio_icif_block_irradiant_glass_pane(solid(MapColor.COLOR_YELLOW, SoundType.GLASS, 3.0f, 3.0f).noOcclusion().isValidSpawn((state, world, pos, entity) -> false).isRedstoneConductor((state, world, pos) -> false).isSuffocating((state, world, pos) -> false).isViewBlocking((state, world, pos) -> false)));
-    public static final DeferredBlock<mio_icif_block_alloy_door> BLOCK_ALLOY_DOOR = registerBlock("build/block_alloy_door", () -> new mio_icif_block_alloy_door(BlockSetType.IRON, solid(MapColor.METAL, SoundType.METAL, 5.0f, 6000000.0f).noOcclusion()));
+    public static final DeferredBlock<mio_icif_block_alloy_glass> BLOCK_ALLOY_GLASS = registerBlock("build/block_alloy_glass", () -> new mio_icif_block_alloy_glass(solid(MapColor.COLOR_LIGHT_BLUE, mio_icif_sounds.getGlassSoundType(), 5.0f, 6000000.0f).noOcclusion()));
+    public static final DeferredBlock<mio_icif_block_irradiant_glass_pane> BLOCK_IRRADIANT_GLASS_PANE = registerBlock("build/block_irradiant_glass_pane", () -> new mio_icif_block_irradiant_glass_pane(solid(MapColor.COLOR_YELLOW, mio_icif_sounds.getGlassSoundType(), 3.0f, 3.0f).noOcclusion().isValidSpawn((state, world, pos, entity) -> false).isRedstoneConductor((state, world, pos) -> false).isSuffocating((state, world, pos) -> false).isViewBlocking((state, world, pos) -> false)));
+    public static final DeferredBlock<mio_icif_block_alloy_door> BLOCK_ALLOY_DOOR = registerBlock("build/block_alloy_door", () -> new mio_icif_block_alloy_door(BlockSetType.IRON, solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 5.0f, 6000000.0f).noOcclusion()));
     public static final DeferredBlock<mio_icif_Block_IC_TNT> IC_TNT = registerBlock("reactor/block_ic_tnt", () -> new mio_icif_Block_IC_TNT(Block.Properties.of().mapColor(MapColor.COLOR_RED).strength(0.0f).sound(SoundType.GRASS).noOcclusion()));
     public static final DeferredBlock<mio_icif_Block_Nuke> NUKE = registerBlock("reactor/block_reactor_nuke", () -> new mio_icif_Block_Nuke(solid(MapColor.METAL, SoundType.METAL, 3.0f, 3.0f)));
 
@@ -593,52 +593,52 @@ public class mio_icif_blocks {
     // 强度 = 从有垂直支撑（地面/固体方块）的脚手架出发，水平悬空的最大格数。
     // 构造参数：(properties, 基础强度, 加固后强度(-1=不可加固), 是否用木棍加固)
     // 木脚手架 - 悬空 2 格；+2 木棍 → 加固木脚手架（悬空 5 格）
-    public static final DeferredBlock<mio_icif_block_scaffold> SCAFFOLD_WOOD = registerBlock("build/block_scaffold_wood", () -> new mio_icif_block_scaffold(Block.Properties.of().mapColor(MapColor.WOOD).strength(0.5f).sound(SoundType.WOOD).noOcclusion().randomTicks(), 2, 5, true));
+    public static final DeferredBlock<mio_icif_block_scaffold> SCAFFOLD_WOOD = registerBlock("build/block_scaffold_wood", () -> new mio_icif_block_scaffold(Block.Properties.of().mapColor(MapColor.WOOD).strength(0.5f).sound(mio_icif_sounds.getScaffoldSoundType(true)).noOcclusion().randomTicks(), 2, 5, true));
 
     // 铁脚手架 - 悬空 5 格；+1 铁栅栏 → 加固铁脚手架（悬空 12 格）
-    public static final DeferredBlock<mio_icif_block_scaffold> SCAFFOLD_IRON = registerBlock("build/block_scaffold_iron", () -> new mio_icif_block_scaffold(Block.Properties.of().mapColor(MapColor.METAL).strength(0.8f, 6.0f).sound(SoundType.METAL).noOcclusion().randomTicks().requiresCorrectToolForDrops(), 5, 12, false));
+    public static final DeferredBlock<mio_icif_block_scaffold> SCAFFOLD_IRON = registerBlock("build/block_scaffold_iron", () -> new mio_icif_block_scaffold(Block.Properties.of().mapColor(MapColor.METAL).strength(0.8f, 6.0f).sound(mio_icif_sounds.getScaffoldSoundType(false)).noOcclusion().randomTicks().requiresCorrectToolForDrops(), 5, 12, false));
 
     // 钢脚手架 - 悬空 8 格（项目附加高阶档，不可加固）
-    public static final DeferredBlock<mio_icif_block_scaffold> SCAFFOLD_STEEL = registerBlock("build/block_scaffold_steel", () -> new mio_icif_block_scaffold(Block.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 8.0f).sound(SoundType.METAL).noOcclusion().randomTicks().requiresCorrectToolForDrops(), 8));
+    public static final DeferredBlock<mio_icif_block_scaffold> SCAFFOLD_STEEL = registerBlock("build/block_scaffold_steel", () -> new mio_icif_block_scaffold(Block.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 8.0f).sound(mio_icif_sounds.getScaffoldSoundType(false)).noOcclusion().randomTicks().requiresCorrectToolForDrops(), 8));
 
     // 碳纤维脚手架 - 悬空 12 格（项目附加最高档，不可加固）
-    public static final DeferredBlock<mio_icif_block_scaffold> SCAFFOLD_CARBON = registerBlock("build/block_scaffold_carbon", () -> new mio_icif_block_scaffold(Block.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.0f, 8.0f).sound(SoundType.METAL).noOcclusion().randomTicks().requiresCorrectToolForDrops(), 12));
+    public static final DeferredBlock<mio_icif_block_scaffold> SCAFFOLD_CARBON = registerBlock("build/block_scaffold_carbon", () -> new mio_icif_block_scaffold(Block.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.0f, 8.0f).sound(mio_icif_sounds.getScaffoldSoundType(false)).noOcclusion().randomTicks().requiresCorrectToolForDrops(), 12));
 
     // 注册建筑泡沫方块（对齐 IC2 的 CF 泡沫）
     // 普通泡沫 - 按 IC2 公式在光照下逐步硬化（随机刻），无光时极慢
     // IC2原版特性：未硬化前没有碰撞箱、实体可穿过、破坏不掉落
-    public static final DeferredBlock<mio_icif_block_foam> CONSTRUCTION_FOAM = registerBlock("build/block_construction_foam", () -> new mio_icif_block_foam(Block.Properties.of().strength(0.01f, 10.0f).noOcclusion().randomTicks().mapColor(MapColor.SAND).sound(SoundType.WOOL), false));
+    public static final DeferredBlock<mio_icif_block_foam> CONSTRUCTION_FOAM = registerBlock("build/block_construction_foam", () -> new mio_icif_block_foam(Block.Properties.of().strength(0.01f, 10.0f).noOcclusion().randomTicks().mapColor(MapColor.SAND).sound(mio_icif_sounds.getFoamSoundType()), false));
 
     // 注册 CF 墙（IC2：普通建筑泡沫硬化后的产物）
     public static final DeferredBlock<Block> CONSTRUCTION_FOAM_WALL = registerBlock("build/block_cf_wall", () -> new Block(solid(MapColor.SAND, SoundType.STONE, 1.0f, 10.0f)));
 
     // 注册防爆石方块（IC2 的强化石 / Reinforced Stone）
     // 强化泡沫硬化后的产物，防爆（爆炸抗性极高）
-    public static final DeferredBlock<Block> CONSTRUCTION_WALL = registerBlock("build/block_construction_wall", () -> new Block(solid(MapColor.STONE, SoundType.STONE, 3.0f, 1200.0f)));
+    public static final DeferredBlock<Block> CONSTRUCTION_WALL = registerBlock("build/block_construction_wall", () -> new Block(solid(MapColor.STONE, mio_icif_sounds.getReinforcedSoundType(), 3.0f, 1200.0f)));
 
     // 注册储物箱方块（IC2风格Storage Box）
     // 木质储物箱：27组，可用斧头采集
     public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_WOOD = registerBlock("build/block_wood_storage", () -> new mio_icif_storage_box(Block.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD), 27, "wood"));
     // 青铜储物箱：45组，需扳手采集
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_BRONZE = registerBlock("build/block_bronze_storage", () -> new mio_icif_storage_box(solid(MapColor.COLOR_BROWN, SoundType.METAL, 5.0f, 6.0f), 45, "bronze"));
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_BRONZE = registerBlock("build/block_bronze_storage", () -> new mio_icif_storage_box(solid(MapColor.COLOR_BROWN, mio_icif_sounds.getMachineSoundType(), 5.0f, 6.0f), 45, "bronze"));
     // 铁质储物箱：45组，需扳手采集
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_IRON = registerBlock("build/block_iron_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 5.0f, 6.0f), 45, "iron"));
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_IRON = registerBlock("build/block_iron_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 5.0f, 6.0f), 45, "iron"));
     // 钢制储物箱：63组，需扳手采集
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_ADVIRON = registerBlock("build/block_adviron_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 7.0f, 8.0f), 63, "adviron"));
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_ADVIRON = registerBlock("build/block_adviron_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 7.0f, 8.0f), 63, "adviron"));
     // 铱制存储箱：126组，需扳手采集 2列4行（可滚动）
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_IRIDIUM = registerBlock("build/block_iridium_storage", () -> new mio_icif_storage_box(solid(MapColor.DIAMOND, SoundType.METAL, 10.0f, 1200.0f), 126, "iridium"));
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_IRIDIUM = registerBlock("build/block_iridium_storage", () -> new mio_icif_storage_box(solid(MapColor.DIAMOND, mio_icif_sounds.getMachineSoundType(), 10.0f, 1200.0f), 126, "iridium"));
     // 钛制储物箱：84组（对齐METS），需扳手采集 2列4行（可滚动）
-    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_TITANIUM = registerBlock("build/block_titanium_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, SoundType.METAL, 8.0f, 12.0f), 84, "titanium"));
+    public static final DeferredBlock<mio_icif_storage_box> STORAGE_BOX_TITANIUM = registerBlock("build/block_titanium_storage", () -> new mio_icif_storage_box(solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 8.0f, 12.0f), 84, "titanium"));
     // 青铜储罐：16000 mB (16桶)
-    public static final DeferredBlock<mio_icif_tank> BRONZE_TANK = registerBlock("build/block_bronze_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 5.0f, 6.0f), 16_000, () -> mio_icif_block_entities.BRONZE_TANK.get()));
+    public static final DeferredBlock<mio_icif_tank> BRONZE_TANK = registerBlock("build/block_bronze_tank", () -> new mio_icif_tank(solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 5.0f, 6.0f), 16_000, () -> mio_icif_block_entities.BRONZE_TANK.get()));
     // 铁储罐：32000 mB (32桶)
-    public static final DeferredBlock<mio_icif_tank> IRON_TANK = registerBlock("build/block_iron_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 5.0f, 8.0f), 32_000, () -> mio_icif_block_entities.IRON_TANK.get()));
+    public static final DeferredBlock<mio_icif_tank> IRON_TANK = registerBlock("build/block_iron_tank", () -> new mio_icif_tank(solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 5.0f, 8.0f), 32_000, () -> mio_icif_block_entities.IRON_TANK.get()));
     // 钛储罐：64000 mB (64桶)
-    public static final DeferredBlock<mio_icif_tank> TITANIUM_TANK = registerBlock("build/block_titanium_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 8.0f, 12.0f), 64_000, () -> mio_icif_block_entities.TITANIUM_TANK.get()));
+    public static final DeferredBlock<mio_icif_tank> TITANIUM_TANK = registerBlock("build/block_titanium_tank", () -> new mio_icif_tank(solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 8.0f, 12.0f), 64_000, () -> mio_icif_block_entities.TITANIUM_TANK.get()));
     // 精炼铁(adviron)储罐：128000 mB (128桶)
-    public static final DeferredBlock<mio_icif_tank> ADVIRON_TANK = registerBlock("build/block_adviron_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 8.0f, 10.0f), 128_000, () -> mio_icif_block_entities.ADVIRON_TANK.get()));
+    public static final DeferredBlock<mio_icif_tank> ADVIRON_TANK = registerBlock("build/block_adviron_tank", () -> new mio_icif_tank(solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 8.0f, 10.0f), 128_000, () -> mio_icif_block_entities.ADVIRON_TANK.get()));
     // 铱储罐：1024000 mB (1024桶)
-    public static final DeferredBlock<mio_icif_tank> IRIDIUM_TANK = registerBlock("build/block_iridium_tank", () -> new mio_icif_tank(solid(MapColor.METAL, SoundType.METAL, 10.0f, 20.0f), 1_024_000, () -> mio_icif_block_entities.IRIDIUM_TANK.get()));
+    public static final DeferredBlock<mio_icif_tank> IRIDIUM_TANK = registerBlock("build/block_iridium_tank", () -> new mio_icif_tank(solid(MapColor.METAL, mio_icif_sounds.getMachineSoundType(), 10.0f, 20.0f), 1_024_000, () -> mio_icif_block_entities.IRIDIUM_TANK.get()));
     public static final DeferredBlock<mio_icif_block_industrial_workbench> INDUSTRIAL_WORKBENCH = registerBlock("producer/block_industrial_workbench", () -> new mio_icif_block_industrial_workbench(machine(3.0f, 3.0f)));
     public static final DeferredBlock<mio_icif_block_energy_converter> ENERGY_CONVERTER = registerBlock("energy_converter/energy_converter", () -> new mio_icif_block_energy_converter(machine(3.0f, 3.0f)));
 
@@ -699,7 +699,7 @@ public class mio_icif_blocks {
     public static final DeferredBlock<OilRigPartBlock> OIL_RIG_INPUT = registerBlock("oilrig/block_oil_rig_input", () -> new OilRigPartBlock(OilRigPartBlock.Part.INPUT, machine(5.0f, 6.0f)));
     public static final DeferredBlock<OilRigPartBlock> OIL_RIG_OUTPUT = registerBlock("oilrig/block_oil_rig_output", () -> new OilRigPartBlock(OilRigPartBlock.Part.OUTPUT, machine(5.0f, 6.0f)));
     public static final DeferredBlock<mio_icif_block_oil_rig_panel> OIL_RIG_PANEL = registerBlock("oilrig/block_oil_rig_panel", () -> new mio_icif_block_oil_rig_panel(machine(5.0f, 6.0f)));
-    public static final DeferredBlock<mio_icif_block_titanium_drill_frame> TITANIUM_DRILL_FRAME = registerBlock("build/block_scaffold_titanium", () -> new mio_icif_block_titanium_drill_frame(Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 6.0f).sound(SoundType.METAL).noOcclusion().randomTicks().requiresCorrectToolForDrops()));
+    public static final DeferredBlock<mio_icif_block_titanium_drill_frame> TITANIUM_DRILL_FRAME = registerBlock("build/block_scaffold_titanium", () -> new mio_icif_block_titanium_drill_frame(Block.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 6.0f).sound(mio_icif_sounds.getScaffoldSoundType(false)).noOcclusion().randomTicks().requiresCorrectToolForDrops()));
     public static final DeferredBlock<OilRigPartBlock> DIMENSION_OIL_RIG_CORE = registerBlock("oilrig/block_dimension_oil_rig_core", () -> new OilRigPartBlock(OilRigPartBlock.Part.DIMENSION_CORE, Block.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(8.0f, 1200.0f).sound(mio_icif_sounds.getMachineSoundType()).requiresCorrectToolForDrops()));
 
 }

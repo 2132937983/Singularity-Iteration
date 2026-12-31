@@ -1,6 +1,8 @@
 package com.miophas.singularity_iteration.common.item.armor;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 import com.miophas.singularity_iteration.common.integration.CuriosIntegration;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.integration.curios.EarmuffsCurios;
 
 /**
@@ -39,6 +42,10 @@ public class mio_icif_soundproof_earmuffs extends Item implements Equipable {
     public EquipmentSlot getEquipmentSlot() {
         return EquipmentSlot.HEAD;
     }
+
+    /** 0.1.11.451: going on; coming off is heard in {@code EarmuffSounds}. */
+    @Override
+    public Holder<SoundEvent> getEquipSound() { return mio_icif_sounds.EARMUFFS_ON; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {

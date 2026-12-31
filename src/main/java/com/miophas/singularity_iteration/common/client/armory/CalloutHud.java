@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.armory;
 
-import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Roster;
@@ -12,15 +11,13 @@ import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 
 /**
  * 0.1.11.58 (gaze and Iron Man phase P6): the Wingman callouts on screen. Up to three subtitle lines (0.1.11.309: under the squad),
  * newest at the bottom: each types itself out (about 50 characters a second), stays {@link #HOLD} ticks and fades;
- * urgent lines are amber. A chirp with each line (client options {@code wingman_callouts}, {@code wingman_callout_sound};
- * with the subtitles off a line goes to the action bar).
+ * urgent lines are amber. {@link RadioVoice} makes them heard; with the subtitles off ({@code wingman_callouts}) a line goes to the action bar.
  */
 public final class CalloutHud {
     private CalloutHud() {}
@@ -37,10 +34,7 @@ public final class CalloutHud {
     public static void accept(WingmanCallouts.Line line) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        // 0.1.11.317 (T4, T5): its own chirp (it was the order acknowledgement); a kill line none (the kill tone is heard)
-        if (FcsClientConfig.wingmanCalloutSound() && !line.kill())
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(line.urgent() ? mio_icif_sounds.WINGMAN_RADIO_URGENT.get()
-                : mio_icif_sounds.WINGMAN_RADIO.get(), line.urgent() ? 1.4F : 1.9F, (line.urgent() ? 0.4F : 0.25F) * FcsClientConfig.wingmanCalloutVolume()));
+        RadioVoice.say(mc, line);
         if (!FcsClientConfig.wingmanCallouts()) {
             mc.player.displayClientMessage(line.text(), true);
             return;

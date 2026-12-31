@@ -11,7 +11,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -418,7 +417,7 @@ public class ArmoryHangarBlockEntity extends StatefulBlockEntity {
         a.registerHangar(worldPosition);
         refresh();
         player.displayClientMessage(Component.translatable("message.mio_icif.hangar.linked"), true);
-        level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.4F);
+        level.playSound(null, worldPosition, mio_icif_sounds.LINK_ON.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
         changed();
     }
 

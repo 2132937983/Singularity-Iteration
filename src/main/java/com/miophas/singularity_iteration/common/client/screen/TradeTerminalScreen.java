@@ -36,6 +36,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.miophas.singularity_iteration.common.exchange.ExchangeService;
 import com.miophas.singularity_iteration.common.exchange.IdCardRules;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 
 /**
  * 0.1.10.27 (X2): the Trade Terminal panel in five pages: <b>Buffer</b> (sell buffer, output buffer, the settlement slot with
@@ -132,6 +133,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         var action = new TerminalPackets.TAction(kind, c, text, a, b, flags);
         pending.send(action, () -> PacketDistributor.sendToServer(action));
         asked = TerminalClientState.view();
+        if (kind != TerminalPackets.OUTPUT_MODE && kind != TerminalPackets.TEAM_LEVEL) ui.answered();   // these two say nothing back
     }
 
     @Override
@@ -246,7 +248,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
             Component label = Component.translatable(K + "tab." + i);
             int w = font.width(label) + pad;
             final int t = i;
-            ui.button(x, 5, w, 13, label, tab == i, true, () -> { tab = t; request(); });
+            ui.sound(mio_icif_sounds.UI_TAB).button(x, 5, w, 13, label, tab == i, true, () -> { tab = t; request(); });
             x += w + gap;
         }
         if (v != null) {
@@ -320,7 +322,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         y = TradeTerminalMenu.INV_Y - 4;
         ui.text(Component.translatable(K + "terminal"), x, y, PanelStyle.ACCENT);
         y += 11;
-        ui.button(x, y, w, 13, Component.translatable(K + (v.outputMode() ? "output_on" : "output_off")), v.outputMode(), config,
+        ui.sound(mio_icif_sounds.UI_TOGGLE).button(x, y, w, 13, Component.translatable(K + (v.outputMode() ? "output_on" : "output_off")), v.outputMode(), config,
             () -> act(TerminalPackets.OUTPUT_MODE, 0, "", 0, 0, v.outputMode() ? 0 : 1));
         ui.hover(x, y, w, 13, Component.translatable(K + "output_help").getString());
         y += 15;
@@ -364,7 +366,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
             final int index = i;
             ui.button(222, y, 16, 12, Component.literal(o.enabled() ? "\u25CF" : "\u25CB"), o.enabled(), config,
                 () -> act(TerminalPackets.ORDER_TOGGLE, index, "", 0, 0, 0));
-            ui.button(240, y, 18, 12, Component.translatable(K + "edit"), editing == index, config, () -> edit(v, index));
+            ui.sound(mio_icif_sounds.UI_SELECT).button(240, y, 18, 12, Component.translatable(K + "edit"), editing == index, config, () -> edit(v, index));
             ui.danger(260, y, 14, 12, "x", config, "order" + index, () -> {
                 act(TerminalPackets.ORDER_REMOVE, index, "", 0, 0, 0);
                 if (editing == index) editing = -1;
@@ -375,18 +377,18 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         int ey = 158;
         ui.text(Component.translatable(editing < 0 ? K + "new_order" : K + "edit_order", editing + 1), 6, ey, PanelStyle.ACCENT);
         ey += 11;
-        ui.button(6, ey, 40, 14, Component.translatable(K + (editBuy ? "buy" : "sell")), editBuy, config, () -> editBuy = !editBuy);
+        ui.sound(mio_icif_sounds.UI_TOGGLE).button(6, ey, 40, 14, Component.translatable(K + (editBuy ? "buy" : "sell")), editBuy, config, () -> editBuy = !editBuy);
         ui.choice(48, ey, 56, 14, Component.translatable(K + (editMode == 2 ? "scrap" : editMode == 1 ? "instant" : "auction")).getString(), editMode > 0,
             config && !editBuy, by -> editMode = Math.floorMod(editMode + by, 3));
         ui.hover(48, ey, 56, 14, Component.translatable(K + "mode_help").getString());
         List<FutureCommodity> all = FutureCommodityManager.getCommodities();
         String id = all.isEmpty() ? "" : all.get(Math.floorMod(commodity, all.size())).getItemId();
-        ui.button(108, ey, 12, 14, Component.literal("<"), false, config && !all.isEmpty(), () -> commodity--);
+        ui.sound(mio_icif_sounds.UI_PAGE).button(108, ey, 12, 14, Component.literal("<"), false, config && !all.isEmpty(), () -> commodity--);
         if (config && !all.isEmpty()) ui.wheel(108, ey - 2, 166, 18, by -> commodity += by);
         if (!id.isEmpty()) g.renderItem(new ItemStack(item(id)), leftPos + 123, topPos + ey - 1);
         ui.line(id.isEmpty() ? "-" : name(id), 142, ey + 3, 112, PanelStyle.TEXT);
         ui.hover(122, ey, 136, 14, Component.translatable(K + "item_help").getString());
-        ui.button(260, ey, 14, 14, Component.literal(">"), false, config && !all.isEmpty(), () -> commodity++);
+        ui.sound(mio_icif_sounds.UI_PAGE).button(260, ey, 14, 14, Component.literal(">"), false, config && !all.isEmpty(), () -> commodity++);
         ey += 16;
         ui.text(Component.translatable(K + (editBuy ? "target" : "keep")), 6, ey + 2, PanelStyle.DIM);
         place(amountBox, 50, ey, 46);
@@ -396,11 +398,11 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         ui.line(Component.translatable(K + (editBuy ? "max_price" : editMode > 0 ? (editPercent ? "min_price_percent" : "min_price")
             : "min_percent")).getString(), 102, ey + 2, 50, PanelStyle.DIM);
         if (!editBuy && editMode > 0) {
-            ui.button(154, ey, 12, 13, Component.literal(editPercent ? "%" : "c"), editPercent, config, () -> editPercent = !editPercent);
+            ui.sound(mio_icif_sounds.UI_TOGGLE).button(154, ey, 12, 13, Component.literal(editPercent ? "%" : "c"), editPercent, config, () -> editPercent = !editPercent);
             ui.hover(154, ey, 12, 13, Component.translatable("gui.mio_icif.exchange.percent_toggle_help").getString());
         }
         place(limitBox, 168, ey, 46);
-        ui.button(218, ey, 56, 13, Component.translatable(K + (editEnabled ? "enabled" : "disabled")), editEnabled, config,
+        ui.sound(mio_icif_sounds.UI_TOGGLE).button(218, ey, 56, 13, Component.translatable(K + (editEnabled ? "enabled" : "disabled")), editEnabled, config,
             () -> editEnabled = !editEnabled);
         ey += 16;
         ui.button(6, ey, 80, 14, Component.translatable(K + "save"), false, config && !id.isEmpty(), () -> {
@@ -524,12 +526,12 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         String id = all.isEmpty() ? "" : all.get(Math.floorMod(buyCommodity, all.size())).getItemId();
         ui.text(Component.translatable(K + "buy_into"), x, by, PanelStyle.ACCENT);
         by += 14;
-        ui.button(x, by, 12, 13, Component.literal("<"), false, !all.isEmpty(), () -> buyCommodity--);
+        ui.sound(mio_icif_sounds.UI_PAGE).button(x, by, 12, 13, Component.literal("<"), false, !all.isEmpty(), () -> buyCommodity--);
         if (!all.isEmpty()) ui.wheel(x, by - 2, w, 17, step -> buyCommodity += step);
         if (!id.isEmpty()) g.renderItem(new ItemStack(item(id)), leftPos + x + 15, topPos + by - 2);
         ui.line(id.isEmpty() ? "-" : name(id), x + 34, by + 3, w - 34 - 15, PanelStyle.TEXT);
         ui.hover(x + 14, by - 2, w - 28, 16, (id.isEmpty() ? "-" : name(id)) + " - " + Component.translatable(K + "item_help").getString());
-        ui.button(x + w - 12, by, 12, 13, Component.literal(">"), false, !all.isEmpty(), () -> buyCommodity++);
+        ui.sound(mio_icif_sounds.UI_PAGE).button(x + w - 12, by, 12, 13, Component.literal(">"), false, !all.isEmpty(), () -> buyCommodity++);
         by += 19;
         place(buyQty, x, by, 56);
         ui.hover(x, by, 56, 13, Component.translatable(K + "buy_qty").getString());
@@ -557,7 +559,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
     private void minRow(int x, int y, int w) {
         int boxW = 40, boxX = x + w - boxW, toggleX = boxX - 2 - 12;
         scrapToggle(x, y, toggleX - 2 - x);
-        ui.button(toggleX, y, 12, 13, Component.literal(minCoins ? "c" : "%"), minCoins, true, () -> {
+        ui.sound(mio_icif_sounds.UI_TOGGLE).button(toggleX, y, 12, 13, Component.literal(minCoins ? "c" : "%"), minCoins, true, () -> {
             minCoins = !minCoins;
             minBox.setRange(0, minCoins ? MAX_COINS : MinPrice.MAX_PERCENT);
             minBox.set(0);
@@ -582,7 +584,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
 
     /** 0.1.10.28 (X4): the scrap sink toggle of the settlement sale. */
     private void scrapToggle(int x, int y, int w) {
-        ui.button(x, y, w, 13, Component.translatable("gui.mio_icif.exchange." + (scrapRest ? "scrap_on" : "scrap_off")), scrapRest, true,
+        ui.sound(mio_icif_sounds.UI_TOGGLE).button(x, y, w, 13, Component.translatable("gui.mio_icif.exchange." + (scrapRest ? "scrap_on" : "scrap_off")), scrapRest, true,
             () -> scrapRest = !scrapRest);
         ui.hover(x, y, w, 13, Component.translatable("gui.mio_icif.exchange.scrap_help").getString());
     }
@@ -601,7 +603,7 @@ public class TradeTerminalScreen extends mio_icif_screen<TradeTerminalMenu> {
         for (int i = 0; i < WealthRules.CATEGORIES; i++) {
             final int k = i;
             int bx = 8 + (i % 2) * (bw + 3), by = 34 + (i / 2) * 14;
-            ui.button(bx, by, bw, 12, Component.translatable(EX + "ranking.category." + i), cat == i, true,
+            ui.sound(mio_icif_sounds.UI_TAB).button(bx, by, bw, 12, Component.translatable(EX + "ranking.category." + i), cat == i, true,
                 () -> { rankingCategory = k; request(); });
             ui.hover(bx, by, bw, 12, Component.translatable(EX + "ranking.help." + i).getString());
         }

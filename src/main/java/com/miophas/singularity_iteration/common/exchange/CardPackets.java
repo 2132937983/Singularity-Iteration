@@ -68,6 +68,7 @@ public final class CardPackets {
             if (!(context.player() instanceof ServerPlayer player) || !PacketRateLimit.allow(player, PacketRateLimit.EXCHANGE)) return;
             if (IdCards.personalCard(player) == null) {
                 player.displayClientMessage(Component.translatable("message.mio_icif.card.hold_personal"), true);
+                TradeSounds.tell(player, null);
                 return;
             }
             Result r = switch (p.kind) {
@@ -80,6 +81,7 @@ public final class CardPackets {
                 default -> Result.fail("unknown_action");
             };
             player.displayClientMessage(Component.translatable(r.key(), r.args()), true);
+            TradeSounds.tell(player, r);
             send(player);
         });
     }

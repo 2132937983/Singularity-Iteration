@@ -22,7 +22,7 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * What a player with headphones hears: the same OpenAL library as in the game renders the ten loudspeakers into memory, with
+ * What a player with headphones hears: the same OpenAL library as in the game renders the loudspeakers into memory, with
  * its model of the human head ("directional audio" in the options of the game) and without any sound device.
  */
 final class Headphones implements AutoCloseable {
@@ -48,6 +48,7 @@ final class Headphones implements AutoCloseable {
         for (int s = 0; s < sources.length; s++) {
             float[] to = Speakers.direction(s);
             AL10.alSource3f(sources[s], AL10.AL_POSITION, to[0] * 64, to[1] * 64, to[2] * 64);
+            if (s == Speakers.HEAD) AL10.alSourcei(sources[s], AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
             AL10.alSourcef(sources[s], AL10.AL_ROLLOFF_FACTOR, 0);
             for (int b = 0; b < BUFFERS; b++) queue(sources[s], AL10.alGenBuffers(), null);
         }

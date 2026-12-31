@@ -112,7 +112,7 @@ public final class WingmanDuty {
     void noWay() {
         if (order == WingmanOrder.NONE) return;
         if (order == WingmanOrder.PROTECT) {   // the friend may come out again
-            if (!toldNoWay) toldNoWay = WingmanCallouts.say(self, WingmanCallouts.Kind.NO_WAY);
+            if (!toldNoWay) WingmanCallouts.say(self, WingmanCallouts.Kind.NO_WAY, () -> !self.isRemoved(), () -> toldNoWay = true);
             return;
         }
         WingmanCallouts.say(self, WingmanCallouts.Kind.NO_WAY);
@@ -302,6 +302,7 @@ public final class WingmanDuty {
             self.targeting.assist = null;
             self.helm.flier.reset();
             self.targeting.handOver(player);
+            WingmanCallouts.breaksOff(self, this::withdrawing);
         }
         WingmanSquad squad = WingmanSquad.of(player).think(player);
         if (self.work.dodge(squad, squad.ally(self), player)) return true;

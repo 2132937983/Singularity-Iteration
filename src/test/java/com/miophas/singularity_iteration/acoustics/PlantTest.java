@@ -62,27 +62,49 @@ class PlantTest {
     void eachStopHasItsOwnSound() throws IOException {
         List<String> heard = new ArrayList<>();
         Studio studio = hall();
-        studio.plant.captions = (sound, from) -> heard.add(sound);
+        studio.stage.captions((sound, from) -> heard.add(sound));
         Machine mill = studio.machine("producer/block_powder_elc", 3, 1, 0, true);
         studio.run(1, null);
         mill.running = false;
         mill.cause = Machine.Cause.BLOCKED;
         studio.run(0.5, null);
-        assertTrue(heard.contains("mio_icif:machine.macerator.chute"), heard.toString());
+        assertTrue(heard.contains("mio_icif:machine.stop.jam"), heard.toString());
         mill.running = true;
         mill.cause = Machine.Cause.NONE;
         studio.run(2, null);
         mill.running = false;
         mill.cause = Machine.Cause.NO_POWER;
         studio.run(0.5, null);
-        assertTrue(heard.contains("mio_icif:machine.workshop.release"), heard.toString());
+        assertTrue(heard.contains("mio_icif:machine.stop.power_large"), heard.toString());
+    }
+
+    /** A net without enough power switches a machine on and off for hours. */
+    @Test
+    void aMachineThatStuttersDoesNotClatter() throws IOException {
+        List<String> heard = new ArrayList<>();
+        Studio studio = hall();
+        studio.stage.captions((sound, from) -> heard.add(sound));
+        Machine mill = studio.machine("producer/block_powder_elc", 3, 1, 0, true);
+        studio.run(1, null);
+        for (int i = 0; i < 60; i++) {
+            mill.running = i % 2 != 0;
+            mill.cause = mill.running ? Machine.Cause.NONE : Machine.Cause.NO_POWER;
+            studio.run(0.5, null);
+        }
+        long cuts = heard.stream().filter("mio_icif:machine.stop.power_large"::equals).count();
+        assertTrue(cuts >= 1 && cuts <= 3, cuts + " power cuts told in half a minute");
+        mill.running = false;
+        mill.cause = Machine.Cause.NO_POWER;
+        heard.clear();
+        studio.run(4, null);
+        assertEquals(1, heard.stream().filter("mio_icif:machine.stop.power_large"::equals).count(), "when it stays off that is told, once: " + heard);
     }
 
     @Test
     void whoComesInHearsMachinesThatRunAndNoStarts() throws IOException {
         List<String> heard = new ArrayList<>();
         Studio studio = hall();
-        studio.plant.captions = (sound, from) -> heard.add(sound);
+        studio.stage.captions((sound, from) -> heard.add(sound));
         Machine mill = studio.machine("producer/block_powder_elc", 3, 1, 0, true);
         studio.run(1, null);
         assertEquals(1, mill.motion(), 0.01);
@@ -94,7 +116,7 @@ class PlantTest {
     void theFirstStartOfAMachineIsHeard() throws IOException {
         List<String> heard = new ArrayList<>();
         Studio studio = hall();
-        studio.plant.captions = (sound, from) -> heard.add(sound);
+        studio.stage.captions((sound, from) -> heard.add(sound));
         Machine turbine = studio.machine("generator/block_steam_turbine", 4, 1, 0, true), mill = studio.machine("producer/block_powder_elc", 3, 1, 2, true);
         turbine.rested();
         mill.rested();
@@ -108,24 +130,24 @@ class PlantTest {
     void aCueWaitsForItsRecording() throws IOException {
         List<String> heard = new ArrayList<>();
         Studio studio = hall();
-        studio.plant.captions = (sound, from) -> heard.add(sound);
+        studio.stage.captions((sound, from) -> heard.add(sound));
         Machine mill = studio.machine("producer/block_powder_elc", 3, 1, 0, true);
         studio.run(1, null);
         studio.reading = 0.3;
         mill.running = false;
         mill.cause = Machine.Cause.BLOCKED;
         studio.run(0.2, null);
-        assertFalse(heard.contains("mio_icif:machine.macerator.chute"), "too early");
+        assertFalse(heard.contains("mio_icif:machine.stop.jam"), "too early");
         studio.run(0.3, null);
-        assertEquals(1, heard.stream().filter("mio_icif:machine.macerator.chute"::equals).count(), heard.toString());
+        assertEquals(1, heard.stream().filter("mio_icif:machine.stop.jam"::equals).count(), heard.toString());
     }
 
     /** Whoever turns the volume up again does not hear what happened before. */
     @Test
     void theHushForgetsWhatIsOver() throws IOException {
         Studio studio = hall();
-        assertTrue(studio.plant.play("mio_icif:machine.macerator.chute", 2, 1, 0, 1, 1));
-        studio.plant.hush();
+        assertTrue(studio.play("machine.complete", 2, 1, 0, false));
+        studio.stage.hush();
         studio.run(0.5, null);
         assertEquals(0, studio.mixer.playing());
     }

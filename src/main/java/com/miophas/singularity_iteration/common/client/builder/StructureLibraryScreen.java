@@ -11,8 +11,10 @@ import com.miophas.singularity_iteration.common.builder.BuilderStructurePacket;
 import com.miophas.singularity_iteration.common.builder.BuilderStructures;
 import com.miophas.singularity_iteration.common.client.multiblock.StructureView;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
 import com.miophas.singularity_iteration.common.client.screen.VanillaFrame;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.api.multiblock.StructureBlueprint;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -94,8 +96,8 @@ public final class StructureLibraryScreen extends Screen {
         matY = buttonsY - 3 - MAT_ROWS * MAT;
         viewH = matY - 3 - viewY;
         perRow = Math.max(1, viewW / MAT);
-        build = addRenderableWidget(new SiButton(left + w - 7 - 46 - 3 - 76, buttonsY, 76, 14, Component.translatable("gui.mio_icif.builder.structures.build"), b -> build()));
-        addRenderableWidget(new SiButton(left + w - 7 - 46, buttonsY, 46, 14, Component.translatable("gui.mio_icif.builder.structures.back"), b -> onClose()));
+        build = addRenderableWidget(new SiButton(left + w - 7 - 46 - 3 - 76, buttonsY, 76, 14, Component.translatable("gui.mio_icif.builder.structures.build"), b -> build()).sound(null));   // 0.1.11.451: the builder answers
+        addRenderableWidget(new SiButton(left + w - 7 - 46, buttonsY, 46, 14, Component.translatable("gui.mio_icif.builder.structures.back"), b -> onClose()).sound(mio_icif_sounds.UI_CANCEL));
         if (view == null) select(selected);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, plans.size() - rows())));
         if (selected >= scroll + rows()) scroll = Math.max(0, selected - rows() + 1);
@@ -284,11 +286,15 @@ public final class StructureLibraryScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int row = rowAt(mouseX, mouseY);
         if (row >= 0 && button == 0) {
-            if (row != selected) select(row);
+            if (row != selected) {
+                select(row);
+                UiSound.play(mio_icif_sounds.UI_SELECT);
+            }
             return true;
         }
         if (onLabel(mouseX, mouseY) && view != null) {
             view.stepLayer(button == 1 ? -1 : 1);
+            UiSound.play(mio_icif_sounds.UI_SELECT);
             return true;
         }
         if (inView(mouseX, mouseY) && button == 0 && view != null) {
@@ -334,7 +340,10 @@ public final class StructureLibraryScreen extends Screen {
         // up and down walk the list
         if ((keyCode == 265 || keyCode == 264) && !plans.isEmpty()) {
             int next = Math.max(0, Math.min(plans.size() - 1, selected + (keyCode == 264 ? 1 : -1)));
-            if (next != selected) select(next);
+            if (next != selected) {
+                select(next);
+                UiSound.play(mio_icif_sounds.UI_SELECT);
+            }
             if (selected < scroll) scroll = selected;
             if (selected >= scroll + rows()) scroll = selected - rows() + 1;
             return true;

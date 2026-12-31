@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.menu.producer;
 
+import com.miophas.singularity_iteration.common.event.CraftingSounds;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_industrial_workbench;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
@@ -54,7 +55,7 @@ public class IndustrialWorkbenchMenu extends MachineMenu<mio_icif_industrial_wor
     private void tool(int first, int x) {
         input(first, x, 17);
         input(first + 1, x + 18, 17);
-        output(first + 2, x + 62, 17, player -> { if (blockEntity != null) worked(first); });
+        output(first + 2, x + 62, 17, player -> { if (blockEntity != null) worked(first, player); });
     }
 
     private ItemStack held(int slot) { return items.getStackInSlot(slot); }
@@ -68,6 +69,7 @@ public class IndustrialWorkbenchMenu extends MachineMenu<mio_icif_industrial_wor
     /** One result was taken: pays for it from the grid, leaves what the recipe leaves, refills empty places from the 18 slots. */
     private void crafted(Player player) {
         if (blockEntity == null) return;
+        CraftingSounds.crafted(player, grid);
         blockEntity.beginBatchUpdate();
         try {
             ItemStack[] before = new ItemStack[GRID];
@@ -110,7 +112,8 @@ public class IndustrialWorkbenchMenu extends MachineMenu<mio_icif_industrial_wor
     }
 
     /** The hammer or the cutter made something: one piece of material and one use of the tool. */
-    private void worked(int tool) {
+    private void worked(int tool, Player player) {
+        CraftingSounds.used(player, held(tool).getItem());
         blockEntity.beginBatchUpdate();
         try {
             items.extractItem(tool + 1, 1, false);

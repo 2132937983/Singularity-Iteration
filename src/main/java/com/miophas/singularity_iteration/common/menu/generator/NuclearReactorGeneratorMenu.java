@@ -2,12 +2,9 @@ package com.miophas.singularity_iteration.common.menu.generator;
 
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.item.reactor.mio_icif_reactor;
-import com.miophas.singularity_iteration.common.reactor.ReactorLayoutGuide;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
-import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.function.IntUnaryOperator;
 import java.util.stream.IntStream;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -49,17 +46,12 @@ public class NuclearReactorGeneratorMenu extends ReactorGuideMenu {
 
     @Override
     protected boolean stepped(mio_icif_nuclear_reactor_generator reactor, Player player, int setting, int by) {
-        if (setting == FEED) reactor.setFeedRate(reactor.getFeedRate() + by);
-        else if (!super.stepped(reactor, player, setting, by)) return false;
-        click(reactor, player);
+        if (setting != FEED) return super.stepped(reactor, player, setting, by);
+        reactor.setFeedRate(reactor.getFeedRate() + by);
         return true;
     }
 
-    private static void click(mio_icif_nuclear_reactor_generator reactor, Player player) {
-        player.level().playSound(null, reactor.getBlockPos(), mio_icif_sounds.UI_CLICK.get(), SoundSource.BLOCKS, 0.6F, 0.8F + reactor.getFeedRate() / 20F);
-    }
-
-    /** 0, 1, 2: slower, faster, as it was; 3, 4: by 4; every button but the card's clicks. */
+    /** 0, 1, 2: slower, faster, as it was; 3, 4: by 4 (0.1.11.451: the screen clicks, as every screen). */
     @Override
     protected boolean pressed(mio_icif_nuclear_reactor_generator reactor, Player player, int button) {
         switch (button) {
@@ -68,9 +60,8 @@ public class NuclearReactorGeneratorMenu extends ReactorGuideMenu {
             case 2 -> reactor.setFeedRate(1);
             case 3 -> reactor.setFeedRate(reactor.getFeedRate() - 4);
             case 4 -> reactor.setFeedRate(reactor.getFeedRate() + 4);
-            default -> { if (!super.pressed(reactor, player, button)) return false; }
+            default -> { return super.pressed(reactor, player, button); }
         }
-        if (!ReactorLayoutGuide.isButton(button)) click(reactor, player);
         return true;
     }
 }

@@ -2,12 +2,14 @@ package com.miophas.singularity_iteration.common.client.settings;
 
 import com.miophas.singularity_iteration.common.client.screen.CutText;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
 import com.miophas.singularity_iteration.common.client.screen.VanillaFrame;
 import com.miophas.singularity_iteration.common.client.screen.control.Fields;
 import com.miophas.singularity_iteration.common.client.screen.control.Steps;
 import com.miophas.singularity_iteration.common.client.screen.control.Twice;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.settings.SettingsCard;
 import com.miophas.singularity_iteration.common.settings.SettingsCardItem;
 import com.miophas.singularity_iteration.common.settings.SettingsPackets;
@@ -85,7 +87,7 @@ public class SettingsCardScreen extends Screen {
                 scroll = 0;
                 Fields.leave(this);
                 change(Change.CHOOSE, index, 0, "");
-            })));
+            }).sound(mio_icif_sounds.UI_SELECT)));
         }
         records.getLast().setTooltip(Tooltip.create(Component.translatable(K + "factory.help")));
         name = addRenderableWidget(new NameBox(x + 8, y + 136, LEFT, 14));
@@ -94,7 +96,7 @@ public class SettingsCardScreen extends Screen {
         reach = addRenderableWidget(SiButton.choice(x + 8, y + 173, 180, 14, Component.empty(),
             by -> change(Change.REACH, Math.floorMod(card().reach() + by, SettingsCard.REACHES.length), 0, "")));
         reach.setTooltip(Tooltip.create(Component.translatable(K + "reach.help").append("\n").append(Steps.choiceHint())));
-        undo = addRenderableWidget(new SiButton(x + W - 8 - 106, y + 173, 106, 14, Component.translatable(K + "undo"), b -> change(Change.UNDO, 0, 0, "")));
+        undo = addRenderableWidget(new SiButton(x + W - 8 - 106, y + 173, 106, 14, Component.translatable(K + "undo"), b -> change(Change.UNDO, 0, 0, "")).sound(null));   // 0.1.11.451: the server answers
         undo.setTooltip(Tooltip.create(Component.translatable(K + "undo.help")));
         update();
     }
@@ -255,7 +257,7 @@ public class SettingsCardScreen extends Screen {
         public void onPress() { if (line() != null) change(Change.LINE, card().chosen(), scroll + place, ""); }
 
         @Override
-        public void playDownSound(SoundManager sounds) { records.getFirst().playDownSound(sounds); }
+        public void playDownSound(SoundManager sounds) { UiSound.play(mio_icif_sounds.UI_TOGGLE); }
 
         @Override
         public boolean isActive() { return super.isActive() && line() != null; }

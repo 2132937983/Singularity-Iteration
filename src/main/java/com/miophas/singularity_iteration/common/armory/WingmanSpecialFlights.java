@@ -235,6 +235,7 @@ public final class WingmanSpecialFlights {
         holdTicks = 0;
         self.count(WingmanEntity.DATA_BOOSTS);
         self.sound(mio_icif_sounds.WINGMAN_BOOST.get(), 1.0F, 0.8F);
+        WingmanCallouts.say(self, WingmanCallouts.Kind.RESCUING, this::rescuing);
     }
 
     /** One tick of a fall rescue: race to the owner, catch them, hold them, then swap suits when they wear less armour. */
@@ -255,7 +256,7 @@ public final class WingmanSpecialFlights {
                 self.show(WingmanEntity.DATA_LINE, WingmanTow.pack(WingmanTow.ARMS, player.getId()));
                 sinks = Math.min(0, (fall.y() + self.getDeltaMovement().y) / 2);
                 self.log.savedOwner();
-                WingmanCallouts.say(self, WingmanCallouts.Kind.CAUGHT);
+                WingmanCallouts.say(self, WingmanCallouts.Kind.CAUGHT, () -> !self.isRemoved() && player.isAlive());
                 self.level().playSound(null, player.getX(), player.getY(), player.getZ(), mio_icif_sounds.WINGMAN_CATCH.get(), SoundSource.PLAYERS, 1.0F, 0.9F);
                 holdOwner(player);
             }

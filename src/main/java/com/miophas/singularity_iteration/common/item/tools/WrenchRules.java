@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.WorldSounds;
 import com.miophas.singularity_iteration.common.util.mio_icif_tags;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -8,9 +10,16 @@ import org.jetbrains.annotations.Nullable;
 import com.miophas.singularity_iteration.core.api.tool.IWrenchable;
 import java.util.Collection;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 
 /**
  * 0.1.11.171: the one place that says what a wrench does to a block. Every SI wrench (the manual wrench, the electric wrench),
@@ -99,6 +108,27 @@ public final class WrenchRules {
             return null;
         }
         return wrenchable.getWrenchDrops(level, pos, state);
+    }
+
+    /**
+     * 0.1.11.451: takes a dismantled block out of the world, for the one who does it with the sound of dismantling alone (the game's
+     * own removal played the break sound over it, for the others twice). A cable or a pipe comes off with its own sound.
+     */
+    public static boolean takeOut(ServerLevel level, BlockPos pos, BlockState state, Player player) {
+        SoundType own = state.getSoundType(level, pos, player);
+        if (own == mio_icif_sounds.getCableSoundType()) WorldSounds.at(level, pos, mio_icif_sounds.CABLE_DISCONNECT);
+        else if (own == mio_icif_sounds.getPipeSoundType()) WorldSounds.at(level, pos, mio_icif_sounds.PIPE_DISCONNECT);
+        else level.playSound(null, pos, mio_icif_sounds.MACHINE_DEMOLISH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        state.getBlock().playerWillDestroy(level, pos, state, player);   // shows the particles to the others
+        if (!level.setBlock(pos, level.getFluidState(pos).createLegacyBlock(), Block.UPDATE_ALL)) return false;
+        if (player instanceof ServerPlayer self)
+            level.sendParticles(self, new BlockParticleOption(ParticleTypes.BLOCK, state), false, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 40, 0.25, 0.25, 0.25, 0.05);
+        return true;
+    }
+
+    /** 0.1.11.451: the wrench finds no hold: the block may not be changed, refuses, or has nothing to turn there. */
+    public static void slip(Player player) {
+        if (!player.isSpectator()) WorldSounds.spaced(player, mio_icif_sounds.TOOL_WRENCH_SLIP, 10);
     }
 
     public static Action action(BlockState state, Direction clicked, boolean sneaking, boolean frontDismantle) {

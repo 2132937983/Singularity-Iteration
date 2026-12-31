@@ -29,6 +29,9 @@ public final class Machine extends Emitter {
     private boolean ran, known;
     private float lastLoad = 1;
     private int lastVariant;
+    /** How often it changed its mind lately; seconds since the last time; whether the last change went unsaid. */
+    private double restless, since = 60;
+    private boolean unsaid;
     /** Seconds without news. */
     double steady;
     /** 0 far from the thoughts of the player, 1 looked at. */
@@ -59,6 +62,11 @@ public final class Machine extends Emitter {
     public boolean solo() { return solo; }
     public double weight() { return weight; }
 
+    private void tell(Events events) { events.on(this, running ? "start" : cause == Cause.NO_POWER ? "no_power" : cause == Cause.BLOCKED ? "blocked" : "stop"); }
+
+    /** From this many changes within some seconds on, each further one goes unsaid: a net without enough power would clatter for hours. */
+    private static final double RESTLESS = 3.2;
+
     /** Moves the body by {@code dt} seconds; what happens on the way goes to {@code events}. */
     void live(double dt, Events events) {
         Body body = kind.body();
@@ -77,8 +85,17 @@ public final class Machine extends Emitter {
         }
         if (running != ran) {
             ran = running;
-            steady = 0;
-            events.on(this, running ? "start" : cause == Cause.NO_POWER ? "no_power" : cause == Cause.BLOCKED ? "blocked" : "stop");
+            steady = since = 0;
+            restless++;
+            unsaid = restless >= RESTLESS;
+            if (!unsaid) tell(events);
+        }
+        since += dt;
+        restless *= Math.exp(-dt / 12);
+        // What stutters says so with its body. When it stands still for good after that, the fault is news again.
+        if (unsaid && since > 3 && !running && cause != Cause.NONE) {
+            unsaid = false;
+            tell(events);
         }
         double goal = running ? speed >= 0 ? Math.clamp(speed, 0.05, 1.1) : 1 : 0;
         double seconds = goal > motion ? body.up : cause == Cause.NO_POWER ? body.down : cause == Cause.BLOCKED ? body.brake : body.down * 0.75;

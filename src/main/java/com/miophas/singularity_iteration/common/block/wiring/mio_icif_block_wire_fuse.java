@@ -6,8 +6,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRe
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -52,7 +50,6 @@ public class mio_icif_block_wire_fuse extends mio_icif_block_wire_breaker {
                 && cable.relay().state() == ProtectionRelay.State.BLOWN) {
             if (!level.isClientSide && cable.resetProtection()) {
                 if (!player.getAbilities().instabuild) stack.shrink(1);
-                level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 1.2F);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }

@@ -1,5 +1,10 @@
 package com.miophas.singularity_iteration.common.blockentity.build;
 
+import java.util.WeakHashMap;
+import java.util.Set;
+import java.util.Collections;
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.inventory.ItemHandlerContainer;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
@@ -69,6 +74,21 @@ public class mio_icif_storage_box_entity extends StatefulBlockEntity implements 
         ItemStack taken = itemHandler.take(slot, amount);
         if (!taken.isEmpty()) itemHandler.changed(slot);
         return taken;
+    }
+
+    /** 0.1.11.451: who has the box open. The first one opens the lid, the last one closes it. */
+    private final Set<Player> openers = Collections.newSetFromMap(new WeakHashMap<>());
+
+    @Override
+    public void startOpen(Player player) {
+        if (level == null || player.isSpectator()) return;
+        if (openers.isEmpty()) WorldSounds.at(level, worldPosition, mio_icif_sounds.STORAGE_OPEN);
+        openers.add(player);
+    }
+
+    @Override
+    public void stopOpen(Player player) {
+        if (openers.remove(player) && openers.isEmpty() && level != null && !isRemoved()) WorldSounds.at(level, worldPosition, mio_icif_sounds.STORAGE_CLOSE);
     }
 
     @Override

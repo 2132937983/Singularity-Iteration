@@ -1,5 +1,9 @@
 package com.miophas.singularity_iteration.common.menu.base;
 
+import net.minecraft.world.item.Equipable;
+import com.miophas.singularity_iteration.core.api.item.IElectricToolItem;
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrade;
 import com.miophas.singularity_iteration.common.item.upgrade.mio_icif_upgrades;
 import com.miophas.singularity_iteration.common.menu.slot.OutputSlot;
@@ -80,6 +84,8 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     @Nullable private final Function<E, IItemHandler> find;
     private final List<Consumer<E>> sources = new ArrayList<>();
     private final List<Preference> preferred = new ArrayList<>();
+    /** The slots that a battery goes into. */
+    private final List<Integer> power = new ArrayList<>();
     private int batterySlot = -1, chargeSlot = -1, armourSlot = -1, firstUpgrade = -1, lastUpgrade = -1, docked;
     private Predicate<ItemStack> gives = stack -> false, takes = stack -> false;
 
@@ -361,6 +367,7 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     }
 
     private void power(int index, int x, int y, Predicate<ItemStack> accepts) {
+        power.add(slots.size());
         addSlot(new SlotItemHandler(items, index, x, y) {
             @Override public boolean mayPlace(ItemStack stack) { return accepts.test(stack); }
             @Override public int getMaxStackSize(ItemStack stack) { return stack.is(Items.REDSTONE) ? 64 : 1; }
@@ -468,7 +475,10 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     }
 
     /** A battery that the machine charges: no redstone. */
-    protected final void charged(int index, int x, int y) { single(index, x, y, MioIcifAPI.instance().getItemAPI()::isBattery); }
+    protected final void charged(int index, int x, int y) {
+        power.add(slots.size());
+        single(index, x, y, MioIcifAPI.instance().getItemAPI()::isBattery);
+    }
 
     // ---- what follows from them ----
 
@@ -476,7 +486,46 @@ public abstract class MachineMenu<E extends BlockEntity> extends AbstractContain
     public void clicked(int index, int button, ClickType type, Player player) {
         if (index >= 0 && index < slots.size() && slots.get(index) instanceof PhantomSlot mark) {
             if (type == ClickType.PICKUP && (button == 0 || button == 1)) mark.onSlotClick(button, player);
-        } else super.clicked(index, button, type, player);
+        } else {
+            List<ItemStack> before = level.isClientSide || blockPos == null ? List.of() : serviced();
+            super.clicked(index, button, type, player);
+            if (!before.isEmpty()) soundService(before, serviced());
+        }
+    }
+
+    /** 0.1.11.451: what the upgrade slots hold, then the slots for power. */
+    private List<ItemStack> serviced() {
+        List<ItemStack> held = new ArrayList<>();
+        for (int i = firstUpgrade; i >= 0 && i <= lastUpgrade; i++) held.add(slots.get(i).getItem().copy());
+        for (int i : power) held.add(slots.get(i).getItem().copy());
+        return held;
+    }
+
+    /** An upgrade or a battery that a click of the player put in or took out: one sound for a click, however many it moved. */
+    private void soundService(List<ItemStack> before, List<ItemStack> after) {
+        int upgrades = firstUpgrade < 0 ? 0 : lastUpgrade - firstUpgrade + 1, more = 0;
+        boolean changed = false;
+        for (int i = 0; i < upgrades; i++) {
+            more += after.get(i).getCount() - before.get(i).getCount();
+            changed |= !ItemStack.isSameItem(before.get(i), after.get(i)) || before.get(i).getCount() != after.get(i).getCount();
+        }
+        if (changed) {
+            WorldSounds.at(level, blockPos, more >= 0 ? mio_icif_sounds.SERVICE_MODULE_IN : mio_icif_sounds.SERVICE_MODULE_OUT);
+            return;
+        }
+        for (int i = upgrades; i < before.size(); i++) {
+            ItemStack was = before.get(i), now = after.get(i);
+            if (ItemStack.isSameItem(was, now)) continue;
+            boolean in = isCell(now);
+            if (!in && !isCell(was)) continue;
+            WorldSounds.at(level, blockPos, in ? mio_icif_sounds.SERVICE_BATTERY_IN : mio_icif_sounds.SERVICE_BATTERY_OUT);
+            return;
+        }
+    }
+
+    /** A battery, not redstone and not a tool or armour that is charged. */
+    private static boolean isCell(ItemStack stack) {
+        return MioIcifAPI.instance().getItemAPI().isBattery(stack) && !(stack.getItem() instanceof IElectricToolItem) && Equipable.get(stack) == null;
     }
 
     /**

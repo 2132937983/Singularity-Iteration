@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.integration;
 
+import com.miophas.singularity_iteration.common.integration.curios.EarmuffsCurios;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 
 import net.minecraft.world.item.Item;
@@ -67,6 +68,7 @@ public class CuriosIntegration {
             TRINKET_ITEMS.register(eventBus);
             JetpackCuriosAdapter.register(eventBus);
             PassiveDeviceCurios.register(eventBus);   // 0.1.11.201 (T5d)
+            EarmuffsCurios.register();
         }
     }
 }

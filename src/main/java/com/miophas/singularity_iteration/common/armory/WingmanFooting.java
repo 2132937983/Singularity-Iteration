@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -161,7 +160,7 @@ public final class WingmanFooting {
         self.show(WingmanEntity.DATA_LANDED, true);
         if (self.level() instanceof ServerLevel world) {
             world.sendParticles(ParticleTypes.POOF, self.getX(), self.getY() + 0.05, self.getZ(), 6, 0.25, 0.02, 0.25, 0.02);
-            self.sound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.5F, 0.8F);
+            self.sound(mio_icif_sounds.FLIGHT_TOUCHDOWN.get(), 0.6F, 1.0F);
         }
     }
 

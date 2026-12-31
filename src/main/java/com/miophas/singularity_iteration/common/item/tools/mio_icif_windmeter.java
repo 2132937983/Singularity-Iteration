@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
 import com.miophas.singularity_iteration.core.api.item.IWindMeterItem;
 import com.miophas.singularity_iteration.core.runtime.world.WindSim;
@@ -52,6 +53,7 @@ public class mio_icif_windmeter extends mio_icif_tool_elc implements IWindMeterI
 
         if (!hasEnoughEnergy(stack, ENERGY_PER_USE)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.windmeter.no_energy").withStyle(ChatFormatting.RED), true);
+            WorldSounds.noCharge(player);
             return InteractionResult.FAIL;
         }
         // 0.1.11.200 (T5c): the reading the multimeter gives too; charged only when there was something to read
@@ -76,6 +78,7 @@ public class mio_icif_windmeter extends mio_icif_tool_elc implements IWindMeterI
                     .withStyle(ChatFormatting.RED),
                 true
             );
+            WorldSounds.noCharge(player);
             return InteractionResultHolder.fail(stack);
         }
 

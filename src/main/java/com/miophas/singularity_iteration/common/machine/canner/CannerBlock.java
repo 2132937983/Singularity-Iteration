@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.machine.canner;
 
+import net.minecraft.world.level.material.Fluid;
+import com.miophas.singularity_iteration.common.item.cell.CellSounds;
 import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
 import com.miophas.singularity_iteration.common.machine.StandardMachines;
@@ -8,7 +10,6 @@ import com.miophas.singularity_iteration.core.runtime.energy.ContainerToTank;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -56,12 +57,15 @@ public final class CannerBlock extends StandardMachineBlock {
             return ItemInteractionResult.SUCCESS;
         }
         FluidTank tank = isLeftSide(state.getValue(FACING), pos, hit) ? canner.getInputFluidTank() : canner.getOutputFluidTank();
+        boolean cell = mio_icif_cells.isFluidCell(stack);
+        Fluid content = mio_icif_cells.getCellFluid(stack).getFluid();
         boolean filled = tank.getFluidAmount() >= UNIT && isEmptyContainer(stack) && fill(tank, player, hand, stack);
         ItemInteractionResult result = filled ? ItemInteractionResult.SUCCESS : empty(tank, player, hand, stack);
         if (result == ItemInteractionResult.SUCCESS) {
             canner.setChanged();
-            SoundEvent sound = filled ? SoundEvents.BUCKET_FILL : SoundEvents.BUCKET_EMPTY;
-            level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
+            if (!cell) level.playSound(null, pos, filled ? SoundEvents.BUCKET_FILL : SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+            else if (filled) CellSounds.filled(level, null, pos);
+            else CellSounds.emptied(level, null, pos, content);
         }
         return result;
     }

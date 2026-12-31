@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.normal;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
@@ -93,6 +95,7 @@ public class ContainmentBoxMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         contents.save();
+        WorldSounds.by(player, mio_icif_sounds.STORAGE_CLOSE);
     }
 
     /** The box contents; writes the component of the box on every change. */

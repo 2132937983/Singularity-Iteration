@@ -7,6 +7,7 @@ import java.util.function.IntConsumer;
 import com.miophas.singularity_iteration.common.client.screen.control.Twice;
 import com.miophas.singularity_iteration.common.client.screen.control.Steps;
 import com.miophas.singularity_iteration.common.client.screen.SiGuiTheme;
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
 import com.miophas.singularity_iteration.common.client.screen.VanillaFrame;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
 import net.minecraft.client.Minecraft;
@@ -17,8 +18,9 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.sounds.SoundEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * The button of a light panel: a raised grey key (white upper left, dark lower right), lighter under the mouse; a chosen one
@@ -32,6 +34,13 @@ public class SiButton extends Button {
     private boolean selected;
     private @Nullable IntConsumer move;
     private @Nullable Twice twice;
+    private @Nullable DeferredHolder<SoundEvent, SoundEvent> sound = mio_icif_sounds.UI_CLICK;
+
+    /**
+     * 0.1.11.451: what the key means, as a sound (a tab, a page, a switch); null: it is silent, because what it does is heard
+     * (the server's answer). A key that is on already is silent, a grey one with a reason refuses aloud.
+     */
+    public SiButton sound(@Nullable DeferredHolder<SoundEvent, SoundEvent> sound) { this.sound = sound; return this; }
 
     /**
      * 0.1.11.446: a key that goes through a list of choices: the left button, the wheel down and Enter go on by one, the
@@ -40,7 +49,7 @@ public class SiButton extends Button {
     public static SiButton choice(int x, int y, int w, int h, Component message, IntConsumer move) {
         SiButton key = new SiButton(x, y, w, h, message, b -> move.accept(Screen.hasShiftDown() ? -1 : 1));
         key.move = move;
-        return key;
+        return key.sound(mio_icif_sounds.UI_SELECT);
     }
 
     /** 0.1.11.446: a key that asks before it does its work ({@link Twice}). */
@@ -131,6 +140,8 @@ public class SiButton extends Button {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (reason != null && visible && button == 0 && mouseX >= getX() && mouseX < getX() + width && mouseY >= getY() && mouseY < getY() + height)
+            UiSound.play(mio_icif_sounds.UI_REJECT);
         if (move == null || !active || !visible || !isMouseOver(mouseX, mouseY) || Steps.choice(button) == 0) return super.mouseClicked(mouseX, mouseY, button);
         playDownSound(Minecraft.getInstance().getSoundManager());
         move.accept(Steps.choice(button));
@@ -140,19 +151,25 @@ public class SiButton extends Button {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (move == null || !active || !visible || !isMouseOver(mouseX, mouseY) || scrollY == 0) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        if (sound != null) UiSound.step();
         move.accept(-Steps.wheel(scrollY));
         return true;
     }
 
-    /** Precision key click (original synthesized UI sound) instead of the vanilla button click. */
+    /** The key's own sound in place of the vanilla click; a key that asks first is heard in {@link #onPress}. */
     @Override
     public void playDownSound(SoundManager sounds) {
-        sounds.play(SimpleSoundInstance.forUI(
-            mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.55F));
+        if (!selected && twice == null) UiSound.play(sound);
     }
 
     @Override
     public void onPress() {
-        if (!selected && (twice == null || twice.press(this))) super.onPress();
+        if (selected) return;
+        if (twice != null) {
+            boolean sure = twice.press(this);
+            UiSound.play(sure ? sound : mio_icif_sounds.UI_CLICK);
+            if (!sure) return;
+        }
+        super.onPress();
     }
 }

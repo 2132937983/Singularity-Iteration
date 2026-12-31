@@ -119,7 +119,7 @@ public class mio_icif_gui_induction_elc extends ProcessInstrumentScreen<Inductio
     @Override
     protected void drawExtras(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         // 0.1.11.143: icons in the figure window's corner (heat hold shows pressed while on)
-        iconButton(g, 1, ICON_FLAME, menu.heatHold.on(), InductionElcMenu.BUTTON_HEAT_HOLD, mouseX, mouseY,
+        iconSwitch(g, 1, ICON_FLAME, menu.heatHold.on(), InductionElcMenu.BUTTON_HEAT_HOLD, mouseX, mouseY,
             List.of(Component.translatable(K + "heat_hold"), Component.translatable(K + "tip.heat_hold.1").withStyle(ChatFormatting.GRAY),
                 Component.translatable(K + "tip.heat_hold.2").withStyle(ChatFormatting.GRAY)));
         iconButton(g, 0, ICON_XP, false, InductionElcMenu.BUTTON_COLLECT_XP, mouseX, mouseY,

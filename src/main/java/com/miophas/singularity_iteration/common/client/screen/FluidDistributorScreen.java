@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.FluidDistributorElcMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
@@ -27,7 +28,7 @@ public class FluidDistributorScreen extends CalmScreen<FluidDistributorElcMenu> 
         super.init();
         mode = addRenderableWidget(new SiButton(leftPos + 88, topPos + 34, 80, 16, Component.empty(), b -> {
             press(0);
-        }));
+        }).sound(mio_icif_sounds.UI_TOGGLE));
         mode.setTooltip(Tooltip.create(Component.translatable(K + "toggle_mode")));
         containerTick();
     }

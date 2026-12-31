@@ -8,10 +8,13 @@ import com.miophas.singularity_iteration.common.client.acoustics.dsp.Mixer;
 import com.miophas.singularity_iteration.common.client.acoustics.dsp.Sample;
 import com.miophas.singularity_iteration.common.client.acoustics.dsp.Speakers;
 import com.miophas.singularity_iteration.common.client.acoustics.field.Route;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Craft;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Cue;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Emitter;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Kinds;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Machine;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Plant;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Stage;
 import java.io.IOException;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -31,7 +34,11 @@ final class Studio implements Plant.Library {
     private static final int BLOCKS = (int) Math.round(STEP * Dsp.RATE / Dsp.BLOCK);
 
     final Kinds kinds = new Kinds();
-    final Plant plant = new Plant(this);
+    final Stage stage = new Stage(this);
+    final Plant plant = stage.plant;
+    /** Heard from inside the head, as in first person. */
+    boolean inside = true;
+    float machines = 1;
     final Mixer mixer = new Mixer();
     final Building building;
     double x, y, z, yaw;
@@ -41,13 +48,19 @@ final class Studio implements Plant.Library {
     /** Seconds until the recordings of single sounds are read. */
     double reading;
     long mixing, blocks;
+    private List<com.miophas.singularity_iteration.common.client.acoustics.dsp.Frame.Slot> last = List.of();
+    private float[] gain;
+
+    /** The voices of the last step, and how loud each bus was let through. */
+    List<com.miophas.singularity_iteration.common.client.acoustics.dsp.Frame.Slot> last() { return last; }
+    float gain(int bus) { return gain[bus]; }
 
     private static JsonObject events;
     private static final Map<String, Sample> SAMPLES = new HashMap<>();
 
     Studio(Building building) throws IOException {
         this.building = building;
-        kinds.add("mio_icif", JsonParser.parseString(Files.readString(ASSETS.resolve("acoustics/machines.json"))).getAsJsonObject());
+        for (String file : new String[] {"machines", "crafts", "cues"}) kinds.add("mio_icif", JsonParser.parseString(Files.readString(ASSETS.resolve("acoustics/" + file + ".json"))).getAsJsonObject());
         if (events == null) events = JsonParser.parseString(Files.readString(ASSETS.resolve("sounds.json"))).getAsJsonObject();
     }
 
@@ -85,6 +98,20 @@ final class Studio implements Plant.Library {
         return machine;
     }
 
+    /** A body in flight; to be called every step with its new place, as the game does. */
+    Craft craft(long key, String kind, double x, double y, double z) {
+        Craft craft = stage.craft(key, java.util.Objects.requireNonNull(kinds.craft("mio_icif:" + kind), kind), x, y, z);
+        craft.running = true;
+        return craft;
+    }
+
+    /** A sound of the game that plays once. */
+    boolean play(String sound, double x, double y, double z, boolean own) {
+        Cue cue = kinds.cue("mio_icif:" + sound);
+        if (cue == null) throw new IllegalArgumentException("no cue for " + sound);
+        return stage.play("mio_icif:" + sound, cue, x, y, z, 1, 1, own);
+    }
+
     Studio stand(double x, double y, double z, double yaw) {
         this.x = x; this.y = y; this.z = z; this.yaw = yaw;
         return this;
@@ -93,10 +120,10 @@ final class Studio implements Plant.Library {
     /** One twentieth of a second. {@code out} gets the loudspeakers, one block after the other. */
     void step(List<float[][]> out) {
         int bx = (int) Math.floor(x), by = (int) Math.floor(y), bz = (int) Math.floor(z);
-        boolean fresh = plant.emitters().stream().anyMatch(e -> !e.routed);
-        if (fresh || (changed || bx != px || by != py || bz != pz) && time - searched >= 0.12) {
-            building.listen(x, y, z);
-            List<Emitter> emitters = List.copyOf(plant.emitters());
+        boolean all = (changed || bx != px || by != py || bz != pz) && time - searched >= 0.12;
+        List<Emitter> emitters = stage.emitters(!all);
+        if (all || !emitters.isEmpty()) {
+            if (all) building.listen(x, y, z);
             Route[] routes = new Route[emitters.size()];
             double[] places = new double[routes.length * 3];
             float[] weights = new float[routes.length];
@@ -107,19 +134,26 @@ final class Studio implements Plant.Library {
                 places[i * 3 + 2] = e.z;
                 weights[i] = e instanceof Machine machine ? (float) Math.pow(10, machine.kind.level() / 10) : 0;
             }
-            if (building.field.survey(places, weights, routes)) plant.rooms().there().set(building.field.there);
-            plant.rooms().here().set(building.field.here);
+            if (all) {
+                if (building.field.survey(places, weights, routes)) stage.rooms().there().set(building.field.there);
+                stage.rooms().here().set(building.field.here);
+                px = bx; py = by; pz = bz;
+                searched = time;
+                changed = false;
+            } else for (int i = 0; i < routes.length; i++) building.field.route(places[i * 3], places[i * 3 + 1], places[i * 3 + 2], routes[i] = new Route());
             for (int i = 0; i < routes.length; i++) {
                 emitters.get(i).route.set(routes[i]);
                 emitters.get(i).routed = true;
             }
-            px = bx; py = by; pz = bz;
-            searched = time;
-            changed = false;
         }
         for (Machine machine : List.copyOf(plant.machines())) plant.report(machine.key, machine.kind, machine.x, machine.y, machine.z);
         var frame = mixer.frame();
-        plant.tick(STEP, x, y, z, Math.cos(yaw), 0, Math.sin(yaw), 0, frame);
+        frame.gain[Mixer.PLANT] = machines;
+        frame.gain[Mixer.LIVE] = 1;
+        stage.shots.around = mixer.around();
+        stage.tick(STEP, x, y, z, Math.cos(yaw), 0, Math.sin(yaw), 0, inside, frame);
+        last = java.util.stream.IntStream.range(0, frame.count()).mapToObj(frame::slot).toList();
+        gain = frame.gain.clone();
         mixer.submit(frame);
         for (int i = 0; i < BLOCKS; i++) {
             float[][] block = new float[Speakers.COUNT][Dsp.BLOCK];

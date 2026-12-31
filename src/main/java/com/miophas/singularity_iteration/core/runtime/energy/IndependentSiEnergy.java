@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.core.runtime.energy;
 
+import com.miophas.singularity_iteration.core.platform.neoforge.CoreSounds;
 import static com.miophas.singularity_iteration.core.runtime.energy.Settlement.CUT_WINDOW;
 
 import static com.miophas.singularity_iteration.core.runtime.energy.FairInputs.spent;
@@ -487,6 +488,7 @@ public final class IndependentSiEnergy implements PlatformTopology.Observer {
         int next = Math.floorMod(transformer.savedMode() + 1, 3);
         transformer.setSavedMode(next);
         topology.changed(level, at);
+        CoreSounds.playAt(level, at, "service.calibrate");   // 0.1.11.451
         // 0.1.7.36: translatable text (before: a hard-coded Chinese literal). The fallback text
         // shows when a resource pack has no key, for example on a core-only install.
         String key = next == 0 ? "step_up" : next == 1 ? "step_down" : "redstone_control";

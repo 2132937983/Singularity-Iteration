@@ -261,7 +261,7 @@ public final class WingmanHomeward {
         away = away.lengthSqr() < 1.0E-4 ? Vec3.ZERO : away.normalize().scale(0.45);
         self.setDeltaMovement(self.getDeltaMovement().scale(0.4).add(away).add(0, 0.35, 0));
         if (self.level() instanceof ServerLevel world) {
-            self.sound(SoundEvents.ITEM_BREAK, 1.2F, 0.6F);
+            self.sound(mio_icif_sounds.WINGMAN_PART_FAILS.get(), 1.0F, 0.85F);
             self.sound(SoundEvents.GENERIC_EXPLODE.value(), 0.45F, 1.7F);
             world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 1, self.getZ(), 8, 0.3, 0.4, 0.3, 0.03);
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 16, 0.3, 0.4, 0.3, 0.25);
@@ -270,7 +270,7 @@ public final class WingmanHomeward {
         self.log.downed();
         self.tow.letGo();
         String time = Quantity.duration(WingmanConfig.repairTicks() / 20);
-        WingmanCallouts.say(self, WingmanCallouts.Kind.DOWN, Component.literal(time));
+        WingmanCallouts.say(self, WingmanCallouts.Kind.DOWN, () -> true, Component.literal(time));   // true for ever, also when the wreck is gone
         WingmanImpact.send(self, self, WingmanImpact.DOWN, 0, self.position().add(0, self.getBbHeight() * 0.6, 0));
     }
 

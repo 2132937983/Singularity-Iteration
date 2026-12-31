@@ -21,6 +21,7 @@ import net.minecraft.world.inventory.Slot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.client.suit.PixelCanvas;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.ArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -433,6 +434,12 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         panelButtons.add(new PanelButton(iconButtonX(index), iconButtonY(index), ICON, ICON, id, Kind.PRESS, tooltip));
     }
 
+    /** 0.1.11.451: an icon that switches something on and off; it sounds as every switch. */
+    protected void iconSwitch(GuiGraphics g, int index, String[] icon, boolean on, int id, int mouseX, int mouseY, List<Component> tooltip) {
+        icon(g, index, icon, on ? 0xFF6B7176 : 0, on, mouseX, mouseY);
+        panelButtons.add(new PanelButton(iconButtonX(index), iconButtonY(index), ICON, ICON, id, Kind.SWITCH, tooltip));
+    }
+
     /** 0.1.11.446: an icon that goes through the choices of setting {@code setting} ({@code MachineMenu#stepped}); the tooltip says how. */
     protected void iconChoice(GuiGraphics g, int index, String[] icon, int setting, int mouseX, int mouseY, List<Component> tooltip) {
         icon(g, index, icon, 0, false, mouseX, mouseY);
@@ -487,7 +494,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
 
     // ---- 0.1.11.113: menu buttons drawn in the panel (flat, no outline) ----
 
-    private enum Kind { PRESS, CHOICE, QUESTION }
+    private enum Kind { PRESS, SWITCH, CHOICE, QUESTION }
 
     private record PanelButton(int x, int y, int w, int h, int id, Kind kind, List<Component> tooltip) {}
 
@@ -507,11 +514,11 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
         PanelButton b = panelButton(mouseX, mouseY);
         if (b == null || b.kind != Kind.CHOICE && button != 0 || Steps.choice(button) == 0) return super.mouseClicked(mouseX, mouseY, button);
         switch (b.kind) {
-            case PRESS -> press(b.id);
+            case PRESS, SWITCH -> press(b.id);
             case CHOICE -> step(b.id, Steps.choice(button));
             case QUESTION -> { if (twice.press(b.id)) press(b.id); }
         }
-        playClick();
+        UiSound.play(b.kind == Kind.SWITCH ? mio_icif_sounds.UI_TOGGLE : b.kind == Kind.CHOICE ? mio_icif_sounds.UI_SELECT : mio_icif_sounds.UI_CLICK);
         return true;
     }
 
@@ -519,6 +526,7 @@ public abstract class ProcessInstrumentScreen<T extends ProcessingMenu<?>> exten
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         PanelButton b = scrollY == 0 ? null : panelButton(mouseX, mouseY);
         if (b == null || b.kind != Kind.CHOICE) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        UiSound.step();
         step(b.id, -Steps.wheel(scrollY));
         return true;
     }

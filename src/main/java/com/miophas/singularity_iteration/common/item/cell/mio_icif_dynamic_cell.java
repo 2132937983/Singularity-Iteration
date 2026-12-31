@@ -6,11 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -44,7 +40,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.material.FlowingFluid;
-import net.neoforged.neoforge.common.SoundActions;
 
 /**
  * 动态流体单元 - 使用 NBT 存储流体类型和数量。
@@ -151,9 +146,7 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
                             resultStack = mio_icif_cells.canonical(resultStack);
 
                             player.awardStat(Stats.ITEM_USED.get(this));
-                            bucketPickup.getPickupSound(blockState).ifPresent((soundEvent) -> {
-                                level.playSound(player, blockPos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
-                            });
+                            CellSounds.filled(level, player, blockPos);
                             level.gameEvent(player, GameEvent.FLUID_PICKUP, blockPos);
 
                             ItemStack returnStack;
@@ -182,7 +175,6 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
                 
                 if (this.emptyContents(player, level, placePos, blockHitResult, fluid)) {
                     player.awardStat(Stats.ITEM_USED.get(this));
-                    level.playSound(player, placePos, this.getEmptySound(fluid.getFluid()), SoundSource.BLOCKS, 1.0F, 1.0F);
                     level.gameEvent(player, GameEvent.FLUID_PLACE, placePos);
                     
                     ItemStack emptyCell = new ItemStack(this);
@@ -222,7 +214,7 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
             Capabilities.FluidHandler.BLOCK, pos, side);
 
         if (tankHandler != null && player != null
-                && FluidContainerInteraction.interact(player, context.getHand(), tankHandler)) {
+                && CellSounds.interact(player, context.getHand(), tankHandler, pos)) {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
@@ -239,7 +231,7 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
             if (blockState.getBlock() instanceof LiquidBlockContainer liquidBlockContainer) {
                 if (liquidBlockContainer.canPlaceLiquid(player, level, pos, blockState, fluid)) {
                     liquidBlockContainer.placeLiquid(level, pos, blockState, fluid.defaultFluidState());
-                    this.playEmptySound(player, level, pos, fluid);
+                    CellSounds.emptied(level, player, pos, fluid);
                     return true;
                 }
             }
@@ -251,24 +243,10 @@ public class mio_icif_dynamic_cell extends Item implements IFluidCellItem {
             if (!level.setBlock(pos, fluid.defaultFluidState().createLegacyBlock(), 11) && !blockState.getFluidState().isSource()) {
                 return false;
             } else {
-                this.playEmptySound(player, level, pos, fluid);
+                CellSounds.emptied(level, player, pos, fluid);
                 return true;
             }
         }
-    }
-
-    @SuppressWarnings("deprecation")
-    protected void playEmptySound(@Nullable Player player, Level level, BlockPos pos, Fluid fluid) {
-        SoundEvent soundEvent = fluid.getFluidType().getSound(player, level, pos, SoundActions.BUCKET_EMPTY);
-        if (soundEvent == null) {
-            soundEvent = fluid.is(FluidTags.LAVA) ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
-        }
-        level.playSound(player, pos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
-    }
-
-    @SuppressWarnings("deprecation")
-    protected SoundEvent getEmptySound(Fluid fluid) {
-        return fluid.is(FluidTags.LAVA) ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
     }
 
     @Override

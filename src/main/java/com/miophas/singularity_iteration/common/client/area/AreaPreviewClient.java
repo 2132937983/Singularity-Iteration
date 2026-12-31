@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.area.WorkArea;
 import com.miophas.singularity_iteration.common.client.render.MinerRangeFx;
 import com.miophas.singularity_iteration.common.area.WorkAreaProvider;
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.network.AreaPreviewPacket;
 import com.miophas.singularity_iteration.common.network.AreaPreviewRequestPacket;
@@ -37,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_screen;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.inventory.MenuType;
@@ -226,14 +228,17 @@ public final class AreaPreviewClient {
                 }
                 g.fill(x + 6, y + 6, x + 10, y + 10, a);   // the machine in the middle
             }, () -> List.of(Component.translatable("gui.mio_icif.area_preview.button")),
-                () -> PacketDistributor.sendToServer(new AreaPreviewRequestPacket(containerId))));
+                () -> {
+                    UiSound.play(mio_icif_sounds.UI_TOGGLE);
+                    PacketDistributor.sendToServer(new AreaPreviewRequestPacket(containerId));
+                }));
             return;
         }
         int x = Math.max(0, screen.getGuiLeft() - 17);   // outside the left edge, never the top-right corner
         int y = screen.getGuiTop() + 4;
         SiButton button = new SiButton(x, y, 15, 12, label(target), b -> {
             PacketDistributor.sendToServer(new AreaPreviewRequestPacket(containerId));
-        });
+        }).sound(mio_icif_sounds.UI_TOGGLE);
         button.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.area_preview.button")));
         event.addListener(button);
     }

@@ -6,6 +6,8 @@ import com.miophas.singularity_iteration.common.menu.base.ElectricMenu;
 import com.miophas.singularity_iteration.common.network.ReplicatorPackets;
 import com.miophas.singularity_iteration.common.processing.ReplicationQueue;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
 import java.util.ArrayList;
 import java.util.List;
@@ -139,9 +141,15 @@ public class ReplicatorElcMenu extends ElectricMenu<mio_icif_replicator_elc> {
             }
             case ReplicatorPackets.Action.ADD -> {
                 if (!names(action) || action.value() < 0 || action.value() > ReplicationQueue.MAX_COUNT) return false;
-                return replicator.addToQueue(patterns.patterns().get(action.target()).item(), action.value());
+                boolean added = replicator.addToQueue(patterns.patterns().get(action.target()).item(), action.value());
+                AnswerSound.play(player, added ? mio_icif_sounds.PATTERN_COPY : mio_icif_sounds.UI_REJECT);   // 0.1.11.451
+                return added;
             }
-            case ReplicatorPackets.Action.REMOVE -> { return replicator.removeFromQueue(action.target()); }
+            case ReplicatorPackets.Action.REMOVE -> {
+                boolean removed = replicator.removeFromQueue(action.target());
+                AnswerSound.play(player, removed ? mio_icif_sounds.UI_CANCEL : mio_icif_sounds.UI_REJECT);
+                return removed;
+            }
             case ReplicatorPackets.Action.MOVE -> { return replicator.moveInQueue(action.target(), action.value()); }
             case ReplicatorPackets.Action.WATCH -> {
                 boolean start = action.value() == 1 && !watching;

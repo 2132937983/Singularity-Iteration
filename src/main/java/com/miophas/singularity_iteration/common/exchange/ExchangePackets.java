@@ -3,6 +3,8 @@ package com.miophas.singularity_iteration.common.exchange;
 
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.menu.producer.FutureElcMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -141,6 +143,7 @@ public final class ExchangePackets {
             if (!PacketRateLimit.allow(player, PacketRateLimit.EXCHANGE)) {
                 // 0.1.10.29: a dropped action says so (before, the click did nothing)
                 player.displayClientMessage(Component.translatable("message.mio_icif.exchange.too_fast"), true);
+                AnswerSound.play(player, mio_icif_sounds.UI_REJECT);
                 return;
             }
             // 0.1.10.25: moving items between the inventory and the sell box is not a trade (no energy fee)
@@ -150,7 +153,8 @@ public final class ExchangePackets {
                 send(player, p.selected, machine);
                 return;
             }
-            machine.exchangeAction(player, () -> switch (p.kind) {
+            ExchangeService.Result[] result = new ExchangeService.Result[1];
+            machine.exchangeAction(player, () -> result[0] = switch (p.kind) {
                 case PLACE -> ExchangeService.place(player, p.id, p.flag, p.c == 1, p.a, p.d);
                 case CANCEL -> ExchangeService.cancel(player, p.a);
                 case COLLECT -> ExchangeService.collect(player);
@@ -193,6 +197,7 @@ public final class ExchangePackets {
                 case SETTLE_SELL, SETTLE_BOUNTY, SETTLE_COMMISSION, SETTLE_UU, SETTLE_BUY, SETTLE_COINS, SETTLE_SHOP -> settle(player, p);
                 default -> new ExchangeService.Result(false, "message.mio_icif.exchange.unknown_action");
             });
+            TradeSounds.tell(player, result[0]);
             send(player, p.selected, machine);
             // 0.1.10.26: the trade and bounty events of the action, after it is complete
             ExchangeEvents.flush(player.server);

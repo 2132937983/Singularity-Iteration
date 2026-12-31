@@ -4,6 +4,7 @@ import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_sorter_elc;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.SorterElcMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
@@ -77,7 +78,7 @@ public class SorterScreen extends CalmScreen<SorterElcMenu> {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) for (int i = 0; i < 6; i++) {
             if (!over(mouseX, mouseY, KEY_X, ROW_Y - 1 + i * ROW_H, 18, 18)) continue;
-            playClick();
+            if (i != menu.defaultOutputDirection.get()) UiSound.play(mio_icif_sounds.UI_SELECT);
             press(i);
             return true;
         }

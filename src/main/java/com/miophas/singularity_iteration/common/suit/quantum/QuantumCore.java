@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.suit.quantum;
 
+import com.miophas.singularity_iteration.common.armory.SquadRadio;
+import com.miophas.singularity_iteration.common.armory.WingmanCallouts;
 import com.miophas.singularity_iteration.common.suit.Couplings;
 import com.miophas.singularity_iteration.common.suit.SuitProfile;
 import com.miophas.singularity_iteration.common.suit.rule.Figure;
@@ -155,7 +157,7 @@ public final class QuantumCore {
         if (p == null) return;
         long now = player.level().getGameTime();
         if (p.totality.running(now) && !FrameCores.eclipse(player)) p.totality.stop(now);
-        boolean runs = p.totality.running(now);
+        boolean runs = p.totality.running(now), ended = s.totality && !runs;
         if (runs != s.totality) {
             s.totality = runs;
             s.sentHash = 0;
@@ -166,6 +168,8 @@ public final class QuantumCore {
         }
         // 0.1.11.450: from its real end, however early that was
         if (p.totality.dark(now) && s.decoherentTicks <= 0) decohere(player, s, p.totality.darkLeft(now));
+        // 0.1.11.451: only what really came after it is said
+        if (ended) SquadRadio.suit(player, s.decoherentTicks > 0 ? WingmanCallouts.Kind.ECLIPSE_DARK : WingmanCallouts.Kind.ECLIPSE_OVER, () -> !s.totality);
     }
 
     /**

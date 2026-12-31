@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.block.generator;
 
+import com.miophas.singularity_iteration.common.item.cell.mio_icif_cells;
+import com.miophas.singularity_iteration.common.item.cell.CellSounds;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
@@ -139,7 +141,10 @@ public class mio_icif_Block_Nuclear_Reactor_Generator extends mio_icif_entity_bl
         if (stack.getCapability(Capabilities.FluidHandler.ITEM) != null
             && level.getBlockEntity(pos) instanceof mio_icif_nuclear_reactor_generator reactor
             && reactor.getReactorMode() == mio_icif_reactor_mode.GENERATOR) {
-            if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())) {
+            // 0.1.11.451: a cell sounds like a cell (FluidUtil plays the sound of a bucket)
+            if (mio_icif_cells.isFluidCell(stack)
+                    ? CellSounds.interactOne(player, hand, level.getCapability(Capabilities.FluidHandler.BLOCK, pos, hit.getDirection()), pos)
+                    : FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())) {
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
         }

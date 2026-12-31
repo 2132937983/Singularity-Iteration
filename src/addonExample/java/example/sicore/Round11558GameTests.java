@@ -13,8 +13,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 0.1.11.58 (gaze and Iron Man phase P6): the battle damage levels and the unsteady flight stay within their bounds; the
- * callout limits (one line per Wingman per 3 s, per squad per 1.5 s, urgent lines always); a piece worn below a quarter
- * is called once as it crosses.
+ * a piece worn below a quarter is called once as it crosses. The limits of the callouts are in RadioGameTests since 0.1.11.451.
  */
 @GameTestHolder(CoreExampleMod.ID)
 @PrefixGameTestTemplate(false)
@@ -22,8 +21,6 @@ public final class Round11558GameTests {
     private Round11558GameTests() {}
 
     private static Object pose(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanPoise"), name, args); }
-
-    private static Object callouts(String name, Object... args) { return Round33GameTests.call(Round33GameTests.common("armory.WingmanCallouts"), name, args); }
 
     /** Damage levels by the worst piece; the shake only when badly damaged and in the air, at most 3.5 degrees. */
     @GameTest(template = "empty", batch = "round11558_damage", timeoutTicks = 20)
@@ -42,16 +39,6 @@ public final class Round11558GameTests {
         }
         h.assertTrue(worst <= 3.5F && worst > 1F, "the shake reaches " + worst + " degrees");
         h.assertTrue(moved < 1.5F, "the shake jumps by " + moved + " degrees in a quarter tick");
-        h.succeed();
-    }
-
-    /** The limits of the callouts. */
-    @GameTest(template = "empty", batch = "round11558_limits", timeoutTicks = 20)
-    public static void calloutLimits(GameTestHelper h) {
-        h.assertTrue((Boolean) callouts("allow", 100L, 0L, 0L, false), "a first line is held back");
-        h.assertTrue(!(Boolean) callouts("allow", 100L, 50L, 0L, false), "a Wingman spoke again within 3 s");
-        h.assertTrue(!(Boolean) callouts("allow", 100L, 0L, 80L, false), "the squad spoke again within 1.5 s");
-        h.assertTrue((Boolean) callouts("allow", 100L, 99L, 99L, true), "an urgent line was held back");
         h.succeed();
     }
 

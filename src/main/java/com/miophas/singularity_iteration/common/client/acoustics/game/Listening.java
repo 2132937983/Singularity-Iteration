@@ -8,13 +8,14 @@ import com.miophas.singularity_iteration.common.client.acoustics.field.Route;
 import com.miophas.singularity_iteration.common.client.acoustics.field.Space;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Emitter;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Machine;
-import com.miophas.singularity_iteration.common.client.acoustics.model.Plant;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Stage;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 
 /** The thread that searches the building. The game thread asks with a view and takes the answer a tick or two later. */
 final class Listening {
+    /** Without a view only the sources have moved: the last search of the building still holds. */
     private record Question(Surroundings.View view, double x, double y, double z, Emitter[] from, double[] places, float[] weights) {}
     private record Answer(Emitter[] from, Route[] routes, Room here, Room there, double millis) {}
 
@@ -40,7 +41,7 @@ final class Listening {
 
     boolean busy() { return busy; }
 
-    void ask(Surroundings.View view, double x, double y, double z, List<Emitter> emitters) {
+    void ask(@javax.annotation.Nullable Surroundings.View view, double x, double y, double z, List<Emitter> emitters) {
         int n = emitters.size();
         Emitter[] from = emitters.toArray(new Emitter[0]);
         double[] places = new double[n * 3];
@@ -56,17 +57,19 @@ final class Listening {
         LockSupport.unpark(thread);
     }
 
-    /** Puts the last answer into the machines. */
-    boolean take(Plant plant) {
+    /** Puts the last answer into the machines and everything else that sounds. */
+    boolean take(Stage stage) {
         Answer got = answer.getAndSet(null);
         if (got == null) return false;
         for (int i = 0; i < got.from.length; i++) {
             got.from[i].route.set(got.routes[i]);
             got.from[i].routed = true;
         }
-        plant.rooms().here().set(got.here);
-        if (got.there != null) plant.rooms().there().set(got.there);
-        millis = got.millis;
+        if (got.here != null) {
+            stage.rooms().here().set(got.here);
+            if (got.there != null) stage.rooms().there().set(got.there);
+            millis = got.millis;
+        }
         return true;
     }
 
@@ -90,9 +93,13 @@ final class Listening {
 
     private static Answer search(Field field, Space space, Question ask) {
         long from = System.nanoTime();
+        Route[] routes = new Route[ask.from.length];
+        if (ask.view == null) {
+            for (int i = 0; i < routes.length; i++) field.route(ask.places[i * 3], ask.places[i * 3 + 1], ask.places[i * 3 + 2], routes[i] = new Route());
+            return new Answer(ask.from, routes, null, null, 0);
+        }
         ask.view.copy(space);
         field.listen(space, ask.x, ask.y, ask.z);
-        Route[] routes = new Route[ask.from.length];
         Room there = field.survey(ask.places, ask.weights, routes) ? new Room().set(field.there) : null, here = new Room().set(field.here);
         return new Answer(ask.from, routes, here, there, (System.nanoTime() - from) / 1e6);
     }

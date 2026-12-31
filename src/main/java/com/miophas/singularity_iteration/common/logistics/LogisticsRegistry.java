@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.logistics;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
@@ -15,7 +16,6 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.minecraft.world.level.block.SoundType;
 
 /** Registrations of the logistics additions (0.1.8.0): the Ejector Pipe. */
 @SuppressWarnings("null")
@@ -29,7 +29,7 @@ public final class LogisticsRegistry {
 
     public static final DeferredBlock<EjectorPipeBlock> EJECTOR = BLOCKS.register("pipe/block_pipe_ejector",
         () -> new EjectorPipeBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(2.0F, 6.0F)
-            .sound(SoundType.METAL).noOcclusion()));
+            .sound(mio_icif_sounds.getPipeSoundType()).noOcclusion()));
     public static final DeferredItem<BlockItem> EJECTOR_ITEM = ITEMS.register("pipe/block_pipe_ejector",
         () -> new BlockItem(EJECTOR.get(), new Item.Properties()));
 

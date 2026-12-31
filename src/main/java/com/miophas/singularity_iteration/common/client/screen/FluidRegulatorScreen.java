@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.FluidRegulatorElcMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -33,7 +34,7 @@ public class FluidRegulatorScreen extends CalmScreen<FluidRegulatorElcMenu> {
             boolean tick = menu.mode.get() == 0;
             menu.mode.show(tick ? 1 : 0);
             press(tick ? FluidRegulatorElcMenu.PER_TICK : FluidRegulatorElcMenu.PER_SECOND);
-        }));
+        }).sound(mio_icif_sounds.UI_TOGGLE));
         dial(DIGITS_X, UP_Y, 4 * DIGIT_W, 44, 0, 1, () -> true);
         containerTick();
     }

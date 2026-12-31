@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.util.mio_icif_tags;
 import com.miophas.singularity_iteration.core.api.item.IBatteryItem;
 import com.miophas.singularity_iteration.core.api.util.IBoxable;
@@ -97,7 +99,8 @@ public class mio_icif_toolbox extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
-            player.openMenu(new Provider(stack, hand, slots), buf -> { buf.writeVarInt(slots); buf.writeEnum(hand); });
+            if (player.openMenu(new Provider(stack, hand, slots), buf -> { buf.writeVarInt(slots); buf.writeEnum(hand); }).isPresent())
+                WorldSounds.by(player, mio_icif_sounds.STORAGE_OPEN);   // 0.1.11.451
         }
         return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
     }

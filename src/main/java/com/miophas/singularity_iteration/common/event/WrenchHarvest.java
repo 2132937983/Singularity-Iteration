@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.event;
 
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.entity.player.Player;
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.util.mio_icif_tags;
 import com.miophas.singularity_iteration.core.api.item.IWrenchItem;
@@ -48,6 +52,15 @@ public final class WrenchHarvest {
         if (!event.canHarvest() && wrenchable(event.getTargetBlock()) && isWrench(event.getEntity().getMainHandItem())) {
             event.setCanHarvest(true);
         }
+    }
+
+    /** 0.1.11.451: the wrench takes hold of what it is going to take off (creative takes it at once). */
+    @SubscribeEvent
+    static void onStart(PlayerInteractEvent.LeftClickBlock event) {
+        Player player = event.getEntity();
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && !player.isCreative() && !player.isSpectator()
+                && isWrench(player.getMainHandItem()) && wrenchable(event.getLevel().getBlockState(event.getPos())))
+            WorldSounds.spaced(player, mio_icif_sounds.TOOL_WRENCH_GRIP, 10);
     }
 
     @SubscribeEvent

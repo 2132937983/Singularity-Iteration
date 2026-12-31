@@ -2,6 +2,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.producer.IndustrialWorkbenchMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
@@ -28,6 +29,7 @@ public class IndustrialWorkbenchScreen extends CalmScreen<IndustrialWorkbenchMen
                 icon(g, getX(), getY(), 11, CROSS, false, isHoveredOrFocused(), active);
             }
         };
+        clear.sound(mio_icif_sounds.UI_RESET);
         clear.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.industrial_workbench.clear")));
         addRenderableWidget(clear);
     }

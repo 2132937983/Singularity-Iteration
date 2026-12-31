@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import com.miophas.singularity_iteration.common.client.render.LaserBeamRenderer;
 import com.miophas.singularity_iteration.common.client.screen.ReactorAuditScreen;
+import com.miophas.singularity_iteration.common.client.terminal.TerminalSounds;
 import com.miophas.singularity_iteration.common.menu.producer.LaserTowerMenu;
 import com.miophas.singularity_iteration.common.menu.wiring.EnergyTerminalMenu;
 import com.miophas.singularity_iteration.common.network.EnergyTerminalSyncPacket;
@@ -56,6 +57,7 @@ public class ClientPacketHandlers {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.containerMenu.containerId == packet.containerId()
                 && mc.player.containerMenu instanceof EnergyTerminalMenu menu) {
+            TerminalSounds.sample(menu, packet.snapshot());
             menu.acceptSync(packet.snapshot());
         }
     }

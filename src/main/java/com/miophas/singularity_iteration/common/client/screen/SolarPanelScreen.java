@@ -16,9 +16,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.machine.solar.SolarFootprint;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.sounds.SoundEvents;
 
 /**
  * 0.1.11.14: the screen of every solar panel, 248 x 204. A pyranometer record of today: the irradiance on the panel
@@ -259,7 +258,7 @@ public class SolarPanelScreen extends mio_icif_screen<SolarPanelMenu> {
             boolean record = rx >= 50;
             if (record != showRecord && minecraft != null) {
                 showRecord = record;
-                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                UiSound.play(mio_icif_sounds.UI_TAB);
             }
             return true;
         }

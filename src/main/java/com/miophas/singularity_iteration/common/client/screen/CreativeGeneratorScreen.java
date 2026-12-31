@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.generator.CreativeGeneratorMenu;
 import com.miophas.singularity_iteration.common.network.CreativeGeneratorPacket;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -48,14 +49,14 @@ public class CreativeGeneratorScreen extends AbstractContainerScreen<CreativeGen
         rateBox.setValue(Long.toString(menu.rate.get()));
         rateBox.setResponder(text -> invalid = false);
         addRenderableWidget(rateBox);
-        addRenderableWidget(new SiButton(x + 118, y + 54, 34, 14, Component.translatable("gui.mio_icif.creative_generator.set"), b -> submit()));
+        addRenderableWidget(new SiButton(x + 118, y + 54, 34, 14, Component.translatable("gui.mio_icif.creative_generator.set"), b -> submit()).sound(null));
         switchButton = addRenderableWidget(new SiButton(x + 155, y + 54, 33, 14, Component.empty(),
-            b -> click(CreativeGeneratorMenu.BUTTON_SWITCH)));
+            b -> click(CreativeGeneratorMenu.BUTTON_SWITCH)).sound(mio_icif_sounds.UI_TOGGLE));
         for (int i = 0; i < CreativeGeneratorMenu.PRESETS.length; i++) {
             int id = i;
             long preset = CreativeGeneratorMenu.PRESETS[i];
             addRenderableWidget(new SiButton(x + 8 + (i % 4) * 45, y + 74 + (i / 4) * 16, 43, 14,
-                Component.literal(preset >= 1_000_000 ? preset / 1_000_000 + "M" : format(preset)), b -> click(id)));
+                Component.literal(preset >= 1_000_000 ? preset / 1_000_000 + "M" : format(preset)), b -> click(id)).sound(mio_icif_sounds.UI_SELECT));
         }
         addRenderableWidget(new SiButton(x + 8, y + 108, 43, 14, Component.literal("x10"), b -> click(CreativeGeneratorMenu.BUTTON_TIMES_TEN)));
         addRenderableWidget(new SiButton(x + 53, y + 108, 43, 14, Component.literal("/10"), b -> click(CreativeGeneratorMenu.BUTTON_DIVIDE_TEN)));
@@ -71,6 +72,7 @@ public class CreativeGeneratorScreen extends AbstractContainerScreen<CreativeGen
 
     private void submit() {
         long rate = CreativeGeneratorMenu.parseRate(rateBox.getValue());
+        UiSound.play(rate < 0 ? mio_icif_sounds.UI_REJECT : mio_icif_sounds.UI_CLICK);
         if (rate < 0) { invalid = true; return; }
         Fields.leave(this);
         PacketDistributor.sendToServer(new CreativeGeneratorPacket(menu.containerId, rate));

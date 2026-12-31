@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Everything that runs around the listener, and what of it is heard. Twenty times a second it turns the machines into one
+ * Every machine that runs around the listener, and what of it is heard. Twenty times a second it turns them into voices of a
  * {@link Frame}.
  *
  * <p>No machine is ever left out for want of a voice. The machines that matter most now have a voice of their own, with their own
@@ -27,7 +27,7 @@ public final class Plant implements Machine.Events {
     public interface Library { Sample sample(String sound, long pick); }
 
     /** Machines that may have a voice of their own, and how many of them may use one recording. */
-    private static final int SOLOS = 40, ALIKE = 4, SHOTS = 14;
+    private static final int SOLOS = 40, ALIKE = 4;
     /** dB that bring a usual machine at two metres to about -25 LUFS. */
     private static final double LEVEL = 5;
     /** Power at the ear from which on a machine is worth a subtitle: about fourteen blocks in the open. */
@@ -39,27 +39,17 @@ public final class Plant implements Machine.Events {
     public interface Captions { void begins(String sound, Emitter from); }
 
     private final Library library;
+    private final Shots shots;
     public Captions captions = (sound, from) -> {};
     private final Map<Long, Machine> machines = new HashMap<>();
     /** Places taken in the row of each kind. */
     private final Map<Kind, java.util.BitSet> slots = new HashMap<>();
-    private final Route.Rooms rooms = new Route.Rooms(new Room(), new Room());
-    private final List<Shot> shots = new ArrayList<>();
+    final Route.Rooms rooms = new Route.Rooms(new Room(), new Room());
     private double now;
     private long serial;
     private int solos, crowds;
-
-    /** One sound that plays once. */
-    private static final class Shot {
-        long id;
-        Sample sample;
-        Emitter from;
-        double gain, age;
-        float rate;
-        boolean playing;
-        /** Whose caption is still to be shown. */
-        String sound;
-    }
+    /** Whose voice stands in which slot of the frame. */
+    private final List<Machine> own = new ArrayList<>();
 
     /** A part of a machine in this picture. */
     private static final class Part {
@@ -77,18 +67,16 @@ public final class Plant implements Machine.Events {
         final float[] power = new float[Frame.POWERS];
     }
 
-    public Plant(Library library) { this.library = library; }
+    Plant(Library library, Shots shots) {
+        this.library = library;
+        this.shots = shots;
+    }
 
     public Collection<Machine> machines() { return machines.values(); }
     public Machine machine(long key) { return machines.get(key); }
     public Route.Rooms rooms() { return rooms; }
-    /** Emitters that need a way to the ear: the machines and the single sounds. */
-    public List<Emitter> emitters() {
-        List<Emitter> out = new ArrayList<>(machines.size() + shots.size());
-        for (Machine machine : machines.values()) if (machine.sounds()) out.add(machine);
-        for (Shot shot : shots) if (!(shot.from instanceof Machine)) out.add(shot.from);
-        return out;
-    }
+    /** Machines that need a way to the ear. */
+    void emitters(List<Emitter> out) { for (Machine machine : machines.values()) if (machine.sounds()) out.add(machine); }
 
     /** The machine at this place, new if it was not there. The caller fills in what the server says. */
     public Machine report(long key, Kind kind, double x, double y, double z) {
@@ -129,35 +117,11 @@ public final class Plant implements Machine.Events {
         hush();
     }
 
-    /** A sound of the game itself (a finished job) that belongs into this acoustics. False when it cannot be played here. */
-    public boolean play(String sound, double x, double y, double z, double volume, double pitch) {
-        Sample sample = library.sample(sound, serial);
-        if (sample == null) return false;
-        Emitter from = null;
+    /** The machine whose middle is here, if its way is known. */
+    Emitter at(double x, double y, double z) {
         for (Machine machine : machines.values())
-            if (machine.routed && Math.abs(machine.x - x) < 0.6 && Math.abs(machine.y - y) < 0.6 && Math.abs(machine.z - z) < 0.6) from = machine;
-        if (from == null) {
-            from = new Emitter();
-            from.x = x; from.y = y; from.z = z;
-        }
-        shoot(sound, sample, from, Dsp.db(volume), (float) pitch);
-        return true;
-    }
-
-    private void shoot(String sound, Sample sample, Emitter from, double db, float rate) {
-        int same = 0;
-        double age = 99;
-        for (Shot shot : shots) if (shot.sample.name.equals(sample.name)) { same++; age = Math.min(age, shot.age); }
-        // Ten machines that finish together are one event, not ten.
-        if (same >= 3 || shots.size() >= SHOTS || age < 0.09) return;
-        Shot shot = new Shot();
-        shot.sound = sound;
-        shot.id = Dsp.mix(++serial ^ 0x7ee1) | 1;
-        shot.sample = sample;
-        shot.from = from;
-        shot.gain = db - 4 * same;
-        shot.rate = rate;
-        shots.add(shot);
+            if (machine.routed && Math.abs(machine.x - x) < 0.6 && Math.abs(machine.y - y) < 0.6 && Math.abs(machine.z - z) < 0.6) return machine;
+        return null;
     }
 
     /** Changes whose recording or whose way through the building is not there yet. */
@@ -175,13 +139,14 @@ public final class Plant implements Machine.Events {
         if (layer == null) return true;
         Sample sample = library.sample(layer.sound(machine.variant), ++serial);
         if (sample == null || !machine.routed) return false;
-        shoot(layer.sound(machine.variant), sample, machine, machine.kind.level() + layer.gain(), (float) (layer.pitch() * (0.97 + 0.06 * chance(machine))));
+        boolean fault = event.equals("no_power") || event.equals("blocked");
+        shots.play(layer.sound(machine.variant), sample, fault ? Cue.FAULT : Cue.PART, machine, null, false, machine.kind.level() + layer.gain(), (float) (layer.pitch() * (0.97 + 0.06 * chance(machine))));
         return true;
     }
 
     /** Nobody listens: what sounded once is over when somebody listens again. */
-    public void hush() {
-        shots.clear();
+    void hush() {
+        shots.clear(Cue.Group.MACHINE);
         late.clear();
     }
 
@@ -190,14 +155,15 @@ public final class Plant implements Machine.Events {
 
     private final List<Part> parts = new ArrayList<>();
     private final Map<Sample, Crowd> crowd = new HashMap<>();
-    private final float[] unit = new float[Frame.POWERS], door = new float[Speakers.MATRIX];
+    private final float[] unit = new float[Frame.POWERS];
+    final float[] door = new float[Speakers.MATRIX];
     private static final float[] ONE = {1, 1, 1};
 
     /**
      * One step of {@code dt} seconds. (ex, ey, ez) is the ear, (lx, ly, lz) the direction of the eyes; {@code used} is the key of
      * the machine whose screen is open, 0 without one.
      */
-    public void tick(double dt, double ex, double ey, double ez, double lx, double ly, double lz, long used, Frame frame) {
+    void tick(double dt, double ex, double ey, double ez, double lx, double ly, double lz, long used, Frame frame) {
         now += dt;
         parts.clear();
         crowd.clear();
@@ -231,6 +197,7 @@ public final class Plant implements Machine.Events {
         parts.sort((a, b) -> Double.compare(b.arrived * (b.machine.solo ? 2 : 1), a.arrived * (a.machine.solo ? 2 : 1)));
         for (Part part : parts) part.machine.solo = false;
         solos = 0;
+        own.clear();
         for (Part part : parts) {
             Crowd all = crowd.get(part.sample);
             Machine machine = part.machine;
@@ -242,6 +209,7 @@ public final class Plant implements Machine.Events {
             if (solos < SOLOS && all.alone < ALIKE && part.arrived > 1e-7) voice = frame.add(Dsp.mix(machine.key * 8 + part.index) | 1, part.sample);
             if (voice != null) {
                 solos++;
+                own.add(machine);
                 all.alone++;
                 machine.solo = true;
                 voice.identity = machine.identity;
@@ -274,12 +242,15 @@ public final class Plant implements Machine.Events {
             voice.out = 0.35f;
             System.arraycopy(all.power, 0, voice.power, 0, Frame.POWERS);
         }
-        single(dt, ex, ey, ez, frame);
-        rooms.here().put(frame.here);
-        rooms.there().put(frame.there);
-        double sum = 0;
-        for (int s = 0; s < Speakers.COUNT; s++) sum += door[s * 3];
-        if (sum > 0) for (int s = 0; s < Speakers.COUNT; s++) frame.door[s] = (float) (door[s * 3] / sum);
+    }
+
+    /** The listener races past: the voices of single machines bend. {@code share} 0..1 brings it in gently. */
+    void passed(double vx, double vy, double vz, double share, double ex, double ey, double ez, Frame frame) {
+        for (int i = 0; i < own.size(); i++) {
+            Machine machine = own.get(i);
+            double dx = machine.x - ex, dy = machine.y - ey, dz = machine.z - ez, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
+            frame.slot(i).rate *= (float) Math.pow(Craft.doppler(dx / d, dy / d, dz / d, 0, 0, 0, vx, vy, vz), share);
+        }
     }
 
     private static void scale(float[] unit, double[] level, float[] to) {
@@ -327,28 +298,9 @@ public final class Plant implements Machine.Events {
         }
     }
 
-    private void single(double dt, double ex, double ey, double ez, Frame frame) {
-        for (Iterator<Shot> all = shots.iterator(); all.hasNext(); ) {
-            Shot shot = all.next();
-            shot.age += dt;
-            // A new place waits a moment for its way through the building.
-            if (!shot.playing && !shot.from.routed && shot.age < 0.2) continue;
-            if (!shot.playing) { shot.playing = true; shot.age = 0; }
-            if (shot.age > shot.sample.seconds() / shot.rate + 0.1) { all.remove(); continue; }
-            Frame.Slot voice = frame.add(shot.id, shot.sample);
-            if (voice == null) continue;
-            voice.rate = shot.rate;
-            voice.in = 0.001f;
-            float power = (float) Math.pow(10, (LEVEL + shot.gain) / 10);
-            double arrived = shot.from.route.add(voice.power, shot.from.x, shot.from.y, shot.from.z, ex, ey, ez, new float[] {power, power, power}, 0.8, 0, rooms);
-            if (shot.sound != null && arrived > AUDIBLE * 0.3 * Math.pow(10, LEVEL / 10)) captions.begins(shot.sound, shot.from);
-            shot.sound = null;
-        }
-    }
-
     public String describe() {
         int sounding = 0;
         for (Machine machine : machines.values()) if (machine.sounds()) sounding++;
-        return sounding + " machines, " + solos + " own voices, " + crowds + " crowds, " + shots.size() + " single";
+        return sounding + " machines, " + solos + " own voices, " + crowds + " crowds";
     }
 }

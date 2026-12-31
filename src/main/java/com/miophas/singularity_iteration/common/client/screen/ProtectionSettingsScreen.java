@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.client.screen.control.Fields;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.network.GridPackets;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.platform.neoforge.energy.IndependentSpecialCableBlockEntity;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay;
 import java.util.Locale;
@@ -49,7 +50,17 @@ public class ProtectionSettingsScreen extends Screen {
     /** Opens the screen for the protective cable at {@code pos} (client thread). */
     public static void open(BlockPos pos) {
         Minecraft.getInstance().setScreen(new ProtectionSettingsScreen(pos));
+        UiSound.play(mio_icif_sounds.UI_OPEN);
     }
+
+    @Override
+    public void onClose() {
+        UiSound.play(mio_icif_sounds.UI_CLOSE);
+        leave();
+    }
+
+    /** Closes without the sound (a key has its own). */
+    private void leave() { super.onClose(); }
 
     private ProtectionRelay relay() {
         var level = Minecraft.getInstance().level;
@@ -59,7 +70,7 @@ public class ProtectionSettingsScreen extends Screen {
     @Override
     protected void init() {
         var relay = relay();
-        if (relay == null) { onClose(); return; }
+        if (relay == null) { leave(); return; }
         int x = (width - W) / 2, y = (height - H) / 2;
         flowBox = new NumberBox(font, 0, MAX_FLOW, relay.ratedFlow());
         flowBox.setX(x + W - 96);
@@ -87,11 +98,11 @@ public class ProtectionSettingsScreen extends Screen {
             recloseButton = addRenderableWidget(new SiButton(x + W - 96, y + 106, 80, 14, recloseLabel(), b -> {
                 reclose = !reclose;
                 b.setMessage(recloseLabel());
-            }));
+            }).sound(mio_icif_sounds.UI_TOGGLE));
         }
-        addRenderableWidget(new SiButton(x + 8, y + H - 22, 70, 14, Component.translatable(K + "apply"), b -> apply(false)));
-        resetButton = addRenderableWidget(new SiButton(x + 85, y + H - 22, 70, 14, Component.translatable(K + "reset"), b -> apply(true)));
-        addRenderableWidget(new SiButton(x + W - 78, y + H - 22, 70, 14, Component.translatable("gui.cancel"), b -> onClose()));
+        addRenderableWidget(new SiButton(x + 8, y + H - 22, 70, 14, Component.translatable(K + "apply"), b -> apply(false)).sound(null));   // 0.1.11.451: the server answers
+        resetButton = addRenderableWidget(new SiButton(x + 85, y + H - 22, 70, 14, Component.translatable(K + "reset"), b -> apply(true)).sound(null));
+        addRenderableWidget(new SiButton(x + W - 78, y + H - 22, 70, 14, Component.translatable("gui.cancel"), b -> leave()).sound(mio_icif_sounds.UI_CANCEL));
     }
 
     private Component voltageLabel() {
@@ -113,7 +124,7 @@ public class ProtectionSettingsScreen extends Screen {
         int delay = (int) parse(delayBox.getValue(), 20);
         PacketDistributor.sendToServer(new GridPackets.ProtectionSettings(pos, Math.max(0, flow), VOLTAGES[voltageIndex],
             Math.max(1, Math.min(ProtectionRelay.MAX_DELAY, delay)), reclose, reset));
-        if (!reset) onClose();
+        if (!reset) leave();
     }
 
     private static long parse(String text, long fallback) {
@@ -125,7 +136,7 @@ public class ProtectionSettingsScreen extends Screen {
         super.tick();
         var relay = relay();
         var player = Minecraft.getInstance().player;
-        if (relay == null || player == null || player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) { onClose(); return; }
+        if (relay == null || player == null || player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) { leave(); return; }
         if (resetButton != null) resetButton.active = relay.state() != ProtectionRelay.State.CLOSED
             && relay.kind() == ProtectionRelay.Kind.BREAKER;
     }

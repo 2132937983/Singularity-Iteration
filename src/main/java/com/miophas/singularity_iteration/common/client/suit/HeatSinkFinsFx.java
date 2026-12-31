@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.suit.nano.NanoClient;
@@ -90,10 +91,10 @@ public final class HeatSinkFinsFx {
             // the click: open past 40 %, folded again below 33 %
             if (!f.open && (f.heat > OPEN_AT || f.over)) {
                 f.open = true;
-                level.playLocalSound(p.getX(), p.getY() + 1.2, p.getZ(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.15F, 1.8F, false);
+                level.playLocalSound(p.getX(), p.getY() + 1.2, p.getZ(), mio_icif_sounds.ARMOR_SERVO.get(), SoundSource.PLAYERS, 0.4F, 1.25F, false);
             } else if (f.open && f.heat < CLOSE_AT && !f.over) {
                 f.open = false;
-                level.playLocalSound(p.getX(), p.getY() + 1.2, p.getZ(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.15F, 1.9F, false);
+                level.playLocalSound(p.getX(), p.getY() + 1.2, p.getZ(), mio_icif_sounds.ARMOR_SERVO.get(), SoundSource.PLAYERS, 0.35F, 1.05F, false);
             }
             if (f.over && !wasOver) level.playLocalSound(p.getX(), p.getY() + 1.2, p.getZ(), SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.5F, 0.6F, false);
             if (fx && !p.isInvisible()) particles(level, p, f, mc);

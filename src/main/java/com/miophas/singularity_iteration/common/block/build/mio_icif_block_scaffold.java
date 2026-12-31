@@ -1,11 +1,11 @@
 package com.miophas.singularity_iteration.common.block.build;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -424,9 +424,7 @@ public class mio_icif_block_scaffold extends Block {
             stack.shrink(cost);
         }
         level.setBlockAndUpdate(pos, state.setValue(REINFORCED, true));
-        level.playSound(null, pos,
-                reinforceWithSticks ? SoundEvents.WOOD_PLACE : SoundEvents.STONE_PLACE,
-                SoundSource.BLOCKS, 0.8F, 1.0F);
+        WorldSounds.at(level, pos, reinforceWithSticks ? mio_icif_sounds.BUILD_SCAFFOLD_WOOD : mio_icif_sounds.BUILD_SCAFFOLD_METAL);
         return ItemInteractionResult.sidedSuccess(false);
     }
 

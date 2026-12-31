@@ -194,6 +194,7 @@ final class WingmanSquad {
         mind.tick(owner(player, player.position()), WingmanBoss.leash(player), now);
         shots(player, level, now);
         places(player);
+        SquadRadio.of(player).watch(player, this, here, now);
         WingmanRecorder.tick(player, this);
         return this;
     }

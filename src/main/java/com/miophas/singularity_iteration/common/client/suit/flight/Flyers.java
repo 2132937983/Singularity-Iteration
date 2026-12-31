@@ -22,7 +22,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -220,7 +219,7 @@ public final class Flyers {
             if (p.tickCount - s.hardTick > 10) {
                 float force = (float) Mth.clamp(0.25 + Math.abs(s.lastVy) * 1.2, 0.25, 0.9);
                 FlightLight.landing(p.position(), force);
-                p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), mio_icif_sounds.THRUSTER_LAND.get(), SoundSource.PLAYERS, 0.35F + 0.4F * force, 1.0F, false);
+                p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), mio_icif_sounds.FLIGHT_TOUCHDOWN.get(), SoundSource.PLAYERS, 0.45F + 0.55F * force, 1.0F, false);
             }
         }
         s.wasFlying = s.wasShock = false;
@@ -321,7 +320,7 @@ public final class Flyers {
                 if (WarpRules.gatherCancels(phase, p.tickCount - s.gatherTick)) s.gatherTick = FlyerState.NONE;
             } else if (!shock && WarpRules.gatherStarts(s.lastMach, phase)) {
                 s.gatherTick = p.tickCount;
-                p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, local ? 0.7F : 1.2F, 1.6F, false);
+                p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), mio_icif_sounds.POWER_WARM.get(), SoundSource.PLAYERS, local ? 0.8F : 1.0F, 1.15F, false);
                 FlightImpactClient.gather(p);
             }
             s.lastMach = phase;

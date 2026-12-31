@@ -7,14 +7,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.SoundType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.util.DeferredSoundType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
 
 @SuppressWarnings({"null", "deprecation"}) public class mio_icif_sounds {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, Singularity_Iteration.MOD_ID);
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> MACHINE_DEMOLISH = SOUND_EVENTS.register("machine.demolish",
-        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "machine.demolish")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> MACHINE_DEMOLISH = sound("machine.demolish");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> NUCLEAR_EXPLOSION = sound("nuclear.explosion");
 
@@ -48,7 +50,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     // 0.1.11.353: one loop per machine family, in the old IC2 style (ElevenLabs, leveled for profile volume 0.6)
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_MACERATOR = sound("machine.loop.macerator");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_RECYCLER = sound("machine.loop.recycler");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_EXTRUDER = sound("machine.loop.extruder");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_METAL_FORMER = sound("machine.loop.metal_former");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_LATHE = sound("machine.loop.lathe");
     public static final DeferredHolder<SoundEvent, SoundEvent> LOOP_EXTRACTOR = sound("machine.loop.extractor");
@@ -109,7 +110,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_UNLOCK = sound("armory.unlock");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_PURGE = sound("armory.purge");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_COMPLETE = sound("armory.complete");
-    public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_TURBINE_LOOP = sound("armory.turbine_loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_ALARM = sound("armory.alarm");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_HATCH = sound("armory.hatch");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMORY_BRAKE = sound("armory.brake");
@@ -170,8 +170,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_CATCH = sound("wingman.catch");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RESTART = sound("wingman.restart");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_PART_FAILS = sound("wingman.part_fails");
-    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RADIO = sound("wingman.radio");
-    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RADIO_URGENT = sound("wingman.radio_urgent");
     public static final DeferredHolder<SoundEvent, SoundEvent> PHOTON_BARRIER = sound("suit.photon_barrier");
     /** 0.1.10.0 quantum actions, decoherence and the visor boot (tools/sfx_1100.py). */
     public static final DeferredHolder<SoundEvent, SoundEvent> QUANTUM_BLINK = sound("suit.quantum_blink");
@@ -188,7 +186,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
     public static final DeferredHolder<SoundEvent, SoundEvent> VISOR_BOOT = sound("suit.visor_boot");
     /** 0.1.10.1 entanglement links, chain combos, the resonance burst (tools/sfx_1101.py). */
     public static final DeferredHolder<SoundEvent, SoundEvent> LINK_ON = sound("suit.link_on");
-    public static final DeferredHolder<SoundEvent, SoundEvent> LINK_OFF = sound("suit.link_off");
     public static final DeferredHolder<SoundEvent, SoundEvent> COMBO = sound("suit.combo");
     public static final DeferredHolder<SoundEvent, SoundEvent> RESONANCE_BURST = sound("suit.resonance_burst");
     /** 0.1.10.2 quantum command, holo table and propulsion (tools/sfx_1102.py). */
@@ -216,19 +213,192 @@ import net.neoforged.neoforge.registries.DeferredRegister;
             ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, name)));
     }
 
-    private static SoundType MACHINE_SOUND_TYPE;
+    // 0.1.11.451: the recordings of the sound batches S6 to S8 (docs/design/acoustics_assets.md)
+    /** Cables and pipes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CABLE_BREAK = sound("cable.break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CABLE_CONNECT = sound("cable.connect");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CABLE_DISCONNECT = sound("cable.disconnect");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CABLE_STRIP = sound("cable.strip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CABLE_INSULATE = sound("cable.insulate");
+    /** 0.1.11.451 (sound batch S6): tools in the hand. The motors of drill and chainsaw are crafts (acoustics/crafts.json). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_WRENCH_TURN = sound("tool.wrench.turn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_WRENCH_POWER = sound("tool.wrench.power");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_HAMMER_STRIKE = sound("tool.hammer.strike");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_CUTTER_SNIP = sound("tool.cutter.snip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_TREETAP_COLLECT = sound("tool.treetap.collect");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_DRILL_MODE = sound("tool.drill.mode");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_CHAINSAW_MODE = sound("tool.chainsaw.mode");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_POWER_EMPTY = sound("tool.power.empty");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_WRENCH_GRIP = sound("tool.wrench.grip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOOL_WRENCH_SLIP = sound("tool.wrench.slip");
+    /** Blocks of the mod: the shell of a machine, reinforced stone and glass, scaffolds, foam, hatches. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_MACHINE_PLACE = sound("build.machine.place");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_CASING_HIT = sound("build.casing.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_CASING_BREAK = sound("build.casing.break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_GLASS_PLACE = sound("build.glass.place");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_GLASS_BREAK = sound("build.glass.break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_REINFORCED_PLACE = sound("build.reinforced.place");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_REINFORCED_BREAK = sound("build.reinforced.break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_SCAFFOLD_WOOD = sound("build.scaffold.wood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_SCAFFOLD_METAL = sound("build.scaffold.metal");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_GRATING_STEP = sound("build.grating.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_FOAM_APPLY = sound("build.foam.apply");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_FOAM_HARDEN = sound("build.foam.harden");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_HATCH_OPEN = sound("build.hatch.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BUILD_HATCH_CLOSE = sound("build.hatch.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PIPE_CONNECT = sound("pipe.connect");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PIPE_DISCONNECT = sound("pipe.disconnect");
+    /** What is done to a machine with its cover open. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SERVICE_MODULE_IN = sound("service.module_in");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SERVICE_MODULE_OUT = sound("service.module_out");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SERVICE_BATTERY_IN = sound("service.battery_in");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SERVICE_BATTERY_OUT = sound("service.battery_out");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SERVICE_FUSE = sound("service.fuse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SERVICE_CALIBRATE = sound("service.calibrate");
+    /** Boxes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORAGE_OPEN = sound("storage.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORAGE_CLOSE = sound("storage.close");
+    /** Fluid cells. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CELL_FILL = sound("cell.fill");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CELL_EMPTY = sound("cell.empty");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CELL_HOT = sound("cell.hot");
+    /** Earmuffs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> EARMUFFS_ON = sound("earmuffs.on");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EARMUFFS_OFF = sound("earmuffs.off");
+    /** 0.1.11.451 (sound batch S7): screens. They stay with the game, thus they come with the finger. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_TAB = sound("ui.tab");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_PAGE = sound("ui.page");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_SELECT = sound("ui.select");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_CONFIRM = sound("ui.confirm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_CANCEL = sound("ui.cancel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_REJECT = sound("ui.reject");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_SLIDER = sound("ui.slider");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_SLOT = sound("ui.slot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_FILTER = sound("ui.filter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_OPEN = sound("ui.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_CLOSE = sound("ui.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_EXPAND = sound("ui.expand");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_COLLAPSE = sound("ui.collapse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_RESET = sound("ui.reset");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_SAVE = sound("ui.save");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_UNLOCK = sound("ui.unlock");
+    /** The energy terminal. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_BOOT = sound("terminal.boot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_LOGIN = sound("terminal.login");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_LOGOUT = sound("terminal.logout");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_SHUTDOWN = sound("terminal.shutdown");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_REFRESH = sound("terminal.refresh");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_CONNECT = sound("terminal.connect");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_DISCONNECT = sound("terminal.disconnect");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_PRIORITY = sound("terminal.priority");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_ISOLATE = sound("terminal.isolate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_RESTORE = sound("terminal.restore");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_OVERLOAD = sound("terminal.overload");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_NORMAL = sound("terminal.normal");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TERMINAL_OFFLINE = sound("terminal.offline");
+    /** Scanner, pattern storage, replicator. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_PICK = sound("pattern.pick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_READ = sound("pattern.read");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_WRITE = sound("pattern.write");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_COPY = sound("pattern.copy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_ERASE = sound("pattern.erase");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_FULL = sound("pattern.full");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PATTERN_VERIFY = sound("pattern.verify");
+    /** Transfers. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DATA_BEGIN = sound("data.begin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DATA_TRANSFER = sound("data.transfer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DATA_COMPLETE = sound("data.complete");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DATA_FAILED = sound("data.failed");
+    /** The builder. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLUEPRINT_PREVIEW = sound("blueprint.preview");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLUEPRINT_UPLOAD = sound("blueprint.upload");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLUEPRINT_PLACE = sound("blueprint.place");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLUEPRINT_FINISH = sound("blueprint.finish");
+    /** Trades. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRADE_ORDER = sound("trade.order");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRADE_SOLD = sound("trade.sold");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRADE_BID = sound("trade.bid");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRADE_FAILED = sound("trade.failed");
+    /** Advancements with a sound of their own. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_ROOT = sound("progress.root");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_INDUSTRIAL_PROLOGUE = sound("progress.industrial_prologue");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_INDUSTRIAL_AGE = sound("progress.industrial_age");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_ENERGY_TERMINAL = sound("progress.energy_terminal");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_STEAM_ENGINE = sound("progress.steam_engine");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_NANO_SET = sound("progress.nano_set");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_QUANTUM_SET = sound("progress.quantum_set");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_FUSION_FORMED = sound("progress.fusion_formed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_FUSION_IGNITION = sound("progress.fusion_ignition");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_FUSION_FULL_POWER = sound("progress.fusion_full_power");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_QUANTUM_JUMP = sound("progress.quantum_jump");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_REALITY_REFACTOR = sound("progress.reality_refactor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROGRESS_SINGULARITY_ORE = sound("progress.singularity_ore");
+    /** A Wingman that shoots past. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_PASS = sound("wingman.pass");
+    /** 0.1.11.451 (sound batch S8): flight, armour, energy and the radio of the squad. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLIGHT_BRAKE = sound("flight.brake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLIGHT_TOUCHDOWN = sound("flight.touchdown");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMOR_VISOR_CLOSE = sound("armor.visor_close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMOR_VISOR_OPEN = sound("armor.visor_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMOR_SERVO = sound("armor.servo");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMOR_STEP = sound("armor.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMOR_CHARGE = sound("armor.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMOR_BREAK = sound("armor.break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WEAPON_ROCKET_PASS = sound("weapon.rocket.pass");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POWER_WARM = sound("power.warm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> POWER_FOLD = sound("power.fold");
+    /** The words of the squad radio. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_LOW = sound("tac.low");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_DRIVE = sound("tac.drive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_JAM = sound("tac.jam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_HIT = sound("tac.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_PHASE = sound("tac.phase");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_RESCUE = sound("tac.rescue");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_CAUGHT = sound("tac.caught");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_JOIN = sound("tac.join");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_HOME = sound("tac.home");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_RELIEF = sound("tac.relief");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_RESERVE = sound("tac.reserve");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_ENTER = sound("tac.enter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_EXIT = sound("tac.exit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_WITHDRAW = sound("tac.withdraw");
 
-    public static SoundType getMachineSoundType() {
-        if (MACHINE_SOUND_TYPE == null) {
-            MACHINE_SOUND_TYPE = new SoundType(1.0F, 1.0F,
-                SoundType.METAL.getBreakSound(),
-                SoundType.METAL.getStepSound(),
-                SoundType.METAL.getPlaceSound(),
-                SoundType.METAL.getHitSound(),
-                SoundType.METAL.getFallSound());
-        }
-        return MACHINE_SOUND_TYPE;
+    /*
+     * 0.1.11.451: what the blocks of the mod sound like. The events are read when they sound, thus a block can take its type
+     * before the sounds are registered. The game plays "place" and "break" at 0.8 of the pitch of the type: 1.25 gives the
+     * recording as it was made.
+     */
+    private static final SoundType MACHINE_SOUND_TYPE = blockSounds(SoundType.METAL, BUILD_CASING_BREAK, BUILD_MACHINE_PLACE, BUILD_CASING_HIT);
+    private static final SoundType GLASS_SOUND_TYPE = blockSounds(SoundType.GLASS, BUILD_GLASS_BREAK, BUILD_GLASS_PLACE, SoundType.GLASS::getHitSound);
+    private static final SoundType REINFORCED_SOUND_TYPE = blockSounds(SoundType.STONE, BUILD_REINFORCED_BREAK, BUILD_REINFORCED_PLACE, SoundType.STONE::getHitSound);
+    private static final SoundType WOOD_SCAFFOLD_SOUND_TYPE = blockSounds(SoundType.WOOD, SoundType.WOOD::getBreakSound, BUILD_SCAFFOLD_WOOD, SoundType.WOOD::getHitSound);
+    private static final SoundType METAL_SCAFFOLD_SOUND_TYPE = new DeferredSoundType(1.0F, 1.25F, BUILD_CASING_BREAK, BUILD_GRATING_STEP, BUILD_SCAFFOLD_METAL, BUILD_CASING_HIT, SoundType.METAL::getFallSound);
+    private static final SoundType CABLE_SOUND_TYPE = blockSounds(SoundType.WOOL, CABLE_DISCONNECT, CABLE_CONNECT, SoundType.WOOL::getHitSound);
+    private static final SoundType PIPE_SOUND_TYPE = blockSounds(SoundType.METAL, PIPE_DISCONNECT, PIPE_CONNECT, SoundType.METAL::getHitSound);
+    private static final SoundType FOAM_SOUND_TYPE = blockSounds(SoundType.WOOL, SoundType.WOOL::getBreakSound, BUILD_FOAM_APPLY, SoundType.WOOL::getHitSound);
+
+    /** Steps and falls stay those of the vanilla material. */
+    private static SoundType blockSounds(SoundType base, Supplier<SoundEvent> broken, Supplier<SoundEvent> placed, Supplier<SoundEvent> hit) {
+        return new DeferredSoundType(1.0F, 1.25F, broken, base::getStepSound, placed, hit, base::getFallSound);
     }
+
+    /** The shell of a machine, a metal box or a tank. */
+    public static SoundType getMachineSoundType() { return MACHINE_SOUND_TYPE; }
+
+    /** Alloy glass, irradiant glass. */
+    public static SoundType getGlassSoundType() { return GLASS_SOUND_TYPE; }
+
+    /** Reinforced stone. */
+    public static SoundType getReinforcedSoundType() { return REINFORCED_SOUND_TYPE; }
+
+    public static SoundType getScaffoldSoundType(boolean wood) { return wood ? WOOD_SCAFFOLD_SOUND_TYPE : METAL_SCAFFOLD_SOUND_TYPE; }
+
+    public static SoundType getCableSoundType() { return CABLE_SOUND_TYPE; }
+
+    public static SoundType getPipeSoundType() { return PIPE_SOUND_TYPE; }
+
+    /** Wet construction foam. */
+    public static SoundType getFoamSoundType() { return FOAM_SOUND_TYPE; }
 
     public static void register(IEventBus eventBus) {
         SOUND_EVENTS.register(eventBus);

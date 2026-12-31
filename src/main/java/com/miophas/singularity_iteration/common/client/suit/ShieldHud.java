@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
 import com.miophas.singularity_iteration.common.client.hud.Visor;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
@@ -20,7 +21,6 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 
 /**
  * 0.1.11.288: the own shield points on screen ({@link com.miophas.singularity_iteration.common.suit.SuitShield}).
@@ -61,6 +61,7 @@ public final class ShieldHud {
             if (now <= 0.01F && before > 0.01F) {
                 breakAt = ms;
                 broken = true;
+                play(mio_icif_sounds.ARMOR_BREAK.get(), 1.0F, 1.0F);
             }
             trend = -1;
         } else if (now > before + 0.01F) {
@@ -68,13 +69,12 @@ public final class ShieldHud {
                 rechargeAt = ms;
                 if (broken && Minecraft.getInstance().player != null) QuantumFx.shield(Minecraft.getInstance().player, true);
                 broken = false;
-                // 0.1.11.333: a low beacon rise as the refill starts (own only)
-                play(SoundEvents.BEACON_ACTIVATE, 0.9F, 0.28F);
+                play(mio_icif_sounds.ARMOR_CHARGE.get(), 1.0F, 0.6F);   // own only
             }
             trend = 1;
         }
-        // 0.1.11.333: a light amethyst chime when it is full again
-        if (now >= max - 0.01F && before < max - 0.01F) play(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.55F);
+        // full again: it seals
+        if (now >= max - 0.01F && before < max - 0.01F) play(mio_icif_sounds.ARMORY_SEAL.get(), 1.15F, 0.5F);
     }
 
     private static void play(SoundEvent sound, float pitch, float volume) {

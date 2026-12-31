@@ -28,7 +28,6 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.api.armory.ArmoryEvent;
 import java.util.List;
 import java.util.function.BiFunction;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -541,8 +540,8 @@ public class ArmoryPieceEntity extends Entity {
         }
         if (purged > 0) {
             Vec3 c = player.position().add(0, player.getBbHeight() * 0.55, 0);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
-                SoundSource.PLAYERS, 0.9F, 0.8F);
+            level.playSound(null, c.x, c.y, c.z, mio_icif_sounds.ARMORY_PURGE.get(),
+                SoundSource.PLAYERS, 1.0F, 0.85F);
             level.sendParticles(ParticleTypes.POOF, c.x, c.y, c.z, 18, 0.35, 0.5, 0.35, 0.12);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 14, 0.3, 0.5, 0.3, 0.25);
         }

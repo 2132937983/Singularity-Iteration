@@ -350,12 +350,15 @@ public final class FuturePanel {
             tabButton(i, x, w, brief[i], full[i]);
             x += w + 3;
         }
+        c.means(PanelCanvas.Meaning.PAGE);
         c.button(arrows, 4, 12, 14, "<", false, tabScroll > 0, () -> tabScroll = Math.max(0, tabScroll - 1));
+        c.means(PanelCanvas.Meaning.PAGE);
         c.button(arrows + 15, 4, 12, 14, ">", false, tabScroll < TABS - 1, () -> tabScroll = Math.min(TABS - 1, tabScroll + 1));
         c.wheel(0, 0, W, 22, d -> tabScroll = Math.max(0, Math.min(TABS - 1, tabScroll + d)));
     }
 
     void tabButton(int i, int x, int w, String label, String full) {
+        c.means(PanelCanvas.Meaning.TAB);
         button(x, 4, w, 14, label, tab == i, () -> { page(i); c.request(); });
         if (!label.equals(full)) c.hover(x, 4, w, 14, full);
     }
@@ -398,6 +401,7 @@ public final class FuturePanel {
             c.sparkline(sparkX, y + 11, 30, 7, r.spark());
             if (r.locked()) c.shade(9, y + 2, 25, y + 18, 0xA0000000);
             final String id = r.id();
+            c.means(PanelCanvas.Meaning.SELECT);
             c.region(7, y, lw - 2, ROW, () -> { if (!id.equals(selected)) { selected = id; prefilled = false; c.request(); } }, null);
             c.hover(7, y, lw - 2, ROW, name(r.id()) + (r.system() ? "" : " - " + tr("player_listing"))
                 + (r.locked() ? " - " + tr("locked") : "") + " | " + tr("volume", n(r.volume())));
@@ -543,9 +547,13 @@ public final class FuturePanel {
         int ty = top + depthH + 4;
         c.panel(x, ty, w, bottom - ty);
         int half = (w - 12) / 2;
+        c.means(PanelCanvas.Meaning.SELECT);
         button(x + 4, ty + 3, half, 13, tr("buy"), buySide, () -> { buySide = true; prefilled = false; });
+        c.means(PanelCanvas.Meaning.SELECT);
         button(x + 8 + half, ty + 3, half, 13, tr("sell"), !buySide, () -> { buySide = false; prefilled = false; });
+        c.means(PanelCanvas.Meaning.SELECT);
         button(x + 4, ty + 18, half, 13, tr("now"), !resting, () -> resting = false);
+        c.means(PanelCanvas.Meaning.SELECT);
         button(x + 8 + half, ty + 18, half, 13, tr("rest"), resting, () -> resting = true);
         int bx = x + w - 4 - 70;
         boolean toggle = !buySide && d.system() && curve != null;
@@ -553,6 +561,7 @@ public final class FuturePanel {
         place(Box.PRICE, bx, ty + 34, 70);
         if (toggle) {
             // 0.1.10.29: a sale on the market may name its limit in percent of the bid without pressure
+            c.means(PanelCanvas.Meaning.TOGGLE);
             button(bx - 15, ty + 34, 13, 12, pricePercent ? "%" : "c", pricePercent, () -> pricePercent(!pricePercent));
             c.hover(bx - 15, ty + 34, 13, 12, tr("percent_toggle_help"));
         }
@@ -595,6 +604,7 @@ public final class FuturePanel {
         right(q, x + w - 4, y, PanelStyle.TEXT);
         text(n(l.price()), x + 4, y, w - 12 - c.width(q), colour);
         final long price = l.price();
+        c.means(PanelCanvas.Meaning.SELECT);
         c.region(x + 2, y, w - 4, 9, () -> { buySide = ask; pricePercent(false); c.set(Box.PRICE, price); }, null);
     }
 
@@ -690,6 +700,7 @@ public final class FuturePanel {
         button(fx + formW - 4 - nw, top + 2, nw, 12, note, notify, () -> c.act(ExchangePackets.COMMISSION_NOTIFY, "", 0, 0, 0, 0, !notify, ""));
         c.hover(fx + formW - 4 - nw, top + 2, nw, 12, tr("notify_help"));
         int y = top + 15;
+        c.means(PanelCanvas.Meaning.SELECT);
         button(fx + 4, y, formW / 2 - 6, 16, tr("pick_target"), pickMode == 0, () -> pickMode = 0);
         if (!target.isEmpty()) c.item(target, fx + formW / 2, y);
         y += 19;
@@ -699,10 +710,12 @@ public final class FuturePanel {
         y += 15;
         for (int k = 0; k < 3; k++) {
             final int kind = k;
+            c.means(PanelCanvas.Meaning.SELECT);
             button(fx + 4 + k * ((formW - 8) / 3), y, (formW - 8) / 3 - 2, 13, tr("reward." + k), rewardKind == k, () -> rewardKind = kind);
         }
         y += 16;
         if (rewardKind == 1) {
+            c.means(PanelCanvas.Meaning.SELECT);
             button(fx + 4, y, formW / 2 - 6, 16, tr("pick_reward"), pickMode == 1, () -> pickMode = 1);
             if (!rewardItem.isEmpty()) c.item(rewardItem, fx + formW / 2, y);
             y += 19;
@@ -773,6 +786,7 @@ public final class FuturePanel {
                 String it = inv.get(s);
                 if (it.isEmpty()) continue;
                 c.item(it, sx, sy);
+                c.means(PanelCanvas.Meaning.SELECT);
                 c.region(sx, sy, 17, 17, () -> pick(it), null);
                 c.hover(sx, sy, 17, 17, c.itemName(it));
             }
@@ -821,6 +835,7 @@ public final class FuturePanel {
         int bw = (w - 6) / 3;
         for (int i = 0; i < 3; i++) {
             final int page = i;
+            c.means(PanelCanvas.Meaning.TAB);
             button(x + i * (bw + 3), y, bw, 12, tr("shop_switch." + i), shopPage == i, () -> {
                 shopPage = page;
                 // the picker follows the page: target / reward on the board, goods / cost / filter in the shops
@@ -860,12 +875,14 @@ public final class FuturePanel {
         // the filter: the next item picked in the inventory (the list then holds the shops that trade it)
         boolean picking = pickMode == 4;
         int fw = Math.min(70, (w - 8) / 3);
+        c.means(picking ? PanelCanvas.Meaning.COLLAPSE : PanelCanvas.Meaning.EXPAND);
         button(x + 4, y, fw, 13, tr("shop_filter"), picking, () -> pickMode = picking ? 2 : 4);
         c.hover(x + 4, y, fw, 13, tr("shop_filter_help"));
         int ix = x + 8 + fw;
         if (!shopFilter.isEmpty()) {
             c.item(shopFilter, ix, y - 2);
             c.hover(ix, y - 2, 16, 16, c.itemName(shopFilter));
+            c.means(PanelCanvas.Meaning.RESET);
             button(ix + 18, y, 13, 13, "x", () -> { shopFilter = ""; c.request(); });
             c.hover(ix + 18, y, 13, 13, tr("shop_filter_clear"));
             ix += 35;
@@ -892,6 +909,7 @@ public final class FuturePanel {
             if (s.idle()) c.hover(x + 4, ry + 10, Math.max(1, ww), 10, tr("shop_idle_help"));
             final String owner = s.owner();
             final boolean mine = s.mine();
+            c.means(PanelCanvas.Meaning.SELECT);
             button(bx, ry + 3, bw, 15, tr(mine ? "shop_mine" : "shop_open"), () -> {
                 if (mine) shopPage = 2; else shopOpen = owner;
                 c.request();
@@ -909,6 +927,7 @@ public final class FuturePanel {
         ExchangeView.ShopView sv = v.shops();
         int y = top + 17;
         int backW = Math.min(50, c.width(tr("shop_back")) + 10);
+        c.means(PanelCanvas.Meaning.BACK);
         button(x + 4, y, backW, 13, tr("shop_back"), () -> { shopOpen = ""; c.request(); });
         int nx = x + w - 4 - 40;
         place(Box.SHOP_N, nx, y, 40);
@@ -916,6 +935,7 @@ public final class FuturePanel {
         String src = tr(shopFromSettle ? "shop_src_settle" : "shop_src_inv");
         int sw = Math.min(Math.max(30, (w - 8) / 4), c.width(src) + 8);
         int sx = nx - 4 - sw;
+        c.means(PanelCanvas.Meaning.TOGGLE);
         button(sx, y, sw, 13, src, shopFromSettle, () -> shopFromSettle = !shopFromSettle);
         c.hover(sx, y, sw, 13, tr("shop_src_help"));
         String title = sv.openName() + (sv.openIdle() ? " (" + tr("shop_idle") + ")" : "");
@@ -1024,6 +1044,7 @@ public final class FuturePanel {
         int y = top + 15;
         for (int k = 0; k < 3; k++) {
             final int kind = k;
+            c.means(PanelCanvas.Meaning.SELECT);
             button(fx + 4 + k * ((formW - 8) / 3), y, (formW - 8) / 3 - 2, 13, tr("shop_kind." + k), shopKind == k, () -> {
                 shopKind = kind;
                 if (kind == 1 && pickMode == 3) pickMode = 2;
@@ -1034,6 +1055,7 @@ public final class FuturePanel {
         y += 16;
         int boxX = fx + formW - 64, pw = formW / 2 - 24;
         if (shopKind != 2) {
+            c.means(PanelCanvas.Meaning.SELECT);
             button(fx + 4, y, pw, 16, tr("shop_goods"), pickMode == 2, () -> pickMode = 2);
             if (!shopGoods.isEmpty()) { c.item(shopGoods, fx + 8 + pw, y); c.hover(fx + 8 + pw, y, 16, 16, c.itemName(shopGoods)); }
             place(Box.SHOP_GOODS, boxX, y + 2, 60);
@@ -1041,6 +1063,7 @@ public final class FuturePanel {
             y += 19;
         }
         if (shopKind != 1) {
+            c.means(PanelCanvas.Meaning.SELECT);
             button(fx + 4, y, pw, 16, tr("shop_cost"), pickMode == 3, () -> pickMode = 3);
             if (!shopCost.isEmpty()) { c.item(shopCost, fx + 8 + pw, y); c.hover(fx + 8 + pw, y, 16, 16, c.itemName(shopCost)); }
             place(Box.SHOP_COST, boxX, y + 2, 60);
@@ -1292,6 +1315,7 @@ public final class FuturePanel {
         int sw = (Math.min(440, W - 12) - 3 * (TREASURY_ORDER.length - 1)) / TREASURY_ORDER.length;
         for (int i = 0; i < TREASURY_ORDER.length; i++) {
             final int page = TREASURY_ORDER[i];
+            c.means(PanelCanvas.Meaning.TAB);
             button(6 + i * (sw + 3), TOP, sw, 12, tr("treasury_switch." + page), treasuryPage == page, () -> { treasuryPage = page; c.request(); });
         }
         if (treasuryPage == 1) { ranking(v); return; }
@@ -1377,6 +1401,7 @@ public final class FuturePanel {
             int tw = (cw - 3) / 2;
             for (int i = 0; i < BondRules.TERMS.length; i++) {
                 final int k = i;
+                c.means(PanelCanvas.Meaning.SELECT);
                 button(x0 + i * (tw + 3), top + 41, tw, 12, tr("bonds.term", BondRules.TERMS[i]), bondTerm == i, () -> bondTerm = k);
             }
             int term = BondRules.TERMS[Math.max(0, Math.min(BondRules.TERMS.length - 1, bondTerm))];
@@ -1529,6 +1554,7 @@ public final class FuturePanel {
         int bw = (half - 8 - 3 * (WealthRules.CATEGORIES - 1)) / WealthRules.CATEGORIES;
         for (int i = 0; i < WealthRules.CATEGORIES; i++) {
             final int k = i;
+            c.means(PanelCanvas.Meaning.TAB);
             button(10 + i * (bw + 3), top + 15, bw, 12, tr("ranking.category." + i), cat == i, () -> { rankingCategory = k; c.request(); });
             c.hover(10 + i * (bw + 3), top + 15, bw, 12, tr("ranking.help." + i));
         }
@@ -1602,8 +1628,10 @@ public final class FuturePanel {
         text(tr("box.title"), BOX_LEFT, top + 4, lw - 12, PanelStyle.ACCENT);
         for (int i = 0; i < 18; i++) c.slot(boxSlotX(i), boxSlotY(i));
         int by = boxTop() + 2 * 18 + 4, half = (lw - 16) / 2;
+        c.means(PanelCanvas.Meaning.SLOT);
         button(BOX_LEFT, by, half, 14, tr("box.fill"), () -> c.act(ExchangePackets.BOX_FILL, "", 0, 0, 0, 0, false, ""));
         c.hover(BOX_LEFT, by, half, 14, tr("box.fill_help"));
+        c.means(PanelCanvas.Meaning.SLOT);
         button(BOX_LEFT + half + 4, by, half, 14, tr("box.return"), () -> c.act(ExchangePackets.BOX_RETURN, "", 0, 0, 0, 0, false, ""));
         text(tr("box.inventory"), BOX_LEFT, invTop() - 11, lw - 12, PanelStyle.DIM);
         for (int i = 0; i < 36; i++) c.slot(invSlotX(i), invSlotY(i));
@@ -1730,6 +1758,7 @@ public final class FuturePanel {
             scrapW = Math.max(Math.min(96, Math.max(40, (toggleX - x) / 2)), Math.min(c.width(tr("scrap_off")) + 8, room * 2 / 3)), scrapX = toggleX - 6 - scrapW;
         text(tr(minCoins ? "box.min_coins" : "box.min"), x + 4, y + 2, scrapX - 4 - (x + 4), PanelStyle.DIM);
         place(Box.MIN, boxX, y, 56);
+        c.means(PanelCanvas.Meaning.TOGGLE);
         button(toggleX, y, 14, 13, minCoins ? "c" : "%", minCoins, () -> {
             minCoins = !minCoins;
             c.range(Box.MIN, 0, minCoins ? MAX_COINS : MinPrice.MAX_PERCENT);
@@ -1737,6 +1766,7 @@ public final class FuturePanel {
         });
         c.hover(toggleX, y, 14, 13, tr("box.min_toggle_help"));
         c.hover(boxX, y, 56, 13, tr("box.min_help"));
+        c.means(PanelCanvas.Meaning.TOGGLE);
         button(scrapX, y, scrapW, 13, tr(scrapRest ? "scrap_on" : "scrap_off"), scrapRest, () -> scrapRest = !scrapRest);
         c.hover(scrapX, y, scrapW, 13, tr("scrap_help"));
         return minimum();

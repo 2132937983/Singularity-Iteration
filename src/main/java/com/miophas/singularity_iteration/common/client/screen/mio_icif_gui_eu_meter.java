@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.miophas.singularity_iteration.common.blockentity.wiring.terminal.NetworkWalker;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.math.BigDecimal;
 import java.math.MathContext;
 
@@ -205,13 +206,13 @@ public class mio_icif_gui_eu_meter extends mio_icif_screen<mio_icif_meter_menu> 
                 int bx = 7 + i * (MODE_W + 3);
                 if (relX >= bx && relX < bx + MODE_W && relY >= MODE_Y && relY < MODE_Y + MODE_H) {
                     this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, modes[i].ordinal());
-                    playClick();
+                    if (modes[i] != menu.getMode()) UiSound.play(mio_icif_sounds.UI_SELECT);
                     return true;
                 }
             }
             if (relX >= RESET_X && relX < RESET_X + RESET_W && relY >= RESET_Y && relY < RESET_Y + RESET_H) {
                 this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 100);
-                playClick();
+                UiSound.play(mio_icif_sounds.UI_RESET);
                 return true;
             }
         }

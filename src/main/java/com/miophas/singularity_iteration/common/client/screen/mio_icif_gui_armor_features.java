@@ -34,7 +34,6 @@ import com.miophas.singularity_iteration.core.prefab.item.ArmorFeatures;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -131,7 +130,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         for (int i = 0; i < 4; i++) {
             int value = i;
             priorityButtons[i] = addRenderableWidget(new SiButton(left + PX + 4 + i * 41, top + 56, 40, 11,
-                Component.translatable("gui.mio_icif.equipment_console.priority." + PRIORITY_KEYS[i]), b -> setPriority(value)));
+                Component.translatable("gui.mio_icif.equipment_console.priority." + PRIORITY_KEYS[i]), b -> setPriority(value)).sound(mio_icif_sounds.UI_SELECT));
         }
         addRenderableWidget(new SiButton(left + W - 64, top + H + 3, 64, 12,
             Component.translatable("gui.mio_icif.armor_features.hud_layout"),
@@ -204,7 +203,6 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         if (e == null || e.stack().isEmpty()) return;
         ChargePriority.set(e.stack(), ChargePriority.values()[value]);   // optimistic
         PacketDistributor.sendToServer(new EquipmentConsolePacket(e.id(), EquipmentConsolePacket.SET_PRIORITY, value));
-        sound(true);
     }
 
     private void toggleFeature(Entry entry, ArmorFeatureInfo info) {
@@ -215,17 +213,12 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             boolean state = ArmorFeatures.toggle(entry.stack(), info.featureKey());
             mio_icif_Network.sendArmorFeatureToggle(entry.id(), info.featureKey(), state);
         }
-        sound(true);
+        UiSound.play(info.isMode() ? mio_icif_sounds.UI_SELECT : mio_icif_sounds.UI_TOGGLE);
     }
 
     private void selectMode(Entry entry, int index) {
         PacketDistributor.sendToServer(new EquipmentConsolePacket(entry.id(), EquipmentConsolePacket.SELECT_MODE, index));
-        sound(true);
-    }
-
-    private void sound(boolean toggle) {
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
-            (toggle ? mio_icif_sounds.UI_TOGGLE : mio_icif_sounds.UI_CLICK).get(), 1.0F, 0.6F));
+        UiSound.play(mio_icif_sounds.UI_SELECT);
     }
 
     // ------------------------------------------------------------------ rendering
@@ -453,8 +446,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         ITunableItem.set(entry.stack(), spec, value);   // optimistic; the server clamps and stores it
         PacketDistributor.sendToServer(new EquipmentConsolePacket(entry.id(), EquipmentConsolePacket.SET_TUNING,
             (index << 16) | (value & 0xFFFF)));
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_CLICK.get(),
-            0.8F + 0.6F * (value - spec.min()) / Math.max(1F, spec.max() - spec.min()), 0.35F));
+        UiSound.step();
     }
 
     // ------------------------------------------------------------------ nano lattice rows (0.1.8.5)
@@ -616,7 +608,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         if (button == 0) {
             for (int i = 0; i < TAB_COUNT; i++) {
                 if (in(mouseX, mouseY, tabX(i), top + 4, TAB_W, TAB_H)) {
-                    if (tab != i) { tab = i; refreshTimer = 0; armoryScroll = 0; sound(false); }
+                    if (tab != i) { tab = i; refreshTimer = 0; armoryScroll = 0; UiSound.play(mio_icif_sounds.UI_TAB); }
                     return true;
                 }
             }
@@ -627,7 +619,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         if (tab == TAB_APPEARANCE) return button == 0 && appearanceClick(mouseX, mouseY);
         if (tab == TAB_SUIT) {
             if (!suitPage.click(mouseX, mouseY, button)) return false;
-            sound(true);
+            UiSound.play(mio_icif_sounds.UI_TOGGLE);
             return true;
         }
         if (tab == TAB_ENERGY) return false;
@@ -635,7 +627,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         for (int i = rackStart; i < Math.min(entries.size(), rackStart + RACK_ROWS); i++) {
             int x = left + LIST_X + 1, y = top + LIST_Y + 1 + (i - rackStart) * ROW_H;
             if (in(mouseX, mouseY, x, y, LIST_W - 2, ROW_H)) {
-                if (selected != i) { selected = i; featureScroll = 0; sound(false); }
+                if (selected != i) { selected = i; featureScroll = 0; UiSound.play(mio_icif_sounds.UI_SELECT); }
                 return true;
             }
         }
@@ -650,11 +642,11 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             case TUNE -> { draggingTune = row.index(); setTuneFromMouse(row, mouseX); return true; }
             case ORE_FILTER -> {
                 OreScanner.cycleFilter(mouseX < left + PX + 4 + PW / 2 + 10 ? -1 : 1);
-                sound(true);
+                UiSound.play(mio_icif_sounds.UI_FILTER);
                 return true;
             }
             case SUIT -> {
-                sound(false);
+                UiSound.play(mio_icif_sounds.UI_TAB);
                 tab = TAB_SUIT;
                 return true;
             }
@@ -728,7 +720,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         if (keyCode == 258) {   // tab: next section
             tab = TAB_ORDER[(place(tab) + 1) % TAB_COUNT];
             refreshTimer = 0;
-            sound(false);
+            UiSound.play(mio_icif_sounds.UI_TAB);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -1232,7 +1224,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             case 3 -> SquadClient.send(WingmanCommands.A_CEASE, ceased(sel) ? 0 : 1, null, -1);
             default -> SquadClient.send(WingmanCommands.A_TEMPER, SquadClient.temper() >= 1 ? -1 : SquadClient.temper() + 1);
         }
-        sound(true);
+        UiSound.play(mio_icif_sounds.UI_TOGGLE);
     }
     private int squadRecallX() { return cardX() + cardW() - 3 - 50; }
 
@@ -1343,7 +1335,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
                         if (!SquadClient.commander()) return true;
                         SquadClient.send(WingmanCommands.A_AUTO_FINISH, SquadClient.finisher().auto() ? 0 : 1);
                         refreshTimer = 10;
-                        sound(true);
+                        UiSound.play(mio_icif_sounds.UI_TOGGLE);
                         return true;
                     }
                     if (in(mouseX, mouseY, squadRecallX(), yy + 5, 50, 13) && data.wingmanCount() > 0) {
@@ -1379,7 +1371,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
     private void sendArmory(int action, int index) {
         PacketDistributor.sendToServer(new ArmoryConsolePacket(action, index));
         refreshTimer = 10;
-        sound(true);
+        UiSound.play(mio_icif_sounds.UI_TOGGLE);
     }
 
     private boolean itemTip(GuiGraphics g, List<ItemStack> items, int x, int y, int mouseX, int mouseY) {
@@ -1551,7 +1543,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
     private boolean appearanceClick(double mouseX, double mouseY) {
         for (int i = 0; i < 2; i++) {
             if (in(mouseX, mouseY, subX(i), subY(), SUB_W, SUB_H)) {
-                if (appearancePage != i) { appearancePage = i; sound(false); }
+                if (appearancePage != i) { appearancePage = i; UiSound.play(mio_icif_sounds.UI_TAB); }
                 return true;
             }
         }
@@ -1562,25 +1554,25 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
                 boolean third = FcsClientConfig.handArmorThirdPerson();
                 if (i == 0) first = !first; else third = !third;
                 FcsClientConfig.setHandArmor(first, third);
-                sound(true);
+                UiSound.play(mio_icif_sounds.UI_TOGGLE);
                 return true;
             }
         }
         if (in(mouseX, mouseY, left + AX + 6, coreToggleY(), 200, 9)) {
             FcsClientConfig.setCoreAttachments(
                 !FcsClientConfig.coreAttachments());
-            sound(true);
+            UiSound.play(mio_icif_sounds.UI_TOGGLE);
             return true;
         }
         if (in(mouseX, mouseY, left + AX + 6, visorToggleY(), 200, 9)) {
             FcsClientConfig.setVisorGlass(!FcsClientConfig.visorGlass());
-            sound(true);
+            UiSound.play(mio_icif_sounds.UI_TOGGLE);
             return true;
         }
         if (in(mouseX, mouseY, left + AX + 6, glowToggleY(), 200, 9)) {
             FcsClientConfig.setSuitGlow(
                 !FcsClientConfig.suitGlow());
-            sound(true);
+            UiSound.play(mio_icif_sounds.UI_TOGGLE);
             return true;
         }
         return false;
@@ -1795,14 +1787,14 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
         for (int i = 0; i < 4; i++) {
             if (in(mouseX, mouseY, x0 + 6, y0 + 24 + i * PAL_ROW, PAL_LIST_W, PAL_ROW - 2)
                     && SuitPalette.supports(paletteStack(i))) {
-                if (palettePiece != i) { palettePiece = i; sound(false); }
+                if (palettePiece != i) { palettePiece = i; UiSound.play(mio_icif_sounds.UI_SELECT); }
                 return true;
             }
         }
         int ay = y0 + 24 + 4 * PAL_ROW + 2;
-        if (in(mouseX, mouseY, x0 + 6, ay, 90, 9)) { paletteAll = !paletteAll; sound(true); return true; }
+        if (in(mouseX, mouseY, x0 + 6, ay, 90, 9)) { paletteAll = !paletteAll; UiSound.play(mio_icif_sounds.UI_TOGGLE); return true; }
         for (int t = 0; t < 2; t++) {
-            if (in(mouseX, mouseY, rx + t * 82, y0 + 24, 80, 12)) { paletteTarget = t; sound(false); return true; }
+            if (in(mouseX, mouseY, rx + t * 82, y0 + 24, 80, 12)) { if (paletteTarget != t) UiSound.play(mio_icif_sounds.UI_SELECT); paletteTarget = t; return true; }
         }
         var presets = SuitPalette.PRESETS;
         for (int i = 0; i < presets.size(); i++) {
@@ -1810,7 +1802,7 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
                 paletteWork[0] = presets.get(i).primary();
                 paletteWork[1] = presets.get(i).accent();
                 paletteSend(false);
-                sound(true);
+                UiSound.play(mio_icif_sounds.UI_SELECT);
                 return true;
             }
         }
@@ -1822,8 +1814,8 @@ public class mio_icif_gui_armor_features extends Screen implements Pointer.Host 
             }
         }
         int by = sliderY(3) + 20;
-        if (in(mouseX, mouseY, rx, by, 80, 13)) { paletteSend(false); sound(true); return true; }
-        if (in(mouseX, mouseY, rx + 82, by, 80, 13)) { paletteSend(true); sound(true); return true; }
+        if (in(mouseX, mouseY, rx, by, 80, 13)) { paletteSend(false); UiSound.play(mio_icif_sounds.UI_CLICK); return true; }
+        if (in(mouseX, mouseY, rx + 82, by, 80, 13)) { paletteSend(true); UiSound.play(mio_icif_sounds.UI_RESET); return true; }
         return false;
     }
 

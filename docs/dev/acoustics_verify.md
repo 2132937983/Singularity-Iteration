@@ -1,6 +1,6 @@
-# 声学系统：需要在游戏里和用耳朵确认的项目（0.1.11.448）
+# 动态声音：需要在游戏里和用耳朵确认的项目（0.1.11.451）
 
-离线已经验证的内容见 [设计文档](../design/acoustics.md) 第 9、10 节。下面这些只能实机确认。
+离线已经验证的内容见 [设计文档](../design/acoustics.md) 第 14、15 节。下面这些只能实机确认。
 
 ## 1. 自动场景
 
@@ -12,16 +12,34 @@
 
 | 步骤 | 应当看到 |
 |---|---|
-| in the hall | 4 台热力发电机，`way` 接近 0 dB，`0 underruns` |
+| in the hall | 4 台热力发电机，`sight` 为 1（直达；这时 `way` 是绕行的部分，为 −120），`underruns` 之后不再增加 |
 | the fifth one starts / runs | 第五台（静置后才加煤）的 `run` 先小于 1，再升到 1 |
 | in the office, door open | `sight` 变小，`bends` 不为 0 |
 | in the office, door shut | 中高频比上一步低，低频几乎不变 |
 | after a reload of the resources | 机器还在，没有 `failed`，响度约 10 秒后回到关门时的水平 |
-| with earmuffs、volume 0 | 显示 `at rest`，混音停下 |
-| volume back | 机器立刻回来 |
+| with earmuffs、volume 0 | `0 voices`，`mixing` 几秒内降到 6 ms/s 左右。只有主音量为 0 或暂停时才显示 `at rest` |
+| volume back | 声部回来 |
 | simple loops | 显示 `simple loops`，不超过 6 个 |
 | among two hundred | 200 台左右，多数标 `(crowd)`；`tick` 小于 1 ms，`search` 小于 20 ms |
 | the two hundred are gone | 只剩 5 台，没有拖尾 |
+
+### 飞行与小队（2.0）
+
+```bash
+./gradlew --init-script tools/hud-capture.init.gradle runHudCapture -PsiCaptureScene=acoustics_flight
+```
+
+穿整套量子战甲，放出一架量子、一架纳米僚机，起飞、加速、电磁滑流、急刹，然后传送到几百格外，让一架的推进器一直坏着，最后在高空脱掉战甲坠落。`radio:` 行是小队说过的话。
+
+| 步骤 | 应当看到 |
+|---|---|
+| the Wingmen come out | 两个机体，名字不同；`armory.launch` |
+| with thrust | `quantum_flight (own)` 的 `thrust` 升到 1；巡航时没有反复的 `flight.brake` |
+| slipstream | `boost` 大于 0 |
+| braking | `flight.brake (own)` |
+| the squad is there | 传送后两架仍在，距离几格 |
+| one has lost a thruster | 约 20 秒后 `radio:` 出现“动力异常，正在脱离”，说一次 |
+| falling | `radio:` 依次出现“检测到危险坠落”“已接住你” |
 
 ## 2. 设备与兼容
 
@@ -45,14 +63,31 @@
 - [ ] 停机后的金属声：是否过密
 - [ ] 露天和洞穴：有没有不该有的混响
 
+### 飞行、小队与战斗（2.0）
+
+- [ ] 闭上眼：能否分清电动、离子、量子背包，以及普通、纳米、量子僚机
+- [ ] 自己的战甲：是否像从身体里传来；连续飞行十分钟是否疲劳
+- [ ] 僚机从身边掠过、绕圈、从背后追上：方向和音高变化是否自然
+- [ ] 水下、洞穴、机库出库：是否立刻听出换了地方
+- [ ] 六架僚机同时开火：能否听清“检测到危险坠落”
+- [ ] 通讯：一小时正常游戏后，是否觉得它话多；有没有一句是假的
+- [ ] 通讯提示音在车间里够不够清楚，深夜里会不会突兀
+- [ ] `wingman_voice` 打开后，朗读的语言和音量是否合适
+- [ ] 点击、单次声有没有可感的延迟
+
 ## 4. 可以直接调的数
 
 | 感觉 | 改哪里 |
 |---|---|
 | 整体太响或太轻 | `Plant.LEVEL`（dB） |
-| 大工厂太响 | `Comfort.KNEE`、`SLOPE` |
+| 大工厂或大混战太响 | `Comfort.plant()`、`Comfort.battle()` 的前两个数 |
 | 墙隔得太多或太少 | `Substance.loss` 里的 0.55 |
 | 混响太多 | `Room.CLARITY`、`SHORTER` |
 | 楼板太响 | `Field.FLOOR_BASE`，或某类机器的 `floor` |
 | 习惯得太快或太多 | `Machine.familiar` 的 38 秒；`Plant.hear` 里的 2、5、7.5 dB |
 | 某台机器太突出 | `machines.json` 里的 `level` |
+| 战斗时机器让得太多或太少 | `cues.json` 里的 `duck` |
+| 某个动作太响或太轻 | `cues.json` 里的 `level`；自己听时另有 `own` |
+| 某种机体太响或太轻 | `crafts.json` 里的 `level`；驾驶者和旁观者分别用 `inside`、`outside` |
+| 通讯太响或太轻 | `cues.json` 里 `radio` 的 `level`；随环境的幅度在 `Shots` |
+| 通讯话太多 | `Radio` 里的间隔和加倍次数；`WingmanCallouts.Kind` 里每一句的分量 |

@@ -16,7 +16,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -86,7 +85,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         for (int i = 0; i < 3; i++) {
             int id = i;
             tabButtons[i] = addRenderableWidget(new SiButton(leftPos + 95 + i * 25, topPos + 4, 25, 11,
-                Component.translatable(tabKeys[i]), b -> selectTab(id)));
+                Component.translatable(tabKeys[i]), b -> selectTab(id)).sound(mio_icif_sounds.UI_TAB));
         }
 
         // Control: range buttons (-8 -1 +1 +8) for X/Z and Y
@@ -96,14 +95,13 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         // Statistics
         SiButton reset = new SiButton(leftPos + 140, topPos + 83, 29, 10, Component.translatable("gui.mio_icif.laser_tower.reset"), b -> {
             send(LaserTowerConfigPacket.RESET_STATS, 0, "");
-            click();
-        }).asks(twice);
+        }).asks(twice).sound(mio_icif_sounds.UI_RESET);
         reset.setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.laser_tower.reset.tip")));
         statsWidgets.add(addRenderableWidget(reset));
 
         // Targets
         modeButton = addRenderableWidget(new SiButton(leftPos + 8, topPos + 19, 70, 12, Component.empty(), b -> {
-            send(LaserTowerConfigPacket.TOGGLE_MODE, 0, ""); toggleSound(); }));
+            send(LaserTowerConfigPacket.TOGGLE_MODE, 0, ""); }).sound(mio_icif_sounds.UI_TOGGLE));
         targetWidgets.add(modeButton);
         entryBox = new EditBox(font, leftPos + 32, topPos + 37, 115, 9, Component.translatable("gui.mio_icif.laser_tower.entry"));
         entryBox.setBordered(false);
@@ -112,7 +110,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         entryBox.setHint(Component.translatable("gui.mio_icif.laser_tower.entry.hint").withStyle(ChatFormatting.GRAY));
         addRenderableWidget(entryBox);
         targetWidgets.add(entryBox);
-        targetWidgets.add(addRenderableWidget(new SiButton(leftPos + 151, topPos + 35, 18, 11, Component.literal("+"), b -> submitEntry())));
+        targetWidgets.add(addRenderableWidget(new SiButton(leftPos + 151, topPos + 35, 18, 11, Component.literal("+"), b -> submitEntry()).sound(null)));
 
         selectTab(tab);
     }
@@ -130,7 +128,6 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
     }
 
     private void selectTab(int newTab) {
-        if (tab != newTab) click();
         tab = lastTab = newTab;
         controlWidgets.forEach(w -> w.visible = tab == TAB_CONTROL);
         statsWidgets.forEach(w -> w.visible = tab == TAB_STATS);
@@ -144,24 +141,17 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         if (text.isEmpty()) return;
         if (TargetFilter.normalise(text) == null) {
             entryBox.setTextColor(SiGuiTheme.BAD);
+            UiSound.play(mio_icif_sounds.UI_REJECT);
             return;
         }
         send(LaserTowerConfigPacket.ADD, 0, text);
         entryBox.setValue("");
         entryBox.setTextColor(SiGuiTheme.INK);
-        toggleSound();
+        playClick();
     }
 
     private void send(int action, int index, String text) {
         PacketDistributor.sendToServer(new LaserTowerConfigPacket(menu.containerId, action, index, text));
-    }
-
-    private void click() {
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_CLICK.get(), 1.0F, 0.6F));
-    }
-
-    private void toggleSound() {
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(mio_icif_sounds.UI_TOGGLE.get(), 1.0F, 0.6F));
     }
 
     @Override
@@ -419,7 +409,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
                 int i = (int) ((mouseY - ly) / ROW_H) + listScroll;
                 if (mouseX >= lx + LIST_W - 11 && i < menu.filter().entries().size()) {
                     send(LaserTowerConfigPacket.REMOVE, i, "");
-                    toggleSound();
+                    playClick();
                     return true;
                 }
             }
@@ -427,7 +417,7 @@ public class LaserTowerScreen extends CalmScreen<LaserTowerMenu> {
         if (tab == TAB_STATS && button == 0
                 && PieChart.hit(leftPos + PIE_CX, topPos + PIE_CY, PIE_R, PIE_IN, pieValues, pieCount, mouseX, mouseY) >= 0) {
             pieShowsKills = !pieShowsKills;
-            click();
+            UiSound.play(mio_icif_sounds.UI_SELECT);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);

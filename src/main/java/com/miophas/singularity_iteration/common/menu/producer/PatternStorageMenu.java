@@ -4,12 +4,16 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pa
 import com.miophas.singularity_iteration.common.item.resource.mio_icif_memory;
 import com.miophas.singularity_iteration.common.menu.base.MachineMenu;
 import com.miophas.singularity_iteration.common.registry.mio_icif_menus;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.core.runtime.processing.MachineMenuAccess;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import org.jetbrains.annotations.Nullable;
 
 /** The pattern storage: the pattern in view and, since 0.1.11.264, the whole library. */
@@ -75,8 +79,8 @@ public class PatternStorageMenu extends MachineMenu<mio_icif_pattern_storage> {
         switch (button) {
             case 0 -> storage.previousPattern();
             case 1 -> storage.nextPattern();
-            case 2 -> { return storage.exportCurrentPattern(); }
-            case 3 -> { return storage.importMemoryPattern(); }
+            case 2 -> { return answer(player, storage.exportCurrentPattern(), mio_icif_sounds.PATTERN_WRITE); }
+            case 3 -> { return answer(player, storage.importMemoryPattern(), mio_icif_sounds.PATTERN_READ); }
             default -> {
                 int index = button - PICK;
                 if (index < 0 || index >= storage.getStoredCount()) return false;
@@ -85,5 +89,11 @@ public class PatternStorageMenu extends MachineMenu<mio_icif_pattern_storage> {
             }
         }
         return true;
+    }
+
+    /** 0.1.11.451: the crystal was written or read, or it was not. */
+    private static boolean answer(Player player, boolean done, DeferredHolder<SoundEvent, SoundEvent> sound) {
+        AnswerSound.play(player, done ? sound : mio_icif_sounds.UI_REJECT);
+        return done;
     }
 }

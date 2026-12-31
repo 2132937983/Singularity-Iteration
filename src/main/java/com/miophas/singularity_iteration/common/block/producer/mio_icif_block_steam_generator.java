@@ -3,7 +3,7 @@ package com.miophas.singularity_iteration.common.block.producer;
 import com.miophas.singularity_iteration.common.registry.mio_icif_block_entities;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_steam_generator;
 import com.miophas.singularity_iteration.common.block.mio_icif_entity_block;
-import com.miophas.singularity_iteration.core.prefab.fluid.FluidContainerInteraction;
+import com.miophas.singularity_iteration.common.item.cell.CellSounds;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -96,7 +96,7 @@ public class mio_icif_block_steam_generator extends mio_icif_entity_block {
 
         // 对齐 IC2 ItemFluidCell#interactWithTank：手持流体容器（水/蒸馏水单元、桶、其它模组容器）
         // 右击即与机器储罐做双向传输，无需蹲下。水槽是只进槽、蒸汽槽是只出槽，因此空单元抽不走水。
-        if (FluidContainerInteraction.interact(player, hand, generator.getCombinedFluidHandler())) {
+        if (CellSounds.interact(player, hand, generator.getCombinedFluidHandler(), pos)) {
             return ItemInteractionResult.SUCCESS;
         }
 

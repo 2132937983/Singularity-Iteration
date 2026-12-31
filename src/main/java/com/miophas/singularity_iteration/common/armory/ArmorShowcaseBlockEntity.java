@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -125,7 +126,7 @@ public class ArmorShowcaseBlockEntity extends StatefulBlockEntity {
         physical = !physical;
         player.displayClientMessage(Component.translatable(physical ? "message.mio_icif.projector.mode_physical"
             : "message.mio_icif.projector.mode_hologram"), true);
-        changed(physical ? SoundEvents.PISTON_EXTEND : SoundEvents.BEACON_ACTIVATE);
+        changed((physical ? mio_icif_sounds.ARMOR_SERVO : mio_icif_sounds.POWER_FOLD).get());
     }
 
     /** True when the projector is docked to an Armory as an extension slot. */

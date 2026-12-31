@@ -59,6 +59,7 @@ public class mio_icif_iridium_driller extends AbstractDrill implements IEquipmen
         }
         int next = getMode(stack) == MODE_FORTUNE ? MODE_SILK_TOUCH : MODE_FORTUNE;
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(MODE_KEY, next));
+        soundMode(player);
         player.displayClientMessage(Component.translatable("hud.mio_icif.driller.switch_mode", modeName(next)), true);
     }
 

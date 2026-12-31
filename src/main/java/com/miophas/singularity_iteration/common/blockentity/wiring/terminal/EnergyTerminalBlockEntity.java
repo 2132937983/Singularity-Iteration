@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -40,6 +41,7 @@ import com.miophas.singularity_iteration.core.runtime.energy.GridAlarms;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.IndependentEnergyMode;
 import com.miophas.singularity_iteration.core.runtime.energy.engine.ProtectionRelay;
 import java.util.Arrays;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * Energy Management Terminal: monitors the cable network it is attached to.
@@ -132,7 +134,13 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         boolean active = !devicePos.isEmpty();
         if (state.hasProperty(mio_icif_block_energy_terminal.ACTIVE) && state.getValue(mio_icif_block_energy_terminal.ACTIVE) != active) {
             level.setBlock(worldPosition, state.setValue(mio_icif_block_energy_terminal.ACTIVE, active), 3);
+            // 0.1.11.451: the terminal comes on with its net and goes off with it; it fails when someone is at it
+            sound(level, active ? mio_icif_sounds.TERMINAL_BOOT : viewed(level) ? mio_icif_sounds.TERMINAL_OFFLINE : mio_icif_sounds.TERMINAL_SHUTDOWN);
         }
+    }
+
+    private void sound(ServerLevel level, DeferredHolder<SoundEvent, SoundEvent> sound) {
+        level.playSound(null, worldPosition, sound.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     /** Walks the attached conductors (and, in global mode, across transformers) and records every endpoint reached. */
@@ -351,8 +359,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         if (!(level instanceof ServerLevel server) || !devicePos.contains(target) || !server.isLoaded(target)) return false;
         if (!(server.getBlockEntity(target) instanceof IRemoteSwitchable switchable)) return false;
         switchable.setRemotelyDisabled(!switchable.isRemotelyDisabled());
-        server.playSound(null, worldPosition, mio_icif_sounds.UI_TOGGLE.get(), SoundSource.BLOCKS, 0.6F,
-            switchable.isRemotelyDisabled() ? 0.8F : 1.2F);
+        sound(server, switchable.isRemotelyDisabled() ? mio_icif_sounds.TERMINAL_ISOLATE : mio_icif_sounds.TERMINAL_RESTORE);
         // reflect the new state right away instead of waiting for the next window
         List<EnergyNetworkSnapshot.Device> rows = latest.devices;
         for (int i = 0; i < rows.size(); i++) {
@@ -373,7 +380,7 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         if (!(server.getBlockEntity(target) instanceof ILoadPriority prioritized)) return false;
         var value = LoadPriority.values()[priority];
         prioritized.setLoadPriority(value);
-        server.playSound(null, worldPosition, mio_icif_sounds.UI_TOGGLE.get(), SoundSource.BLOCKS, 0.6F, 1.0F + 0.2F * (1 - priority));
+        sound(server, mio_icif_sounds.TERMINAL_PRIORITY);
         List<EnergyNetworkSnapshot.Device> rows = latest.devices;
         for (int i = 0; i < rows.size(); i++) {
             var d = rows.get(i);
@@ -390,7 +397,11 @@ public class EnergyTerminalBlockEntity extends StatefulBlockEntity implements Me
         if (!(server.getBlockEntity(target) instanceof IndependentSpecialCableBlockEntity cable) || !cable.protective()
                 || cable.relay().kind() != ProtectionRelay.Kind.BREAKER) return false;
         boolean changed = cable.resetProtection();
-        if (changed) { windowTick = WINDOW - 1; version++; }
+        if (changed) {
+            windowTick = WINDOW - 1;
+            version++;
+            sound(server, mio_icif_sounds.TERMINAL_RESTORE);
+        }
         return changed;
     }
 

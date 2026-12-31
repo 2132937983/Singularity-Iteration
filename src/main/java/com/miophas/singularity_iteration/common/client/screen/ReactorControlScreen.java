@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_nuclear_reactor_generator;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.NuclearReactorGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -243,6 +244,7 @@ public class ReactorControlScreen extends mio_icif_screen<NuclearReactorGenerato
         if (button == 0 && this.minecraft != null && this.minecraft.gameMode != null) {
             for (int[] b : BUTTONS) {
                 if (mouseX >= leftPos + b[0] && mouseX < leftPos + b[0] + b[2] && mouseY >= topPos + b[1] && mouseY < topPos + b[1] + b[3]) {
+                    UiSound.play(b[4] == 11 || b[4] == 2 ? mio_icif_sounds.UI_RESET : mio_icif_sounds.UI_CLICK);
                     switch (b[4]) {
                         case 0 -> step(NuclearReactorGeneratorMenu.FEED, -Steps.factor());
                         case 1 -> step(NuclearReactorGeneratorMenu.FEED, Steps.factor());

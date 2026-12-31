@@ -47,6 +47,12 @@ public final class Route {
     public float share = 1;
     /** Power of the vibration in the floor, low band. */
     public float floor;
+    /** What the water leaves over: around the ear, around the source or both. */
+    public final float[] medium = {1, 1, 1};
+
+    /** Of the last {@link #add}: the dry power per band, and the direction of the way that brought most of it. */
+    public final float[] dry = new float[3];
+    public double tx, ty, tz;
 
     /** How well the listener sees the machine, 0..1. */
     public float sight() { return direct[1]; }
@@ -61,6 +67,7 @@ public final class Route {
         air.set(from.air);
         floor = from.floor;
         share = from.share;
+        System.arraycopy(from.medium, 0, medium, 0, 3);
         return this;
     }
 
@@ -71,7 +78,8 @@ public final class Route {
      * Adds the source to the powers of a voice. {@code level} is its power per band in a metre's distance, {@code radius} its
      * size: inside it the sound does not get louder any more, {@code shake} the share of its vibration that reaches the floor. Returns the power that arrives, as the weight of this machine.
      */
-    public double add(float[] power, double sx, double sy, double sz, double ex, double ey, double ez, float[] level, double radius, double shake, Rooms rooms) {
+    public double add(float[] power, double sx, double sy, double sz, double ex, double ey, double ez, float[] given, double radius, double shake, Rooms rooms) {
+        float[] level = {given[0] * medium[0], given[1] * medium[1], given[2] * medium[2]};
         double dx = sx - ex, dy = sy - ey, dz = sz - ez, d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2);
         double near = 1 / (d2 + radius * radius), wide = Math.min(1, radius / (d + 0.4 * radius) * 0.8);
         double arrived = 0, low = level[0] * direct[0] * near, mid = level[1] * direct[1] * near, high = level[2] * direct[2] * near;
@@ -79,6 +87,9 @@ public final class Route {
         high *= Math.pow(10, -0.012 * d);
         Speakers.add(power, dx, dy, dz, wide, low, mid, high);
         arrived += low + mid + high;
+        double most = arrived;
+        dry[0] = (float) low; dry[1] = (float) mid; dry[2] = (float) high;
+        tx = dx; ty = dy; tz = dz;
         for (int w = 0; w < 2; w++) {
             Way by = w == 0 ? way : air;
             if (by.bends == 0) continue;
@@ -91,6 +102,8 @@ public final class Route {
             // An opening right beside the ear is not a point.
             Speakers.add(power, dx, dy, dz, Math.min(0.7, 0.7 / (last + 0.6)), low, mid, high);
             arrived += low + mid + high;
+            dry[0] += (float) low; dry[1] += (float) mid; dry[2] += (float) high;
+            if (low + mid + high > most) { most = low + mid + high; tx = dx; ty = dy; tz = dz; }
         }
         if (floor > 0) {
             low = level[0] * floor * shake;
@@ -112,7 +125,7 @@ public final class Route {
                 enters += by.walls[b] * area * (1 / (4 * Math.PI * (by.rest * by.rest + 1)) + other / (16 * Math.PI));
                 comes += by.walls[b] * area / (8 * Math.PI * (dx * dx + dy * dy + dz * dz) + 2 * area);
             }
-            double wet = level[b] * rooms.here.gain[b] * (inside + (1 - inside) * Math.min(1, enters));
+            double wet = level[b] * answer(rooms.here.gain[b], radius) * (inside + (1 - inside) * Math.min(1, enters));
             power[here + b] += (float) wet;
             arrived += wet;
             wet = level[b] * other * (1 - inside) * comes;
@@ -121,4 +134,7 @@ public final class Route {
         }
         return arrived;
     }
+
+    /** The answer of a room is never louder than the source itself: what carries far would fill a closet beyond all measure. */
+    public static double answer(double gain, double radius) { return gain / (1 + 0.5 * gain * Math.max(0, radius * radius - 1)); }
 }

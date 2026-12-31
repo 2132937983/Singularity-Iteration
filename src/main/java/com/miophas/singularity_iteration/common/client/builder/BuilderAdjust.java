@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.builder;
 
+import com.miophas.singularity_iteration.common.client.screen.UiSound;
 import com.miophas.singularity_iteration.common.client.screen.control.Steps;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.builder.BlueprintBuilderBlockEntity;
 import com.miophas.singularity_iteration.common.builder.BuilderAdjustPacket;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -60,15 +62,23 @@ public final class BuilderAdjust {
         if (player == null) return;
         if (be.placedByCreate()) {
             player.displayClientMessage(Component.translatable("gui.mio_icif.builder.adjust.create"), true);
+            UiSound.play(mio_icif_sounds.UI_REJECT);
             return;
         }
         active = be.getBlockPos().immutable();
         EXPECTED.computeIfAbsent(active, k -> be.planOffset().clone());
         if (!be.preview()) send(BlueprintBuilderBlockEntity.A_PREVIEW, 0);
         if (BuilderGhosts.mode == BuilderGhosts.FRAME) BuilderGhosts.mode = BuilderGhosts.BLOCKS;
+        UiSound.play(mio_icif_sounds.BLUEPRINT_PREVIEW, 1.0F, UiSound.EVENT);
     }
 
     public static void exit() { active = null; }
+
+    /** 0.1.11.451: the player leaves the blueprint where it is. */
+    private static void put() {
+        UiSound.play(mio_icif_sounds.BLUEPRINT_PLACE, 1.0F, UiSound.EVENT);
+        exit();
+    }
 
     /** How far ahead of the plan placed with {@code placed} to draw a builder's box and ghosts (null: not at all). */
     @Nullable
@@ -94,6 +104,7 @@ public final class BuilderAdjust {
             send(BlueprintBuilderBlockEntity.A_OFFSET, axis * 2 + (dir > 0 ? 1 : 0));
         }
         CHANGED.put(active, ticks);
+        UiSound.step();
     }
 
     @Nullable
@@ -123,8 +134,13 @@ public final class BuilderAdjust {
             exit();
             return;
         }
-        while (ROTATE != null && ROTATE.consumeClick()) if (!be.running()) send(BlueprintBuilderBlockEntity.A_ROTATE, 0);
-        while (MIRROR != null && MIRROR.consumeClick()) if (!be.running()) send(BlueprintBuilderBlockEntity.A_MIRROR, 0);
+        while (ROTATE != null && ROTATE.consumeClick()) if (!be.running()) turn(BlueprintBuilderBlockEntity.A_ROTATE);
+        while (MIRROR != null && MIRROR.consumeClick()) if (!be.running()) turn(BlueprintBuilderBlockEntity.A_MIRROR);
+    }
+
+    private static void turn(int action) {
+        send(action, 0);
+        UiSound.play(mio_icif_sounds.UI_SELECT);
     }
 
     /** The mouse wheel moves the blueprint along the axis the player looks along most (and does not change the hotbar slot). */
@@ -149,7 +165,7 @@ public final class BuilderAdjust {
     public static void opening(ScreenEvent.Opening event) {
         if (active == null || !(event.getNewScreen() instanceof PauseScreen)) return;
         event.setCanceled(true);
-        exit();
+        put();
     }
 
     /** A right-click ends placing; neither click uses an item or breaks a block meanwhile. */
@@ -158,7 +174,7 @@ public final class BuilderAdjust {
         if (!event.isUseItem() && !event.isAttack()) return;
         event.setCanceled(true);
         event.setSwingHand(false);
-        if (event.isUseItem()) exit();
+        if (event.isUseItem()) put();
     }
 
     /** The line over the hotbar: what is placed where, the keys, and whether every block is in range. */

@@ -13,7 +13,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -37,7 +36,6 @@ public final class BreachFx {
     static void boom(Player player, Vec3 moved, boolean local) {
         FlightLight.breach(player, moved);
         if (local) ManeuverChaseCam.kickDistance(2.6F);
-        sound(player.level(), player.position(), SoundEvents.ILLUSIONER_MIRROR_MOVE, local ? 1.0F : 1.6F, 0.6F);
         FlightImpactClient.jump(player);
         // above 1 the volume only carries further
         sound(player.level(), player.position(), mio_icif_sounds.MANEUVER_BOOM.get(), local ? 1.0F : 2.0F, 0.95F + player.level().random.nextFloat() * 0.1F);

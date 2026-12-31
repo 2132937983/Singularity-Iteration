@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.blockentity.batbox.TesuOutputPor
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
 import com.miophas.singularity_iteration.common.menu.wiring.TesuOutputMenu;
 import com.miophas.singularity_iteration.common.network.TesuOutputPacket;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -61,12 +62,12 @@ public class TesuOutputScreen extends AbstractContainerScreen<TesuOutputMenu> {
         rateBox.setValue(Long.toString(menu.rate.get()));
         rateBox.setResponder(text -> invalid = false);
         addRenderableWidget(rateBox);
-        addRenderableWidget(new SiButton(x + 118, y + 68, 34, 14, Component.translatable("gui.mio_icif.creative_generator.set"), b -> submit()));
-        switchButton = addRenderableWidget(new SiButton(x + 155, y + 68, 33, 14, Component.empty(), b -> click(TesuOutputMenu.BUTTON_SWITCH)));
+        addRenderableWidget(new SiButton(x + 118, y + 68, 34, 14, Component.translatable("gui.mio_icif.creative_generator.set"), b -> submit()).sound(null));
+        switchButton = addRenderableWidget(new SiButton(x + 155, y + 68, 33, 14, Component.empty(), b -> click(TesuOutputMenu.BUTTON_SWITCH)).sound(mio_icif_sounds.UI_TOGGLE));
         for (int i = 0; i < TesuOutputMenu.VOLTAGES; i++) {
             int id = i;
             var tier = TesuOutputPortBlockEntity.tierOf(i);
-            voltages[i] = addRenderableWidget(new SiButton(x + 8 + (i % 5) * 36, y + 96 + (i / 5) * 16, 35, 14, Component.literal(tier.getDisplayName()), b -> click(id)));
+            voltages[i] = addRenderableWidget(new SiButton(x + 8 + (i % 5) * 36, y + 96 + (i / 5) * 16, 35, 14, Component.literal(tier.getDisplayName()), b -> click(id)).sound(mio_icif_sounds.UI_SELECT));
             voltages[i].setTooltip(Tooltip.create(Component.translatable("gui.mio_icif.tesu_output.preset", tier.getDisplayName(), format(tier.getPowerRating()))));
         }
         addRenderableWidget(new SiButton(x + 8, y + 130, 35, 14, Component.literal("x10"), b -> click(TesuOutputMenu.BUTTON_TIMES_TEN)));
@@ -80,6 +81,7 @@ public class TesuOutputScreen extends AbstractContainerScreen<TesuOutputMenu> {
 
     private void submit() {
         long rate = TesuOutputMenu.parseRate(rateBox.getValue());
+        UiSound.play(rate < 0 ? mio_icif_sounds.UI_REJECT : mio_icif_sounds.UI_CLICK);
         if (rate < 0) { invalid = true; return; }
         Fields.leave(this);
         PacketDistributor.sendToServer(new TesuOutputPacket(menu.containerId, rate));

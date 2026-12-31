@@ -6,6 +6,8 @@ import com.miophas.singularity_iteration.common.exchange.ExchangeService.Result;
 import com.miophas.singularity_iteration.common.exchange.TerminalRules.Action;
 import com.miophas.singularity_iteration.common.future.FutureCommodityManager;
 import com.miophas.singularity_iteration.common.menu.producer.TradeTerminalMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import com.miophas.singularity_iteration.common.util.AnswerSound;
 import com.miophas.singularity_iteration.common.util.PacketRateLimit;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
@@ -108,6 +110,7 @@ public final class TerminalPackets {
             if (menu == null) return;
             if (!PacketRateLimit.allow(player, PacketRateLimit.EXCHANGE)) {
                 player.displayClientMessage(Component.translatable("message.mio_icif.exchange.too_fast"), true);
+                AnswerSound.play(player, mio_icif_sounds.UI_REJECT);
                 return;
             }
             TradeTerminalBlockEntity t = menu.blockEntity;
@@ -116,14 +119,19 @@ public final class TerminalPackets {
                 case SETTLE_SELL, SETTLE_UU, SETTLE_BOUNTY, SETTLE_COMMISSION, SETTLE_BUY, SETTLE_COINS -> {
                     if (!TerminalRules.may(level, Action.SETTLE)) yield Result.fail("terminal.denied");
                     // a trade of the viewer at this terminal: the energy fee of a trade, the result on the action bar
-                    t.exchangeAction(player, () -> settle(player, menu, p));
+                    Result[] result = new Result[1];
+                    t.exchangeAction(player, () -> result[0] = settle(player, menu, p));
+                    TradeSounds.tell(player, result[0]);
                     menu.broadcastChanges();
                     yield null;
                 }
                 case RANKING_HIDE -> WealthRanking.setHidden(player, p.flags != 0);   // 0.1.10.42: the viewer's own name
                 default -> act(player, menu, t, level, p);
             };
-            if (r != null) player.displayClientMessage(Component.translatable(r.key(), r.args()), true);
+            if (r != null) {
+                player.displayClientMessage(Component.translatable(r.key(), r.args()), true);
+                if (p.kind == ORDER_TOGGLE && r.ok()) AnswerSound.play(player, mio_icif_sounds.UI_TOGGLE); else TradeSounds.tell(player, r);
+            }
             send(player, menu);
         });
     }

@@ -1,5 +1,6 @@
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -54,6 +55,7 @@ public class mio_icif_geomagnetic_detector extends AbstractElectricTool {
         // 0.1.11.194 (T1, I-09, U-20): shared atomic debit, and a word when the detector is flat
         if (!consumeEnergy(stack, ENERGY_COST)) {
             player.displayClientMessage(Component.translatable("message.mio_icif.tool.no_energy"), true);
+            WorldSounds.noCharge(player);
             return InteractionResult.SUCCESS;
         }
 

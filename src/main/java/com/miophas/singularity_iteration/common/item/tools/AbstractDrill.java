@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.api.tool.IMiningDrill;
 import com.miophas.singularity_iteration.core.api.tool.IToolModeProvider;
 import java.util.ArrayList;
@@ -185,8 +187,12 @@ public abstract class AbstractDrill extends mio_icif_tool_elc implements IMining
         if (maxRadius == 0) return;
         int next = (getRadius(stack) + 1) % (maxRadius + 1);
         setRadius(stack, next);
+        soundMode(player);
         player.displayClientMessage(Component.translatable("message.mio_icif.drill.area", areaName(next)), true);
     }
+
+    /** 0.1.11.451: once a click, though the console steps through the modes between. */
+    protected static void soundMode(Player player) { WorldSounds.spaced(player, mio_icif_sounds.TOOL_DRILL_MODE, 2); }
 
     @Override
     public List<Component> toolModes(ItemStack stack) {

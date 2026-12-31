@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.item.tools;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import java.util.Locale;
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.energy.GeomagPhysics;
@@ -52,6 +54,7 @@ public final class MeterReadings {
 
     private static void wind(Player player, double strength) {
         SiAdvancements.grant(player, "wind_meter", "used");
+        WorldSounds.spaced(player, mio_icif_sounds.SERVICE_CALIBRATE, 20);   // 0.1.11.451
         MutableComponent line = Component.translatable("message.mio_icif.windmeter.info", String.format(Locale.ROOT, "%.2f", Math.max(0.0, strength)))
             .withStyle(ChatFormatting.AQUA);
         if (player.level() instanceof ServerLevel server) {
@@ -67,6 +70,7 @@ public final class MeterReadings {
 
     /** The geomagnetic source strength at {@code pos} and the field's disturbance now (Kp). */
     public static void geomagnetic(Player player, Level level, BlockPos pos) {
+        WorldSounds.spaced(player, mio_icif_sounds.SERVICE_CALIBRATE, 20);   // 0.1.11.451
         float ratio = GeomagPhysics.source(level, pos);
         String biome = level.getBiome(pos).unwrapKey().map(k -> k.location().toString()).orElse("");
         if (biome.contains("nether") || biome.contains("hell")) ratio *= 1.2F;

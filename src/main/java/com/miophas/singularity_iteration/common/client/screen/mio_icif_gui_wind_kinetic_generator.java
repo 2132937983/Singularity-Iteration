@@ -7,6 +7,7 @@ import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator
 import com.miophas.singularity_iteration.common.blockentity.kuentity.kugenerator.mio_icif_Wind_Kinetic_Generator;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.generator.WindKineticGeneratorMenu;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.core.api.item.IKineticRotor;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -156,7 +157,7 @@ public class mio_icif_gui_wind_kinetic_generator extends mio_icif_screen<WindKin
         int bx = leftPos + STRIP_X, by = topPos + STRIP_Y;
         if (button == 0 && mouseX >= bx && mouseX < bx + STORM_W && mouseY >= by && mouseY < by + 12) {
             Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, 0);
-            playClick();
+            UiSound.play(mio_icif_sounds.UI_TOGGLE);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);

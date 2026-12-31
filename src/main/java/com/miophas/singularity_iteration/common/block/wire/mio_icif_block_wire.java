@@ -1,5 +1,8 @@
 package com.miophas.singularity_iteration.common.block.wire;
 
+import net.minecraft.world.level.block.SoundType;
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.core.api.energy.ICableBlock;
 import com.miophas.singularity_iteration.core.api.energy.ICableTier;
@@ -19,8 +22,6 @@ import com.miophas.singularity_iteration.common.integration.mi.MICompat;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -367,6 +368,12 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
         return super.getDestroyProgress(state, player, level, pos);
     }
 
+    /** 0.1.11.451: a cable in a set wall sounds like the wall. */
+    @Override
+    protected SoundType getSoundType(BlockState state) {
+        return isEmbedded(state) ? wallOf(state).getSoundType() : super.getSoundType(state);
+    }
+
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
         return foamlogged(state) && !foamHardened(state);
@@ -386,7 +393,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
     public static void hardenFoam(Level level, BlockPos pos, BlockState state) {
         if (!(state.getBlock() instanceof mio_icif_block_wire) || !casing(state).wetFoam()) return;
         level.setBlockAndUpdate(pos, state.setValue(CASING, casing(state).hardenedForm()));
-        level.playSound(null, pos, SoundEvents.SAND_HIT, SoundSource.BLOCKS, 0.5F, 0.5F);
+        mio_icif_block_foam.soundHardened(level, pos);
     }
     
     private VoxelShape getCombinedShape(BlockState state) {
@@ -664,7 +671,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                 && getBareCounterpart() != null && level.getBlockEntity(pos) instanceof mio_icif_wire wire) {
             if (!level.isClientSide) {
                 wire.changeInsulation(getBareCounterpart());
-                level.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8F, 1.3F);
+                WorldSounds.at(level, pos, mio_icif_sounds.CABLE_STRIP);
                 if (!player.getAbilities().instabuild) {
                     stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
                     ItemStack rubber = new ItemStack(BuiltInRegistries.ITEM.get(
@@ -687,6 +694,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                 && !foamlogged(state) && getInsulatedCounterpart() != null && level.getBlockEntity(pos) instanceof mio_icif_wire wire) {
             if (!level.isClientSide) {
                 wire.changeInsulation(getInsulatedCounterpart());
+                WorldSounds.at(level, pos, mio_icif_sounds.CABLE_INSULATE);
                 if (!player.getAbilities().instabuild) stack.shrink(1);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -702,7 +710,7 @@ public class mio_icif_block_wire extends mio_icif_entity_block implements Simple
                     .setValue(CASING, WireCasing.foamed(reinforced))
                     .setValue(WATERLOGGED, false);   // 0.1.11.29: foam drives the water out (the wall was a water source)
                 level.setBlockAndUpdate(pos, newState);
-                level.playSound(null, pos, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);
+                WorldSounds.at(level, pos, mio_icif_sounds.BUILD_FOAM_APPLY);
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }

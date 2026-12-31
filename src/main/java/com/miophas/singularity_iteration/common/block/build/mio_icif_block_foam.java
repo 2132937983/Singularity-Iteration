@@ -1,5 +1,7 @@
 package com.miophas.singularity_iteration.common.block.build;
 
+import com.miophas.singularity_iteration.common.util.WorldSounds;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.block.wire.mio_icif_block_wire;
 import com.miophas.singularity_iteration.common.blockentity.build.mio_icif_block_foam_entity;
 import com.miophas.singularity_iteration.common.registry.mio_icif_blocks;
@@ -7,8 +9,6 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -190,7 +190,19 @@ public class mio_icif_block_foam extends BaseEntityBlock {
                 ? mio_icif_blocks.CONSTRUCTION_WALL.get().defaultBlockState()
                 : mio_icif_blocks.CONSTRUCTION_FOAM_WALL.get().defaultBlockState();
         level.setBlockAndUpdate(pos, result);
-        level.playSound(null, pos, SoundEvents.SAND_HIT, SoundSource.BLOCKS, 0.5F, 0.5F);
+        soundHardened(level, pos);
+    }
+
+    private static BlockPos lastHardened = BlockPos.ZERO;
+    private static long lastHardenedAt = -20;
+
+    /** 0.1.11.451: a wall sets block by block for minutes: near the last one, one that comes within a second makes no sound. */
+    public static void soundHardened(Level level, BlockPos pos) {
+        long now = level.getGameTime();
+        if (now >= lastHardenedAt && now - lastHardenedAt < 20 && pos.closerThan(lastHardened, 16)) return;
+        lastHardened = pos.immutable();
+        lastHardenedAt = now;
+        WorldSounds.at(level, pos, mio_icif_sounds.BUILD_FOAM_HARDEN);
     }
 
     /**
@@ -243,7 +255,7 @@ public class mio_icif_block_foam extends BaseEntityBlock {
                     .setValue(mio_icif_block_wire.WATERLOGGED, false);
                 if (!level.isClientSide) {
                     level.setBlockAndUpdate(pos, newWireState);
-                    level.playSound(null, pos, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);
+                    WorldSounds.at(level, pos, mio_icif_sounds.BUILD_FOAM_APPLY);
                     Player player = context.getPlayer();
                     if (player == null || !player.getAbilities().instabuild) {
                         context.getItemInHand().shrink(1);

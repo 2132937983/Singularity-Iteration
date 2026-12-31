@@ -76,6 +76,7 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
             for (boolean valve : new boolean[]{true, false}) {
                 int p = part(rx, ry, valve ? VALVE_X : FEED_X, valve ? VALVE_Y : FEED_Y);
                 if (p == -1 || p == 1) {
+                    playClick();
                     send(event(valve, step(valve), p == 1));
                     return true;
                 }
@@ -89,6 +90,7 @@ public class BoilerScreen extends MimicScreen<SteamGeneratorMenu> {
         double rx = mouseX - leftPos, ry = mouseY - topPos;
         for (boolean valve : new boolean[]{true, false})
             if (scrollY != 0 && part(rx, ry, valve ? VALVE_X : FEED_X, valve ? VALVE_Y : FEED_Y) != 2) {
+                UiSound.step();
                 send(event(valve, step(valve), scrollY > 0));
                 return true;
             }

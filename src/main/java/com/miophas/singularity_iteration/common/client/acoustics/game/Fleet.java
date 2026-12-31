@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.miophas.singularity_iteration.common.client.acoustics.game;
+
+import com.miophas.singularity_iteration.common.client.suit.ResonanceFieldClient;
+import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.client.LoopSounds;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Craft;
+import com.miophas.singularity_iteration.common.client.acoustics.model.CraftKind;
+import com.miophas.singularity_iteration.common.client.acoustics.model.Stage;
+import com.miophas.singularity_iteration.common.client.armory.ArmoryClientEffects;
+import com.miophas.singularity_iteration.common.client.armory.WingmanDrive;
+import com.miophas.singularity_iteration.common.client.flight.JetpackSoundClient;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
+import com.miophas.singularity_iteration.common.client.suit.flight.FlightSound;
+import com.miophas.singularity_iteration.common.client.tool.ToolMotor;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/**
+ * 0.1.11.451: everything that moves under its own power and can be heard. Each kind of body says once a tick where it is and what
+ * its drive does; the {@link Stage} makes the sound of it. With the dynamic acoustics off, each has one plain loop of the game that
+ * follows the same numbers.
+ */
+@EventBusSubscriber(modid = Singularity_Iteration.MOD_ID, value = Dist.CLIENT)
+public final class Fleet {
+    private Fleet() {}
+
+    /** Takes the reports of one tick. */
+    public interface Roll {
+        /**
+         * The body with this key. The caller fills in what its drive does.
+         *
+         * @param part  tells the sounds of one entity apart, 0..15
+         * @param up    blocks above the feet
+         * @param source the slider it follows, {@code option} the one of this mod on top
+         */
+        @Nullable Craft craft(Entity body, int part, String kind, double up, SoundSource source, float option);
+    }
+
+    /** Blocks from the ear within which somebody has to report. */
+    public static final double RANGE = 112;
+
+    /** Where the ear is: the player, or whoever a spectator looks out of. */
+    public static Entity listener(Minecraft mc) { return mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity(); }
+
+    private static void report(Minecraft mc, Roll roll) {
+        JetpackSoundClient.report(mc, roll);
+        FlightSound.report(mc, roll);
+        WingmanDrive.report(mc, roll);
+        ArmoryClientEffects.report(mc, roll);
+        ResonanceFieldClient.report(mc, roll);
+        ToolMotor.report(mc, roll);
+    }
+
+    static void report(Minecraft mc, Stage stage) {
+        report(mc, (body, part, kind, up, source, option) -> {
+            CraftKind what = Acoustics.kinds().craft("mio_icif:" + kind);
+            float volume = mc.options.getSoundSourceVolume(source) * option;
+            return what == null || volume <= 0 ? null : fill(stage.craft(key(body, part), what, body.getX(), body.getY() + up, body.getZ()), mc, body, volume);
+        });
+    }
+
+    private static long key(Entity body, int part) { return (long) body.getId() << 4 | part; }
+
+    private static Craft fill(Craft craft, Minecraft mc, Entity body, float volume) {
+        craft.own = body == mc.player;
+        craft.volume = volume;
+        var look = body.getLookAngle();
+        craft.hx = look.x;
+        craft.hy = look.y;
+        craft.hz = look.z;
+        craft.speed = -1;
+        craft.boost = craft.field = craft.charge = craft.wear = 0;
+        craft.running = true;
+        craft.starved = false;
+        return craft;
+    }
+
+    // ------------------------------------------------------------------ without the dynamic acoustics
+
+    private static final Long2ObjectOpenHashMap<Loop> LOOPS = ClientState.perLevel(new Long2ObjectOpenHashMap<>());
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || mc.isPaused()) return;
+        if (Acoustics.wanted()) {
+            LOOPS.values().forEach(loop -> loop.craft.running = false);
+            LOOPS.clear();
+            return;
+        }
+        LOOPS.long2ObjectEntrySet().removeIf(e -> !LoopSounds.playing(e.getValue()));
+        report(mc, (body, part, kind, up, source, option) -> {
+            CraftKind what = Acoustics.kinds().craft("mio_icif:" + kind);
+            if (what == null || body.distanceToSqr(mc.player) > 48 * 48) return null;
+            Loop loop = LOOPS.get(key(body, part));
+            if (loop == null || loop.craft.kind != what) {
+                if (option <= 0) return null;
+                if (loop != null) loop.craft.running = false;
+                LOOPS.put(key(body, part), loop = new Loop(new Craft(key(body, part), what), body, up, source));
+                mc.getSoundManager().play(loop);
+            }
+            loop.said = 0;
+            return fill(loop.craft, mc, body, option);
+        });
+    }
+
+    /** One body as one loop of the game. */
+    private static final class Loop extends AbstractTickableSoundInstance {
+        private final Craft craft;
+        private final Entity body;
+        private final double up;
+        private int said;
+
+        Loop(Craft craft, Entity body, double up, SoundSource source) {
+            super(SoundEvent.createVariableRangeEvent(ResourceLocation.parse(craft.kind.simple())), source, RandomSource.create(body.getId()));
+            this.craft = craft;
+            this.body = body;
+            this.up = up;
+            looping = true;
+            delay = 0;
+            volume = 0.01F;
+            relative = body == Minecraft.getInstance().player;
+            if (!relative) follow();
+        }
+
+        private void follow() { x = body.getX(); y = body.getY() + up; z = body.getZ(); }
+
+        @Override public boolean canStartSilent() { return true; }
+
+        @Override
+        public void tick() {
+            if (body.isRemoved() || ++said > 3) craft.running = false;
+            craft.x = body.getX();
+            craft.y = body.getY() + up;
+            craft.z = body.getZ();
+            if (!relative) follow();
+            float[] heard = craft.simple(0.05);
+            volume = heard[0];
+            pitch = heard[1];
+            if (!craft.running && volume < 0.01F) stop();
+        }
+    }
+}

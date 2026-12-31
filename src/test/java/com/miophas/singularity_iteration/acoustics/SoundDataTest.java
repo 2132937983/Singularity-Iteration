@@ -78,7 +78,7 @@ class SoundDataTest {
             if (!words.contains(constants.group(1)) && !words.contains(event) && !parts.contains("mio_icif:" + event) && !event.startsWith("tac.")) unused.add(event);
         }
         assertEquals(List.of(), unused);
-        for (String event : events.keySet()) assertTrue(registered.contains(event) || parts.contains("mio_icif:" + event) || words.contains(event), event + " is played by nobody");
+        for (String event : events.keySet()) assertTrue(event.startsWith("tac.en.") || registered.contains(event) || parts.contains("mio_icif:" + event) || words.contains(event), event + " is played by nobody");      // the voices: RadioTalkTest
         for (var tone : com.miophas.singularity_iteration.common.armory.WingmanCallouts.Tone.values())
             assertTrue(tone.name().equals("NONE") || registered.contains("tac." + tone.name().toLowerCase(Locale.ROOT)), "no word for " + tone);
     }
@@ -124,6 +124,7 @@ class SoundDataTest {
             for (var file : event.getValue().getAsJsonObject().getAsJsonArray("sounds"))
                 (loops.contains("mio_icif:" + event.getKey()) ? textures : singles).add((file.isJsonObject() ? file.getAsJsonObject().get("name") : file).getAsString().substring(9));
         singles.removeAll(textures);
+        singles.removeIf(name -> name.startsWith("tac/en/"));      // 0.1.11.454: a voice on the radio is read at 24 kHz
         List<String> wrong = new ArrayList<>();
         for (String name : textures) if (decoded(Studio.ASSETS.resolve("sounds/" + name + ".ogg")).length == 0) wrong.add(name + " is empty");
         for (String name : singles)

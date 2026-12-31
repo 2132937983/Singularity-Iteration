@@ -545,9 +545,21 @@
           ]
         },
         {
-          "sound": "wingman.fault",
-          "by": "wear",
+          "sound": "wingman.wear.bearing",
+          "by": "bearing",
           "gain": 2,
+          "idle": -40
+        },
+        {
+          "sound": "wingman.wear.core",
+          "by": "core",
+          "gain": 2,
+          "idle": -40
+        },
+        {
+          "sound": "wingman.wear.rattle",
+          "by": "shell",
+          "gain": 1,
           "idle": -40
         },
         {
@@ -654,9 +666,21 @@
           ]
         },
         {
-          "sound": "wingman.fault",
-          "by": "wear",
+          "sound": "wingman.wear.bearing",
+          "by": "bearing",
           "gain": 2,
+          "idle": -40
+        },
+        {
+          "sound": "wingman.wear.core",
+          "by": "core",
+          "gain": 2,
+          "idle": -40
+        },
+        {
+          "sound": "wingman.wear.rattle",
+          "by": "shell",
+          "gain": 1,
           "idle": -40
         },
         {
@@ -763,9 +787,21 @@
           ]
         },
         {
-          "sound": "wingman.fault",
-          "by": "wear",
+          "sound": "wingman.wear.bearing",
+          "by": "bearing",
           "gain": 2,
+          "idle": -40
+        },
+        {
+          "sound": "wingman.wear.core",
+          "by": "core",
+          "gain": 2,
+          "idle": -40
+        },
+        {
+          "sound": "wingman.wear.rattle",
+          "by": "shell",
+          "gain": 1,
           "idle": -40
         },
         {

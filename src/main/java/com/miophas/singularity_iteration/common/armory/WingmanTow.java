@@ -40,6 +40,8 @@ public final class WingmanTow {
     /** Who caught it, until its core runs again. */
     @Nullable private WingmanEntity by;
     private int held;
+    /** It was set down, and one heard it. */
+    private boolean down;
     private double line;
 
     WingmanTow(WingmanEntity self) { this.self = self; }
@@ -79,6 +81,7 @@ public final class WingmanTow {
         load = v;
         v.tow.holder = v.tow.by = self;
         v.tow.held = 0;
+        v.tow.down = false;
         v.tow.line = Math.min(Tow.LINE, Math.max(0.4, self.getY() - v.getY()));
         Vec3 both = WingmanGround.vec(Tow.together(WingmanGround.v3(self.getDeltaMovement()), WingmanGround.v3(v.getDeltaMovement())));
         self.setDeltaMovement(both);
@@ -113,7 +116,7 @@ public final class WingmanTow {
         double gap = v.onGround() ? 0 : hangs.y() - WingmanSquad.floor(v, hangs);
         V3 down = s.mind.pressed() ? Tow.down(v.tow.held, hangs, gap, foes) : null;
         if (down != null) {
-            if (Tow.sits(gap, WingmanGround.v3(self.getDeltaMovement()))) { letGo(); return; }
+            if (Tow.sits(gap, WingmanGround.v3(self.getDeltaMovement()))) { release(); return; }
             self.helm.tow(FlightLaw.Goal.stop(down), WingmanGround.vec(down), player);
             return;
         }
@@ -123,8 +126,14 @@ public final class WingmanTow {
         self.helm.tow(FlightLaw.Goal.stop(to), WingmanGround.vec(to), player);
         if (Tow.done(v.tow.held, WingmanGround.v3(self.position()), foes)) {
             v.tow.wake(false);
-            letGo();
+            release();
         }
+    }
+
+    /** 0.1.11.454: opens the hook because the work is done. One hears that; a line that tears, or whose holder is shot down, makes no such sound. */
+    private void release() {
+        if (load != null) self.sound(load.position().add(0, 1.2, 0), mio_icif_sounds.WINGMAN_RELEASE.get(), 0.9F, 1.0F);
+        letGo();
     }
 
     /** Lets go of whoever is on its line (it falls on, when nobody woke it). */
@@ -164,12 +173,14 @@ public final class WingmanTow {
         }
         if (held % 9 == 0) world.sendParticles(ParticleTypes.SMOKE, self.getX(), self.getY() + 1.1, self.getZ(), 1, 0.12, 0.15, 0.12, 0.01);
         // called home with it on the line, it takes it along as far as it needs; and nobody hangs for ever
-        if (held > (holder.state() == WingmanEntity.RETURNING ? Tow.REBOOT : Tow.LONGEST + 40)) { WingmanEntity h = holder; wake(false); h.tow.letGo(); }
+        if (held > (holder.state() == WingmanEntity.RETURNING ? Tow.REBOOT : Tow.LONGEST + 40)) { WingmanEntity h = holder; wake(false); h.tow.release(); }
         return true;
     }
 
     /** Set down before its core runs: it sits there until it does. */
     void sit(ServerLevel world) {
+        if (!down) self.sound(mio_icif_sounds.WINGMAN_GROUND.get(), 0.9F, 1.0F);
+        down = true;
         self.setDeltaMovement(0, -0.08, 0);
         if (++held % 9 == 0) world.sendParticles(ParticleTypes.SMOKE, self.getX(), self.getY() + 0.9, self.getZ(), 1, 0.12, 0.15, 0.12, 0.01);
         if (held >= Tow.REBOOT) wake(true);

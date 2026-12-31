@@ -442,6 +442,9 @@ public final class Acoustics {
         return s.quiet > 0 || s.stage.play(sound, cue, from.x, from.y, from.z, volume, pitch, true);
     }
 
+    /** 0.1.11.454: whoever speaks on the radio breaks off. */
+    public static void hush(String sound) { if (session != null) session.stage.shots.stop(sound); }
+
     /** The subtitles learn of a sound the engine of the game never sees. */
     private static void caption(String sound, Emitter from) {
         Minecraft mc = Minecraft.getInstance();

@@ -1328,18 +1328,6 @@
 "once",
 "4e12599c3d8d3ed76b92b3964d44fcb9b365267a"
 ],
-"s95/part_fails1": [
-"once",
-"24dac6c124d6a71c7e00e3555d648d9d1b3403e0"
-],
-"s95/part_fails2": [
-"once",
-"197568d7c5b78aabef8a82a0bc4374b8f2bc2216"
-],
-"s95/part_fails3": [
-"once",
-"bf86cd7826fa691be666ff1a2dbc3367c2d137b3"
-],
 "s95/restart1": [
 "once",
 "bc91bdf31eed40dda7ef33ac07055d073a3fcf71"
@@ -1875,7 +1863,343 @@
 "suit/own/valve": [
 "once",
 "e7705e2b2541c5c8caa8473a55159e021bf8039f"
+],
+"tac/critical1": [
+"once",
+"0bab23a079b3bdeaf8e810db4aba8fe4b540a925"
+],
+"tac/critical2": [
+"once",
+"a347b9624c900eeb087f38ff68e66cbf9892ae26"
+],
+"tac/down1": [
+"once",
+"430ffaa805353b104a1bc3346997e6af49b656f3"
+],
+"tac/down2": [
+"once",
+"2a056ae96b44b9a1a311f4ddfe4f295f723c8140"
+],
+"tac/en/bastion/break_drive": [
+"once",
+"14ed37fc5408dff8320da091b109750258afe0a0"
+],
+"tac/en/bastion/break_off": [
+"once",
+"3a92b25dbc1bd02c0ef4f2d0a46e89f691d5cb07"
+],
+"tac/en/bastion/caught": [
+"once",
+"08d071924ad51ad7978f97cf0196013fab5b2303"
+],
+"tac/en/bastion/down": [
+"once",
+"2d76efae4f11f93c4ae2bfc6656df217bfdc640a"
+],
+"tac/en/bastion/four": [
+"once",
+"dd50e8786d65fb4586c4e8baa802f02fb572b4f0"
+],
+"tac/en/bastion/reinforce": [
+"once",
+"cfc4515c14688e85fee2d734a3046a4a629f03c4"
+],
+"tac/en/bastion/relief": [
+"once",
+"02cf35a7b9d2f525dd3ba5f75823a0dc4077defb"
+],
+"tac/en/bastion/relief_1": [
+"once",
+"7c1984431abaadb1b551ad5a5d8843f1cd1e1245"
+],
+"tac/en/bastion/relief_2": [
+"once",
+"0e98e5d8c0dedc9e611bb73e11fca550aeb11da1"
+],
+"tac/en/bastion/relief_3": [
+"once",
+"26f00f24a5650e28d5d724c0576ed6f895567b2a"
+],
+"tac/en/bastion/rescuing": [
+"once",
+"7d53273e6289604194f64adbbc9fb6993580d4a7"
+],
+"tac/en/recon/break_drive": [
+"once",
+"4a3cd0adfc6d5098413480e8aec2873e1787d14b"
+],
+"tac/en/recon/break_off": [
+"once",
+"ec0007a4d10dcdc8e68bf611e2e1d0b46fee0c32"
+],
+"tac/en/recon/caught": [
+"once",
+"b3b8c994461e053c9707eafd73446d78dbda8941"
+],
+"tac/en/recon/down": [
+"once",
+"a0ab710c0170a02f6ea2ec4f11ad079ce1773e2a"
+],
+"tac/en/recon/reinforce": [
+"once",
+"d68ac1e197181b03f988874d51754da79747245f"
+],
+"tac/en/recon/relief": [
+"once",
+"17db9655943d894fb41c6291ad1494c5b70a5908"
+],
+"tac/en/recon/relief_1": [
+"once",
+"d5402cc620d53e1cf0f98d6eff4b73ee598078ce"
+],
+"tac/en/recon/relief_3": [
+"once",
+"b9562f8fc4276ec6e75cb19590f4fdbc6cbd181c"
+],
+"tac/en/recon/relief_4": [
+"once",
+"5b9321a94b990206effe759e2c4e166793393b5c"
+],
+"tac/en/recon/rescuing": [
+"once",
+"fba5693582eb5a80e8bbf409c6692dcf853fff5d"
+],
+"tac/en/recon/two": [
+"once",
+"d7c58cf5a96f1d198724cfa1c59f97ef1d96e7e9"
+],
+"tac/en/sentinel/break_drive": [
+"once",
+"d3e85f350d22b78d547726c0d5ea0e4149867a99"
+],
+"tac/en/sentinel/break_off": [
+"once",
+"791e34955484bde152ec9d85a0b625b2d0f3cc3b"
+],
+"tac/en/sentinel/caught": [
+"once",
+"6a94552beb23aeb7a8bd57696fe6616f0b6d790f"
+],
+"tac/en/sentinel/down": [
+"once",
+"9e912d685aaf75c1f4ab3ecf5eaedd40fe9183e2"
+],
+"tac/en/sentinel/one": [
+"once",
+"bbba35b16387b4d97c91c3d0a224bfbc49724e85"
+],
+"tac/en/sentinel/reinforce": [
+"once",
+"1038c291d6d0f5f7a3b679e382ce0d9e5869a287"
+],
+"tac/en/sentinel/relief": [
+"once",
+"d013560e43c8ed244d398dab41f38de42eca3482"
+],
+"tac/en/sentinel/relief_2": [
+"once",
+"64feaa922a08676df3a02fa281f1c54e08015ed6"
+],
+"tac/en/sentinel/relief_3": [
+"once",
+"d954914ee1b15ed74a96a88540ea94e6118978ca"
+],
+"tac/en/sentinel/relief_4": [
+"once",
+"41d3c6b6d0a187ea196f02c3fdb31fd7aa3eb64f"
+],
+"tac/en/sentinel/rescuing": [
+"once",
+"3ff0007400ddda839a05ad7cb2bea9493b226f37"
+],
+"tac/en/suit/all_back": [
+"once",
+"2e05e6c134b88abe0cde7f6eeb66688e488d6b07"
+],
+"tac/en/suit/eclipse_dark": [
+"once",
+"3083a2edb6c24f07a9b7a6e4c622d80bba7b4aa9"
+],
+"tac/en/suit/eclipse_over": [
+"once",
+"76ad7ba4d475b43547ce96aeb3118bbd3ab74e7f"
+],
+"tac/en/vector/break_drive": [
+"once",
+"188d42c68917c07bdc7b792eca7946e012277aea"
+],
+"tac/en/vector/break_off": [
+"once",
+"be3a0237927b6d88e24b77acd92cf37fc4e8d527"
+],
+"tac/en/vector/caught": [
+"once",
+"e348f1592d4009f1d61446d43e1e1f2532f6e564"
+],
+"tac/en/vector/down": [
+"once",
+"203d6f6c77736b360f2769304b84ad30332bef19"
+],
+"tac/en/vector/reinforce": [
+"once",
+"9de687e9d45071167504aa129f3c3dc0c74036ab"
+],
+"tac/en/vector/relief": [
+"once",
+"5dd9cd52c683d155a8773300936b64531bf2de63"
+],
+"tac/en/vector/relief_1": [
+"once",
+"437940ddba537b626e939c6cb8b6f67e15348d26"
+],
+"tac/en/vector/relief_2": [
+"once",
+"f24388a70d298c2015e5861438e84654ed8c00a8"
+],
+"tac/en/vector/relief_4": [
+"once",
+"3135a85d37e38bdc5ef9a9789a0c5d5697e50b5b"
+],
+"tac/en/vector/rescuing": [
+"once",
+"3369f916af5caaf46eb79bd6156a621b042be24d"
+],
+"tac/en/vector/three": [
+"once",
+"1a73779531313cd4bcb7daafa0c9768f9cab4310"
+],
+"tac/help1": [
+"once",
+"725eb1c346f9b1030cb296be88865bd7e97f5f72"
+],
+"tac/help2": [
+"once",
+"af1a3f8239d878815d9eb9415f4afb2ffdc34f4f"
+],
+"tac/ward_down1": [
+"once",
+"896c734f0af7d091d9c6bb009c24db906661cbe6"
+],
+"tac/ward_down2": [
+"once",
+"66ffccf0e06ad30a6a3203d39b9ceee4505e53c9"
+],
+"wingman/fault/arms1": [
+"once",
+"c434110d7c34c2459855a1f87be3702a9d20a3c5"
+],
+"wingman/fault/core1": [
+"once",
+"88d3bfb534253bae5c447de9f904206ff9f8f866"
+],
+"wingman/fault/eyes1": [
+"once",
+"d2e76b15ba236da6e6b637e07ede087f27364f0e"
+],
+"wingman/fault/link1": [
+"once",
+"ee920bc28175f8e323e9ca1438010d10beec7ab5"
+],
+"wingman/fault/thrust1": [
+"once",
+"ffafe942ab421a15dce87d0d9b6326a36fe0238c"
+],
+"wingman/fault/thrust2": [
+"once",
+"1f253f0391d5ef0c219b271bb7974d779c0fa531"
+],
+"wingman/hit/blade1": [
+"once",
+"4e9509a8ae0be829ca84c8588c274201d12d0f39"
+],
+"wingman/hit/blade2": [
+"once",
+"9487c400408da7f35a4c78850f2a53882f3b73a3"
+],
+"wingman/hit/blast1": [
+"once",
+"f51fb2c06e28d11dd9fa48899ac0c859e96ef1b2"
+],
+"wingman/hit/blast2": [
+"once",
+"c631f5170a124d66f6642863d646e76dbe09c416"
+],
+"wingman/hit/heat1": [
+"once",
+"75ac55d418825f693a38fcb7c13c0dd1679f40d1"
+],
+"wingman/hit/heat2": [
+"once",
+"10c826012fc326538751e6e7ddaadac39d8c5d83"
+],
+"wingman/hit/shock1": [
+"once",
+"a39c6ced7c883bfed67a238432d059a2431b3cc2"
+],
+"wingman/hit/shock2": [
+"once",
+"c30b6f0ddacbfe01cde55187532c509e1acde5a5"
+],
+"wingman/hit/shot1": [
+"once",
+"723ffcb7c9fe0ac8903c539abf3d2482a3b55ca2"
+],
+"wingman/hit/shot2": [
+"once",
+"6684750524d7c39513555fae3c47a628504bbb94"
+],
+"wingman/rescue/ground1": [
+"once",
+"19240959d3bff458df41a1baa85cb6d1c2a52b8d"
+],
+"wingman/rescue/patch1": [
+"once",
+"f5abcbf7d6b2f05c01f2708709f05662eaac1f2b"
+],
+"wingman/rescue/release1": [
+"once",
+"8454fa39100b0ddbac76889944819f709260eb98"
+],
+"wingman/service/clamp1": [
+"once",
+"d5a79297d9d9502d7f8b4323b8d79085fd64b46f"
+],
+"wingman/service/clear1": [
+"once",
+"8a71a65b04216b9832a3559dc6826541c5610afb"
+],
+"wingman/service/extract1": [
+"once",
+"e094006ca2b9312145865ce01acb765a76033770"
+],
+"wingman/service/fit1": [
+"once",
+"fab1a912a921924221436697c7604fa054f9b74e"
+],
+"wingman/service/panel1": [
+"once",
+"c49e5c8d8b0ca37c6548423616ed4e70b0c6610f"
+],
+"wingman/service/test1": [
+"once",
+"c5594c9b90cb29f1d76520f04e0d4d4f7f08ccc5"
+],
+"wingman/service/weld1": [
+"once",
+"d698d9314f2ea80ee3a39f57209c176500bbe5d5"
+],
+"wingman/wear/bearing": [
+"loop",
+"c97ace0477cb9739663a61031e95869543655b61"
+],
+"wingman/wear/core": [
+"loop",
+"b41274d0d2457378e3f8da1df4a87445b1de58f1"
+],
+"wingman/wear/rattle": [
+"loop",
+"a4a2c4cb75b316c68eb1bd2df267e24de0b84c85"
 ]
 },
-"tool": "1b661225299d"
+"tool": "8f49865f1304"
 }

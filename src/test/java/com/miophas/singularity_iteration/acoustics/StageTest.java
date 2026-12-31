@@ -352,6 +352,38 @@ class StageTest {
         assertTrue(studio.stage.crafts().isEmpty());
     }
 
+    /** 0.1.11.454: a worn thruster, a worn core and loose plates are three sounds; a sound Wingman has none of them. */
+    @Test
+    void whatIsWornIsHeard() throws IOException {
+        String[] loops = {"mio_icif:wingman.wear.bearing", "mio_icif:wingman.wear.core", "mio_icif:wingman.wear.rattle"};
+        for (int worn = -1; worn < 3; worn++) {
+            Studio studio = field();
+            for (int i = 0; i < 80; i++) {
+                Craft craft = fly(studio, "wingman_nano", 3, 3, 0.5, 0.7f);
+                if (worn == 0) craft.bearing = 1;
+                if (worn == 1) craft.core = 1;
+                if (worn == 2) craft.shell = 1;
+                studio.step(null);
+            }
+            for (int loop = 0; loop < 3; loop++) {
+                String name = loops[loop];
+                assertEquals(loop == worn, studio.last().stream().anyMatch(slot -> slot.sample.name.equals(name) || slot.sample.name.contains(name.substring(9).replace('.', '/'))), name + " with part " + worn + " worn");
+            }
+        }
+    }
+
+    /** 0.1.11.454: whoever is cut off on the radio is gone at once, the rest of the battle is not. */
+    @Test
+    void aVoiceCanBeCutOff() throws IOException {
+        Studio studio = field();
+        assertTrue(studio.play("tac.en.sentinel.break_off", 2, 2, 2, true));
+        assertTrue(studio.play("weapon.rocket.launch", 6, 2, 2, false));
+        for (int i = 0; i < 4; i++) studio.step(null);
+        assertEquals(2, studio.stage.shots.size());
+        studio.stage.shots.stop("mio_icif:tac.en.sentinel.break_off");
+        assertEquals(1, studio.stage.shots.size());
+    }
+
     /** Hours of flight: the same drive settles down, and a push brings it back. */
     @Test
     void longFlightBecomesACarpet() throws IOException {

@@ -20,8 +20,11 @@ import java.util.Map;
  */
 public record CraftKind(String name, float level, float carry, float reach, float rear, float fast, float up, float down, String simple, List<Layer> layers, Map<String, Kind.Layer> events) {
 
-    /** What a part follows; all are 0..1. WATER is the push of a drive that is under water. */
-    public enum By { RUN, THRUST, BOOST, SPEED, WIND, FIELD, CHARGE, WEAR, WATER }
+    /**
+     * What a part follows; all are 0..1. WATER is the push of a drive that is under water. WEAR is how badly the drive runs; BEARING, CORE
+     * and SHELL (0.1.11.454) say what of the body is worn: the thrusters, what feeds them, everything else that is bolted on.
+     */
+    public enum By { RUN, THRUST, BOOST, SPEED, WIND, FIELD, CHARGE, WEAR, WATER, BEARING, CORE, SHELL }
 
     /**
      * One recording of a craft.

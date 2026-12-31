@@ -260,7 +260,7 @@ public final class WingmanHomeward {
         away = away.lengthSqr() < 1.0E-4 ? Vec3.ZERO : away.normalize().scale(0.45);
         self.setDeltaMovement(self.getDeltaMovement().scale(0.4).add(away).add(0, 0.35, 0));
         if (self.level() instanceof ServerLevel world) {
-            self.sound(mio_icif_sounds.WINGMAN_PART_FAILS.get(), 1.0F, 0.85F);
+            self.sound(mio_icif_sounds.WINGMAN_FAULT_CORE.get(), 1.0F, 0.85F);
             self.sound(mio_icif_sounds.COMBAT_BLAST_SMALL.get(), 3.0F, 0.96F + self.getRandom().nextFloat() * 0.08F);
             world.sendParticles(ParticleTypes.LARGE_SMOKE, self.getX(), self.getY() + 1, self.getZ(), 8, 0.3, 0.4, 0.3, 0.03);
             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 16, 0.3, 0.4, 0.3, 0.25);

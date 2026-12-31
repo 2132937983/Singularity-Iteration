@@ -99,7 +99,7 @@ public final class Fleet {
         craft.hy = look.y;
         craft.hz = look.z;
         craft.speed = -1;
-        craft.boost = craft.field = craft.charge = craft.wear = 0;
+        craft.boost = craft.field = craft.charge = craft.wear = craft.bearing = craft.core = craft.shell = 0;
         craft.running = true;
         craft.starved = false;
         craft.wet = mc.level.getFluidState(BlockPos.containing(body.getX(), body.getY() + body.getBbHeight() * 0.5, body.getZ())).is(FluidTags.WATER);

@@ -43,8 +43,8 @@ public final class Shots {
         boolean own, playing;
         /** The last power at the ear: who is weak goes first. */
         double arrived;
-        /** Whose caption is still to be shown. */
-        String sound;
+        /** The event; and the same while its caption is still to be shown. */
+        String name, sound;
     }
 
     private final List<Shot> shots = new ArrayList<>();
@@ -61,6 +61,9 @@ public final class Shots {
     void clear() { shots.clear(); }
     /** Silences one group; what mutes the machines leaves the rest alone. */
     void clear(Cue.Group group) { shots.removeIf(shot -> shot.cue.group() == group); }
+
+    /** 0.1.11.454: ends one sound early; the mixer fades it. */
+    public void stop(String sound) { shots.removeIf(shot -> sound.equals(shot.name)); }
 
     void emitters(List<Emitter> out) { for (Shot shot : shots) if (!shot.own && shot.body == null && !(shot.from instanceof Machine)) out.add(shot.from); }
 
@@ -96,7 +99,7 @@ public final class Shots {
             shots.remove(least);
         }
         Shot shot = new Shot();
-        shot.sound = sound;
+        shot.name = shot.sound = sound;
         shot.id = Dsp.mix(++serial ^ 0x7ee1) | 1;
         shot.sample = sample;
         shot.cue = cue;

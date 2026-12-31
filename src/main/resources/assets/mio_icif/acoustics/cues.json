@@ -504,7 +504,9 @@
       "sounds": [
         "wingman.catch",
         "wingman.restart",
-        "wingman.part_fails"
+        "wingman.fault.*",
+        "wingman.rescue.release",
+        "wingman.rescue.ground"
       ]
     },
     "radio": {
@@ -619,6 +621,82 @@
       "priority": 3,
       "sounds": [
         "armory.showcase.*"
+      ]
+    },
+    "voice": {
+      "group": "radio",
+      "level": 3,
+      "carry": 0.8,
+      "own": 0,
+      "alike": 1,
+      "gap": 0.1,
+      "duck": 5,
+      "priority": 9,
+      "sounds": [
+        "tac.en.*"
+      ]
+    },
+    "armour_hit": {
+      "group": "fight",
+      "level": 3,
+      "carry": 7,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.05,
+      "priority": 5,
+      "sounds": [
+        "wingman.hit.blade",
+        "wingman.hit.shot",
+        "wingman.hit.shock"
+      ]
+    },
+    "armour_hit_blast": {
+      "group": "fight",
+      "level": 5,
+      "carry": 14,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.1,
+      "duck": 1,
+      "priority": 6,
+      "sounds": [
+        "wingman.hit.blast"
+      ]
+    },
+    "armour_burns": {
+      "group": "fight",
+      "level": 2,
+      "carry": 4,
+      "own": -3,
+      "alike": 1,
+      "gap": 0.9,
+      "priority": 3,
+      "sounds": [
+        "wingman.hit.heat"
+      ]
+    },
+    "patch": {
+      "group": "craft",
+      "level": 7,
+      "carry": 2.5,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.3,
+      "priority": 3,
+      "sounds": [
+        "wingman.rescue.patch"
+      ]
+    },
+    "bay": {
+      "group": "work",
+      "level": 3,
+      "carry": 1.6,
+      "own": -3,
+      "alike": 2,
+      "gap": 0.15,
+      "priority": 2,
+      "sounds": [
+        "wingman.service.*"
       ]
     }
   },

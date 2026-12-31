@@ -53,6 +53,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.Connection;
@@ -1314,11 +1315,42 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
     @Override
     protected void doWork() { }
 
+    /** 0.1.11.454: what one hears of the repair of each suit in the hangar ({@link BayWork}). */
+    private final BayWork[] bayWork = Stream.generate(BayWork::new).limit(SETS).toArray(BayWork[]::new);
+
+    private void hearWork(ServerLevel server) {
+        ArmoryHangarBlockEntity hall = activeHangar();
+        if (hall == null) return;
+        boolean works = hall.getBlockState().getValue(ArmoryHangarBlock.LIT) && maintenance.state() < ArmoryMaintenance.NEED_POWER;
+        for (int set = 0; set < SETS; set++) {
+            boolean here = false, damage = false;
+            if (onRack(set)) for (ArmoryPiece p : ArmoryPiece.COLUMNS) {
+                ItemStack stack = piece(set, p);
+                here |= !stack.isEmpty();
+                damage |= !stack.isEmpty() && ArmoryMaintenance.needsRepair(stack);
+            }
+            boolean broken = here && repairLeft(set) > 0;
+            BayWork.Step step = bayWork[set].tick(server.getGameTime(), here, damage || broken, broken, works, 100 + server.random.nextInt(120));
+            if (step == null) continue;
+            Vec3 at = hall.hall() ? hall.standPoint(set).add(0, 1.2, 0) : hall.rackPoint(set);
+            server.playSound(null, at.x, at.y, at.z, (switch (step) {
+                case CLAMP -> mio_icif_sounds.BAY_CLAMP;
+                case PANEL -> mio_icif_sounds.BAY_PANEL;
+                case EXTRACT -> mio_icif_sounds.BAY_EXTRACT;
+                case WELD -> mio_icif_sounds.BAY_WELD;
+                case FIT -> mio_icif_sounds.BAY_FIT;
+                case TEST -> mio_icif_sounds.BAY_TEST;
+                case CLEAR -> mio_icif_sounds.BAY_CLEAR;
+            }).get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        }
+    }
+
     @Override
     protected void tickProduction() {
         if (level instanceof ServerLevel server) {
             ArmoryMaintenance.Report done = maintenance.tick(server.getGameTime());
             if (done != null) notifyOwner(server, done);
+            if (server.getGameTime() % 10 == 0) hearWork(server);
             // 0.1.10.32 (A-1): the gantry icons and the maintenance rings follow the stored suits
             if (server.getGameTime() % 20 == (worldPosition.asLong() & 15)) {
                 if (refreshRepairs(server.getGameTime())) setChanged();   // 0.1.11.307 (audit S5)

@@ -70,9 +70,12 @@ public final class WingmanDrive {
                     float strain = does == WingmanTow.HOLDS || does == WingmanTow.ARMS ? 0.25F : 0;
                     craft.thrust = Mth.clamp((0.22F + 0.4F * accel + 0.18F * Math.min(2, fast)) * (0.4F + 0.6F * w.anim.thrust(1)) + strain, 0, 1);
                     craft.boost = Math.max(0, 1 - last.boostAge / (float) BOOST);
-                    // 0.1.11.452: a torn thruster is heard as well as a worn core.
+                    // 0.1.11.452: a torn thruster is heard as well as a worn core. 0.1.11.454: each sounds like what it is.
                     Frame parts = w.frame.parts();
-                    craft.wear = (float) Math.max(parts.wear(Frame.Part.CORE), Math.max(parts.wear(Frame.Part.LEFT), parts.wear(Frame.Part.RIGHT)));
+                    craft.core = (float) parts.wear(Frame.Part.CORE);
+                    craft.bearing = (float) Math.max(parts.wear(Frame.Part.LEFT), parts.wear(Frame.Part.RIGHT));
+                    craft.shell = (float) Math.max(parts.wear(Frame.Part.EYES), Math.max(parts.wear(Frame.Part.ARMS), parts.wear(Frame.Part.LINK)));
+                    craft.wear = Math.max(craft.core, craft.bearing);
                 }
             } else if (dead) {
                 Craft craft = roll.craft(w, 0, kind(w), 0.9, SoundSource.NEUTRAL, option);

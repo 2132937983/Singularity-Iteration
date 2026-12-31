@@ -7,10 +7,15 @@ import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import com.miophas.singularity_iteration.common.armory.mind.Frame;
 import com.miophas.singularity_iteration.common.armory.mind.V3;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import java.util.Arrays;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 0.1.11.450: the parts of a Wingman's suit ({@link Frame}) in the world: what a hit does to them by where it came from, what a repair
@@ -39,17 +44,56 @@ public final class WingmanFrame {
 
     /** A hit that cost {@code share} of its full health. */
     void hit(DamageSource source, float share) {
-        int before = frame.pack();
+        int before = failed();
         Frame.Part part = frame.hit(share, from(source), blow(source), self.getRandom().nextDouble());
         if (part == null) return;
-        if (frame.failed(part) && !Frame.of(before).failed(part)) {      // it goes with a bang, once
-            self.sound(mio_icif_sounds.WINGMAN_PART_FAILS.get(), 0.9F, 0.95F + self.getRandom().nextFloat() * 0.1F);
+        int gone = failed() & ~before;      // 0.1.11.454: also a part that the blow only shook; it broke without a sound
+        if (gone != 0) {      // it goes with a bang, once
+            Arrays.stream(Frame.Part.values()).filter(p -> (gone >> p.ordinal() & 1) != 0).map(WingmanFrame::failure).distinct()
+                .forEach(sound -> self.sound(sound, 0.9F, 0.95F + self.getRandom().nextFloat() * 0.1F));
             if (self.level() instanceof ServerLevel world) world.sendParticles(ParticleTypes.ELECTRIC_SPARK, self.getX(), self.getY() + 1, self.getZ(), 12, 0.25, 0.4, 0.25, 0.22);
         }
         show();
         Frame.Stage now = stage();
         if (now.worse(told) && now.worse(Frame.Stage.SCRATCHED)) WingmanCallouts.damaged(self, frame.worst(), now);
         told = now;
+    }
+
+    /** A bit for each part that has failed. */
+    private int failed() {
+        int all = 0;
+        for (Frame.Part p : Frame.Part.values()) if (frame.failed(p)) all |= 1 << p.ordinal();
+        return all;
+    }
+
+    /** 0.1.11.454: a part that fails is heard by what it is. */
+    private static SoundEvent failure(Frame.Part part) {
+        return (switch (part) {
+            case LEFT, RIGHT -> mio_icif_sounds.WINGMAN_FAULT_THRUST;
+            case CORE -> mio_icif_sounds.WINGMAN_FAULT_CORE;
+            case EYES -> mio_icif_sounds.WINGMAN_FAULT_EYES;
+            case ARMS -> mio_icif_sounds.WINGMAN_FAULT_ARMS;
+            case LINK -> mio_icif_sounds.WINGMAN_FAULT_LINK;
+        }).get();
+    }
+
+    /** 0.1.11.454: what strikes the armour, for the ear; null for what is no blow: water, frost, hunger, withering, a crowd. */
+    @Nullable
+    static SoundEvent struck(DamageSource s) {
+        if (s.is(DamageTypeTags.IS_DROWNING) || s.is(DamageTypeTags.IS_FREEZING) || s.is(DamageTypes.STARVE) || s.is(DamageTypes.WITHER) || s.is(DamageTypes.DRY_OUT)
+            || s.is(DamageTypes.IN_WALL) || s.is(DamageTypes.CRAMMING)) return null;
+        return (switch (blow(s)) {
+            case BLAST -> mio_icif_sounds.WINGMAN_HIT_BLAST;
+            case HEAT -> mio_icif_sounds.WINGMAN_HIT_HEAT;
+            case SHOCK -> mio_icif_sounds.WINGMAN_HIT_SHOCK;
+            case SHOT -> mio_icif_sounds.WINGMAN_HIT_SHOT;
+            case BLADE -> edge(s) ? mio_icif_sounds.WINGMAN_HIT_BLADE : mio_icif_sounds.WINGMAN_HIT_SHOT;     // a fist, a fall and a wall are dull
+        }).get();
+    }
+
+    private static boolean edge(DamageSource s) {
+        if (s.is(DamageTypes.THORNS) || s.is(DamageTypes.CACTUS) || s.is(DamageTypes.STALAGMITE) || s.is(DamageTypes.FALLING_STALACTITE) || s.is(DamageTypes.STING)) return true;
+        return s.getDirectEntity() instanceof LivingEntity by && (by.getMainHandItem().is(ItemTags.SHARP_WEAPON_ENCHANTABLE) || by.getMainHandItem().is(ItemTags.TRIDENT_ENCHANTABLE));
     }
 
     /** Shot down: whatever it was, the core has stopped. */

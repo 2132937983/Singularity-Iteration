@@ -102,7 +102,7 @@ public final class Bench {
                     c.variant = (int) number(ask, "variant", 0);
                     c.thrust = (float) number(ask, "load", 0.6);
                     c.boost = (float) number(ask, "boost", 0);
-                    c.wear = (float) number(ask, "wear", 0);
+                    c.wear = c.bearing = c.core = c.shell = (float) number(ask, "wear", 0);
                     c.speed = own ? pace : -1;
                 }
                 blocks.clear();

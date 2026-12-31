@@ -11,6 +11,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -34,7 +35,7 @@ public final class WingmanCallouts {
     private WingmanCallouts() {}
 
     /** The short mechanical words of the radio ({@code tac.*}). */
-    public enum Tone { NONE, LOW, DRIVE, JAM, HIT, PHASE, RESCUE, CAUGHT, JOIN, HOME, RELIEF, RESERVE, ENTER, EXIT, WITHDRAW }
+    public enum Tone { NONE, LOW, DRIVE, JAM, HIT, PHASE, RESCUE, CAUGHT, JOIN, HOME, RELIEF, RESERVE, ENTER, EXIT, WITHDRAW, HELP, DOWN, CRITICAL, WARD_DOWN }
 
     public enum Kind {
         LOCK, KILL, DAMAGED(ALERT, "trouble", Tone.HIT), REPAIR(ALERT, "leaves", Tone.WITHDRAW), RESERVE_LOW(NEWS, "power", Tone.LOW),
@@ -42,15 +43,15 @@ public final class WingmanCallouts {
         SUITED(NEWS, "swap", Tone.NONE), REJOINED(NEWS, "swap", Tone.JOIN), EJECTED(NEWS, "swap", Tone.NONE), CAUGHT(RESCUE, "fall", Tone.CAUGHT),
         RESCUE_SUIT(RESCUE, "suit", Tone.RESCUE), DEPLOYED,
         /** 0.1.11.304: low health, help wanted; shot down. */
-        HELP(ALERT, "trouble", Tone.HIT), DOWN(RESCUE, "trouble", Tone.DRIVE),
+        HELP(ALERT, "trouble", Tone.HELP), DOWN(RESCUE, "trouble", Tone.DOWN),
         /** 0.1.11.311: the squad finisher; the suit skills (arc discharge, gravity well, force field); a reserve suit flies in. */
         FINISHER(NEWS, "attack", Tone.NONE), ARC, WELL, FIELD(NEWS, "field", Tone.NONE), REINFORCE(NEWS, "comes", Tone.RESERVE),
         /** 0.1.11.312: promoted; the flight time is down to a minute, to 15 seconds; a piece is worn to a fifth; it finishes its fight before it goes home. */
-        RANK_UP(NEWS, "rank", Tone.NONE), POWER_60, POWER_15(ALERT, "power", Tone.LOW), WORN_SOON, FINISHING(NEWS, "leaves", Tone.NONE),
+        RANK_UP(NEWS, "rank", Tone.NONE), POWER_60, POWER_15(ALERT, "power", Tone.CRITICAL), WORN_SOON, FINISHING(NEWS, "leaves", Tone.NONE),
         /** 0.1.11.321: an energy weapon ran dry (it was a plain action bar line without the Wingman's name). */
         NO_CHARGE(NEWS, "weapon", Tone.LOW),
         /** 0.1.11.445: how an order gets on: it is there; nothing leads there; the target is lost; the friend it protects is down, or gone. */
-        IN_POSITION, NO_WAY(NEWS, "order", Tone.NONE), LOST_TARGET(NEWS, "order", Tone.NONE), WARD_DOWN(ALERT, "ward", Tone.HIT), WARD_LOST(NEWS, "ward", Tone.NONE),
+        IN_POSITION, NO_WAY(NEWS, "order", Tone.NONE), LOST_TARGET(NEWS, "order", Tone.NONE), WARD_DOWN(ALERT, "ward", Tone.WARD_DOWN), WARD_LOST(NEWS, "ward", Tone.NONE),
         /** 0.1.11.447: the totality of an eclipse suit. */
         TOTALITY(NEWS, "totality", Tone.ENTER),
         /** 0.1.11.450: it has a falling squadmate; its core runs again and it flies home by itself; it gives its owner of its charge. */
@@ -96,7 +97,16 @@ public final class WingmanCallouts {
      */
     public record Line(Component text, boolean urgent, int kind, int who, int body) implements CustomPacketPayload {
         public boolean kill() { return kind == Kind.KILL.ordinal(); }
-        public Tone tone() { return kind >= 0 && kind < Kind.values().length ? Kind.values()[kind].tone : Tone.NONE; }
+        public Kind what() { return kind >= 0 && kind < Kind.values().length ? Kind.values()[kind] : Kind.LOCK; }
+        public Tone tone() { return what().tone; }
+
+        /** 0.1.11.454: the number in the squad of the other one it speaks of (whose guard it took over), 0 when it names none. */
+        public int other() {
+            if (!(text.getContents() instanceof TranslatableContents said) || said.getArgs().length < 2 || !(said.getArgs()[1] instanceof Component name)
+                || !(name.getContents() instanceof TranslatableContents number)) return 0;
+            for (int who = 1; who <= 4; who++) if (number.getKey().equals(UNIT + who)) return who;
+            return 0;
+        }
 
         public static final Type<Line> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Singularity_Iteration.MOD_ID, "wingman_callout"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Line> CODEC = StreamCodec.composite(
@@ -133,8 +143,10 @@ public final class WingmanCallouts {
         return all;
     }
 
+    private static final String UNIT = "callout.mio_icif.wingman.unit.";
+
     /** "Number Two", as it is said; the display has W2. */
-    static Component unit(int who) { return who >= 1 && who <= 4 ? Component.translatable("callout.mio_icif.wingman.unit." + who) : Component.literal(WingmanEntity.callsign(who)); }
+    static Component unit(int who) { return who >= 1 && who <= 4 ? Component.translatable(UNIT + who) : Component.literal(WingmanEntity.callsign(who)); }
 
     /**
      * 0.1.11.302 (Wingman combat batch 1): a kill is always shown, whatever else is said (it has no sound, thus it takes no time on the

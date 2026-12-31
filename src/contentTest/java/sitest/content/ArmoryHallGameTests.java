@@ -54,14 +54,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ArmoryHallGameTests {
     private ArmoryHallGameTests() {}
 
-    private static final BlockPos PAD = new BlockPos(6, 2, 4), ARMORY = new BlockPos(1, 2, 10);
-    private static final int SET = 2;
+    static final BlockPos PAD = new BlockPos(6, 2, 4), ARMORY = new BlockPos(1, 2, 10);
+    static final int SET = 2;
     private static final Item[] SUIT = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     private static Block block(String path) { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "producer/" + path)); }
 
-    private static void build(GameTestHelper h, Direction facing) {
+    static void build(GameTestHelper h, Direction facing) {
         for (HangarHall.Cell c : HangarHall.cells()) {
             BlockState state = switch (c.kind()) {
                 case PAD -> block("block_armory_hangar").defaultBlockState().setValue(ArmoryHangarBlock.FACING, facing);
@@ -76,7 +76,7 @@ public final class ArmoryHallGameTests {
     private static ArmoryHangarBlockEntity hangar(GameTestHelper h) { return h.getBlockEntity(PAD); }
 
     /** An Armory with power and an iron suit in place {@link #SET}, linked to the hall; the pieces carry a name to find them by. */
-    private static mio_icif_armory armory(GameTestHelper h, ServerPlayer owner) {
+    static mio_icif_armory armory(GameTestHelper h, ServerPlayer owner) {
         h.setBlock(ARMORY, block("block_armory"));
         mio_icif_armory armory = h.getBlockEntity(ARMORY);
         armory.getEnergyStorageInternal().setStored(900_000);
@@ -117,14 +117,14 @@ public final class ArmoryHallGameTests {
         }
     }
 
-    private static ServerPlayer owner(GameTestHelper h) {
+    static ServerPlayer owner(GameTestHelper h) {
         ServerPlayer p = BlockLootGameTests.survivalPlayer(h);
         Vec3 at = h.absoluteVec(new Vec3(6.5, 3, 4.5));
         p.moveTo(at.x, at.y, at.z, 0, 0);
         return p;
     }
 
-    private static void leave(GameTestHelper h, ServerPlayer p) { h.getLevel().getServer().getPlayerList().remove(p); }
+    static void leave(GameTestHelper h, ServerPlayer p) { h.getLevel().getServer().getPlayerList().remove(p); }
 
     private static void hall(GameTestHelper h, Direction facing) {
         build(h, facing);

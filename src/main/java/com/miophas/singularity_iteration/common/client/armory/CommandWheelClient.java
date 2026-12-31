@@ -100,6 +100,7 @@ public final class CommandWheelClient {
             CommandFx.tick();
             HoloTable.tick();
             Minecraft mc = Minecraft.getInstance();
+            RadioVoice.tick(mc);
             if (waitRelease && !HeldKeys.down(KEY)) waitRelease = false;
             LocalPlayer player = mc.player;
             // Consume any queued click events so vanilla doesn't buffer them

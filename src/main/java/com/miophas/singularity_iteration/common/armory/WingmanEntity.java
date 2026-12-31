@@ -657,6 +657,11 @@ public class WingmanEntity extends Mob {
         return hit;
     }
 
+    /** 0.1.11.454: armour is struck here, and nobody cries out. */
+    @Override @Nullable protected SoundEvent getHurtSound(DamageSource source) { return WingmanFrame.struck(source); }
+    /** One that is shot down has its own bang ({@link WingmanHomeward#shootDown}). */
+    @Override @Nullable protected SoundEvent getDeathSound() { return null; }
+
     @Override
     public void die(DamageSource source) {
         if (!level().isClientSide && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !homeward.secured) {
@@ -848,6 +853,8 @@ public class WingmanEntity extends Mob {
 
     WingmanModules.Profile modules = WingmanModules.Profile.NONE;
     int lastHurtTick = -1000;
+    /** 0.1.11.454: the last time it was patched up out here. */
+    int patchedTick = -1000;
     /** 0.1.11.433: the health the last hit cost it. */
     float lastBlow;
 

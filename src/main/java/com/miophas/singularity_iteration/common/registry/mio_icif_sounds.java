@@ -160,7 +160,7 @@ import java.util.function.Supplier;
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_LOCK = sound("wingman.lock");
     /**
      * 0.1.11.450: the drive of a Wingman; a suit that falls, the line that carries it, charge that goes over (loops); hold taken, the core
-     * that starts anew, a part that fails. 0.1.11.453: the last three have recordings of their own.
+     * that starts anew. 0.1.11.453: the last two have recordings of their own. 0.1.11.454: each part fails with its own sound.
      */
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_DRIVE = sound("wingman.drive");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_FALL = sound("wingman.fall");
@@ -168,7 +168,28 @@ import java.util.function.Supplier;
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_CHARGE = sound("wingman.charge");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_CATCH = sound("wingman.catch");
     public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RESTART = sound("wingman.restart");
-    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_PART_FAILS = sound("wingman.part_fails");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_FAULT_THRUST = sound("wingman.fault.thrust");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_FAULT_CORE = sound("wingman.fault.core");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_FAULT_EYES = sound("wingman.fault.eyes");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_FAULT_ARMS = sound("wingman.fault.arms");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_FAULT_LINK = sound("wingman.fault.link");
+    /** 0.1.11.454: what strikes the armour of a Wingman (it was the cry of a man); the line lets go, the suit is set down, its armour is patched. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_HIT_BLADE = sound("wingman.hit.blade");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_HIT_SHOT = sound("wingman.hit.shot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_HIT_BLAST = sound("wingman.hit.blast");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_HIT_HEAT = sound("wingman.hit.heat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_HIT_SHOCK = sound("wingman.hit.shock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_RELEASE = sound("wingman.rescue.release");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_GROUND = sound("wingman.rescue.ground");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINGMAN_PATCH = sound("wingman.rescue.patch");
+    /** 0.1.11.454: the work on a suit in its bay ({@code BayWork}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BAY_CLAMP = sound("wingman.service.clamp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BAY_PANEL = sound("wingman.service.panel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BAY_EXTRACT = sound("wingman.service.extract");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BAY_WELD = sound("wingman.service.weld");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BAY_FIT = sound("wingman.service.fit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BAY_TEST = sound("wingman.service.test");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BAY_CLEAR = sound("wingman.service.clear");
     /**
      * 0.1.11.453: the blows of a powered suit, the blast of a rocket and of a suit that is lost, a shield that gives way (they were sounds
      * of the game); a piece on the pod and off it.
@@ -383,6 +404,10 @@ import java.util.function.Supplier;
     public static final DeferredHolder<SoundEvent, SoundEvent> TAC_ENTER = sound("tac.enter");
     public static final DeferredHolder<SoundEvent, SoundEvent> TAC_EXIT = sound("tac.exit");
     public static final DeferredHolder<SoundEvent, SoundEvent> TAC_WITHDRAW = sound("tac.withdraw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_HELP = sound("tac.help");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_DOWN = sound("tac.down");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_CRITICAL = sound("tac.critical");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TAC_WARD_DOWN = sound("tac.ward_down");
 
     /*
      * 0.1.11.451: what the blocks of the mod sound like. The events are read when they sound, thus a block can take its type

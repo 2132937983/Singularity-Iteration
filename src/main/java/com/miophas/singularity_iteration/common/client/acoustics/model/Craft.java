@@ -26,7 +26,7 @@ public final class Craft extends Emitter {
     public boolean starved;
     /** Its middle is under water. */
     public boolean wet;
-    public float thrust, boost, field, charge, wear;
+    public float thrust, boost, field, charge, wear, bearing, core, shell;
     /** From the options, linear; and whether its starts and stops are heard. */
     public float volume = 1;
     public boolean cues = true;
@@ -117,6 +117,9 @@ public final class Craft extends Emitter {
         follow(CraftKind.By.FIELD, field, dt, 0.25, 0.4);
         follow(CraftKind.By.CHARGE, charge, dt, 0.15, 0.2);
         follow(CraftKind.By.WEAR, wear, dt, 0.5, 0.5);
+        follow(CraftKind.By.BEARING, bearing, dt, 0.5, 0.5);
+        follow(CraftKind.By.CORE, core, dt, 0.5, 0.5);
+        follow(CraftKind.By.SHELL, shell * (0.6 + 0.4 * Math.min(1, thrust + boost)), dt, 0.3, 0.5);   // what is loose rattles with the drive
         double push = thrust + boost + 0.7 * Math.min(1.2, fast);
         if (Math.abs(push - lastPush) > 0.18) {
             if (event == null && running) event = kick ? "boost" : push - lastPush > 0.45 ? "load" : null;
@@ -161,7 +164,7 @@ public final class Craft extends Emitter {
     double work(CraftKind.Layer layer) {
         return switch (layer.by()) {
             case RUN, FIELD -> 0.35 + 0.65 * Math.max(shown(CraftKind.By.THRUST), Math.min(1, shown(CraftKind.By.SPEED))) + 0.8 * shown(CraftKind.By.BOOST);
-            case WEAR -> 1;
+            case WEAR, BEARING, CORE, SHELL -> 1;
             default -> 0.4 + 0.6 * Math.min(1.3, shown(layer.by())) + 0.5 * shown(CraftKind.By.BOOST);
         };
     }

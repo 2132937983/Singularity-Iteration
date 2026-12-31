@@ -230,7 +230,7 @@ public final class Audition {
                 var c = s.craft(10 + who, kind, x, Math.max(2, y), z);
                 c.thrust = broken ? 0.35f : catches ? 0.9f : now < 56 ? 0.9f : 0.55f;
                 c.boost = catches && now < 74 || now < 53.5 + who * 0.7 ? 1 : 0;
-                c.wear = broken ? 1 : 0;
+                c.wear = c.bearing = broken ? 1 : 0;
                 if (now > 79 + who * 0.4) c.running = false;
                 if (catches && now > 74.4 && now < 78) s.craft(20, "wingman_line", x, y, z).thrust = 0.8f;
             });
@@ -242,7 +242,7 @@ public final class Audition {
         }
         a.at(64.2, () -> s.play("weapon.rocket.launch", s.x + 6, s.y + 1, s.z - 7, false));
         a.at(66.4, () -> s.play("weapon.rocket.pass", s.x + 2, s.y + 1, s.z + 3, false));
-        a.at(67, () -> s.play("wingman.part_fails", s.x - 2, s.y + 2, s.z + 6, false));
+        a.at(67, () -> s.play("wingman.fault.thrust", s.x - 2, s.y + 2, s.z + 6, false));
         a.at(67.6, () -> s.play("tac.drive", s.x + 4, s.y, s.z + 6, true));
         a.at(70.2, () -> s.play("tac.relief", s.x - 3, s.y, s.z + 5, true));
         a.at(71.2, () -> s.play("armor.break", s.x, s.y, s.z, true));
@@ -290,7 +290,7 @@ public final class Audition {
 
     /** 0.1.11.451: each word of the radio, twice: over a working hall, then alone. */
     static Audition radio() throws IOException {
-        String[] words = {"low", "drive", "jam", "hit", "phase", "rescue", "caught", "join", "home", "relief", "reserve", "enter", "exit", "withdraw"};
+        String[] words = {"low", "drive", "jam", "hit", "phase", "rescue", "caught", "join", "home", "relief", "reserve", "enter", "exit", "withdraw", "help", "down", "critical", "ward_down"};
         Audition a = crowd();
         a.walk.clear();
         a.walk(0, 30, EAR, 13, 0);
@@ -298,12 +298,12 @@ public final class Audition {
             String word = "tac." + words[i];
             a.at(3 + i * 2, () -> a.studio.play(word, 45, EAR, 13, true));
         }
-        a.at(33, () -> { for (Machine m : List.copyOf(a.studio.plant.machines())) set(m, false, Machine.Cause.NONE); });
+        a.at(41, () -> { for (Machine m : List.copyOf(a.studio.plant.machines())) set(m, false, Machine.Cause.NONE); });
         for (int i = 0; i < words.length; i++) {
             String word = "tac." + words[i];
-            a.at(42 + i * 2, () -> a.studio.play(word, 30, EAR, 40, true));
+            a.at(50 + i * 2, () -> a.studio.play(word, 30, EAR, 40, true));
         }
-        return a.lasting(72);
+        return a.lasting(88);
     }
 
     /** The day ends: the machines stop one by one, the turbine runs down, the metal cools. */
@@ -540,11 +540,13 @@ public final class Audition {
                 boolean pass = now >= begins && now < begins + 6;
                 c.thrust = now < begins ? 0.3f : pass ? 0.95f : now < begins + 9 ? 0.4f : 0.6f;
                 c.boost = now > begins + 2.6 && now < begins + 4.8 ? 1 : 0;
-                c.wear = who == 4 && now > 34 ? 1 : 0;
+                c.wear = c.bearing = who == 4 && now > 34 ? 1 : 0;
+                c.core = who == 2 && now > 44 ? 1 : 0;
+                c.shell = who == 1 && now > 40 ? 1 : 0;
                 c.running = now < 58 + who * 0.4;
             });
         }
-        a.at(34, () -> s.play("wingman.part_fails", 5, 6, 3, false));
+        a.at(34, () -> s.play("wingman.fault.thrust", 5, 6, 3, false)).at(44, () -> s.play("wingman.fault.core", 5, 6, 3, false));
         a.walk(0, 0.5, EAR, 0.5, 0).walk(64, 0.5, EAR, 0.5, 0);
         return a.lasting(64);
     }
@@ -568,7 +570,7 @@ public final class Audition {
         a.at(7.8, () -> { s.play("combat.melee.heavy", 9, 0.6, 1, false, 2.5, 0.92); s.play("combat.melee.hit", 9, 1.2, 1, false, 1.2, 0.98); });
         for (int i = 1; i <= 5; i++) { int step = i; a.at(new double[] {2.2, 4.3, 6.6, 9.3, 10.5}[i - 1], () -> s.play("combat.link." + step, s.x, s.y, s.z, true, step == 5 ? 1 : 0.7, 1)); }
         a.at(12.6, () -> s.play("combat.shield_break", 8, 1.6, 3, false, 1.5, 1));
-        a.at(15.5, () -> { s.play("wingman.part_fails", 8, 2.4, 3, false, 1, 0.85); s.play("combat.blast.small", 8, 2.4, 3, false, 3, 1); });
+        a.at(15.5, () -> { s.play("wingman.fault.core", 8, 2.4, 3, false, 1, 0.85); s.play("combat.blast.small", 8, 2.4, 3, false, 3, 1); });
         a.at(17.4, () -> s.play("combat.blast.large", 14, 0.5, 10, false, 4, 1));
         a.at(20, () -> s.play("combat.blast.large", 45, 0.5, -20, false, 4, 1)).at(21, () -> s.play("combat.blast.large", 70, 0.5, 20, false, 4, 0.96)).at(22, () -> s.play("combat.blast.large", 24, 0.5, 8, false, 4, 1.04));
         return a.walk(0, 0.5, EAR, 0.5, 0).walk(26, 0.5, EAR, 0.5, 0).lasting(26);
@@ -600,6 +602,45 @@ public final class Audition {
             c.boost = t > 1.8 && t < 3 || t > 6.2 && t < 7.2 ? 1 : 0;
         });
         return a.lasting(31);
+    }
+
+    /** 0.1.11.454: a Wingman is struck in five ways and loses one part after the other; it is patched; then its suit is worked on in the bay. */
+    static Audition damage() throws IOException {
+        Audition a = new Audition(new Building().room(-7, 0, -6, 8, 6, 7, Substance.METAL));
+        Studio s = a.studio;
+        String[] hits = {"blade", "shot", "blast", "heat", "shock"}, parts = {"thrust", "core", "eyes", "arms", "link"};
+        a.during(0, 40, t -> {
+            var c = s.craft(10, "wingman_nano", 3, 2.2, 1);
+            c.thrust = 0.4f;
+            c.bearing = t > 12 ? 1 : 0;
+            c.core = t > 17 ? 1 : 0;
+            c.shell = t > 22 ? 1 : 0;
+        });
+        for (int i = 0; i < 5; i++) {
+            String hit = "wingman.hit." + hits[i], part = "wingman.fault." + parts[i];
+            a.at(1 + i * 2, () -> s.play(hit, 3, 2, 1, false)).at(2 + i * 2, () -> s.play(hit, 3, 2, 1, false)).at(12 + i * 5, () -> s.play(part, 3, 2, 1, false, 0.9, 1));
+        }
+        a.at(37, () -> s.play("wingman.rescue.patch", 3, 2, 1, false, 0.8, 1));
+        String[] work = {"clamp", "panel", "extract", "weld", "weld", "weld", "fit", "test", "clear"};
+        double[] when = {42, 43.5, 45, 51, 58, 66, 72, 73.5, 75.5};
+        for (int i = 0; i < work.length; i++) { String step = "wingman.service." + work[i]; a.at(when[i], () -> s.play(step, 4, 1.5, 2, false, 0.8, 1)); }
+        return a.walk(0, 0.5, EAR, 0.5, 0).walk(78, 0.5, EAR, 0.5, 0).lasting(78);
+    }
+
+    /** 0.1.11.454: the four voices of the radio over a working hall, each with its number; then what the suit says. */
+    static Audition voices() throws IOException {
+        Audition a = crowd();
+        a.walk.clear();
+        a.walk(0, 30, EAR, 13, 0);
+        String[] names = {"sentinel", "recon", "vector", "bastion"}, numbers = {"one", "two", "three", "four"}, lines = {"rescuing", "break_drive", "reinforce", "caught"};
+        double[] after = {0.55, 0.6, 0.6, 0.65};      // RadioTalk
+        double at = 3;
+        for (String line : lines) for (int i = 0; i < 4; i++, at += 3) {
+            String voice = "tac.en." + names[i] + ".", number = voice + numbers[i], words = voice + line;
+            a.at(at, () -> a.studio.play(number, 45, EAR, 13, true)).at(at + after[i], () -> a.studio.play(words, 45, EAR, 13, true));
+        }
+        for (String line : new String[] {"all_back", "eclipse_dark", "eclipse_over"}) { a.at(at, () -> a.studio.play("tac.en.suit." + line, 30, EAR, 13, true)); at += 3; }
+        return a.lasting(at + 1);
     }
 
     /** 0.1.11.453: the end of a totality, heard from the inside: the pressure goes, the coolant runs, the valve closes. */
@@ -734,6 +775,8 @@ public final class Audition {
         scenes.put("fight", Audition::fight);
         scenes.put("water", Audition::water);
         scenes.put("cooling", Audition::cooling);
+        scenes.put("damage", Audition::damage);
+        scenes.put("voices", Audition::voices);
         scenes.put("stress", Audition::stress);
         scenes.put("longer", Audition::longer);
         return scenes;

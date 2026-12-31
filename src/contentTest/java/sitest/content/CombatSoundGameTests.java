@@ -41,7 +41,7 @@ public final class CombatSoundGameTests {
     private CombatSoundGameTests() {}
 
     /** Writes down what sounds within the bounds of a test, until it is closed. */
-    private static final class Ear implements AutoCloseable {
+    static final class Ear implements AutoCloseable {
         final List<String> heard = new ArrayList<>();
         private final Consumer<PlayLevelSoundEvent.AtPosition> listener;
 

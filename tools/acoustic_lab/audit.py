@@ -34,7 +34,7 @@ def look(a):
     edges=np.geomspace(40,16000,33); shape=np.array([10*np.log10(P[(f>=a)&(f<b)].sum()/P.sum()+1e-9) for a,b in zip(edges[:-1],edges[1:])])
     n=max(1,len(x)//24); env=np.array([np.sqrt(np.mean(x[i*n:(i+1)*n]**2)) for i in range(24)]); env/=env.max()+1e-9; print_=np.concatenate([np.maximum(shape,-60)/6,env*4*(not loop)])
     now=os.path.join(ASSETS,'sounds',file+'.ogg'); size=os.path.getsize(p)
-    form='score' if not os.path.exists(now) else 'short loop' if loop else 'the same samples'
+    form='score' if not os.path.exists(now) else 'short loop' if loop else 'half the rate' if file.startswith('tac/en/') else 'the same samples'
     return [file,role,' '.join(events),round(len(x)/rate,2),rate/1000,round(size*8/1000*rate/len(x)),round(deflated(p),1),round(c['lufs'],1),c['true_peak'],round(c['true_peak']-c['lufs'],1),
         round(float(f[np.searchsorted(run,.5)])),round(float(f[np.searchsorted(run,.999)])),round(seam,1),round(c['dc'],5),'','',form,round(deflated(now),1) if os.path.exists(now) else 0],print_,(loop,round(len(x)/rate,1))
 

@@ -6,7 +6,7 @@
 
 A loop with a score (fit.py) gets no file: sounds.json names `modelled` for it. Every other loop is cut to the few seconds that
 resemble all of it most; the mixer of the game wanders through them (dsp/Playhead). A single sound keeps every sample it has, only
-the packing of its file is better (vorbis_pack.py).
+the packing of its file is better (vorbis_pack.py). A voice of the radio has nothing above 11 kHz: it is kept at half the rate.
 """
 import io, json, os, sys, hashlib
 from sound import *
@@ -14,6 +14,7 @@ from fit import SCORES, bodies, files, period
 from vorbis_pack import shrink
 
 SECONDS, FADE = 6.0, 0.06
+VOICES = 'tac/en/'          # half the rate: less than a 5000th of the power may lie above 11 kHz
 OUT = os.path.join(ASSETS, 'sounds')
 LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'packed.json')     # what was made out of what
 
@@ -49,6 +50,10 @@ def texture(name):
 def one(job):
     kind,name=job; data=open(os.path.join(STUDIO,'sounds',name+'.ogg'),'rb').read()
     if kind=='loop': return name,texture(name)
+    if name.startswith(VOICES):
+        x,rate=sf.read(io.BytesIO(data)); P=psd(x,4096); f=np.arange(2049)*rate/4096
+        if P[f>rate*.23].sum()>P.sum()/5000: raise ValueError(name+' has more above than a voice')
+        y=resample_poly(x,1,2); return name,encode(y*min(1,.95/np.abs(y).max()),rate//2,.5)
     small=shrink(data); a,b=(sf.read(io.BytesIO(x),dtype='float32')[0] for x in (data,small))       # libvorbis is stricter than the game
     if a.tobytes()!=b.tobytes(): raise ValueError(name+' does not sound the same')
     return name,small

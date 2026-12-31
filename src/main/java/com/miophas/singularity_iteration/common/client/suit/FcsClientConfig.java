@@ -73,7 +73,7 @@ public final class FcsClientConfig {
     public static final ModConfigSpec.BooleanValue SCAN_FX;
     public static final ModConfigSpec.BooleanValue WINGMAN_FX;
     /** 0.1.11.58: the Wingman callouts as subtitles (else in the action bar), and their chirp. */
-    public static final ModConfigSpec.BooleanValue WINGMAN_CALLOUTS, WINGMAN_CALLOUT_SOUND, WINGMAN_VOICE;
+    public static final ModConfigSpec.BooleanValue WINGMAN_CALLOUTS, WINGMAN_CALLOUT_SOUND, WINGMAN_RADIO_VOICES, WINGMAN_VOICE;
     /** 0.1.11.62: the flight effects in the classic style (glow, particles) instead of the constructivist one. */
     /** 0.1.11.65: the engine sound of flying Wingmen. */
     public static final ModConfigSpec.BooleanValue WINGMAN_ENGINE_SOUND;
@@ -195,6 +195,8 @@ public final class FcsClientConfig {
         WINGMAN_CALLOUTS = b.comment("Wingman callouts (lock-on, kills, damage, power, rescues...) as a subtitle line beside the squad HUD;",
                 "off: in the action bar.").define("wingman_callouts", true);
         WINGMAN_CALLOUT_SOUND = b.comment("Squad radio: short mechanical words with the callouts that matter (trouble, rescue, relief, all back).").define("wingman_callout_sound", true);
+        WINGMAN_RADIO_VOICES = b.comment("Recorded English voices say the most important callouts in place of the mechanical words; each of the Wingmen 1 to 4 has",
+                "a voice of its own. The subtitle stays in your language. Uses wingman_callout_volume.").define("wingman_radio_voices", false);
         WINGMAN_VOICE = b.comment("The voice of the operating system reads these callouts. It has no volume of its own here.").define("wingman_voice", false);
         WINGMAN_ENGINE_SOUND = b.comment("The drive of a flying Wingman: an electromagnetic hum that rises with its speed.")
             .define("wingman_engine_sound", true);
@@ -313,6 +315,8 @@ public final class FcsClientConfig {
     public static float impactShake() { return loaded() ? IMPACT_SHAKE.get().floatValue() : 1.0F; }
     /** 0.1.11.68: the scale of the boost and brake FOV kick, 0..2. */
     public static float impactFov() { return loaded() ? IMPACT_FOV.get().floatValue() : 1.0F; }
+    /** 0.1.11.454: recorded voices on the squad radio. */
+    public static boolean wingmanRadioVoices() { return loaded() && WINGMAN_RADIO_VOICES.get(); }
     public static boolean wingmanVoice() { return loaded() && WINGMAN_VOICE.get(); }
     public static boolean wingmanCalloutSound() { return !loaded() || WINGMAN_CALLOUT_SOUND.get(); }
     public static void setCoreAttachments(boolean on) {

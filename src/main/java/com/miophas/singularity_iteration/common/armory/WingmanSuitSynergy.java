@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -145,6 +146,9 @@ public final class WingmanSuitSynergy {
         }
     }
 
+    /** 0.1.11.454: ticks without a repair after which the next one is a new one: it is heard when it begins, not every second. */
+    private static final int PATCH_AGAIN = 100;
+
     /**
      * Self-repairs a Wingman out of combat using suit/reserve EU: a Nano/Quantum suit to the full, 0.1.11.433: any other only
      * while it is badly hurt ({@link WingmanDuty#withdrawing}), enough to go back in. Before, plain armor never mended.
@@ -165,6 +169,8 @@ public final class WingmanSuitSynergy {
         float heal = (hasLining ? 2.0F : 1.0F) + w.modules().repairHeal();   // 0.1.11.312 (P6): self-repair module
         w.heal(heal);
         w.frame.mend(heal, false);
+        if (w.tickCount - w.patchedTick > PATCH_AGAIN) w.sound(mio_icif_sounds.WINGMAN_PATCH.get(), 0.8F, 1.0F);
+        w.patchedTick = w.tickCount;
         world.sendParticles(hasLining ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.ELECTRIC_SPARK,
             w.getX(), w.getY() + 1.0, w.getZ(), 3, 0.3, 0.4, 0.3, 0.02);
     }

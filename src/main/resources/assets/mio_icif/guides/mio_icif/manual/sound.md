@@ -54,15 +54,29 @@ A full nano suit has a deep mechanical pulse. A full quantum suit has a clear, e
 | You hear | It means |
 |---|---|
 | A drive that becomes uneven | A thruster has damage |
-| Sparks and knocks from a drive | A thruster or the core has damage |
+| A drive that grinds | A thruster has damage |
+| A deep hum that goes up and down | The core has damage |
+| Loose metal that rattles | The sensors, the weapon mount or the data link have damage |
 | A drive that dies in the air | The suit or the Wingman has no power |
-| A sharp crack, then sparks | A part of a Wingman has failed |
+| A ring, a dull knock, a pressure wave, a hiss or a crackle | A blade, an impact, a blast, heat or electricity strikes a Wingman |
+| A crack, then the sound of the part | A part of a Wingman has failed. A thruster, the core, the sensors, the weapon mount and the data link each sound different |
+| A hook that opens | A Wingman lets go of the one it carried |
+| A short seal of metal | A Wingman starts to patch its armor |
 | A burst and a fall of small pieces | The shield of a Wingman is gone |
 | A swing, then a dull blow | A Wingman strikes with a fist or a weapon |
 | Five tones that go up | The finisher charges. Each tone is one fifth |
 | A release of pressure, a flow, then a valve | Your suit cools after an overheat or an eclipse. At the valve it is ready again |
 | A drill that becomes deeper | It cuts deepslate |
 | A drill that rings | It cuts ore |
+
+## The hangar at work
+
+You hear each step of a repair at the bay of the suit. A suit that only charges makes no sound.
+
+1. The clamps close, and an armor plate comes off.
+2. If the suit was shot down, a broken part comes out.
+3. The repair arm welds from time to time. It stops when the Armory has no power.
+4. The new part locks in, the servos move, and the clamps open. The suit is ready.
 
 ## The squad radio
 
@@ -85,6 +99,8 @@ Targets, kills and usual answers have text and no tone.
 - The Blocks slider of the game changes the volume of all machines.
 - The client config of the mod has a volume for machines, a switch for the acoustics and a switch for all machine sounds.
 - The client config has a volume for the jetpacks, for the Wingman drives and for the radio tones. Volume 0 turns a tone off and keeps the text.
-- The option `wingman_voice` lets the computer read the radio lines aloud. It is off by default.
+- The option `wingman_radio_voices` plays recorded English voices for the most important lines. It is off by default.
+  Wingmen 1 to 4 each have their own voice. The text stays in your language.
+- The option `wingman_voice` lets the computer read the other radio lines aloud. It is off by default.
 - <ItemLink id="mio_icif:armor/item_soundproof_earmuffs" /> mute machines while you wear them.
 - The command `/si_acoustics` shows what you hear now. `/si_acoustics material` names the material of the block in front of you.

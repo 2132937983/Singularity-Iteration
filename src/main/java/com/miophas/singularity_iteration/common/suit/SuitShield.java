@@ -123,8 +123,8 @@ public final class SuitShield {
         if (s == null) {
             s = new State();
             s.max = max;
-            SuitProfile saved = SuitProfile.of(player);
-            if (saved.shieldPoints >= 0) {                                     // 0.1.11.450: as it was left
+            SuitProfile saved = SuitProfile.existing(player);
+            if (saved != null && saved.shieldPoints >= 0) {                                     // 0.1.11.450: as it was left
                 s.points = Math.min(max, saved.shieldPoints);
                 s.lastHit = Math.min(now, saved.shieldHit);
                 s.seen = Math.min(now, saved.shieldSeen);
@@ -186,9 +186,10 @@ public final class SuitShield {
         return taken;
     }
 
-    /** 0.1.11.450: what a save of the player takes along. */
+    /** 0.1.11.450: what a save of the player takes along. The suit makes the profile when it is put on; the shield alone makes none. */
     private static void keep(ServerPlayer player, State s) {
-        SuitProfile p = SuitProfile.of(player);
+        SuitProfile p = SuitProfile.existing(player);
+        if (p == null) return;
         p.shieldPoints = s.points;
         p.shieldHit = s.lastHit;
         p.shieldSeen = s.seen;

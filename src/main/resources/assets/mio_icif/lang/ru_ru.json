@@ -8027,7 +8027,7 @@
   "gui.mio_icif.wingman.part.right": "правый двигатель",
   "gui.mio_icif.wingman.part.core": "энергоядро",
   "gui.mio_icif.wingman.part.eyes": "сенсоры",
-  "gui.mio_icif.wingman.part.arms": "оружейные крепления",
+  "gui.mio_icif.wingman.part.arms": "крепления оружия",
   "gui.mio_icif.wingman.part.link": "канал связи",
   "message.mio_icif.wingman.broken": "%s летит на ремонт: отказ — %s",
   "suit.mio_icif.autonomy.hint": "Только подсказки",

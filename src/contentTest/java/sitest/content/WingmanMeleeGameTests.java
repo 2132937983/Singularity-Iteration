@@ -75,15 +75,16 @@ public final class WingmanMeleeGameTests {
         ServerPlayer owner = WingmanAttackSlotGameTests.owner(h, OWNER);
         Zombie z = husk(h, new Vec3(12.5, 2, 14.5), 1000, true);
         WingmanEntity w = WingmanAttackSlotGameTests.deploy(h, owner, new Vec3(12.5, 5, 4.5));
-        int[] dashes = {0}, hits = {0}, since = {-1};
+        int[] dashes = {0}, hits = {0}, since = {-1};      // dashes: those that came to their end within the test
         float[] before = {0};
         StringBuilder miss = new StringBuilder();
         boolean[] dashing = {false};
         h.onEachTick(() -> {
             boolean now = w.action() == com.miophas.singularity_iteration.common.armory.WingmanStrikes.Action.DASH;
-            if (now && !dashing[0]) { dashes[0]++; since[0] = 0; before[0] = z.getHealth(); }
+            if (now && !dashing[0] && since[0] >= 0) { dashes[0]++; miss.append(" [cut short]"); }
+            if (now && !dashing[0]) { since[0] = 0; before[0] = z.getHealth(); }
             dashing[0] = now;
-            if (since[0] >= 0 && ++since[0] == 8) { if (z.getHealth() < before[0]) hits[0]++; else miss.append(String.format(" [%.1f %.1f %.1f]", w.getX() - z.getX(), w.getY() - z.getY(), w.getZ() - z.getZ())); since[0] = -1; }
+            if (since[0] >= 0 && ++since[0] == 8) { dashes[0]++; if (z.getHealth() < before[0]) hits[0]++; else miss.append(String.format(" [%.1f %.1f %.1f]", w.getX() - z.getX(), w.getY() - z.getY(), w.getZ() - z.getZ())); since[0] = -1; }
             if (h.getTick() == 190) {
                 end(h, owner, List.of(z), w);
                 h.assertTrue(dashes[0] > 0 && hits[0] == dashes[0], hits[0] + " of " + dashes[0] + " dash stabs hit, missed from" + miss);

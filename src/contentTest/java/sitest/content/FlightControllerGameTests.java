@@ -97,9 +97,9 @@ public final class FlightControllerGameTests {
     public static void theGuardBrakesBeforeAWall(GameTestHelper h) {
         for (Core core : Core.values()) {
             var p = new Pilot(core, 100);
-            p.wall = 420;
             p.fly(110, BOOST);
             double fast = p.flight.speed();
+            p.wall = p.pos.z + 150;   // the fastest core would have met a fixed one while it still gained speed
             for (int i = 0; i < 300; i++) {
                 p.fly(1, BOOST);
                 h.assertTrue(p.pos.z < p.wall || p.flight.speed() < 1.2, core + " met the wall with " + p.flight.speed());
@@ -107,7 +107,11 @@ public final class FlightControllerGameTests {
             }
             h.assertTrue(p.cues.contains(Cue.GUARD) && (p.flight.flags() & ManeuverRules.FLAG_AIR_BRAKE) != 0, core + " did not brake, " + p.cues);
             p.yaw = 90;   // along the wall
-            p.fly(100, BOOST);
+            for (int i = 0; i < 100; i++) {
+                double before = p.pos.z;
+                p.fly(1, BOOST);
+                h.assertTrue(p.pos.z < p.wall || p.pos.z - before < 0.5, core + " slid into the wall with " + (p.pos.z - before));
+            }
             h.assertTrue(!p.flight.guarding() && p.flight.speed() > 1.5, core + " still held at " + p.flight.speed() + " (it had " + fast + ")");
         }
         h.succeed();

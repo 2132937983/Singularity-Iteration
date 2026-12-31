@@ -53,7 +53,7 @@ put('gui.mio_icif.wingman.part.', {
     'right': ('right thruster', '右侧推进器', '右スラスター', 'правый двигатель'),
     'core': ('power core', '动力核心', '動力コア', 'энергоядро'),
     'eyes': ('sensors', '传感器', 'センサー', 'сенсоры'),
-    'arms': ('weapon mounts', '武器挂架', '兵装マウント', 'оружейные крепления'),
+    'arms': ('weapon mounts', '武器挂架', '兵装マウント', 'крепления оружия'),
     'link': ('data link', '数据链', 'データリンク', 'канал связи'),
 })
 put('message.mio_icif.wingman.', {

@@ -10,8 +10,9 @@ package com.miophas.singularity_iteration.common.suit.rule;
  *   <li>before anything higher the palms brake, as late as they can and still stop in front of it.</li>
  * </ul>
  *
- * <p>It never turns the view or the heading and never speeds up. A look away from the wall ends it in the same tick. The ground is
- * left to the wearer: a dive ends in a landing, and a hard one is meant. All lengths in blocks, speeds in blocks per tick.
+ * <p>It never turns the view or the heading and never speeds up. A look away from the wall ends it as soon as the turn clears the
+ * wall. The ground is left to the wearer: a dive ends in a landing, and a hard one is meant. All lengths in blocks, speeds in blocks
+ * per tick.
  */
 public final class FlightGuard {
     private FlightGuard() {}
@@ -71,8 +72,11 @@ public final class FlightGuard {
         double need = stopping(speed, decay, linear) + speed * (brakes ? 2.5 : 1) + GAP;   // it may still fly one tick as it is
         boolean dives = aim > 1.0E-6 && wy / aim < -DIVES;
         double far = Math.max(need, EDGES[EDGES.length - 1] / CLIMB + speed);              // a climb begins earlier than the brake
+        // The brake works along the way it flies at that moment, not along the turn. So it may fly on when it could still stop after this
+        // tick, or when the turn takes it to a place from which it can; with a wall before the first such place it brakes now.
+        boolean stops = stops(px, py, pz, vx, vy, vz, need, dives, way);
         double gone = 0, x = px, y = py, z = pz, ux = vx, uy = vy, uz = vz;
-        for (int t = 0; gone < far && t < 60; t += STEP) {
+        for (int t = 0; (gone < far || !stops) && t < 60; t += STEP) {
             double dx = 0, dy = 0, dz = 0;
             for (int i = 0; i < STEP; i++) {
                 ux += (wx - ux) * grip;
@@ -97,6 +101,7 @@ public final class FlightGuard {
                 x += dx;
                 y += dy;
                 z += dz;
+                if (!stops) stops = stops(x, y, z, ux, uy, uz, stopping(Math.sqrt(ux * ux + uy * uy + uz * uz), decay, linear) + GAP, dives, way);
                 continue;
             }
             double left = gone + step * free;
@@ -111,8 +116,18 @@ public final class FlightGuard {
                         && way.free(hx, hy + edge, hz, dx / flat * 1.6, 0, dz / flat * 1.6) >= 1) return new Advice(false, climb);
                 }
             }
-            return left > need ? NONE : new Advice(true, Double.NaN);
+            return stops ? NONE : new Advice(true, Double.NaN);
         }
         return NONE;
+    }
+
+    /** No side face within {@code need} blocks straight ahead; whoever meets the ground slides on along it, or has landed when they dive. */
+    private static boolean stops(double x, double y, double z, double vx, double vy, double vz, double need, boolean dives, Way way) {
+        double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (speed < FROM) return true;
+        double k = need / speed, dx = vx * k, dy = vy * k, dz = vz * k, free = way.free(x, y, z, dx, dy, dz);
+        if (free < 0 && !(dives && dy < 0))
+            free = way.free(x, y + (dy < 0 ? Math.min(0, OFF - dy * free) : Math.max(0, -dy * free - OFF)), z, dx, 0, dz);
+        return free < 0 || free >= 1;
     }
 }

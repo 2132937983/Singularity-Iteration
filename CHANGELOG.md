@@ -7,7 +7,7 @@
 **僚机有了身体、同伴和履历：部件会坏，坠落有人接，战甲虚弱时小队先收拢**
 
 设计见 `docs/design/aegis.md`，工程记录、数据与待验证清单见 `docs/dev/aegis/`。配方、注册 ID 和公开 API 没有改；旧存档直接可用。
-这一版**没有在游戏里跑过**，GameTest 也只写了没有执行：只经过编译、单元测试和离线模拟。
+全部 1,860 项 GameTest 通过（连续五轮）。**没有在游戏客户端里看过**：画面、声音、手感、界面排版都未经确认，清单见 `docs/dev/aegis/verify.md`。
 
 ### 小队
 
@@ -58,8 +58,8 @@
 
 ### 测试
 
-- 新增 JUnit：`AegisTest`、`SuitRulesTest` 等，单元测试共 284 项通过。
-- 新增 GameTest：`Round111450GameTests`、`WingmanPartsGameTests` 等，**未执行**。
+- 新增 JUnit：`AegisTest`、`SuitRulesTest` 等，单元测试共 286 项通过。
+- 新增 GameTest：`Round111450GameTests`、`WingmanPartsGameTests` 等 11 项，主套件 1,860 项全部通过；AE2 联动的 13 项也通过。MI 与 Mekanism 联动套件本机缺少对应的 JAR，没有跑。
 
 ### 已知问题
 

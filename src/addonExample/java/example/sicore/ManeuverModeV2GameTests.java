@@ -267,8 +267,26 @@ public final class ManeuverModeV2GameTests {
         h.succeed();
     }
 
-    @GameTest(batch = "maneuver_v2_combos", template = "empty", timeoutTicks = 40)
-    public static void momentumTunnelingAndKineticDischargeCombos(GameTestHelper h) throws Exception {
+    /**
+     * The jump and the target behind it take 36 blocks, up to three chunks past the one of the test. 0.1.11.450: the test waits until they
+     * tick. It asked for one of them only, and found the target when the batch before it had left the others loaded.
+     */
+    @GameTest(batch = "maneuver_v2_combos", template = "empty", timeoutTicks = 200)
+    public static void momentumTunnelingAndKineticDischargeCombos(GameTestHelper h) {
+        BlockPos from = BlockPos.containing(h.absoluteVec(new Vec3(4.5, 6.0, 2.5)));
+        for (int i = 1; i <= 3; i++) h.getLevel().setChunkForced(from.getX() >> 4, (from.getZ() >> 4) + i, true);
+        h.startSequence()
+            .thenWaitUntil(() -> { for (int i = 1; i <= 3; i++) h.assertTrue(h.getLevel().isPositionEntityTicking(from.offset(0, 0, 16 * i)), "chunk " + i + " does not tick yet"); })
+            .thenExecute(() -> {
+                try { tunnelThenDischarge(h); }
+                catch (RuntimeException e) { throw e; }
+                catch (Exception e) { throw new IllegalStateException(e); }
+                finally { for (int i = 1; i <= 3; i++) h.getLevel().setChunkForced(from.getX() >> 4, (from.getZ() >> 4) + i, false); }
+            })
+            .thenSucceed();
+    }
+
+    private static void tunnelThenDischarge(GameTestHelper h) throws Exception {
         Class<?> mm = common("suit.ManeuverMode");
         Class<?> rules = common("suit.ManeuverRules");
         Class<?> qCore = common("suit.quantum.QuantumCore");
@@ -287,8 +305,6 @@ public final class ManeuverModeV2GameTests {
         player.getAbilities().flying = true;
 
         Vec3 origin = h.absoluteVec(new Vec3(4.5, 6.0, 2.5));
-        // Ensure destination chunk ahead along +Z is loaded in the GameTest world
-        h.getLevel().getChunk(BlockPos.containing(origin.x, origin.y, origin.z + 20.0));
         player.teleportTo(origin.x, origin.y, origin.z);
         player.setYRot(0F);
         player.setXRot(0F);
@@ -314,16 +330,16 @@ public final class ManeuverModeV2GameTests {
         coneTarget.teleportTo(player.getX(), player.getY(), player.getZ() + 9.2);
         coneTarget.setDeltaMovement(Vec3.ZERO);
         float hpBefore = coneTarget.getHealth();
+        boolean known = h.getLevel().getEntity(coneTarget.getId()) == coneTarget;   // a chunk that is only just loaded does not show its entities yet
 
         call(coreEvents, "discharge", player);
         h.assertTrue(coneTarget.getHealth() < hpBefore || coneTarget.getDeltaMovement().z > 0.3,
-            "Kinetic Discharge forward shockcone must strike target at 9.2m ahead");
+            "Kinetic Discharge forward shockcone must strike target at 9.2m ahead; the world knows the target: " + known + ", jumped " + (player.getZ() - origin.z));
         h.assertTrue(f(call(mm, "consumeKineticDischarge", player)) == 0F,
             "Kinetic Discharge window must be consumed once");
 
         coneTarget.discard();
         Round33GameTests.remove(player);
-        h.succeed();
     }
 
     @SuppressWarnings("unchecked")

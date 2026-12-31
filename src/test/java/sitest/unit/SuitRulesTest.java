@@ -319,6 +319,52 @@ class SuitRulesTest {
         assertTrue(flight(0.6, 100, 0, 0.3)[2] > 0.5, "a slow flyer may touch it");
     }
 
+    /** Flies at the wall and looks away by {@code turn} in the tick in which the guard begins to brake: the speed into the wall, or 0. */
+    private static double lookedAway(double pace, double grip, double turn) {
+        double x = 0, z = 0, vx = pace, vz = 0, wx = pace, wz = 0;
+        boolean brakes = false;
+        for (int t = 0; t < 300; t++) {
+            double nx = vx + (wx - vx) * grip, nz = vz + (wz - vz) * grip;
+            if (FlightGuard.look(x, 5, z, nx, 0, nz, wx, 0, wz, grip, DECAY, LINEAR, brakes, wall(100)).brake()) {
+                double v = Math.hypot(vx, vz), next = v < 1.0E-6 ? 0 : FlightGuard.braked(v, DECAY, LINEAR) / v;
+                vx *= next;
+                vz *= next;
+                brakes = true;
+                wx = pace * Math.cos(turn);
+                wz = pace * Math.sin(turn);
+            } else {
+                vx = nx;
+                vz = nz;
+                brakes = false;
+            }
+            if (x + vx > 50) return vx;
+            x += vx;
+            z += vz;
+        }
+        return 0;
+    }
+
+    /** 0.1.11.450: the way of a turn is longer than the way to the wall; it let go too early and slid into it. */
+    @Test
+    void whoLooksAwayInTheLastMomentDoesNotSlideIntoTheWall() {
+        for (double pace : new double[] {2.4, 3.2, 4.5, 5.5}) for (double grip : new double[] {0.11, 0.16, 0.25, 0.34}) for (double turn : new double[] {90, 120, 180}) {
+            double met = lookedAway(pace, grip, Math.toRadians(turn));
+            assertTrue(met < 0.5, "pace " + pace + ", grip " + grip + ", turned by " + turn + ": into the wall with " + met);
+        }
+    }
+
+    /** Round a corner: the turn clears the wall ahead, and the next one, far down the new way, is no reason to brake yet. */
+    @Test
+    void aWallBehindTheCornerIsNoReasonToBrake() {
+        FlightGuard.Way corner = (x, y, z, dx, dy, dz) -> {
+            double ahead = dx > 0 && x <= 50 && x + dx > 50 ? (50 - x) / dx : 1, side = dz > 0 && z <= 60 && z + dz > 60 ? (60 - z) / dz : 1;
+            return Math.min(1, Math.min(ahead, side));
+        };
+        // 3 blocks a tick at grip 0.3: the turn needs 7 of the 9 blocks that are left
+        assertFalse(FlightGuard.look(41, 5, 0, 2.1, 0, 0.9, 0, 0, 3, 0.3, DECAY, LINEAR, false, corner).brake());
+        assertTrue(FlightGuard.look(47, 5, 0, 2.1, 0, 0.9, 0, 0, 3, 0.3, DECAY, LINEAR, false, corner).brake(), "this turn does not clear it");
+    }
+
     @Test
     void theGuardClimbsOverAnEdge() {
         for (double pace : new double[] {1.2, 2.4, 4.5}) {

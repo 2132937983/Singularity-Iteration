@@ -22736,6 +22736,7 @@
   "producer/block_armory": {
     client: {
       ArmoryBusyUntil: 0L,
+      ArmoryCareerRows: 63,
       ArmoryMana: 0,
       inventory: {
         Items: [],
@@ -22746,6 +22747,7 @@
       ArmoryAutomation: "LOCKED",
       ArmoryBusyUntil: 0L,
       ArmoryCareer: [I; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      ArmoryCareerRows: 63,
       ArmoryLog: [],
       ArmoryMana: 0,
       ArmoryOwnerName: "",
@@ -22788,6 +22790,7 @@
       ArmoryAutomation: "LOCKED",
       ArmoryBusyUntil: 3L,
       ArmoryCareer: [I; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      ArmoryCareerRows: 1,
       ArmoryLog: [],
       ArmoryMana: 1,
       ArmoryOwnerName: "",
@@ -23033,6 +23036,7 @@
       }
     },
     item: {
+      ArmoryCareerRows: 1,
       ArmoryMana: 1,
       ArmoryReinforce: 1,
       energy: 3L,
@@ -23335,6 +23339,7 @@
       ArmoryAutomation: "LOCKED",
       ArmoryBusyUntil: 3L,
       ArmoryCareer: [I; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      ArmoryCareerRows: 1,
       ArmoryLog: [],
       ArmoryMana: 1,
       ArmoryOwnerName: "",

@@ -24,9 +24,6 @@ public final class PieceFxRules {
     public static final float GLOW_SPEED = 0.7F, GLOW_SPEED_SPAN = 0.45F;
     public static final float GLOW_DESCENT = 0.3F, GLOW_DESCENT_SPAN = 0.35F;
     public static final float GLOW_HEIGHT = 9F, GLOW_HEIGHT_SPAN = 6F;
-    public static final float SEAM_TICKS = 3F;
-    /** Width of the seam sweep front, as a fraction of the segment height. */
-    public static final float SEAM_FRONT = 0.18F;
 
     static float smooth(double x) {
         double t = Math.max(0, Math.min(1, x));
@@ -54,18 +51,5 @@ public final class PieceFxRules {
     public static float trailHalfWidth(int i, int n) {
         if (n < 2) return 0F;
         return TRAIL_WIDTH * 0.5F * (1 - 0.7F * i / (float) (n - 1));
-    }
-
-    /**
-     * Seam light at height {@code y01} of a segment (0 top, 1 bottom), {@code age} ticks after it locked: a bright front that
-     * runs down in {@link #SEAM_TICKS} ticks and a dimmer line behind it; 0 before and after.
-     */
-    public static float seam(float y01, float age) {
-        if (age < 0 || age >= SEAM_TICKS) return 0F;
-        float front = -SEAM_FRONT + (1 + 2 * SEAM_FRONT) * age / SEAM_TICKS;
-        float d = (y01 - front) / SEAM_FRONT;
-        float head = (float) Math.exp(-d * d);
-        float behind = y01 < front ? 0.35F * (1 - age / SEAM_TICKS) : 0F;
-        return Math.min(1F, head + behind);
     }
 }

@@ -502,15 +502,13 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         if (payment == null) return SummonResult.fail("message.mio_icif.armory.no_energy", cost, getEnergyStorage().getAmount());
 
         ServerLevel playerLevel = (ServerLevel) player.level();
-        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, player, flying, origin(set), ArmoryFlight.SEQUENCE_LEAD);
+        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, player, flying, origin(set));
         if (sent.pieces() == 0) {      // 0.1.11.445: the world took none of them: they are back in their slots, nothing is paid and nothing leaves the body
             payment.cancel();
             return SummonResult.fail("message.mio_icif.armory.failed");
         }
         if (sent.pieces() < flying.size()) cost = cost(sent.pieces(), straight, sameDimension);
         ArmoryDispatch.settle(payment, this, cost);
-        // every lock of the old suit releases at once: the pieces blow off and fly home to this Armory
-        ArmoryPieceEntity.burstPurge(player, sent.went(), GlobalPos.of(world.dimension(), worldPosition), set, (p, stack) -> store(set, p, stack));
         busyUntil = world.getGameTime() + sent.latest() + 20;
         // Sequence start: warning buzzer and the launch hatch opening (each launch roars on its own).
         world.playSound(null, worldPosition, mio_icif_sounds.ARMORY_ALARM.get(),
@@ -557,7 +555,7 @@ public class mio_icif_armory extends AbstractProcessingMachineBlockEntity {
         var payment = reserveEnergy(cost);
         if (payment == null) return SummonResult.fail("message.mio_icif.armory.no_energy", cost, getEnergyStorage().getAmount());
 
-        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, wearer, flying, origin(set), ArmoryFlight.SEQUENCE_LEAD);
+        ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, wearer, flying, origin(set));
         if (sent.pieces() == 0) {
             payment.cancel();
             return SummonResult.fail("message.mio_icif.armory.failed");

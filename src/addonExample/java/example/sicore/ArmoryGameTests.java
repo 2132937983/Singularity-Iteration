@@ -120,9 +120,9 @@ public final class ArmoryGameTests {
         long expected = (long) call(armory.getClass(), "cost", 2, distance, true);
         long spent = before - ((AbstractEnergyBlockEntity) armory).getEnergyStorageInternal().getAmount();
         h.assertTrue(spent == expected, "Summon must cost " + expected + " EU, spent " + spent);
-        // 0.1.7.22: the worn helmet bursts off at once and takes the new one's place in the suit slot
-        h.assertTrue(inv.getStackInSlot(HEAD_0).is(Items.LEATHER_HELMET) && inv.getStackInSlot(MAIN_0).isEmpty(),
-            "Pieces leave the Armory at launch; the old helmet is purged home at once");
+        // 0.1.11.463: what is worn stays on until the new piece touches the body
+        h.assertTrue(inv.getStackInSlot(HEAD_0).isEmpty() && inv.getStackInSlot(MAIN_0).isEmpty() && p.getItemBySlot(EquipmentSlot.HEAD).is(Items.LEATHER_HELMET),
+            "Pieces leave the Armory at launch; the old helmet stays on its wearer");
         long deliveries = pieces(h).stream().filter(e -> !(boolean) call(e, "isReturn")).count();
         h.assertTrue(deliveries == 2, "One flying piece per stored item, got " + deliveries);
         Object busy = call(armory, "summon", p, 0);
@@ -134,8 +134,7 @@ public final class ArmoryGameTests {
             h.assertTrue(inv.getStackInSlot(HEAD_0).is(Items.LEATHER_HELMET), "Old helmet must go home to the suit slot");
             List<?> log = (List<?>) call(armory, "log");
             h.assertTrue(log.size() == 1, "Summon must be logged");
-            h.assertTrue(pieces(h).stream().noneMatch(e -> !((ItemStack) call(e, "item")).isEmpty() && !(boolean) call(e, "isReturn")),
-                "No delivery piece may linger");
+            h.assertTrue(pieces(h).stream().noneMatch(e -> (boolean) call(e, "carries")), "No delivery piece may linger");
             p.discard();
         });
     }

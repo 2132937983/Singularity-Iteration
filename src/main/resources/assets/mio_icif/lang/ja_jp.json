@@ -1429,6 +1429,8 @@
   "mio_icif.configuration.quantum_hud.tooltip": "量子コアのコヒーレンス、演算負荷、アクションキー、実行中のアクション。",
   "mio_icif.configuration.visor_boot": "バイザー起動シーケンス",
   "mio_icif.configuration.visor_boot.tooltip": "バイザー起動時に光が中央から外へ広がり、スーツが自己診断を行います。オフ：すぐに表示。",
+  "mio_icif.configuration.suit_up_style": "スーツ装着スタイル",
+  "mio_icif.configuration.suit_up_style.tooltip": "呼び出したスーツの閉じ方。ADAPTIVE：状況に応じて、平時はゆっくり、戦闘中は短く、危険時は即座に。COMPLETE、STANDARD、QUICK：常にその長さ。MINIMAL：各部位がひとまとまりで届きます。どれを選んでも防御は同じです。",
   "mio_icif.configuration.quantum_fx_intensity": "スーツの光の強さ",
   "mio_icif.configuration.quantum_fx_intensity.tooltip": "量子アクション、機動飛行とその航跡、装甲表面の模様、スラスターの光の強さ。0 = すべてオフ。",
   "mio_icif.configuration.decoherence_glitch": "デコヒーレンスのグリッチ",

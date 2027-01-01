@@ -302,35 +302,36 @@ public final class ArmoryServiceGameTests {
     }
 
     // ------------------------------------------------------------------ suit-up order
-    @GameTest(template = "reactor_loop", batch = "armory_service", timeoutTicks = 200)
-    public static void oldPieceIsPurgedBeforeTheNewOneLocks(GameTestHelper h) {
+    /** 0.1.11.463: no tick without a helmet, and no tick with two: the old one is at home in the step in which the new one is worn. */
+    @GameTest(template = "reactor_loop", batch = "armory_service", timeoutTicks = 260)
+    public static void oldPieceProtectsUntilTheNewOneIsWorn(GameTestHelper h) {
         var armory = armory(h, 200_000);
         ServerPlayer p = player(h);
         call(armory, "tryBind", p);
         armory.getItemHandler().insertItem(HEAD_0, new ItemStack(Items.IRON_HELMET), false);
         p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
         h.assertTrue((boolean) call(call(armory, "summon", p, 0), "ok"), "Summon must succeed");
-        boolean[] sawGap = {false};
+        int[] worn = {0};
         h.onEachTick(() -> {
-            ItemStack head = p.getItemBySlot(EquipmentSlot.HEAD);
-            if (head.isEmpty() && !sawGap[0]) {
-                sawGap[0] = true;
-                h.assertTrue(armory.getItemHandler().getStackInSlot(HEAD_0).is(Items.LEATHER_HELMET),
-                    "A purged piece must already be home");
-                long echoes = h.getLevel().getEntities((Entity) null, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(64),
-                    e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("armory_piece")
-                        && (boolean) call(e, "isReturn")).size();
-                h.assertTrue(echoes >= 1, "The purged piece must fly home visibly");
+            ItemStack head = p.getItemBySlot(EquipmentSlot.HEAD), home = armory.getItemHandler().getStackInSlot(HEAD_0);
+            List<Entity> flying = h.getLevel().getEntities((Entity) null, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(64),
+                e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("armory_piece"));
+            if (head.is(Items.LEATHER_HELMET)) {
+                h.assertTrue(home.isEmpty(), "The worn helmet is not in two places");
+                return;
             }
-            if (head.is(Items.IRON_HELMET)) {
-                h.assertTrue(sawGap[0], "The old helmet must be purged before the new one locks on");
-                p.discard();
-                h.succeed();
-            }
+            h.assertTrue(head.is(Items.IRON_HELMET), "The head is never bare");
+            h.assertTrue(home.is(Items.LEATHER_HELMET), "The old helmet is home in the same step");
+            h.assertTrue(flying.stream().noneMatch(e -> (boolean) call(e, "carries")), "The worn helmet flies on as well");
+            if (worn[0]++ == 0) h.assertTrue(flying.stream().anyMatch(e -> (boolean) call(e, "isReturn")), "The old helmet must fly home visibly");
+            if (worn[0] < 90) return;
+            h.assertTrue(flying.stream().noneMatch(e -> (boolean) call(e, "isSeated")), "The picture of the closing helmet stays for ever");
+            p.discard();
+            h.succeed();
         });
     }
 
-    /** Even next to the Armory a summon is a ~3 s ritual: warning, then one piece every 0.4 s, boots to helmet. */
+    /** In peace and on the ground a whole suit comes boots to helmet, one piece after the other, and nothing comes all at once. */
     @GameTest(template = "reactor_loop", batch = "armory_sequence", timeoutTicks = 260)
     public static void summonIsStaggeredBootsToHelmetAndTakesItsTime(GameTestHelper h) {
         var armory = armory(h, 300_000);
@@ -355,10 +356,10 @@ public final class ArmoryServiceGameTests {
             Entity e = pieces.get(i);
             h.assertTrue(((Enum<?>) call(e, "piece")).name().equals(order[i]), "Launch " + i + " is " + call(e, "piece") + ", expected " + order[i]);
             long launch = (long) call(e, "launchTime");
-            if (i == 0) h.assertTrue(launch - start >= 10, "A warning must precede the first launch");
+            if (i == 0) h.assertTrue(launch - start >= 4, "A warning must precede the first launch");      // 0.1.11.463: how long depends on the tempo
             else {
                 long gap = launch - (long) call(pieces.get(i - 1), "launchTime");
-                h.assertTrue(gap >= 6 && gap <= 10, "Pieces must launch 0.3-0.5 s apart, gap " + gap);
+                h.assertTrue(gap >= 4 && gap <= 11, "Pieces must launch one after the other, gap " + gap);
             }
         }
         long[] firstWorn = {-1};
@@ -367,8 +368,8 @@ public final class ArmoryServiceGameTests {
             if (firstWorn[0] < 0 && p.getItemBySlot(EquipmentSlot.FEET).is(Items.IRON_BOOTS)) firstWorn[0] = now - start;
             if (p.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)) {
                 long total = now - start;
-                h.assertTrue(firstWorn[0] >= 50, "Even point-blank the first piece needs >= 2.5 s, took " + firstWorn[0] + " ticks");
-                h.assertTrue(total >= 60 && total <= 200, "Whole suit-up took " + total + " ticks");
+                h.assertTrue(firstWorn[0] >= 18 && firstWorn[0] < total, "The boots come before the helmet, and not at once: " + firstWorn[0] + " of " + total + " ticks");
+                h.assertTrue(total >= 38 && total <= 200, "Whole suit-up took " + total + " ticks");
                 h.assertTrue(p.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE)
                     && p.getMainHandItem().is(Items.IRON_SWORD) && p.getOffhandItem().is(Items.SHIELD), "Helmet is last: everything else is on");
                 p.discard();

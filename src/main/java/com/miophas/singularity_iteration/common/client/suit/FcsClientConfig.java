@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.advent.Director;
 import com.miophas.singularity_iteration.common.client.machine.MachineStage;
 import com.miophas.singularity_iteration.common.client.field.FieldQuality;
 import com.miophas.singularity_iteration.common.client.hud.HudFocus;
@@ -113,6 +114,8 @@ public final class FcsClientConfig {
     /** 0.1.10.0: quantum core HUD, visor boot sequence, action effect strength, decoherence glitch. */
     public static final ModConfigSpec.BooleanValue QUANTUM_HUD;
     public static final ModConfigSpec.BooleanValue VISOR_BOOT;
+    /** 0.1.11.463 */
+    public static final ModConfigSpec.EnumValue<Director.Wish> SUIT_UP_STYLE;
     public static final ModConfigSpec.DoubleValue QUANTUM_FX_INTENSITY;
     /** 0.1.10.38: where the Crop Analyzer and EU meter panels go (ToolHudPlacement). */
     public static final ModConfigSpec.EnumValue<ToolHudAnchor> TOOL_HUD_ANCHOR;
@@ -249,6 +252,9 @@ public final class FcsClientConfig {
         QUANTUM_HUD = b.comment("Quantum core on the visor (coherence, load, action keys, action clocks).").define("quantum_hud", true);
         VISOR_BOOT = b.comment("The visor comes on with a front of light that runs out from the middle; it also runs the first-person suit-up.")
             .define("visor_boot", true);
+        SUIT_UP_STYLE = b.comment("How a called suit closes round you. ADAPTIVE: as the moment allows, long in peace, short in a fight, at once in danger.",
+                "COMPLETE, STANDARD, QUICK: always so. MINIMAL: each piece comes as one. Your armour protects you the same with each of them.")
+            .defineEnum("suit_up_style", Director.Wish.ADAPTIVE);
         VISOR_GLASS = b.comment("Visor glass in first person while a nano or quantum helmet is worn: a faint rim, colour fringes, a reflection",
                 "that slides as you turn, raindrops in the rain and cracks when the helmet is almost empty.")
             .define("visor_glass", false);
@@ -350,6 +356,7 @@ public final class FcsClientConfig {
     public static float nanoFx() { return loaded() ? NANO_FX_INTENSITY.get().floatValue() : 1.0F; }
     public static boolean nanoHfJitter() { return !loaded() || NANO_HF_JITTER.get(); }
     public static boolean quantumHud() { return !loaded() || QUANTUM_HUD.get(); }
+    public static Director.Wish suitUpStyle() { return loaded() ? SUIT_UP_STYLE.get() : Director.Wish.ADAPTIVE; }
     public static boolean visorBoot() { return !loaded() || VISOR_BOOT.get(); }
     public static float quantumFx() { return loaded() ? QUANTUM_FX_INTENSITY.get().floatValue() : 1.0F; }
     public static boolean decoherenceGlitch() { return !loaded() || DECOHERENCE_GLITCH.get(); }

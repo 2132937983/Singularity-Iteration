@@ -3562,6 +3562,8 @@
   "mio_icif.configuration.quantum_hud.tooltip": "Когерентность, загрузка, клавиши действий и текущие действия квантового ядра.",
   "mio_icif.configuration.visor_boot": "Анимация запуска визора",
   "mio_icif.configuration.visor_boot.tooltip": "Визор включается волной света от центра, костюм проводит самопроверку. Выкл: сразу на месте.",
+  "mio_icif.configuration.suit_up_style": "Стиль надевания костюма",
+  "mio_icif.configuration.suit_up_style.tooltip": "Как вызванный костюм смыкается на вас. ADAPTIVE: по обстановке — долго в покое, коротко в бою, сразу в опасности. COMPLETE, STANDARD, QUICK: всегда так. MINIMAL: каждая часть приходит целиком. Защита во всех случаях одинакова.",
   "mio_icif.configuration.quantum_fx_intensity": "Сила света костюмов",
   "mio_icif.configuration.quantum_fx_intensity.tooltip": "Сила света квантовых действий, манёвренного полёта и его следа, узора на броне и двигателей. 0 = всё выключено.",
   "mio_icif.configuration.decoherence_glitch": "Эффект глитча декогеренции",

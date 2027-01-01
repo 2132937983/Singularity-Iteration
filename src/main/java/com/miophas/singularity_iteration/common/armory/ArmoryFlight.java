@@ -8,41 +8,24 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Flight-path library shared by server simulation, client rendering and the remote's
- * distance read-out, so all three agree on where a piece is.
+ * Where pieces start and end, and the ways between the Armory, its hall and a wearer; shared by the simulation, the clients and the
+ * read-out of the remote, so that all agree.
  *
- * <p>Suit-up choreography of one delivered piece (ticks relative to its launch):
- * <pre>
- *  -HATCH..0   pressurise: the piece rises out of the hatch, shaking, venting
- *  0..F        LAUNCH (explosive initial acceleration) -> CRUISE (full speed, arcing round
- *              to come in from in front of the wearer) -> AIR BRAKE (retro-thrust, hard
- *              deceleration over the last stretch) - ends at the hold point HOLD_DISTANCE
- *              in front of its body slot
- *  F..+HOVER   hover: a beat of stillness in front of the wearer, small thruster pulses
- *  ..+SNAP     snap-in: sucked onto the body, accelerating
- *  ..+LATCH    latch / bolt lock / pressure hiss, then the piece counts as worn
- * </pre>
- * Pieces launch {@link #STAGGER} ticks apart in {@link #SEQUENCE} order (boots ... helmet),
- * after a {@link #SEQUENCE_LEAD} warning; even a summon from the next room takes ~3 s.
+ * <p>0.1.11.463: how long a piece takes, the way it meets its wearer and how its parts close is {@code common.advent}'s
+ * ({@link com.miophas.singularity_iteration.common.advent.Course}, {@code Choreography}). What is left here: the hatch before the start
+ * ({@link #HATCH_TICKS}), the way out of a bay of the hall ({@link #leave}), and the way home.
  */
 public final class ArmoryFlight {
     private ArmoryFlight() {}
 
-    /** Cruise speed used to size a flight, in blocks per tick. */
-    public static final double SPEED = 1.0;
-    public static final int MIN_TICKS = 24, MAX_TICKS = 80;
-    /** Pieces launch this many ticks apart (0.4 s): one piece at a time, never a swarm. */
-    public static final int STAGGER = 8;
+    private static final int MAX_TICKS = 80;
     /** Warning buzzer and hatch opening before the first launch. */
     public static final int SEQUENCE_LEAD = 14;
     /** Visible pressurise-and-rise out of the hatch before a piece launches. */
     public static final int HATCH_TICKS = 10;
-    /** Beat of stillness in front of the wearer after the air brake. */
+    /** A drawn blade turns once round itself before it comes into the hand: when that starts, and how long it takes. */
     public static final int HOVER_TICKS = 9;
-    /** Final suction onto the body slot. */
     public static final int SNAP_TICKS = 7;
-    /** Hold point distance in front of the body. */
-    public static final double HOLD_DISTANCE = 2.6;
     /** Fraction of the flight at which the retro-thrust air brake fires. */
     public static final double BRAKE_AT = 0.76;
     /** Launch / assembly order: legs up, helmet last. */
@@ -67,120 +50,15 @@ public final class ArmoryFlight {
         return dockPoint(feet, entity.getBbHeight(), yaw, piece);
     }
 
-    /** Ticks the old piece is purged before the new one arrives. */
-    public static final int PURGE_LEAD = 14;
     /** Ticks a detached piece spends popping off the body before its thrusters fire. */
     public static final int PURGE_TICKS = 12;
-    /** Ticks a docked piece spends seating and locking before it counts as worn. */
-    public static final int LATCH_TICKS = 11;
     /** Detached pieces leave faster than suits arrive. */
     public static final double RETURN_SPEED = 1.7;
-
-    // ------------------------------------------------------------------ segmented assembly
-    /*
-     * A delivered piece flies in closed, UNFOLDS into its segments while it hovers in front of
-     * the wearer (torso plate / arm guards, hip plate / leg guards, left / right boot, helmet
-     * shell), is sucked onto the body still open, and then each segment swings shut onto its
-     * own joint and locks - one after another, heaviest first. A purged piece does the reverse
-     * in one violent pop: every lock releases at once and the segments blow apart.
-     */
-
-    /** Number of segments a piece opens into (model parts that close one after another). */
-    public static int segments(ArmoryPiece piece) {
-        return switch (piece) {
-            case CHEST, LEGS -> 3;
-            case FEET -> 2;
-            default -> 1;
-        };
-    }
-
-    /** Opening during the hover beat: 0 = closed, 1 = fully unfolded. */
-    public static double unfold(float hoverTicks) {
-        return ease(hoverTicks / (HOVER_TICKS * 0.7));
-    }
-
-    /** Ticks after the start of the snap at which segment j of n is fully locked. */
-    public static float segmentLockTick(int j, int n) {
-        float window = SNAP_TICKS + LATCH_TICKS - 3;
-        return window * (j + 1) / n;
-    }
-
-    /** Closure of segment j (0 = open, 1 = locked) at {@code sinceSnap} ticks after the snap started. */
-    public static double segmentClose(float sinceSnap, int j, int n) {
-        float end = segmentLockTick(j, n);
-        float start = Math.max(0, end - (SNAP_TICKS + 2.5F));
-        double t = Mth.clamp((sinceSnap - start) / (end - start), 0, 1);
-        return t * t * t;                                    // heavy: slow swing, slam shut
-    }
-
-    /** Segment spread of a purged piece: blown fully open at once, folding back up for the flight home. */
-    public static double burstSpread(float age) {
-        if (age < 0) return 0;
-        if (age < 2) return age / 2.0;
-        return Math.max(0, 1 - (age - 2) / (PURGE_TICKS + 6.0));
-    }
 
     /** Ease: smooth start and smooth docking. */
     public static double ease(double t) {
         t = Mth.clamp(t, 0, 1);
         return t * t * (3 - 2 * t);
-    }
-
-    /**
-     * Flight progress with a trapezoidal speed profile: accelerate over the first quarter,
-     * cruise, then brake over the last quarter so the piece glides into its dock point with
-     * zero speed (the latch spring takes over from there).
-     */
-    public static double cruise(double t) {
-        t = Mth.clamp(t, 0, 1);
-        final double a = 0.25, v = 1 / (1 - a);
-        if (t < a) return v * t * t / (2 * a);
-        if (t > 1 - a) return 1 - v * (1 - t) * (1 - t) / (2 * a);
-        return v * (t - a / 2);
-    }
-
-    /** Total ticks from a piece's launch until it is worn, for a flight of {@code flight} ticks. */
-    public static int arrivalTicks(int flight) {
-        return flight + HOVER_TICKS + SNAP_TICKS + LATCH_TICKS;
-    }
-
-    // speed profile: explosive launch, cruise, hard air brake; integrated once into a table
-    private static final double[] DISTANCE = new double[257];
-    static {
-        double sum = 0;
-        DISTANCE[0] = 0;
-        for (int i = 1; i <= 256; i++) {
-            double t = (i - 0.5) / 256;
-            sum += speed(t);
-            DISTANCE[i] = sum;
-        }
-        for (int i = 1; i <= 256; i++) DISTANCE[i] /= sum;
-    }
-
-    /** Relative speed at flight fraction t: 0 -> full in 10 % (explosive), cruise, then brake to rest. */
-    public static double speed(double t) {
-        if (t < 0.10) {
-            double u = t / 0.10;
-            return 1 - (1 - u) * (1 - u) * (1 - u);
-        }
-        if (t < BRAKE_AT) return 1 + 0.08 * (t - 0.10);       // still gaining a little
-        double u = (t - BRAKE_AT) / (1 - BRAKE_AT);
-        double v = 1 + 0.08 * (BRAKE_AT - 0.10);
-        return v * Math.pow(1 - u, 3);                         // strongest deceleration first
-    }
-
-    /** Distance fraction covered at flight fraction t. */
-    public static double flightProfile(double t) {
-        t = Mth.clamp(t, 0, 1);
-        double x = t * 256;
-        int i = Math.min(255, (int) x);
-        return Mth.lerp(x - i, DISTANCE[i], DISTANCE[i + 1]);
-    }
-
-    /** Where a piece waits in front of its body slot (body forward from yaw). */
-    public static Vec3 holdPoint(Vec3 dock, float bodyYaw) {
-        double yaw = Math.toRadians(bodyYaw);
-        return dock.add(-Math.sin(yaw) * HOLD_DISTANCE, 0.25, Math.cos(yaw) * HOLD_DISTANCE);
     }
 
     public static Vec3 forward(float bodyYaw) {
@@ -203,10 +81,6 @@ public final class ArmoryFlight {
         Vec3 c2 = hold.add(forward.scale(Math.min(5.0, 2.0 + d / 4))).add(0, 0.9, 0);
         double u = 1 - e;
         return start.scale(u * u * u).add(c1.scale(3 * u * u * e)).add(c2.scale(3 * u * e * e)).add(hold.scale(e * e * e));
-    }
-
-    public static double approachLength(Vec3 start, Vec3 hold, Vec3 forward, ArmoryPiece piece) {
-        return length(e -> approach(start, hold, forward, piece, e));
     }
 
     private static double length(DoubleFunction<Vec3> curve) {
@@ -281,12 +155,6 @@ public final class ArmoryFlight {
         return Math.pow(t, 2.2);
     }
 
-    /** Damped spring overshoot used for the "click into place" scale pulse, starting at 1. */
-    public static float latchScale(float ticks) {
-        if (ticks <= 0) return 1;
-        return 1 + 0.13F * (float) Math.exp(-ticks / 2.2) * (float) Math.cos(ticks * 1.9);
-    }
-
     /** How far (blocks) a purged piece is blown off the body. */
     public static final double BURST_DISTANCE = 1.9;
 
@@ -319,11 +187,6 @@ public final class ArmoryFlight {
         return new Vec3((fx * fwd + rx * right) * amount, up * amount, (fz * fwd + rz * right) * amount);
     }
 
-    /** Point on the flight path at raw progress t in [0,1]. */
-    public static Vec3 position(Vec3 start, Vec3 end, double t) {
-        return bezier(start, end, cruise(t));
-    }
-
     /** Point on the curve at already-eased parameter e. */
     public static Vec3 bezier(Vec3 start, Vec3 end, double e) {
         double d = start.distanceTo(end);
@@ -341,15 +204,11 @@ public final class ArmoryFlight {
         double len = 0;
         Vec3 prev = start;
         for (int i = 1; i <= 24; i++) {
-            Vec3 p = position(start, end, i / 24.0);
+            Vec3 p = bezier(start, end, i / 24.0);
             len += p.distanceTo(prev);
             prev = p;
         }
         return len;
-    }
-
-    public static int ticksFor(double length) {
-        return Mth.clamp((int) Math.round(length / SPEED), MIN_TICKS, MAX_TICKS);
     }
 
     public static int returnTicksFor(double length) {

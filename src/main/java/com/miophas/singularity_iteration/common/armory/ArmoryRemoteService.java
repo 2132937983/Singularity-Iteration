@@ -240,15 +240,13 @@ public final class ArmoryRemoteService {
 
         GlobalPos home = GlobalPos.of(world.dimension(), showcase.getBlockPos());
         ArmoryDispatch.Sent sent = ArmoryDispatch.send(player, player, flying,
-            new ArmoryDispatch.Origin(showcase::takePiece, showcase::storePiece, home, 0, showcase.launchTop(), null), ArmoryFlight.SEQUENCE_LEAD / 2);
+            new ArmoryDispatch.Origin(showcase::takePiece, showcase::storePiece, home, 0, showcase.launchTop(), null));
         if (sent.pieces() == 0) {
             payment.cancel();
             return Component.translatable("message.mio_icif.armory.failed");
         }
         if (sent.pieces() < flying.size()) cost = mio_icif_armory.cost(sent.pieces(), straight, sameDimension);
         ArmoryDispatch.settle(payment, armory, cost);
-        // the worn suit bursts off and takes the showcase's place
-        ArmoryPieceEntity.burstPurge(player, sent.went(), home, -1, showcase::storePiece);
         String label = showcase.label().isEmpty() ? showcase.getBlockPos().toShortString() : showcase.label();
         armory.noteShowcase(player, label, cost, sameDimension ? straight : -1, sent);      // 0.1.11.445: it was in no log, and a second call could run into it
         // 0.1.8.0 auto return: the "return" action sends this suit back to this projector

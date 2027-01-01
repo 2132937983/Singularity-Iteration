@@ -12,6 +12,7 @@ import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryRemoteItem;
 import com.miophas.singularity_iteration.common.armory.WingmanDeployFxPacket;
 import com.miophas.singularity_iteration.common.armory.WingmanImpact;
+import com.miophas.singularity_iteration.common.client.advent.Bodies;
 import com.miophas.singularity_iteration.common.client.screen.mio_icif_gui_armor_features;
 import net.minecraft.client.Minecraft;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -47,6 +48,7 @@ public final class ArmoryClient {
         @SubscribeEvent
         static void setup(FMLClientSetupEvent event) {
             ArmoryPieceEntity.CLIENT_EFFECTS = new ArmoryClientEffects();
+            ArmoryPieceEntity.CLIENT_BODIES = Bodies::of;      // 0.1.11.463
             WingmanDeployFxPacket.HOOK = WingmanDeployFx::onPacket;
             WingmanImpact.HOOK = WingmanImpactFx::accept;   // 0.1.11.302
             // using the remote opens the Equipment Console on its Armory section

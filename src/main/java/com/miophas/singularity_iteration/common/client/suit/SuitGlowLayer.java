@@ -6,6 +6,7 @@ import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
+import com.miophas.singularity_iteration.common.client.advent.Bodies;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.GlowMasks;
 import com.miophas.singularity_iteration.common.suit.SuitPalette;
@@ -93,6 +94,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
                        float partial, float age, float headYaw, float headPitch) {
+        Bodies.note(getParentModel(), pose, entity, partial);      // 0.1.11.463: where its parts go, while it is being dressed
         if (!FcsClientConfig.suitGlow()) return;
         draw(getParentModel(), pose, buffers, entity, partial);
     }
@@ -102,10 +104,18 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
 
     /** Baked model name of a glowing piece, else null. */
     @Nullable
-    static String modelOf(ItemStack stack) {
+    public static String modelOf(ItemStack stack) {
         if (stack.isEmpty()) return null;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return Singularity_Iteration.MOD_ID.equals(id.getNamespace()) ? PIECES.get(id.getPath()) : null;
+    }
+
+    /** 0.1.11.463: the colour of the light of a glowing piece, -1 for any other. */
+    public static int accent(ItemStack stack) {
+        String model = modelOf(stack);
+        if (model == null) return -1;
+        SuitPalette palette = SuitPalette.of(stack);
+        return (palette != null ? palette.accent() : model.startsWith("nano") ? SuitGlowRules.NANO : SuitGlowRules.QUANTUM) & 0xFFFFFF;
     }
 
     /** Charge 0..1 of an electric piece (1 for a piece without a battery). */

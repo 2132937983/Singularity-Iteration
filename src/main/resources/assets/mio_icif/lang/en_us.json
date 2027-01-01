@@ -3835,6 +3835,8 @@
   "mio_icif.configuration.quantum_hud.tooltip": "Coherence, processing load, action keys and running actions of the quantum core.",
   "mio_icif.configuration.visor_boot": "Visor boot sequence",
   "mio_icif.configuration.visor_boot.tooltip": "The visor comes on with a front of light that runs out from the middle, and the suit checks itself. Off: it is there at once.",
+  "mio_icif.configuration.suit_up_style": "Suit-up style",
+  "mio_icif.configuration.suit_up_style.tooltip": "How a called suit closes round you. ADAPTIVE: as the moment allows, long in peace, short in a fight, at once in danger. COMPLETE, STANDARD, QUICK: always so. MINIMAL: each piece comes as one. Your armor protects you the same with each of them.",
   "mio_icif.configuration.quantum_fx_intensity": "Light of the suits",
   "mio_icif.configuration.quantum_fx_intensity.tooltip": "Strength of the quantum actions, of maneuver flight and its wake, of the pattern on the armour and of the thrusters. 0 = none of it.",
   "mio_icif.configuration.decoherence_glitch": "Decoherence glitch",

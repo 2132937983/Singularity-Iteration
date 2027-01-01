@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
+import com.miophas.singularity_iteration.common.advent.Course;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
@@ -11,7 +12,6 @@ import com.miophas.singularity_iteration.common.suit.SuitModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -27,8 +27,7 @@ import com.miophas.singularity_iteration.common.client.render.FxLodRules;
  *       ({@link PieceFxRules#trailAlpha}); the positions are recorded once a tick by {@link #record}.</li>
  *   <li><b>Re-entry glow:</b> a piece that comes down fast from high above its wearer wears a white-orange shock cap in
  *       front of its path and drags an orange plasma tail ({@link PieceFxRules#reentry}); its trail turns orange too.</li>
- *   <li><b>Seam light:</b> when a segment of a baked suit piece locks, a line of light runs down the edges of its quads
- *       ({@link #seams}, {@link PieceFxRules#seam}).</li>
+ *   <li>0.1.11.463: what moves the parts of a piece and the light when one goes home is {@code FittingRenderer}'s.</li>
  * </ul>
  * Option {@code motion_fx}.
  */
@@ -48,7 +47,7 @@ public final class PieceFx {
     static void record(ArmoryPieceEntity piece) {
         Trail t = TRAILS.getOrCreate(piece, () -> new Trail());
         float age = piece.age(0);
-        boolean flying = piece.isReturn() ? age >= ArmoryFlight.PURGE_TICKS : age >= 0 && age < piece.duration();
+        boolean flying = piece.isReturn() ? age >= ArmoryFlight.PURGE_TICKS : age >= 0 && age < Course.fly(piece.duration(), piece.plan().settle());
         Vec3 now = piece.flightPosition(0), next = piece.flightPosition(1);
         boolean fast = now.distanceTo(next) >= PieceFxRules.TRAIL_SPEED;
         if (flying && fast) {
@@ -148,49 +147,6 @@ public final class PieceFx {
         }
     }
 
-    /** Magnetic traction filaments pulling hovering/snapping armor pieces cleanly onto the wearer's body node. */
-    static void tether(ArmoryPieceEntity piece, PoseStack pose, MultiBufferSource buffers, Vec3 origin, Vec3 at, float partial) {
-        if (IrisCompat.isShadowPass() || piece.isReturn() || ArmoryPieceRenderer.isDrawnBlade(piece.item())) return;
-        float age = piece.age(partial);
-        int flight = piece.duration();
-        float latch = piece.latchAge(partial);
-        if (age < flight || latch >= 0F) return;
-        Entity target = piece.target();
-        if (target == null) return;
-        int lod = FxBudget.tier(at);
-        if (lod == FxLodRules.FAR) return;
-
-        Vec3 dock = ArmoryFlight.dockPoint(target, partial, piece.piece()).subtract(origin);
-        Vec3 here = at.subtract(origin);
-        if (dock.distanceToSqr(here) < 0.01) return;
-        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(origin);
-
-        SuitUpFxRules.Tier tech = tierOf(piece.item());
-        float[] pri = SuitUpFxRules.primaryColor(tech);
-        float[] core = SuitUpFxRules.coreColor(tech);
-        float sinceHover = age - flight;
-        float snapBoost = sinceHover > ArmoryFlight.HOVER_TICKS
-            ? 0.45F + 0.55F * Math.min(1F, (sinceHover - ArmoryFlight.HOVER_TICKS) / ArmoryFlight.SNAP_TICKS)
-            : 0.45F * Math.min(1F, sinceHover / 4F);
-
-        Matrix4f m = pose.last().pose();
-        VertexConsumer vc = FieldGlow.of(buffers);
-        Vec3 dir = here.subtract(dock).normalize();
-        Vec3 side = Math.abs(dir.y) < 0.95 ? dir.cross(new Vec3(0, 1, 0)).normalize() : dir.cross(new Vec3(1, 0, 0)).normalize();
-        Vec3 up = side.cross(dir).normalize();
-
-        // 3 slim electromagnetic traction beams converging from the piece onto the body node
-        float spread = 0.22F * (1F - 0.55F * Math.max(0F, (sinceHover - ArmoryFlight.HOVER_TICKS) / ArmoryFlight.SNAP_TICKS));
-        for (int i = 0; i < 3; i++) {
-            double ang = i * (Math.PI * 2.0 / 3.0) + age * 0.22;
-            Vec3 pStart = here.add(side.scale(Math.cos(ang) * spread)).add(up.scale(Math.sin(ang) * spread));
-            ribbon(vc, m, pStart.x, pStart.y, pStart.z, dock.x, dock.y, dock.z, cam,
-                0.018F, 0.010F, pri[0], pri[1], pri[2], 0.55F * snapBoost, 0.85F * snapBoost);
-            ribbon(vc, m, pStart.x, pStart.y, pStart.z, dock.x, dock.y, dock.z, cam,
-                0.007F, 0.004F, core[0], core[1], core[2], 0.70F * snapBoost, 0.95F * snapBoost);
-        }
-    }
-
     /** Electromagnetic cyan-violet phase shock cone for high-altitude Nano/Quantum armor delivery. */
     private static void phaseCap(VertexConsumer vc, Matrix4f m, Vec3 at, Vec3 dir, Vec3 cam, float g, SuitUpFxRules.Tier tech, int rings) {
         Vec3 side = Math.abs(dir.y) < 0.95 ? dir.cross(new Vec3(0, 1, 0)).normalize() : dir.cross(new Vec3(1, 0, 0)).normalize();
@@ -274,7 +230,7 @@ public final class PieceFx {
     }
 
     /** Camera-facing ribbon segment with its own half width and alpha at each end. */
-    private static void ribbon(VertexConsumer vc, Matrix4f m, double ax, double ay, double az, double bx, double by, double bz, Vec3 cam,
+    public static void ribbon(VertexConsumer vc, Matrix4f m, double ax, double ay, double az, double bx, double by, double bz, Vec3 cam,
                                float wa, float wb, float r, float g, float b, float aa, float ab) {
         double dx = bx - ax, dy = by - ay, dz = bz - az;
         double mx = (ax + bx) * 0.5 - cam.x, my = (ay + by) * 0.5 - cam.y, mz = (az + bz) * 0.5 - cam.z;
@@ -286,56 +242,5 @@ public final class PieceFx {
         vc.addVertex(m, (float) (ax - sx * wa), (float) (ay - sy * wa), (float) (az - sz * wa)).setColor(r, g, b, Math.min(1F, aa));
         vc.addVertex(m, (float) (bx - sx * wb), (float) (by - sy * wb), (float) (bz - sz * wb)).setColor(r, g, b, Math.min(1F, ab));
         vc.addVertex(m, (float) (bx + sx * wb), (float) (by + sy * wb), (float) (bz + sz * wb)).setColor(r, g, b, Math.min(1F, ab));
-    }
-
-    /**
-     * Seam light of one locking segment part: a thin bright frame inside every quad edge (lifted off the face), lit by the
-     * sweep of {@link PieceFxRules#seam} at the quad's height. {@code quads}: the part's quads of the segment (pixels, part
-     * space); {@code age}: ticks since the segment locked.
-     */
-    static void seams(PoseStack pose, MultiBufferSource buffers, ModelPart part, float[][] quads, float age) {
-        seams(pose, buffers, part, quads, age, new float[]{0.75F, 0.95F, 1F});
-    }
-
-    static void seams(PoseStack pose, MultiBufferSource buffers, ModelPart part, float[][] quads, float age, float[] col) {
-        if (IrisCompat.isShadowPass() || quads == null || quads.length == 0 || age < 0 || age >= PieceFxRules.SEAM_TICKS) return;
-        float top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
-        for (float[] q : quads) {
-            for (int i = 0; i < 4; i++) {
-                top = Math.min(top, q[i * 5 + 1]);
-                bottom = Math.max(bottom, q[i * 5 + 1]);
-            }
-        }
-        float span = Math.max(0.5F, bottom - top);
-        VertexConsumer vc = FieldGlow.of(buffers);
-        pose.pushPose();
-        part.translateAndRotate(pose);
-        Matrix4f m = pose.last().pose();
-        for (float[] q : quads) {
-            float cx = (q[0] + q[5] + q[10] + q[15]) / 4F, cy = (q[1] + q[6] + q[11] + q[16]) / 4F, cz = (q[2] + q[7] + q[12] + q[17]) / 4F;
-            float light = PieceFxRules.seam((cy - top) / span, age);
-            if (light < 0.03F) continue;
-            float nx = q[20] * 0.05F, ny = q[21] * 0.05F, nz = q[22] * 0.05F;
-            for (int e = 0; e < 4; e++) {
-                int a = e * 5, b = ((e + 1) & 3) * 5;
-                float ax = q[a], ay = q[a + 1], az = q[a + 2], bx = q[b], by = q[b + 1], bz = q[b + 2];
-                // inner edge: 0.35 px towards the centre (clamped for small faces)
-                float ka = inset(ax, ay, az, cx, cy, cz), kb = inset(bx, by, bz, cx, cy, cz);
-                put(vc, m, ax + nx, ay + ny, az + nz, col, light);
-                put(vc, m, bx + nx, by + ny, bz + nz, col, light);
-                put(vc, m, bx + (cx - bx) * kb + nx, by + (cy - by) * kb + ny, bz + (cz - bz) * kb + nz, col, 0F);
-                put(vc, m, ax + (cx - ax) * ka + nx, ay + (cy - ay) * ka + ny, az + (cz - az) * ka + nz, col, 0F);
-            }
-        }
-        pose.popPose();
-    }
-
-    private static float inset(float x, float y, float z, float cx, float cy, float cz) {
-        float d = (float) Math.sqrt((cx - x) * (cx - x) + (cy - y) * (cy - y) + (cz - z) * (cz - z));
-        return d < 1.0E-4F ? 0F : Math.min(0.45F, 0.35F / d);
-    }
-
-    private static void put(VertexConsumer vc, Matrix4f m, float x, float y, float z, float[] col, float light) {
-        vc.addVertex(m, x / 16F, y / 16F, z / 16F).setColor(col[0], col[1], col[2], Math.min(1F, light));
     }
 }

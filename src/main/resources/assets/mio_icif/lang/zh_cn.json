@@ -3863,6 +3863,8 @@
   "mio_icif.configuration.quantum_hud.tooltip": "量子核心的相干度、算力占用、行动键和正在运行的行动。",
   "mio_icif.configuration.visor_boot": "面罩启动动画",
   "mio_icif.configuration.visor_boot.tooltip": "面甲开启时，光从中央向外扫开，战甲执行自检。关闭：立即显示。",
+  "mio_icif.configuration.suit_up_style": "着装方式",
+  "mio_icif.configuration.suit_up_style.tooltip": "召唤来的战甲怎样合到身上。ADAPTIVE：看情况，平时从容，战斗中缩短，危急时立刻完成。COMPLETE、STANDARD、QUICK：固定用完整、标准、快速。MINIMAL：每件整体到位。无论选哪种，防护都一样。",
   "mio_icif.configuration.quantum_fx_intensity": "战甲光效强度",
   "mio_icif.configuration.quantum_fx_intensity.tooltip": "量子行动、机动飞行及其尾迹、装甲表面图案和推进器光效的强度。0 = 全部关闭。",
   "mio_icif.configuration.decoherence_glitch": "退相干故障效果",

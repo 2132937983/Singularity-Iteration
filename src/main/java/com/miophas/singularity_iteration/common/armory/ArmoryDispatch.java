@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.armory;
 
+import com.miophas.singularity_iteration.common.advent.Body;
+import com.miophas.singularity_iteration.common.advent.Course;
+import com.miophas.singularity_iteration.common.advent.Plan;
+import com.miophas.singularity_iteration.common.advent.Tempo;
+import org.joml.Vector3f;
 import com.miophas.singularity_iteration.core.runtime.energy.CustomEUEnergyStorage;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -10,6 +17,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -63,32 +71,54 @@ final class ArmoryDispatch {
         else where.spawnAtLocation(stack);
     }
 
-    /** {@code lead}: ticks of warning before the first piece. {@code wearer} is the owner or a companion. */
-    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from, int lead) {
+    /**
+     * 0.1.11.463: the suit leaves. What goes on round {@code wearer} (the owner or a companion) decides how long it takes and which
+     * way it comes ({@link SuitCall}); nothing that is worn comes off before the piece that replaces it is there.
+     */
+    static Sent send(ServerPlayer owner, LivingEntity wearer, List<ArmoryPiece> pieces, Origin from) {
         ServerLevel to = (ServerLevel) wearer.level();
         boolean same = to.dimension() == from.home.dimension();
-        Vec3 forward = ArmoryFlight.forward(wearer.yBodyRot);
+        Map<ArmoryPiece, ItemStack> taken = new EnumMap<>(ArmoryPiece.class);
+        for (ArmoryPiece p : pieces) {
+            ItemStack item = from.take.apply(p);
+            if (!item.isEmpty()) taken.put(p, item);
+        }
+        boolean eclipse = SuitCall.eclipse(taken.getOrDefault(ArmoryPiece.CHEST, wearer.getItemBySlot(EquipmentSlot.CHEST)));
+        Plan plan = SuitCall.plan(owner, wearer, SuitCall.leading(List.copyOf(taken.values()), eclipse), same ? from.top.distanceTo(wearer.position()) : Double.POSITIVE_INFINITY);
+        Tempo tempo = plan.tempo();
+        int lead = from.hall == null ? tempo.lead : Math.max(tempo.lead, tempo == Tempo.EMERGENCY || tempo == Tempo.COMBAT ? 6 : ArmoryFlight.SEQUENCE_LEAD);      // the ring of the hall has to open
+        Body body = new Body().standing((float) Math.toRadians(wearer.yBodyRot));
+        Vec3 feet = wearer.position(), forward = ArmoryFlight.forward(wearer.yBodyRot);
+        List<ArmoryPiece> order = new ArrayList<>();
+        for (int i : plan.formation().order()) if (taken.containsKey(ArmoryPiece.VALUES[i])) order.add(ArmoryPiece.VALUES[i]);
+        int close = 0;      // ticks from the contact of the first piece to the end of the last
+        for (int i = 0; i < order.size(); i++) if (order.get(i).isArmor()) close = i * tempo.stagger + tempo.settle;
         long latest = 0;
         double flight = 0;
         List<ArmoryPiece> went = new ArrayList<>();
-        for (ArmoryPiece p : pieces) {
-            ItemStack item = from.take.apply(p);
-            if (item.isEmpty()) continue;
-            Vec3 dock = ArmoryFlight.dockPoint(wearer.position(), wearer.getBbHeight(), wearer.yBodyRot, p), hold = ArmoryFlight.holdPoint(dock, wearer.yBodyRot);
+        for (ArmoryPiece p : order) {
+            ItemStack item = taken.get(p);
+            // the chest of somebody in the air holds him at once and shuts over the legs: it takes as long as the rest
+            int turn = went.size(), settle = p == ArmoryPiece.CHEST && turn == 0 ? Math.max(tempo.settle, close - tempo.settle / 2) : tempo.settle;
+            Plan own = plan.route(p.isArmor() ? SuitCall.route(item, eclipse) : plan.route()).settle(settle);
+            Vec3 dock = ArmoryFlight.dockPoint(feet, wearer.getBbHeight(), wearer.yBodyRot, p);
+            Vec3 start = ArmoryFlight.launchPoint(dock, from.top, same, p);
+            Vector3f meet = Course.meeting(own, p.ordinal(), body, start.subtract(feet).toVector3f(), new Vector3f());
+            Vec3 meeting = feet.add(meet.x, meet.y, meet.z);
             ArmoryFlight.Way way = null;
-            if (from.hall != null && same && from.hall.seat(from.set, p).distanceTo(dock) <= ArmoryFlight.LOCAL_LAUNCH_RANGE) way = from.hall.way(from.set, p, hold);
-            Vec3 start = way != null ? way.mouth() : ArmoryFlight.launchPoint(dock, from.top, same, p);
-            double length = way != null ? ArmoryFlight.leaveLength(way, hold, forward, p) : ArmoryFlight.approachLength(start, hold, forward, p);
-            int duration = ArmoryFlight.ticksFor(length), delay = lead + went.size() * ArmoryFlight.STAGGER;      // the warning first, then one piece at a time
+            if (from.hall != null && same && from.hall.seat(from.set, p).distanceTo(dock) <= ArmoryFlight.LOCAL_LAUNCH_RANGE) way = from.hall.way(from.set, p, meeting);
+            if (way != null) start = way.mouth();
+            double length = way != null ? ArmoryFlight.leaveLength(way, meeting, forward, p) : start.distanceTo(meeting) * 1.15;
+            int delay = lead + turn * tempo.stagger, duration = tempo.flight(length);
             ArmoryPieceEntity e = (wearer == owner ? ArmoryPieceEntity.deliver(to, owner, item, p, start, from.home, from.set, delay, duration)
-                : ArmoryPieceEntity.deliverTo(to, owner, wearer, item, p, start, from.home, from.set, delay, duration)).by(way);
+                : ArmoryPieceEntity.deliverTo(to, owner, wearer, item, p, start, from.home, from.set, delay, duration)).by(way).as(own);
             if (!to.addFreshEntity(e)) {
                 hand(from.back.apply(p, e.takeBack()), owner, owner);
                 continue;
             }
             went.add(p);
             flight = Math.max(flight, length);
-            latest = Math.max(latest, delay + ArmoryFlight.arrivalTicks(duration));
+            latest = Math.max(latest, delay + duration + settle);
         }
         return new Sent(latest, flight, went);
     }

@@ -109,7 +109,7 @@ public final class ArmoryHallGameTests {
             if (!armory.isRemoved()) for (int i = 0; i < mio_icif_armory.SLOT_COUNT; i++) there += count(armory.getItemHandler().getStackInSlot(i), item);
             for (int i = 0; i < owner.getInventory().getContainerSize(); i++) there += count(owner.getInventory().getItem(i), item);
             for (Entity e : near) {
-                if (e instanceof ArmoryPieceEntity p && !p.isReturn()) there += count(p.item(), item);      // a piece on its way home is a picture: the real one is stored
+                if (e instanceof ArmoryPieceEntity p) there += p.carries() ? count(p.item(), item) : 0;      // any other is a picture: the real one is stored, or worn
                 else if (e instanceof WingmanEntity w && !w.isRemoved()) for (EquipmentSlot slot : EquipmentSlot.values()) there += count(w.getItemBySlot(slot), item);
                 else if (e instanceof ItemEntity i) there += count(i.getItem(), item);
             }

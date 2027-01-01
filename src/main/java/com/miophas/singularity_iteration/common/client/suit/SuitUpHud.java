@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.hud.FlightRing;
 import com.miophas.singularity_iteration.common.client.hud.HudInk;
@@ -87,7 +88,8 @@ public final class SuitUpHud {
         Item[] now = new Item[4];
         for (int i = 0; i < 4; i++) {
             ItemStack stack = player.getItemBySlot(SLOTS[i]);
-            now[i] = SuitModules.isSuitPiece(stack) ? stack.getItem() : null;
+            // 0.1.11.463: what still closes round the wearer does not count; the lids shut with the last part of the visor
+            now[i] = SuitModules.isSuitPiece(stack) && Fittings.left(player, SLOTS[i]) <= (i == 3 ? SuitUpRules.SHUT : 0) ? stack.getItem() : null;
         }
         boolean full = SuitEnergyPool.fullSet(player) != null && now[0] != null && now[1] != null && now[2] != null && now[3] != null;
         if (prev == null) {
@@ -158,13 +160,19 @@ public final class SuitUpHud {
 
     /** True while the suit-up will boot the visor itself ({@link FcsClient} skips its own boot). */
     static boolean ownsBoot() {
-        return seq != null && seq.lids && tick - seq.start <= SuitUpRules.BOOT + 1;
+        return seq != null && seq.lids && tick - seq.start <= SuitUpRules.BOOT + 1 || helmetCloses();
+    }
+
+    /** 0.1.11.463: the helmet is on and not shut: there is no visor yet to show anything on. */
+    private static boolean helmetCloses() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && Fittings.left(player, EquipmentSlot.HEAD) > 0;
     }
 
     /** False until the line of {@code type} ticked in a running suit-up; true otherwise. */
     static boolean online(SuitModuleType type) {
         Seq s = seq;
-        if (s == null) return true;
+        if (s == null) return !helmetCloses();
         int n = s.units.size();
         for (int i = 0; i < n; i++) {
             if (s.units.get(i).type == type) return tick - s.start >= SuitUpRules.moduleAt(s.full, i, n);

@@ -1,15 +1,14 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.advent.Curve;
+import com.miophas.singularity_iteration.common.advent.Schedule;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
-import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
+import com.miophas.singularity_iteration.common.client.advent.FittingRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -17,61 +16,37 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.ClientHooks;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import com.miophas.singularity_iteration.common.armory.SuitUpFxRules;
-import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
-import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
-import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.function.Predicate;
-import net.minecraft.client.model.Model;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 /**
- * Draws a flying suit piece.
+ * Draws a piece of a suit on its way.
  *
- * <p>Armour is drawn with the wearer's real armour model and textures (including dyes,
- * custom models from other mods via {@link IClientItemExtensions}, and enchantment
- * glint), positioned as if worn by a "ghost" body whose dock point is the piece: on
- * arrival the ghost coincides with the player, so the piece clicks seamlessly into the
- * worn armour layer. During the cruise it tumbles, then for the last quarter it turns to
- * the wearer's body yaw and settles. Hand-held items are drawn as their item model.
+ * <p>0.1.11.463: armour goes by {@link FittingRenderer}, part by part. Here are what goes into a hand and what has no parts, along the
+ * path of the entity: nose along the way, and square to the body when it is nearly there.
  *
- * <p>0.1.10.31 (A-6, {@link PieceFx}): an ion trail behind the flying piece, a white-orange re-entry glow when it comes down
- * fast from the sky, and a line of light that runs down the seams of each segment of a baked suit piece as it locks.
+ * <p>0.1.10.31 ({@link PieceFx}): an ion trail behind the flying piece, a white-orange re-entry glow when it comes down
+ * fast from the sky.
  *
- * <p>0.1.10.32 (A-4, {@link GateFx}): a piece that left a transfer gate drags three violet afterimages for its first 10 ticks
+ * <p>0.1.10.32 ({@link GateFx}): a piece that left a transfer gate drags three violet afterimages for its first 10 ticks
  * (near the camera only); a piece that flies home into a gate shrinks into it.
  */
 @OnlyIn(Dist.CLIENT)
 @SuppressWarnings("null")
 public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
-    private final HumanoidModel<LivingEntity> inner;
-    private final HumanoidModel<LivingEntity> outer;
     private final ItemRenderer items;
 
     public ArmoryPieceRenderer(EntityRendererProvider.Context context) {
         super(context);
-        inner = new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR));
-        outer = new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR));
         items = context.getItemRenderer();
         shadowRadius = 0.15F;
     }
@@ -81,10 +56,9 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         if (!renderPiece(entity, partialTick, pose, buffers, light)) return;
         Vec3 at = entity.flightPosition(partialTick);
         Vec3 origin = entity.getPosition(partialTick);
-        // 0.1.10.31 (A-6): ion trail, phase-shock/re-entry glow, and hover->snap magnetic tethers
+        // 0.1.10.31 (A-6): ion trail and phase-shock/re-entry glow
         if (FcsClientConfig.motionFx()) {
             PieceFx.flight(entity, pose, buffers, origin, at, partialTick);
-            PieceFx.tether(entity, pose, buffers, origin, at, partialTick);
         }
         // 0.1.10.32 (A-4): afterimages of a piece that just left a transfer gate
         float age = entity.age(partialTick);
@@ -113,112 +87,48 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         ItemStack stack = entity.item();
         boolean ret = entity.isReturn();
         float age = entity.age(partialTick);
-        if (stack.isEmpty() || (ret && (age < 0 || age > entity.duration() + 1))) return false;
-        if (!ret && age < -ArmoryFlight.HATCH_TICKS) return false;          // still inside the Armory
-        Vec3 at = entity.flightPosition(partialTick);
-        Vec3 origin = entity.getPosition(partialTick);
-        Entity target = entity.target();
-        float bodyYaw = target instanceof LivingEntity living ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot)
-            : target != null ? target.getYRot() : 0;
-        float height = target != null ? target.getBbHeight() : 1.8F;
         int flight = entity.duration();
-        float latch = entity.latchAge(partialTick);
+        if (stack.isEmpty() || ret && (age < 0 || age > flight + 1)) return false;
+        if (!ret && age < -ArmoryFlight.HATCH_TICKS) return false;          // still inside the Armory
+        Vec3 origin = entity.getPosition(partialTick);
+        if (entity.piece().isArmor() && !entity.isStraight() && FittingRenderer.draw(entity, partialTick, pose, buffers, light, origin)) return true;
+        if (!ret && entity.since(partialTick) >= 0 && entity.isSeated()) return false;      // in the hand, or worn
+        Vec3 at = entity.flightPosition(partialTick);
+        Entity target = entity.target();
+        float bodyYaw = target == null ? 0 : ArmoryPieceEntity.bodyYaw(target, partialTick);
 
-        // Body alignment k: 0 = flying free (nose along its path), 1 = squared up to the body.
-        // Delivery: free while launching and cruising, swings square during the air brake.
-        float k;
-        float thrustPitch = 0, jitterAmp;
+        // k: 0 = along its path, 1 = square to the body. What goes into a hand turns only when it is nearly there
+        float k, scale = 1;
+        float into = 12 * Schedule.scale(entity.plan().settle()) + 2;
         // 0.1.11.445: in a bay of the hall a piece is square to the suit that stands there: when it lets go, and when it comes to rest
         ArmoryFlight.Way way = entity.way();
         float square = bodyYaw, left = flight - age;
         if (ret) {
-            k = 1 - Mth.clamp((age - ArmoryFlight.PURGE_TICKS) / 6.0F, 0, 1);
-            jitterAmp = 2.5F * (1 - k);
+            k = 1 - Curve.glide(age, ArmoryFlight.PURGE_TICKS - 4, ArmoryFlight.PURGE_TICKS + 6);
             if (way != null && left < 20 && k == 0) {
                 k = (float) ArmoryFlight.ease((20 - left) / 12);
-                jitterAmp = 2.5F * (1 - k);
                 square = bayYaw(way);
             }
+            if (GateFx.gated(entity)) scale = ArmoryFxRules.swallow(age, flight);       // 0.1.10.32 into the homecoming gate
         } else if (age < 0) {
-            k = 1;                                                               // in the hatch, facing out
-            jitterAmp = way == null ? 1.5F : 0F;
+            k = 1;
             if (way != null) square = bayYaw(way);
-        } else if (age < flight) {
-            double t = age / flight;
-            k = (float) ArmoryFlight.ease(Mth.clamp((t - ArmoryFlight.BRAKE_AT) / (1 - ArmoryFlight.BRAKE_AT), 0, 1));
-            double accel = t < 0.12 ? 1 - t / 0.12 : 0;
-            if (way != null) accel *= Math.min(1, age / 5);                     // it leaves its bay without a jolt
-            double brake = t >= ArmoryFlight.BRAKE_AT ? Math.pow(1 - (t - ArmoryFlight.BRAKE_AT) / (1 - ArmoryFlight.BRAKE_AT), 1.5) : 0;
-            thrustPitch = (float) (-20 * accel + 30 * brake);                  // lean in on launch, flare on the brake
-            jitterAmp = (float) (1.2 + 3.5 * accel + 4.0 * brake);
-        } else if (latch < 0) {
-            float hover = age - flight;
-            thrustPitch = 30 * (float) Math.exp(-hover / 2.0);                  // flare settling out
-            k = 1;
-            jitterAmp = 1.6F;
-        } else {
-            k = 1;
-            jitterAmp = 0;
-        }
+        } else k = Math.max(1 - Curve.glide(age, 0, 6), Curve.glide(age, flight - into, flight - 2));
 
-        // Travel attitude: nose along the velocity, pitch into climbs/dives, bank hard into turns.
-        Vec3 v0 = entity.flightPosition(partialTick - 0.5F), v1 = entity.flightPosition(partialTick + 0.5F);
-        Vec3 v2 = entity.flightPosition(partialTick + 1.5F);
+        Vec3 v0 = entity.flightPosition(partialTick - 0.5F), v1 = entity.flightPosition(partialTick + 0.5F), v2 = entity.flightPosition(partialTick + 1.5F);
         Vec3 vel = v1.subtract(v0), vel2 = v2.subtract(v1);
         float travelYaw = vel.horizontalDistanceSqr() > 1.0E-5 ? (float) Math.toDegrees(Math.atan2(-vel.x, vel.z)) : bodyYaw;
         float nextYaw = vel2.horizontalDistanceSqr() > 1.0E-5 ? (float) Math.toDegrees(Math.atan2(-vel2.x, vel2.z)) : travelYaw;
         float pitch = (float) Math.toDegrees(Math.atan2(vel.y, Math.sqrt(vel.horizontalDistanceSqr()) + 1.0E-4));
-        float roll = Mth.clamp(Mth.wrapDegrees(nextYaw - travelYaw) * 4.5F, -55.0F, 55.0F);
-        // 0.1.10.6: a blade has no thrusters: it glides (no buffeting, a light bank, a soft flare)
         boolean blade = isDrawnBlade(stack);
-        if (blade) {
-            jitterAmp = 0;
-            roll *= 0.25F;
-            thrustPitch *= 0.3F;
-        }
-        // thruster buffeting: two incommensurate frequencies so it never looks periodic
-        float buffet = jitterAmp * (Mth.sin(age * 2.3F) + 0.5F * Mth.sin(age * 5.1F + 1.3F));
-        float buffetYaw = jitterAmp * 0.6F * Mth.sin(age * 3.7F + 0.4F);
-
-        float yaw = Mth.rotLerp(k, 180.0F - travelYaw, 180.0F - square) + buffetYaw;
-        float scale = ret ? 1 + 0.08F * (float) Math.sin(Math.min(age, ArmoryFlight.PURGE_TICKS) / ArmoryFlight.PURGE_TICKS * Math.PI)
-            : ArmoryFlight.latchScale(latch);
-        if (ret && GateFx.gated(entity)) scale *= ArmoryFxRules.swallow(age, flight);       // 0.1.10.32 into the homecoming gate
-        float wobble = buffet - thrustPitch;
+        float roll = Mth.clamp(Mth.wrapDegrees(nextYaw - travelYaw) * 4.5F, -55.0F, 55.0F) * (blade ? 0.25F : 1);
         pose.pushPose();
         pose.translate(at.x - origin.x, at.y - origin.y, at.z - origin.z);
-        pose.mulPose(Axis.YP.rotationDegrees(yaw));
-        pose.mulPose(Axis.XP.rotationDegrees((1 - k) * -pitch * 0.8F + wobble));
-        pose.mulPose(Axis.ZP.rotationDegrees((1 - k) * roll + buffet * 0.5F));
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(k, 180.0F - travelYaw, 180.0F - square)));
+        pose.mulPose(Axis.XP.rotationDegrees((1 - k) * -pitch * 0.8F));
+        pose.mulPose(Axis.ZP.rotationDegrees((1 - k) * roll));
         pose.scale(scale, scale, scale);
-        ArmoryPiece piece = entity.piece();
-        boolean drawn = false;
-        boolean flash = !ret && latch >= 0 && latch < 3.5F;
-        // segmented assembly: how far each segment is opened (0 = locked) and which one just locked
-        int n = ArmoryFlight.segments(piece);
-        float[] open = new float[n];
-        boolean[] seat = new boolean[n];
-        if (ret) {
-            float spread = (float) ArmoryFlight.burstSpread(age);
-            Arrays.fill(open, spread);
-        } else if (age >= flight) {
-            float unfold = (float) ArmoryFlight.unfold(age - flight);
-            float sinceSnap = age - flight - ArmoryFlight.HOVER_TICKS;
-            for (int j = 0; j < n; j++) {
-                double close = sinceSnap < 0 ? 0 : ArmoryFlight.segmentClose(sinceSnap, j, n);
-                open[j] = unfold * (float) (1 - close);
-                float lockAge = sinceSnap - ArmoryFlight.segmentLockTick(j, n);
-                seat[j] = lockAge >= 0 && lockAge < 3;
-            }
-        }
-        if (piece.isArmor() && stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == piece.slot) {
-            drawn = renderArmor(pose, buffers, light, stack, armor, piece, height, target, flash, open, seat,
-                new SegmentClock(ret, age, flight), flash ? latch : -1F);
-        }
-        if (!drawn && isDrawnBlade(stack)) {
-            drawn = renderDrawnBlade(pose, buffers, light, stack, entity, k, Math.max(0F, age - flight));
-        }
-        if (!drawn) {
+        if (!blade || !renderDrawnBlade(pose, buffers, light, stack, entity, k, ret ? 0 : Math.max(0F, age - flight + ArmoryFlight.HOVER_TICKS + ArmoryFlight.SNAP_TICKS))) {
             float s = 0.55F + 0.2F * k;
             pose.scale(s, s, s);
             items.renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, entity.level(), entity.getId());
@@ -227,160 +137,13 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         return true;
     }
 
-    /**
-     * Segment timing for any number of segments (0.1.8.0): a baked suit model has more segments
-     * than the vanilla model (for example back unit, front plate, two arms).
-     */
-    record SegmentClock(boolean ret, float age, int flight) {
-        float open(int j, int n) {
-            if (ret) return (float) ArmoryFlight.burstSpread(age);
-            if (age < flight) return 0;
-            float unfold = (float) ArmoryFlight.unfold(age - flight);
-            float since = age - flight - ArmoryFlight.HOVER_TICKS;
-            double close = since < 0 ? 0 : ArmoryFlight.segmentClose(since, j, n);
-            return unfold * (float) (1 - close);
-        }
-        boolean seat(int j, int n) {
-            if (ret || age < flight) return false;
-            float lockAge = age - flight - ArmoryFlight.HOVER_TICKS - ArmoryFlight.segmentLockTick(j, n);
-            return lockAge >= 0 && lockAge < 3;
-        }
-        /** 0.1.10.31: ticks since segment j locked while its seam light runs, else -1. */
-        float seatAge(int j, int n) {
-            if (ret || age < flight) return -1F;
-            float lockAge = age - flight - ArmoryFlight.HOVER_TICKS - ArmoryFlight.segmentLockTick(j, n);
-            return lockAge >= 0 && lockAge < PieceFxRules.SEAM_TICKS ? lockAge : -1F;
-        }
-    }
-
-    /** One segment of a baked suit piece: the humanoid part, its baked part names and a quad filter. */
-    private record BakedSegment(String id, String[] parts, Predicate<float[]> filter) { }
-
-    /**
-     * Segments of a baked suit piece in locking order (0.1.8.0). The chestplate locks the back
-     * unit first, then the front plate, then the right and the left arm with their gauntlets; the
-     * helmet locks its shell, then the face plate. Entry 3 of each centre carries the lock
-     * from the mesh. Older packs fall back to the quad centre in part space.
-     */
-    private static BakedSegment[] bakedSegments(EquipmentSlot slot) {
-        return SEGMENTS.get(slot);
-    }
-
-    /** 0.1.10.30: the segments of each slot, built once (the filters are the keys of the quad cache of BakedArmorModel). */
-    private static final Map<EquipmentSlot, BakedSegment[]> SEGMENTS = new EnumMap<>(EquipmentSlot.class);
-    static {
-        for (EquipmentSlot slot : EquipmentSlot.values()) SEGMENTS.put(slot, buildSegments(slot));
-    }
-
-    private static BakedSegment[] buildSegments(EquipmentSlot slot) {
-        return switch (slot) {
-            case CHEST -> new BakedSegment[]{
-                new BakedSegment("back", new String[]{"body"}, c -> !SuitFxRules.front(c[3], c[2], false)),
-                new BakedSegment("front", new String[]{"body"}, c -> SuitFxRules.front(c[3], c[2], false)),
-                new BakedSegment("right_arm", new String[]{"right_arm", "right_hand"}, c -> true),
-                new BakedSegment("left_arm", new String[]{"left_arm", "left_hand"}, c -> true)};
-            case HEAD -> new BakedSegment[]{
-                new BakedSegment("shell", new String[]{"head"}, c -> !SuitFxRules.front(c[3], c[2], true)),
-                new BakedSegment("face", new String[]{"head"}, c -> SuitFxRules.front(c[3], c[2], true))};
-            case LEGS -> new BakedSegment[]{
-                new BakedSegment("hip", new String[]{"body"}, c -> true),
-                new BakedSegment("right_leg", new String[]{"right_leg"}, c -> true),
-                new BakedSegment("left_leg", new String[]{"left_leg"}, c -> true)};
-            case FEET -> new BakedSegment[]{
-                new BakedSegment("right_leg", new String[]{"right_leg"}, c -> true),
-                new BakedSegment("left_leg", new String[]{"left_leg"}, c -> true)};
-            default -> new BakedSegment[0];
-        };
-    }
-
-    /** Humanoid part that carries a baked part. */
-    private static ModelPart partFor(HumanoidModel<?> m, String baked) {
-        return switch (baked) {
-            case "head" -> m.head;
-            case "body" -> m.body;
-            case "right_arm", "right_hand" -> m.rightArm;
-            case "left_arm", "left_hand" -> m.leftArm;
-            case "right_leg" -> m.rightLeg;
-            default -> m.leftLeg;
-        };
-    }
-
-    /** Pulls a baked segment off its joint and hinges it open, by {@code o} (0..1). */
-    private static void displaceBaked(ModelPart part, String id, float o) {
-        switch (id) {
-            case "back" -> { part.z += 7 * o; part.y -= 1.5F * o; part.xRot -= 0.3F * o; }
-            case "front" -> { part.z -= 7 * o; part.y += 1.0F * o; part.xRot += 0.35F * o; }
-            case "shell" -> { part.y -= 6 * o; part.z += 2.5F * o; part.xRot += 0.4F * o; }
-            case "face" -> { part.y -= 3 * o; part.z -= 6 * o; part.xRot -= 0.7F * o; }
-            case "hip" -> { part.z -= 4 * o; part.y += 1.5F * o; }
-            case "right_arm" -> { part.x -= 7 * o; part.y -= 2 * o; part.zRot += 0.95F * o; part.xRot -= 0.3F * o; }
-            case "left_arm" -> { part.x += 7 * o; part.y -= 2 * o; part.zRot -= 0.95F * o; part.xRot -= 0.3F * o; }
-            case "right_leg" -> { part.x -= 5 * o; part.y += 2.5F * o; part.z -= 2 * o; part.zRot += 0.4F * o; }
-            default -> { part.x += 5 * o; part.y += 2.5F * o; part.z -= 2 * o; part.zRot -= 0.4F * o; }
-        }
-    }
-
-    /**
-     * Segmented assembly of a baked suit piece (0.1.8.0). Each segment flies in with its own
-     * offset and slams shut in turn, with a glint flash when it locks. The textures and colours
-     * come from the same armour layers as the worn piece (palette included).
-     */
-    private static void renderBakedSegments(PoseStack pose, MultiBufferSource buffers, int light, ItemStack stack, ArmorMaterial material,
-                                            IClientItemExtensions ext, int fallback, LivingEntity wearer,
-                                            BakedArmorModel baked, HumanoidModel<LivingEntity> base, Map<String, float[][]> geometry,
-                                            EquipmentSlot slot, boolean innerLayer, boolean flash, SegmentClock clock, float latch) {
-        base.copyPropertiesTo(baked);            // a shared model may hold the pose of the last wearer
-        BakedSegment[] segs = bakedSegments(slot);
-        int n = segs.length;
-        for (int j = 0; j < n; j++) {
-            BakedSegment seg = segs[j];
-            float o = clock.open(j, n);
-            boolean seat = flash || clock.seat(j, n);
-            for (int i = 0; i < material.layers().size(); i++) {
-                ArmorMaterial.Layer layer = material.layers().get(i);
-                int color = ext.getArmorLayerTintColor(stack, wearer, layer, i, fallback);
-                if (color == 0) continue;
-                ResourceLocation texture = ClientHooks.getArmorTexture(wearer, stack, layer, innerLayer, slot);
-                var vc = buffers.getBuffer(RenderType.armorCutoutNoCull(texture));
-                drawSegment(pose, vc, light, color, baked, geometry, seg, o);
-                if (i == 0 && (stack.hasFoil() || seat))   // 0.1.10.36: the glint at the scale of the suit texture
-                    drawSegment(pose, buffers.getBuffer(SiRenderTypes.SUIT_ARMOR_GLINT),
-                        light, -1, baked, geometry, seg, o);
-            }
-            // 0.1.10.31 (A-6): the seam light of a locking segment (and of every segment at the final latch)
-            float seamAge = latch >= 0 ? latch : clock.seatAge(j, n);
-            if (seamAge >= 0 && FcsClientConfig.motionFx())
-                drawSeams(pose, buffers, baked, geometry, seg, o, seamAge,
-                    SuitUpFxRules.coreColor(PieceFx.tierOf(stack)));
-        }
-    }
-
-    /** 0.1.10.31: the seam light of one segment, with its parts displaced as {@link #drawSegment} draws them. */
-    private static void drawSeams(PoseStack pose, MultiBufferSource buffers, BakedArmorModel baked,
-                                  Map<String, float[][]> geometry, BakedSegment seg, float o, float age, float[] col) {
-        for (String name : seg.parts()) {
-            if (name.endsWith("_hand") && !FcsClientConfig.handArmorThirdPerson()) continue;
-            var part = partFor(baked, name);
-            float sx = part.x, sy = part.y, sz = part.z, rx = part.xRot, ry = part.yRot, rz = part.zRot;
-            displaceBaked(part, seg.id(), o);
-            PieceFx.seams(pose, buffers, part,
-                BakedArmorModel.segment(geometry.get(name), seg.filter()), age, col);
-            part.x = sx; part.y = sy; part.z = sz; part.xRot = rx; part.yRot = ry; part.zRot = rz;
-        }
-    }
-
-    private static void drawSegment(PoseStack pose, VertexConsumer vc, int light, int color,
-                                    BakedArmorModel baked,
-                                    Map<String, float[][]> geometry, BakedSegment seg, float o) {
-        for (String name : seg.parts()) {
-            if (name.endsWith("_hand") && !FcsClientConfig.handArmorThirdPerson()) continue;
-            var part = partFor(baked, name);
-            float sx = part.x, sy = part.y, sz = part.z, rx = part.xRot, ry = part.yRot, rz = part.zRot;
-            displaceBaked(part, seg.id(), o);
-            BakedArmorModel.drawFiltered(pose, vc, part, geometry.get(name),
-                seg.filter(), light, OverlayTexture.NO_OVERLAY, color);
-            part.x = sx; part.y = sy; part.z = sz; part.xRot = rx; part.yRot = ry; part.zRot = rz;
-        }
+    /** The parts of a piece go round its wearer, and not round the piece. */
+    @Override
+    public boolean shouldRender(ArmoryPieceEntity entity, Frustum frustum, double x, double y, double z) {
+        if (super.shouldRender(entity, frustum, x, y, z)) return true;
+        Entity target = entity.target();
+        return target != null && (entity.isReturn() ? entity.age(0) < 24 : entity.since(0) > -24)
+            && target.shouldRender(x, y, z) && frustum.isVisible(target.getBoundingBox().inflate(3));
     }
 
     /**
@@ -438,116 +201,6 @@ public class ArmoryPieceRenderer extends EntityRenderer<ArmoryPieceEntity> {
         }
         pose.popPose();
         return drawn;
-    }
-
-    private boolean renderArmor(PoseStack pose, MultiBufferSource buffers, int light, ItemStack stack, ArmorItem armor,
-                                ArmoryPiece piece, float height, Entity target, boolean flash, float[] open, boolean[] seat,
-                                SegmentClock clock, float latch) {
-        LivingEntity wearer = target instanceof LivingEntity l ? l : Minecraft.getInstance().player;
-        if (wearer == null) return false;
-        pose.pushPose();
-        try {
-            EquipmentSlot slot = piece.slot;
-            boolean innerLayer = slot == EquipmentSlot.LEGS;
-            HumanoidModel<LivingEntity> base = innerLayer ? inner : outer;
-            base.setAllVisible(false);
-            switch (slot) {
-                case HEAD -> { base.head.visible = true; base.hat.visible = true; }
-                case CHEST -> { base.body.visible = true; base.rightArm.visible = true; base.leftArm.visible = true; }
-                case LEGS -> { base.body.visible = true; base.rightLeg.visible = true; base.leftLeg.visible = true; }
-                case FEET -> { base.rightLeg.visible = true; base.leftLeg.visible = true; }
-                default -> { }
-            }
-            base.crouching = false;
-            base.young = false;
-            var model = ClientHooks.getArmorModel(wearer, stack, slot, base);
-
-            // ghost body: dock point at the origin, feet below it, standard living-entity transform
-            pose.translate(0, -height * piece.heightFraction, 0);
-            pose.scale(-1.0F, -1.0F, 1.0F);
-            pose.translate(0, -1.501F, 0);
-            ArmorMaterial material = armor.getMaterial().value();
-            IClientItemExtensions ext = IClientItemExtensions.of(stack);
-            int fallback = ext.getDefaultDyeColor(stack);
-            boolean anyOpen = false;
-            for (float o : open) anyOpen |= o > 0.001F;
-            // 0.1.8.0: baked suit models (nano, quantum) assemble in finer segments
-            if (model instanceof BakedArmorModel baked) {
-                // When the target unloads the local player only supplies the client hooks, never the frame.
-                var geometry = baked.stowedGeometry(stack, target instanceof LivingEntity ? wearer : null);
-                renderBakedSegments(pose, buffers, light, stack, material, ext, fallback, wearer, baked, base,
-                    geometry, slot, innerLayer, flash, clock, latch);
-                return true;
-            }
-            if (model == base && anyOpen) {
-                // vanilla armour model: draw each segment on its own, displaced off its joint and hinged open
-                ModelPart[][] segs = segments(base, slot);
-                for (int j = 0; j < segs.length && j < open.length; j++) {
-                    base.setAllVisible(false);
-                    float[][] saved = new float[segs[j].length][];
-                    for (int k = 0; k < segs[j].length; k++) {
-                        var part = segs[j][k];
-                        part.visible = true;
-                        saved[k] = new float[]{part.x, part.y, part.z, part.xRot, part.yRot, part.zRot};
-                        displace(base, part, open[j]);
-                    }
-                    if (slot == EquipmentSlot.HEAD) base.hat.visible = true;
-                    drawLayers(pose, buffers, light, stack, material, ext, fallback, wearer, model, innerLayer, slot, flash || seat[j]);
-                    for (int k = 0; k < segs[j].length; k++) {
-                        var part = segs[j][k];
-                        part.x = saved[k][0]; part.y = saved[k][1]; part.z = saved[k][2];
-                        part.xRot = saved[k][3]; part.yRot = saved[k][4]; part.zRot = saved[k][5];
-                    }
-                }
-                return true;
-            }
-            drawLayers(pose, buffers, light, stack, material, ext, fallback, wearer, model, innerLayer, slot, flash);
-            return true;
-        } catch (RuntimeException e) {
-            return false;
-        } finally {
-            pose.popPose();
-        }
-    }
-
-    private static void drawLayers(PoseStack pose, MultiBufferSource buffers, int light, ItemStack stack, ArmorMaterial material,
-                                   IClientItemExtensions ext, int fallback, LivingEntity wearer, Model model,
-                                   boolean innerLayer, EquipmentSlot slot, boolean glint) {
-        for (int i = 0; i < material.layers().size(); i++) {
-            ArmorMaterial.Layer layer = material.layers().get(i);
-            int color = ext.getArmorLayerTintColor(stack, wearer, layer, i, fallback);
-            if (color == 0) continue;
-            ResourceLocation texture = ClientHooks.getArmorTexture(wearer, stack, layer, innerLayer, slot);
-            model.renderToBuffer(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(texture)), light, OverlayTexture.NO_OVERLAY, color);
-        }
-        // Enchantment glint, and a shimmer while the plate seats and locks.
-        if (stack.hasFoil() || glint) {
-            // 0.1.10.36: a baked suit model takes the glint at the scale of its 128x128 texture
-            RenderType type = model instanceof BakedArmorModel
-                ? SiRenderTypes.SUIT_ARMOR_GLINT : RenderType.armorEntityGlint();
-            model.renderToBuffer(pose, buffers.getBuffer(type), light, OverlayTexture.NO_OVERLAY);
-        }
-    }
-
-    /** Segments of a piece, in locking order (torso plate / hip plate first, then the limbs). */
-    private static ModelPart[][] segments(HumanoidModel<LivingEntity> m, EquipmentSlot slot) {
-        return switch (slot) {
-            case HEAD -> new ModelPart[][]{{m.head, m.hat}};
-            case CHEST -> new ModelPart[][]{{m.body}, {m.rightArm}, {m.leftArm}};
-            case LEGS -> new ModelPart[][]{{m.body}, {m.rightLeg}, {m.leftLeg}};
-            case FEET -> new ModelPart[][]{{m.rightLeg}, {m.leftLeg}};
-            default -> new ModelPart[0][];
-        };
-    }
-
-    /** Pulls a segment off its joint (model pixels) and hinges it open, by {@code o} (0..1). */
-    private static void displace(HumanoidModel<LivingEntity> m, ModelPart part, float o) {
-        if (part == m.head || part == m.hat) { part.y -= 6 * o; part.z += 2 * o; part.xRot -= 0.7F * o; }
-        else if (part == m.body) { part.z -= 6 * o; part.y += 1.5F * o; part.xRot += 0.35F * o; }
-        else if (part == m.rightArm) { part.x -= 7 * o; part.y -= 2 * o; part.zRot += 0.95F * o; part.xRot -= 0.3F * o; }
-        else if (part == m.leftArm) { part.x += 7 * o; part.y -= 2 * o; part.zRot -= 0.95F * o; part.xRot -= 0.3F * o; }
-        else if (part == m.rightLeg) { part.x -= 5 * o; part.y += 2.5F * o; part.z -= 2 * o; part.zRot += 0.4F * o; }
-        else if (part == m.leftLeg) { part.x += 5 * o; part.y += 2.5F * o; part.z -= 2 * o; part.zRot -= 0.4F * o; }
     }
 
     @Override

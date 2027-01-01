@@ -190,6 +190,7 @@ public class mio_icif_Network {
         registrar.playToServer(CreativeGeneratorPacket.TYPE, CreativeGeneratorPacket.CODEC, CreativeGeneratorPacket::handle);   // output typed into the open Creative Generator screen (0.1.10.11)
         // 0.1.11.191, C2S: output typed into the TESU output port screen.
         registrar.playToServer(TesuOutputPacket.TYPE, TesuOutputPacket.CODEC, TesuOutputPacket::handle);
+        registrar.playToServer(SuitWishPacket.TYPE, SuitWishPacket.CODEC, SuitWishPacket::handle);   // how a suit comes (0.1.11.463)
         registrar.playToServer(MarksPacket.TYPE, MarksPacket.CODEC, MarksPacket::handle);   // sets filter or pattern marks of the open menu (JEI / EMI)
         registrar.playToServer(CropScannerPacket.SetGene.TYPE, CropScannerPacket.SetGene.CODEC, CropScannerPacket::handleSetGene);   // gene-editing slider of the open Advanced Crop Scanner menu (0.1.8.2)
         registrar.playToServer(CropScannerPacket.HudRequest.TYPE, CropScannerPacket.HudRequest.CODEC, CropScannerPacket::handleHudRequest);   // crop HUD: asks for the reading of a crop stick (0.1.8.2)

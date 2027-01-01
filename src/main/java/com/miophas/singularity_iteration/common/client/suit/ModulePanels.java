@@ -93,6 +93,7 @@ public final class ModulePanels {
             }
             if (groups.isEmpty() || groups.getFirst().faces.length == 0)
                 throw new IllegalArgumentException("Missing panel skin " + id);
+            for (Piece g : groups) for (float[] face : g.faces) BakedArmorModel.join(face, original);      // 0.1.11.463: a unit comes with the part it sits in
             String panel = p.get("id").getAsString();
             rig.panels.add(new Panel(panel, UnitLineage.current(panel), part, original, groups));
         }

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
-import com.miophas.singularity_iteration.common.suit.SuitModules;
-import com.miophas.singularity_iteration.common.suit.core.FrameCore;
-import com.miophas.singularity_iteration.common.suit.core.FrameCores;
+import com.miophas.singularity_iteration.common.armory.SuitCall;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -18,9 +16,7 @@ public final class SuitShell {
     }
 
     public static boolean apexChest(ItemStack chest) {
-        if (!SuitModules.isQuantumPiece(chest) || SuitModules.slotOf(chest) != EquipmentSlot.CHEST) return false;
-        FrameCore core = FrameCores.core(chest);
-        return core == FrameCore.PROPULSION || core == FrameCore.GRAVITON;
+        return SuitCall.eclipse(chest);
     }
 
     /** Only the four live quantum models take a second mesh. Both meshes sample the same piece atlas. */

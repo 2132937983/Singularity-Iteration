@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset=utf-8><title>爆炸图</title><style>body{margin:0;background:#16181b;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id=view></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src=data/suits.js></script><script src=engine.js></script><script src=body.js></script>
+<script>
+const Q = new URLSearchParams(location.search), E = +(Q.get('e') ?? 1), yaw = +(Q.get('yaw') ?? .5), pitch = +(Q.get('pitch') ?? .12), dist = +(Q.get('d') ?? 7.5), only = Q.get('suit');
+const canvas = document.getElementById('view'), gl = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .05, 90); scene.background = new THREE.Color(0x23262b); shared.amb.value.setRGB(1, 1, 1.02);
+const names = only ? [only] : ['nano', 'quantum', 'apex'], all = names.map((n, i) => { const f = new Figure(), s = new Suit(n); f.pos.set((i - (names.length - 1) / 2) * 2.6, 0, 0); f.yaw = 0; f.solve(); scene.add(f.g, s.g); return { f, s }; });
+function draw() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.position.set(Math.sin(yaw) * dist * Math.cos(pitch), 1 + Math.sin(pitch) * dist, Math.cos(yaw) * dist * Math.cos(pitch)); cam.lookAt(0, .95, 0);
+  for (const { f, s } of all) for (const c of s.comps) { const a = c.axis || [0, 0, 0], k = E * (c.kind === 'lining' ? 0 : 1.6 + c.layer * 2.6) / 16; const m = new THREE.Matrix4().makeTranslation(a[0] * k, a[1] * k, a[2] * k); const limb = jointOf(c.part), out = { right_arm: [-3, 0], left_arm: [3, 0], head: [0, -5], right_leg: [-1.6, c.piece === 'boots' ? 5 : 1.5], left_leg: [1.6, c.piece === 'boots' ? 5 : 1.5] }[limb] || [0, 0]; m.premultiply(new THREE.Matrix4().makeTranslation(out[0] / 16 * E, out[1] / 16 * E, 0)); c.m.matrix.copy(f.at[limb]).multiply(m); c.m.visible = !(c.kind === 'lining' && E > 0 && Q.has('bare')); }
+  gl.render(scene, cam); requestAnimationFrame(draw); }
+draw();
+</script>

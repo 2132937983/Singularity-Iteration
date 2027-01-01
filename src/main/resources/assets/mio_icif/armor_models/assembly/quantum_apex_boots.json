@@ -1,0 +1,20 @@
+{
+  "format": "mio_icif:assembly/1",
+  "faces": {"left_leg": 94, "right_leg": 94},
+  "components": [
+    {"id": "lining_l", "part": "left_leg", "pack": "boot_l", "kind": "lining", "weight": 1, "layer": 0, "axis": [0, 0, 0], "faces": [0, 9]},
+    {"id": "lining_r", "part": "right_leg", "pack": "boot_r", "kind": "lining", "weight": 1, "layer": 0, "axis": [0, 0, 0], "faces": [0, 9]},
+    {"id": "sole_l", "part": "left_leg", "pack": "boot_l", "kind": "frame", "weight": 2, "layer": 1, "axis": [0, 1, 0], "need": ["lining_l"], "faces": [10, 15]},
+    {"id": "sole_r", "part": "right_leg", "pack": "boot_r", "kind": "frame", "weight": 2, "layer": 1, "axis": [0, 1, 0], "need": ["lining_r"], "faces": [10, 15]},
+    {"id": "calf_l", "part": "left_leg", "pack": "boot_l", "kind": "frame", "weight": 2, "layer": 1, "axis": [0, 0, 1], "need": ["lining_l"], "faces": [34, 39]},
+    {"id": "calf_r", "part": "right_leg", "pack": "boot_r", "kind": "frame", "weight": 2, "layer": 1, "axis": [0, 0, 1], "need": ["lining_r"], "faces": [34, 39]},
+    {"id": "instep_l", "part": "left_leg", "pack": "boot_l", "kind": "plate", "weight": 1, "layer": 2, "axis": [0, 0, -1], "need": ["sole_l"], "faces": [16, 27]},
+    {"id": "instep_r", "part": "right_leg", "pack": "boot_r", "kind": "plate", "weight": 1, "layer": 2, "axis": [0, 0, -1], "need": ["sole_r"], "faces": [16, 27]},
+    {"id": "ankle_l", "part": "left_leg", "pack": "boot_l", "kind": "plate", "weight": 1, "layer": 2, "axis": [1, 0, 0], "need": ["calf_l"], "faces": [46, 51]},
+    {"id": "ankle_r", "part": "right_leg", "pack": "boot_r", "kind": "plate", "weight": 1, "layer": 2, "axis": [-1, 0, 0], "need": ["calf_r"], "faces": [46, 51]},
+    {"id": "greave_l", "part": "left_leg", "pack": "boot_l", "kind": "plate", "weight": 2, "layer": 2, "axis": [0, 0, -1], "need": ["lining_l"], "faces": [40, 45, 52, 57]},
+    {"id": "greave_r", "part": "right_leg", "pack": "boot_r", "kind": "plate", "weight": 2, "layer": 2, "axis": [0, 0, -1], "need": ["lining_r"], "faces": [40, 45, 52, 57]},
+    {"id": "heel_l", "part": "left_leg", "pack": "boot_l", "kind": "power", "weight": 1, "layer": 3, "axis": [0, 0, 1], "need": ["calf_l"], "faces": [28, 33, 58, 93]},
+    {"id": "heel_r", "part": "right_leg", "pack": "boot_r", "kind": "power", "weight": 1, "layer": 3, "axis": [0, 0, 1], "need": ["calf_r"], "faces": [28, 33, 58, 93]}
+  ]
+}

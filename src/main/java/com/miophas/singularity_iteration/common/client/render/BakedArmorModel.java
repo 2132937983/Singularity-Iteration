@@ -20,7 +20,10 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import com.miophas.singularity_iteration.common.advent.Assembly;
+import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
 import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
@@ -49,6 +52,10 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     private static final Map<float[], Integer> LOCKS = ClientState.perReload(new WeakHashMap<>());
     private static final Map<BakedArmorModel, LivingEntity> WEARERS = ClientState.perLevel(new IdentityHashMap<>());
 
+    /** 0.1.11.463: the part of the assembly a face belongs to, and the assembly of each mesh that has one. */
+    private static final Map<float[], Integer> PARTS = ClientState.perReload(new WeakHashMap<>());
+    private static final Map<ResourceLocation, Assembly> ASSEMBLIES = ClientState.perReload(new HashMap<>());
+
     static {
         ClientState.onReload(BakedArmorModel::invalidate);
     }
@@ -56,12 +63,17 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     private final ResourceLocation source;
     @Nullable private final SuitShell.Piece piece;
     @Nullable private final ResourceLocation apexSource;
+    /** Where the piece is worn. */
+    @Nullable private final EquipmentSlot slot;
 
     public BakedArmorModel(ResourceLocation source) {
         super(LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0F), 64, 32).bakeRoot());
         this.source = source;
         this.piece = source.getNamespace().equals(Singularity_Iteration.MOD_ID) ? SuitShell.Piece.forPath(source.getPath()) : null;
         this.apexSource = piece == null ? null : source.withPath(piece.apex);
+        String path = source.getPath();
+        slot = path.endsWith("_helmet.json") ? EquipmentSlot.HEAD : path.endsWith("_chestplate.json") ? EquipmentSlot.CHEST
+            : path.endsWith("_leggings.json") ? EquipmentSlot.LEGS : path.endsWith("_boots.json") ? EquipmentSlot.FEET : null;
     }
 
     /** Called by the client reload listener: the next frame reads the JSON again. */
@@ -106,7 +118,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
 
     public boolean supportsChestGimmicks(@Nullable LivingEntity entity) {
         if (!source.getPath().endsWith("/quantum_chestplate.json")) return false;
-        if (apexSource != null && SuitShell.apex(entity)) return false;
+        if (apexSource != null && shell(entity)) return false;
         geometry();   // loads the file, and with it the gimmicks flag
         return !STILL.contains(source);
     }
@@ -114,14 +126,54 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     /** All worn passes, including hands, emissive masks, repair and the field, see exactly the same surface. */
     public Map<String, float[][]> wornGeometry(@Nullable LivingEntity entity, float partial) {
         if (entity == null) return geometry();
-        ResourceLocation id = apexSource != null && SuitShell.apex(entity) ? apexSource : source;
+        ResourceLocation id = apexSource != null && shell(entity) ? apexSource : source;
         var complete = geometry(id);
         if (id != source && complete.isEmpty()) {
             id = source;
             complete = geometry();
         }
         var fixed = QuantumWornMounts.stationaryGeometry(id, complete, entity, partial);
-        return ModulePanels.resolve(complete, fixed, entity, null, partial);
+        var all = ModulePanels.resolve(complete, fixed, entity, null, partial);
+        return slot == null ? all : Fittings.worn(entity, slot, all, partial);      // 0.1.11.463: what is still on its way is not worn yet
+    }
+
+    /** Which shell of the quantum suit this piece shows on its wearer: the one it came in while it closes, then that of the chest. */
+    private boolean shell(@Nullable LivingEntity wearer) {
+        return wearer != null && slot != null && Fittings.eclipse(wearer, slot, SuitShell.apex(wearer));
+    }
+
+    /** 0.1.11.463: what this piece is built from, in the one shell or the other; null when nobody took it apart. */
+    @Nullable
+    public Assembly assembly(boolean eclipse) {
+        ResourceLocation id = eclipse && apexSource != null && !geometry(apexSource).isEmpty() ? apexSource : source;
+        geometry(id);
+        return ASSEMBLIES.get(id);
+    }
+
+    /** The number of the part a face belongs to, -1: none. */
+    public static int part(float[] face) { return PARTS.getOrDefault(face, -1); }
+
+    /** Gives {@code face} to the part that {@code of} belongs to. */
+    public static void join(float[] face, float[] of) {
+        Integer part = PARTS.get(of);
+        if (part != null) PARTS.put(face, part);
+    }
+
+    private static void takeApart(ResourceLocation id, Map<String, float[][]> parts) {
+        String path = id.getPath();
+        int cut = path.lastIndexOf('/');
+        var resource = Minecraft.getInstance().getResourceManager().getResource(id.withPath(path.substring(0, cut + 1) + "assembly" + path.substring(cut)));
+        if (resource.isEmpty()) return;
+        try (Reader reader = resource.get().openAsReader()) {
+            Assembly a = Assembly.read(reader, parts);
+            for (Assembly.Part p : a.parts) {
+                float[][] quads = parts.get(p.mesh);
+                for (int i = 0; quads != null && i < quads.length; i++) if (p.has(i)) PARTS.put(quads[i], p.index);
+            }
+            ASSEMBLIES.put(id, a);
+        } catch (Exception e) {
+            Singularity_Iteration.LOGGER.error("Cannot read what {} is built from", id, e);
+        }
     }
 
     /** A loose item has no wearer. A piece flying to its wearer still carries its own stowed equipment. */
@@ -130,7 +182,15 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
             var base = geometry();
             return ModulePanels.resolve(base, base, target, stack, 0);
         }
-        boolean apex = piece.useApex(SuitShell.apexChest(stack), SuitShell.apex(target));
+        return stowedGeometry(stack, target, piece.useApex(SuitShell.apexChest(stack), SuitShell.apex(target)));
+    }
+
+    /** 0.1.11.463: the same in a shell that the caller knows. */
+    public Map<String, float[][]> stowedGeometry(ItemStack stack, @Nullable LivingEntity target, boolean apex) {
+        if (piece == null || apexSource == null) {
+            var base = geometry();
+            return ModulePanels.resolve(base, base, target, stack, 0);
+        }
         var shell = apex ? geometry(apexSource) : geometry();
         if (shell.isEmpty()) shell = geometry();
         var fixed = piece == SuitShell.Piece.CHEST || piece == SuitShell.Piece.HELMET
@@ -158,6 +218,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
             parts.putAll(parse(root));
             if (root.has("gimmicks") && !root.get("gimmicks").getAsBoolean()) STILL.add(id); else STILL.remove(id);
+            takeApart(id, parts);
             ModulePanels.register(id, parts, root);
         } catch (Exception e) {
             Singularity_Iteration.LOGGER.error("Cannot read baked armor model {}", id, e);
@@ -197,6 +258,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
         var result = q.clone();
         var lock = LOCKS.get(q);
         if (lock != null) LOCKS.put(result, lock);
+        join(result, q);
         return result;
     }
 

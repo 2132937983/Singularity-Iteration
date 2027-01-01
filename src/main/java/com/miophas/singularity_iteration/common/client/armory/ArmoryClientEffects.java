@@ -1,12 +1,19 @@
 package com.miophas.singularity_iteration.common.client.armory;
 
+import com.miophas.singularity_iteration.common.advent.Choreography;
+import com.miophas.singularity_iteration.common.advent.Course;
+import com.miophas.singularity_iteration.common.advent.Route;
 import com.miophas.singularity_iteration.common.armory.ArmoryPiece;
 import com.miophas.singularity_iteration.common.armory.ArmoryFlight;
 import com.miophas.singularity_iteration.common.armory.ArmoryPieceEntity;
 import com.miophas.singularity_iteration.common.armory.ArmoryRegistry;
 import com.miophas.singularity_iteration.common.client.acoustics.game.Fleet;
 import com.miophas.singularity_iteration.common.client.acoustics.model.Craft;
+import com.miophas.singularity_iteration.common.client.advent.Fitting;
+import com.miophas.singularity_iteration.common.client.advent.Fittings;
+import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.registry.mio_icif_sounds;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -33,25 +40,23 @@ import net.minecraft.world.entity.LivingEntity;
  * own clock so every viewer sees and hears the same beats.
  *
  * <pre>
- * hatch:   steam vents, sparks                        (Armory: alarm + hatch, server side)
- * launch:  ignition roar, flash + smoke ring
- * cruise:  turbine whine + jet roar loops, three-layer exhaust:
- *          shock-diamond core / blue-white ion jet / thin vapour trail
- * brake:   retro-thrust blast, exhaust thrown forward, attitude pulses
- * hover:   downward lift jets, pulse-jet pops
- * snap:    rush; latch (clank) -> lock (bolts) -> hiss (seal)
- * return:  unlock -> purge pop -> boost home on full thrust
+ * hatch:   sparks, or the lock of a bay                (Armory: alarm + hatch, server side)
+ * launch:  ignition, flash and ring
+ * cruise:  engine, and the exhaust of what has one (a carrier, a nano frame)
+ * brake:   retro-thrust, exhaust thrown forward
+ * close:   0.1.11.463: a beat for each part that goes home, by its weight ({@link Choreography}); the visor; the seal
+ * return:  unlock -> release -> boost home
  * </pre>
  */
 public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
-    private static final int JET = 1, FLYBY = 2, LATCH = 4, LOCK = 8, HISS = 16, UNLOCK = 32, PURGE = 64,
-        LAUNCH = 128, BRAKE = 256, PULSE_A = 512, PULSE_B = 1024, PULSE_C = 2048, SNAP = 4096,
-        UNFOLD = 8192, SEGMENT = 16384 /* ..1<<17: one bit per segment */, POOF = 1 << 19;
+    private static final int FLYBY = 2, LATCH = 4, LOCK = 8, HISS = 16, UNLOCK = 32, PURGE = 64,
+        LAUNCH = 128, BRAKE = 256, UNFOLD = 8192, POOF = 1 << 19;
     private static final RandomSource RANDOM = RandomSource.create();
 
     @Override
     public void tick(ArmoryPieceEntity piece) {
         if (piece.item().isEmpty() && !piece.isReturn()) return;
+        Fittings.tick(piece);
         if (piece.isStraight()) return;   // 0.1.11.64 (Q3): the pieces of a Clean Slate fly home bare (no sparks, ion trail or gate)
         if (FcsClientConfig.motionFx()) PieceFx.record(piece);   // 0.1.10.31 ion trail
         GateFx.tick(piece);                                         // 0.1.10.32 transfer gates of far summons
@@ -66,137 +71,124 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
     // ------------------------------------------------------------------ delivery
     private void tickDeliver(ArmoryPieceEntity piece, float age) {
         boolean blade = ArmoryPieceRenderer.isDrawnBlade(piece.item());
-        if (blade) {
-            tickDeliverBlade(piece, age);
-            return;
-        }
-        int flight = piece.duration();
+        Route route = piece.plan().route();
+        float calm = route == Route.ECLIPSE ? 0.45F : 1;      // the further the science, the less it needs to shout
         if (age < 0) {
+            if (blade || age < -ArmoryFlight.HATCH_TICKS) return;
             if (piece.way() != null) {      // 0.1.11.445: off the suit in its bay: a lock opens, nothing vents
-                if (age >= -ArmoryFlight.HATCH_TICKS) once(piece, UNLOCK, () -> play(piece, mio_icif_sounds.ARMORY_UNLOCK.get(), 0.7F, 0.95F + RANDOM.nextFloat() * 0.1F));
-            } else if (age >= -ArmoryFlight.HATCH_TICKS) {
-                // pressurising in the hatch (electromagnetic sparks instead of bulky white clouds)
+                once(piece, UNLOCK, () -> play(piece, mio_icif_sounds.ARMORY_UNLOCK.get(), 0.7F, 0.95F + RANDOM.nextFloat() * 0.1F));
+            } else if (RANDOM.nextInt(3) == 0) {      // pressurising in the hatch
                 Vec3 at = piece.flightPosition(0);
-                if (RANDOM.nextInt(3) == 0) spawn(piece, ParticleTypes.ELECTRIC_SPARK, at.add(jitter(0.2)), jitter(0.08));
+                spawn(piece, ParticleTypes.ELECTRIC_SPARK, at.add(jitter(0.2)), jitter(0.08));
             }
             return;
         }
-        if (age < flight) {
+        int flight = piece.duration();
+        float fly = Course.fly(flight, piece.plan().settle());
+        if (age < fly) {
+            double u = age / fly;
+            if (blade) {
+                once(piece, LAUNCH, () -> {
+                    play(piece, mio_icif_sounds.ARMORY_FLYBY.get(), 0.85F, 1.28F);
+                    burst(piece, ParticleTypes.ELECTRIC_SPARK, 5, 0.14);
+                });
+                return;
+            }
             once(piece, LAUNCH, () -> {
-                play(piece, mio_icif_sounds.ARMORY_LAUNCH.get(), 1.0F, 0.95F + RANDOM.nextFloat() * 0.1F);
+                play(piece, mio_icif_sounds.ARMORY_LAUNCH.get(), calm, 0.95F + RANDOM.nextFloat() * 0.1F);
                 Vec3 at = piece.flightPosition(0);
                 for (int i = 0; i < 6; i++) spawn(piece, ArmoryRegistry.CORE.get(), at.add(jitter(0.1)), jitter(0.05));
                 SuitUpFx.purgeRing(at, PieceFx.tierOf(piece.item()));
             });
-            double t = age / flight;
-            if (flight - age <= 26) once(piece, FLYBY, () -> play(piece, mio_icif_sounds.ARMORY_FLYBY.get(), 0.8F, 1.0F));
-            if (t >= ArmoryFlight.BRAKE_AT) {
+            if (fly - age <= 18) once(piece, FLYBY, () -> play(piece, mio_icif_sounds.ARMORY_FLYBY.get(), 0.8F * calm, 1.0F));
+            boolean jet = route == Route.CARRIER || route == Route.NANO;
+            if (u >= ArmoryFlight.BRAKE_AT) {
                 once(piece, BRAKE, () -> {
-                    play(piece, mio_icif_sounds.ARMORY_BRAKE.get(), 1.0F, 1.0F);
-                    retroBlast(piece, 10);
+                    play(piece, mio_icif_sounds.ARMORY_BRAKE.get(), calm, 1.0F);
+                    if (jet) retroBlast(piece, 10);
                 });
-                retroBlast(piece, 2);
-                if (t > 0.9) once(piece, PULSE_A, () -> pulse(piece));
-            } else {
-                exhaust(piece, t < 0.12 ? 1.8 : 0.9);
+                if (jet) retroBlast(piece, 2);
+            } else if (jet) exhaust(piece, u < 0.12 ? 1.8 : 0.9);
+            return;
+        }
+        if (piece.piece().isArmor()) close(piece, route, calm);
+        else if (age >= flight) grip(piece, blade);
+    }
+
+    /** The parts go home: one beat for each that matters, never two at once. */
+    private void close(ArmoryPieceEntity piece, Route route, float calm) {
+        Fitting f = Fittings.of(piece);
+        Choreography way = f.way();
+        float since = piece.since(0), done = way == null ? piece.plan().settle() : way.schedule.last;
+        if (since >= (way == null ? -4 : way.schedule.first)) once(piece, UNFOLD, () -> play(piece, mio_icif_sounds.POWER_FOLD.get(), 0.7F * calm, route == Route.NANO ? 0.8F : 1.05F));
+        if (way != null && since > f.heard) {
+            int most = -1;
+            for (var p : way.assembly.parts) {
+                float at = way.schedule.lock[p.index];
+                if (at > f.heard && at <= since && !way.grows(p) && p.weight > (most < 0 ? 0 : way.assembly.parts.get(most).weight)) most = p.index;
             }
-            return;
+            f.heard = since;
+            if (most >= 0) beat(piece, way.assembly.parts.get(most).weight, route, calm);
         }
-        float hover = age - flight;
-        // segments swing shut onto their joints one after another: a heavy clank each
-        float sinceSnap = hover - ArmoryFlight.HOVER_TICKS;
-        int n = ArmoryFlight.segments(piece.piece());
-        for (int j = 0; j < n && n > 1; j++) {
-            if (sinceSnap < ArmoryFlight.segmentLockTick(j, n)) continue;
-            int seg = j;
-            once(piece, SEGMENT << j, () -> {
-                play(piece, mio_icif_sounds.ARMORY_LOCK.get(), 0.85F, 0.72F + 0.14F * seg);
-                burst(piece, ParticleTypes.ELECTRIC_SPARK, 6, 0.18);
-                burst(piece, ArmoryRegistry.CORE.get(), 2, 0.05);
-            });
-        }
-        if (hover < ArmoryFlight.HOVER_TICKS) {
-            // the closed piece unfolds into its segments in front of the wearer
-            once(piece, UNFOLD, () -> {
-                play(piece, mio_icif_sounds.POWER_FOLD.get(), 0.8F, 1.0F);
-                burst(piece, ParticleTypes.ELECTRIC_SPARK, 5, 0.12);
-            });
-            liftJets(piece);
-            if (hover >= 2) once(piece, PULSE_B, () -> pulse(piece));
-            if (hover >= 6) once(piece, PULSE_C, () -> pulse(piece));
-            return;
-        }
-        float snap = hover - ArmoryFlight.HOVER_TICKS;
-        if (snap < ArmoryFlight.SNAP_TICKS) {
-            once(piece, SNAP, () -> play(piece, mio_icif_sounds.ARMORY_PULSE.get(), 0.8F, 0.75F));
-            exhaust(piece, 0.8);
-            return;
-        }
-        float latch = snap - ArmoryFlight.SNAP_TICKS;
-        once(piece, LATCH, () -> {
-            play(piece, mio_icif_sounds.ARMORY_LATCH.get(), 1.0F, 0.95F + RANDOM.nextFloat() * 0.1F);
-            burst(piece, ParticleTypes.ELECTRIC_SPARK, 10, 0.28);
-            burst(piece, ArmoryRegistry.CORE.get(), 4, 0.06);
+        if (since < done) return;
+        once(piece, LOCK, () -> {
+            if (piece.piece() == ArmoryPiece.HEAD) play(piece, mio_icif_sounds.ARMOR_VISOR_CLOSE.get(), 0.9F, 1.0F);
+            else if (route == Route.ECLIPSE) play(piece, mio_icif_sounds.ARMORY_LATCH.get(), 0.5F, 0.8F);
             SuitUpFx.lockRing(piece.flightPosition(0), PieceFx.tierOf(piece.item()));
         });
-        if (latch >= 3) once(piece, LOCK, () -> {
-            play(piece, (piece.piece() == ArmoryPiece.HEAD ? mio_icif_sounds.ARMOR_VISOR_CLOSE : mio_icif_sounds.ARMORY_LOCK).get(), 0.9F, 1.0F);
-            burst(piece, ParticleTypes.ELECTRIC_SPARK, 4, 0.12);
-        });
-        if (latch >= ArmoryFlight.LATCH_TICKS - 1) once(piece, HISS, () -> {
-            play(piece, mio_icif_sounds.ARMORY_HISS.get(), 0.7F, 1.0F);
-            // 0.1.10.32 (A-5): the last piece of the suit-up locked: the suit boots with 3-beat Core Ignition
-            if (piece.target() instanceof LivingEntity wearer && lastToLock(piece)) {
-                SuitBoot.start(wearer);
-                SuitUpFx.fullBoot(wearer);
-            }
+        if (since >= done + 2) once(piece, HISS, () -> {
+            play(piece, mio_icif_sounds.ARMORY_HISS.get(), 0.6F * calm, 1.0F);
+            finished(piece);
         });
     }
 
-    /** Dedicated sword-gliding choreography for drawn blades: zero jet engines, zero smoke, pure sword-wind & steel chime. */
-    private void tickDeliverBlade(ArmoryPieceEntity piece, float age) {
-        int flight = piece.duration();
-        if (age < 0) return;
-        if (age < flight) {
-            once(piece, LAUNCH, () -> {
-                play(piece, mio_icif_sounds.ARMORY_FLYBY.get(), 0.85F, 1.28F);
-                burst(piece, ParticleTypes.ELECTRIC_SPARK, 5, 0.14);
-            });
-            if (flight - age <= 20) {
-                once(piece, FLYBY, () -> play(piece, mio_icif_sounds.ARMORY_FLYBY.get(), 0.60F, 1.38F));
-            }
-            return;
-        }
-        float hover = age - flight;
-        float snap = hover - ArmoryFlight.HOVER_TICKS;
-        if (snap >= 0 && snap < ArmoryFlight.SNAP_TICKS) {
-            once(piece, SNAP, () -> play(piece, SoundEvents.PLAYER_ATTACK_SWEEP, 0.55F, 1.35F));
-            return;
-        }
-        float latch = snap - ArmoryFlight.SNAP_TICKS;
-        if (latch >= 0) {
-            once(piece, LATCH, () -> {
+    /** The last beat each wearer heard, in ticks of the level: two pieces that close at once share it. */
+    private static final Int2LongOpenHashMap BEATS = ClientState.perLevel(new Int2LongOpenHashMap());
+
+    private static void beat(ArmoryPieceEntity piece, int weight, Route route, float calm) {
+        int who = piece.target() == null ? piece.getId() : piece.target().getId();
+        long now = piece.level().getGameTime(), last = BEATS.getOrDefault(who, -100L);
+        if (now - last < (weight >= 3 ? 2 : 3) || route == Route.ECLIPSE && now - last < 8) return;
+        BEATS.put(who, now);
+        float pitch = 1.22F - 0.14F * weight + (RANDOM.nextFloat() - 0.5F) * 0.06F;
+        if (weight >= 3) {
+            play(piece, mio_icif_sounds.ARMORY_LATCH.get(), 0.95F * calm, pitch);
+            if (route == Route.CARRIER) burst(piece, ParticleTypes.ELECTRIC_SPARK, 5, 0.16);
+        } else play(piece, mio_icif_sounds.ARMORY_LOCK.get(), (weight == 2 ? 0.7F : 0.42F) * calm, route == Route.QUANTUM ? pitch + 0.12F : pitch);
+    }
+
+    /** What belongs into a hand is in it. */
+    private void grip(ArmoryPieceEntity piece, boolean blade) {
+        once(piece, LATCH, () -> {
+            if (blade) {
                 play(piece, SoundEvents.PLAYER_ATTACK_SWEEP, 0.65F, 1.45F);
                 play(piece, SoundEvents.AMETHYST_CLUSTER_HIT, 0.75F, 1.65F);
-                burst(piece, ParticleTypes.ELECTRIC_SPARK, 8, 0.22);
                 SuitUpFx.bladeCatch(piece.target(), piece.flightPosition(0), SlashBladeResharpedBridge.bladeColor(piece.item()));
-            });
-            if (latch >= ArmoryFlight.LATCH_TICKS - 1) once(piece, HISS, () -> {
-                if (piece.target() instanceof LivingEntity wearer && lastToLock(piece)) {
-                    SuitBoot.start(wearer);
-                    SuitUpFx.fullBoot(wearer);
-                }
-            });
+            } else {
+                play(piece, mio_icif_sounds.ARMORY_LATCH.get(), 0.9F, 1.05F);
+                SuitUpFx.lockRing(piece.flightPosition(0), PieceFx.tierOf(piece.item()));
+            }
+            burst(piece, ParticleTypes.ELECTRIC_SPARK, 6, 0.2);
+            Fittings.caught(piece);
+        });
+        if (piece.since(0) >= 4) once(piece, HISS, () -> finished(piece));
+    }
+
+    private static void finished(ArmoryPieceEntity piece) {
+        // 0.1.10.32 (A-5): the last piece of the suit-up is home: the suit boots
+        if (piece.target() instanceof LivingEntity wearer && lastToLock(piece)) {
+            SuitBoot.start(wearer);
+            SuitUpFx.fullBoot(wearer);
         }
     }
 
-    /** 0.1.10.32: true when no other delivery piece for the same wearer is still on its way (this one locks last). */
+    /** 0.1.10.32: true when no other piece for the same wearer is still on its way or closing. */
     static boolean lastToLock(ArmoryPieceEntity piece) {
         var target = piece.target();
         if (target == null) return false;
         for (ArmoryPieceEntity other : piece.level().getEntitiesOfClass(ArmoryPieceEntity.class, target.getBoundingBox().inflate(96))) {
             if (other == piece || other.isReturn() || other.isRemoved() || other.item().isEmpty() || other.target() != target) continue;
-            if (other.latchAge(0) < ArmoryFlight.LATCH_TICKS - 1) return false;
+            if (other.since(0) < (other.piece().isArmor() ? other.plan().settle() : 0)) return false;
         }
         return true;
     }
@@ -282,24 +274,6 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
         if (RANDOM.nextInt(2) == 0) spawn(piece, ArmoryRegistry.TRAIL.get(), now.add(fwd.scale(0.6)), fwd.scale(0.05));
     }
 
-    /** Hover: small downward lift jets keep the piece floating. */
-    private static void liftJets(ArmoryPieceEntity piece) {
-        Vec3 at = piece.flightPosition(0).add(0, -0.25, 0);
-        spawn(piece, ArmoryRegistry.CORE.get(), at.add(jitter(0.05)), new Vec3(0, -0.06, 0));
-        for (int i = 0; i < 2; i++) spawn(piece, ArmoryRegistry.THRUST.get(), at.add(jitter(0.08)), new Vec3(0, -0.15, 0).add(jitter(0.03)));
-        if (RANDOM.nextInt(3) == 0) spawn(piece, ArmoryRegistry.TRAIL.get(), at.add(0, -0.3, 0), new Vec3(0, -0.01, 0));
-    }
-
-    /** Attitude-control pulse: a sharp pop and a sideways puff. */
-    private static void pulse(ArmoryPieceEntity piece) {
-        play(piece, mio_icif_sounds.ARMORY_PULSE.get(), 0.7F, 0.9F + RANDOM.nextFloat() * 0.3F);
-        Vec3 at = piece.flightPosition(0);
-        Vec3 dir = jitter(1).multiply(1, 0.3, 1).normalize();
-        spawn(piece, ArmoryRegistry.CORE.get(), at.add(dir.scale(0.25)), dir.scale(0.05));
-        for (int i = 0; i < 5; i++) spawn(piece, ArmoryRegistry.THRUST.get(), at.add(dir.scale(0.25)), dir.scale(0.2).add(jitter(0.04)));
-        spawn(piece, ArmoryRegistry.TRAIL.get(), at.add(dir.scale(0.45)), dir.scale(0.03));
-    }
-
     private static void burst(ArmoryPieceEntity piece, ParticleOptions type, int count, double speed) {
         Vec3 at = piece.flightPosition(0);
         for (int i = 0; i < count; i++) {
@@ -334,7 +308,7 @@ public final class ArmoryClientEffects implements ArmoryPieceEntity.Effects {
             if (piece.isRemoved() || ArmoryPieceRenderer.isDrawnBlade(piece.item())) continue;
             float age = piece.age(0), flight = piece.duration();
             boolean back = piece.isReturn();
-            if (age < 0 || age >= (back ? flight : piece.snapEnd())) continue;
+            if (age < 0 || age >= (back ? flight : Course.fly(piece.duration(), piece.plan().settle()))) continue;
             float t = back ? (age - ArmoryFlight.PURGE_TICKS) / Math.max(1, flight - ArmoryFlight.PURGE_TICKS) : age / flight;
             if (t < 0 || back && t > 0.95F) continue;
             Craft craft = roll.craft(piece, 0, "armory_piece", 0, SoundSource.PLAYERS, 1);

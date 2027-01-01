@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.advent.Fittings;
 import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.common.client.suit.flight.ThrustLight;
 import com.miophas.singularity_iteration.common.client.field.FieldFrame;
@@ -265,7 +266,7 @@ public final class QuantumWornMounts {
                      LivingEntity entity, EquipmentSlot slot, float partial) {
         if (slot != EquipmentSlot.CHEST && slot != EquipmentSlot.HEAD) return;
         ItemStack stack = entity.getItemBySlot(slot);
-        if (!SuitModules.isQuantumPiece(stack)) return;
+        if (!SuitModules.isQuantumPiece(stack) || Fittings.closing(entity, slot, partial)) return;
         FrameCore core = visibleCore(stack);
         boolean moving = posed(entity, partial);
         if (!moving && core == null) return;
@@ -326,7 +327,7 @@ public final class QuantumWornMounts {
             if (last != m.slot) {
                 last = m.slot;
                 stack = entity.getItemBySlot(m.slot);
-                quantum = SuitModules.isQuantumPiece(stack);
+                quantum = SuitModules.isQuantumPiece(stack) && !Fittings.closing(entity, m.slot, partial);      // 0.1.11.463: they unfold from the whole suit
                 if (quantum) {
                     palette = SuitPalette.of(stack);
                     charged = SuitModules.energy(stack) > 0 ? 1F : 0;

@@ -13,7 +13,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import com.miophas.singularity_iteration.common.advent.Body;
+import com.miophas.singularity_iteration.common.advent.Course;
+import com.miophas.singularity_iteration.common.advent.Curve;
+import com.miophas.singularity_iteration.common.advent.Custody;
+import com.miophas.singularity_iteration.common.advent.Plan;
+import com.miophas.singularity_iteration.common.advent.Schedule;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -54,15 +64,15 @@ import net.neoforged.neoforge.common.NeoForge;
  * <p>Clients compute the path themselves from the synced launch data and the target's
  * interpolated position, so the flight is smooth regardless of the network update rate.
  *
- * <p>Suit-up sequence of a delivered piece: launch (ignition), cruise with thrusters,
- * {@link ArmoryFlight#PURGE_LEAD} ticks before arrival the piece worn in that slot unlocks
- * and is purged (it pops off the body, then boosts home), the new piece glides onto the
- * body, spends {@link ArmoryFlight#LATCH_TICKS} ticks seating (latch, bolt lock, pressure
- * hiss) and is then equipped.
+ * <p>0.1.11.463: at the contact ({@link #duration} ticks after the start) the worn piece and the new one change places in one step
+ * ({@link #seat}); who has the item is {@link Custody}'s. Everything after that is a picture: the entity stays as {@link #MODE_SEATED}
+ * for as long as the clients close its parts ({@link Plan}), and it may vanish at any moment without changing anything.
  */
 @SuppressWarnings("null")
 public class ArmoryPieceEntity extends Entity {
     public static final byte MODE_DELIVER = 0, MODE_RETURN = 1, MODE_STRAIGHT = 2;
+    /** 0.1.11.463: the item is worn; this is only what the clients need to close the piece on the body. */
+    public static final byte MODE_SEATED = 3;
     private static final int OWNER_GRACE_TICKS = 60;
     private static final int MAX_EXTRA_LIFETIME = 400;
 
@@ -73,6 +83,8 @@ public class ArmoryPieceEntity extends Entity {
     private static final EntityDataAccessor<Vector3f> DATA_START = SynchedEntityData.defineId(ArmoryPieceEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3f> DATA_END = SynchedEntityData.defineId(ArmoryPieceEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Long> DATA_LAUNCH = SynchedEntityData.defineId(ArmoryPieceEntity.class, EntityDataSerializers.LONG);
+    /** 0.1.11.463: how the parts come and go ({@link Plan#pack}). */
+    private static final EntityDataAccessor<Long> DATA_PLAN = SynchedEntityData.defineId(ArmoryPieceEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> DATA_DURATION = SynchedEntityData.defineId(ArmoryPieceEntity.class, EntityDataSerializers.INT);
     /** 0.1.11.445: the way through a full-size hall ({@link ArmoryFlight.Way}): its seat (x is NaN: none), the mouth, the gate and its direction (down: no gate). Not saved. */
     private static final EntityDataAccessor<Vector3f> DATA_SEAT = SynchedEntityData.defineId(ArmoryPieceEntity.class, EntityDataSerializers.VECTOR3);
@@ -87,8 +99,12 @@ public class ArmoryPieceEntity extends Entity {
     @Nullable private UUID companion;
     private int suit;
     private int missingOwnerTicks;
-    private boolean finished;
-    private boolean purged;
+    private final Custody custody = new Custody();
+    /** 0.1.11.463: a piece for the main hand: the place of the pack it was called into, and what lay there then. */
+    private int hand = -1;
+    private Item held = Items.AIR;
+    /** Where the wearer stood in the last tick (a teleport takes the piece along). */
+    @Nullable private Vec3 stood;
     /** 0.1.11.445: its chunk went to sleep with it; it is on its way home in the next tick. */
     private boolean stranded;
     /** The server tick in which it last moved. */
@@ -97,6 +113,10 @@ public class ArmoryPieceEntity extends Entity {
     /** Client-side audiovisual hook (sounds, particles), installed by the client setup. */
     public interface Effects { void tick(ArmoryPieceEntity piece); }
     @Nullable public static volatile Effects CLIENT_EFFECTS;
+
+    /** Client side: the body of a wearer as it is drawn. */
+    public interface Bodies { Body of(Entity wearer, float partialTick); }
+    @Nullable public static volatile Bodies CLIENT_BODIES;
     /** Client-side memory of what has already been played for this piece. */
     public int fxFlags;
     /** Where a purged piece left the body (frozen when its thrusters fire). */
@@ -115,6 +135,10 @@ public class ArmoryPieceEntity extends Entity {
         e.armory = armory;
         e.suit = suit;
         e.setup(item, piece, MODE_DELIVER, owner.getId(), start, start, level.getGameTime() + delayTicks, durationTicks);
+        if (piece == ArmoryPiece.MAINHAND) {
+            e.hand = owner.getInventory().selected;
+            e.held = owner.getInventory().getSelected().getItem();
+        }
         return e;
     }
 
@@ -126,6 +150,7 @@ public class ArmoryPieceEntity extends Entity {
                                               ArmoryPiece piece, Vec3 start, GlobalPos armory, int suit, int delayTicks, int durationTicks) {
         ArmoryPieceEntity e = deliver(level, owner, item, piece, start, armory, suit, delayTicks, durationTicks);
         e.companion = wearer.getUUID();
+        e.hand = -1;
         e.entityData.set(DATA_TARGET, wearer.getId());
         return e;
     }
@@ -144,6 +169,7 @@ public class ArmoryPieceEntity extends Entity {
         ArmoryPieceEntity e = new ArmoryPieceEntity(ArmoryRegistry.PIECE_ENTITY.get(), level);
         int duration = ArmoryFlight.PURGE_TICKS + ArmoryFlight.returnTicksFor(ArmoryFlight.length(start, end));
         e.setup(copy, piece, MODE_RETURN, from.getId(), start, end, level.getGameTime(), duration);
+        if (from instanceof LivingEntity body) e.as(SuitCall.leave(body, SuitCall.route(copy, SuitCall.eclipse(piece == ArmoryPiece.CHEST ? copy : body.getItemBySlot(EquipmentSlot.CHEST)))));
         return e;
     }
 
@@ -169,6 +195,7 @@ public class ArmoryPieceEntity extends Entity {
         builder.define(DATA_END, new Vector3f());
         builder.define(DATA_LAUNCH, 0L);
         builder.define(DATA_DURATION, 20);
+        builder.define(DATA_PLAN, Plan.PLAIN.pack());
         builder.define(DATA_SEAT, new Vector3f(Float.NaN, 0, 0));
         builder.define(DATA_MOUTH, new Vector3f());
         builder.define(DATA_GATE, new Vector3f());
@@ -185,6 +212,17 @@ public class ArmoryPieceEntity extends Entity {
         return this;
     }
 
+    /** 0.1.11.463: this piece comes or goes by {@code plan}. */
+    ArmoryPieceEntity as(Plan plan) {
+        entityData.set(DATA_PLAN, plan.pack());
+        return this;
+    }
+
+    private Plan plan = Plan.PLAIN;
+
+    /** 0.1.11.463: how its parts come and go. */
+    public Plan plan() { return plan; }
+
     @Nullable private ArmoryFlight.Way way;
 
     /** 0.1.11.445: the way through a full-size hall, or null: this piece has nothing to do with one. */
@@ -194,6 +232,7 @@ public class ArmoryPieceEntity extends Entity {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (key == DATA_PLAN) plan = Plan.unpack(entityData.get(DATA_PLAN));
         if (key != DATA_SEAT && key != DATA_MOUTH && key != DATA_GATE && key != DATA_THROUGH) return;
         Vector3f seat = entityData.get(DATA_SEAT);
         Direction through = entityData.get(DATA_THROUGH);
@@ -204,7 +243,14 @@ public class ArmoryPieceEntity extends Entity {
     // ------------------------------------------------------------------ accessors (renderer)
     public ItemStack item() { return entityData.get(DATA_ITEM); }
     public ArmoryPiece piece() { return ArmoryPiece.VALUES[Math.floorMod(entityData.get(DATA_PIECE), ArmoryPiece.VALUES.length)]; }
-    public boolean isReturn() { return entityData.get(DATA_MODE) != MODE_DELIVER; }
+    /** It goes: a picture of a piece that is stored already. */
+    public boolean isReturn() { return entityData.get(DATA_MODE) == MODE_RETURN || isStraight(); }
+
+    /** 0.1.11.463: its item is worn; the parts are still closing. */
+    public boolean isSeated() { return entityData.get(DATA_MODE) == MODE_SEATED; }
+
+    /** 0.1.11.463: whether the item it shows is the real one. */
+    public boolean carries() { return entityData.get(DATA_MODE) == MODE_DELIVER && custody.carries(); }
 
     /** 0.1.11.64: a visual echo that flies straight from its start to its end, faster and faster (no pop-off). */
     public boolean isStraight() { return entityData.get(DATA_MODE) == MODE_STRAIGHT; }
@@ -241,19 +287,17 @@ public class ArmoryPieceEntity extends Entity {
         }
     }
 
-    /** Ticks from launch until the piece touches its body slot (end of the snap). */
-    public int snapEnd() {
-        return duration() + ArmoryFlight.HOVER_TICKS + ArmoryFlight.SNAP_TICKS;
+    /** 0.1.11.463: ticks since the contact (negative before): the moment from which the piece counts as worn and its parts go home. */
+    public float since(float partialTick) { return age(partialTick) - duration(); }
+
+    /** Where the wearer is, and how: as it is drawn on a client, upright on the server. */
+    public Body body(Entity target, float partialTick) {
+        Bodies bodies = level().isClientSide ? CLIENT_BODIES : null;
+        if (bodies != null) return bodies.of(target, partialTick);
+        return upright.standing((float) Math.toRadians(bodyYaw(target, partialTick)));
     }
 
-    /** Ticks since the piece reached the body (negative before). */
-    public float latchAge(float partialTick) {
-        return age(partialTick) - snapEnd();
-    }
-
-    /** Delivery phases, by age: hatch (&lt;0), flight, hover, snap, latch. */
-    public boolean inFlight(float partialTick) { float a = age(partialTick); return a >= 0 && a < duration(); }
-    public boolean hovering(float partialTick) { float a = age(partialTick) - duration(); return a >= 0 && a < ArmoryFlight.HOVER_TICKS; }
+    private final Body upright = new Body();
 
     /** Where the piece is heading this frame. */
     public Vec3 destination(float partialTick) {
@@ -267,39 +311,28 @@ public class ArmoryPieceEntity extends Entity {
             ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : target.getYRot();
     }
 
+    /** The middle of the piece (before its parts go their own ways, and after they are home). */
     public Vec3 flightPosition(float partialTick) {
         if (isReturn()) return returnPosition(partialTick);
         float a = age(partialTick);
         if (a <= 0) return hatchPosition(a);
         Entity target = target();
         if (target == null) return start();
-        float yaw = bodyYaw(target, partialTick);
-        Vec3 dock = ArmoryFlight.dockPoint(target, partialTick, piece());
-        Vec3 hold = ArmoryFlight.holdPoint(dock, yaw);
         int flight = duration();
-        if (a < flight) {
-            double e = ArmoryFlight.flightProfile(a / flight);
-            return way != null ? ArmoryFlight.leave(way, hold, ArmoryFlight.forward(yaw), piece(), e)
-                : ArmoryFlight.approach(start(), hold, ArmoryFlight.forward(yaw), piece(), e);
+        if (a >= flight) return ArmoryFlight.dockPoint(target, partialTick, piece());
+        Vec3 feet = target.getPosition(partialTick);
+        Body body = body(target, partialTick);
+        Vector3f from = start().subtract(feet).toVector3f(), at = new Vector3f();
+        float u = a / Course.fly(flight, plan.settle());
+        if (way != null) {      // out of the hall first; from the gate on it knows its wearer
+            Vector3f meet = Course.meeting(plan, piece().ordinal(), body, from, at);
+            at = ArmoryFlight.leave(way, feet.add(meet.x, meet.y, meet.z), ArmoryFlight.forward(bodyYaw(target, partialTick)), piece(), Course.gone(u)).subtract(feet).toVector3f();
+        } else Course.at(plan, piece().ordinal(), body, from, Math.min(1, u), at);
+        if (!piece().isArmor()) {      // a tool has no parts: it comes into the hand
+            Vec3 dock = ArmoryFlight.dockPoint(target, partialTick, piece()).subtract(feet);
+            at.lerp(dock.toVector3f(), Curve.glide(a, flight - 12 * Schedule.scale(plan.settle()) - 2, flight));
         }
-        float hover = a - flight;
-        if (hover < ArmoryFlight.HOVER_TICKS) return hold.add(0, bob(hover), 0);
-        float snap = hover - ArmoryFlight.HOVER_TICKS;
-        if (snap < ArmoryFlight.SNAP_TICKS) {
-            // sucked in, accelerating: smooth start (no jerk out of the hover), hard arrival
-            double s = snap / ArmoryFlight.SNAP_TICKS;
-            double u = s * s * s * (1.6 - 0.6 * s);
-            Vec3 from = hold.add(0, bob(ArmoryFlight.HOVER_TICKS), 0);
-            return from.add(dock.subtract(from).scale(u));
-        }
-        return dock;
-    }
-
-    /** Hover float: settles in, bobs gently on its thrusters. */
-    private static double bob(float ticks) {
-        double settle = Math.min(1, ticks / 3.0);
-        // the dip starts at 0 so the piece does not jump when the flight hands over to the hover
-        return Math.sin(ticks * 0.75) * 0.055 * settle - 0.04 * (1 - Math.exp(-ticks / 1.5)) * Math.exp(-ticks / 4.0);
+        return feet.add(at.x, at.y, at.z);
     }
 
     /** Pressurise in the hatch: rises out of the Armory top, shaking, before launch. */
@@ -329,7 +362,7 @@ public class ArmoryPieceEntity extends Entity {
             if (target == null) return start();
             float yaw = target instanceof LivingEntity living
                 ? Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot) : target.getYRot();
-            return ArmoryFlight.dockPoint(target, partialTick, piece()).add(burstOffset(yaw, ArmoryFlight.burstCurve(Math.max(0, age))));
+            return ArmoryFlight.dockPoint(target, partialTick, piece()).add(burstOffset(yaw, piece().isArmor() ? Curve.glide(age, 0, ArmoryFlight.PURGE_TICKS) : ArmoryFlight.burstCurve(Math.max(0, age))));
         }
         if (purgeEnd == null) {
             if (target != null) {
@@ -370,84 +403,89 @@ public class ArmoryPieceEntity extends Entity {
             discard();
             return;
         }
+        if (isSeated()) {
+            if (since(0) > plan.settle() + AFTERGLOW || tickCount > duration() + 700 || !(target() instanceof LivingEntity body) || !body.isAlive()
+                || piece().isArmor() && body.getItemBySlot(piece().slot).getItem() != item().getItem()) discard();      // taken off again: nothing is left to close
+            return;
+        }
         ServerPlayer player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
         LivingEntity wearer = companion == null ? player
             : level.getEntity(companion) instanceof LivingEntity l ? l : null;
         boolean present = wearer != null && wearer.isAlive() && wearer.level() == level;
         if (present && entityData.get(DATA_TARGET) != wearer.getId()) entityData.set(DATA_TARGET, wearer.getId());
         if (!present) {
+            stood = null;
             if (++missingOwnerTicks > OWNER_GRACE_TICKS) giveBack(player);
             return;
         }
         missingOwnerTicks = 0;
-        float age = age(0);
-        // the old piece unlocks and leaves while the new one brakes and hovers in front
-        if (!purged && age >= duration()) purge(wearer, player);
-        if (age >= snapEnd() + ArmoryFlight.LATCH_TICKS) dock(wearer, player);
-        else if (tickCount > snapEnd() + MAX_EXTRA_LIFETIME + 200) giveBack(player);
+        Vec3 now = wearer.position();
+        if (stood != null && age(0) > 0) {
+            Vec3 went = now.subtract(stood);
+            if (went.lengthSqr() > 144 && went.subtract(wearer.getKnownMovement()).lengthSqr() > 100) entityData.set(DATA_START, start().add(went).toVector3f());      // a teleport: it was round the wearer, and it stays there
+        }
+        stood = now;
+        if (age(0) >= duration()) seat(wearer, player);
+        else if (tickCount > duration() + MAX_EXTRA_LIFETIME + 200) giveBack(player);
     }
+
+    /** Ticks a seated piece stays for what the clients still draw. */
+    private static final int AFTERGLOW = 12;
 
     /** Whether {@code worn} cannot be taken off {@code wearer} (curse of binding). */
     static boolean bound(LivingEntity wearer, ItemStack worn) {
         return !worn.isEmpty() && !(wearer instanceof Player p && p.isCreative()) && EnchantmentHelper.has(worn, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
     }
 
-    /** The piece worn in this slot unlocks and is flown home ahead of the new one. */
-    private void purge(LivingEntity wearer, @Nullable ServerPlayer player) {
-        purged = true;
-        ArmoryPiece piece = piece();
-        ItemStack old = wearer.getItemBySlot(piece.slot);
-        if (old.isEmpty() || old.getItem() instanceof ArmoryRemoteItem) return;   // the remote is stashed on docking instead
-        if (bound(wearer, old)) return;
-        ItemStack copy = old.copy();
-        wearer.setItemSlot(piece.slot, ItemStack.EMPTY);
-        ServerLevel level = (ServerLevel) level();
-        Vec3 at = ArmoryFlight.dockPoint(wearer, 1.0F, piece);
-        ItemStack rest = storeHome(copy.copy(), piece);
-        if (!rest.isEmpty()) {
-            ArmoryDispatch.hand(rest, player, wearer);
-            return;
-        }
-        level.addFreshEntity(echoHome(level, wearer, copy, piece, at, armory, suit));
+    /** The place of the pack a piece for the main hand goes to: where it was called into as long as nobody put something else there, else a free one; -1: none. */
+    private int place(ServerPlayer player) {
+        var inv = player.getInventory();
+        return Custody.grasp(hand, hand >= 0 && hand < 9 && inv.items.get(hand).getItem() == held, inv.selected, inv.getSelected().isEmpty(), inv.getFreeSlot());
     }
 
-    private void dock(LivingEntity wearer, @Nullable ServerPlayer player) {
-        if (finished) return;
+    /**
+     * 0.1.11.463: the contact. In one step the worn piece comes off and the new one is worn: nobody stands there without protection
+     * because of a picture, and no item is in two places. What is drawn after this changes nothing any more.
+     */
+    private void seat(LivingEntity wearer, @Nullable ServerPlayer player) {
+        if (!custody.carries()) return;
         ArmoryPiece piece = piece();
-        ItemStack old = wearer.getItemBySlot(piece.slot).copy();
+        int place = -1;
+        if (piece == ArmoryPiece.MAINHAND && wearer instanceof ServerPlayer sp && (place = place(sp)) < 0) {      // no room for it
+            giveBack(player);
+            return;
+        }
+        ItemStack old = (place >= 0 ? ((ServerPlayer) wearer).getInventory().items.get(place) : wearer.getItemBySlot(piece.slot)).copy();
         if (bound(wearer, old)) {      // 0.1.11.445: put on during the flight, and it does not come off: the piece turns back
             giveBack(player);
             return;
         }
-        finished = true;
+        custody.pass(Custody.Holder.WEARER);
         ItemStack incoming = item().copy();
-        // 0.1.8.0: no vanilla armor equip sound on a player; the heavy mechanical seal below replaces it.
-        if (wearer instanceof ServerPlayer sp) equipSilently(sp, piece.slot, incoming);
+        // 0.1.8.0: no vanilla armor equip sound on a player; the locks are heard instead
+        if (place >= 0) ((ServerPlayer) wearer).getInventory().items.set(place, incoming);
+        else if (wearer instanceof ServerPlayer sp) equipSilently(sp, piece.slot, incoming);
         else wearer.setItemSlot(piece.slot, incoming);
-        entityData.set(DATA_ITEM, ItemStack.EMPTY);
+        entityData.set(DATA_ITEM, incoming.copy());      // a picture from now on
+        entityData.set(DATA_MODE, MODE_SEATED);
         if (player != null) {
             // 0.1.8.0 public API
-            NeoForge.EVENT_BUS.post(new ArmoryEvent.PieceDocked(
-                player, wearer, piece.slot, wearer.getItemBySlot(piece.slot)));
+            NeoForge.EVENT_BUS.post(new ArmoryEvent.PieceDocked(player, wearer, piece.slot, incoming));
         }
-        ServerLevel level = (ServerLevel) level();
-        Vec3 at = ArmoryFlight.dockPoint(wearer, 1.0F, piece);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.25, 0.2, 0.25, 0.05);
-        level.playSound(null, at.x, at.y, at.z, mio_icif_sounds.ARMORY_SEAL.get(),
-            SoundSource.PLAYERS, 1.0F, 0.94F + level.random.nextFloat() * 0.12F);
         // the remote stays with its owner: it moves to a free inventory slot instead of flying home
         if (old.getItem() instanceof ArmoryRemoteItem && wearer instanceof ServerPlayer sp) {
             stash(sp, old);
-            old = ItemStack.EMPTY;
+            return;
         }
-        // Normally the slot was purged before arrival; anything put there since goes home too.
-        if (!old.isEmpty()) {
-            ItemStack rest = storeHome(old, piece);
-            boolean wentHome = rest.isEmpty();
+        if (old.isEmpty()) return;
+        ItemStack rest = ArmoryRules.isSummonable(old) ? storeHome(old.copy(), piece) : old;
+        if (!rest.isEmpty()) {
             ArmoryDispatch.hand(rest, player, wearer);
-            if (wentHome) level.addFreshEntity(echoHome(level, wearer, old, piece, at, armory, suit));
+            return;
         }
-        discard();
+        ServerLevel level = (ServerLevel) level();
+        ArmoryPieceEntity away = echoHome(level, wearer, old, piece, ArmoryFlight.dockPoint(wearer, 1.0F, piece), armory, suit);
+        level.addFreshEntity(away.as(new Plan(away.plan().route(), away.plan().formation(), plan.tempo(), away.plan().seed(), plan.tempo().settle)));
     }
 
     /**
@@ -520,6 +558,7 @@ public class ArmoryPieceEntity extends Entity {
                                  BiFunction<ArmoryPiece, ItemStack, ItemStack> store) {
         ServerLevel level = (ServerLevel) player.level();
         int purged = 0;
+        boolean eclipse = SuitCall.eclipse(player.getItemBySlot(EquipmentSlot.CHEST));
         for (ArmoryPiece piece : pieces) {
             ItemStack old = player.getItemBySlot(piece.slot);
             if (old.isEmpty() || !ArmoryRules.isSummonable(old)) continue;
@@ -535,7 +574,7 @@ public class ArmoryPieceEntity extends Entity {
             Vec3 at = ArmoryFlight.dockPoint(player, 1.0F, piece);
             ArmoryPieceEntity echo = echoHome(level, player, copy, piece, at, home, set);
             echo.armory = home;
-            level.addFreshEntity(echo);
+            level.addFreshEntity(echo.as(SuitCall.leave(player, SuitCall.route(copy, eclipse))));
             purged++;
         }
         if (purged > 0) {
@@ -561,8 +600,7 @@ public class ArmoryPieceEntity extends Entity {
 
     /** Failure path: item back to the Armory, else to the player, else onto the ground. */
     private void giveBack(@Nullable ServerPlayer player) {
-        if (finished) return;
-        finished = true;
+        if (!custody.pass(Custody.Holder.HOME)) return;
         ItemStack stack = item().copy();
         entityData.set(DATA_ITEM, ItemStack.EMPTY);
         ItemStack rest = storeHome(stack, piece());
@@ -572,8 +610,7 @@ public class ArmoryPieceEntity extends Entity {
 
     /** 0.1.11.445: the world did not take this piece: the item it still carries (nothing when it has gone home by itself, see {@link #remove}). */
     ItemStack takeBack() {
-        if (finished) return ItemStack.EMPTY;
-        finished = true;
+        if (!custody.pass(Custody.Holder.HOME)) return ItemStack.EMPTY;
         ItemStack stack = item().copy();
         entityData.set(DATA_ITEM, ItemStack.EMPTY);
         return stack;
@@ -586,7 +623,7 @@ public class ArmoryPieceEntity extends Entity {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (!(level() instanceof ServerLevel level) || owner == null || finished || isReturn()) return;
+        if (!(level() instanceof ServerLevel level) || owner == null || !custody.carries() || isReturn()) return;
         lastTick = level.getServer().getTickCount();
         UNDER_WAY.computeIfAbsent(owner, k -> new ArrayList<>()).add(this);
     }
@@ -603,7 +640,7 @@ public class ArmoryPieceEntity extends Entity {
         List<ArmoryPieceEntity> mine = UNDER_WAY.get(owner);
         if (mine != null && mine.remove(this) && mine.isEmpty()) UNDER_WAY.remove(owner);
         var server = level.getServer();
-        if (isRemoved() || finished || isReturn() || !server.isRunning()) return;
+        if (isRemoved() || !custody.carries() || isReturn() || !server.isRunning()) return;
         stranded = true;
         server.tell(new TickTask(server.getTickCount(), () -> {
             if (!isRemoved() && server.isRunning()) giveBack(server.getPlayerList().getPlayer(owner));
@@ -631,13 +668,12 @@ public class ArmoryPieceEntity extends Entity {
     /** It never goes through a portal: it finds its wearer in this world, or it goes home. */
     @Override public boolean canUsePortal(boolean allowPassengers) { return false; }
 
-    /** Whoever removes it (a command, a mod that clears entities), the item goes home. {@link #dock} and {@link #giveBack} have finished before. */
+    /** Whoever removes it (a command, a mod that clears entities), the item goes home. {@link #seat} and {@link #giveBack} have finished before. */
     @Override
     public void remove(RemovalReason reason) {
-        if (!level().isClientSide && !finished && !isReturn() && reason.shouldDestroy()) {
+        if (!level().isClientSide && !isReturn() && reason.shouldDestroy()) {
             ItemStack stack = item();
-            if (!stack.isEmpty()) {
-                finished = true;
+            if (!stack.isEmpty() && custody.pass(Custody.Holder.HOME)) {
                 ItemStack rest = storeHome(stack.copy(), piece());
                 if (!rest.isEmpty()) spawnAtLocation(rest);
                 entityData.set(DATA_ITEM, ItemStack.EMPTY);
@@ -649,7 +685,7 @@ public class ArmoryPieceEntity extends Entity {
     @Override
     public boolean shouldBeSaved() {
         // a stranded one goes home in a moment: it must not be written down with its chunk as well, unless the server stops before that
-        return !isReturn() && !finished && !(stranded && level() instanceof ServerLevel level && level.getServer().isRunning()) && super.shouldBeSaved();
+        return !isReturn() && custody.carries() && !(stranded && level() instanceof ServerLevel level && level.getServer().isRunning()) && super.shouldBeSaved();
     }
 
     @Override public boolean isPickable() { return false; }
@@ -664,14 +700,18 @@ public class ArmoryPieceEntity extends Entity {
     // ------------------------------------------------------------------ persistence
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
-        if (!item().isEmpty() && !isReturn()) tag.put("Item", item().save(registryAccess()));
+        if (!item().isEmpty() && carries()) tag.put("Item", item().save(registryAccess()));      // never the picture of one that is worn
         tag.putInt("Piece", entityData.get(DATA_PIECE));
         Vector3f s = entityData.get(DATA_START);
         tag.putFloat("SX", s.x); tag.putFloat("SY", s.y); tag.putFloat("SZ", s.z);
         tag.putLong("Launch", launchTime());
         tag.putInt("Duration", duration());
         tag.putInt("Suit", suit);
-        tag.putBoolean("Purged", purged);
+        tag.putLong("Plan", plan.pack());
+        if (hand >= 0) {
+            tag.putInt("Hand", hand);
+            tag.putString("Held", BuiltInRegistries.ITEM.getKey(held).toString());
+        }
         if (owner != null) tag.putUUID("Owner", owner);
         if (armory != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, armory).result().ifPresent(t -> tag.put("Armory", t));
         if (companion != null) tag.putUUID("Companion", companion);
@@ -687,10 +727,13 @@ public class ArmoryPieceEntity extends Entity {
         entityData.set(DATA_LAUNCH, tag.getLong("Launch"));
         entityData.set(DATA_DURATION, Math.max(1, tag.getInt("Duration")));
         suit = tag.getInt("Suit");
-        purged = tag.getBoolean("Purged");
+        if (tag.contains("Plan")) entityData.set(DATA_PLAN, tag.getLong("Plan"));      // not there in a save from before 0.1.11.463: the plain way
+        hand = tag.contains("Hand") ? tag.getInt("Hand") : -1;
+        ResourceLocation was = ResourceLocation.tryParse(tag.getString("Held"));
+        held = was == null ? Items.AIR : BuiltInRegistries.ITEM.get(was);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         armory = tag.contains("Armory") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Armory")).result().orElse(null) : null;
         companion = tag.hasUUID("Companion") ? tag.getUUID("Companion") : null;
-        if (stack.isEmpty()) finished = true;
+        if (stack.isEmpty()) custody.pass(Custody.Holder.HOME);
     }
 }

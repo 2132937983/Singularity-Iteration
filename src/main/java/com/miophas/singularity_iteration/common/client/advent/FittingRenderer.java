@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.advent;
 
+import javax.annotation.Nullable;
+import com.miophas.singularity_iteration.common.suit.SuitPalette;
+import com.miophas.singularity_iteration.common.client.armament.Shells;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.advent.Assembly;
 import com.miophas.singularity_iteration.common.advent.Body;
 import com.miophas.singularity_iteration.common.advent.Choreography;
@@ -110,7 +114,11 @@ public final class FittingRenderer {
         ArmorMaterial material = armor.getMaterial().value();
         IClientItemExtensions ext = IClientItemExtensions.of(stack);
         int fallback = ext.getDefaultDyeColor(stack);
-        for (int i = 0; i < material.layers().size(); i++) {
+        Arms.Suit forged = forged(f, stack);
+        if (forged != null) {      // 0.1.12
+            SuitPalette dye = SuitPalette.of(stack);
+            bodies(f, faces, pose, buffers.getBuffer(RenderType.armorCutoutNoCull(Shells.skin(forged))), light, dye == null ? -1 : 0xFF000000 | dye.primary());
+        } else for (int i = 0; i < material.layers().size(); i++) {
             ArmorMaterial.Layer layer = material.layers().get(i);
             int color = ext.getArmorLayerTintColor(stack, wearer, layer, i, fallback);
             if (color == 0) continue;
@@ -228,16 +236,18 @@ public final class FittingRenderer {
     private static void lamps(Fitting f, Map<String, float[][]> faces, ItemStack stack, PoseStack pose, MultiBufferSource buffers, float[] tone, boolean back, float since) {
         String name = SuitGlowLayer.modelOf(stack);
         if (f.baked == null || name == null || !FcsClientConfig.suitGlow() || SuitGlowLayer.charge(stack) <= 0) return;
-        GlowMasks.Mask mask = GlowMasks.of(name, faces);
-        if (mask.isEmpty()) return;
-        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(mask.texture()));
+        Arms.Suit forged = forged(f, stack);
+        GlowMasks.Mask mask = forged != null ? null : GlowMasks.of(name, faces);
+        Map<String, float[][]> lit = forged != null ? Shells.lamps(forged, f.piece.piece().slot) : mask.quads();
+        if (forged == null && mask.isEmpty()) return;
+        VertexConsumer vc = buffers.getBuffer(forged != null ? Shells.light(forged) : RenderType.eyes(mask.texture()));
         float strength = FcsClientConfig.suitGlowStrength();
         for (Assembly.Part p : f.way.assembly.parts) {
             Choreography.Place at = f.places[p.index];
             if (!at.there || at.front != Float.POSITIVE_INFINITY || at.spread > 0.001F && !at.home) continue;
             float k = strength * Mth.clamp((back ? 0.45F : 0.28F + 0.3F * Curve.glide(since, f.way.schedule.stand[p.index], f.way.schedule.lock[p.index])) + 0.9F * Math.max(0, at.blow), 0, 1);
             int color = 0xFF000000 | (int) (tone[0] * k * 255) << 16 | (int) (tone[1] * k * 255) << 8 | (int) (tone[2] * k * 255);
-            float[][] all = mask.quads().get(p.mesh);
+            float[][] all = lit.get(p.mesh);
             if (all == null) continue;
             float[][] mine = PartMesh.split(all, f.way.assembly)[p.index];
             if (mine.length == 0) continue;
@@ -249,6 +259,13 @@ public final class FittingRenderer {
                 pose.popPose();
             }
         }
+    }
+
+    /** 0.1.12: the new suit that this piece belongs to. */
+    @Nullable
+    private static Arms.Suit forged(Fitting f, ItemStack stack) {
+        String name = f.baked == null ? null : SuitGlowLayer.modelOf(stack);
+        return name == null ? null : Arms.suit(name, f.eclipse());
     }
 
     private static final float[] SIDES = {1, -0.55F, 0.3F, -1};

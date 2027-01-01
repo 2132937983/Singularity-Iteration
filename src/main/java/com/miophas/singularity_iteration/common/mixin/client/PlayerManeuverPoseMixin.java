@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.miophas.singularity_iteration.common.client.suit.SuitKeyframes;
+import com.miophas.singularity_iteration.common.client.armament.Stage;
 import net.minecraft.util.Mth;
 
 /**
@@ -27,6 +28,7 @@ import net.minecraft.util.Mth;
 public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
     private void mio_icif$markHand(T entity, float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, CallbackInfo ci) {
+        Stage.rests((HumanoidModel<?>) (Object) this);
         if (FirstPersonArm.isHandSetup(limbSwing, limbSwingAmount, age, headYaw, headPitch)) {
             FirstPersonArm.enter();
             if (HandheldRenderer.drawsArms()) {        // 0.1.11.464: the last pose may have moved a shoulder
@@ -47,10 +49,11 @@ public abstract class PlayerManeuverPoseMixin<T extends LivingEntity> {
             // 0.1.11.464: both hands on what is held
             Handling.pose(model, player, Mth.clamp(age - player.tickCount, 0, 1), flies);
             // 0.1.11.229 (AN1 part 3): the suit's keyframe moments (third person; GeckoLib only), smoothly blended
-            if (SuitKeyframes.pose(player, model,
-                    Mth.clamp(age - player.tickCount, 0, 1))) {
-                FlightPose.markRigTouched(player);
-            }
+            boolean keyed = SuitKeyframes.pose(player, model,
+                    Mth.clamp(age - player.tickCount, 0, 1));
+            if (keyed) FlightPose.markRigTouched(player);
+            // 0.1.12: bodies in the new suits, and with the new things in their hands, move in their own way
+            Stage.pose(model, player, Mth.clamp(age - player.tickCount, 0, 1), headYaw, headPitch, keyed || flies > 0);
             FlightPose.finishPose(model, player);
         }
         if (hand) {

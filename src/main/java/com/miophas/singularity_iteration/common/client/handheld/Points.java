@@ -68,7 +68,7 @@ public final class Points {
     }
 
     /** {@code p}: in the space of {@code pose}, which was used to draw it; false: that was no picture of the world. */
-    boolean mark(PoseStack.Pose pose, Vector3f p, boolean own) {
+    public boolean mark(PoseStack.Pose pose, Vector3f p, boolean own) {
         Vector3f v = pose.pose().transformPosition(p);
         if (!own) {
             if (!inWorld()) return false;                 // a picture of the body in a window, or its shadow

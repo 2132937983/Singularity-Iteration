@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.handheld;
 
+import com.miophas.singularity_iteration.common.client.armament.Grip;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.advent.hand.Channel;
 import com.miophas.singularity_iteration.common.advent.hand.Hold;
@@ -68,14 +70,16 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Rig rig = Handhelds.rig(stack);
         if (rig == null) return;
+        Arms.Thing forged = Arms.thing(stack);                                       // 0.1.12: the same thing as a new model
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         boolean left = context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         boolean first = context.firstPerson(), hand = first || left || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         if (!hand) {
             Held.Still still = Held.still(stack, rig);
-            lay(rig, context == ItemDisplayContext.GROUND, pose);
-            draw(rig, still.ch(), still.at(), stack, pose, buffers, light, overlay);
+            lay(forged != null ? forged.lo() : rig.lo, forged != null ? forged.hi() : rig.hi, context == ItemDisplayContext.GROUND, pose);
+            if (forged != null) Grip.alone(forged, still.ch(), stack, pose, buffers, light, overlay, null, false);
+            else draw(rig, still.ch(), still.at(), stack, pose, buffers, light, overlay);
             pose.popPose();
             return;
         }
@@ -87,8 +91,21 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
         float[] ch = held == null ? still.ch() : held.channels();
         Matrix4f[] at = held == null ? still.at() : held.at();
         Matrix4f base = first ? Handling.take() : null;
+        if (forged != null && base != null && held != null && body instanceof AbstractClientPlayer player) {
+            Grip.first(player, forged, stack, which, base, Handling.away(), buffers, light, partial());
+            HandFx.drawn(body, held, rig, stack, true);
+            pose.popPose();
+            return;
+        }
         if (!first) pose.mulPose(body instanceof Player ? rig.hold.third(ch, side) : rig.hold.plain(side));
         else if (base == null && held != null) pose.mulPose(rig.hold.first(held.motion(), 0, side));     // someone else holds it up to the eye
+        if (forged != null) {
+            if (!first) Grip.resize(pose, rig.hold, side);
+            Grip.alone(forged, ch, stack, pose, buffers, light, overlay, held, first);
+            if (held != null && body != null) HandFx.drawn(body, held, rig, stack, first);
+            pose.popPose();
+            return;
+        }
         draw(rig, ch, at, stack, pose, buffers, light, overlay);
         if (held != null) {
             boolean seen = false;
@@ -106,16 +123,18 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
         if (rig == null) return false;
         Held.Still still = Held.still(stack, rig);
         pose.pushPose();
-        float s = rig.hold.scaleThird / 16;
+        Arms.Thing forged = Arms.thing(stack);
+        float s = (forged != null ? 1 : rig.hold.scaleThird) / 16;
         pose.scale(s, s, s);
-        draw(rig, still.ch(), still.at(), stack, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        if (forged != null) Grip.alone(forged, still.ch(), stack, pose, buffers, light, OverlayTexture.NO_OVERLAY, null, false);
+        else draw(rig, still.ch(), still.at(), stack, pose, buffers, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
         return true;
     }
 
     /** On the ground it lies in the middle of its box; in a frame its broadest side is turned to who looks, a long thing at a slant. */
-    private static void lay(Rig rig, boolean ground, PoseStack pose) {
-        float x = rig.hi[0] - rig.lo[0], y = rig.hi[1] - rig.lo[1], z = rig.hi[2] - rig.lo[2], longest = Math.max(x, Math.max(y, z));
+    private static void lay(float[] lo, float[] hi, boolean ground, PoseStack pose) {
+        float x = hi[0] - lo[0], y = hi[1] - lo[1], z = hi[2] - lo[2], longest = Math.max(x, Math.max(y, z));
         float s = (ground ? 0.62F : 0.98F) / longest;
         if (!ground) {
             if (y <= x && y <= z) pose.mulPose(new Matrix4f(-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0, 0, 1));          // its face, the working end up
@@ -125,7 +144,7 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
             }
         }
         pose.scale(s, s, s);
-        pose.translate(-(rig.hi[0] + rig.lo[0]) / 2, -(rig.hi[1] + rig.lo[1]) / 2, -(rig.hi[2] + rig.lo[2]) / 2);
+        pose.translate(-(hi[0] + lo[0]) / 2, -(hi[1] + lo[1]) / 2, -(hi[2] + lo[2]) / 2);
     }
 
     private static RenderType skin(Rig rig) {
@@ -190,6 +209,11 @@ public final class HandheldRenderer extends BlockEntityWithoutLevelRenderer {
         Vector3f fore = grips <= 0 || !player.getItemInHand(other).isEmpty() ? null : hold.fore(rig, at, side);
         if (fore != null)
             arm(renderer, player, new Matrix4f(base).translate(0, grips - 1, 0).mul(hold.reach(first.transformPosition(fore), !right, false, slim)), !right, buffers, light);
+    }
+
+    /** One arm of {@code player}, as it hangs in the model of the game, brought to {@code at}. */
+    public static void arm(AbstractClientPlayer player, Matrix4f at, boolean right, MultiBufferSource buffers, int light) {
+        if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer) arm(renderer, player, at, right, buffers, light);
     }
 
     private static void arm(PlayerRenderer renderer, AbstractClientPlayer player, Matrix4f at, boolean right, MultiBufferSource buffers, int light) {

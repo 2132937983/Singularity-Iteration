@@ -85,7 +85,7 @@ public final class Fitting {
         return true;
     }
 
-    private boolean eclipse() { return piece.plan().route() == Route.ECLIPSE; }
+    boolean eclipse() { return piece.plan().route() == Route.ECLIPSE; }
 
     /** The faces of this frame, by mesh. */
     Map<String, float[][]> faces(LivingEntity wearer) { return baked != null ? baked.stowedGeometry(piece.item(), wearer, eclipse()) : shell; }

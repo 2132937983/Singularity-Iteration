@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.handheld;
 
+import com.miophas.singularity_iteration.common.client.armament.Grip;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.advent.hand.Channel;
 import com.miophas.singularity_iteration.common.advent.hand.Rig;
 import com.miophas.singularity_iteration.common.armory.WingmanEntity;
@@ -137,6 +139,9 @@ public final class HandFx {
         if (rig == null || held == null || !rig.hold.strikes || !rig.sockets.containsKey("blade1") || !lit(stack, held.channels())) return;
         Minecraft mc = Minecraft.getInstance();
         float wait = Math.min(3, held.motion().struck(rig.motor, by != mc.player) * 20);
+        boolean eyes = by == mc.player && mc.options.getCameraType().isFirstPerson();
+        float meets = Grip.strikes(by, eyes);                                        // 0.1.12: this body strikes in its own time
+        if (meets >= 0) wait = Math.min(6, meets * 20);
         if (victim == mc.player && mc.options.getCameraType().isFirstPerson()) return;
         Trace t = TRACES.getOrCreate(by, Trace::new);
         if (t.blow != held.motion().blows()) { t.blow = held.motion().blows(); t.victims = 0; }
@@ -148,7 +153,7 @@ public final class HandFx {
         Vec3 at = box.clip(eye, eye.add(way.scale(6))).orElse(new Vec3(Mth.clamp(aim.x, box.minX, box.maxX), Mth.clamp(aim.y, box.minY + 0.2 * box.getYsize(), box.maxY), Mth.clamp(aim.z, box.minZ, box.maxZ)));
         Vec3 flat = by.position().subtract(victim.position()).multiply(1, 0, 1), out = flat.lengthSqr() < 1.0E-4 ? way.scale(-1).multiply(1, 0, 1).normalize() : flat.normalize();
         // from its own side to the other, or back
-        double side = (by.getMainArm() == HumanoidArm.RIGHT ? -1 : 1) * (held.motion().backhand() ? -1 : 1);
+        double side = (by.getMainArm() == HumanoidArm.RIGHT ? -1 : 1) * ((meets >= 0 ? Grip.backhand(by, eyes) : held.motion().backhand()) ? -1 : 1);
         Vec3 fly = right.scale(side).add(0, -0.45, 0);
         WingmanStrikeFx.cut(victim, at, out, fly, edge(stack), first ? 2 : 1, wait);
     }
@@ -195,6 +200,7 @@ public final class HandFx {
             if (in) t.bitten = now;
             return;
         }
+        if (Arms.thing(stack) != null) { t.trail.clear(); t.seen = now; return; }      // 0.1.12: its edge leaves its own light
         if (!(dt > 0 && dt < 3) || own != t.own) { t.trail.clear(); dt = 0; }
         t.seen = now;
         t.own = own;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Worn;
 import com.miophas.singularity_iteration.common.client.suit.flight.Flyers;
 import com.miophas.singularity_iteration.core.runtime.state.EntityState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -111,7 +112,7 @@ public final class CoreAttachmentLayer<T extends LivingEntity, M extends Humanoi
         for (EquipmentSlot slot : SLOTS) {
             ItemStack stack = entity.getItemBySlot(slot);
             FrameCore core = FrameCores.core(stack);
-            if (core == null || core.slot() != slot || !ArmorFeatureState.isEnabled(stack, FrameCore.KEY_VISUAL)) continue;
+            if (core == null || core.slot() != slot || Worn.suit(entity, slot) != null || !ArmorFeatureState.isEnabled(stack, FrameCore.KEY_VISUAL)) continue;
             String base = baseName(stack.getItem());
             if (base == null) continue;
             CoreAttachmentModel attachment = CoreAttachmentModel.get(core.id() + "_" + base);

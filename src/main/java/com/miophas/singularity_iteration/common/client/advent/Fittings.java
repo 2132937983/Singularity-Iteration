@@ -60,7 +60,7 @@ public final class Fittings {
     static long frame() { return frame; }
 
     /** The level is being drawn, not an inventory. */
-    static boolean inLevel() { return level; }
+    public static boolean inLevel() { return level; }
 
     /** The fitting of a piece of armour. */
     public static Fitting of(ArmoryPieceEntity piece) { return OF.getOrCreate(piece, () -> new Fitting(piece)); }

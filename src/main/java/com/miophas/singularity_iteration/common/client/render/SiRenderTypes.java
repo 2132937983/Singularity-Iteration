@@ -146,6 +146,22 @@ public final class SiRenderTypes extends RenderType {
         SiRenderTypes.BLADE_GLOWS.add(type);
         return type;
     });
+    /** 0.1.12: the light of a lamp on a suit or a thing in the hand: added to its own face, seen from both sides. Armour is drawn a hair nearer than it is, and so is its light. */
+    public static final Function<ResourceLocation, RenderType> WORN_LIGHT = Util.memoize(texture -> lampLight("mio_icif_worn_light", texture, VIEW_OFFSET_Z_LAYERING));
+    public static final Function<ResourceLocation, RenderType> HELD_LIGHT = Util.memoize(texture -> lampLight("mio_icif_held_light", texture, NO_LAYERING));
+
+    private static RenderType lampLight(String name, ResourceLocation texture, LayeringStateShard layering) {
+        return create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
+            RenderType.CompositeState.builder()
+                .setShaderState(RENDERTYPE_EYES_SHADER)
+                .setTextureState(new TextureStateShard(texture, false, false))
+                .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                .setCullState(NO_CULL)
+                .setLayeringState(layering)
+                .setWriteMaskState(COLOR_WRITE)
+                .createCompositeState(false));
+    }
+
     private static final Set<RenderType> BLADE_GLOWS = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private static final TransparencyStateShard PREMULTIPLIED = new TransparencyStateShard("mio_icif_premultiplied", () -> {

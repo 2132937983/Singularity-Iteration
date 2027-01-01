@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Worn;
+import com.miophas.singularity_iteration.common.client.armament.Shells;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.client.render.WorldFxEvent;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
@@ -237,7 +240,8 @@ public final class SelfRepairClient {
         VERTEX.colour = scale(MINT, FcsClientConfig.quantumFx());
         VERTEX.nano = name.startsWith("nano");
         VERTEX.delegate = buffers.getBuffer(NanoRender.of(name));
-        part(pose, arm, geometry.get(right ? "right_arm" : "left_arm"));
+        Arms.Suit forged = Worn.suit(player, EquipmentSlot.CHEST);      // 0.1.12: the plates of its shoulder are not in the picture
+        part(pose, arm, forged != null ? Shells.arm(forged, right) : geometry.get(right ? "right_arm" : "left_arm"));
         if (hand) part(pose, arm, geometry.get(right ? "right_hand" : "left_hand"));
         VERTEX.delegate = null;
     }

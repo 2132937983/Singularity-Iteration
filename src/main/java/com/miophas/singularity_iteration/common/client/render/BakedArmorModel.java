@@ -24,6 +24,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import com.miophas.singularity_iteration.common.advent.Assembly;
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
+import com.miophas.singularity_iteration.common.client.armament.Bend;
+import com.miophas.singularity_iteration.common.client.armament.Shells;
 import com.miophas.singularity_iteration.common.client.suit.FcsClientConfig;
 import com.miophas.singularity_iteration.common.client.suit.QuantumWornMounts;
 import com.miophas.singularity_iteration.common.client.suit.SuitFxRules;
@@ -118,7 +121,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
 
     public boolean supportsChestGimmicks(@Nullable LivingEntity entity) {
         if (!source.getPath().endsWith("/quantum_chestplate.json")) return false;
-        if (apexSource != null && shell(entity)) return false;
+        if (apexSource != null && shell(entity) || forged(false) != null) return false;
         geometry();   // loads the file, and with it the gimmicks flag
         return !STILL.contains(source);
     }
@@ -126,6 +129,11 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     /** All worn passes, including hands, emissive masks, repair and the field, see exactly the same surface. */
     public Map<String, float[][]> wornGeometry(@Nullable LivingEntity entity, float partial) {
         if (entity == null) return geometry();
+        Arms.Suit forged = forged(shell(entity));                                    // 0.1.12
+        if (forged != null) {
+            var now = Fittings.closing(entity, slot, partial) ? null : Shells.live(forged, slot, entity);
+            return now != null ? now : Fittings.worn(entity, slot, Shells.rest(forged, slot), partial);
+        }
         ResourceLocation id = apexSource != null && shell(entity) ? apexSource : source;
         var complete = geometry(id);
         if (id != source && complete.isEmpty()) {
@@ -137,6 +145,18 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
         return slot == null ? all : Fittings.worn(entity, slot, all, partial);      // 0.1.11.463: what is still on its way is not worn yet
     }
 
+    /** 0.1.12: the new suit that this piece belongs to, in the one shell or the other; null: it is none of the three, or they are switched off. */
+    @Nullable
+    public Arms.Suit forged(boolean eclipse) {
+        if (slot == null || !source.getNamespace().equals(Singularity_Iteration.MOD_ID)) return null;
+        String path = source.getPath();
+        return Arms.suit(path.substring(path.lastIndexOf('/') + 1, path.length() - 5), eclipse);
+    }
+
+    /** The same for a loose piece. */
+    @Nullable
+    public Arms.Suit forged(ItemStack stack) { return forged(piece != null && piece.useApex(SuitShell.apexChest(stack), false)); }
+
     /** Which shell of the quantum suit this piece shows on its wearer: the one it came in while it closes, then that of the chest. */
     private boolean shell(@Nullable LivingEntity wearer) {
         return wearer != null && slot != null && Fittings.eclipse(wearer, slot, SuitShell.apex(wearer));
@@ -145,6 +165,8 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     /** 0.1.11.463: what this piece is built from, in the one shell or the other; null when nobody took it apart. */
     @Nullable
     public Assembly assembly(boolean eclipse) {
+        Arms.Suit forged = forged(eclipse);
+        if (forged != null) return Shells.assembly(forged, slot);
         ResourceLocation id = eclipse && apexSource != null && !geometry(apexSource).isEmpty() ? apexSource : source;
         geometry(id);
         return ASSEMBLIES.get(id);
@@ -183,6 +205,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
 
     /** A loose item has no wearer. A piece flying to its wearer still carries its own stowed equipment. */
     public Map<String, float[][]> stowedGeometry(ItemStack stack, @Nullable LivingEntity target) {
+        if (piece == null && forged(false) != null) return Shells.rest(forged(false), slot);
         if (piece == null || apexSource == null) {
             var base = geometry();
             return ModulePanels.resolve(base, base, target, stack, 0);
@@ -192,6 +215,8 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
 
     /** 0.1.11.463: the same in a shell that the caller knows. */
     public Map<String, float[][]> stowedGeometry(ItemStack stack, @Nullable LivingEntity target, boolean apex) {
+        Arms.Suit forged = forged(apex);
+        if (forged != null) return Shells.rest(forged, slot);
         if (piece == null || apexSource == null) {
             var base = geometry();
             return ModulePanels.resolve(base, base, target, stack, 0);
@@ -393,6 +418,7 @@ public class BakedArmorModel extends HumanoidModel<LivingEntity> {
     private static void draw(PoseStack pose, VertexConsumer vc, ModelPart part, float[][] quads,
                              int light, int overlay, int color, float pattern) {
         if (quads == null || quads.length == 0 || !part.visible || part.skipDraw) return;
+        if (pattern == 0 && Bend.faces(pose, vc, part, quads, light, overlay, color)) return;      // 0.1.12: an older suit on a body with elbows
         pose.pushPose();
         part.translateAndRotate(pose);
         PoseStack.Pose last = pose.last();

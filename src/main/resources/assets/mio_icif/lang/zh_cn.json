@@ -3378,6 +3378,8 @@
   "mio_icif.configuration.muzzle_flash.tooltip": "能量武器射击时在枪口产生短暂光芒。",
   "mio_icif.configuration.handheld_models": "手持立体模型",
   "mio_icif.configuration.handheld_models.tooltip": "手里的工具和武器是带活动部件的立体模型，由你自己的双手握持。关闭后用回原来的平面图片和旧握法。两种情况下物品栏图标都不变。",
+  "mio_icif.configuration.forged_arms": "新版装甲、武器与动作",
+  "mio_icif.configuration.forged_arms.tooltip": "纳米、量子战甲和十件工具武器使用新模型，穿着或拿着它们的玩家身体会随重量和动作而动。关闭后用回旧模型和原版动作。其他都不变。",
   "mio_icif.configuration.tool_reach": "范围工具轮廓",
   "mio_icif.configuration.tool_reach.tooltip": "范围钻头、伐木模式的电锯和电锄会用细线框出下一次动作会处理的全部方块。",
   "mio_icif.configuration.reduced_flashes": "减弱闪光",

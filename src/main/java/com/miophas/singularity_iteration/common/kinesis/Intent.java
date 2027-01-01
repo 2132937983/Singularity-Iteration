@@ -16,6 +16,8 @@ public final class Intent {
     public Hold hold = Hold.of("empty");
     /** 0..1: carried or readied; at work or not; how far drawn, or how hard what it holds from afar pulls; behind the shield. */
     public float ready, work, draw;
+    /** The other hand has something of its own: what wants two hands is held in one, unless it cannot be. */
+    public boolean taken;
     /** Where the thing wants the hands, in its own space, and its size; where it touches what it works on. */
     public final Vector3f gripR = new Vector3f(), gripL = new Vector3f();
     public float scale = 1;

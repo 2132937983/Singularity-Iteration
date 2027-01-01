@@ -361,6 +361,9 @@ public class mio_icif_wrench_elc extends mio_icif_tool_elc implements IWrenchIte
     /** Clicking a machine's front face dismantles it (off: only sneak-dismantle, a safety against misclicks). */
     public static final String FEATURE_FRONT_DISMANTLE = "front_dismantle";
 
+    /** 0.1.12: what {@link #FEATURE_FRONT_DISMANTLE} says on {@code stack}: its ring shows before the click what the click will do. */
+    public static boolean dismantlesFromFront(ItemStack stack) { return ArmorFeatures.isEnabled(stack, FEATURE_FRONT_DISMANTLE); }
+
     @Override
     public List<ArmorFeatureInfo> getFeatures(ItemStack stack) {
         return List.of(

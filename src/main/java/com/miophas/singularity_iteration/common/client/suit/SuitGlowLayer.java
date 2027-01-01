@@ -8,6 +8,7 @@ import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.advent.Bodies;
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
+import com.miophas.singularity_iteration.common.client.armament.Worn;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.GlowMasks;
 import com.miophas.singularity_iteration.common.suit.SuitPalette;
@@ -102,6 +103,26 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
 
     /** The light of one worn piece this frame. */
     record Light(String model, int colour, float strength, float seconds, float since, float visor, int way) { }
+
+    /**
+     * 0.1.12: the same light for a suit whose lamps are faces of their own. {@code own}: in the colour it was built with; then {@code colour} has nothing to say.
+     */
+    public record Lamp(int colour, boolean own, float strength, float seconds, float since, int way) {
+        /** What a lamp gives at a place of the standing model (pixels, y down from the neck), 1: what it is built for. */
+        public float at(float x, float y, float z) {
+            float dx = x - CORE_X, dy = y - CORE_Y, dz = z - CORE_Z;
+            return strength * (1 + SuitGlowRules.band(y, seconds)) * SuitGlowRules.wake(way, (float) Math.sqrt(dx * dx + dy * dy + dz * dz), since, 0);
+        }
+    }
+
+    /** The light of the piece in {@code slot} for its lamps; null: they are out. */
+    @Nullable
+    public static Lamp lamp(LivingEntity entity, EquipmentSlot slot, float partial) {
+        Light l = FcsClientConfig.suitGlow() ? light(entity, slot, partial) : null;
+        if (l == null) return null;
+        boolean own = l.colour() == (l.model().startsWith("nano") ? SuitGlowRules.NANO : SuitGlowRules.QUANTUM);
+        return new Lamp(l.colour(), own, l.strength() * 1.08F, l.seconds(), l.since(), l.way());
+    }
 
     /** Baked model name of a glowing piece, else null. */
     @Nullable
@@ -224,6 +245,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void draw(HumanoidModel<?> parent, PoseStack pose, MultiBufferSource buffers, LivingEntity entity, float partial) {
         for (EquipmentSlot slot : SLOTS) {
+            if (Worn.suit(entity, slot) != null) continue;      // 0.1.12: its lamps are on it
             Light light = light(entity, slot, partial);
             if (light == null) continue;
             BakedArmorModel model = model(light.model());
@@ -269,7 +291,7 @@ public final class SuitGlowLayer<T extends LivingEntity, M extends HumanoidModel
      * {@code SuitHandRenderer}.
      */
     public static void drawArm(PoseStack pose, MultiBufferSource buffers, LivingEntity entity, ModelPart arm, boolean right, boolean hand) {
-        if (!FcsClientConfig.suitGlow()) return;
+        if (!FcsClientConfig.suitGlow() || Worn.suit(entity, EquipmentSlot.CHEST) != null) return;
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Light light = light(entity, EquipmentSlot.CHEST, partial);
         if (light == null) return;

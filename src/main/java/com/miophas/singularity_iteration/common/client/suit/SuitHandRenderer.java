@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.suit;
 
+import com.miophas.singularity_iteration.common.client.armament.Worn;
+import com.miophas.singularity_iteration.common.client.armament.Shells;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.miophas.singularity_iteration.common.client.state.ClientState;
 import com.miophas.singularity_iteration.common.Singularity_Iteration;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
@@ -95,7 +98,16 @@ public final class SuitHandRenderer {
         boolean solid = PhaseArm.solid(player, partial);
         if (solid) {
             arm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
-            if (sleeve.visible) sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+            if (sleeve.visible && Worn.suit(player, EquipmentSlot.CHEST) == null) sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+        }
+
+        Arms.Suit forged = Worn.suit(player, EquipmentSlot.CHEST);
+        if (forged != null) {      // 0.1.12
+            if (solid) Shells.drawArm(forged, arm, right, hand, player, chest, partial, pose.last(), buffers, light);
+            PhaseArm.draw(pose, buffers, player, name, arm, Shells.arm(forged, right), null, partial);
+            if (solid) SelfRepairClient.drawArm(pose, buffers, player, arm, right, false);
+            event.setCanceled(true);
+            return;
         }
 
         String base = "textures/models/armor/" + name;

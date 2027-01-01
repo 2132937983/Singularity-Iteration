@@ -1,6 +1,7 @@
 package com.miophas.singularity_iteration.common.mixin.client;
 
 import com.miophas.singularity_iteration.common.client.advent.Fittings;
+import com.miophas.singularity_iteration.common.client.armament.Worn;
 import com.miophas.singularity_iteration.common.client.render.BakedArmorModel;
 import com.miophas.singularity_iteration.common.client.render.SiRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,6 +9,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,6 +37,8 @@ public abstract class HumanoidArmorLayerGlintMixin {
             at = @At("HEAD"), cancellable = true, require = 0)
     private void si$closing(PoseStack pose, MultiBufferSource buffers, LivingEntity wearer, EquipmentSlot slot, int light, HumanoidModel<?> model,
                             float limbSwing, float limbSwingAmount, float partial, float age, float headYaw, float headPitch, CallbackInfo ci) {
-        if (Fittings.hides(wearer, slot, partial)) ci.cancel();
+        // 0.1.12: the three new suits are drawn on all the bones there are
+        if (((RenderLayer<?, ?>) (Object) this).getParentModel() instanceof HumanoidModel<?> body && Worn.draw(body, pose, buffers, wearer, slot, light, partial)) ci.cancel();
+        else if (Fittings.hides(wearer, slot, partial)) ci.cancel();
     }
 }

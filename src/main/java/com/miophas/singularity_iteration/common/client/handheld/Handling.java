@@ -73,6 +73,9 @@ public final class Handling implements IClientItemExtensions {
         return b;
     }
 
+    /** How far what was taken last is put away, 0..1. */
+    static float away() { return away; }
+
     static Matrix4f first(Held held, Rig rig, int side) { return rig.hold.first(held.motion(), away, side); }
 
     @Override

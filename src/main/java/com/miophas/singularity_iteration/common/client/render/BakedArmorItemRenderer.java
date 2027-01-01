@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.miophas.singularity_iteration.common.client.render;
 
+import net.minecraft.client.renderer.LightTexture;
+import com.miophas.singularity_iteration.common.client.armament.Shells;
+import com.miophas.singularity_iteration.common.client.armament.Arms;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Map;
@@ -77,7 +80,10 @@ public class BakedArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.translate(-cx, -cy, -cz);
         // 0.1.8.0 suit palette: plates with the primary colour, then light strips with the accent colour.
         var palette = SuitPalette.of(stack);
-        if (palette == null) {
+        Arms.Suit forged = model.forged(stack);
+        if (forged != null) {      // 0.1.12
+            drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(Shells.skin(forged)), stack.hasFoil()), geo, light, overlay, palette == null ? -1 : 0xFF000000 | palette.primary());
+        } else if (palette == null) {
             drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(texture), stack.hasFoil()), geo, light, overlay, -1);
         } else {
             drawAll(pose, SiRenderTypes.suitFoil(buffers, RenderType.armorCutoutNoCull(variant("_plating")), stack.hasFoil()),
@@ -104,7 +110,7 @@ public class BakedArmorItemRenderer extends BlockEntityWithoutLevelRenderer {
                         .setColor(color)
                         .setUv(q[k + 3], q[k + 4])
                         .setOverlay(overlay)
-                        .setLight(light)
+                        .setLight(Shells.lamp(q) ? LightTexture.FULL_BRIGHT : light)
                         .setNormal(last, q[20], q[21], q[22]);
                 }
             }

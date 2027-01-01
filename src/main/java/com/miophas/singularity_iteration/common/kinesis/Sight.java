@@ -69,6 +69,10 @@ public final class Sight {
 
     public Sight() { for (int i = 0; i < bones.length; i++) bones[i] = new Matrix4f(); }
 
+    /** How much of the sway of a step is its own: none where the picture sways with every step already. */
+    public float sway = 1;
+    private boolean alone;
+
     private static Seat seat(Hold h) { return SEATS.getOrDefault(h.name(), SEATS.get("empty")); }
 
     /** How much larger a thing is for who holds it. */
@@ -77,7 +81,7 @@ public final class Sight {
     /** Which bones of the body are in the picture. */
     public boolean sees(Bone b) {
         boolean l = b == Bone.UPPERARM_L || b == Bone.FOREARM_L || b == Bone.HAND_L, r = b == Bone.UPPERARM_R || b == Bone.FOREARM_R || b == Bone.HAND_R;
-        return r || l && (seat(hold).left != null || hold == Hold.of("empty") && meetL.x > .02F);
+        return r || l && !alone && (seat(hold).left != null || hold == Hold.of("empty") && meetL.x > .02F);
     }
 
     /** Something else is in the hand now: it comes up from below. */
@@ -95,6 +99,7 @@ public final class Sight {
     /** After the body, with the same time. eye: in the space of the body. */
     public void update(float dt, Body b, Intent in, Vector3f eye) {
         if (in.hold != hold) { hold = in.hold; blow = -1; }
+        alone = in.taken;
         Seat s = seat(hold);
         float heavy = hold.mass(), wk = b.work.x;
         Way plan = mix(mix(s.idle, s.ready, Math.min(1.1F, b.ready.x)), s.work, wk);
@@ -112,7 +117,7 @@ public final class Sight {
 
         // ---------------------------------------------------------------- the same weight as on the body: steps, turns, landings, what the work does to it
         b.act(hold, at, lies, wk, in, .6F);
-        float w = b.walk.x, step = (float) Math.sin(b.phase * 2 * Math.PI), turn = first || dt <= 0 ? 0 : (in.lookDown - lastLook) / dt;
+        float w = b.walk.x * sway, step = (float) Math.sin(b.phase * 2 * Math.PI), turn = first || dt <= 0 ? 0 : (in.lookDown - lastLook) / dt;
         lastLook = in.lookDown;
         side.to(Math.max(-2.2F, Math.min(2.2F, -in.turning * .010F)), 3, .8F, dt);
         nod.to(Math.max(-1.6F, Math.min(1.6F, turn * .006F)), 3, .8F, dt);
@@ -137,7 +142,7 @@ public final class Sight {
         }
         item.translation(palm).rotate(lie).rotate(in.mount).scale(size).translate(-in.gripR.x, -in.gripR.y, -in.gripR.z);
         arm(-1, m, palm, s.right, s.near);
-        if (s.left != null) arm(1, m, item.transformPosition(new Vector3f(in.gripL)), s.left, s.near);
+        if (s.left != null && !alone) arm(1, m, item.transformPosition(new Vector3f(in.gripL)), s.left, s.near);
     }
 
     /** Half the height of the picture at a distance of one. */

@@ -65,7 +65,7 @@ public final class Held {
     private boolean swung;
     private float yaw = Float.NaN, pitch;
     /** Points of it as it was drawn last: the working end (a muzzle, the end of a rod, a tip, a bit), and the other. */
-    final Points end = new Points(), root = new Points();
+    public final Points end = new Points(), root = new Points();
     private boolean hard;
     private int blocks;
 
@@ -77,6 +77,9 @@ public final class Held {
 
     public Motion motion() { return motion; }
 
+    /** 0.1.12: what was read last of the one who holds it. Nobody else may write into it. */
+    public Motion.Input input() { return in; }
+
     /** A tool that turns is in rock or metal. */
     boolean grinds() { return hard && in.bites && in.works; }
 
@@ -84,7 +87,7 @@ public final class Held {
     Matrix4f[] at() { return at; }
 
     /** What {@code body} has in {@code hand}, brought to this moment. */
-    static Held of(LivingEntity body, InteractionHand hand, ItemStack stack, Rig rig, float partial) {
+    public static Held of(LivingEntity body, InteractionHand hand, ItemStack stack, Rig rig, float partial) {
         Held[] both = HELD.get(body);
         if (both == null) HELD.put(body, both = new Held[2]);
         int i = hand == InteractionHand.MAIN_HAND ? 0 : 1;
@@ -95,7 +98,7 @@ public final class Held {
 
     /** What was drawn last in that hand; null: nothing of ours. */
     @Nullable
-    static Held last(LivingEntity body, InteractionHand hand) {
+    public static Held last(LivingEntity body, InteractionHand hand) {
         Held[] both = HELD.get(body);
         return both == null ? null : both[hand == InteractionHand.MAIN_HAND ? 0 : 1];
     }

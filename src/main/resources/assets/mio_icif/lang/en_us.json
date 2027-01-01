@@ -3350,6 +3350,8 @@
   "mio_icif.configuration.muzzle_flash.tooltip": "A short glow at the muzzle when an energy weapon fires.",
   "mio_icif.configuration.handheld_models": "Built hand models",
   "mio_icif.configuration.handheld_models.tooltip": "Tools and weapons in the hand are built models with moving parts, held by your own hands. Off: the flat pictures, held as before. The pictures in the inventory are the same in both cases.",
+  "mio_icif.configuration.forged_arms": "New suits, tools and movement",
+  "mio_icif.configuration.forged_arms.tooltip": "The nano and quantum suits and ten tools and weapons are the new models, and the bodies of players who wear or hold them move with the weight of what they do. Off: the older models and the movement of the game. Nothing else changes.",
   "mio_icif.configuration.tool_reach": "Outline of area tools",
   "mio_icif.configuration.tool_reach.tooltip": "An area drill, a felling chainsaw and the electric hoe show a thin line round all that the next blow takes.",
   "mio_icif.configuration.reduced_flashes": "Reduced flashes",

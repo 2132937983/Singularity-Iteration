@@ -83,16 +83,18 @@ public final class Body {
 
     private static float sin(double x) { return (float) Math.sin(x); }
 
+    private float hands(Intent in) { return hold.both() && (!in.taken || hold.act() == Hold.Act.DRAW) ? 1 : 0; }
+
     public void update(float dt, Intent in) {
         time += dt;
         if (in.hold != hold) { hold = in.hold; cut = true; strikeAt = -1; }
         float speed = (float) Math.sqrt(in.ahead * in.ahead + in.left * in.left), total = (float) Math.sqrt(speed * speed + in.up * in.up);
-        if (first) { onGround.set(in.ground ? 1 : 0); ready.set(in.ready); stance.set(hold.stance() * in.ready); both.set(hold.both() ? 1 : 0); }
+        if (first) { onGround.set(in.ground ? 1 : 0); ready.set(in.ready); stance.set(hold.stance() * in.ready); both.set(hands(in)); }
         float g = onGround.to(in.ground ? 1 : 0, in.ground ? 7 : 4, 1, dt), f = fly.to(in.flying && !in.ground ? 1 : 0, 1.8F, 1, dt);
         float q = fast.to(in.flying && !in.ground ? soft(90, 330, total) : 0, 1.5F, 1, dt), drop = fall.to(!in.ground && !in.flying ? soft(40, 420, -in.up) : 0, 2.5F, 1, dt);
         float up = tuck.to(!in.ground && !in.flying ? soft(-30, 60, in.up) : 0, 5, 1, dt), w = walk.to(in.ground ? soft(2, 30, speed) : 0, 4, 1, dt), r = run.to(soft(55, 92, speed), 3, 1, dt);
         float rd = ready.to(Math.max(in.ready, in.work), 3.2F, .85F, dt), wk = work.to(in.work, 4, .8F, dt), sn = sneak.to(in.sneak && in.ground ? 1 : 0, 4, 1, dt);
-        float tw = both.to(hold.both() ? 1 : 0, 4, 1, dt), st = stance.to(hold.stance() * rd * (1 - w) * g, 3, 1, dt);
+        float tw = both.to(hands(in), 4, 1, dt), st = stance.to(hold.stance() * rd * (1 - w) * g, 3, 1, dt);
         for (int i = 0; i < 6; i++) meet[i].to(new float[]{in.meetHead, in.meetChest, in.meetArmL, in.meetArmR, in.meetLegL, in.meetLegR}[i], 2.2F, .85F, dt);
 
         // ---------------------------------------------------------------- landing: the legs take the fall

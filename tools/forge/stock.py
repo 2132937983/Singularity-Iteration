@@ -321,21 +321,18 @@ def planks(top=False):
     return s
 
 
-def seat(d, side, r, m, out=False, metal_='brass'):
-    """A terminal. The outlet: a knob of brass in a black insulator, it stands out. An inlet: a plain socket."""
+def outlet(d, side, m):
+    """What gives EU: a knob of the cable's metal in a black ring; it stands out. Returns the picture of the knob."""
     f = d.draw(side)
-    if out:
-        ring(f, 16, 16, 0, r, 'graphite', 3)
-        ring(f, 16, 16, 0, r - 1.2, 'graphite', 1)
-        knob = Sheet(6, 6)
-        ring(knob, 3, 3, 0, 3.4, metal_, 5)
-        d.fix(*on_side(side, [nbox(6.5, 6.5, 9.5, 9.5, -.5, 0, {'north': knob}), nbar(7, 6.5, 9, 9.5, -.5, 0, metal_, 5, sides=('up', 'down', 'west', 'east')),
-                              nbar(6.5, 7, 9.5, 9, -.5, 0, metal_, 5, sides=('up', 'down', 'west', 'east'))]), side=side)
-    else:
-        ring(f, 16, 16, 0, r, m, 4)
-        ring(f, 16, 16, 0, r - 1, 'graphite', 2)
-    if d.joint: d.inset(side, 8 - (r + 1) // 2 - (0 if out else 0), 8 - (r + 1) // 2, 8 + (r + 1) // 2, 8 + (r + 1) // 2)
-    return d
+    ring(f, 16, 16, 0, 6.4, 'graphite', 3)
+    ring(f, 16, 16, 0, 5, 'graphite', 0)
+    knob = Sheet(8, 8)
+    ring(knob, 4, 4, 0, 4.3, m, 5)
+    ring(knob, 3.6, 3.6, 0, 1.7, m, 7)
+    d.fix(*on_side(side, [nbox(6, 6, 10, 10, -.6, 0, {'north': knob}), nbar(6.5, 6, 9.5, 10, -.6, 0, m, 4, sides=('up', 'down', 'west', 'east')),
+                          nbar(6, 6.5, 10, 9.5, -.6, 0, m, 4, sides=('up', 'down', 'west', 'east'))]), side=side)
+    if d.joint: d.inset(side, 4.5, 4.5, 11.5, 11.5)
+    return knob
 
 
 def slot_(f, X, Y, w, h, m, dark_):

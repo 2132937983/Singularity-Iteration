@@ -1,105 +1,147 @@
-"""What holds energy, and what changes its voltage. Each box shows the cells that it is built from (recipe and picture agree); they light
-up from below as it fills. The outlet is a brass knob in a black ring, every other side has a plain socket."""
+"""What holds energy, and what changes its voltage (docs/design/industry.md, 8). One rule for all of them, so that one look is enough:
+ - the metal of a terminal is the metal of the cable that belongs there;
+ - a knob gives, a ring with a hole takes;
+ - a box and the transformer whose low side has its voltage stand in the same shell.
+The cells of the recipe stand in a window and light up from below as the box fills; the crystal boxes keep the stripes of the old MFSU."""
 from stock import *
 
-JOINTS['eesu'] = bank_of('alloy')
+CABLE = {'lv': 'tin', 'mv': 'copper', 'hv': 'gold', 'ev': 'steel', 'iv': 'fibre', 'luv': 'super', 'zpmv': 'super'}
 
 
-def belt(s, x0, y0, x1, y1, k=4):
-    return s.rect(x0, y0, x1, y1, ('red', k)).rect(x0, y0, x1, y0 + 1, ('red', k + 1)).rect(x0, y1 - 1, x1, y1, ('red', k - 1))
-
-
-def crystal_case(top, edges):
-    """The case of the energy crystals. One red belt runs round the four sides and over the corners, a cross on the lid and the floor meets
-    it; both run on into the next block of the bank."""
-    s = bank_of('alloy')(top, edges)
-    if top:
-        belt(s, 0, 14, 32, 18).rect(14, 0, 18, 32, ('red', 4)).rect(14, 0, 15, 14, ('red', 5)).rect(17, 18, 18, 32, ('red', 3)).rect(14, 18, 15, 32, ('red', 5)).rect(17, 0, 18, 14, ('red', 3))
-        belt(s, 7, 7, 25, 25).rect(7, 7, 8, 25, ('red', 5)).rect(24, 8, 25, 25, ('red', 3)).plate(10, 10, 22, 22, 'alloy', 6, .3)
-        for x, y in ((3, 3), (27, 3), (3, 27), (27, 27)): s.rivet(x, y, 'alloy', 6)
-    else:
-        belt(s, 14, 0, 18, 3); belt(s, 14, 29, 18, 32)
-        belt(s, 0, 13, 32, 19)
-        shape(s, lambda x, y: abs(x - 15.5) * 1.3 + abs(y - 15.5) * .8 < 10.9 and 3 <= y < 29, 'alloy', 6, .2)
-        belt(s, 0, 14, 9, 18); belt(s, 23, 14, 32, 18)
+# ------------------------------------------------------------------------------------------------ shells: what the blocks of a bank share
+def outer(s, edges, m, b, at=3):
+    """Rivets where a corner of the whole bank is."""
+    for bits, x, y in ((9, at, at), (3, 30 - at, at), (12, at, 30 - at), (6, 30 - at, 30 - at)):
+        if edges & bits == bits: s.rivet(x, y, m, b)
     return s
 
 
-JOINTS['mfsu'] = crystal_case
-JOINTS['iron'] = bank_of('iron')
-JOINTS['bronze'] = bank_of('bronze')
-JOINTS['oak'] = bank_of('oak', 4, planks)
+def oak(top, edges):
+    """Boards, and two iron straps round them."""
+    s = bank_of('oak', 4, planks)(top, edges)
+    for y in () if top else (4, 25):
+        s.rect(0, y, 32, y + 3, ('graphite', 4)).rect(0, y, 32, y + 1, ('graphite', 6)).rect(0, y + 2, 32, y + 3, ('graphite', 2))
+    return s
 
 
-def cell(w, h, m, k=3):
-    if h == 2: return Sheet(w, h, (m, k)).rect(0, 1, w, 2, (m, k - 1))      # a bar: too thin for more than its light and its shadow
-    """A cell that is empty: dark glass over the colour of what is in it."""
-    return Sheet(w, h, (m, k)).rect(0, 0, w, 1, (m, k + 1)).rect(0, h - 1, w, h, (m, k - 2)).rect(1, 1, max(2, w // 2), 2, (m, k + 2)).rect(w - 2, 2, w, h - 2, (m, k - 1))
+def bronze(top, edges):
+    s = outer(bank_of('bronze')(top, edges), edges, 'bronze', 5)
+    return s.rect(6, 6, 26, 26, ('bronze', 2)).plate(7, 7, 25, 25, 'bronze', 6, .3) if top else s
 
 
-def lit(w, h, m, k=5):
-    if h == 2: return Sheet(w, h, (m, k)).rect(0, 1, w, 2, (m, k - 1)).rect(1, 0, 3, 1, (m, k + 2))
-    return Sheet(w, h, (m, k)).rect(0, 0, w, 1, (m, k + 2)).rect(0, h - 1, w, h, (m, k - 2)).rect(1, 1, max(2, w // 2), 2, (m, k + 3))
+def iron(top, edges):
+    """The sheets of the basic hull; the seams of the lid run on into the next block."""
+    s = outer(bank_of('iron')(top, edges), edges, 'iron', 5)
+    if top:
+        s.rect(15, 0, 17, 32, ('iron', 2)).rect(0, 15, 32, 17, ('iron', 2))
+        s.rect(8, 8, 24, 24, ('iron', 2)).plate(9, 9, 23, 23, 'iron', 6, .3, gloss=.7)
+        for x in (11, 19):
+            for y in (11, 19): s.rivet(x, y, 'iron', 6)
+        outer(s, edges, 'iron', 5)
+    return s
 
 
-def box(id, joint, m, cells, medium, glow, seat_m=None, pad=False, k=(3, 5), extra=None):
-    """cells: the seats on a side (x, y, w, h, step), step counts from the first that fills."""
-    d = machine(id, 'advanced', ('facing4', 'lit') if pad else ('facing6',), '_on' if pad else '', 'wiring/block_', up=.6, down=.9)
-    d.joint = joint
-    steps = max(c[4] for c in cells) + 1
-    level = [[] for _ in range(steps)]
-    skin = JOINTS[joint]
-    for side in SIDES:
-        f = d.draw(side)
-        f.a[:] = skin(False, 15).a
-        x0, y0, x1, y1 = min(c[0] for c in cells), min(c[1] for c in cells), max(c[0] + c[2] for c in cells), max(c[1] + c[3] for c in cells)
-        if extra: extra(f)
-        d.inset(side, 1, 1, 15, 15)      # what is inside the rim is the same in every bank
-        deep = .7 if min(c[2] for c in cells) >= 3 else 0      # narrow cells lie flush: nobody would see how deep they sit
-        for x, y, w, h, step in cells:
-            slot_(f, int(x * 2), int(y * 2), int(w * 2), int(h * 2), seat_m or m, (medium, 0))
-            f.paste(cell(int(w * 2), int(h * 2), medium, k[0]), int(x * 2), int(y * 2))
-            if deep: d.recess(side, x, y, x + w, y + h, deep)
-            level[step] += on_side(side, [nbox(x, y, x + w, y + h, deep - .08, deep, lit(int(w * 2), int(h * 2), medium, k[1]))])
-        if joint == 'mfsu': port_of(d, side, side == 'north')
-        else: seat(d, side, 5.2 if side == 'north' else 3.6, seat_m or m, side == 'north')
-    if not pad:     # the same faces flat, for the box's window: a side when empty, a side when full, the outlet
-        flat = Sheet(96, 32)
-        for i, side in enumerate(('south', 'south', 'north')):
-            flat.paste(d.faces[side], i * 32, 0)
-            for x, y, w, h, _ in cells:
-                flat.paste((lit if i == 1 else cell)(int(w * 2), int(h * 2), medium, k[1 if i == 1 else 0]), i * 32 + int(x * 2), int(y * 2))
-        ring(flat, 80, 16, 0, 3.4, 'brass', 5)
-        SKINS['gui/storage/' + id] = flat
-    for i, b in enumerate(level):
-        d.part(f'level_{i}', b, light={'by': 'level', 'glow': 1, 'from': i / steps, 'to': (i + 1) / steps, 'ramp': glow}, show='level', side='none')
-    for side in ('up', 'down'):
-        d.draw(side).a[:] = skin(True, 0).a
-        if side == 'up' and pad:
-            charger(d, medium, seat_m or m)
-        elif joint == 'mfsu':
-            port_of(d, side)
-        else:
-            lid_of(d, side, m, medium, joint)
-            seat(d, side, 3.6, seat_m or m)
-    return d
+def belted(c):
+    """White alloy and a belt that runs round the sides and over the lid, on into the next block of the bank."""
+    def belt(s, x0, y0, x1, y1, up=True):
+        s.rect(x0, y0, x1, y1, (c, 4))
+        return s.rect(x0, y0, x1, y0 + 1, (c, 5)).rect(x0, y1 - 1, x1, y1, (c, 3)) if up else s.rect(x0, y0, x0 + 1, y1, (c, 5)).rect(x1 - 1, y0, x1, y1, (c, 3))
+
+    def paint(top, edges):
+        s = bank_of('alloy')(top, edges)
+        belt(s, 0, 13, 32, 19)
+        if top:
+            belt(s, 13, 0, 19, 32, False)
+            belt(s, 7, 7, 25, 25).plate(10, 10, 22, 22, 'alloy', 6, .3)
+        return s
+    return paint
 
 
-def port_of(d, side, out=False):
-    """The crystals' terminals: the outlet is the only side with a black ring and a yellow knob."""
-    if out: return seat(d, side, 5.4, 'alloy', True, 'yellow')
+def striped(c):
+    """The same with the lens of the old MFSU on its sides."""
+    def paint(top, edges):
+        s = belted(c)(top, edges)
+        if not top:
+            s.rect(13, 0, 19, 3, (c, 4)).rect(13, 29, 19, 32, (c, 4))
+            shape(s, lambda x, y: abs(x - 15.5) * 1.3 + abs(y - 15.5) * .8 < 10.9 and 3 <= y < 29, 'alloy', 6, .2)
+        return s
+    return paint
+
+
+JOINTS.update(oak=oak, bronze=bronze, iron=iron, mfsu=striped('red'), eesu=striped('teal'))
+
+
+# ------------------------------------------------------------------------------------------------ terminals
+def terminal(f, x, y, r, m, out):
+    """An outlet or an inlet, flat: what gives and what takes changes places with the mode."""
+    ring(f, x, y, 0, r + 1.6, 'graphite', 3)
+    ring(f, x, y, 0, r + .6, 'graphite', 0)
+    ring(f, x, y, 0, r, m, 5)
+    return ring(f, x, y, 0, r * .45, m, 7) if out else ring(f, x, y, 0, r * .55, 'graphite', 0)
+
+
+# ------------------------------------------------------------------------------------------------ cells, as their items look
+def battery(w=6, h=16):
+    s = Sheet(w, h)
+    s.rect(2, 0, 4, 1, ('steel', 6)).rect(0, 1, w, 4, ('yellow', 5)).rect(0, 1, 2, 4, ('yellow', 7)).rect(w - 1, 1, w, 4, ('yellow', 3))
+    s.rect(0, 4, w, h - 2, ('graphite', 3)).rect(0, 4, 1, h - 2, ('graphite', 6)).rect(w - 1, 4, w, h - 2, ('graphite', 2))
+    return s.rect(2, 5, 4, h - 3, ('yellow', 5)).rect(0, h - 2, w, h, ('steel', 5)).rect(0, h - 2, 2, h, ('steel', 7))
+
+
+def pack(m, led, w=6, h=16):
+    s = Sheet(w, h)
+    for x in (1, w - 2): s.rect(x, 0, x + 1, 2, ('iron', 7))
+    s.rect(0, 2, w, h, (m, 4)).rect(0, 2, 1, h, (m, 7)).rect(0, 2, w, 3, (m, 6)).rect(w - 1, 3, w, h, (m, 2)).rect(0, h - 1, w, h, (m, 2)).rect(1, 5, w - 1, h - 2, ('graphite', 1))
+    for y in range(5, h - 2, 2): s.rect(1, y, w - 1, y + 1, (led, 5))
+    return s
+
+
+def crystal(m, w=6, h=17):
+    s = Sheet(w, h)
+    for y in range(h):
+        half = min(w / 2, 1 + min(y, h - 1 - y) * .75)
+        for x in range(w):
+            q = abs(x + .5 - w / 2)
+            if q <= half: s.put(x, y, (m, 2 if q > half - 1 and x > w / 2 else 4 if q > half - 1 else 7 if x < w / 2 else 5))
+    return s
+
+
+DIM = .34       # an empty cell, drawn in the chunk, in an item or far away, is never brighter than one that fills
+RAMP = ['575757', 'a8a8a8', 'ffffff']
+
+
+def shade(s, k):
+    o = s.copy()
+    o.a[..., :3] = (o.a[..., :3] * k).astype(np.uint8)
+    return o
+
+
+def window(d, side, sprite, level, m):
+    """Three cells behind a pane; returns the picture of the side without and with charge."""
+    x0, y0, w, h = 2.5, 3.5, 22, 18
+    if d.joint: d.inset(side, x0 - 1, y0 - 1, x0 + 12, y0 + 10)
+    d.window(side, x0, y0, x0 + 11, y0 + 9, 1.6, dark(w, h), None, (m, 4, 2))
+    row = Sheet(w, h)
+    for i in range(3): row.paste(sprite, 1 + i * 7, h - sprite.h)
+    d.fix(*on_side(side, [nbox(x0, y0, x0 + 11, y0 + 9, .7, .75, shade(row, DIM))]), side=side)
+    n = len(level)
+    for i in range(n):
+        a, b = h - h * (i + 1) // n, h - h * i // n
+        level[i] += on_side(side, [nbox(x0, y0 + a / 2, x0 + 11, y0 + b / 2, .6, .65, row.sub(0, a, w, b))])
+    return [d.faces[side].copy().paste(s, 5, 7) for s in (shade(row, DIM), row)]
+
+
+def stripes(d, side, c, level):
+    """The bars of the old MFSU: each pair is a sixth of the charge."""
     f = d.draw(side)
-    ring(f, 16, 16, 0, 3.4, 'alloy', 3); ring(f, 16, 16, 0, 2.2, 'red', 4)
-    d.inset(side, 6, 6, 10, 10)
-
-
-def lid_of(d, side, m, medium, joint):
-    f = d.draw(side)
-    if joint == 'oak':
-        f.rect(6, 6, 26, 26, ('graphite', 2)).plate(7, 7, 25, 25, 'iron', 5, .3)
-    else:
-        f.rect(6, 6, 26, 26, (medium, 1)).rect(7, 7, 25, 25, (medium, 4)).rect(6, 6, 26, 7, (medium, 6)).plate(9, 9, 23, 23, m, 6, .3)
-    d.inset(side, 3, 3, 13, 13)
+    d.inset(side, 1, 1, 15, 15)
+    full, bar_ = f.copy(), Sheet(9, 2, (c, 5)).rect(0, 0, 9, 1, (c, 7))
+    for i, y in enumerate((28, 24, 20, 10, 6, 2)):
+        for x in (3, 20):
+            slot_(f, x, y, 9, 2, 'alloy', (c, 1)).paste(shade(bar_, DIM), x, y)
+            slot_(full, x, y, 9, 2, 'alloy', (c, 1)).paste(bar_, x, y)
+            level[i] += on_side(side, [nbox(x / 2 - .06, y / 2 - .06, x / 2 + 4.56, y / 2 + 1.06, -.05, -.04, bar_)])
+    return [f.copy(), full]
 
 
 def charger(d, medium, m):
@@ -117,63 +159,63 @@ def charger(d, medium, m):
         d.part(f'coil_{n}', on_side('up', [nbox(2, 2, 14, 14, .3, .35, q)]), show='run', side='up', light={'glow': 1, 'beat': .8, 'floor': .35})
 
 
-def bands(f):
-    """Iron straps round the wooden box."""
-    for y in (4, 25):
-        f.rect(0, y, 32, y + 3, ('graphite', 4)).rect(0, y, 32, y + 1, ('graphite', 6)).rect(0, y + 2, 32, y + 3, ('graphite', 2))
-        for x in (3, 28): f.put(x, y + 1, ('graphite', 7))
-
-
-PAIR = [(x, y, 3, 3, i) for i, y in enumerate((11, 6.5, 2)) for x in (1.5, 11.5)]
-BARS = [(x, y, 4.5, 1, i) for i, y in enumerate((14, 12, 10, 5, 3, 1)) for x in (1.5, 10)]
+#: box -> its shell, its voltage, the colour of its charge, a cell (None: stripes), the metal round its window
 BOX = {
-    'bat_box': ('oak', 'oak', [(2, 5, 2, 6.5, 0), (12, 5, 2, 6.5, 0)], 'red', ['3a1012', 'a02a28', 'ffffff'], 'graphite', (2, 5), bands),
-    'cesu': ('bronze', 'bronze', [(x, y, 2, 3, i) for i, (y, xs) in enumerate(((11, (2, 5, 9, 12)), (2, (2, 5, 9, 12)))) for x in xs], 'yellow', ['4a3208', 'b07818', 'ffffff'], None, (3, 5), None),
-    'mfe': ('iron', 'iron', [(2, 11, 12, 2, 0), (2, 3, 12, 2, 1)], 'fire', ['4a1408', 'c05018', 'ffffff'], None, (3, 5), None),
-    'mfsu': ('mfsu', 'alloy', BARS, 'red', ['6a1014', 'a02024', 'ffffff'], None, (2, 5), None),
-    'lesu': ('iron', 'iron', [(x, y, 1.5, 5, i) for i, y in enumerate((8.5, 2.5)) for x in (1.5, 3.5, 11, 13)], 'green', ['0c2c24', '1e6a52', 'ffffff'], None, (3, 5), None),
-    'eesu': ('eesu', 'alloy', PAIR[:2] + [(1.5, 2, 3, 3, 3), (11.5, 2, 3, 3, 3), (1.5, 6.5, 3, 3, 1), (11.5, 6.5, 3, 3, 2)], 'violet', ['220f3a', '6a3c9c', 'ffffff'], None, (3, 5), None),
+    'bat_box': ('oak', 'lv', 'yellow', battery(), 'graphite'),
+    'cesu': ('bronze', 'mv', 'orange', pack('orange', 'yellow'), 'bronze'),
+    'lesu': ('iron', 'hv', 'sky', pack('steel', 'sky'), 'iron'),
+    'mfe': ('iron', 'hv', 'red', crystal('red'), 'iron'),
+    'mfsu': ('mfsu', 'ev', 'red', None, 'alloy'),
+    'eesu': ('eesu', 'iv', 'teal', None, 'alloy'),
 }
-for id, (joint, m, cells, medium, glow, seat_m, k, extra) in BOX.items():
-    for pad in (False, True):
-        name = id if not pad else ('batbox' if id == 'bat_box' else id) + '_charger'
-        box(name, joint, m, cells, medium, glow, seat_m, pad, k, extra)
-
-# ------------------------------------------------------------------------------------------------ transformers: a core of iron sheets in copper, the high side in front
-#   one ring of the insulator for each step of voltage; brass is where the current leaves
 
 
-def insulator(f, rings, out):
-    r = 3.2 + rings * 1.35
-    for i in range(rings):
-        q = r - i * 1.35
-        ring(f, 16, 16, 0, q, 'graphite', 5 if i % 2 == 0 else 2)
-    ring(f, 16, 16, 0, 3.4, 'graphite', 1)
-    ring(f, 16, 16, 0, 2.6, 'brass' if out else 'steel', 5 if out else 3)
-    return f
+def box(id, name, pad):
+    shell, volts, c, sprite, m = BOX[id]
+    d = machine(name, 'advanced', ('facing4', 'lit') if pad else ('facing6',), '_on' if pad else '', 'wiring/block_', up=.6, down=.9)
+    d.joint = shell
+    for side in FACES: d.draw(side).a[:] = JOINTS[shell](side in ('up', 'down'), 15).a
+    n = 6
+    level = [[] for _ in range(n)]
+    for side in SIDES if sprite is None else SIDES[1:]:
+        looks = window(d, side, sprite, level, m) if sprite else stripes(d, side, c, level)
+        if side == 'south': empty, full = looks
+    knob = outlet(d, 'north', CABLE[volts])
+    for i, b in enumerate(level):
+        d.part(f'level_{i}', b, light={'by': 'level', 'glow': 1, 'from': i / n, 'to': (i + 1) / n, 'ramp': RAMP}, show='level', side='none')
+    if pad: charger(d, c, {'oak': 'graphite', 'bronze': 'bronze', 'iron': 'iron'}.get(shell, 'alloy'))
+    else:       # the same faces flat, for the box's window: a side when empty, a side when full, the outlet
+        SKINS['gui/storage/' + id] = Sheet(96, 32).paste(empty, 0, 0).paste(full, 32, 0).paste(d.faces['north'].copy().paste(knob, 12, 12), 64, 0)
 
 
-def core(f, m, bright):
-    """The windings between the plates of the core."""
-    f.rect(4, 5, 28, 27, ('graphite', 1)).rect(3, 27, 28, 28, (m, 8))
-    for x in range(4, 28):
-        f.rect(x, 5, x + 1, 8, ('steel', 3 if x % 2 else 5)).rect(x, 24, x + 1, 27, ('steel', 2 if x % 2 else 4))
-    for i, y in enumerate(range(8, 24, 2)):
-        for x0, x1 in ((5, 27),):
-            f.rect(x0, y, x1, y + 1, ('copper', bright)).rect(x0, y + 1, x1, y + 2, ('copper', bright - 3)).rect(x0, y, x0 + 2, y + 1, ('copper', bright + 1))
-    return f
+for id in BOX:
+    box(id, id, False)
+    box(id, ('batbox' if id == 'bat_box' else id) + '_charger', True)
 
 
-for i, (id, hull) in enumerate((('lv_mv', 'oak'), ('mv_hv', 'basic'), ('hv_ev', 'basic'), ('ev_sc', 'advanced'), ('iv_luv', 'advanced'), ('luv_zpmv', 'advanced'))):
-    d = machine('transformer_' + id, 'basic' if hull == 'oak' else hull, ('facing6', 'active'), '_on', 'wiring/')
+# ------------------------------------------------------------------------------------------------ transformers: five terminals for the high side, one on each of the others
+def windings(d, side):
+    """Two coils on an iron core, below the lid."""
+    view(d, 2.5, 2.5, 13.5, 13.5, 2.5, side=side, rim=('graphite', 4, 2))
+    s = Sheet(22, 22)
+    for x in range(22): s.rect(x, 1, x + 1, 5, ('steel', 3 if x % 2 else 6)).rect(x, 17, x + 1, 21, ('steel', 3 if x % 2 else 6))
+    for x in (1, 12):
+        for y in range(5, 17, 2):
+            s.rect(x, y, x + 9, y + 1, ('copper', 6)).rect(x, y + 1, x + 9, y + 2, ('copper', 3)).rect(x, y, x + 2, y + 1, ('copper', 8)).rect(x + 8, y, x + 9, y + 2, ('copper', 2))
+    d.fix(*on_side(side, [nbox(2.5, 2.5, 13.5, 13.5, .8, .85, s)]), side=side)
+
+
+SHELL = {'lv': oak, 'mv': bronze, 'hv': iron, 'ev': belted('red'), 'iv': belted('teal'), 'luv': belted('super')}
+for id, low, high in (('lv_mv', 'lv', 'mv'), ('mv_hv', 'mv', 'hv'), ('hv_ev', 'hv', 'ev'), ('ev_sc', 'ev', 'iv'), ('iv_luv', 'iv', 'luv'), ('luv_zpmv', 'luv', 'zpmv')):
+    d = machine('transformer_' + id, 'basic', ('facing6', 'active'), '_on', 'wiring/')
     for side in FACES:
-        for up in (False, True):
-            f = d.draw(side) if not up else d.on.setdefault(side, d.faces[side].copy())
-            if hull == 'oak':
-                f.a[:] = JOINTS['oak'](side in ('up', 'down'), 15).a
-                bands(f)
+        for up in (False, True):        # down: the high side takes
+            f = SHELL[low](side in ('up', 'down'), 15)
             if side == 'north':
-                insulator(f, i + 2, up)
-            else:
-                core(f, 'graphite' if hull == 'oak' else M(d), 5)
-                insulator(f, min(i + 1, 4), not up)
+                if low in ('ev', 'iv', 'luv'): f.rect(2, 2, 30, 30, ('alloy', 2)).plate(3, 3, 29, 29, 'alloy', 6, .2)
+                for x, y in ((8, 8), (24, 8), (8, 24), (24, 24), (16, 16)): terminal(f, x, y, 2.9, CABLE[high], up)
+            elif side != 'up': terminal(f, 16, 16, 3.1, CABLE[low], not up)
+            if up: d.on[side] = f
+            else: d.faces[side] = f
+    windings(d, 'up')
+    d.on['up'] = d.faces['up']

@@ -2,6 +2,7 @@
 package com.miophas.singularity_iteration.common.blockentity.generator;
 
 import com.miophas.singularity_iteration.common.util.Quantity;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.api.machine.SettingSheet;
 import com.miophas.singularity_iteration.core.api.machine.SpecSheet;
 import com.miophas.singularity_iteration.core.prefab.state.StateIO;
@@ -139,6 +140,22 @@ public class mio_icif_creative_generator extends AbstractEnergyBlockEntity imple
             energyStorage.setMaxExtract(limit);
             setAsPowerSource(limit);
         }
+    }
+
+    /** 0.1.11.458: its window shows a lamp for each voltage that the output reaches, LV to ZPMV; black while it is off. */
+    public static double volts(long output) {
+        int lamps = 0;
+        for (CableTier tier : VOLTS) if (output > 0 && output >= tier.powerRating) lamps++;
+        return output > 0 ? Math.max(1, lamps) / (double) VOLTS.length : 0;
+    }
+    private static final CableTier[] VOLTS = {CableTier.LV, CableTier.MV, CableTier.HV, CableTier.EV, CableTier.IV, CableTier.LuV, CableTier.ZPMV};
+
+    @Override
+    protected void vitals(MachineVitals out) {
+        super.vitals(out);
+        long output = getPowerOutput();
+        out.running(output > 0);
+        if (output > 0) out.level(volts(output));
     }
 
     /** Its store is always one tick of the output that the player sets. */

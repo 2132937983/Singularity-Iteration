@@ -77,7 +77,7 @@ public final class CableTier implements Comparable<CableTier>, ICableTier {
     // 0.1.11.29: the losses only apply with lineLossModel=proportional (legacy mode was removed in 0.1.11.32); the default
     // (lossless) uses them to choose routes only. electricDamage is the old per-touch damage of the non-grid path:
     // on the independent grid a bare cable hurts within 1.5 blocks by ceil((packet - absorption) / 64) (ShockAccumulator).
-    // Metals since 0.1.11.4: LV tin, MV iron, HV copper, EV gold (the block ids keep the old names).
+    // Metals since 0.1.11.96, as in IC2: LV tin, MV copper, HV gold, EV iron.
     // normal placement and saved-energy traces; see R3 grid fixtures/evidence.
     // Insulation does not change the measured loss of the corresponding metal.
 
@@ -93,7 +93,7 @@ public final class CableTier implements Comparable<CableTier>, ICableTier {
         0.2        // insulatedConductionLoss
     );
 
-    /** MV (Medium Voltage): packets up to 128 EU. Iron (id block_cable / block_cable_o). */
+    /** MV (Medium Voltage): packets up to 128 EU. Copper (id block_cable / block_cable_o). */
     public static CableTier MV = new CableTier(
         "mv", "MV", "Medium Voltage",
         128, 1, 8.0f,
@@ -105,7 +105,7 @@ public final class CableTier implements Comparable<CableTier>, ICableTier {
         0.2
     );
 
-    /** HV (High Voltage): packets up to 512 EU. Copper (id block_gold_cable). */
+    /** HV (High Voltage): packets up to 512 EU. Gold (id block_gold_cable). */
     public static CableTier HV = new CableTier(
         "hv", "HV", "High Voltage",
         512, 2, 18.0f,
@@ -117,7 +117,7 @@ public final class CableTier implements Comparable<CableTier>, ICableTier {
         0.4
     );
 
-    /** EV (Extreme Voltage): packets up to 2048 EU. Gold (id block_iron_cable). */
+    /** EV (Extreme Voltage): packets up to 2048 EU. Iron (id block_iron_cable). */
     public static CableTier EV = new CableTier(
         "ev", "EV", "Extreme Voltage",
         2048, 3, 40.0f,

@@ -135,11 +135,38 @@ def iris(d, sides, r=5.5):
 d = machine('quantum_generator', 'advanced', ('facing4', 'active'), '_on', 'generator/block_', up=3, down=6)
 for s in iris(d, SIDES):
     d.part('core_' + s, on_side(s, [nbox(4.5, 4.5, 11.5, 11.5, 2.2, 2.3, disc(14, lambda r, a, x, y: 'ffffff' if r < .4 else 'd0d0d0' if r < .7 else 'a0a0a0' if r < 1 else None))]), side=s, light={'by': 'speed', 'ramp': VI, 'glow': 1, 'beat': .5, 'floor': .75})
-for id in ('creative_generator', 'unlimit_generator'):
-    d = machine(id, 'advanced', ('facing4',), '', 'generator/block_')
+# One window in front, a terminal on every other side. What gives as much as one sets: a bolt, and a lamp for each voltage that the
+# output reaches. What never ends: a band without an end, its light runs on and on.
+BOLT = [(11, 17), (10, 16), (9, 14), (8, 13), (7, 11), (6, 10), (5, 16), (4, 15), (9, 14), (8, 13), (7, 11), (6, 10), (5, 9), (4, 7)]     # each row: from, to
+
+
+def socketed(id, m, states, on):
+    d = machine(id, 'advanced', states, on, 'generator/block_', up=.4, down=.4)
     for s in FACES:
-        m = 'violet'
-        f = d.draw(s)
-        f.a[:] = quarters(m, 3).a if id.startswith('un') else HULLS['advanced']['front']().a
-        view(d, 4, 4, 12, 12, 2, round_(16), side=s, rim=('violet', 5, 2))
-        d.fix(*on_side(s, [nbox(4, 4, 12, 12, 1.2, 1.3, disc(16, lambda r, a, x, y: ('violet', 8) if r < .3 else ('violet', 6) if r < .6 else ('violet', 4)))]), side=s)
+        d.draw(s).a[:] = HULLS['advanced']['front']().a
+        if s != 'north': outlet(d, s, m)
+    return d
+
+
+bolt = Sheet(22, 22)
+for y, (a, b) in enumerate(BOLT, 1): bolt.rect(a, y, b, y + 1, ('gold', 6)).rect(a, y, a + 1, y + 1, ('gold', 8)).rect(b - 1, y, b, y + 1, ('gold', 4))
+d = socketed('creative_generator', 'gold', ('facing4', 'active'), '_on')
+lit = dark(22, 22).paste(bolt, 0, 0)
+for i in range(7): lit.rect(1 + i * 3, 18, 3 + i * 3, 21, ('gold', 1)).rect(1 + i * 3, 18, 3 + i * 3, 19, ('gold', 2))
+d.window('north', 2.5, 2.5, 13.5, 13.5, 1.2, dark(22, 22), None, ('graphite', 4, 2), on=lit)       # switched off it is black
+d.part('bolt', [nbox(2.5, 2.5, 13.5, 13.5, 1.1, 1.15, bolt)], show='run', light={'by': 'run', 'glow': 1})
+for i in range(7):      # LV, MV, HV, EV, IV, LuV, ZPMV
+    lamp = Sheet(2, 3, ('gold', 6)).rect(0, 0, 2, 1, ('gold', 8))
+    d.part(f'volts_{i}', [nbox(3 + i * 1.5, 11.5, 4 + i * 1.5, 13, 1.1, 1.15, lamp)], show='level', light={'by': 'level', 'glow': 1, 'from': (i + .3) / 7, 'to': (i + .6) / 7, 'ramp': ['2c2c2c', 'ffffff']})
+
+
+def endless(n=16):
+    """The band and the light on it, n moments; after the last the first comes again."""
+    spots = [(10.5 + 9 * math.cos(t) / (1 + math.sin(t) ** 2), 10.5 + 15 * math.sin(t) * math.cos(t) / (1 + math.sin(t) ** 2), t / math.tau) for t in (math.tau * i / 720 for i in range(720))]
+    near = {(x, y): min((math.hypot(x - u, y - v), p) for u, v, p in spots) for x in range(22) for y in range(22)}
+    return [Sheet(32, 32).paste(disc(22, lambda r, a, x, y: None if near[x, y][0] >= 1.75 else ('super', int(4 + 4.4 * ((near[x, y][1] * 2 - i / n) % 1)) if near[x, y][0] < 1.1 else 3)), 0, 0) for i in range(n)]
+
+
+d = socketed('unlimit_generator', 'super', ('facing4',), '')
+view(d, 2.5, 2.5, 13.5, 13.5, 1.2, rim=('graphite', 4, 2))
+d.part('band', [nbox(2.5, 2.5, 13.5, 13.5, .7, .75, Anim('endless', endless(), 2).cut(22, 22, 0, 0))], light={'by': 'run', 'glow': 1})

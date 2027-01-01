@@ -106,7 +106,9 @@ public class mio_icif_gui_bat_box extends mio_icif_screen<BatBoxMenu> {
         }
         // the box's side; its cells light up from below with the charge
         g.blit(tex, bx, by, BOX, BOX, 0, 0, ART, ART, ART * 3, ART);
-        int top = tier() == 0 ? 15 : 6, bottom = tier() == 0 ? 35 : 42, lit = (int) Math.round(share() * (bottom - top));
+        // 0.1.11.458: where its cells stand in the picture: the bars of the crystal boxes over the whole side, the others in a window
+        boolean bars = tier() == 3 || tier() == 5;
+        int top = bars ? 3 : 10, bottom = bars ? 45 : 38, lit = (int) Math.round(share() * (bottom - top));
         if (lit > 0) {
             g.enableScissor(bx, by + bottom - lit, bx + BOX, by + bottom);
             g.blit(tex, bx, by, BOX, BOX, ART, 0, ART, ART, ART * 3, ART);

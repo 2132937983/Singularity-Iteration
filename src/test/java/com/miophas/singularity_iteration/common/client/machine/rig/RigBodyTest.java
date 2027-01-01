@@ -249,4 +249,67 @@ class RigBodyTest {
         assertArrayEquals(new float[] {1, 0, 0.25f, 1, 0, 0}, out.get(0), 1e-6f);
         assertArrayEquals(new float[] {1, 0, 1.25f, 1, 0, 0}, out.get(1), 1e-6f);
     }
+
+    /** How many of the parts called {@code name_0, name_1, ..} are lit; the others must be dark, and no lit one may stand above a dark one. */
+    private static int lit(RigBody body, String name, double dark) {
+        int count = 0;
+        boolean gap = false;
+        float[] light = new float[4];
+        for (RigDef.Part part : body.rig.parts()) {
+            if (!part.name().startsWith(name + "_") || !body.shows(part, false)) continue;
+            body.light(part, light);
+            if (light[0] > 0.99) {
+                assertFalse(gap, part.name() + " is lit above a dark one");
+                count++;
+            } else {
+                assertTrue(light[0] <= dark, part.name() + " is half lit: " + light[0]);
+                gap = true;
+            }
+        }
+        return count;
+    }
+
+    private static RigBody holding(String rig, boolean runs, double level) {
+        RigBody body = new RigBody(RIGS.get(rig), 7);
+        body.tell(runs, RigBody.Fault.NONE, 1, 1, 0, 0, level);
+        body.advance(0);
+        return body;
+    }
+
+    /** 0.1.11.458: a box lights one sixth of its cells for each sixth of its charge, from below, and none when it is empty. */
+    @Test
+    void aBoxLightsItsCellsFromBelow() {
+        for (String box : List.of("bat_box", "batbox_charger", "cesu", "cesu_charger", "mfe", "mfe_charger", "mfsu", "mfsu_charger", "lesu", "lesu_charger", "eesu", "eesu_charger"))
+            for (int sixths = 0; sixths <= 6; sixths++)
+                assertEquals(sixths, lit(holding("wiring/block_" + box + ".json", false, sixths / 6.0), "level", 0.35), box + " holds " + sixths + "/6");
+    }
+
+    /** 0.1.11.458: what is drawn in the chunk, as an item and far away is an empty box: every cell clearly darker than a charged one. */
+    @Test
+    void aBoxWithoutChargeLooksEmpty() throws IOException {
+        for (String box : List.of("bat_box", "cesu", "mfe", "mfsu", "lesu", "eesu")) {
+            var art = javax.imageio.ImageIO.read(Path.of("src/main/resources/assets/mio_icif/textures/gui/storage/" + box + ".png").toFile());
+            int cells = 0;
+            for (int x = 0; x < 32; x++) for (int y = 0; y < 32; y++) {
+                int empty = art.getRGB(x, y), full = art.getRGB(x + 32, y);
+                if (empty == full) continue;
+                cells++;
+                int a = (empty >> 16 & 255) + (empty >> 8 & 255) + (empty & 255), b = (full >> 16 & 255) + (full >> 8 & 255) + (full & 255);
+                assertTrue(a <= 0.4 * b, box + " at " + x + "," + y + ": " + a + " against " + b);
+            }
+            assertTrue(cells >= 200, box + ": only " + cells + " points show the charge");
+        }
+    }
+
+    /** 0.1.11.458: the creative generator has a lamp for each voltage its output reaches, also after the rounding on the way to the client; switched off it is black. */
+    @Test
+    void theCreativeGeneratorCountsItsVoltages() {
+        String name = "generator/block_creative_generator.json";
+        for (int volts = 1; volts <= 7; volts++) {
+            double told = new com.miophas.singularity_iteration.core.api.machine.MachineVitals().level(volts / 7.0).level();
+            assertEquals(volts, lit(holding(name, true, told), "volts", 0.2), volts + " of 7");
+        }
+        RigBody off = holding(name, false, -1);
+        for (RigDef.Part part : off.rig.parts()) assertFalse(off.shows(part, true), part.name() + " is seen although it is off");
+    }
 }

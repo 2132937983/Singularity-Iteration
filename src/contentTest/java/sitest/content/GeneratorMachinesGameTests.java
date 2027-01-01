@@ -1,8 +1,13 @@
 package sitest.content;
 
+import com.miophas.singularity_iteration.common.block.generator.mio_icif_block_creative_generator;
+import com.miophas.singularity_iteration.common.blockentity.generator.mio_icif_creative_generator;
 import com.miophas.singularity_iteration.common.machine.GeneratorMachines;
 import com.miophas.singularity_iteration.common.machine.MachineDefinition;
+import com.miophas.singularity_iteration.common.machine.MachineVitalsTracker;
 import com.miophas.singularity_iteration.common.machine.StandardMachineBlock;
+import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
+import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -82,5 +87,37 @@ public final class GeneratorMachinesGameTests {
         h.setBlock(at, block(GeneratorMachines.RTG).defaultBlockState().setValue(StandardMachineBlock.ACTIVE, true));
         h.succeedWhen(() -> h.assertTrue(!h.getBlockState(at).getValue(StandardMachineBlock.ACTIVE),
             "an empty radioisotope generator still shows active"));
+    }
+
+    /** 0.1.11.458: the window of the creative generator follows the output that is set, and goes black when it is switched off or set to zero. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void theCreativeGeneratorShowsItsOutput(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        h.setBlock(at, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", "generator/block_creative_generator")));
+        mio_icif_creative_generator generator = h.getBlockEntity(at);
+        long[] outputs = {1, 32, 127, 128, 512, 2048, 8192, 32768, 131072, mio_icif_creative_generator.MAX_RATE};
+        int[] lamps = {1, 1, 1, 2, 3, 4, 5, 6, 7, 7};
+        for (int i = 0; i < outputs.length; i++) {
+            generator.configure(outputs[i], true);
+            MachineVitals now = MachineVitalsTracker.read(generator);
+            h.assertTrue(now != null && now.status() == MachineStatus.RUNNING && Math.round(now.level() * 7) == lamps[i], outputs[i] + " EU/t shows " + now.level() * 7 + " lamps, not " + lamps[i]);
+        }
+        generator.configure(0, true);
+        black(h, generator, "set to zero");
+        generator.configure(8192, false);
+        black(h, generator, "switched off");
+        h.runAfterDelay(3, () -> {
+            h.assertTrue(!h.getBlockState(at).getValue(mio_icif_block_creative_generator.ACTIVE), "switched off, the block still shows its bolt");
+            generator.configure(8192, true);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(h.getBlockState(at).getValue(mio_icif_block_creative_generator.ACTIVE), "switched on again, the block stays black");
+                h.succeed();
+            });
+        });
+    }
+
+    private static void black(GameTestHelper h, mio_icif_creative_generator generator, String how) {
+        MachineVitals now = MachineVitalsTracker.read(generator);
+        h.assertTrue(now != null && now.status() == MachineStatus.OFF && now.level() < 0, how + " it still shows " + now.status() + " " + now.level());
     }
 }

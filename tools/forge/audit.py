@@ -105,7 +105,8 @@ def main():
             now = variants(new)
             for k, v in (variants(old) if 'variants' in old else faced(old)).items():
                 states += 1
-                fit = [w for q, w in now.items() if q <= k]
+                # a file may name more properties than before, as long as all of those stand the same way
+                fit = [w for q, w in now.items() if q <= k] or list({turned(w): w for q, w in now.items() if k < q}.values())
                 if len(fit) != 1: wrong.append(f'{short}: {len(fit)} variants for {",".join(sorted(k))}')
                 elif turned(fit[0]) != turned(v): wrong.append(f'{short}: {",".join(sorted(k))} was turned {turned(v)}, now {turned(fit[0])}')
     for w in wrong[:80]: print(w)

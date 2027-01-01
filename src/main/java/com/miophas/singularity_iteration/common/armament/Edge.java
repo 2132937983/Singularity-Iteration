@@ -15,12 +15,12 @@ final class Edge {
 
     void clear() { was.clear(); }
 
-    /** t: how far the blow is. */
-    void step(float dt, float t, Vector3f tip, Vector3f palm, boolean held) {
+    /** on: the blow is on its way, neither drawn back nor swinging out. */
+    void step(float dt, boolean on, Vector3f tip, Vector3f palm, boolean held) {
         since += dt;
         if (since <= .006F) return;
         since = 0;
-        if (t > .28F && t < .74F && tip != null) was.addLast(new Vector3f[]{tip, new Vector3f(palm).lerp(tip, .45F)}); else if (!was.isEmpty()) was.removeFirst();
+        if (on && tip != null) was.addLast(new Vector3f[]{tip, new Vector3f(palm).lerp(tip, .45F)}); else if (!was.isEmpty()) was.removeFirst();
         while (was.size() > (held ? CUT : TRAIL)) was.removeFirst();
     }
 

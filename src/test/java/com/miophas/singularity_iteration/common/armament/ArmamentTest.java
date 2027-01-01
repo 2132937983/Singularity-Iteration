@@ -10,6 +10,7 @@ import com.miophas.singularity_iteration.common.kinesis.Body;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Hold;
 import com.miophas.singularity_iteration.common.kinesis.Intent;
+import com.miophas.singularity_iteration.common.kinesis.Sight;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -232,8 +233,8 @@ class ArmamentTest {
         for (boolean heavy : new boolean[]{false, true}) {
             Actor a = armed("nano_saber", 1);
             float all = where(a)[1];
-            a.hit(new Vector3f(0, 20, 28), heavy);
-            assertEquals(heavy ? 9 : 5, a.swarm.loose());
+            a.hit(heavy);
+            assertEquals(heavy ? 6 : 3, a.swarm.loose());
             for (int i = 0; i < 60; i++) { a.step(1 / 60F, 0); assertTrue(where(a)[0] > 0, "a cube is under the ground"); }
             assertEquals(0, a.swarm.loose());
             assertEquals(all, where(a)[1]);
@@ -276,6 +277,67 @@ class ArmamentTest {
         assertEquals(at, b.striking(), 1e-5F);
         for (int i = 0; i < 6; i++) b.update(1 / 60F, in);
         assertTrue(b.striking() > at);
+    }
+
+    /** What the wearer sees: a thing in the hand that is carried, readied, used, walked with, turned with and looked down with. */
+    private interface Look { void at(Actor a, int tick, Matrix4f eyes); }
+
+    private static void look(String name, Look look) throws Exception {
+        String hold = switch (name) { case "drill", "iridium_drill" -> "drill"; case "chainsaw" -> "saw"; case "nano_saber", "quantum_saber" -> "saber"; case "laser" -> "rifle"; default -> name; };
+        Actor a = new Actor();
+        a.first = true;
+        a.take(model(name), hold, 1);
+        a.itemGear[Gear.OPEN.ordinal()] = 1;
+        for (int i = 0; i < 780; i++) {
+            a.in.ready = i > 100 ? 1 : 0;
+            a.in.work = i > 200 && i < 320 ? 1 : 0;
+            a.in.draw = i > 230 && i < 300 ? 1 : 0;
+            a.in.ahead = i > 330 && i < 430 ? 90 : 0;
+            a.in.lookDown = i > 430 && i < 500 ? 60 : 0;
+            a.in.turning = i > 500 && i < 530 ? 200 : 0;
+            if (hold.equals("saber") && i >= 600 && i % 50 == 0 && i < 750) a.body.strike((i - 600) / 50);
+            a.step(1 / 60F, 0);
+            look.at(a, i, new Matrix4f().translation(a.eye()).rotateX((float) Math.toRadians(a.in.lookDown)).invert());
+        }
+    }
+
+    @Test
+    void theWearerHoldsTheThingInTheHand() throws Exception {
+        for (String n : THINGS) look(n, (a, i, eyes) -> {
+            Sight s = a.sight;
+            assertTrue(s.item.isFinite(), n);
+            Vector3f hand = s.bones[Bone.HAND_R.ordinal()].transformPosition(new Vector3f(Bone.HAND_R.pivot));
+            assertTrue(hand.distance(s.item.transformPosition(new Vector3f(a.in.gripR))) < .05F, n + " is beside the hand at " + i);
+            if (s.sees(Bone.HAND_L)) assertTrue(s.bones[Bone.HAND_L.ordinal()].transformPosition(new Vector3f(Bone.HAND_L.pivot)).distance(s.item.transformPosition(new Vector3f(a.in.gripL))) < .05F, n + ", left, at " + i);
+        });
+    }
+
+    @Test
+    void noArmEndsInsideOfThePicture() throws Exception {
+        float edge = (float) Math.tan(Math.toRadians(35));
+        for (String n : THINGS) look(n, (a, i, eyes) -> {
+            if (i > 90) for (Bone b : new Bone[]{Bone.UPPERARM_L, Bone.UPPERARM_R}) if (a.sight.sees(b)) {
+                Vector3f end = eyes.transformPosition(a.sight.bones[b.ordinal()].transformPosition(new Vector3f(b.pivot).add(0, -1, 0)));
+                assertTrue(end.y + edge * Math.max(0, end.z) < 0, n + ": the end of " + b + " is in the picture at " + i);
+            }
+        });
+    }
+
+    @Test
+    void aThingForOneHandShowsOneArm() throws Exception {
+        for (String n : new String[]{"wrench", "nano_saber", "quantum_saber", "shield"}) look(n, (a, i, eyes) -> assertFalse(a.sight.sees(Bone.FOREARM_L), n));
+        for (String n : new String[]{"scanner", "laser"}) look(n, (a, i, eyes) -> assertTrue(a.sight.sees(Bone.FOREARM_L), n));
+    }
+
+    /** A blade that points straight ahead is hidden behind its own grip: then there is an arm in the picture, and no blade. */
+    @Test
+    void theBladeIsSeenAllThroughTheBlow() throws Exception {
+        for (String n : new String[]{"nano_saber", "quantum_saber"}) look(n, (a, i, eyes) -> {
+            if (i < 100 || i > 430 && i < 500) return;
+            Vector3f hand = eyes.transformPosition(new Vector3f(a.sight.palm)), tip = eyes.transformPosition(a.tip());
+            if (a.body.striking() < 0 && a.in.work == 0) assertTrue(tip.x / tip.z > -.9F && Math.abs(tip.y / tip.z) < .7F, n + " stands outside of the picture at " + i);
+            if (a.in.work == 0) assertTrue(Math.hypot(tip.x / tip.z - hand.x / hand.z, tip.y / tip.z - hand.y / hand.z) > .35F, n + " hides behind its grip at " + i);
+        });
     }
 
     @Test

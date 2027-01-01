@@ -5,6 +5,7 @@ import com.miophas.singularity_iteration.common.kinesis.Body;
 import com.miophas.singularity_iteration.common.kinesis.Bone;
 import com.miophas.singularity_iteration.common.kinesis.Hold;
 import com.miophas.singularity_iteration.common.kinesis.Intent;
+import com.miophas.singularity_iteration.common.kinesis.Sight;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -31,8 +32,8 @@ public final class Actor {
     public int colour = 0x62EE74;
     /** Seen through the eyes of the wearer: the arms and the thing alone, brought up into the picture. */
     public boolean first;
-    /** Another place in the picture than its own: x y z, pitch, yaw, roll. For the workshop. */
-    public float[] seat;
+    /** The own arms and what they hold, for who looks out of the eyes of this body. */
+    public final Sight sight = new Sight();
     private final Edge edge = new Edge();
     public final Swarm swarm = new Swarm();
     /** What a tool holds from afar: the corners that its field goes to, those on the left first; null: nothing. How firmly, 0..1. */
@@ -69,6 +70,7 @@ public final class Actor {
         for (int i = 0; i < itemGear.length; i++) itemGear[i] = 0;
         swarm.clear();
         edge.clear();
+        sight.raise();
         in.mount.identity();
         if (item != null && item.sockets.containsKey("tip") && item.sockets.containsKey("grip_r")) {      // a blade is built standing; it is held pointing
             Vector3f d = new Vector3f(item.sockets.get("tip").at()).sub(item.sockets.get("grip_r").at());
@@ -99,7 +101,7 @@ public final class Actor {
     public void send() {
         if (item == null) return;
         keep(item, in.hold.name(), in.scale);
-        sentLie.set(body.lie);                                                   // it goes as it lay
+        sentLie.set(first ? sight.lie : body.lie);                                                   // it goes as it lay
         leaves = true;
         near = 1;
         take(null, "empty", 1);
@@ -138,12 +140,12 @@ public final class Actor {
 
     /** Where it is on its way: it comes round from the side, and its grip comes to the palm. */
     private Matrix4f way(float near) {
-        Vector3f hand = body.bones[Bone.FOREARM_R.ordinal()].transformPosition(new Vector3f(Bone.HAND_R.pivot));
+        Vector3f hand = bones()[Bone.FOREARM_R.ordinal()].transformPosition(new Vector3f(Bone.HAND_R.pivot));
         float u = Math.max(0, Math.min(1, near)), k = 1 - (1 - u) * (1 - u), s = 1 - k;
         Vector3f far = new Vector3f(-150, 105, 95), turn = new Vector3f(-60, 62, 88), ahead = new Vector3f(hand).add(-3, 9, 26);
         Vector3f at = new Vector3f(far).mul(s * s * s).add(turn.mul(3 * s * s * k)).add(ahead.mul(3 * s * k * k)).add(new Vector3f(hand).mul(k * k * k));
-        Quaternionf home = leaves ? sentLie : body.lie, q = new Quaternionf(home).slerp(new Quaternionf().rotationYXZ(2.3F, -.7F, 1.2F).mul(home), 1 - soft(0, .86F, u));
-        return new Matrix4f().translation(at).rotate(q).rotate(sentMount).scale(sentScale).translate(-sentGrip.x, -sentGrip.y, -sentGrip.z);
+        Quaternionf home = leaves ? sentLie : first ? sight.lie : body.lie, q = new Quaternionf(home).slerp(new Quaternionf().rotationYXZ(2.3F, -.7F, 1.2F).mul(home), 1 - soft(0, .86F, u));
+        return new Matrix4f().translation(at).rotate(q).rotate(sentMount).scale(sentScale * (first ? 1 + (Sight.near(sentHold) - 1) * u : 1)).translate(-sentGrip.x, -sentGrip.y, -sentGrip.z);
     }
 
     /** way: +1 puts it on, -1 takes it off. */
@@ -171,6 +173,7 @@ public final class Actor {
             if (item.socket("grip_l", at, m) != null) m.getTranslation(in.gripL); else in.gripL.set(in.gripR);
         }
         body.update(dt, in);
+        if (first) sight.update(dt, body, in, eye());
         float total = (float) Math.sqrt(in.ahead * in.ahead + in.left * in.left + in.up * in.up);
         flight += ((in.flying && !in.ground ? Math.max(.35F, Math.min(1, total / 260)) : 0) - flight) * (1 - (float) Math.exp(-dt * 6));
         suitGear[Gear.FLIGHT.ordinal()] = flight;
@@ -185,18 +188,20 @@ public final class Actor {
             float t = body.striking(), reach = t < 0 ? 0 : soft(.06F, .32F, t) * (1 - soft(.70F, .96F, t));
             itemGear[Gear.SWING.ordinal()] = body.blow() < 2 ? reach : 0;         // what the blade makes of itself for this blow: long, or heavy
             itemGear[Gear.WIDE.ordinal()] = body.blow() == 2 ? reach : 0;
-            edge.step(dt, t, tip(), body.palm, itemGear[Gear.MODE.ordinal()] > .9F);
+            edge.step(dt, t > (first ? .42F : .28F) && t < .74F, tip(), first ? sight.palm : body.palm, itemGear[Gear.MODE.ordinal()] > .9F);
         }
         swarm.step(dt, in);
     }
 
-    /** The blade meets something: the blow stops for a moment, and what the blade is made of gives. where: of the body. */
-    public void hit(Vector3f where, boolean heavy) {
+    /** The blade meets something: the blow stops for a moment, and what the blade is made of gives, in its outer half; what is next to the hand stays with the hand. */
+    public void hit(boolean heavy) {
         body.stick(heavy ? .10F : .05F);
-        if (item == null) return;
+        Vector3f tip = tip();
+        if (tip == null) return;
+        Vector3f where = new Vector3f(first ? sight.palm : body.palm).lerp(tip, heavy ? .9F : .68F);
         Matrix4f[] at = new Matrix4f[item.parts.size()];
         item.pose(itemGear, at);
-        swarm.burst(item, body.item, at, where, new Vector3f(body.blow() == 1 ? -.8F : body.blow() == 0 ? .8F : 0, heavy ? -.3F : 0, .5F), heavy ? 9 : 5);
+        swarm.burst(item, item(), at, where, new Vector3f(body.blow() == 1 ? -.8F : body.blow() == 0 ? .8F : 0, heavy ? -.3F : 0, .5F), heavy ? 6 : 3);
     }
 
     /** The charge is gone, in the middle of whatever it was. */
@@ -204,9 +209,14 @@ public final class Actor {
         if (item == null) return;
         Matrix4f[] at = new Matrix4f[item.parts.size()];
         item.pose(itemGear, at);
-        swarm.fall(item, body.item, at);
+        swarm.fall(item, item(), at);
         itemGear[Gear.ENERGY.ordinal()] = 0;
     }
+
+    /** The thing in the hands and the bones of the body, as they are for who looks at them now. */
+    private Matrix4f item() { return first ? sight.item : body.item; }
+
+    private Matrix4f[] bones() { return first ? sight.bones : body.bones; }
 
     /** The tip of the thing in the hands, or null. */
     public Vector3f tip() {
@@ -214,46 +224,24 @@ public final class Actor {
         Matrix4f[] at = new Matrix4f[item.parts.size()];
         item.pose(itemGear, at);
         Matrix4f m = item.socket("tip", at, new Matrix4f());
-        return m == null ? null : body.item.transformPosition(m.getTranslation(new Vector3f()));
+        return m == null ? null : item().transformPosition(m.getTranslation(new Vector3f()));
     }
 
     /** Where the eyes are; the walk moves them less than it moves the hips. */
     public Vector3f eye() { return new Vector3f(body.pose.root.x * .4F, 27.6F + body.pose.root.y * .35F, 1.5F); }
 
-    /** From the body to the picture of the wearer: each kind of thing has its place in it. */
-    private Matrix4f lifted() {
-        float[] v = seat != null ? seat : switch (in.hold.name()) {
-            case "drill" -> new float[]{-13, .5F, 14, -10, 29, 0}; case "saw" -> new float[]{-14, -1, 15, -6, 42, 0}; case "rifle" -> new float[]{-13, -5, 16, -8, 20, 0}; case "bow" -> new float[]{-9, -1, 24, 0, 6, 14};
-            case "saber" -> new float[]{-6, -2, 17, 0, 6, 0}; case "wrench" -> new float[]{-4, -4, 14, 0, 6, 0}; case "scanner" -> new float[]{-7, 1, 17, 0, 12, 0}; case "shield" -> new float[]{-4, -12, 16, 6, 0, 0}; default -> new float[]{0, 3, 12, -48, 0, 0};
-        };
-        if (seat == null && in.hold.act() == Hold.Act.SLASH) {                   // the blade is drawn back under the middle of the picture, not across it
-            float blow = (float) Math.sin(Math.PI * Math.max(0, Math.min(1, body.striking())));
-            v[1] -= 5.5F * blow * (2 - blow);
-        }
-        Vector3f e = eye();
-        // the wearer sees arms and thing from close by: larger, and both by the same, so a pixel of the one stays a pixel of the other
-        float near = switch (in.hold.name()) { case "drill", "saw", "rifle" -> 1.4F; case "scanner" -> 1.3F; case "wrench" -> 1.2F; default -> 1; };
-        Vector3f p = new Vector3f(body.palm);
-        return new Matrix4f().translate(e).rotateX((float) Math.toRadians(in.lookDown)).translate(v[0], v[1] - 10, v[2]).rotateYXZ((float) Math.toRadians(v[4]), (float) Math.toRadians(v[3]), (float) Math.toRadians(v[5])).translate(-e.x, 10 - e.y, -e.z)
-            .translate(p).scale(near).translate(p.negate());
-    }
-
-    /** The arms that the wearer sees. The one that steadies a drill or a saw from the near side would hide the very thing that works: it is left out, as the game does it. */
-    private boolean arm(String bone) { return (bone.startsWith("forearm") || bone.startsWith("hand")) && !(bone.endsWith("_l") && (in.hold.act() == Hold.Act.BORE || in.hold.act() == Hold.Act.SAW)); }
-
     public void draw(Painter paint) {
         Painter to = paint;
         if (first) {
-            Matrix4f up = lifted();
             to = new Painter() {
-                @Override public void part(ArmsModel m, ArmsModel.Part p, Matrix4f at, float light, float grown, float ghost) { if (m == item || arm(p.bone)) paint.part(m, p, new Matrix4f(up).mul(at), light, grown, ghost); }
-                @Override public void ray(Vector3f a, Vector3f b, float w, int c, float s) { paint.ray(up.transformPosition(new Vector3f(a)), up.transformPosition(new Vector3f(b)), w * .6F, c, s); }
+                @Override public void part(ArmsModel m, ArmsModel.Part p, Matrix4f at, float light, float grown, float ghost) { if (m == item || m == sent || sight.sees(Bone.of(p.bone))) paint.part(m, p, at, light, grown, ghost); }
+                @Override public void ray(Vector3f a, Vector3f b, float w, int c, float s) { paint.ray(a, b, w * .6F, c, s); }
             };
         }
         root.set(body.pose.root);
         float stood = suitGear[Gear.POWER.ordinal()];
         if (first) suitGear[Gear.POWER.ordinal()] = 0;                          // what stands up at work would stand before the work
-        if (player != null) for (ArmsModel.Part p : player.parts) to.part(player, p, body.bones[Bone.of(p.bone).ordinal()], 1, 1, 0);
+        if (player != null) for (ArmsModel.Part p : player.parts) to.part(player, p, bones()[Bone.of(p.bone).ordinal()], 1, 1, 0);
         if (gone != null) dress(to, old, gone, faded, true);
         if (suit != null) dress(to, suit, donning, colour, false);
         suitGear[Gear.POWER.ordinal()] = stood;
@@ -275,16 +263,16 @@ public final class Actor {
             float mode = itemGear[Gear.MODE.ordinal()];
             if (in.hold.act() == Hold.Act.SLASH) edge.draw(to, item.name.startsWith("quantum") ? 0x45CDF2 : 0x62EE74, mode);
             for (ArmsModel.Part p : item.parts) {
-                Matrix4f now = swarm.place(p, new Matrix4f(body.item).mul(at[p.index]));
+                Matrix4f now = swarm.place(p, new Matrix4f(item()).mul(at[p.index]));
                 if (Math.abs(now.determinant3x3()) > 1e-5F) to.part(item, p, now, itemGear[Gear.ENERGY.ordinal()] * swarm.light(p), 1, 0);      // what is not there yet has no size
             }
-            if (item.sockets.containsKey("root")) Edge.gather(to, body.item, item.sockets.get("root").at(), item.sockets.get("tip").at(), (mode - .2F) / .62F);
+            if (item.sockets.containsKey("root")) Edge.gather(to, item(), item.sockets.get("root").at(), item.sockets.get("tip").at(), (mode - .2F) / .62F);
             Matrix4f l = item.socket("pole_l", at, new Matrix4f()), r = item.socket("pole_r", at, new Matrix4f());
             if (held != null && bond > .01F && l != null && r != null) for (int k = 0; k < 2; k++) {
-                Vector3f pole = new Matrix4f(body.item).mul(k == 0 ? l : r).getTranslation(new Vector3f());
+                Vector3f pole = new Matrix4f(item()).mul(k == 0 ? l : r).getTranslation(new Vector3f());
                 Vector3f[] ends = java.util.Arrays.copyOfRange(held, k * held.length / 2, (k + 1) * held.length / 2);
                 Vector3f out = new Vector3f(ends[0]).add(ends[ends.length - 1]).mul(.5F).sub(pole);
-                out.set(Math.signum(ends[0].x - body.item.transformPosition(new Vector3f()).x), .25F, 0).normalize();
+                out.set(Math.signum(ends[0].x - item().transformPosition(new Vector3f()).x), .25F, 0).normalize();
                 Edge.field(to, pole, out, ends, body.time, bond);
             }
         }
@@ -296,7 +284,7 @@ public final class Actor {
         Matrix4f[] local = new Matrix4f[suit.parts.size()];
         Matrix4f m = new Matrix4f(), base = new Matrix4f();
         for (ArmsModel.Part p : suit.parts) {
-            Matrix4f bone = body.bones[Bone.of(p.bone).ordinal()];
+            Matrix4f bone = bones()[Bone.of(p.bone).ordinal()];
             if (p.level == 0) {                                                  // the lining of the old suit stays until the new one is there
                 if (leaving ? !lined(this.donning, p) : on || lined(donning, p)) to.part(suit, p, bone, 0, 1, 0);
                 continue;

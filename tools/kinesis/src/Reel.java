@@ -57,7 +57,9 @@ public final class Reel {
     static BufferedImage frame(String spec, int w, int h, int ss, float u, Float time) {
         Map<String, String> q = parse(spec);
         float t = time == null ? num(q, "t", 0, 1) : time;
-        Act act = new Act(spec.split(";")[0], q.getOrDefault("suit", "suit_nano").replace("suit_none", "").replace("none", ""), n -> Sheet.model(q.containsKey("item") && n.endsWith("_saber") ? q.get("item") : n)).to(t);
+        Act act = new Act(spec.split(";")[0], q.getOrDefault("suit", "suit_nano").replace("suit_none", "").replace("none", ""), n -> Sheet.model(q.containsKey("item") && n.endsWith("_saber") ? q.get("item") : n));
+        act.actor.first = q.containsKey("first");                                  // from the start: the picture out of the eyes has springs of its own
+        act.to(t);
         Raster r = new Raster(w, h, ss);
         r.look = Raster.Look.valueOf(q.getOrDefault("look", "GAME"));
         int bg = (int) Long.parseLong(q.getOrDefault("bg", "8d97a2"), 16);
@@ -67,8 +69,7 @@ public final class Reel {
         if (q.containsKey("at")) { String[] v = q.get("at").split(","); for (int i = 0; i < 3; i++) at.setComponent(i, num(Map.of("k", v[i]), "k", u, 0)); }
         float yaw = num(q, "yaw", u, 35), pitch = num(q, "pitch", u, 8), size = num(q, "size", u, 21), fov = num(q, "fov", u, 28);
         r.camera(at, yaw, pitch, size / (float) Math.tan(Math.toRadians(fov / 2)), fov, size);
-        if (q.containsKey("seat")) { String[] v = q.get("seat").split(","); x.seat = new float[6]; for (int i = 0; i < 6; i++) x.seat[i] = Float.parseFloat(v[i]); }
-        if (q.containsKey("first")) { x.first = true; Vector3f e = x.eye(), d = new Vector3f(0, 0, 1).rotateX((float) Math.toRadians(x.in.lookDown)); r.view.identity().lookAt(e, new Vector3f(e).add(d), new Vector3f(0, 1, 0)); r.eye.set(e); r.proj.identity().perspective((float) Math.toRadians(70), w / (float) h, .5F, 4000); r.proj.mul(r.view, r.both); }
+        if (q.containsKey("first")) { Vector3f e = x.eye(), d = new Vector3f(0, 0, 1).rotateX((float) Math.toRadians(x.in.lookDown)); r.view.identity().lookAt(e, new Vector3f(e).add(d), new Vector3f(0, 1, 0)); r.eye.set(e); r.proj.identity().perspective((float) Math.toRadians(70), w / (float) h, .5F, 4000); r.proj.mul(r.view, r.both); }
         String floor = q.getOrDefault("floor", "grass");
         if (!floor.equals("none") && act.height < 300) {
             ArmsModel f = Sheet.model("floor_" + floor);

@@ -195,7 +195,7 @@ final class Act {
         if (done != n * 2 + 1 || s < (kind == 2 ? .545F : kind == 1 ? .475F : .50F)) return;
         done++;
         Vector3f where = new Vector3f(0, kind == 2 ? 28 : 21, DUMMY - 3);
-        actor.hit(where, kind == 2 || cuts);
+        actor.hit(kind == 2 || cuts);
         if (cuts) { cutAt = t; return; }                                         // it is through before the wood knows
         lean[1] += kind == 0 ? 260 : kind == 1 ? -260 : 0;
         lean[3] += kind == 2 ? 420 : 90;

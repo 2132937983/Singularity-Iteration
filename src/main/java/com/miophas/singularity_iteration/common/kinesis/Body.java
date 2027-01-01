@@ -21,10 +21,11 @@ public final class Body {
     public final float[] miss = new float[4];
     public float time, phase;
 
-    private final Spring onGround = new Spring(1), fly = new Spring(), fast = new Spring(), fall = new Spring(), tuck = new Spring(), walk = new Spring(), run = new Spring();
-    private final Spring ready = new Spring(), work = new Spring(), sneak = new Spring(), stance = new Spring(), both = new Spring();
+    private final Spring onGround = new Spring(1), fly = new Spring(), fast = new Spring(), fall = new Spring(), tuck = new Spring(), run = new Spring();
+    final Spring walk = new Spring(), ready = new Spring(), work = new Spring(), lagX = new Spring(), lagY = new Spring(), lagZ = new Spring();
+    private final Spring sneak = new Spring(), stance = new Spring(), both = new Spring();
     private final Spring crouch = new Spring(), pitch = new Spring(), roll = new Spring(), yaw = new Spring(), chestHit = new Spring(), chestTurn = new Spring(), headHit = new Spring();
-    private final Spring lagX = new Spring(), lagY = new Spring(), lagZ = new Spring(), kick = new Spring(), push = new Spring(), rise = new Spring();
+    private final Spring kick = new Spring(), push = new Spring(), rise = new Spring();
     private final Spring[] meet = {new Spring(), new Spring(), new Spring(), new Spring(), new Spring(), new Spring()};
     private final Vector3f[] foot = {new Vector3f(2, 1.5F, 0), new Vector3f(-2, 1.5F, 0)}, footWas = {new Vector3f(2, 1.5F, 0), new Vector3f(-2, 1.5F, 0)};
     private final Vector3f[] wanted = {new Vector3f(), new Vector3f()};
@@ -246,22 +247,7 @@ public final class Body {
         Quaternionf lies = new Quaternionf().rotationYXZ(Pose.rad(h[4]), Pose.rad(h[3]), Pose.rad(h[5]));
         if (hold == Hold.of("empty") || key != null) free = key != null ? 0 : free;
         if (key != null) { at.set(key[0], key[1], key[2]); lies.rotationYXZ(Pose.rad(key[4]), Pose.rad(key[3]), Pose.rad(key[5])); }
-        // work: a tremor, a rocking, a pull
-        float buzz = time * 190;
-        switch (hold.act()) {
-            case BORE -> { at.add(sin(buzz) * .10F * wk, sin(buzz * 1.31) * .12F * wk, sin(buzz * .73) * .2F * wk + wk * .6F); lies.rotateZ(Pose.rad(sin(buzz * .9) * .8F * wk)); }
-            case SAW -> { at.add(sin(buzz * 1.2) * .08F * wk, sin(time * 4.2) * .9F * wk, sin(buzz) * .1F * wk); lies.rotateX(Pose.rad(sin(time * 4.2 + .6) * 9 * wk)); }
-            case TWIST -> {                                                 // it holds a machine without touching it; what it turns turns the hand the other way
-                float pull = soft(0, 1, in.draw) * wk;
-                at.add(1.5F * pull, 0, .8F * wk - kick.x);
-                lies.rotateY(Pose.rad(11 * pull)).rotateZ(Pose.rad(-7 * pull)).rotateX(Pose.rad(-rise.x));
-            }
-            case LOOK -> lies.rotateY(Pose.rad(sin(time * 1.5 + .4) * 10 * wk));
-            case SHOOT -> { at.z -= kick.x; lies.rotateX(Pose.rad(-rise.x)); }
-            case DRAW -> { at.z += in.draw * .6F - kick.x * .5F; lies.rotateX(Pose.rad(-rise.x * .4F)); }
-            case GUARD -> at.z -= Math.max(-1, Math.min(4, kick.x));
-            default -> { }
-        }
+        act(hold, at, lies, wk, in, 1);
         at.add(lagX.x, lagY.x + bounce * .4F * (1 + heavy), lagZ.x);
         lies.rotateX(Pose.rad(-lagY.x * 5 + bounce * 2.2F * heavy)).rotateY(Pose.rad(-lagX.x * 4));
         // it is aimed from the eyes, and carried by the hips
@@ -375,6 +361,25 @@ public final class Body {
         pose.solve(sh, bones);
         Vector3f way = bones[Bone.PELVIS.ordinal()].transformDirection(pole);
         return Limb.solve(pose, bones, ua, Bone.side(Bone.FOREARM_L, side), Bone.side(Bone.HAND_L, side).pivot, 1, to, way, 0);
+    }
+
+    /** What the work does to the thing in the hands: a tremor, a rocking, a pull, a shot. much: 1 on the body; less before the eyes, where it is larger. */
+    void act(Hold hold, Vector3f at, Quaternionf lies, float wk, Intent in, float much) {
+        float buzz = time * 190;
+        switch (hold.act()) {
+            case BORE -> { at.add(sin(buzz) * .10F * wk * much, sin(buzz * 1.31) * .12F * wk * much, sin(buzz * .73) * .2F * wk + wk * .6F); lies.rotateZ(Pose.rad(sin(buzz * .9) * .8F * wk)); }
+            case SAW -> { at.add(sin(buzz * 1.2) * .08F * wk, sin(time * 4.2) * .9F * wk, sin(buzz) * .1F * wk); lies.rotateX(Pose.rad(sin(time * 4.2 + .6) * 9 * wk)); }
+            case TWIST -> {                                                 // it holds a machine without touching it; what it turns turns the hand the other way
+                float pull = soft(0, 1, in.draw) * wk;
+                at.add(1.5F * pull, 0, .8F * wk - kick.x);
+                lies.rotateY(Pose.rad(11 * pull)).rotateZ(Pose.rad(-7 * pull)).rotateX(Pose.rad(-rise.x));
+            }
+            case LOOK -> lies.rotateY(Pose.rad(sin(time * 1.5 + .4) * 10 * wk));
+            case SHOOT -> { at.z -= kick.x; lies.rotateX(Pose.rad(-rise.x)); }
+            case DRAW -> { at.z += in.draw * .6F - kick.x * .5F; lies.rotateX(Pose.rad(-rise.x * .4F)); }
+            case GUARD -> at.z -= Math.max(-1, Math.min(4, kick.x));
+            default -> { }
+        }
     }
 
     private Quaternionf turnOf(Bone b) {

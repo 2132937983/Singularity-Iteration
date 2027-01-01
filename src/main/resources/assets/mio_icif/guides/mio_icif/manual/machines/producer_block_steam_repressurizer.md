@@ -19,6 +19,7 @@ item_ids:
 The Steam Repressurizer uses heat (HU) to increase the volume of Steam or Superheated Steam.
 The output is ordinary Steam. Superheated Steam gives twice as much, as it took twice the heat to raise.
 The machine takes heat from all faces except the front face.
+A nozzle makes the steam fast. The wide tube after it turns the speed into pressure. The machine has no moving parts.
 
 ## Technical data
 

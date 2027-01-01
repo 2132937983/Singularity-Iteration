@@ -13,7 +13,7 @@ public final class RigBody {
     /** Why it stands still. */
     public enum Fault { NONE, NO_POWER, BLOCKED }
 
-    public final RigDef rig;
+    private RigDef rig;
     /** This machine runs a little faster or slower than its neighbour, so rows of them never march in step. */
     private final double own;
     private final double seed;
@@ -48,6 +48,20 @@ public final class RigBody {
         h ^= h >>> 32;
         seed = (h & 0xFFFFFF) / (double) 0x1000000;
         own = 0.965 + 0.07 * ((h >>> 24 & 0xFFFF) / 65536.0);
+    }
+
+    public RigDef rig() { return rig; }
+
+    /**
+     * 0.1.11.459: another tool was put into the machine (a metal former in another mode has other parts). It goes on at its speed and
+     * temperature; one that stands or runs down stands at once, for the new parts have a place of their own to rest at.
+     */
+    public void refit(RigDef other) {
+        if (other == rig) return;
+        rig = other;
+        if (running) return;
+        stopping = false;
+        clock = speed = 0;
     }
 
     /** What the server says now; negative shares are unknown. Load: 1 is nominal, more is overclocked. */

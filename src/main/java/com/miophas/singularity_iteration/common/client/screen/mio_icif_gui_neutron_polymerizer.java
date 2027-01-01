@@ -3,6 +3,7 @@ package com.miophas.singularity_iteration.common.client.screen;
 import com.miophas.singularity_iteration.common.client.screen.control.Pointer;
 import com.miophas.singularity_iteration.common.util.Quantity;
 import com.miophas.singularity_iteration.common.client.screen.widget.SiButton;
+import com.miophas.singularity_iteration.common.client.rig.Bay;
 import com.miophas.singularity_iteration.common.client.suit.FcsDraw;
 import com.miophas.singularity_iteration.common.menu.producer.NeutronPolymerizerMenu;
 import com.miophas.singularity_iteration.common.recipe.generic.PolymerizerChain;
@@ -32,8 +33,9 @@ import net.minecraft.network.chat.MutableComponent;
  * accelerator's warm-up.
  *
  * <p>0.1.11.181: the vanilla 176 x 240, merged (docs/gui_processing_machines.md, "合并布局"): the polymerizer drawn across the
- * top: the input in its feed collar, the battery under it with the bolt beside, the implosion chamber (eight drivers closing
- * on the sample as the step runs), the outlet into the output tray. Under it the six frames (24 wide, were 31) on paper, the
+ * top: the input in its feed collar, the battery under it with the bolt beside, the implosion chamber, the outlet into the
+ * output tray. 0.1.11.459: the chamber shows the two storage rings of the block's window (it was eight rams): bunches of
+ * particles go round the sample both ways and close on it as the step runs. Under it the six frames (24 wide, were 31) on paper, the
  * log and the strip; the accelerator's bar is named in its tooltip.
  */
 @OnlyIn(Dist.CLIENT)
@@ -93,8 +95,9 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
     // ------------------------------------------------------------------ the machine (0.1.11.181)
 
     /**
-     * The feed collar round the input slot and its pipe into the implosion chamber; the chamber's eight drivers close on the
-     * sample as the step runs (the sample shrinking by the step's compression, lit while it works); the outlet into the tray.
+     * The feed collar round the input slot and its pipe into the implosion chamber; the bunches of its two rings close on the
+     * sample as the step runs (the sample shrinking by the step's compression, lit while it works), brighter as the accelerator
+     * warms up; the outlet into the tray.
      */
     private void machine(GuiGraphics g, int x, int y, List<PolymerizerChain.Stage> job) {
         boolean working = menu.working.get() != 0;
@@ -109,18 +112,26 @@ public class mio_icif_gui_neutron_polymerizer extends mio_icif_screen<NeutronPol
         float cx = x + CORE_X, cy = y + CORE_Y, push = working ? frac : 0;
         FcsDraw.disc(g, cx, cy, 17, MachineArt.IRON_DARK);
         FcsDraw.disc(g, cx, cy, 15, MachineArt.WINDOW);
-        for (int k = 0; k < 8; k++) {
-            double a = k * Math.PI / 4 + Math.PI / 8;
-            float r0 = 15 - 6 * push, r1 = 21 - 6 * push;
-            FcsDraw.line(g, cx + (float) Math.cos(a) * r0, cy + (float) Math.sin(a) * r0, cx + (float) Math.cos(a) * r1, cy + (float) Math.sin(a) * r1, 3F,
-                MachineArt.STEEL_LIGHT);
-        }
-        if (st != null) {
-            float rr = Math.max(1.5F, Math.min(7, 6 / lerp(1, comp, push * push)));
-            FcsDraw.disc(g, cx, cy, rr, working ? 0xFFE8C547 : 0xFF4A453B);
-        }
+        float rr = st == null ? 0 : Math.max(1.2F, Math.min(5, 4 / lerp(1, comp, push * push)));
+        rings(g, cx, cy, rr, push * push, working, menu.rampPermille.get() / 1000F);
+        if (st != null) FcsDraw.disc(g, cx, cy, rr, working ? 0xFFE8C547 : 0xFF4A453B);
         MachineArt.pipe(g, x + CHAMBER_X + CHAMBER_W, x + NeutronPolymerizerMenu.OUTPUT_X - 5, y + CORE_Y, 0, -1);
         MachineArt.tray(g, x + NeutronPolymerizerMenu.OUTPUT_X, y + NeutronPolymerizerMenu.OUTPUT_Y);
+    }
+
+    /** The two storage rings round a sample of radius {@code rr}: twelve bunches one way, six the other; {@code close} 0 (circling) .. 1 (on the sample). */
+    static void rings(GuiGraphics g, float cx, float cy, float rr, float close, boolean working, float ramp) {
+        double turn = working ? UuMachineArt.time(0) * Math.PI / 2 : 0;
+        for (int ring = 0; ring < 2; ring++) {
+            int n = ring == 0 ? 12 : 6;
+            float rest = ring == 0 ? 12.5F : 8, r = Math.max(rr + (ring == 0 ? 4 : 1.5F), rest - close * (rest - rr) * 0.6F);
+            int dim = ring == 0 ? 0xFF1A7C86 : 0xFF5B2C8C, lit = ring == 0 ? 0xFF6FE6EE : 0xFFC08AF2;
+            FcsDraw.circle(g, cx, cy, rest, 0.6F, 0xFF59636A);
+            for (int i = 0; i < n; i++) {
+                double a = (ring == 0 ? turn : -turn) + i * Math.PI * 2 / n;
+                FcsDraw.disc(g, cx + (float) Math.cos(a) * r, cy + (float) Math.sin(a) * r, 1.4F, working ? Bay.mix(dim, lit, Math.clamp(0.25 + 0.75 * ramp, 0, 1)) : dim);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ the implosion record

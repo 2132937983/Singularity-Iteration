@@ -41,6 +41,29 @@ The hull tells you the class of a machine. The front tells you its process.
 Parts turn only while the machine works. A machine with less power turns more slowly.
 A closed machine does not blow dust out. Smoke comes only from a machine that burns fuel.
 
+## One rule for all machines
+
+A machine can change matter only as deep as the energy that it gives to one particle.
+
+| Step | Energy for one particle | What changes | Machines |
+|---|---|---|---|
+| 1 Push and grind | 0.003 eV | The shape | Macerator, Compressor, Metal Former, Lathe |
+| 2 Heat and boil | 0.03 to 0.1 eV | Solid, liquid or gas | Electric Furnace, Steam Generator, Oil Refinery |
+| 3 Electricity and chemistry | 1 to 10 eV | The bonds between atoms | Electrolyzer, engines, solar panels, batteries |
+| 4 Nuclei | 13,000 eV | The element | Fusion reactor, Particle Aggregator, Molecular Transformer |
+| 5 Vacuum | more than 1,000,000 eV | Energy becomes matter | Matter Generator, Replicator |
+
+The numbers are real orders of magnitude. They are not EU costs.
+A uranium nucleus needs no such energy. It splits after it catches one neutron, and gives about 200 million eV back.
+
+**Real laws:** Steps 1 to 3 follow real laws. The magnetic field of a fusion reactor is also real.
+
+**Coherent confinement:** This is the one law that the mod adds. It puts light in step and holds the energy at one point. A limited amount of EU can thus reach step 5.
+
+**Singularity and iteration:** A singularity is energy at one point. Each iteration of the machines holds the energy more tightly.
+
+**Window and GUI:** A fire shows only where the machine burns something. The heat of a neighbor comes in through a copper plate.
+
 ## What some numbers mean
 
 **EU:** EU is the energy unit of this mod. There is no conversion to joules.

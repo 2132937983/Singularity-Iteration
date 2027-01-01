@@ -161,16 +161,26 @@ public final class PowerRigs {
 
     // ---- boiler --------------------------------------------------------------------------------------------------------------
 
-    /** A shell boiler cut open: the fire tube through the water, bubbles where it boils, the scale growing on the tube. */
+    /** The plate through which a neighbour's heat comes in, as the guards on the blocks: no fire, for the machine burns nothing. */
+    private static void heatPlate(Rig r, Motion m, int x, int y, int nx, int ny, boolean heated) {
+        r.fill(x - 1, y - 1, x + nx * 3 + 1, y + ny * 3 + 1, HOLE);
+        for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++)
+            r.fill(x + i * 3, y + j * 3, x + i * 3 + 3, y + j * 3 + 3,
+                (i + j) % 2 == 1 ? CAST[1] : heated ? heat(760 + 70 * Math.sin(m.time * 2 + i * 0.7)) : Bay.mix(COPPER[0], HOLE, 0.35));
+    }
+
+    /**
+     * A shell boiler cut open. 0.1.11.459: the heat of the neighbour comes in through the plate under it and goes up the fins into the
+     * water (there was a fire, but nothing to burn); bubbles where it boils, the scale growing on the tube that holds the fins.
+     */
     public static void boiler(Rig r, Motion m, double water, double celsius, boolean heated, boolean feeding, boolean making, int steam, double scale) {
         r.gauge(13, 20, 8, 38, water, WATER);
         r.sight(feeding ? WATER_LIGHT : 0, m.time * 20, 24, 52, 47, 52);
         r.shadow(46, 66, 66);
         r.box(6, 64, 82, 14, SLATE);                                                     // the desk of the feed
-        r.fill(46, 57, 112, 67, BRICK[0]);
-        for (int y = 58; y < 66; y += 3) for (int x = 47 + (y % 2) * 3; x < 111; x += 6) { r.fill(x, y, x + 5, y + 2, BRICK[2]); r.fill(x, y, x + 5, y + 1, BRICK[3]); }
-        r.hole(53, 58, 52, 7, HOLE);
-        if (heated) { r.flames(54, 104, 65, 8, m.time); r.glow(79, 60, 26, 0xFF8A3A, 0.35); }
+        r.box(46, 57, 66, 10, CAST);
+        heatPlate(r, m, 54, 59, 17, 2, heated);
+        if (heated) r.glow(79, 62, 22, 0xFF8A3A, 0.22);
         r.barrel(46, 17, 66, 41, GREEN);
         for (int x : new int[] {46, 111}) r.fill(x, 18, x + 1, 57, GREEN[0]);
         for (int x : new int[] {50, 107}) for (int y = 19; y < 57; y += 4) r.px(x, y, GREEN[4]);
@@ -179,8 +189,10 @@ public final class PowerRigs {
         r.fill(54, 41, 105, 54, Bay.mix(WATER, 0x6FA9C8, Math.clamp(celsius / 400, 0, 1)));
         for (int x = 54; x < 105; x++) r.px(x, 41 + (making && Math.sin(x * 0.9 + m.time * 9) > 0.3 ? -1 : 0), WATER_LIGHT);
         r.barrel(54, 45, 51, 6, CAST);
-        r.fill(54, 47, 105, 49, heated ? heat(Math.max(560, celsius * 1.9)) : HOLE);
-        if (heated) r.glow(79, 48, 20, 0xFF9A4A, 0.25);
+        for (int x = 56; x < 104; x += 6) {
+            r.fill(x, 46, x + 2, 54, heated ? heat(Math.max(560, celsius * 1.9)) : COPPER[1]);
+            r.px(x, 46, heated ? heat(Math.max(760, celsius * 2.2)) : COPPER[3]);
+        }
         int crust = (int) Math.round(3 * Math.clamp(scale, 0, 1));
         if (crust > 0) r.fill(54, 45 - crust, 105, 45, SCALE);
         if (making) for (int k = 0; k < 16; k++) {
@@ -235,34 +247,38 @@ public final class PowerRigs {
 
     // ---- repressurizer ---------------------------------------------------------------------------------------------------------
 
-    /** A vessel over a fire: the tired steam comes in on the left, is squeezed and heated, and leaves on the right. */
+    /** Half the width of the repressurizer's passage at column {@code x}: it narrows to a throat, then widens slowly. */
+    private static double passage(double x) { return x < 62 ? 8 - (x - 47) * 0.36 : x < 76 ? 2.6 : 2.6 + (x - 76) * 0.15; }
+
+    /**
+     * The repressurizer. 0.1.11.459: a jet compressor, cut open (it was a vessel over a fire). The hot steam comes in on the left, the
+     * nozzle turns its pressure into speed, the widening tube turns the speed back into pressure: more steam, cooler, and nothing
+     * that moves, thus no EU. The plate under it keeps the steam dry with the neighbour's heat.
+     */
     public static void repressurizer(Rig r, Motion m, double in, double out, double celsius, boolean heated, boolean steam) {
         int cool = vapour(celsius);
         r.gauge(13, 20, 7, 46, in, cool);
         r.gauge(150, 20, 7, 46, out, vapour(160));
         r.shadow(46, FLOOR + 1, 76);
-        r.leg(54, 48, FLOOR, CAST); r.leg(110, 48, FLOOR, CAST);
-        r.casting(60, 57, 48, 16, 2, BRICK);
-        r.hole(63, 60, 42, 11, HOLE);
-        if (heated) { r.flames(64, 104, 71, 10, m.time); r.glow(84, 62, 24, 0xFF8A3A, 0.4); }
-        r.barrel(50, 21, 68, 34, STEEL);
-        r.disc(50, 38, 1, STEEL[2]);
-        for (int k = 0; k < 17; k++) {                                                     // the dished ends
-            int bulge = (int) Math.round(Math.sqrt(Math.max(0, 1 - Math.pow((k - 8) / 8.5, 2))) * 6);
-            r.fill(50 - bulge, 22 + k * 2, 50, 24 + k * 2, STEEL[k < 3 ? 3 : k < 7 ? 4 : k < 12 ? 2 : 1]);
-            r.fill(118, 22 + k * 2, 118 + bulge, 24 + k * 2, STEEL[k < 3 ? 2 : k < 7 ? 3 : k < 12 ? 1 : 0]);
+        r.leg(54, 50, FLOOR, CAST); r.leg(112, 50, FLOOR, CAST);
+        r.box(44, 26, 84, 26, STEEL);
+        r.hole(47, 29, 78, 20, 0xFF14191D);
+        for (int x = 47; x < 125; x++) {                                                   // the bronze body round the passage
+            int top = (int) Math.round(39 - passage(x)), low = (int) Math.round(39 + passage(x));
+            r.fill(x, 29, x + 1, top, BRASS[2]); r.fill(x, low, x + 1, 49, BRASS[1]);
+            r.px(x, top - 1, BRASS[4]); r.px(x, low, BRASS[3]);
         }
-        for (int x : new int[] {56, 111}) for (int y = 23; y < 54; y += 4) r.px(x, y, STEEL[0]);
-        r.hole(62, 27, 46, 22, 0xFF171C20);
-        if (steam) for (int k = 0; k < 34; k++) {                                          // the steam, crowding towards the outlet
-            double t = m.on ? m.cycle(0.5, k * 0.618 % 1) : k * 0.618 % 1, x = 63 + 44 * Math.pow(t, 0.7);
-            double y = 37 + (scatter(k) * 2 - 1) * (9 - 5 * t) + Math.sin(k + m.time * (2 + 5 * m.drive));
-            r.fill(x, y, x + 2, y + 1, Bay.mix(cool, 0xFFFFFFFF, 0.3));
+        if (steam) for (int k = 0; k < 46; k++) {                                          // the steam: crowded and slow, a jet in the throat, wide again
+            double t = m.on ? m.cycle(0.9, k * 0.618 % 1) : k * 0.618 % 1;
+            double x = 47 + 76 * (t < 0.3 ? t * 0.65 : t < 0.5 ? 0.195 + (t - 0.3) * 1.6 : 0.515 + (t - 0.5) * 0.97);
+            double y = 39 + (scatter(k) * 2 - 1) * (passage(x) - 1.2);
+            r.fill(x, y, x + (m.on && x > 60 && x < 80 ? 5 : 2), y + 1, Bay.mix(cool, vapour(160), Math.clamp((x - 62) / 45, 0, 1)));
         }
-        for (int x = 66; x < 106; x += 5) r.fill(x, 44, x + 3, 47, heated ? heat(700 + 60 * Math.sin(x + m.time * 3)) : COPPER[1]);
+        heatPlate(r, m, 62, 54, 17, 2, heated);
+        if (heated) r.glow(87, 57, 18, 0xFF8A3A, 0.2);
         r.sight(m.on ? cool : 0, m.time * 24, 24, 38, 43, 38);
-        r.sight(m.on ? vapour(160) : 0, m.time * 36, 126, 38, 146, 38);
-        r.dial(84, 19, 3, out, 0.85);
+        r.sight(m.on ? vapour(160) : 0, m.time * 36, 129, 38, 146, 38);
+        r.dial(54, 22, 3, in, 0.95); r.dial(118, 22, 3, out, 0.85);
         r.lamp(136, 24, m);
     }
 

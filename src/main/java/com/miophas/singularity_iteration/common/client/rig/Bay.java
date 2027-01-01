@@ -213,7 +213,7 @@ public final class Bay {
         return 0xFF000000 | clamp((c >> 16 & 255) * f) << 16 | clamp((c >> 8 & 255) * f) << 8 | clamp((c & 255) * f);
     }
 
-    static int mix(int a, int b, double t) {
+    public static int mix(int a, int b, double t) {
         return 0xFF000000 | clamp((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t) << 16
             | clamp((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t) << 8 | clamp((a & 255) + ((b & 255) - (a & 255)) * t);
     }

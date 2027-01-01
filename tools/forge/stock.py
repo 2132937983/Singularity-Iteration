@@ -253,19 +253,23 @@ def contact(d, side='north', big=False):
     return d
 
 
+def flange(n, m='steel'):
+    """The end of a shaft, n texels wide: bolts round a hub with a key."""
+    def face(r, a, x, y):
+        if r > 1: return None
+        if r > .8: return (m, 6 if x + y < n - 1 else 4)
+        if r > .62: return ('graphite', 5) if (a * 6) % 1 < .3 else (m, 3)
+        if r > .36: return (m, 5 if x + y < n - 1 else 4)
+        return ('graphite', 1) if r > .2 or abs(x - (n - 1) / 2) < 1.6 else ('graphite', 3)
+    return disc(n, face)
+
+
 def coupling(d, rate=.5, side='north', m='steel'):
     """The shaft end that gives or takes rotation: a flange with a key."""
     d.window(side, 3.5, 3.5, 12.5, 12.5, 1.5, dark(18, 18), round_(18), ('graphite', 4, 2))
-
-    def face(r, a, x, y):
-        if r > 1: return None
-        if r > .8: return (m, 6 if x + y < 13 else 4)
-        if r > .62: return ('graphite', 5) if (a * 6) % 1 < .3 else (m, 3)
-        if r > .36: return (m, 5 if x + y < 13 else 4)
-        return ('graphite', 1) if r > .2 or abs(x - 6.5) < 1.6 else ('graphite', 3)
     a, way = AXIS[side]
     c = on_side(side, (8, 8, 1))
-    b = on_side(side, [nbox(4.5, 4.5, 11.5, 11.5, .9, 1, disc(14, face))])
+    b = on_side(side, [nbox(4.5, 4.5, 11.5, 11.5, .9, 1, flange(14, m))])
     if rate: d.turn('shaft_' + side, b, c, a, rate * way, same=2, side=side)
     else: d.fix(*b, side=side)
     return d

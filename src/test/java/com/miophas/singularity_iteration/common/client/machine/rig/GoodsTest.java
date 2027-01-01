@@ -36,7 +36,7 @@ class GoodsTest {
         return b;
     }
 
-    private static float red(RigBody b) { float[] t = new float[3 * Goods.TONES]; b.tones(b.rig.parts().getFirst(), t); return t[6] - t[8]; }
+    private static float red(RigBody b) { float[] t = new float[3 * Goods.TONES]; b.tones(b.rig().parts().getFirst(), t); return t[6] - t[8]; }
 
     @Test
     void tonesRunFromDarkToLightAndLeaveTheOutlineOut() {
@@ -58,7 +58,7 @@ class GoodsTest {
     @Test
     void aPieceInTheFurnaceGlowsHalfWayAndComesOutAsTheProduct() {
         RigBody b = body("{\"of\":\"work\",\"way\":\"hot\",\"at\":[8,8,3]}", "");
-        RigDef.Part part = b.rig.parts().getFirst();
+        RigDef.Part part = b.rig().parts().getFirst();
         b.tellGoods(IRON, INGOT, null, 0);
         assertEquals(Goods.Form.LUMP, b.form(part));
         assertEquals(0, red(b), 0.02f);
@@ -80,9 +80,9 @@ class GoodsTest {
         float before = Float.MAX_VALUE;
         for (double done = 0; done <= 1; done += 0.1) {
             b.tellGoods(MEAT, steak, null, done);
-            b.light(b.rig.parts().getFirst(), light);
+            b.light(b.rig().parts().getFirst(), light);
             assertEquals(0.15f, light[3], 1e-4f);
-            b.tones(b.rig.parts().getFirst(), tones);
+            b.tones(b.rig().parts().getFirst(), tones);
             assertTrue(tones[6] < before, "browner at " + done);
             before = tones[6];
         }
@@ -92,7 +92,7 @@ class GoodsTest {
     void whatMeltsSinksAndWhatIsCopiedGrows() {
         float[] m = new float[12];
         RigBody b = body("{\"of\":\"piece\",\"way\":\"melt\",\"at\":[8,8,3],\"size\":[-1.5,1,-0.5]}", "");
-        RigDef.Part part = b.rig.parts().getFirst();
+        RigDef.Part part = b.rig().parts().getFirst();
         float last = 2;
         for (double done = 0; done <= 1; done += 0.25) {
             b.tellGoods(IRON, null, null, done);
@@ -104,18 +104,18 @@ class GoodsTest {
         assertTrue(last < 0.2f);
         b = body("{\"of\":\"product\",\"way\":\"grow\",\"at\":[8,4,3]}", "");
         b.tellGoods(IRON, INGOT, null, 0);
-        b.pose(b.rig.parts().getFirst(), m);
+        b.pose(b.rig().parts().getFirst(), m);
         assertTrue(m[0] < 0.2f);
-        assertEquals(Goods.Form.BAR, b.form(b.rig.parts().getFirst()));
+        assertEquals(Goods.Form.BAR, b.form(b.rig().parts().getFirst()));
         b.tellGoods(IRON, INGOT, null, -1);
-        b.pose(b.rig.parts().getFirst(), m);
+        b.pose(b.rig().parts().getFirst(), m);
         assertEquals(1, m[0], 1e-5f, "too fast to follow: it stands there whole");
     }
 
     @Test
     void nothingLiesThereUntilSomebodySaysSo() {
         RigBody b = body("{\"of\":\"piece\",\"at\":[8,8,3]}", "");
-        RigDef.Part part = b.rig.parts().getFirst();
+        RigDef.Part part = b.rig().parts().getFirst();
         assertFalse(b.shows(part, true));
         b.tellGoods(IRON, null, null, -1);
         assertTrue(b.shows(part, true));
@@ -126,7 +126,7 @@ class GoodsTest {
     @Test
     void aFluidColoursItsGlassAndLavaShines() {
         RigBody b = body("{\"of\":\"fluid\",\"plain\":\"4080ff\"}", "\"elements\":[],");
-        RigDef.Part part = b.rig.parts().getFirst();
+        RigDef.Part part = b.rig().parts().getFirst();
         float[] light = new float[4];
         b.light(part, light);
         assertArrayEquals(new float[] {0x40 / 255f, 0x80 / 255f, 1}, Arrays.copyOf(light, 3), 1e-5f, "the plain colour while nobody has said what it is");
@@ -191,8 +191,8 @@ class GoodsTest {
     @Test
     void aPartThatStaysInSightEndsInItsPlainColour() {
         RigBody b = body("{\"of\":\"work\",\"plain\":\"4080ff\"}", "\"elements\":[],");
-        RigDef.Part run = b.rig.parts().getFirst();
-        RigDef.Part part = new RigBody(RigDef.parse(JsonParser.parseString("{\"parts\":[{\"name\":\"bar\",\"elements\":[],\"goods\":{\"of\":\"work\",\"plain\":\"4080ff\"}}]}").getAsJsonObject()), 1).rig.parts().getFirst();
+        RigDef.Part run = b.rig().parts().getFirst();
+        RigDef.Part part = new RigBody(RigDef.parse(JsonParser.parseString("{\"parts\":[{\"name\":\"bar\",\"elements\":[],\"goods\":{\"of\":\"work\",\"plain\":\"4080ff\"}}]}").getAsJsonObject()), 1).rig().parts().getFirst();
         float[] light = new float[4], other = new float[4];
         b.tellGoods(IRON, INGOT, null, -1);
         b.light(part, light);
@@ -220,7 +220,7 @@ class GoodsTest {
         b.tellCell(1, null);
         b.tellCell(2, INGOT);
         for (double t = 0; t < 2; t += 1 / 60.0) b.advance(t);
-        var p = b.rig.parts();
+        var p = b.rig().parts();
         assertEquals(Goods.Form.SLAB, b.form(p.get(0)));
         assertTrue(b.shows(p.get(0), true) && !b.shows(p.get(1), true) && b.shows(p.get(2), true), "nothing lies in the second");
         assertEquals(Goods.Form.BAR, b.form(p.get(2)));
@@ -265,7 +265,11 @@ class GoodsTest {
         producer/block_lathe blockentity.kuentity.mio_icif_lathe
         producer/block_matter_elc blockentity.producer.mio_icif_matter_elc
         producer/block_metal_former blockentity.producer.mio_icif_metal_former
+        producer/block_metal_former_cutting blockentity.producer.mio_icif_metal_former
+        producer/block_metal_former_extruding blockentity.producer.mio_icif_metal_former
         producer/block_metal_former_advanced blockentity.producer.mio_icif_metal_former_advanced
+        producer/block_metal_former_advanced_cutting blockentity.producer.mio_icif_metal_former_advanced
+        producer/block_metal_former_advanced_extruding blockentity.producer.mio_icif_metal_former_advanced
         producer/block_oil_refinery_elc blockentity.producer.mio_icif_oil_refinery_elc
         producer/block_powder_advanced_elc machine.processing.AdvancedMaceratorBlockEntity
         producer/block_powder_elc machine.processing.MaceratorBlockEntity

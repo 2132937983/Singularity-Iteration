@@ -16,7 +16,7 @@ item_ids:
 
 ## Function
 
-The Metal Former uses EU to shape metal in three modes.
+The Metal Former uses EU to shape metal in three modes. The window of the block shows the tool of the current mode.
 Rolling mode makes plates and casings. Cutting mode makes cables from plates. Extruding mode makes cables, shafts and cans.
 
 Each recipe runs for its own operation time (for example, rolling an iron plate into an iron casing takes 180 tick). The power is the value set by the recipe, or 10 EU/t if none is set. The GUI draws a diagram of rolling, cutting or extruding for the current mode. The mode button is in the GUI.

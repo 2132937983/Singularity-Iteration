@@ -59,7 +59,7 @@ d.part('nozzle', [nbar(7.25, 3, 8.75, 5.2, .9, 2.5, 'brass', 5, sides=('north', 
 pills(d, 'west', 'water', (7,)); pills(d, 'east', 'steel', (7,), b=5)
 
 # ------------------------------------------------------------------------------------------------ metal former: a sheet between two rolls
-d = machine('metal_former', states=('facing4', 'lit'), up=1, down=1.8)
+d = former = machine('metal_former', states=('facing4', 'lit'), up=1, down=1.8)
 view(d, 2.5, 2.5, 13.5, 11.5, 5)
 
 
@@ -75,6 +75,37 @@ def mill(d, rows, z, rate, m='steel', x0=2.7, x1=13.3):
 mill(d, ((4.7, 2.0, -1), (9.3, 2.0, 1)), 2.9, .6)
 d.part('sheet', [nbar(4, 6.7, 12, 7.3, .2, 5, 'plain', 6, sides=('north', 'up', 'down'))], show='run', still=False, goods=real('d58a5a', 'work'))
 louvres(d)
+
+
+def shear(d, v1, rate, m):
+    """Cutting: a slanted blade comes down between two posts onto the sheet on the table. v1: the foot of the window."""
+    d.fix(nbar(2.5, v1 - 1.7, 13.5, v1, .3, 4.8, 'steel', 3, sides=('north', 'up')),
+          *[nbar(u, 2.5, u + 1.2, v1 - 1.7, 2.6, 3.8, 'steel', 6, gloss=.6, sides=('north', 'west', 'east')) for u in (2.8, 12)])
+    d.part('sheet', [nbar(4.2, v1 - 2.3, 11.8, v1 - 1.7, .4, 4.6, 'plain', 6, sides=('north', 'up'))], show='run', still=False, goods=real('d58a5a', 'work'))
+    blade = Sheet(16, 5)
+    for x in range(16):
+        edge = 4 - x // 5
+        for y in range(edge + 1): blade.put(x, y, ('steel', 8 if y == edge else 7 if y == edge - 1 else 5))
+    d.part('blade', [nbar(2.7, 3.2, 13.3, 4.8, 1.6, 4.2, m, 5, sides=('north', 'up', 'down')), nbox(4, 4.8, 12, 7.3, 2.0, 2.1, blade), nbar(7, 1, 9, 3.2, 2.4, 3.6, 'steel', 7, sides=('north', 'west', 'east'))],
+           moves=[slide('y', 'press', -(v1 - 2 - 7.1), rate)])
+
+
+def extruder(d, v0, v1, rate, m):
+    """Extruding: a ram pushes the hot billet through a die, a wire comes out."""
+    c = (v0 + v1) / 2
+    d.fix(*[nbar(2.5, v, 8.6, v + 1.1, .8, 4.6, 'steel', k, sides=('north', 'up', 'down')) for v, k in ((c - 3, 3), (c + 1.9, 2))],
+          nbar(8.6, c - 3.8, 10.2, c + 3.8, .5, 4.8, m, 5, sides=('north', 'up', 'west', 'east')), nbox(9, c - 1, 9.8, c + 1, .44, .46, solid(('graphite', 2))))
+    d.part('billet', [nbar(4.4, c - 1.9, 7.6, c + 1.9, 1.5, 4, 'plain', 6, sides=('north', 'up', 'east'))], show='run', still=False, goods=real('ffb648', 'work', 'hot'), moves=[slide('x', 'press', -2.6, rate)])     # goes into the die in front of the ram
+    d.part('wire', [nbar(10.2, c - .7, 14.5, c + .7, 1.6, 3, 'plain', 6, sides=('north', 'up', 'down'))], show='run', still=False, goods=real('ffb648', 'work', 'hot'))
+    d.part('ram', [nbar(.05, c - 1, 3.4, c + 1, 1.6, 3.4, 'steel', 7, gloss=.6, sides=('north', 'up', 'down')), nbar(3.4, c - 1.85, 4.4, c + 1.85, 1.3, 4, 'steel', 6, sides=('north', 'up', 'down', 'east'))], moves=[slide('x', 'press', -2.6, rate)])
+
+
+for mode, tool in (('cutting', lambda d: shear(d, 11.5, .6, 'iron')), ('extruding', lambda d: extruder(d, 2.5, 11.5, .5, 'iron'))):
+    d = machine('metal_former_' + mode, up=1, down=1.8)
+    view(d, 2.5, 2.5, 13.5, 11.5, 5)
+    tool(d)
+    louvres(d)
+former.mode('mode', 'rolling', former, 'cutting', Device.all['producer/block_metal_former_cutting'], 'extruding', Device.all['producer/block_metal_former_extruding'])
 
 # ------------------------------------------------------------------------------------------------ ore washing plant: a drum half in water
 d = machine('washer_elc', up=1.4, down=2.6)
@@ -202,12 +233,18 @@ d.part('core', [], show='run', still=False, goods=lies(8, 7.1, 2.4, (.55, .55, .
 louvres(d, y=6)
 
 # ------------------------------------------------------------------------------------------------ advanced metal former: four rolls, hot strip
-d = machine('metal_former_advanced', 'advanced', states=('facing4', 'lit'), up=1, down=2.2)
+d = former = machine('metal_former_advanced', 'advanced', states=('facing4', 'lit'), up=1, down=2.2)
 view(d, 2.5, 2, 13.5, 13, 5)
 for name, v, r, way, m in (('big_a', 3.7, 1.7, 1, 'steel'), ('fine_a', 6.3, .9, -1, 'brass'), ('fine_b', 8.7, .9, 1, 'brass'), ('big_b', 11.3, 1.7, -1, 'steel')):
     d.turn(name, roller(2.7, 13.3, (16 - v, 2.8), r, m, paint=polished), (8, 16 - v, 2.8), 'x', .5 * way * (2 if r < 1 else 1), same=2)
 d.part('sheet', [nbox(3, 7.2, 13, 7.8, .2, 5, {'north': solid(W), 'up': solid(W), 'down': solid(W)})], show='run', still=False, goods=real('ffb648', 'work', 'hot'))
 louvres(d, y=6)
+for mode, tool in (('cutting', lambda d: shear(d, 13, .9, 'alloy')), ('extruding', lambda d: extruder(d, 2, 13, .8, 'alloy'))):
+    d = machine('metal_former_advanced_' + mode, 'advanced', up=1, down=2.2)
+    view(d, 2.5, 2, 13.5, 13, 5)
+    tool(d)
+    louvres(d, y=6)
+former.mode('mode', 'rolling', former, 'cutting', Device.all['producer/block_metal_former_advanced_cutting'], 'extruding', Device.all['producer/block_metal_former_advanced_extruding'])
 
 # ------------------------------------------------------------------------------------------------ induction furnace: a billet in a copper coil
 d = machine('induction_elc', 'advanced', up=.6, down=1, warm=4, cool=12)
@@ -290,18 +327,27 @@ dial(d, 11.75, 2, 3, 'heat')
 flue(d, 8, 2.5, 'copper', 4, puff='steam', rate=5)
 heat_guard(d, 'west', 5, 9, 11, 13); heat_guard(d, 'east', 5, 9, 11, 13)
 
-wheel = disc(18, lambda r, a, x, y: None if r > 1 else ('steel', 6 if x + y < 17 else 4) if r > .82 else ('steel', 2) if r > .74 else ('brass', 5) if r < .2 else ('iron', 5) if r < .3 else ('iron', 4) if abs((a * 5) % 1 - .5) < .14 else None)
+# The turbine of its slot behind a copper collar, and in the middle the shaft: this is the side that gives the turning on, as on the other machines that do.
 d = machine('steam_kinetic_generator', up=2.2, down=5)
-view(d, 1.5, 2.5, 14.5, 12.5, 5)
-d.turn('wheel', [nbox(5, 3.2, 13.6, 11.8, 2.6, 2.7, wheel), nbar(8.8, 4.4, 9.8, 5.4, 1.6, 2.6, 'steel', 7)], (6.7, 8.5, 2.6), 'z', .75)
-d.fix(nbar(1.5, 5.9, 5, 9.1, 1, 4, 'brass', 5, sides=('north', 'up', 'down', 'west', 'east')), nbar(1.5, 5.3, 2.5, 9.7, .8, 4.2, 'brass', 4, sides=('north', 'up', 'down', 'west', 'east')))
-d.part('rod', [nbar(4, 7, 9.4, 8, 1.7, 2.3, 'steel', 7, sides=('north', 'up', 'down'))], pivot=(12, 8.5, 2), moves=[{**slide('x', 'sine', 1.4, .75), 'phase': .25}])
+view(d, 2.5, 2.5, 13.5, 13.5, 4, round_(22), rim=('copper', 4, 2))
+rotor(d, 'wheel', 8, 8, 5.4, 2.6, lambda r, a, x, y: None if r > 1 else ('steel', 2) if r < .62 else ('steel', 7) if (a * 14 + r * 2.2) % 1 < .3 else ('steel', 4) if (a * 14 + r * 2.2) % 1 < .55 else None, .5, 14)
+d.turn('shaft', [nbox(5, 5, 11, 11, .9, 1, flange(12))], (8, 8, 1), 'z', .5, same=2)
 flue(d, 8, 2.5, 'copper', 4, puff='steam', rate=4)
 
+# A jet compressor: a nozzle and a widening tube, cut open. Nothing in it is driven, for the machine takes heat and steam, no EU and no turning.
 d = machine('steam_repressurizer', up=1, down=2)
 view(d, 2.5, 7.5, 13.5, 13, 4.5)
 dial(d, 5.5, 1.75, 5)
-for i, u in enumerate((3, 6.5, 10)):
-    d.fix(nbar(u, 10.4, u + 3, 13, .8, 4, 'brass', 5, sides=('north', 'up', 'west', 'east')))
-    d.part(f'piston_{i}', [nbar(u + .4, 8.6, u + 2.6, 9.6, 1.2, 3.6, 'steel', 6, sides=('north', 'up', 'west', 'east')), nbar(u + 1, 9.6, u + 2, 12, 1.8, 3, 'steel', 7, sides=('north', 'west', 'east'))], moves=[{**slide('y', 'sine', -.7, .9), 'phase': i / 3}])
+tube, jet = Sheet(22, 11), Sheet(26, 9)
+half = lambda x: 4.4 - x * .45 if x < 6 else 1.4 if x < 9 else 1.4 + (x - 9) * .24
+for x in range(22):
+    for y in range(11):
+        away = abs(y - 5) - half(x)
+        if away > 0: tube.put(x, y, ('brass', 7 if away <= 1 and y < 5 else 3 if away <= 1 else 5 if y < 5 else 4))
+for y, at, long in ((0, 1, 3), (1, 4, 2), (2, 2, 4), (3, 5, 3), (4, 0, 5), (5, 3, 4), (6, 1, 2), (7, 4, 3), (8, 2, 2)):      # every sixth texel alike: it runs on without a seam
+    for x in range(26):
+        if (x - at) % 6 < long and (y % 2 == 0 or long < 4): jet.put(x, y, 'ffffff' if y % 2 == 0 else '9aa6ac')
+d.fix(nbox(2.5, 7.5, 13.5, 13, .7, .8, tube))
+d.part('jet', [nbox(0, 8.25, 13, 12.75, 2.2, 2.3, jet)], show='run', still=False, moves=[slide('x', 'saw', -3, 1.6)])
+heat_guard(d, 'west', 5, 9, 11, 13); heat_guard(d, 'east', 5, 9, 11, 13)
 flue(d, 8, 2.5, 'copper', 4, puff='steam', rate=3)

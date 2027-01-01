@@ -44,14 +44,14 @@ def ids(modules):
     for m in modules:
         before = set(kit.Device.all)
         importlib.import_module('designs.' + m)
-        out += [n for n in kit.Device.all if n not in before]
+        out += [n for n, d in kit.Device.all.items() if n not in before and not d.of]
     return out
 
 
 def pair(job):
     """One machine at rest and at work."""
-    b, size, name, old = job
-    off, on = sheet.off_on(b)
+    b, size, name, old, mode = job
+    off, on = ({**w, **mode} if w else w for w in sheet.off_on(b))
     im = Image.new('RGB', (size * 2, size + 24), BACK)
     for i, (want, view) in enumerate(((off, S.LEFT), (on or off, S.RIGHT))):
         x = S.image(b, want, view, size, None if old or not i else S.frame_of(b, want), tick=7 * i)
@@ -60,11 +60,20 @@ def pair(job):
     return im
 
 
+MODES = {'rolling': '（辊压）', 'cutting': '（切割）', 'extruding': '（挤压）'}
+
+
+def looks(b):
+    """A machine with a look for each of its modes has a card for each."""
+    with open(A.blockstates()[b], encoding='utf-8-sig') as f: found = {q[5:] for k in json.load(f).get('variants', {}) for q in k.split(',') if q.startswith('mode=')}
+    return [(name, {'mode': m}) for m, name in MODES.items() if m in found] or [('', {})]
+
+
 def sheets(folder, pool):
     lang = names()
     groups = subprocess.run([sys.executable, '-B', __file__, '--ids'], capture_output=True, text=True, check=True).stdout
     for key, bs in json.loads(groups).items():
-        cards = list(pool.map(pair, [(b, 170, title(b, lang), False) for b in bs]))
+        cards = list(pool.map(pair, [(b, 170, title(b, lang) + more, False, mode) for b in bs for more, mode in looks(b)]))
         g = S.grid(cards, 5)
         im = Image.new('RGB', (g.width, g.height + 44), BACK)
         im.paste(g, (0, 44))
@@ -200,7 +209,7 @@ def compare(folder, pool):
     """Strips of the representative machines: an older tree above, this one below."""
     base = sys.argv[sys.argv.index('--base') + 1]
     lang = names()
-    new = list(pool.map(pair, [(b, 200, title(b, lang), False) for b in SIX]))
+    new = list(pool.map(pair, [(b, 200, title(b, lang), False, {}) for b in SIX]))
     old = subprocess.run([sys.executable, '-B', __file__, '--old', os.path.join(folder, '.old.png')], env={**os.environ, 'FORGE_BASE': base}, check=True)
     was = Image.open(os.path.join(folder, '.old.png'))
     os.remove(os.path.join(folder, '.old.png'))
@@ -219,7 +228,7 @@ if __name__ == '__main__':
         print(json.dumps({k: ids(m) for k, m in GROUPS.items()}))
         sys.exit()
     if sys.argv[1] == '--old':
-        S.grid([pair((b, 200, '', True)) for b in SIX], 1).save(sys.argv[2])
+        S.grid([pair((b, 200, '', True, {})) for b in SIX], 1).save(sys.argv[2])
         sys.exit()
     todo = [w for w in ('sheets', 'goods', 'works', 'line', 'compare') if w in sys.argv[2:]] or ['sheets', 'goods', 'works', 'line']
     os.makedirs(sys.argv[1], exist_ok=True)

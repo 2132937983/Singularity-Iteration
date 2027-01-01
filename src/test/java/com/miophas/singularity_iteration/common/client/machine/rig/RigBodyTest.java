@@ -51,7 +51,7 @@ class RigBodyTest {
 
     private static List<float[]> places(RigBody body) {
         List<float[]> out = new ArrayList<>();
-        for (RigDef.Part part : body.rig.parts()) {
+        for (RigDef.Part part : body.rig().parts()) {
             float[] m = new float[12];
             body.pose(part, m);
             for (float v : m) assertTrue(Float.isFinite(v), part.name());
@@ -255,7 +255,7 @@ class RigBodyTest {
         int count = 0;
         boolean gap = false;
         float[] light = new float[4];
-        for (RigDef.Part part : body.rig.parts()) {
+        for (RigDef.Part part : body.rig().parts()) {
             if (!part.name().startsWith(name + "_") || !body.shows(part, false)) continue;
             body.light(part, light);
             if (light[0] > 0.99) {
@@ -310,6 +310,57 @@ class RigBodyTest {
             assertEquals(volts, lit(holding(name, true, told), "volts", 0.2), volts + " of 7");
         }
         RigBody off = holding(name, false, -1);
-        for (RigDef.Part part : off.rig.parts()) assertFalse(off.shows(part, true), part.name() + " is seen although it is off");
+        for (RigDef.Part part : off.rig().parts()) assertFalse(off.shows(part, true), part.name() + " is seen although it is off");
+    }
+
+    private static List<String> names(String rig) { return RIGS.get(rig).parts().stream().map(RigDef.Part::name).toList(); }
+
+    /** 0.1.11.459: both metal formers show the tool of each mode, at rest and at work, and no mode has the tool of another. */
+    @Test
+    void aMetalFormerShowsTheToolOfItsMode() throws IOException {
+        for (String former : List.of("block_metal_former", "block_metal_former_advanced")) {
+            var tools = Map.of("rolling", former.endsWith("advanced") ? "fine_a" : "roll_0", "cutting", "blade", "extruding", "ram");
+            var variants = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/mio_icif/blockstates/producer/" + former + ".json"))).getAsJsonObject().getAsJsonObject("variants");
+            assertEquals(4 * 2 * 3, variants.size(), former);
+            for (var v : variants.entrySet()) {
+                String mode = v.getKey().substring(v.getKey().indexOf("mode=") + 5), model = v.getValue().getAsJsonObject().get("model").getAsString();
+                var parts = names(model.substring("mio_icif:block/".length()).replaceAll("_on$", "") + ".json");
+                tools.forEach((m, tool) -> assertEquals(m.equals(mode), parts.contains(tool), v.getKey() + ": " + tool));
+            }
+        }
+    }
+
+    /** 0.1.11.459: a machine whose tool is changed at work goes on at its speed and heat; one that stands has its new tool at rest. */
+    @Test
+    void aNewToolDoesNotStopTheMachine() {
+        RigDef rolls = RIGS.get("producer/block_metal_former.json"), blade = RIGS.get("producer/block_metal_former_cutting.json");
+        RigBody body = new RigBody(rolls, 5);
+        body.tell(false, RigBody.Fault.NONE, 1, -1, -1, -1, -1);
+        body.advance(0);
+        body.tell(true, RigBody.Fault.NONE, 1, -1, -1, -1, -1);
+        run(body, 0, 4);
+        double speed = body.speed(), heat = body.heat(), clock = body.clock();
+        assertTrue(speed > 0.9);
+        body.refit(blade);
+        assertSame(blade, body.rig());
+        assertEquals(speed, body.speed());
+        assertEquals(heat, body.heat());
+        assertEquals(clock, body.clock());
+        places(body);
+        body.tell(false, RigBody.Fault.NONE, 1, -1, -1, -1, -1);
+        run(body, 4, 0.1);          // running down when it is changed back
+        body.refit(rolls);
+        assertEquals(0, body.speed());
+        var still = places(RigBody.still(rolls, false));
+        var now = places(body);
+        for (int i = 0; i < now.size(); i++) assertEquals(0, apart(still.get(i), now.get(i)), 1e-4, rolls.parts().get(i).name());
+    }
+
+    /** 0.1.11.459: no fire without something that burns: the burners of fuel and of loose things, and the two furnaces that are blown with air. */
+    @Test
+    void onlyWhatBurnsShowsFire() {
+        var burning = new java.util.TreeSet<String>();
+        RIGS.forEach((file, rig) -> { if (rig.parts().stream().anyMatch(part -> part.name().contains("fire"))) burning.add(file.substring(file.indexOf("block_") + 6, file.length() - 5).replaceAll("_on$", "")); });
+        assertEquals(new java.util.TreeSet<>(List.of("thermal_generator", "solid_heat_generator", "drop_generator", "advanced_drop_generator", "blast_furnace", "blast_furnace_advanced")), burning);
     }
 }

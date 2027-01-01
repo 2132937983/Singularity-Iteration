@@ -2006,14 +2006,17 @@
     "function": {
       "en": [
         "The Matter Generator converts a large amount of EU into UU-Matter.",
+        "Two beams of light meet in the chamber. Matter appears at the point where they meet.",
         "Scrap, Scrap Box or Thorium Scrap Box in the amplifier slot reduces the EU cost."
       ],
       "zh": [
         "物质生成机把大量EU转化为UU物质。",
+        "两束光在舱里迎面相撞，物质在相撞的地方出现。",
         "放入增幅槽位的废料、废料盒或钍废料盒可降低EU消耗。"
       ],
       "ja": [
         "物質生成機は大量のEUをUU物質に変える。",
+        "2 本の光が室内でぶつかり、ぶつかった所に物質が現れる。",
         "増幅スロットのスクラップ、スクラップボックス、トリウムスクラップボックスはEU消費を減らす。"
       ]
     },
@@ -2223,14 +2226,17 @@
     "function": {
       "en": [
         "The Particle Aggregator uses a large amount of EU to convert items into rare items.",
+        "Two rings of particles turn around the sample in opposite directions. They hit the sample together and press it.",
         "Coal becomes a diamond, titanium becomes Iridium, and a glass cable becomes a superconducting cable."
       ],
       "zh": [
         "粒子聚合发生器消耗大量EU，把物品转化为稀有物品。",
+        "两圈粒子绕着样品反向转动，攒够能量后一起打向样品，把它压实。",
         "煤变为钻石，钛变为铱，玻璃导线变为超导导线。"
       ],
       "ja": [
         "粒子凝集機は大量のEUを使い、アイテムを希少なアイテムに変える。",
+        "粒子の輪が 2 つ、試料のまわりを逆向きに回る。同時に試料へ当たり、押し固める。",
         "石炭はダイヤモンドに、チタンはイリジウムに、ガラスケーブルは超伝導ケーブルになる。"
       ]
     },

@@ -99,7 +99,7 @@ public final class HeatRigs {
 
     // ---- distillation ------------------------------------------------------------------------------------------------------
 
-    /** The refinery: the crude boils at the foot of a column, climbs from tray to tray and runs off at the top. */
+    /** The refinery: the crude boils at the foot of a column in an electric collar, climbs from tray to tray and runs off at the top. */
     public static void column(Rig r, Motion m, double in, int crude, double out, int product) {
         filler(r, 25, 17, 48, 48, in > 0 ? crude : HOLE_LIT);
         r.gauge(50, 20, 8, 44, in, crude);
@@ -118,9 +118,10 @@ public final class HeatRigs {
                 int y = 50 - (int) (t * 30), x = 80 + (int) (scatter(k + 31) * 9);
                 r.px(x, y, Bay.mix(crude, product, t));
             }
-            r.flames(79, 90, 61, 5, m.time);
-            r.glow(84, 57, 14, 0xFF8A3A, 0.3);
+            r.glow(84, 58, 14, 0xFF8A3A, 0.3);
         }
+        r.fill(74, 56, 95, 61, HOLE);                                                        // 0.1.11.459: the electric collar that boils it (it was a fire, but the refinery runs on EU)
+        for (int x = 75; x < 94; x += 3) r.fill(x, 57, x + 2, 60, m.on ? heat(780 + 70 * Math.sin(m.time * 2 + x)) : COPPER[1]);
         for (int k = 0; k < 5; k++) {                                                        // the trays, with their caps and overflow
             int y = 23 + k * 6;
             r.fill(79, y, 90, y + 1, CHROME[2]);

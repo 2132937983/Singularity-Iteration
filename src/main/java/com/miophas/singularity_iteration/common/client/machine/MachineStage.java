@@ -257,6 +257,7 @@ public final class MachineStage implements BlockEntityRenderer<BlockEntity> {
                 }
                 actor.state = state;
                 actor.model = model;
+                actor.body.refit(model.rig);
             }
             tell(actor, machine);
             if (look) actor.distance = distance(actor.at);

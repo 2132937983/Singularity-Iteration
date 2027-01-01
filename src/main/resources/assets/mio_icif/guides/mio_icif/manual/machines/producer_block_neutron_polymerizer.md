@@ -17,6 +17,7 @@ item_ids:
 ## Function
 
 The Particle Aggregator uses a large amount of EU to convert items into rare items.
+Two rings of particles turn around the sample in opposite directions. They hit the sample together and press it.
 Coal becomes a diamond, titanium becomes Iridium, and a glass cable becomes a superconducting cable.
 
 ## Technical data

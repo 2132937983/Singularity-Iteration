@@ -15,6 +15,8 @@ import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_it
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_item_distributor_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_laser_tower;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_matter_elc;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_metal_former;
+import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_metal_former_advanced;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_oil_refinery_elc;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pattern_storage;
 import com.miophas.singularity_iteration.common.blockentity.producer.mio_icif_pump_elc;
@@ -27,6 +29,7 @@ import com.miophas.singularity_iteration.common.machine.MachineVitalsTracker;
 import com.miophas.singularity_iteration.common.machine.canner.CannerBlockEntity;
 import com.miophas.singularity_iteration.common.machine.canner.CannerMode;
 import com.miophas.singularity_iteration.core.api.capability.IMioIcifCapabilities;
+import com.miophas.singularity_iteration.core.api.machine.IMachineAPI;
 import com.miophas.singularity_iteration.core.api.machine.MachineStatus;
 import com.miophas.singularity_iteration.core.api.machine.MachineVitals;
 import com.miophas.singularity_iteration.core.prefab.blockentity.AbstractEnergyBlockEntity;
@@ -55,6 +58,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -508,6 +512,36 @@ public final class MachineGoodsGameTests {
         var read = MachineGoodsPacket.CODEC.decode(buf).goods();
         h.assertTrue(read.equals(sent), "sent " + sent + ", read " + read);
         h.assertTrue(!buf.isReadable(), buf.readableBytes() + " bytes are left");
+        h.succeed();
+    }
+
+    /** 0.1.11.459: the block shows the tool of its mode, so the mode must stand in the block state, and stay there when the machine starts and stops. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aFormersModeStandsInItsBlockState(GameTestHelper h) {
+        var at = new BlockPos(1, 2, 1);
+        for (String id : new String[] {"producer/block_metal_former", "producer/block_metal_former_advanced"}) {
+            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("mio_icif", id));
+            h.setBlock(at, block);
+            var mode = block.getStateDefinition().getProperty("mode");
+            var lights = (BooleanProperty) block.getStateDefinition().getProperty("lit");       // the formers have one of their own
+            h.assertTrue(mode != null && mode.getPossibleValues().size() == 3, id + " has no mode in its state");
+            for (int turn = 0; turn < 3; turn++) {
+                String want;
+                if (h.getBlockEntity(at) instanceof mio_icif_metal_former basic) {
+                    var next = mio_icif_metal_former.MetalFormerMode.values()[(turn + 1) % 3];
+                    basic.setMode(next);
+                    want = next.name();
+                } else {
+                    var next = IMachineAPI.MetalFormerMode.values()[(turn + 1) % 3];
+                    ((mio_icif_metal_former_advanced) h.getBlockEntity(at)).setMode(next);
+                    want = next.name();
+                }
+                for (boolean lit : new boolean[] {true, false}) {
+                    h.getLevel().setBlockAndUpdate(h.absolutePos(at), h.getBlockState(at).setValue(lights, lit));
+                    h.assertTrue(h.getBlockState(at).getValue(mode).toString().equalsIgnoreCase(want), id + " in " + want + " shows " + h.getBlockState(at));
+                }
+            }
+        }
         h.succeed();
     }
 }

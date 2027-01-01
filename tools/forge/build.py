@@ -275,7 +275,7 @@ def designs():
 
 
 def variants(dev):
-    """The turns of a block. Other properties (links, modes) are not named, thus every state finds its model."""
+    """The turns of a block. Other properties (links) are not named, thus every state finds its model; a mode is named when it has a look."""
     turns = {'north': {}, 'east': {'y': 90}, 'south': {'y': 180}, 'west': {'y': 270}}
     if 'facing6' in dev.states:
         turns |= {'up': {'x': 270}, 'down': {'x': 90}}
@@ -286,10 +286,12 @@ def variants(dev):
         return {f'charging={a},discharging={b},facing={f}': {'model': NS + 'block/' + dev.id + (dev.on_suffix if 'true' in (a, b) else ''), **turn}
                 for f, turn in turns.items() for a in ('false', 'true') for b in ('false', 'true')}
     out = {}
+    mode, looks = dev.modes or (None, {None: dev.id})
     for f, turn in turns.items():
         for on in ('false', 'true') if run else (None,):
-            key = ','.join(q for q in (f'{run}={on}' if run == 'active' else '', f and f'facing={f}', f'{run}={on}' if run and run != 'active' else '') if q)
-            out[key] = {'model': NS + 'block/' + dev.id + (dev.on_suffix if on == 'true' else ''), **turn}
+            for value, id in looks.items():
+                key = ','.join(q for q in (f'{run}={on}' if run == 'active' else '', f and f'facing={f}', f'{run}={on}' if run and run != 'active' else '', mode and f'{mode}={value}') if q)
+                out[key] = {'model': NS + 'block/' + id + (dev.on_suffix if on == 'true' else ''), **turn}
     return out
 
 

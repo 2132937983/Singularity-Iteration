@@ -409,6 +409,7 @@ class Device:
         self.faces = {'north': h['front'](), 'south': side, 'west': side, 'east': side, 'up': h['top'](), 'down': h['bottom']()}
         self.on, self.recesses, self.parts, self.air, self.extra = {}, {}, [], [], []
         self.spin, self.joint = None, None
+        self.modes, self.of = None, None        # (property, {value: id of the device that shows it}); of: the block whose mode this is
         Device.all[id] = self
 
     def face(self, d, f, on=None):
@@ -471,6 +472,14 @@ class Device:
 
     def puff(self, kind, a, b=None, way=(0, 1, 0), rate=3, by='load', beat=0, at=0):
         self.air.append({'kind': kind, 'from': list(a), 'to': list(b or a), 'way': list(way), 'rate': rate, 'by': by, **({'beat': beat, 'at': at} if beat else {})})
+        return self
+
+    def mode(self, name, *devices):
+        """The block shows another device for each value of one of its properties: its own look comes first. devices: value, device."""
+        values = dict(zip(devices[::2], devices[1::2]))
+        self.modes = (name, {v: d.id for v, d in values.items()})
+        for d in values.values():
+            if d is not self: d.of = self.id
         return self
 
     def body(self, up=1.2, down=2.4, warm=6, cool=14):

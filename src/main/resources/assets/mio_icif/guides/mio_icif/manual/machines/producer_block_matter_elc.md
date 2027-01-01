@@ -18,6 +18,7 @@ item_ids:
 ## Function
 
 The Matter Generator converts a large amount of EU into UU-Matter.
+Two beams of light meet in the chamber. Matter appears at the point where they meet.
 Scrap, Scrap Box or Thorium Scrap Box in the amplifier slot reduces the EU cost.
 
 ## Technical data

@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The Matter Generator's screen. 0.1.11.265: the machine chamber, 176 x 240. Scrap goes in on the left and fills the amplifier
- * gauge; in the middle two field coils arc onto the next millibucket of UU-matter as it forms; it drips into the tank on the
+ * gauge; in the middle two beams of light meet and the next millibucket of UU-matter forms; it drips into the tank on the
  * right, which fills cells and buckets. The window below says what it does and how far it is.
  */
 @OnlyIn(Dist.CLIENT)
@@ -119,56 +119,45 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         UuMachineArt.pipe(g, x + GAUGE_X + GAUGE_W + 2, x + CHAMBER_X - 2, y + 66, credit > 0 ? UuMachineArt.COPPER_DARK : 0xFF788084, UuMachineArt.COPPER_LIGHT, amp, time);
     }
 
-    /** The chamber: two field coils, arcs onto the forming droplet, scrap flying in while it amplifies. */
+    /**
+     * The chamber. 0.1.11.459: the same machine as in the block's window (it was two coils that struck arcs onto a ball): two
+     * accelerators send light against each other, where the beams meet light turns into matter, and the drop of the next
+     * millibucket grows under it. Scrap in the amplifier slot goes into the meeting point as a target.
+     */
     private void chamber(GuiGraphics g, int x, int y, double time) {
         int cx0 = x + CHAMBER_X, cy0 = y + CHAMBER_Y;
         MachineArt.iron(g, cx0 - 2, cy0 - 2, CHAMBER_W + 4, CHAMBER_H + 13);
         VanillaFrame.inset(g, cx0, cy0, CHAMBER_W, CHAMBER_H, UuMachineArt.GLASS);
         boolean run = running(), amp = run && menu.amplifying.on();
-        int arc = amp ? UuMachineArt.UU_LIGHT : UuMachineArt.CYAN, mx = cx0 + CHAMBER_W / 2, my = cy0 + CHAMBER_H / 2 - 2;
-        // the coils
-        for (int side = 0; side < 2; side++) {
-            int px = side == 0 ? cx0 + 4 : cx0 + CHAMBER_W - 11;
-            g.fill(px, cy0 + 5, px + 7, cy0 + CHAMBER_H - 5, 0xFF464C50);
-            for (int k = 0; k < 9; k++) {
-                int ry = cy0 + 8 + k * 6;
-                boolean glow = run && ((int) (time * 8) + k + side * 3) % 9 < 3;
-                g.fill(px - 1, ry, px + 8, ry + 3, glow ? arc : UuMachineArt.COPPER);
-                g.fill(px - 1, ry, px + 8, ry + 1, glow ? 0xFFFFFFFF : UuMachineArt.COPPER_LIGHT);
-            }
-        }
-        // the droplet: grows with the work toward the next millibucket
-        double share = share(), pulse = run ? 0.5 + 0.5 * Math.sin(time * 6) : 0;
-        int r = 3 + (int) Math.round(share * 11);
-        if (run) {
-            int halo = r + 3 + (int) Math.round(pulse * 2);
-            disc(g, mx, my, halo, (amp ? 0x30E36BE3 : 0x3066E0F0));
-        }
-        disc(g, mx, my, r, UuMachineArt.UU_DARK);
-        disc(g, mx - 1, my - 1, Math.max(1, r - 2), UuMachineArt.UU);
-        g.fill(mx - r / 2 - 1, my - r / 2 - 1, mx - r / 2 + 1, my - r / 2 + 1, 0xFFFFFFFF);
-        // arcs from the coils to the droplet
-        if (run) {
-            int step = (int) Math.floor(time * 12);
-            for (int a = 0; a < 4; a++) {
-                int side = a % 2, from = side == 0 ? cx0 + 12 : cx0 + CHAMBER_W - 12;
-                int fy = cy0 + 10 + (int) (UuMachineArt.noise(step, a) * (CHAMBER_H - 20));
-                bolt(g, from, fy, side == 0 ? mx - r : mx + r, my + (int) ((UuMachineArt.noise(a, step) - 0.5) * r), arc, step * 7 + a);
-            }
-        }
-        // scrap flying in
+        int mx = cx0 + CHAMBER_W / 2, my = cy0 + 26;
+        for (int side = 0; side < 2; side++) accelerator(g, side == 0 ? cx0 + 1 : cx0 + CHAMBER_W - 1, side == 0 ? 1 : -1, mx, my, run, amp, time);
+        // scrap flying into the meeting point
         if (amp) for (int i = 0; i < 6; i++) {
             double q = (time * 0.9 + UuMachineArt.noise(i, 5)) % 1;
-            int px = cx0 + 1 + (int) (q * (mx - r - cx0 - 2)), py = y + 66 + (int) ((UuMachineArt.noise(i, 9) - 0.5) * 10 * (1 - q)) - (int) (q * (y + 66 - my) * 0.6);
-            g.fill(px, py, px + 2, py + 2, i % 3 == 0 ? 0xFF6B5A44 : i % 3 == 1 ? 0xFF8C8C8C : UuMachineArt.COPPER_DARK);
+            int px = cx0 + 1 + (int) (q * (mx - cx0 - 3)), py = y + 66 + (int) ((UuMachineArt.noise(i, 9) - 0.5) * 10 * (1 - q)) - (int) (q * (y + 64 - my));
+            g.fill(px, py, px + 2, py + 2, scrap(i));
         }
-        // a drip into the outlet when a millibucket is done
-        g.fill(mx - 3, cy0 + CHAMBER_H - 4, mx + 4, cy0 + CHAMBER_H - 1, 0xFF464C50);
         if (run) {
-            double q = (time * 2) % 1;
-            int dy = my + r + 1 + (int) (q * (cy0 + CHAMBER_H - 5 - my - r - 1));
-            g.fill(mx, dy, mx + 2, dy + 2, UuMachineArt.UU_LIGHT);
+            int beat = (int) Math.round(Math.sin(time * 6));
+            disc(g, mx, my, 9 + beat, 0x30E9A8FF);
+            disc(g, mx, my, 6, 0x70A845D0);
+            disc(g, mx, my, 4, 0xFFE9A8FF);
+            if (amp) g.fill(mx - 2, my - 2, mx + 2, my + 2, scrap((int) (time * 4) % 3));
+            else disc(g, mx, my, 2, 0xFFFFFFFF);
+            pairs(g, mx, my, time);
         }
+        // the drop of the next millibucket, over the dish that leads to the tank
+        int base = cy0 + CHAMBER_H, r = 1 + (int) Math.round(share() * 5);
+        g.fill(mx - 11, base - 9, mx - 9, base - 5, 0xFF8C959B);
+        g.fill(mx + 10, base - 9, mx + 12, base - 5, 0xFF8C959B);
+        g.fill(mx - 9, base - 7, mx + 10, base - 5, 0xFF8C959B);
+        boolean wet = run || menu.fluid.amount() > 0;
+        if (wet) g.fill(mx - 9, base - 8, mx + 10, base - 7, UuMachineArt.UU);
+        g.fill(mx + 12, base - 7, cx0 + CHAMBER_W - 1, base - 4, 0xFF464C50);
+        g.fill(mx + 12, base - 6, cx0 + CHAMBER_W - 1, base - 5, wet ? UuMachineArt.UU_DARK : 0xFF788084);
+        disc(g, mx, base - 17, r, UuMachineArt.UU_DARK);
+        if (r > 1) disc(g, mx, base - 17, r - 1, UuMachineArt.UU);
+        if (r > 2) g.fill(mx - 2, base - 19, mx, base - 17, UuMachineArt.UU_LIGHT);
         if (menu.stopped.on()) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);
@@ -183,6 +172,40 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         UuMachineArt.lamp(g, cx0 + 25, y + LAMP_Y, 0xFFF0552F, alert && ((int) (time * 3)) % 2 == 0);
         // the outlet pipe to the tank
         UuMachineArt.pipe(g, cx0 + CHAMBER_W + 2, x + TANK_X - 2, cy0 + CHAMBER_H - 6, menu.fluid.amount() > 0 ? UuMachineArt.UU_DARK : 0xFF788084, UuMachineArt.UU_LIGHT, run, time);
+    }
+
+    private static int scrap(int i) { return i % 3 == 0 ? 0xFF6B5A44 : i % 3 == 1 ? 0xFF8C8C8C : UuMachineArt.COPPER_DARK; }
+
+    /** One accelerator from the wall at {@code x0} towards the middle ({@code dir}): copper cavities that light up one after the other, and its beam. */
+    private static void accelerator(GuiGraphics g, int x0, int dir, int mx, int my, boolean run, boolean amp, double time) {
+        for (int k = 0; k < 4; k++) {
+            int a = x0 + dir * (1 + k * 6), b = a + dir * 4, c = b + dir * 2, h = 9 - k;
+            int l = Math.min(a, b), r = Math.max(a, b);
+            g.fill(l, my - h, r, my + h, UuMachineArt.COPPER);
+            g.fill(l, my - h, r, my - h + 2, UuMachineArt.COPPER_LIGHT);
+            g.fill(l, my + h - 2, r, my + h, UuMachineArt.COPPER_DARK);
+            g.fill(Math.min(b, c), my - h + 2, Math.max(b, c), my + h - 2, run && ((int) (time * 10) + 8 - k) % 4 == 0 ? 0xFFC8FBFF : 0xFF5B646A);
+        }
+        if (!run) return;
+        int from = x0 + dir * 25, to = mx - dir * 3;
+        g.fill(Math.min(from, to), my - 2, Math.max(from, to), my + 2, amp ? 0x60D86AD8 : 0x6018B4C4);
+        g.fill(Math.min(from, to), my - 1, Math.max(from, to), my + 1, amp ? 0xFFF2C8F2 : 0xFFC8FBFF);
+        for (int k = 0; k < 3; k++) {
+            int p = from + (int) ((to - from) * ((time * 2 + k / 3.0) % 1));
+            g.fill(p - 1, my - 1, p + 2, my + 1, 0xFFFFFFFF);
+        }
+    }
+
+    /** Matter and antimatter leave the flash in pairs and curl apart, each the other way. */
+    private static void pairs(GuiGraphics g, int mx, int my, double time) {
+        for (int p = 0; p < 2; p++) {
+            double age = (time * 0.8 + p * 0.5) % 1, start = UuMachineArt.noise((int) Math.floor(time * 0.8 + p * 0.5), p) * Math.PI * 2;
+            for (int s = -1; s <= 1; s += 2) for (int k = Math.max(0, (int) (age * 26) - 12); k < Math.min(16, age * 26); k++) {
+                double a = start + 0.3 * k * s, q = 5 + k * 0.9;
+                int ax = (int) Math.round(mx + Math.cos(a) * q * 0.9), ay = (int) Math.round(my + Math.sin(a) * q * 0.75);
+                g.fill(ax, ay, ax + 1, ay + 1, s < 0 ? UuMachineArt.CYAN : UuMachineArt.UU_LIGHT);
+            }
+        }
     }
 
     /** The tank, and the cell line beside it from the empty slot down to the output. */
@@ -218,25 +241,6 @@ public class mio_icif_gui_matter_elc extends mio_icif_screen<MatterElcMenu> {
         for (int j = -r; j <= r; j++) {
             int w = (int) Math.round(Math.sqrt(r * r - j * j));
             if (w > 0) g.fill(cx - w, cy + j, cx + w + 1, cy + j + 1, colour);
-        }
-    }
-
-    /** A jagged arc from (x0, y0) to (x1, y1). */
-    private static void bolt(GuiGraphics g, int x0, int y0, int x1, int y1, int colour, int seed) {
-        int n = 6, px = x0, py = y0;
-        for (int i = 1; i <= n; i++) {
-            int qx = x0 + (x1 - x0) * i / n, qy = y0 + (y1 - y0) * i / n + (i < n ? (int) ((UuMachineArt.noise(seed, i) - 0.5) * 8) : 0);
-            line(g, px, py, qx, qy, colour);
-            px = qx;
-            py = qy;
-        }
-    }
-
-    private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int colour) {
-        int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-        for (int i = 0; i <= steps; i++) {
-            int px = x0 + (steps == 0 ? 0 : (x1 - x0) * i / steps), py = y0 + (steps == 0 ? 0 : (y1 - y0) * i / steps);
-            g.fill(px, py, px + 1, py + 1, colour);
         }
     }
 
